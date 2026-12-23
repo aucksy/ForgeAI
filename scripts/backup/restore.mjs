@@ -223,7 +223,8 @@ export function sqliteValue(v) {
 /**
  * The SQL that puts a web-database copy back into an EMPTY D1 database that already has every panel migration
  * (deploy/panel/migrations) applied: `npx wrangler d1 execute <throwaway> --remote --file web.sql`. The table of
- * applied migrations (d1_migrations) is not restored: the target has its own. PURE.
+ * applied migrations (d1_migrations) is not restored: the target has its own. A copy with "leftOut" (since R-1224: no
+ * sign-in codes, they live 10 minutes) leaves those tables empty; an older copy that holds them goes back whole. PURE.
  */
 export function webRestoreSql(snap) {
   const out = ['-- MettleUp web-database restore (scripts/backup/restore.mjs --web). Into an EMPTY D1 database with every',
@@ -241,7 +242,8 @@ export function webRestoreSql(snap) {
 /** One line per web table, for the drill record. PURE. */
 export function webSummary(snap) {
   const rows = Object.values(snap.counts).reduce((a, b) => a + Number(b), 0);
-  return [`Web copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows.`,
+  const leftOut = Array.isArray(snap.leftOut) && snap.leftOut.length ? [`Not in this copy, so empty after the restore: ${snap.leftOut.join(', ')}.`] : [];
+  return [`Web copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows.`, ...leftOut,
     ...Object.entries(snap.counts).filter(([, n]) => n > 0).map(([t, n]) => `  ${t}: ${n}`)].join('\n');
 }
 

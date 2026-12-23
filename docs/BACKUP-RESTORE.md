@@ -23,8 +23,9 @@ Logos can be uploaded again; desk photos and report files would be lost if the w
 them needs a second step (Storage list + download per file), which the free plan's 50 calls per run cannot do in one
 night for a big gym. Left out on purpose for now; revisit when Supabase Pro (which keeps its own daily backups) is decided.
 
-**Also not in the copy (0179, R-1224):** staff PINs (`gym_staff_pins`) and sign-in codes (`gym_signin_codes`), so a
-stolen copy opens no desk. The copy names both tables under `leftOut`. Sign-ins (`gym_sessions`) stay in it, because
+**Also not in the copy (0179, R-1224):** staff PINs (`gym_staff_pins`) and sign-in codes (`gym_signin_codes`). The copy
+holds no PIN and no sign-in code. The key that proves a phone number is still in it, until its own change. The copy
+names both tables under `leftOut`. Sign-ins (`gym_sessions`) stay in it, because
 "Forgot PIN" needs to know when a person last signed in; the restore ends every open one. The secret in
 `phone_code_settings` stays in it too, because it finds each phone member's account. What to do after a restore: "After
 every restore" below. A copy from before 0179 still has both tables and is restored as before.
@@ -55,7 +56,9 @@ base64, about a third smaller than before; the restore turns them back.
 
 **The web database (R-844):** the panel's Cloudflare D1 database `forgeai-web` (online payments, payment links, sealed
 payment-company keys, leads, help questions, AI limits) is copied the same night into `web/<day>.json`, beside the gym
-copy. Before 9 Dec 2026 it was in no copy at all.
+copy. Before 9 Dec 2026 it was in no copy at all. Since R-1224 it leaves out the panel's sign-in codes, which live 10
+minutes (`phone_codes`, `phone_code_asks`), and names both tables under `leftOut`. An older copy that holds them is
+restored as before.
 
 ## Switching it on (owner's yes; about 10 minutes, all free)
 1. **Make the store.** From `deploy/hq` (never `apps/dashboard`): `npx wrangler kv namespace create forgeai-backups`.
@@ -100,7 +103,8 @@ HQ reads: from `deploy/hq`,
    environment) downloads the parts and `web.json`. With KV: `npx wrangler kv key get --binding BACKUP --remote "web/<day>.json" > web.json`.
 2. `node scripts/backup/restore.mjs --web web.json -o web.sql` prints each table's rows: write them down.
 3. Make a throwaway D1 database (`npx wrangler d1 create mu-drill-<day>`), apply `deploy/panel/migrations` to it, then
-   `npx wrangler d1 execute mu-drill-<day> --remote --file web.sql`. Compare the counts, then delete the database
+   `npx wrangler d1 execute mu-drill-<day> --remote --file web.sql`. Compare the counts (the tables that step 2 names as
+   "Not in this copy" stay empty, and that is right), then delete the database
    (`npx wrangler d1 delete mu-drill-<day>`) and the files.
 
 ## Gym database part of the drill (staging)

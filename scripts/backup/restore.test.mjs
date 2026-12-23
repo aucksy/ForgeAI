@@ -101,6 +101,20 @@ test('web copy: read, refused when cut or miscounted, and turned into SQLite ins
   assert.equal(sqliteValue(Number.NaN), 'NULL');
 });
 
+test('web copy without the sign-in codes (R-1224): read, put back, and the summary names what it leaves out; an older copy as before', () => {
+  const web = { format: 'mettleup-web-1', takenAt: '2026-12-24T21:30:00Z', leftOut: ['phone_code_asks', 'phone_codes'], counts: { leads: 1 }, tables: { leads: [{ id: 1 }] } };
+  const snap = readWeb(Buffer.from(JSON.stringify(web)));
+  const sql = webRestoreSql(snap);
+  assert.ok(sql.includes('INSERT INTO "leads" ("id") VALUES (1);'));
+  assert.doesNotMatch(sql, /phone_code/);
+  assert.match(webSummary(snap), /1 tables, 1 rows\./);
+  assert.match(webSummary(snap), /Not in this copy, so empty after the restore: phone_code_asks, phone_codes/);
+  const old = { format: web.format, takenAt: web.takenAt, counts: { phone_codes: 1 }, tables: { phone_codes: [{ id: 'c1' }] } };
+  const oldSnap = readWeb(Buffer.from(JSON.stringify(old)));
+  assert.match(webRestoreSql(oldSnap), /INSERT INTO "phone_codes"/);
+  assert.doesNotMatch(webSummary(oldSnap), /Not in this copy/);
+});
+
 test('download from R2: meta first, every part, the web copy; a day without meta is refused', async () => {
   const { mkdtempSync, readFileSync: rf, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
