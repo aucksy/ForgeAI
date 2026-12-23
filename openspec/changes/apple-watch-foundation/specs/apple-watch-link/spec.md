@@ -162,6 +162,11 @@ The phone SHALL send settings, the lock, the workout id, up to 40 rows, the rest
 - WHEN a member with no history has a workout of three exercises with three sets each, and the phone goes out of reach
 - THEN the watch holds all nine rows, with empty weight and reps, in the phone's order
 
+#### Scenario: no watch app on this iPhone
+- WHEN Apple says that no watch app is installed for this iPhone
+- THEN the phone sends nothing and notes no rows, but a set that waits on the phone is still handled
+- AND when the watch app is installed in the middle of a workout, the rows of that workout are noted and sent at that change, or when the app comes to the front
+
 ### Requirement: Old and new versions understand each other
 Every message SHALL carry a version. The phone SHALL accept sets from every older version.
 
@@ -179,7 +184,7 @@ out SHALL keep them, because the workouts stay on the phone too.
 
 #### Scenario: erase, then a late set of the old member
 - WHEN the phone was erased and the watch still sends a set of the old workout
-- THEN the answer is "noWorkout" and the new person's workouts do not change
+- THEN the answer is "noWorkout", the new person's workouts do not change, and the phone keeps only the set's id, the answer and the time
 
 #### Scenario: demo loaded, then a late set of the old workout
 - WHEN the demo replaced the member's workouts and the watch still sends a set of the old workout
@@ -199,7 +204,7 @@ out SHALL keep them, because the workouts stay on the phone too.
 
 #### Scenario: still works: erase or start over
 - WHEN a member uses "Erase or start over" on Android, or on an iPhone build without the watch
-- THEN all of today's steps run and the new step ends at once with no error
+- THEN all of today's steps run and the new step ends at once with no error; the same on an iPad, where Apple has no watch link
 
 #### Scenario: a backup restored on a new phone, then the watch sends an old set again
 - GIVEN a workout with the set ticked came back from a backup or the cloud copy, and this phone has handled no watch set yet
