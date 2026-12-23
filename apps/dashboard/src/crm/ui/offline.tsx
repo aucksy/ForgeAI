@@ -6,7 +6,7 @@
  * The banner, the "Waiting to send" mark, and the page shown instead of a page that needs the
  * internet. Every word here went through the member-words pass (24 Oct 2026).
  */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
 import type { DeskState, HeldItem } from '../data/cloud';
@@ -107,6 +107,32 @@ export function heldMoneyWords(rows: readonly HeldMoney[], owner: boolean): stri
 /** Where a list only leads to the person (never an amount). */
 export const HELD_MONEY_SHORT_WORDS = 'A payment or plan of this member is not saved. Open their page first.';
 
+const heldLineStyle = { fontFamily: font.body, fontSize: 13, lineHeight: 1.4, color: color.warning, overflowWrap: 'anywhere', whiteSpace: 'normal', textAlign: 'left' } as const;
+
+/** R-1183: the full line, where the desk takes money. Nothing when all of this member's money is saved. */
+export function HeldMoneyLine({ memberId, style }: { memberId: string; style?: CSSProperties }) {
+  const { heldMoney } = useOffline();
+  const owner = useRole() === 'owner';
+  const words = heldMoneyWords(heldMoney.filter((h) => h.memberId === memberId), owner);
+  if (!words) return null;
+  return (
+    <div data-testid="held-money-line" style={{ ...heldLineStyle, ...style }}>
+      {words}
+    </div>
+  );
+}
+
+/** R-1183: the short line with no amount, where a list only leads to the person or starts a fee message. */
+export function HeldMoneyMark({ memberId, style }: { memberId: string; style?: CSSProperties }) {
+  const { heldMoney } = useOffline();
+  if (!heldMoney.some((h) => h.memberId === memberId)) return null;
+  return (
+    <span data-testid="held-money-mark" style={{ ...heldLineStyle, display: 'block', fontSize: 12, ...style }}>
+      {HELD_MONEY_SHORT_WORDS}
+    </span>
+  );
+}
+
 type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt'>;
 
 /** "₹2,000 taken on 23 Dec 2026", or "₹2,500 taken in 2 payments". PURE. */
@@ -164,7 +190,10 @@ export function DeskBar({
   };
   const at = new Date(state.savedAt || state.since || Date.now()).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const showOffline = state.offline;
-  const sending = state.waiting - state.held.length - state.waits.length;
+  // R-1183: what is not saved is never "waiting to send".
+  const toSend = state.waiting - state.stuck;
+  const sending = toSend - state.waits.length;
+  const nameOf = (id: string) => state.heldMoney.find((h) => h.memberId === id)?.memberName ?? names(id);
   const unsentOnline = !state.offline && sending > 0;
   if (!showOffline && !unsentOnline && state.held.length === 0 && state.waits.length === 0 && state.notes.length === 0 && !allSent) return null;
   return (
@@ -187,7 +216,7 @@ export function DeskBar({
     >
       {showOffline && (
         <div>
-          <strong>{offlineHeadline(state.waiting)}</strong> No internet. Check-ins, payments and new members are saved on this
+          <strong>{offlineHeadline(toSend)}</strong> No internet. Check-ins, payments and new members are saved on this
           device and sent when the internet is back. Other things wait. Details shown are from {at}.
         </div>
       )}
@@ -198,7 +227,7 @@ export function DeskBar({
           </Button>
         </div>
       )}
-      {listOpen && state.list.length > 0 && <WaitingListView rows={state.list} names={names} />}
+      {listOpen && state.list.length > 0 && <WaitingListView rows={state.list} names={nameOf} />}
       {showOffline && !state.canPayOffline && (
         <div>Connect this device to the internet once so it can take payments offline.</div>
       )}
@@ -220,19 +249,20 @@ export function DeskBar({
       {state.held.map((h) => (
         <div key={h.id} style={{ display: 'grid', gap: 4 }}>
           <span style={{ color: color.warning }}>
-            <strong>{names(h.memberId)}:</strong> {h.words}
+            <strong>{h.memberName}:</strong> {h.words}
             {h.withIt > 0 ? ` ${h.withIt === 1 ? '1 more thing' : `${h.withIt} more things`} for this member wait with it.` : ''}
+            {h.moneyWithIt ? ` ${heldMemberMoneyWords(h)}` : ''}
           </span>
           {owner && (
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
-              {h.hasReceipt && (
+              {h.hasReceipt && !h.memberMissing && (
                 <Button variant="ghost" onClick={() => act('cancelled', h.id)}>
                   Save as cancelled receipt
                 </Button>
               )}
               {confirming === h.id ? (
                 <>
-                  <span>Remove it from this device for good? It was never sent, so it will be gone.</span>
+                  <span data-testid="held-remove-question">{removeHeldWords(h)}</span>
                   <Button variant="ghost" tone="danger" onClick={() => act('remove', h.id)}>
                     Yes, remove it
                   </Button>
@@ -339,6 +369,8 @@ export function ClearDeviceCard() {
   const [failed, setFailed] = useState<string | null>(null);
   if (!desk) return null;
   const n = desk.waiting;
+  // R-1183: payments on this device that were never saved: named with their sum before they go.
+  const lost = desk.heldMoney.filter((h) => h.amountP > 0);
   const clear = async () => {
     setBusy(true);
     setFailed(null);
@@ -371,7 +403,7 @@ export function ClearDeviceCard() {
       ) : (
         <div role="group" aria-label={`${CLEAR_DEVICE_WORDS.button}?`} style={{ display: 'grid', gap: space.sm }}>
           <span style={n > 0 ? { color: color.criticalText, fontWeight: 600 } : undefined}>
-            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n, desk.payments, desk.paidP)}
+            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n, desk.payments, desk.paidP, lost.length, lost.reduce((sum, h) => sum + h.amountP, 0))}
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
             <Button tone={n > 0 ? 'danger' : undefined} disabled={busy} onClick={() => void clear()}>

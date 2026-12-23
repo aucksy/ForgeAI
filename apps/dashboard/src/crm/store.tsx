@@ -237,9 +237,10 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     () => ({
       offline: desk?.offline ?? false,
       waitingIds: new Set(desk?.waitingIds ?? []),
-      // Not yet sent and not refused (a refused one waits for the owner, filed under this gym).
-      waiting: desk ? desk.waiting - desk.held.length : 0,
+      // Not yet sent and not refused (what is not saved waits for the owner, filed under this gym).
+      waiting: desk ? desk.waiting - desk.stuck : 0,
       canPayOffline: desk?.canPayOffline ?? false,
+      heldMoney: desk?.heldMoney ?? [],
     }),
     [desk],
   );
@@ -499,6 +500,8 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       desk,
       prepareOffline,
       deskAction: async (kind, id) => {
+        // Taken off this device is not "All sent": the bar must not say that it is online now.
+        if (kind === 'remove' || kind === 'clear') lastWaiting.current = 0;
         try {
           if (kind === 'cancelled' && id) await db.saveHeldAsCancelled?.(id);
           else if (kind === 'remove' && id) await db.removeHeld?.(id);

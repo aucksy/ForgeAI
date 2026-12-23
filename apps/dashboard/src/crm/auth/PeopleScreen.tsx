@@ -112,8 +112,9 @@ export function PeopleScreen() {
   const { session, signOut, lost } = useAuth();
   const { snapshot, desk } = useCrm();
   // Offline front desk, step 3: payments, members and check-ins made here that are not online yet.
-  const unsent = desk ? desk.waiting - desk.held.length : 0;
-  const refused = desk?.held.length ?? 0;
+  // R-1183: what is not saved (refused, or behind a refused new member) never holds up "Sign out".
+  const unsent = desk ? desk.waiting - desk.stuck : 0;
+  const refused = desk?.stuck ?? 0;
   const key = session?.ownerKey ?? '';
   const me = session?.person ?? null;
   const isOwner = me?.role === 'owner';
