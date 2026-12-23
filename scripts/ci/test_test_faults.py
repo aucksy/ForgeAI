@@ -125,6 +125,42 @@ class OwedLocksExpire(unittest.TestCase):
         self.assertTrue(tf.row_problems(row(1, lock="n/a: app bug")))
         self.assertEqual(tf.row_problems(row(1, verdict="APP_BUG", cause="app-bug", lock="n/a: app bug")), [])
 
+    def bug(self, **kw):
+        r = dict(row(1, verdict="APP_BUG", cause="app-bug", lock="n/a: app bug", date="2026-12-24"), serious=False,
+                 member_sees="The number sits at the top of its box.", phone="iPhone", reach="every iPhone member")
+        r.update(kw)
+        return {k: v for k, v in r.items() if v is not None}
+
+    def test_an_app_bug_from_24_december_says_serious_and_what_a_member_sees(self):
+        # R-1099 D3, D4, D13: a serious bug blocks the release; every other one goes on his list in plain words.
+        self.assertEqual(tf.row_problems(self.bug()), [])
+        self.assertEqual(tf.row_problems(self.bug(serious=True)), [])
+        self.assertTrue(tf.row_problems(self.bug(serious=None)))
+        self.assertTrue(tf.row_problems(self.bug(serious="no")))
+        for field in ("member_sees", "phone", "reach"):
+            self.assertIn(field, " ".join(tf.row_problems(self.bug(**{field: None}))))
+            self.assertIn(field, " ".join(tf.row_problems(self.bug(**{field: "  "}))))
+        # Negative: a row from before the rule, and a row that is no app bug, owe none of these fields.
+        self.assertEqual(tf.row_problems(row(1, verdict="APP_BUG", cause="app-bug", lock="n/a: app bug")), [])
+        self.assertEqual(tf.row_problems(row(1, date="2026-12-24")), [])
+
+    def test_an_open_bug_names_its_card_or_tracker_row(self):
+        for fix in ("open:R-1099", "open:F472"):
+            self.assertEqual(tf.row_problems(self.bug(fix=fix)), [])
+            self.assertTrue(tf.is_open(self.bug(fix=fix)))
+        self.assertFalse(tf.is_open(self.bug()))
+        self.assertTrue(tf.row_problems(self.bug(fix="open:")))
+        self.assertTrue(tf.row_problems(self.bug(fix="open:later")))
+        self.assertTrue(tf.row_problems(row(1, fix="open:R-1")), "only an app bug may stay open")
+        # An open bug is on his list whatever its date, so it owes the words also when it is old.
+        self.assertIn("member_sees", " ".join(tf.row_problems(self.bug(fix="open:R-1", date="2026-12-01",
+                                                                       member_sees=None))))
+
+    def test_a_known_bug_no_test_shows_needs_no_run(self):
+        self.assertEqual(tf.row_problems(self.bug(fix="open:F472", workflow="none", runs=[])), [])
+        self.assertTrue(tf.row_problems(self.bug(fix="open:F472", runs=[])), "a test's own row names its run")
+        self.assertTrue(tf.row_problems(self.bug(workflow="none", runs=[])), "a fixed bug with no run is no row")
+
     def test_run_minutes_must_be_a_number(self):
         r = row(1)
         r["run_minutes"] = "lots"

@@ -2364,6 +2364,10 @@ jobs:
           mkdir -p "$OUT/crashes"
           find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$GITHUB_WORKSPACE/package.json" -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
           ls -la "$OUT/shots" "$OUT/crashes" || true
+          # R-1099 2.2: one line for each crash report, in every group, for the release check (phone_gate.py IOS_CRASH).
+          for f in "$OUT"/crashes/MettleUp*; do
+            if [ -e "$f" ]; then echo "::error::MettleUp crashed: crash report $(basename "$f")"; fi
+          done
           if [ -f "$OUT/simulator.log" ]; then
             echo "----- JS errors and warnings in the simulator log -----"
             grep -E "ReactNativeJS|RCTLog|com.facebook.react.log" "$OUT/simulator.log" | grep -iE "error|exception|fatal|unhandled|warn" | head -80 || true
@@ -2520,7 +2524,7 @@ jobs:
           F_R998: ${{ steps.r998.outcome }}
           F_R866: ${{ steps.r866.outcome }}
         run: |
-          bad=0; setup_bad=""
+          bad=0; setup_bad=""; not_green=" "
           for pair in "checkout:$S_CHECKOUT" "xcode:$S_XCODE" "get_app:$S_GET_APP" "unpack:$S_UNPACK" "boot:$S_BOOT" "pic_tools:$S_PIC_TOOLS" "launch_shots:$S_LAUNCH_SHOTS" "install:$S_INSTALL" "maestro:$S_MAESTRO" "saver:$S_SAVER"; do
             [ "${pair#*:}" = failure ] && setup_bad="$setup_bad ${pair%%:*}"
           done
@@ -2557,6 +2561,7 @@ jobs:
                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
               IFS='|' read -r sid flow log outcome <<< "$row"
               case ",${MINE:-}," in *",$flow,"*) ;; *) continue ;; esac
+              [ "$outcome" = success ] || not_green="$not_green$flow "
               if [ "$outcome" = failure ]; then
                 echo "- FAILED: $flow (step $sid), log $log"; echo "::error::$flow failed (step $sid), log $log" >&2; bad=1
               elif [ "$outcome" != success ] && { [ -n "$setup_bad" ] || [ "${CRASHED:-0}" = 1 ]; }; then
@@ -2568,6 +2573,11 @@ jobs:
             [ $bad = 0 ] && echo "Every flow ran and passed (second tries: $n FLAKY lines)"
           } > "$RUNNER_TEMP/verdict.md"
           cat "$RUNNER_TEMP/verdict.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          # R-1099 2.2: one line for each green name of this group. The release check (phone_gate.py read_ios_group)
+          # reads the lines after the title above; a name with no line there is not proven.
+          for n in $(printf '%s' "${MINE:-}" | tr ',' ' '); do
+            case "$not_green" in *" $n "*) ;; *) echo "ok      $n" ;; esac
+          done
           exit $bad
 
   # R-963: one artifact "iphone-screens" again, one folder per group (iphone-screens-<group>/shots/...).
