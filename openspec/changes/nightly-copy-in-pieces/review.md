@@ -53,3 +53,15 @@ Not proven before the first live night: the CPU time of the Worker over 15.2 MB.
 | 7 | A refused restore can leave a counter moved | Said in the header of restore.mjs |
 
 30,000 made-up lists were cut and joined with no difference. 103 MB took 0.8 s. Not seen by the reviewer: a real database (that is the cloud proof, task 1.8).
+
+## Third review: 0179 and 0188 joined, no PIN in a piece (fresh helper, 24 Dec 2026 01:10): PASS, 3 to improve, 4 small
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | psql on a Windows computer can read the restore file in another code page: broken Hindi names, right counts | The file says UTF8 itself; the drill starts psql in WIN1252 with a Hindi name |
+| 2 | A table that is not in the copy was passed over without a word | The restore names it at the end, and goes on: a copy of yesterday must work after a new migration. A copy without one of the two sign-in lists is refused. Drill and test |
+| 3 | 0188 did not ask for 0179 first | It stops with that name |
+| 4 | The drill compared sign-in accounts by id and email only | The whole row, without the one-time secrets |
+| 5 | The undo of 0179 puts PINs back in the old way of the copy | Said there |
+| 6 | "Each person uses Forgot PIN" is not true after 90 days without a sign-in | The guide says who makes the new code |
+| 7 | An old copy brings its PINs back | On purpose, as before 0179: the gyms work at once |

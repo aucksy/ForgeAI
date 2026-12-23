@@ -145,7 +145,8 @@ stops at the first table that has rows (on purpose).
    database's memory: for a copy over 20 MB use psql.
 5. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
    `psql "<staging connection string>" -v ON_ERROR_STOP=1 -f restore.sql`.
-   It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. If any table already has rows,
+   It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. A line `RESTORE: not in this copy` names
+   tables that are newer than the copy: if step 4 emptied one, run the `insert` lines of its migration again. If any table already has rows,
    or any count differs, it stops and keeps nothing. If staff PINs or sign-in codes are there, it stops before it writes
    and prints the command that empties them; run that command only on staging or a new project, never live.
    Then read "After every restore" below; the tool of step 3 prints the same steps.
@@ -155,7 +156,8 @@ stops at the first table that has rows (on purpose).
 
 ## After every restore (a copy with `leftOut`, since 0179)
 1. **Nobody has a PIN and nobody is signed in.** Each person taps "Forgot PIN" and proves the number with WhatsApp to
-   make a new PIN. A very old owner key (`gym_owner_keys`) still opens its gym.
+   make a new PIN. This does not work for a person who has not signed in for 90 days: the owner makes a new sign-in code
+   for that person (Staff & sign-in); for an owner, HQ makes it ("Owner lost their sign-in"). A very old owner key (`gym_owner_keys`) still opens its gym.
 2. **Never change the secret in `phone_code_settings`.** It came back with the copy, and it finds each phone member's
    account: with another secret every phone member gets a new, empty account. The Worker's `PHONE_CODE_SECRET` must be
    the same value.
