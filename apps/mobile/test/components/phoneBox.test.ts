@@ -111,7 +111,19 @@ function doneBarFault(props: string, text: string): string | null {
   const id = barIdOf(props);
   if (!id) return 'the box names no Done bar';
   const bars = text.split(`<NumberPadDone id={${id}} />`).length - 1 + (text.split(`<InputAccessoryView nativeID={${id}}>`).length - 1);
-  return bars === 1 ? null : `${bars} Done bars for this box`;
+  if (bars !== 1) return `${bars} Done bars for this box`;
+  // An iPhone ties a bar to its box only when the bar comes on screen, so the two must come and go together
+  // ("Start again"): the branch of the box does not end between the box and its bar.
+  const from = text.indexOf(`inputAccessoryViewID={Platform.OS === 'ios' ? ${id} : undefined}`);
+  if (from < 0) return null; // Profile hands the props over by its box() helper: one card, no branch
+  const bar = Math.max(text.indexOf(`<NumberPadDone id={${id}} />`), text.indexOf(`<InputAccessoryView nativeID={${id}}>`));
+  let depth = 0;
+  for (const [t] of text.slice(from, bar).matchAll(/\? \(|\) : null\}|\) : \(/g)) {
+    if (t === '? (') depth += 1;
+    else if (depth === 0) return 'the Done bar is in another branch than its box';
+    else if (t === ') : null}') depth -= 1;
+  }
+  return null;
 }
 
 describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has no key that closes it)', () => {
@@ -149,6 +161,9 @@ describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has
     expect(fault(named)).toBe('0 Done bars for this box');
     expect(fault(`${named}<NumberPadDone id={doneBarId('other')} />`)).toBe('0 Done bars for this box');
     expect(fault(`${named}<NumberPadDone id={doneBarId('new')} />`)).toBeNull();
+    // The place that the plan named first: at the root of the screen, after the branch of the box has ended.
+    expect(fault(`{open ? (${named}) : null}<NumberPadDone id={doneBarId('new')} />`)).toBe('the Done bar is in another branch than its box');
+    expect(fault(`{open ? (${named}{error ? (<Text />) : null}<NumberPadDone id={doneBarId('new')} />) : null}`)).toBeNull();
   });
 });
 

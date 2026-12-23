@@ -3,13 +3,15 @@
  * *.test.ts files (vitest.config.ts), so the card, which has no state, is called as a function and its tree is read:
  * the 4 strings, and each button calls its own way on.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { isValidElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('react-native', () => ({ Text: 'Text', View: 'View' }));
+vi.mock('react-native', () => ({ AccessibilityInfo: { announceForAccessibility: vi.fn() }, Text: 'Text', View: 'View' }));
 vi.mock('@/components/ui', () => ({ GhostButton: 'GhostButton', PrimaryButton: 'PrimaryButton' }));
 
-import { AccountStuck } from '@/onboarding/components/AccountStuck';
+import { AccountStuck, SpokenOnce } from '@/onboarding/components/AccountStuck';
 
 type Props = Record<string, unknown> & { children?: ReactNode };
 
@@ -40,6 +42,14 @@ describe('F394: AccountStuck', () => {
     expect(tree.find((x) => x.type === 'Text')?.props.accessibilityRole).toBe('header');
     expect(byId('welcome-account-retry').label).toBe('Try again');
     expect(byId('welcome-account-signin').label).toBe('Sign in again');
+  });
+
+  it('a screen reader hears the card only when the card is on screen, never over a join (review, 23 Dec 2026)', () => {
+    const spoken = tree.filter((x) => x.type === SpokenOnce).map((x) => x.props.text);
+    expect(spoken).toEqual(["We couldn't open your account. Your phone took too long to load it. Try again, or sign in again."]);
+    // The welcome knows only that the read is stuck, not which view it draws: it must not speak these words itself.
+    const welcome = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
+    expect(welcome).not.toContain('ACCOUNT_WAIT_WORDS');
   });
 
   it('"Try again" is the main button and only tries again', () => {

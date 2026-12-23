@@ -52,7 +52,7 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 ## 8. Group D, first-day wave 2 (apps/mobile)
 - [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.ts. State 23 Dec 2026: built on build/first-day-w2; no test has run yet (cloud), no picture of the card yet.
 - [ ] 8.2 I22: task 5.5 there (`src/components/NumberPadDone.tsx`). Proof: the walk test over every phone box. State 23 Dec 2026: built on build/first-day-w2 for the 7 screens and Profile (ProfileCard.tsx); no test has run in the cloud yet, and nobody has seen the bar on an iPhone yet.
-- [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test. State 23 Dec 2026: built on build/first-day-w2; no test has run in the cloud yet, and nobody has walked it on a phone yet.
+- [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test. State 23 Dec 2026: built on build/first-day-w2; no test has run in the cloud yet, and nobody has walked it on a phone yet. Review 23 Dec 2026: a new member no longer reaches this path; it needs a join that an older app version saved in the previous 24 hours. "Skip for now" of today goes through `joinLater`, which opened the Workout tab already. So a phone walk of the join of today does not prove 8.3; verify.md must say it.
 - [ ] 8.4 Push `land/join-back`; regression uat-rel-r1054-restore, uat-rel-night-d-comeback, uat-rel-r1011-a-gym. Proof: CI, run ids, fresh review of pictures.
 
 ## 9. Close

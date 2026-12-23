@@ -126,7 +126,7 @@ import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
-import { ACCOUNT_WAIT_MS, ACCOUNT_WAIT_WORDS, accountWaitStuck } from '../accountWait';
+import { ACCOUNT_WAIT_MS, accountWaitStuck } from '../accountWait';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
 import { backPressAction, type BackStep } from '@/shop/comeBack';
@@ -778,10 +778,6 @@ export function WelcomeScreen() {
     return () => clearTimeout(t);
   }, [accountWaiting, waitTry]);
   const accountStuck = accountWaitStuck({ ready: accountReady, failed: accountFailed, waitedMs });
-  const stuckShown = accountWaiting && accountStuck;
-  useEffect(() => {
-    if (stuckShown) AccessibilityInfo.announceForAccessibility(`${ACCOUNT_WAIT_WORDS.title}. ${ACCOUNT_WAIT_WORDS.line}`);
-  }, [stuckShown]);
   const retryAccount = (): void => {
     setWaitedMs(0);
     setWaitTry((n) => n + 1);
