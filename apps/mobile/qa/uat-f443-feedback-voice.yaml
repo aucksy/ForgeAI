@@ -1,0 +1,84 @@
+# F443 / R-1110 (20 Dec 2026): the feedback voice note still works after the expo-modules-core lock patch. The voice
+# recorder is one of the native shared objects the patch guards: the page makes it when it opens and lets it go when
+# it closes; a voice note starts and stops it. Run by part u878 through the first steps of uat-rel-r878-c-photos.yaml
+# (gate-demo allows every permission, so the microphone question never shows).
+# The QA emulator runs with -noaudio (qa-device.yml), so recording may not start there: the app then shows its own
+# "Couldn't turn your voice into text. Try again, or type." note, which is fine here. What this flow proves is the F443
+# part: the recorder is made, used and let go (page closed and opened 3 times, a force stop) with no "doesn't contain
+# valid id" line in the part's crash scan, and the voice box always comes back at "Speak". One "already released"
+# warning is expected and harmless: it comes when the page closes during a recording (seen in run 50972379923).
+# Cancel sends nothing, so no voice ever goes to the server. Pictures f443-v*.
+appId: com.mettleup.app
+---
+- openLink: "forgeai://settings/feedback"
+# in-view: the title of the page just opened
+- extendedWaitUntil:
+    visible: "^Help and feedback$"
+    timeout: 20000
+# in-view: the round microphone button at the top of the page
+- extendedWaitUntil:
+    visible:
+      id: "feedback-composer-button"
+    timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
+- assertVisible: "^Speak$"
+- takeScreenshot: f443-v1-speak
+# ---------------------------------------------------------------- a voice note: start, then cancel (or the app's note)
+# in-view: the microphone button at the top of the page, just waited for
+- tapOn:
+    id: "feedback-composer-button"
+# in-view: the line under the button: recording, or the app's own "could not" note
+- extendedWaitUntil:
+    visible: "^(Listening\\. Speak in Hindi or English, then tap Stop\\.|Couldn't turn your voice into text\\. Try again, or type\\.)$"
+    timeout: 20000
+- takeScreenshot: f443-v2-after-tap
+# in-view: Cancel sits under the microphone button while it records
+- runFlow:
+    when:
+      visible:
+        id: "feedback-composer-finish"
+    commands:
+      - tapOn:
+          id: "feedback-composer-finish"
+# in-view: the button's own line, back at the start
+- extendedWaitUntil:
+    visible: "^Speak$"
+    timeout: 20000
+- assertNotVisible: "MettleUp needs the microphone.*"
+# ---------------------------------------------------------------- close the page and open it again: a new recorder
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "forgeai://settings/feedback"
+# in-view: the round microphone button at the top of the page just opened
+- extendedWaitUntil:
+    visible:
+      id: "feedback-composer-button"
+    timeout: 20000
+# in-view: the microphone button at the top of the page, just waited for
+- tapOn:
+    id: "feedback-composer-button"
+# in-view: the line under the button: recording, or the app's own "could not" note
+- extendedWaitUntil:
+    visible: "^(Listening\\. Speak in Hindi or English, then tap Stop\\.|Couldn't turn your voice into text\\. Try again, or type\\.)$"
+    timeout: 20000
+# Leaving the page while it records: the page stops the recorder and throws the clip away.
+- runFlow: sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- force stop: the app opens and the voice box is fine
+- stopApp
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar of the app just opened
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: "forgeai://settings/feedback"
+# in-view: the round microphone button at the top of the page just opened
+- extendedWaitUntil:
+    visible:
+      id: "feedback-composer-button"
+    timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
+- assertVisible: "^Speak$"
+- takeScreenshot: f443-v3-after-restart
+- runFlow: sub-back-to-tabs.yaml

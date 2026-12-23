@@ -139,3 +139,13 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - Help with no sign-in (F13), if he wants a per-visitor limit: privacy notice line "To stop misuse, we count AI answers
   per network address for one day, then delete the count." Then build it on the install id plus address, outside the
   import's daily total.
+
+## 5. Later changes
+
+- R-1112 (20 Dec 2026, owner words rule): the member coach's rules (apps/mobile/src/ai/system.ts) and the cloud
+  finish-note prompt (apps/mobile/src/tracker/services/coachNote.ts cloudSystem) each gain one words line: say
+  "previous workout", never "last time" or "last workout"; never call the workout "today's". No data, tool or model
+  change; what the AI sees and sends is the same.
+- R-1112 (23 Dec 2026): two suggested prompts now say "Next workout" and "What should I lift next?". The offline coach
+  (localCoach.ts isTodaysWorkout) also takes the exact text "next workout", so that button still opens the plan. The
+  coach is switched off, so no member sees this yet.

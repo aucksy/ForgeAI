@@ -150,7 +150,7 @@ export default function CalendarScreen() {
               icon="calendar"
               value={String(data.data.streak.restDays)}
               unit={data.data.streak.restDays === 1 ? 'day' : 'days'}
-              caption="since last workout"
+              caption="since previous workout"
               spoken={`Rest days: ${restDaysText(data.data.streak.restDays)}`}
             />
           ) : (
@@ -261,7 +261,7 @@ export default function CalendarScreen() {
   );
 }
 
-const restDaysText = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'} since your last workout`;
+const restDaysText = (n: number): string => `${n} ${n === 1 ? 'day' : 'days'} since your previous workout`;
 
 /**
  * One of the two cards at the top: label and icon, then the number big with its unit small
