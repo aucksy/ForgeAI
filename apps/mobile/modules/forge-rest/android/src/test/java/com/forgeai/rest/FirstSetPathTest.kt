@@ -65,9 +65,39 @@ class FirstSetPathTest {
       WearWire.watchLog(message.optJSONObject("log")),
     )
 
+  /**
+   * What the app gets for the watch Done [d] while the app is open (takePendingDone, peekPendingDone): the fields that
+   * WearSync.actionIntent and RestCard.doneTapped pass on (never `open`), heard at [at], with nothing waiting before it.
+   */
+  private fun tap(d: WatchDone, at: Long, card: JSONObject): JSONObject {
+    val done = RestCard.PendingDone(d.workout, d.exKey, d.setKey, d.endsAt, at, false, d.label, d.values, d.log)
+    val kept = OfflinePlan.place(null, done, OfflinePlan.entryOf(card.getString("done"), null, d.exKey, d.setKey))
+    val out = JSONObject()
+    for ((k, v) in kept.toMap()) out.put(k, v ?: JSONObject.NULL)
+    return out
+  }
+
+  /** The plan of a card whose state has no `plan` in the file: its row, with the card's words, and the end row. */
+  private fun planOfCard(card: JSONObject): JSONObject {
+    val row = JSONObject(card.getString("done")).put("title", card.getString("title")).put("text", card.getString("text")).put("rest", 90)
+    val steps = path.getJSONObject("plan").getJSONArray("steps")
+    return JSONObject()
+      .put("workout", row.getLong("workout"))
+      .put("steps", JSONArray().put(row).put(steps.getJSONObject(steps.length() - 1)))
+  }
+
   @Test
   fun theCardOfASetWithNoNumbersGoesToTheWatchWithItsRow() {
     check("item1", path.getJSONObject("item1"), itemOfCard(path.getJSONObject("phoneCard")))
+    allAsInTheFile()
+  }
+
+  /** Phone app open: the Done of set 1 reaches the app with the watch's numbers and its time. */
+  @Test
+  fun aDoneWithTheAppOpenGoesToTheApp() {
+    val d = parsed(path.getJSONObject("message1"))
+    assertNotNull("message1 is read", d)
+    check("tap1", path.getJSONObject("tap1"), tap(d!!, path.getJSONObject("tap1").getLong("at"), path.getJSONObject("phoneCard")))
     allAsInTheFile()
   }
 
@@ -96,14 +126,61 @@ class FirstSetPathTest {
     allAsInTheFile()
   }
 
+  /**
+   * Design list J, each state: the item that the watch gets, and its Done with the app open and with the app closed.
+   * The numbers go on as the watch sent them: no weight is made up, and pounds stay pounds (the app stores kg).
+   */
+  @Test
+  fun theOtherUserStatesGoTheirWay() {
+    val states = path.getJSONObject("states")
+    assertEquals("the states of list J", 8, states.length())
+    for (name in states.keys()) {
+      val state = states.getJSONObject(name)
+      val card = state.getJSONObject("card")
+      check("$name.item", state.getJSONObject("item"), itemOfCard(card))
+
+      val message = state.getJSONObject("message")
+      val d = parsed(message)
+      if (d == null) {
+        wrong.add("$name: the phone does not read the message")
+        continue
+      }
+      val at = state.getJSONObject("saved").getLong("doneAt")
+      // What waits for the app is the row and the numbers of the message, and when the phone heard it.
+      val waits = JSONObject(message.toString()).put("at", at)
+      waits.remove("open")
+      val tapped = JSONObject(waits.toString()).put("open", false).put("endsAt", 0)
+      if (!tapped.has("log")) tapped.put("log", JSONObject.NULL)
+      check("$name with the app open", tapped, tap(d, at, card))
+
+      val s = OfflinePlan.find(state.optJSONObject("plan") ?: planOfCard(card), d.workout, d.exKey, d.setKey, d.values, d.log)
+      if (s == null) {
+        wrong.add("$name: the plan does not place the message")
+        continue
+      }
+      val entry = OfflinePlan.queueEntry(s, at)
+      check("$name with the app closed", waits, entry)
+      val then = state.optJSONObject("next") ?: continue
+      val next = OfflinePlan.nextRow(s, JSONArray().put(entry))
+      check("$name.next", then, item(OfflinePlan.str(s.next, "title")!!, next.text, next.doneJson))
+    }
+    allAsInTheFile()
+  }
+
+  /** List J: 8 reps typed on the phone, and a machine with no weight for this member: no Done before the weight is set. */
+  @Test
+  fun aSetThatNeedsAWeightIsNotPlacedWithoutIt() {
+    for (name in listOf("repsTyped", "otherRoutineMachine")) {
+      val state = path.getJSONObject("states").getJSONObject(name)
+      val message = JSONObject(state.getJSONObject("message").toString())
+      message.getJSONObject("log").remove("w")
+      assertNull(name, find(planOfCard(state.getJSONObject("card")), message))
+    }
+  }
+
   @Test
   fun aSetWithNumbersGoesItsWayAsBefore() {
-    val states = path.getJSONObject("states")
-    val known = states.getJSONObject("knownThenNew")
-    check("knownThenNew.item", known.getJSONObject("item"), itemOfCard(known.getJSONObject("card")))
-    val hold = states.getJSONObject("timedHold")
-    check("timedHold.item", hold.getJSONObject("item"), itemOfCard(hold.getJSONObject("card")))
-    allAsInTheFile()
+    val known = path.getJSONObject("states").getJSONObject("knownThenNew")
     val message = known.getJSONObject("message")
     val d = parsed(message)
     assertNotNull(d)
