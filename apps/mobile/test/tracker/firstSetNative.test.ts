@@ -97,6 +97,29 @@ describe('K9: the Done that waits can be looked at', () => {
   });
 });
 
+describe('F10, F16: a correction while the app is closed changes the numbers and nothing else', () => {
+  const run = kotlinFunction(read('OfflineTick.kt'), 'run');
+  const from = run.indexOf('if (queued == Queued.FIXED) {');
+  const branch = run.slice(from, run.indexOf('return true', from));
+
+  it('the watch hears the next set again, the card gets the new numbers, and no second rest starts', () => {
+    expect(from).toBeGreaterThan(-1);
+    expect(branch).toContain('WearSync.sendNextAgain()');
+    expect(branch).toMatch(/WorkoutCard\.keep\(ctx, [^\n]*, next\.text, [^\n]*, next\.doneJson\)/);
+    expect(branch.indexOf('WearSync.sendNextAgain()')).toBeLessThan(branch.indexOf('WorkoutCard.keep('));
+    expect(branch).not.toMatch(/RestCard\.|clockJson|restStart/);
+    // The rest of the first Done starts after this branch only.
+    expect(run.indexOf('RestCard.show(')).toBeGreaterThan(from + branch.length);
+  });
+
+  it('F9, F13: the Done that waits is chosen by the rule (OfflinePlan.place), and that one is written and named', () => {
+    const body = kotlinFunction(read('RestCard.kt'), 'keepPending');
+    expect(body).toContain('val kept = OfflinePlan.place(pending(ctx), d, entry)');
+    expect([...body.matchAll(/\.put\w+\("\w+", (\w+)\./g)].map((m) => m[1])).toEqual(Array(9).fill('kept'));
+    expect(body).toMatch(/return kept\s*$/);
+  });
+});
+
 describe('F15: a set that he unticked may be logged again', () => {
   const mod = read('ForgeRestModule.kt');
 

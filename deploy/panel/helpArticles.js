@@ -940,7 +940,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Profile, then Settings, then "Phone and watch". ' +
       '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens with your workout. ' +
-      'On the watch, turn the crown to set the weight and reps, then tap "Done". This works for new exercises too. ' +
+      'On the watch, tap a number, then turn the crown. Then tap "Done". New exercises with reps work too. ' +
       '"Widgets": tap "Add Next workout" or "Add This week". Next workout starts it and shows what to beat. ' +
       'Gym members: "Add Gym right now" shows how busy your gym is. Tap it to check in. ' +
       '"Health apps": connect Health Connect to send workouts and read your weight or steps. ' +

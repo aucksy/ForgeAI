@@ -150,7 +150,8 @@ internal object OfflinePlan {
 
   /**
    * The rows that the app took ([OfflineTick.keyOf]), without the ones that its new [plan] names. The app names only
-   * sets that are not ticked, so he unticked such a set, and it may be logged again. PURE.
+   * sets that are not ticked at that moment: he unticked such a set, or the app took several and ticks this one a moment
+   * later. It may be logged again; the app itself answers "already" for a set that it ticked. PURE.
    */
   fun forgetTaken(taken: List<String>, plan: JSONObject): List<String> {
     val workout = plan.optLong("workout", 0L)
