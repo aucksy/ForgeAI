@@ -1,0 +1,17 @@
+{
+  "_about": "F378 (23 Dec 2026). When may a privacy notice have a newer date than the app's tick version? The same cases for both checks: apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py --check. list = the text of docs/legal/no-tick-needed.json (null = no such file). says = a part of the problem line; null = no problem.",
+  "cases": [
+    { "name": "the tick version is the date of the notice", "notice": "2026-12-21", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{\"notices\":[]}", "says": null },
+    { "name": "a named notice with its exact words", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": null },
+    { "name": "a new date with no entry", "notice": "2026-12-28", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": "needs a new tick" },
+    { "name": "the same date with other English words", "notice": "2026-12-27", "tick": "2026-12-21", "en": "x", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": "other words" },
+    { "name": "the same date with other Hindi words", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "x", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": "other words" },
+    { "name": "another tick version", "notice": "2026-12-27", "tick": "2026-12-22", "en": "a", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": "the app says 2026-12-22" },
+    { "name": "no list file", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "b", "list": null, "says": "cannot be read" },
+    { "name": "no list file, also when the dates are the same", "notice": "2026-12-21", "tick": "2026-12-21", "en": "a", "hi": "b", "list": null, "says": "cannot be read" },
+    { "name": "a broken list file", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{\"notices\":[", "says": "cannot be read" },
+    { "name": "a list file with no list in it", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{}", "says": "cannot be read" },
+    { "name": "an entry with no reason", "notice": "2026-12-27", "tick": "2026-12-21", "en": "a", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"en\":\"a\",\"hi\":\"b\"}]}", "says": "a missing field" },
+    { "name": "an entry with an empty fingerprint", "notice": "2026-12-27", "tick": "2026-12-21", "en": "", "hi": "b", "list": "{\"notices\":[{\"notice\":\"2026-12-27\",\"tick\":\"2026-12-21\",\"why\":\"w\",\"en\":\"\",\"hi\":\"b\"}]}", "says": "a missing field" }
+  ]
+}
