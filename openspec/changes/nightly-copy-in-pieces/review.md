@@ -1,0 +1,23 @@
+# Review
+
+## Plan critic (goldfish-critic, fresh, 23 Dec 2026 23:50): 15 finds, do not build as written. All answered in the plan, 24 Dec 2026 00:00
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | Two clocks and a lock can leave a night with no copy | Drop the timer (A5) and the wait (B1). HQ calls `hq_backup_make()` right after the web copy; `_hq_guard()`, grant to service_role, own `statement_timeout = '55s'`; returns `{takenAt, pieces, bytes, sizes[]}`. No answer: ask `hq_backup_ready` 3 times. `delete` on `run`, not `truncate`. The watch keeps `time`, against 55 s (2.1 s for 4.6 MB) |
+| 2 | restore.mjs:222 always reads `snap/<day>/part/<n>`, so a fallback copy in `whole/` cannot be restored | No `whole/`, no `at_key`. All checks of B3 before the stream ends; the old way only when nothing has been stored yet |
+| 3 | A 96 MB copy may not be restorable (one jsonb value) | ci_big_copy.sh also restores, peak memory measured; MAX_PIECES = the size that passes; correct the "96 MB" promise |
+| 4 | Calls: up to 7 after the copy (worker.js:196-237 five, billing.js:438 one, usage.js one on Mondays); retries were counted wrong | At most 3 retries a night in total; a test counts every call of a worst Monday, clean-up included, under 50 |
+| 5 | The fallback hides a broken new way | HQ "Needs you" line `old-way` when `how` is not `pieces` |
+| 6 | 0026_hq_access.sql:51 wants service_role to run every hq_* function | Solved by 1 |
+| 7 | A timer (role postgres) would be logged as a person who reads all gyms (0097:48-50) | Solved by 1 |
+| 8 | The second copy of member data can stay all day | HQ clears at the end; plus a small pg_cron job at 22:10 UTC that only clears |
+| 9 | The memory test sees memory held now, not the peak | Sample RssAnon of the backend from outside during the run |
+| 10 | "One moment" has no test | Assert provolatile = 's'; block the make on a locked table, commit a row from a second session, the row must be absent |
+| 11 | streamParts calls getReader(); a retry after a half-read body doubles bytes | Read each piece whole with arrayBuffer(), compare with sizes[n], then pass it on through a ReadableStream |
+| 12 | Tests would really sleep | Inject `sleep`; the fakes answer by function name |
+| 13 | Worker CPU above 15.2 MB is not proven | Write a "started" status first; read the CPU time after the first live night |
+| 14 | Disk: pieces plus a temporary file of the same size | Refuse to start when database size + 2 times the last copy is over 450 MB |
+| 15 | Decisions left open | security definer on all; `run` UNLOGGED too; domain in a re-runnable block; `notify pgrst`; no edit of logic.js for the limit name (878 and 885 fit); spec: MODIFY "One full copy every night" and the 8 s watch rule, not only ADD; keep a running byte count |
+
+Verified right by the critic: STABLE with `for r in execute` reads on the snapshot of the calling INSERT; set_config(..., true) inside it; `return next` spills to disk; the "text/plain" domain; web first, gym second; the drill does not see hq_stage; the new HQ without 0188 takes the old way.
