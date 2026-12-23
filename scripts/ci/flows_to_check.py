@@ -74,8 +74,8 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
-def part_map() -> dict[str, set[str]]:
-    """flow file -> the parts that run it (directly or through a sub-flow)."""
+def part_map(subs: bool = True) -> dict[str, set[str]]:
+    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only)."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
     lines = text.splitlines()
     funcs: dict[str, list[str]] = {}
@@ -134,7 +134,7 @@ def part_map() -> dict[str, set[str]]:
         for f in flows_of(body, set()):
             by_flow.setdefault(f, set()).add(part)
     # Sub-flows: a flow covers every sub-flow it runs.
-    for f in list(by_flow):
+    for f in list(by_flow) if subs else ():
         for sub in sub_flows(f):
             by_flow.setdefault(sub, set()).update(by_flow[f])
     return {f: p for f, p in by_flow.items() if (QA / f).is_file()}
