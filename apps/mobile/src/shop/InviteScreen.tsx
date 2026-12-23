@@ -195,8 +195,8 @@ export function InviteScreen() {
       });
     }
     const asked = await tapQuestions(() => closed.current, asks);
-    if (asked.kind === 'closed') return;
     setBusy(false);
+    if (asked.kind === 'closed') return;
     if (asked.kind === 'words') return setError(asked.words);
     if (stayed || standing !== 'other') return;
     const parts = name.trim().split(/\s+/);

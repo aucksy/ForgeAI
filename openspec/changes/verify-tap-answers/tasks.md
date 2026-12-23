@@ -56,6 +56,7 @@ Pages, one line each (what is done, what is left):
   build never says "Opening WhatsApp…" (it opens none).
 - PhoneBackup (1.7, its part): done. `accountBusy` is the account's own work: the usual label with the spinner. New: the tap
   also stops when the page closed while the 18+ tick was read. `verifyTapPages.test.ts` is green (41): all seven pages follow.
+- After each page also run `python scripts/ci/busy_reset_ratchet.py` (seconds): it found the spinner of "Switch to {gym}" left on.
 - Left, in this order: the clean-up (`useWaCheckPhase`,
   repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check

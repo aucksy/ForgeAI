@@ -552,7 +552,7 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     expect(found).toMatch(/await tapQuestions\(\(\) => closed\.current, \[under18Stop\]\);\s*if \(asked\.kind !== 'go'\) return asked\.kind === 'words' \? asked\.words : null;\s*setVerifyNumber/);
     const change = page.slice(page.indexOf('const onJoin = async'), page.indexOf('const standing ='));
     // A switch: the age, the name, then the open orders; "Stay" is no words.
-    const order = ['const asks: TapQuestion[] = [under18Stop];', 'switchNameWords(name)', 'await askSwitchFirst(code, newGym)', 'await tapQuestions(() => closed.current, asks);', "if (asked.kind === 'closed') return;", 'setBusy(false);', 'holdSwitch('].map((x) => change.indexOf(x));
+    const order = ['const asks: TapQuestion[] = [under18Stop];', 'switchNameWords(name)', 'await askSwitchFirst(code, newGym)', 'await tapQuestions(() => closed.current, asks);', 'setBusy(false);', "if (asked.kind === 'closed') return;", 'holdSwitch('].map((x) => change.indexOf(x));
     expect(order.every((x) => x > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(change).toContain("return a === 'go' || stayed ? null : a;");
