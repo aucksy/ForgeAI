@@ -49,8 +49,10 @@ export const MACHINE_FIELDS: Readonly<Record<MachineKind, readonly MachineField[
   rower: ['level'],
 };
 
-/** What a box takes: never below 0, never above the top (a typo, not a machine). */
+/** What a box takes: never below 0, never above the top (a typo, not a machine). Speed: in miles. */
 export const FIELD_MAX: Readonly<Record<MachineField, number>> = { speed: 40, incline: 40, level: 100 };
+/** The top speed in km/h: 40 mph as the box shows it, so a speed fits its box in both units (R-1133). */
+const SPEED_MAX_KMH = 64.4;
 
 const timed = (t: LogType | null | undefined): boolean => t === 'time' || t === 'distance' || t === 'time_distance';
 
@@ -92,16 +94,48 @@ export function speedUnit(u: UnitSystem = displayUnits()): 'km/h' | 'mph' {
   return u === 'imperial' ? 'mph' : 'km/h';
 }
 
+/** The highest number a box takes. */
+const boxTop = (field: MachineField, miles: boolean): number => (field === 'speed' && !miles ? SPEED_MAX_KMH : FIELD_MAX[field]);
+
 /**
  * What the member typed in a box → the number, or null when blank or not a number a machine
- * shows. A comma works as a decimal point ("8,5"). PURE.
+ * shows. A comma works as a decimal point ("8,5"). `miles`: the speed box shows mph (top 40), else km/h (top
+ * 64.4, the same speed). PURE.
  */
-export function parseMachineValue(text: string, field: MachineField): number | null {
+export function parseMachineValue(text: string, field: MachineField, miles = false): number | null {
   const t = text.trim().replace(',', '.');
   if (t === '' || !/^\d*\.?\d*$/.test(t) || t === '.') return null;
   const v = Number(t);
-  if (!Number.isFinite(v) || v < 0 || v > FIELD_MAX[field]) return null;
+  if (!Number.isFinite(v) || v < 0 || v > boxTop(field, miles)) return null;
   return v;
+}
+
+/** A typed text as a number, or null when it is not one. No top. */
+const typedNumber = (text: string): number | null => (/^(\d+[.,]?\d*|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : null);
+
+/**
+ * C-50 (R-1133): what a box shows after a key. The new text (digits, a dot or a comma, 5 at most) when the app can save
+ * it, or when it is empty or only the start of a number (a lone "." or ","); else the text that was there. So the box
+ * never shows a number that is not saved: 45 as an incline keeps 4, "8.5." keeps 8.5. The one exception: a box that
+ * already holds a number above its top (an older set of 68.5 km/h) lets it be deleted, key by key. PURE.
+ */
+export function typedMachineText(old: string, next: string, field: MachineField, miles = false): string {
+  const text = next.replace(/[^\d.,]/g, '').slice(0, 5);
+  if (text === '' || text === '.' || text === ',') return text;
+  if (parseMachineValue(text, field, miles) != null) return text;
+  const was = typedNumber(old);
+  const now = typedNumber(text);
+  const deleting = was != null && now != null && was > boxTop(field, miles) && text.length < old.length && now <= was;
+  return deleting ? text : old;
+}
+
+/**
+ * One key in a box (R-1133). `newest` holds the text that the box took last, drawn or not: when two keys come before the
+ * page redraws, the second is compared with the first one's text, so a refused 45 keeps 4, never the older drawn text.
+ */
+export function takeMachineKey(newest: { current: string }, next: string, field: MachineField, miles = false): string {
+  newest.current = typedMachineText(newest.current, next, field, miles);
+  return newest.current;
 }
 
 /** Stored bounds: speed is kept in km/h, so 40 mph typed is about 64 km/h stored. */

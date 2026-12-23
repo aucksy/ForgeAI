@@ -12,6 +12,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
 - R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
+- R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
+  routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number
+  that is saved; body fat takes 1 to 75. Android and iPhone.
+  What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
+  start a routine" names "Save routine"; until then its words are true for the app that members have.
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
