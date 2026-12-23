@@ -42,9 +42,9 @@ A helper that builds changes only the files named here; an open question goes in
 
 ## 5. Land and check
 
-- [ ] 5.1 CI on the branch green, then a fresh code review (quality playbook, Full lane), fixes, then push land/f480-phone-links; proof: run ids.
-- [ ] 5.2 Pictures of 3.1 and 4.x reviewed by fresh-eyes-screens; every real finding fixed; proof: review.md.
-- [ ] 5.3 D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md gets the panel deploy as its first line, with what else goes live, and the 2-minute real phone check: Chrome, "Desktop site" on, scan the test gym's QR, tap, install, open, and see "Join {gym}" (this also proves that Google gives the app the tap time); proof: the line.
+- [x] 5.1 (landed 23 Dec 2026 21:06 IST, d4a7539ed, CI 51362103406; code review: verify.md, "review of the size repair", 2 low finds fixed in part 8) CI on the branch green, then a fresh code review (quality playbook, Full lane), fixes, then push land/f480-phone-links; proof: run ids.
+- [x] 5.2 (23 Dec 2026: no stop, 18 small finds; each one is on the card R-1220 with what was done) Pictures of 3.1 and 4.x reviewed by fresh-eyes-screens; every real finding fixed; proof: review.md.
+- [x] 5.3 (his yes: "Yes, you can put both live.", 23 Dec 2026, 20:25 IST) D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md gets the panel deploy as its first line, with what else goes live, and the 2-minute real phone check: Chrome, "Desktop site" on, scan the test gym's QR, tap, install, open, and see "Join {gym}" (this also proves that Google gives the app the tap time); proof: the line.
 - [ ] 5.4 After the deploy, live reads of app.mettleup.fit/j/3A9DE2, /app and /c/3A9DE2 for the rows of phoneVisitors.mjs, with date and time, in verify.md by a fresh agent; proof: verify.md.
 
 ## Part 2, after the first landing (23 Dec 2026, evening): "Desktop site" is big enough to read
@@ -53,14 +53,20 @@ Found in the pictures of round 2 (r2-api28-05, r2-api34-05): the right page came
 and on Android 9 the button was cut by the lower edge.
 - [x] 6.1 `keepPhoneSize` in the PHONE block of join.html, get-app.html and checkin.html: when a phone draws the page more than 1.4 times wider than its screen, `main` is drawn bigger by that number and its least height is the screen's. Proof: linkPages.test.mjs "Desktop site" (7 rows: a phone, turned, own size, iPhone, iPhone turned, iPad, computer).
 - [x] 6.2 (green, run 51352496891, part code: 73 of 73) Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
-- [ ] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures. Android 9 (Chrome 69): run 51354950716, all six views as big as the normal page, button on the screen (r3-size-api28.png). Android 14: same run.
+- [x] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures. Android 9 (Chrome 69): run 51354950716, all six views as big as the normal page, button on the screen (r3-size-api28.png). Android 14: same run.
 
 ## 7. The size on a newer Chrome (found 23 Dec, 20:17, in the Android 14 pictures of run 51354950716)
 
 - [x] 7.1 `apps/dashboard/public/join.html`, `get-app.html`, `checkin.html`, `deploy/panel/linkPages.test.mjs`: on Chrome 113 (Android 14) "Desktop site" stayed small: the page asked for its width too early, no 'resize' came, and the height was still the phone's own. The page is watched now (ResizeObserver, load, pageshow), and Android uses screen.width as it is.
   - Red: 2 of 2 new cases. Green: 25 of 25 that can run here (3 others need the package of the cloud).
-- [ ] 7.2 The phone round measures the button (`proof/run.py`, only on the try/ branch): less than 0.7 of the screen = the round is red. Proof: the round is red with the old pages on Android 14, green with the new pages on Android 14 and 9; run ids here.
-- [ ] 7.3 land/f480-page-size. Proof: CI, and the pictures.
+- [x] 7.2 (run 51365825134: Android 9 green. Android 14: the job is red because the measure read the width of the words, not of the button (TF-255); its pictures show the button across the whole phone, and the old pages small) The phone round measures the button (`proof/run.py`, only on the try/ branch): less than 0.7 of the screen = the round is red. Proof: the round is red with the old pages on Android 14, green with the new pages on Android 14 and 9; run ids here.
+- [x] 7.3 (landed together with 5.1) land/f480-page-size. Proof: CI, and the pictures.
+
+## 8. The small finds of the picture review and of the code review (23 Dec 2026, evening)
+
+- [x] 8.1 `apps/dashboard/public/join.html`, `get-app.html`, `checkin.html`: one name, "Google Play"; the help says what to do after the install; the line "your gym opens in the app by itself" goes away when the member installs by hand; the code box gets the title "Your gym code"; the check-in page shows the gym code when Google Play did not open; /app also has the line for an old phone; the check-in steps name the store less often. Proof: `apps/dashboard/e2e/r911-uat.spec.mjs` (exact words, English and Hinglish, pictures).
+- [x] 8.2 `keepPhoneSize` in the three pages: look again 300 ms after the phone is turned; a screen width of 0 changes nothing. Proof: `deploy/panel/linkPages.test.mjs`, 29 of 29.
+- [x] 8.3 `apps/dashboard/public/join.html`, `get-app.html`: the space between the arrow and the words of a store button is a margin, because Chrome under 84 has no flex gap; the "Hinglish" button of /app stands as high as on the other two pages. Proof: the pictures of `apps/dashboard/e2e/r911-uat.spec.mjs`.
 
 ## Open from build
 

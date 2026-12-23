@@ -3,7 +3,7 @@
  * requests, check-in numbers to confirm, new shop orders) every minute while the tab is in view, so a new one can
  * ring (R-522: never while the tab is hidden; web push, 0076, brings those alerts then; logic/needsPoll.ts says
  * which lists each look reads). It sets the tab title's count and gives Today's menu item its
- * badge. The card at the top of Today lists them, each line opening its place. The sound and the
+ * badge. The card at the top of Today lists them, each line opening its one request, its list or its page (F478). The sound and the
  * browser notice need one tap on "Turn on alerts" (the browser's permission is never asked on load).
  * Rules and words: logic/needsYou.ts.
  *
@@ -46,9 +46,10 @@ import {
   openDeskAskIds,
   titleWithCount,
   type NeedsItem,
+  type NeedsLine,
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
-import { markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
+import { cardRoute, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
 import { turnOnPush } from '../shop/webPushApi';
 import { PUSH_WORDS } from '../logic/webPush';
 import { usePushLost } from '../logic/pushKeepAlive';
@@ -60,7 +61,8 @@ import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
-import { openPanelRoute } from './openRequest';
+import { landOn, ringRow } from './landOn';
+import { askRow, openPanelRoute } from './openRequest';
 import { navigate, useAddressChanges } from './router';
 import { Button, Card, color, font, radius, space } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
@@ -165,11 +167,16 @@ function ring(fresh: NeedsItem[]): void {
   notify(W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
 }
 
+/** Where one alert opens: its request (R-1124), or, for a person who joined in the app, that person in the list (F482). */
+function oneRoute(a: GymAlert, route: string): string {
+  return a.kind === 'member_joined' ? cardRoute(a, route) : requestRoute(a, route);
+}
+
 /** One alert keeps its own tag (the same one the web push uses, so a pushed copy replaces it, never doubles). */
 function ringAlerts(fresh: GymAlert[]): void {
   const n = alertNotice(fresh);
-  // R-1124: a notice about one request opens that request, as the bell does.
-  if (n) notify(n.title, n.body, fresh.length === 1 ? requestRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
+  // R-1124, F482: a notice about one request or one new person opens them, as the bell does.
+  if (n) notify(n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
 }
 
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
@@ -572,12 +579,15 @@ export function NeedsYouCard() {
   // E23: the line shows even when nothing else waits.
   if (lines.length === 0 && !lost && !lostOn) return null;
 
-  const open = (to: string) => {
-    if (to.startsWith('#')) {
-      document.getElementById(to.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      navigate(to);
-    }
+  // F478: one waiting request opens as "See request" in the bell does (RequestLander.tsx); several show their list, ringed.
+  const open = (l: NeedsLine): void => {
+    if (!l.to.startsWith('#')) return navigate(l.to);
+    if (l.one) return askRow(l.kind, l.one);
+    const place = document.getElementById(l.to.slice(1));
+    if (!place) return undefined;
+    landOn(place, null);
+    ringRow(place);
+    return undefined;
   };
 
   const turnOn = async () => {
@@ -623,7 +633,7 @@ export function NeedsYouCard() {
           <li key={l.kind}>
             <button
               type="button"
-              onClick={() => open(l.to)}
+              data-testid={`needs-you-${l.kind}`} onClick={() => open(l)}
               style={{
                 width: '100%',
                 minHeight: 44,
@@ -723,7 +733,7 @@ export function LatestAlertsCard() {
               onClick={() => {
                 // R-604: opened from Today counts as opened (news then leaves this person's bell).
                 if (inbox) inboxDo.opened(a.id);
-                openPanelRoute(requestRoute(a, shown.route));
+                openPanelRoute(oneRoute(a, shown.route));
               }}
               style={{
                 width: '100%',

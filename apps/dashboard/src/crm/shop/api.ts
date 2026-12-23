@@ -185,13 +185,17 @@ export interface RemoveAnswer {
   removed: { appLinks: number; records: number; alerts: number; orders: number };
 }
 
-/** Removes one person completely (test gyms only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is. */
-export async function removeTestMember(key: string, target: RemoveTarget): Promise<RemoveAnswer> {
+/**
+ * Removes one person completely (test gyms only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is.
+ * `sure` (F476, supabase 0175): the owner typed REMOVE. Sent only when true, so a server before 0175 still answers.
+ */
+export async function removeTestMember(key: string, target: RemoveTarget, sure = false): Promise<RemoveAnswer> {
   const r = await call<Row>('owner_remove_test_member', {
     p_key: key,
     p_member: 'memberId' in target ? target.memberId : null,
     p_app_member: 'appMemberId' in target ? target.appMemberId : null,
     p_enquiry: 'enquiryId' in target ? target.enquiryId : null,
+    ...(sure ? { p_sure: true } : {}),
   });
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const removed = (r?.removed ?? {}) as Row;
@@ -225,13 +229,17 @@ export function readStartFreshAnswer(r: Row | null | undefined): StartFreshAnswe
   };
 }
 
-/** Starts one test member again as new (Crispy Curves only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is. */
-export async function startTestMemberFresh(key: string, target: RemoveTarget): Promise<StartFreshAnswer> {
+/**
+ * Starts one test member again as new (Crispy Curves only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is.
+ * `sure`: as removeTestMember.
+ */
+export async function startTestMemberFresh(key: string, target: RemoveTarget, sure = false): Promise<StartFreshAnswer> {
   const r = await call<Row>('owner_start_test_member_fresh', {
     p_key: key,
     p_member: 'memberId' in target ? target.memberId : null,
     p_app_member: 'appMemberId' in target ? target.appMemberId : null,
     p_enquiry: 'enquiryId' in target ? target.enquiryId : null,
+    ...(sure ? { p_sure: true } : {}),
   });
   return readStartFreshAnswer(r);
 }

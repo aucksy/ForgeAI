@@ -35,7 +35,8 @@ do not apply: account states (the pages know no account).
 - THEN the words and the button are as big as on the phone, and the button is on the screen without scrolling
 
 ### Requirement: A scanner's own view never loses the page
-In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the page with an error.
+In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the page with an error. The one exception is a
+scanner that loads every address, also one inside a hidden frame, as its own page (design.md, Known limits).
 
 #### Scenario: a scanner that opens other apps
 - **WHEN** a member without MettleUp taps "Join in the app" in a scanner's own view
@@ -46,15 +47,15 @@ In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the 
 - **THEN** it works as every other scanner's own view, and the page is not replaced by an error
 
 #### Scenario: a scanner that blocks other apps
-- **WHEN** the scanner opens nothing
-- **THEN** the button says "Opening..." at once, the page stays, and after 2.5 seconds it shows the install steps and the gym code, and no Google Play web link, which ends on an error page there
+- **WHEN** the scanner opens nothing and leaves the page alone
+- **THEN** the button says "Opening..." at once, the page stays, and after 2.5 seconds it shows how to install by hand and, under the title "Your gym code", the gym code; it shows no Google Play web link, which ends on an error page there, and no line that the gym opens by itself
 
 #### Scenario: the app link in a scanner's own view
 - **WHEN** a person opens /app in a scanner's own view on an Android phone
 - **THEN** the page "Get the MettleUp app" shows and its button opens the Google Play app
 
 #### Scenario: a slow phone or a question on the screen
-- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use, also when the member answers just before the next step
+- **WHEN** in a real browser the MettleUp app opens slowly, or the phone asks which app to use, also when the member answers just before the next step
 - **THEN** Google Play does not open over it
 
 #### Scenario: a page that never has the focus
@@ -67,11 +68,11 @@ In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the 
 
 #### Scenario: check-in poster in a scanner's own view
 - **WHEN** a person without MettleUp taps the check-in button there
-- **THEN** the page stays and shows "Get the MettleUp app first"
+- **THEN** the page stays and shows "Get the MettleUp app first", or Google Play opens over it (a scanner that opens Google Play by itself for a missing app)
 
 #### Scenario: Google Play does not open from the check-in poster page
 - **WHEN** a person taps "Get it on Google Play" there and nothing opens
-- **THEN** the page stays and shows how to install by hand
+- **THEN** the page stays and shows how to install by hand, with the gym code; before that the page shows no gym code
 
 #### Scenario: no web address of Google Play in a scanner's own view
 - **WHEN** /j/CODE, /app or /c/CODE is open in a scanner's own view, before or after the help shows

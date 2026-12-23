@@ -350,8 +350,10 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   // Fresh eyes (14 Nov 2026): the gym's own choice to start with is once a day (the old picture was taken after the
   // test had picked once a week), and what comes at once is said in plain words.
   await expect(main.getByTestId('alerts-urgent')).toHaveText(
-    'These always come at once: complaints, new shop orders, a member waiting at the check-in poster, a friend who wants to join, and a pause or renew request when the plan is about to end.',
+    'These always come at once: complaints, new shop orders, a member at the check-in poster, anyone who joins in the MettleUp app, a friend who wants to join, and a pause or renew request when the plan is about to end.',
   );
+  // F482: a new member comes at once, so they are not in the rest any more.
+  await expect(when).toContainText('The rest (questions, messages, feedback, online payments, workout reports):');
   await when.scrollIntoViewIfNeeded();
   await shot(page, 'phone-alerts-5a-settings-default', false);
   await when.getByRole('button', { name: 'Once a week' }).click();
@@ -382,7 +384,9 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   );
   await expect(deskMain.getByTestId('alerts-when')).toHaveCount(0);
   // Fresh eyes (14 Nov 2026): complaints are the owner's alone, so the desk is never told they come at once.
-  await expect(deskMain.getByTestId('alerts-urgent')).toContainText('and complaints sent to "Gym admin".');
+  await expect(deskMain.getByTestId('alerts-urgent')).toHaveText(
+    'These always come at once: new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, a pause or renew request when the plan ends soon, and complaints sent to "Gym admin".',
+  );
   await expect(deskMain.getByTestId('alerts-urgent')).not.toContainText('come at once: complaints');
   await shot(desk, 'phone-alerts-6-desk-settings');
 });

@@ -238,6 +238,7 @@ test('F480 "Desktop site": the page is drawn as big as on the phone; every other
     ['an iPhone, turned (its screen width stays 390)', 'ios', 844, 340, [390, 844], '', ''],
     ['an iPad in computer mode', 'ios', 820, 1100, [820, 1180], '', ''],
     ['a computer with a small window on a big screen', 'computer', 1280, 700, [600, 900], '', ''],
+    ['a browser that hides its screen size', 'android', 980, 1742, [0, 0], '', ''],
   ];
   for (const [who, kind, wide, high, [width, height], zoom, least] of rows) {
     const g = { ...madeUpBrowser().globals, screen: { width, height } };
@@ -271,6 +272,26 @@ test('F480 "Desktop site" on a newer Chrome: the page gets its wide size late an
     assert.equal(main.style.zoom, 980 / 412, by);
     assert.equal(main.style.minHeight, `${Math.floor(1869 / (980 / 412))}px`, by);
   }
+});
+
+test('F480 "Desktop site", the phone is turned: the new screen width comes after the page\'s own, and the page is right 300 ms later', () => {
+  const b = madeUpBrowser();
+  const g = { ...b.globals, screen: { width: 412, height: 915 } };
+  const heard = {};
+  g.document.documentElement.clientWidth = 980;
+  g.window.innerHeight = 1869;
+  g.window.addEventListener = (what, f) => { heard[what] = f; };
+  const main = { style: {} };
+  g.document.querySelector = (what) => (what === 'main' ? main : null);
+  new Function(...Object.keys(g), `${phoneText('join.html')}; keepPhoneSize('android');`)(...Object.values(g));
+  assert.equal(main.style.zoom, 980 / 412);
+  heard.orientationchange();
+  g.screen.width = 915;
+  g.window.innerHeight = 420;
+  b.at(299);
+  assert.equal(main.style.zoom, 980 / 412, 'not yet');
+  b.at(300);
+  assert.equal(main.style.zoom, '', 'a turned phone is wide enough');
 });
 
 test('F480 phoneKind: each rule, one case each side', () => {
@@ -525,6 +546,8 @@ test('F480 tap failed, leave, come back: the install steps are still there', () 
   p.at(30000);
   p.comeBack();
   for (const id of ['by-hand', 'old-phone', 'codehelp-panel']) assert.equal(p.shown(id), true, id);
+  assert.equal(p.shown('help'), false, 'no "your gym opens by itself" beside an install by hand');
+  assert.equal(p.els['codehelp-toggle'].textContent, 'Your gym code');
   // A new tap that does open something: the "did not open" line goes, as before.
   p.tap('open');
   p.leave();

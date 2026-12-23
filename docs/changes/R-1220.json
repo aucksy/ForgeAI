@@ -66,17 +66,126 @@
       "evidence": "deploy/panel/appLink.test.mjs \"F480 every kind of phone x every gym link\": red on 5d9d8ec56 (old pages), green on eab3c933f; the red line is in openspec/changes/phone-in-computer-mode/tasks.md 1.3"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "eab3c933f, ac2348875, 7fdd634e8 (tasks 1.1 to 1.3, 2.1 to 2.7, 3.1); the browser tests have not run yet"
+      "done": true,
+      "evidence": "CI 51362103406 all green, landed 23 Dec 2026 21:06 IST as d4a7539ed; the word repairs of tasks.md part 8 land only with a green CI of their own; before that linkPages.test.mjs 29 of 29 and appLink.test.mjs 29 of 29 on this laptop"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Code review and picture review by two fresh helpers, 23 Dec 2026: no stop. Code: 2 low finds, fixed (tasks.md 8.2), 2 very low that need nothing (verify.md). Pictures: 18 small finds, below",
+      "feel_findings": [
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "\"Your gym opens in the app by itself\" stood beside \"install it yourself\"",
+          "status": "fixed",
+          "fix": "join.html tapFailed hides that line; browser test and unit test"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "Four blocks of help under one button",
+          "status": "fixed",
+          "fix": "one block less; the order is now install, open, type the code"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "The code box had no title",
+          "status": "fixed",
+          "fix": "the title is \"Your gym code\" when Google Play did not open; browser test"
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "Step 3 said \"Join your gym\" and showed no gym code",
+          "status": "fixed",
+          "fix": "the help line under the button gives the code when Google Play did not open; browser test"
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "\"Scan the poster again\" can lead back to the same scanner",
+          "status": "fixed",
+          "fix": "step 3 says \"with your phone's camera\""
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "\"Check in with the MettleUp app\" stays under \"Get the MettleUp app first\"",
+          "status": "not_a_problem",
+          "why": "a member who has the app also gets here when a scanner blocks it, and this is the way to try again; it is the weaker of the two buttons"
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "\"Check in without the app\" looks like a thing to tap",
+          "status": "not_a_problem",
+          "why": "it has no arrow and no button colour, and it is the same block as every note on this page; its one sentence says who helps"
+        },
+        {
+          "screen": "Website > App page (/app)",
+          "what": "The help ended at \"install it\"",
+          "status": "fixed",
+          "fix": "the line says to ask the front desk for the gym code and to join in the app; browser test"
+        },
+        {
+          "screen": "Website > App page (/app)",
+          "what": "No line for a phone on which the app does not work",
+          "status": "fixed",
+          "fix": "the same line as on the gym link page; browser test"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "\"Join in the app\" opens Google Play for a new person",
+          "status": "not_a_problem",
+          "why": "the line right under the button says so before the tap"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "A large empty space above the button",
+          "status": "not_a_problem",
+          "why": "the button stands at the thumb on purpose; the owner approved this page on 5 Dec 2026"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "The button moves up when the help shows",
+          "status": "not_a_problem",
+          "why": "the help comes 2 seconds after the tap, needs the room, and a tap on its text does nothing"
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "Nothing on the first view says how to get the app",
+          "status": "not_a_problem",
+          "why": "one tap on the button shows the steps, and the front desk line is there from the start"
+        },
+        {
+          "screen": "Website > Check-in poster page (/c/)",
+          "what": "\"Google Play\" or \"Play Store\" five times in one box",
+          "status": "fixed",
+          "fix": "the steps name the store once"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "Two names for one store",
+          "status": "fixed",
+          "fix": "\"Google Play\" on all three pages, English and Hinglish"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "The \"Hinglish\" button has no icon",
+          "status": "not_a_problem",
+          "why": "the word is the name of the language, and a screen reader hears \"Show in Hinglish\""
+        },
+        {
+          "screen": "Website > App page (/app)",
+          "what": "The \"Hinglish\" button stood lower, and on an old phone the arrow touched the words",
+          "status": "fixed",
+          "fix": "the same height as on the other pages; a margin that an old Chrome also knows"
+        },
+        {
+          "screen": "Website > Gym link page (/j/)",
+          "what": "The picture after the tap shows only the Google sign-in",
+          "status": "not_a_problem",
+          "why": "the cloud phone has no Google account; the address that opened names com.mettleup.app and the gym (verify.md)"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/phone-in-computer-mode/verify.md (fresh verifier, 23 Dec 2026): 35 of 40 scenarios and 6 of 7 neighbours PASS; 4 promised more than a page can do (one kind of scanner), now named in the spec and in Known limits; 1 scenario and 1 neighbour are read live after the deploy. Cloud phones Android 9, 14 and 16, runs 51337929530, 51344913397, 51365825134"
     },
     "G7_delivered": {
       "done": false,

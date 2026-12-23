@@ -112,7 +112,13 @@ function takeReceiptNumber(server) {
 function planEndsSoon(server, box, day) {
   const [plan] = server.rows('membership');
   saveElsewhere(server, 'membership', { ...plan, dueOn: day, endsOn: daysBefore(day, -2) });
-  box.list.push({ id: 'fd1', kind: 'fee_due', line: '1 member has a fee due today.', route: '/money/dues', at: NOW.getTime() - 30 * 60_000, urgent: true });
+  box.list.push({ id: 'fd1', kind: 'fee_due', line: '1 member has a fee due today.', route: '/money/dues', at: Date.parse(`${day}T09:30:00+05:30`), urgent: true });
+}
+
+/** Another screen size. The colour switch sits in a menu on a phone and in the top bar on a computer: wait for the right one. */
+async function sizeTo(page, box) {
+  await page.setViewportSize(box);
+  await expect(page.getByRole('button', { name: 'Screen and language' })).toHaveCount(box === PHONE ? 1 : 0);
 }
 
 /** The front desk signs in on its own device and opens her page. */
@@ -285,17 +291,17 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       await desk.getByRole('button', { name: 'Check in', exact: true }).tap();
       await expect(desk.getByRole('button', { name: 'Checked in today' })).toBeVisible({ timeout: 15_000 }); // in-view
 
-      await desk.setViewportSize(size.box);
+      await sizeTo(desk, size.box);
       await themeByEvents(desk, theme);
       await lookEverywhere(desk, asha, STAFF_END, `${size.name}-${theme}-staff`);
       expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toEqual([]);
 
       // Sign out works. The owner opens the panel on the same device: the server takes it from him, and every line goes.
-      await desk.setViewportSize(PHONE);
+      await sizeTo(desk, PHONE);
       await (await signOutHere(desk)).getByRole('button', { name: 'Sign out' }).click();
       await typeSignIn(desk, OWNER.phone, OWNER.pin);
       await expect.poll(() => server.rows('payment').filter((p) => p.amountP === 200_000).map((p) => p.paidOn), { timeout: 20_000 }).toEqual([OLDEST]);
-      await desk.setViewportSize(size.box);
+      await sizeTo(desk, size.box);
       await themeByEvents(desk, theme);
       await goneEverywhere(desk, asha);
       await go(desk, `/members/${asha}`);
@@ -314,7 +320,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       takeReceiptNumber(server);
       await goOnline(page, server);
       await expect(bar(page)).toContainText('Another receipt already has the number 2026-27/D1-0001.', { timeout: 15_000 });
-      await page.setViewportSize(size.box);
+      await sizeTo(page, size.box);
       await themeByEvents(page, theme);
       await lookEverywhere(page, asha, OWNER_END, `${size.name}-${theme}-owner`);
       await go(page, '/numbers/owed');
@@ -333,6 +339,9 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
 test('R-1183 a plan the front desk may not send: "Renew" says that it is not saved', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const { server, no, asha } = await gym(page, { sold: '5000' });
+  // Her plan ended the day before OLDEST, so a new plan may start on that day.
+  const [ended] = server.rows('membership');
+  saveElsewhere(server, 'membership', { ...ended, startsOn: daysBefore(OLDEST, 31), endsOn: daysBefore(OLDEST, 1) });
   await addDeskPerson(page);
   const desk = await deskAt(browser, server, asha);
   await see(desk.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first(), { timeout: 15_000 });
@@ -345,7 +354,10 @@ test('R-1183 a plan the front desk may not send: "Renew" says that it is not sav
   await sellTo(sale, 'payment');
   await sale.getByLabel('Received now').fill('0');
   // A start day so far back is asked about once more ("Yes, save").
-  for (let i = 0; i < 3 && (await sale.isVisible()); i += 1) await sellSave(sale);
+  for (let i = 0; i < 3 && (await sale.isVisible()); i += 1) {
+    await sellSave(sale);
+    await sale.waitFor({ state: 'hidden', timeout: 3_000 }).catch(() => {});
+  }
   await expect(sale).toBeHidden({ timeout: 15_000 });
 
   await clockTo(desk, `${NEXT_DAY}T10:00:00+05:30`);

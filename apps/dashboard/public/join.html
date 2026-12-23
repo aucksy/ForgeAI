@@ -64,8 +64,8 @@
   .qr { width:200px; height:200px; margin:28px auto 0; background:#fff; border-radius:12px; padding:8px; }
   .qr svg { width:100%; height:100%; display:block; }
   .stores { display:grid; gap:10px; margin:20px auto 0; width:100%; max-width:320px; }
-  .store { display:flex; align-items:center; gap:12px; min-height:56px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:8px 16px; }
-  .store svg { width:24px; height:24px; flex:0 0 auto; }
+  .store { display:flex; align-items:center; min-height:56px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:8px 16px; }
+  .store svg { width:24px; height:24px; flex:0 0 auto; margin-right:12px; } /* no flex gap: an old Chrome (under 84) has none */
   .store span { display:flex; flex-direction:column; line-height:1.15; }
   .store small { font-size:12px; opacity:.8; }
   .store b { font-size:17px; }
@@ -158,9 +158,9 @@
       opening: 'Opening...',
       help: 'No app yet? This button opens Google Play first. After you install it, your gym opens in the app by itself.',
       playLate: 'Get it on Google Play',
-      byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
-      oldPhone: "If the Play Store says the app does not work on your phone, ask your gym's front desk to add you as a member.",
-      trouble: 'Gym not showing in the app?',
+      byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then open the app and join your gym with the gym code below.',
+      oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
+      trouble: 'Gym not showing in the app?', yourCode: 'Your gym code',
       codeHow: 'Open the MettleUp app and finish the first steps. Tap "Gym", tap "Type a gym code", type this code, and tap "Next":',
       copy: 'Copy', copied: 'Copied',
       notMember: 'Not a member yet?', become: 'Become a member',
@@ -183,9 +183,9 @@
       opening: 'Khul raha hai...',
       help: 'Phone mein app nahi hai? Yeh button pehle Google Play kholega. Ise install karne ke baad aapka gym app mein apne aap khul jayega.',
       playLate: 'Google Play se app download karein',
-      byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
-      oldPhone: 'Agar Play Store kahe ki app aapke phone par kaam nahi karta, to apne gym ke front desk se kahein ki aapko member ke taur par add karein.',
-      trouble: 'App mein aapka gym nahi dikh raha?',
+      byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir app kholein aur neeche diye gaye gym code se apna gym join karein.',
+      oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
+      trouble: 'App mein aapka gym nahi dikh raha?', yourCode: 'Aapka gym code',
       codeHow: 'MettleUp app kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, yeh code type karein, aur "Next" par tap karein:',
       copy: 'Copy karein',
       copied: 'Copy ho gaya',
@@ -310,7 +310,7 @@
     // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
     var turned = kind === 'ios' && wide > window.innerHeight;
     var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
-    var by = kind === 'computer' ? 1 : wide / across;
+    var by = kind === 'computer' || !(across > 0) ? 1 : wide / across; // a browser can hide the size (0)
     main.style.zoom = by > 1.4 ? by : '';
     main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
   }
@@ -322,6 +322,8 @@
     window.addEventListener('resize', fit);
     window.addEventListener('load', fit);
     window.addEventListener('pageshow', fit);
+    // A turned phone can give its new width a moment after the page's: look once more.
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
   }
   /* /PHONE */
@@ -439,8 +441,11 @@
     tap.on = false;
     opening(false);
     offerPlay();
+    show('help', false); // "your gym opens by itself" is not true for an install by hand
     show('by-hand', true);
     show('old-phone', true);
+    $('codehelp-toggle').setAttribute('data-t', 'yourCode'); // the code is the next step now, not help for later
+    $('codehelp-toggle').textContent = t('yourCode');
     openCodeHelp();
   }
   // The person left after the tap and is back: something did open, so no "did not open" line, and the gym code stays closed.

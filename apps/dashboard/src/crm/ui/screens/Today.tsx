@@ -103,6 +103,8 @@ function FeesDueTodayLine() {
 export function TodayScreen({ request }: { request?: string } = {}) {
   // R-1124: the join request a tap on its alert opened: its form opens by itself (JoinedOnlineCard).
   const [joinToOpen, setJoinToOpen] = useState<JoinToOpen | null>(null);
+  // F478: the same for a request to be added as a member (DeskAskCard).
+  const [deskToOpen, setDeskToOpen] = useState<JoinToOpen | null>(null);
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
   const compact = useIsCompact();
   const numbersOn = useHasFeature('yourNumbers');
@@ -190,8 +192,8 @@ export function TodayScreen({ request }: { request?: string } = {}) {
         subtitle={formatDay(today)}
       />
 
-      {/* R-1124: opens the request a bell card or an alert names; a small card only when that cannot be done. */}
-      <RequestLander request={request} onJoin={setJoinToOpen} />
+      {/* R-1124: opens the request a bell card, an alert or a line of "Needs you" names; a small card only when that cannot be done. */}
+      <RequestLander request={request} onJoin={setJoinToOpen} onDesk={setDeskToOpen} />
 
       {/* R-97 (0030): the owner's free trial, in words (nothing locks when it ends). */}
       {/* R-319 item 8a: everything waiting for the desk or the owner, at the top (hidden when nothing waits). */}
@@ -242,9 +244,10 @@ export function TodayScreen({ request }: { request?: string } = {}) {
       </div>
 
       {/* R-1082: members whose verified number is not on the list asked the desk from the app (owner and desk).
-          Hidden when nobody is waiting. The bell's "See request" opens the person's row (RequestLander). */}
+          Hidden when nobody is waiting. The bell's "See request" opens the person's row and, when nothing
+          else must be decided first, the Add member form (RequestLander, F478). */}
       <div id="needs-desk-asks">
-        <DeskAskCard />
+        <DeskAskCard open={deskToOpen} />
       </div>
 
       {/* 0048 (R-287): numbers members typed at the poster check-in, waiting for the desk's yes (owner

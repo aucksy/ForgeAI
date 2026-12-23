@@ -27,6 +27,10 @@ declare
   q1 uuid; q2 uuid; th uuid; th2 uuid; th3 uuid; rq uuid; rq2 uuid; rr uuid;
   day date := (now() at time zone 'Asia/Kolkata')::date;
   fails text := ''; checks int := 0; r jsonb; n int;
+  f record; parts text[]; kd text; sp text; ky text; bad text; seen jsonb := '{}'; agreed jsonb;
+  -- These two write no plain call: _alert_talk_line picks the kind itself ("3complaint" above proves its speed), and
+  -- owner_send_test_alert writes its row itself ("2row" in test 0095 proves it).
+  elsewhere text[] := array['member_question', 'member_feedback', 'member_complaint', 'test_alert'];
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T75 Gym', 'T75GYA', 1) returning gym_id into gid;
   insert into public.gyms(name, join_code, crm_version) values ('T75 Other', 'T75GYB', 1) returning gym_id into gb;
@@ -50,7 +54,7 @@ begin
   insert into public.gym_members(gym_id, name, key_hash, checkin_phone) values (gid, 'Bina', public._hash_key('t75-m-b'), '9876507402') returning member_id into mb;
   insert into public.gym_members(gym_id, name, key_hash) values (gb, 'Zoya', public._hash_key('t75-m-z')) returning member_id into mz;
   checks := checks + 1; fails := fails || pg_temp.t75_is('1joined', (select line || ' ' || route || ' ' || urgent from public.gym_alerts where tag = 'joined:' || ma),
-    'Asha joined your gym in the MettleUp app. See them in Members using the app. /members/app false');
+    'Asha joined your gym in the MettleUp app. See them in Members using the app. /members/app true');  -- F482 (0175): at once, no longer in the summary
 
   -- 2. Questions: one to the trainer, one to "any trainer".
   insert into public.trainer_questions(gym_id, member_id, roster_id, staff_id, question) values (gid, ma, 't75-r-asha', strain, 'How many sets?') returning question_id into q1;
@@ -143,6 +147,64 @@ begin
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   checks := checks + 1; fails := fails || pg_temp.t75_is('9guard', pg_temp.t75_run('select public.hq_paid_alerts(''[]''::jsonb)'), 'HQ_ONLY');
   perform set_config('request.jwt.claims', '', true);
+
+  -- 10. speeds (F482, 0175): every alert kind has an agreed speed, read here from the real code. true = at once,
+  --     false = in the summary, depends = worked out in the call. A new kind, or a new call, fails here until its
+  --     speed is agreed and written down. (Design join-answer-fixes, D8 part 7.)
+  agreed := '{
+    "_alert_phone_link|phone_link": "true",
+    "_alert_shop_order|shop_order": "true",
+    "self_join_send|online_join": "true",
+    "member_ask_desk|desk_ask": "true",
+    "_alert_member_joined|member_joined": "true",
+    "_alert_friend_referred|friend_referred": "true",
+    "friend_invite_send|friend_referred": "true",
+    "gym_page_ask_send|page_question": "true",
+    "_page_chat_alert|page_question": "true",
+    "staff_reset_pin_with_proof|pin_reset": "true",
+    "fee_due_alerts_run|fee_due": "true",
+    "_alert_plan_request|plan_request": "depends",
+    "_alert_trainer_question|trainer_question": "false",
+    "hq_paid_alerts|paid_online": "false",
+    "_alert_report_sent|report_sent": "false",
+    "_r1082_number_set|member_joined": "false",
+    "_ai_low_alert|ai_credits_low": "false",
+    "_ai_members_limit_alert|ai_members_limit": "false"
+  }'::jsonb;
+  bad := '';
+  for f in select p.proname::text as fn, p.prosrc as src from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+            where ns.nspname = 'public' and position('public._alert(' in p.prosrc) > 0 and p.proname <> '_alert_talk_line'
+            order by p.proname, p.oid loop
+    parts := string_to_array(f.src, 'public._alert(');
+    for i in 2 .. cardinality(parts) loop
+      kd := substring(parts[i] from '^[^,]*,\s*''([a-z_]+)''');
+      sp := btrim(substring(parts[i] from '''(?:all|owner|question|dues)''\s*,\s*([^,]+),'));
+      if kd is null or sp is null then bad := bad || ' cannot-read:' || f.fn; continue; end if;
+      if sp not in ('true', 'false') then sp := 'depends'; end if;
+      ky := f.fn || '|' || kd;
+      if not (agreed ? ky) then bad := bad || ' not-agreed:' || ky || '=' || sp;
+      elsif agreed->>ky <> sp then bad := bad || ' speed:' || ky || '=' || sp; end if;
+      seen := seen || jsonb_build_object(ky, sp);
+    end loop;
+  end loop;
+  for ky in select jsonb_object_keys(agreed) loop
+    if not (seen ? ky) then bad := bad || ' not-found:' || ky; end if;
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t75_is('10speeds', bad, '');
+  -- Every kind the table takes is on that list, or is one of the four proven elsewhere.
+  bad := '';
+  n := 0;
+  for kd in select m[1] from regexp_matches(
+      (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conrelid = 'public.gym_alerts'::regclass and c.contype = 'c'
+          and pg_get_constraintdef(c.oid) like '%trainer_question%'), '''([a-z_]+)''', 'g') m loop
+    n := n + 1;
+    if kd <> all (elsewhere)
+       and not exists (select 1 from jsonb_object_keys(agreed) a(k) where split_part(a.k, '|', 2) = kd) then
+      bad := bad || ' ' || kd;
+    end if;
+  end loop;
+  checks := checks + 1; fails := fails || pg_temp.t75_is('10kinds', bad, '');
+  checks := checks + 1; fails := fails || pg_temp.t75_is('10read', (n >= 19)::text, 'true');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;

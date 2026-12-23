@@ -1867,6 +1867,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Test member sirf gym owner hata sakte hain. Owner se sign in karke phir try karne ko kahein.',
   'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.':
     '{name} ke kuch badlav is computer se abhi internet par save ho rahe hain. Thoda rukiye, save hone ke baad phir try karein.',
+  // F476 the lock and the result pop-up (words: openspec/changes/join-answer-fixes/design.md D4).
+  '{name} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.':
+    '{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Humne kuch delete nahi kiya. Naye member ki tarah test karne ke liye apne test number se join karein.',
+  '{name} has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE.':
+    '{name} ka phone number nahi hai, isliye hum nahi bata sakte ki woh test person hain ya asli member. Abhi kuch delete nahi hua hai. Aage badhne par unka MettleUp account aur is gym ke unke records hamesha ke liye delete kar diye jayenge. Aage badhne ke liye REMOVE type karein.',
+  '{name} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE.':
+    '{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Remove karne par is gym mein unke payments, receipts aur visits hamesha ke liye delete kar diye jayenge. Record rakhne ke liye "Archive member" use karein. Remove karne ke liye REMOVE type karein.',
+  'Type REMOVE': 'REMOVE type karein',
+  'You removed {name}': 'Aapne {name} ko remove kar diya',
   // F395 "Start as a new member" (17 Dec 2026; words: openspec/changes/start-as-new-member/design.md E7).
   'Start as a new member': 'Naye member ki tarah shuru karein',
   'Start {name} again as a new member?': '{name} ko naye member ki tarah dobara shuru karein?',
