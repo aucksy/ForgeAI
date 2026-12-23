@@ -8,6 +8,7 @@
 //  3. 80% of the time limit.               4. 60% full.
 //  5. The restore check never ran.         6. The restore check is late.     7. The restore check failed.
 //  8. Old copies kept too long.            9. The backup line next to other work (a lead to call).
+// 13. F551 (R-1223): WhatsApp's red line on top of the page and on Needs you, above the read log's; 14. switched off.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
@@ -115,6 +116,36 @@ test('R-844 HQ Needs you: the backup line sits under other work and counts once'
   await expect(lines.nth(0)).toContainText('1 new lead to call');
   await expect(lines.nth(1)).toContainText('The nightly backup has never been restored for real.');
   await shot(page, '9-with-a-lead-light');
+});
+
+// F551: the answers are what deploy/hq/whatsappAlarm.js whatsappState and readLogAlert.js readLogState return.
+test('F551 HQ: WhatsApp stopped shows red on top and on Needs you, above the read log line', async ({ page }) => {
+  await serve(page, {
+    ...NONE,
+    whatsapp: { on: true, down: 'silent', replies: null, since: '2026-12-10T03:05:00.000Z' },
+    readLog: { on: true, failing: true, failingSince: '2026-12-10T02:33:00.000Z', why: 'key', keyEnds: '2027-11-14', renewNow: false },
+  });
+  await fixClock(page, NOW);
+  await page.goto(`${HQ}/#needs`);
+  await expect(page.locator('#main')).toContainText('2 things to do. Tap one to open it.');
+  const red = page.locator('.banner .note.bad');
+  await expect(red).toHaveCount(2);
+  await expect(red.nth(0)).toHaveText('WhatsApp is not working since 10 Dec 2026, 08:35: people tried to verify, but no message has reached MettleUp. '
+    + 'New members cannot join, and owners cannot reset their PIN. Tell Claude: whatsapp alarm, silent.');
+  await expect(red.nth(1)).toContainText('Read log is not working since 10 Dec 2026, 08:03');
+  await expect(page.locator('.needs-line.whatsapp')).toHaveCount(1);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
+  await shot(page, '13-whatsapp-stopped-light');
+});
+
+test('F551 HQ: WhatsApp switched off on purpose is a grey line, not a job', async ({ page }) => {
+  await serve(page, { ...NONE, whatsapp: { on: false } });
+  await fixClock(page, NOW);
+  await page.goto(`${HQ}/#needs`);
+  await expect(page.locator('.banner .muted')).toHaveText('WhatsApp verifying is switched off.');
+  await expect(page.locator('#main')).toContainText('All clear');
+  await shot(page, '14-whatsapp-off-light');
 });
 
 // The privacy notice lines he approved on 9 Dec 2026 (W1-W3, commit 1702194c5), English and Hindi, and the
