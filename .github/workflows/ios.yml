@@ -1163,6 +1163,7 @@ jobs:
             if [ $rc -eq 0 ]; then echo "ok      $1"; else echo "::error::$1 failed (exit $rc), see maestro-$1.log"; fi
             return $rc
           }
+          skipped() { grep -q "^try-out: skipped " "$OUT/maestro-$1.log" 2>/dev/null; }
           bad=0
           # Fail-soft (try 4): every picture part runs on its own and keeps its picture, or its failure screen
           # and log, so one bad step never loses the others. Only the finish (C) needs B's open workout.
@@ -1179,8 +1180,11 @@ jobs:
             bad=1
           fi
           if run ios-store-b; then
-            echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
-            sleep $(( STORE_WAIT_MIN * 60 ))
+            # TF-300: a skipped B opened no workout, so there is nothing to wait for.
+            if ! skipped ios-store-b; then
+              echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
+              sleep $(( STORE_WAIT_MIN * 60 ))
+            fi
             run ios-store-c || bad=1
           else
             bad=1
@@ -1191,8 +1195,15 @@ jobs:
           done
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
-          for p in ios-s1-logging ios-s2-record ios-s3-chart ios-s4-finish ios-s5-muscles ios-s6-up-next ios-s7-history ios-s8-gym; do
-            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; elif [ -n "${TRYOUT_FLOWS:-}" ]; then echo "::notice::no picture $p: a try-out skips the store flows that did not change (TF-300)"; else echo "::error::missing picture $p"; bad=1; fi
+          # TF-300: a try-out round skips the store flows that did not change (the maestro wrapper writes "try-out:
+          # skipped" in that flow's log), so their pictures are not asked for. A flow that ran still owes its pictures.
+          for pair in ios-s1-logging:ios-store-b ios-s2-record:ios-store-b ios-s3-chart:ios-store-d2 \
+            ios-s4-finish:ios-store-c ios-s5-muscles:ios-store-d1 ios-s6-up-next:ios-store-a2 \
+            ios-s7-history:ios-store-c2 ios-s8-gym:ios-store-d3; do
+            p=${pair%%:*}; f=${pair#*:}
+            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"
+            elif skipped "$f"; then echo "skipped $p: $f did not run in this try-out"
+            else echo "::error::missing picture $p"; bad=1; fi
           done
           ls -la "$OUT/shots/" | grep -E 'ios-s.*-any|still-open' || true
           exit $bad

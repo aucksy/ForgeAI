@@ -222,6 +222,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_store_pictures.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
