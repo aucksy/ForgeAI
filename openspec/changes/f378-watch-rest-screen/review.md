@@ -41,3 +41,17 @@ steps from the phone fall away with that.
 ## Impact scan at the build (task 3.1)
 
 ## Pictures for Aakash (task 3.5)
+
+## Promises check (goldfish-promises, 23 Dec 2026)
+
+| # | Find | Answer |
+|---|---|---|
+| P1 | A new date on the privacy notice makes every member tick again (a test ties the two), and gym sharing pauses until then | Nobody ticks again for this: the steps stay on the watch, and the consent is given there. The date moves, `TERMS_AGREED_VERSION` stays, and the test gets a list of dates that need no tick (task 2.9). Decided by the Watch Apps chat; legal words are Claude's call |
+| P2 | The help article is at its limit of 120 words | A new article `watch-rest-steps`, marked `unreleased` (task 2.5) |
+| P3 | "Tap the orange line" is false: the line has the gym's colour | Member words say "the bottom line" or "the line at the bottom" (tasks 2.4, 2.5). "Orange line" stays a name inside this plan |
+| P4 | The website shows the old rest screen with Skip | 4 website pictures added to task 3.4 |
+| P5 | No legal reason for heart rate and steps on the watch | A row in the table, English and Hindi (tasks 2.1, 2.2) |
+| P6 | The privacy audit says "read on the phone only" | Corrected in task 2.7 |
+| P7 | `healthConnect.ts:156` says "stop reading your ... steps" | No change: that sentence stands in the Health Connect question on the phone, and it is true for Health Connect. The watch count never reaches the phone |
+| P8 | "Free on Wear OS watches" on the website and "MettleUp Plus adds the watch app" in the help | Not this change. The help article is marked `unreleased`: Plus is not on sale. One line to the main manager for the Websites chat |
+| P9 | "The steps stay on the watch" promises too much, because the watch's own health app can sync its count | The words speak only for MettleUp: "MettleUp does not save or send your steps" |

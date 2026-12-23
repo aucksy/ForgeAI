@@ -7,7 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST (newest)
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 20:07 IST (newest)
+
+- Batch 1 (watch-and-phone-agree): all code and tests are in; main (f0b678979, with the repaired push check) is joined in. Pushed: lab/watch-and-phone-agree 67e886e82, push check clean. Task 1.4 proven (run 51345858460: the old code sent set 3 for set 2). Running: wear-build 51356632613 and ci 51356642285 (task 4.4; read every ::warning:: line), fresh review 4.8 (helper a71c7c4382748a909). Then land 4.6, phones 4.7, verify 4.9.
+- F510 (watch-first-sets): plan finished, 0 gate problems, on main with this commit. Build folders on top of batch 1: wt-watch-first-ts (branch lab/watch-first-sets, part 1, helper a84dd81a576db50de), wt-watch-first-native (part 2), wt-watch-first-wear (part 3); parts 2 and 3 start when the path file of task 1.1 is committed. The commit of task 1.2 runs alone in the cloud first (old fault). Lands only after batch 1 is on main. Known limit 1 (a second Done with other numbers on a ticked set says "Saved") stays: P4.
+- F378 (f378-watch-rest-screen): plan finished, 0 gate problems, on main with this commit; promises check answered in review.md (nobody ticks the terms again; new help article; website pictures). Board: https://claude.ai/artifact/Go88gtfURJsZWYy6BMdCMb. Build after F510 is on main; real pictures of the mix go to the main manager.
+- Apple Watch probe: run 51351120994 still runs. Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md. Order after F378: the Apple Watch app, then batch 2.
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST
 
 - His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
 - Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
