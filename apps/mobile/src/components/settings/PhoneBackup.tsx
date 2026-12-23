@@ -7,7 +7,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Platform, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { PrimaryButton } from '@/components/ui';
@@ -20,6 +20,7 @@ import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, typ
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 const POLL_MS = 3000;
@@ -158,6 +159,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           setError(null);
         }}
         {...phoneBoxProps()}
+        inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('phone-backup') : undefined}
         placeholder={SIGN_IN.phoneHint}
         placeholderTextColor={color.inkFaint}
         accessibilityLabel={SIGN_IN.phoneLabel}
@@ -178,6 +180,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       <InlineError message={error} />
       <PrimaryButton label={PHONE_ACCOUNT_WORDS.phoneButton} icon="person" loading={starting || busy} onPress={() => void go()} testID="phone-backup-go" />
       <Text style={small}>{PHONE_ACCOUNT_WORDS.how}</Text>
+      <NumberPadDone id={doneBarId('phone-backup')} />
     </View>
   );
 }

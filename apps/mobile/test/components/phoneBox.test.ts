@@ -21,22 +21,24 @@ interface Box {
   props: string;
 }
 
-/** Every `<TextInput ... />` in every .tsx under src/, with the text of its props. */
+/** Every `<TextInput ... />` in one file's text, with the text of its props. */
+function textInputsIn(file: string, text: string): Box[] {
+  const out: Box[] = [];
+  const re = /<TextInput\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const end = text.indexOf('/>', m.index);
+    out.push({ file, line: text.slice(0, m.index).split('\n').length, props: text.slice(m.index, end) });
+  }
+  return out;
+}
+
+/** Every `<TextInput ... />` in every .tsx under src/. */
 function allTextInputs(): Box[] {
   const files = (readdirSync(SRC, { recursive: true }) as string[])
     .map((f) => f.split('\\').join('/'))
     .filter((f) => f.endsWith('.tsx'));
-  const out: Box[] = [];
-  for (const file of files) {
-    const text = readFileSync(path.join(SRC, file), 'utf8');
-    const re = /<TextInput\b/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(text))) {
-      const end = text.indexOf('/>', m.index);
-      out.push({ file, line: text.slice(0, m.index).split('\n').length, props: text.slice(m.index, end) });
-    }
-  }
-  return out;
+  return files.flatMap((file) => textInputsIn(file, readFileSync(path.join(SRC, file), 'utf8')));
 }
 
 /** The values of the props a reader or a test sees: placeholder, accessibilityLabel, label, testID. */
@@ -98,6 +100,55 @@ describe('R-1081 F427: every phone box in the app uses phoneBoxProps()', () => {
     const call = text.slice(start, text.indexOf('})', start));
     expect(call).toContain('...phoneBoxProps()');
     expect(call).not.toMatch(/\b(keyboardType|autoComplete|textContentType):/);
+  });
+});
+
+/** I22: the id a phone box gives its "Done" bar, as written in the code: `inputAccessoryViewID={Platform.OS === 'ios' ? ID : undefined}`. */
+const barIdOf = (props: string): string | null => /inputAccessoryViewID(?:=\{|: )Platform\.OS === 'ios' \? (.+?) : undefined/.exec(props)?.[1] ?? null;
+
+/** What is wrong with a phone box's "Done" bar in its own file, or null. */
+function doneBarFault(props: string, text: string): string | null {
+  const id = barIdOf(props);
+  if (!id) return 'the box names no Done bar';
+  const bars = text.split(`<NumberPadDone id={${id}} />`).length - 1 + (text.split(`<InputAccessoryView nativeID={${id}}>`).length - 1);
+  return bars === 1 ? null : `${bars} Done bars for this box`;
+}
+
+describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has no key that closes it)', () => {
+  const read = (file: string): string => readFileSync(path.join(SRC, file), 'utf8');
+  const phones = allTextInputs().filter(isPhoneBox);
+  const profile = read('components/settings/ProfileCard.tsx');
+  const profileBox = profile.slice(profile.indexOf("box('phone'"), profile.indexOf('})', profile.indexOf("box('phone'")));
+
+  it('each phone TextInput names its own bar, and its file draws that bar once', () => {
+    const bad = phones.flatMap((b) => {
+      const fault = doneBarFault(b.props, read(b.file));
+      return fault ? [`${where(b)}: ${fault}`] : [];
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it("Profile's mobile number box (drawn by its box() helper) has its bar too", () => {
+    expect(profileBox).toContain('...phoneBoxProps()');
+    expect(doneBarFault(profileBox, profile)).toBeNull();
+  });
+
+  it('no two boxes share a bar: the iPhone gives a bar to the first box with its id', () => {
+    const ids = [...phones.map((b) => barIdOf(b.props)), barIdOf(profileBox)];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('negative: a new phone box without a Done bar is caught', () => {
+    const fault = (text: string): string | null => {
+      const [b] = textInputsIn('new.tsx', text).filter(isPhoneBox);
+      return doneBarFault(b.props, text);
+    };
+    const named = "<TextInput {...phoneBoxProps()} inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('new') : undefined} />";
+    expect(fault('<TextInput {...phoneBoxProps()} />')).toBe('the box names no Done bar');
+    expect(fault('<TextInput keyboardType="phone-pad" />')).toBe('the box names no Done bar');
+    expect(fault(named)).toBe('0 Done bars for this box');
+    expect(fault(`${named}<NumberPadDone id={doneBarId('other')} />`)).toBe('0 Done bars for this box');
+    expect(fault(`${named}<NumberPadDone id={doneBarId('new')} />`)).toBeNull();
   });
 });
 

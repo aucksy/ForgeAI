@@ -51,7 +51,7 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 
 ## 8. Group D, first-day wave 2 (apps/mobile)
 - [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.ts. State 23 Dec 2026: built on build/first-day-w2; no test has run yet (cloud), no picture of the card yet.
-- [ ] 8.2 I22: task 5.5 there (`src/components/NumberPadDone.tsx`). Proof: the walk test over every phone box.
+- [ ] 8.2 I22: task 5.5 there (`src/components/NumberPadDone.tsx`). Proof: the walk test over every phone box. State 23 Dec 2026: built on build/first-day-w2 for the 7 screens and Profile (ProfileCard.tsx); no test has run in the cloud yet, and nobody has seen the bar on an iPhone yet.
 - [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test.
 - [ ] 8.4 Push `land/join-back`; regression uat-rel-r1054-restore, uat-rel-night-d-comeback, uat-rel-r1011-a-gym. Proof: CI, run ids, fresh review of pictures.
 
@@ -75,3 +75,6 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 - 8.1: the plan names accountStuck.test.tsx, but the test lane runs only `*.test.ts` files, so that test would never run. Pick: accountStuck.test.ts, which reads the card's tree.
 - 8.1: the plan says that a read is ignored when the account is known already. But Settings > Backup reads the account again each time it opens (AccountCard.tsx), so a sign-out in the background would not show there. Pick: a read is ignored only when a newer read, a sign-in or a sign-out is in the store already. Each scenario of the plan still holds.
 - 8.1: the plan does not say what a sign-in after "Sign in again" does to `ready`. Pick: a sign-in sets `ready` and `configured` to true, because the account is known then. A sign-out and "delete my account" also stop an older read.
+- 8.2: the plan puts the bar as the last child of the screen's root View. But an iPhone ties a bar to its box only at the moment the bar comes on screen (React Native 0.85 RCTInputAccessoryComponentView.didMoveToWindow), so on a screen where the box goes and comes back ("Start again", "Use another number") the new box would have no bar. Pick: the bar sits in the same branch as its box.
+- 8.2: four boxes had a small iPhone bar already, which React Native draws when a number box has a return key word: "Go" on "Verify your gym membership" and on the check-in (it also sent the number), "Done" on the setup form and in Profile. Now all show the same "Done", which only closes the pad, as the scenario says; the button under the box sends the number. Pick: keep the plan.
+- 8.2: number boxes that are not phone numbers (the PIN of the gym's owner, age, height) keep what they have; the plan names phone boxes only. Pick: leave them out.

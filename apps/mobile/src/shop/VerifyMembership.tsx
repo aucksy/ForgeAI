@@ -8,7 +8,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -25,6 +25,7 @@ import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
@@ -147,6 +148,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
             value={number}
             onChangeText={(t) => setVerifyNumber(mobileInput(number, t))}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('verify-membership') : undefined}
             placeholder="e.g. 98765 43210"
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
@@ -162,6 +164,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
             {verifyPrivacyLine(signsInToo)}
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
+          <NumberPadDone id={doneBarId('verify-membership')} />
         </Card>
       ) : null}
 

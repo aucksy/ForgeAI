@@ -135,6 +135,7 @@ import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
@@ -1299,6 +1300,7 @@ export function WelcomeScreen() {
                     placeholderTextColor={color.inkMuted}
                     accessibilityLabel="Mobile number, optional"
                     {...phoneBoxProps()}
+                    inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('welcome-form') : undefined}
                     returnKeyType="done"
                     onSubmitEditing={onNext}
                     style={[inputStyle(), errFor('phone') ? { borderColor: color.criticalText } : null]}
@@ -1326,6 +1328,7 @@ export function WelcomeScreen() {
                     Your {switchApp === 'hevy' ? 'Hevy' : 'Strong'} workouts and routines come in right after you tap Start training.
                   </Text>
                 ) : null}
+                <NumberPadDone id={doneBarId('welcome-form')} />
               </>
             ) : null}
 

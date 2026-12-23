@@ -67,6 +67,7 @@ import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSi
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step =
@@ -402,6 +403,7 @@ export function WelcomePhone({
               setError(null);
             }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('welcome-phone') : undefined}
             placeholder={SIGN_IN.phoneHint}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={SIGN_IN.phoneLabel}
@@ -459,6 +461,7 @@ export function WelcomePhone({
           <Text style={small}>{SIGN_IN.how}</Text>
           <Text style={small}>{SIGN_IN.privacy}</Text>
           <GhostButton label={SIGN_IN.skip} onPress={onSkip} />
+          <NumberPadDone id={doneBarId('welcome-phone')} />
         </Card>
       ) : null}
 

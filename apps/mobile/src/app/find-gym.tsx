@@ -16,7 +16,7 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Share, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -53,6 +53,7 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberCheckNow } from '@/onboarding/numberTakenApi';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
@@ -334,6 +335,7 @@ export default function FindGymScreen() {
                 setError(null);
               }}
               {...phoneBoxProps()}
+              inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('find-gym') : undefined}
               placeholder={FIND_GYM.phonePlaceholder}
               placeholderTextColor={color.inkFaint}
               accessibilityLabel={FIND_GYM.phoneLabel}
@@ -365,6 +367,7 @@ export default function FindGymScreen() {
             <PrimaryButton label={FIND_GYM.go} loading={busy} onPress={() => void go()} testID="find-gym-go" />
             <Text style={small}>{FIND_GYM.how}</Text>
             <Text style={small}>{FIND_GYM.privacy}</Text>
+            <NumberPadDone id={doneBarId('find-gym')} />
           </Card>
         ) : null}
 
