@@ -995,7 +995,7 @@ def soft(lane, part, rec, platform="android"):
 
 
 def judge_records(lane, recs, strict, rows, sha, platform="android"):
-    """The reds of all records: (blocks that need a row or a fix, soft reds, {part: the run whose crash find it must
+    """The reds of all records: (blocks that need a row or a fix, soft reds, {part: the time of the crash find it must
     pass after}). A network or other find makes the piece's strict parts red until a CLOUD row names the run (D5)."""
     fix, softs, crashed, blocking = [], [], {}, must_pass("scan")
     for r in recs:
@@ -1005,7 +1005,7 @@ def judge_records(lane, recs, strict, rows, sha, platform="android"):
             if why:
                 fix.append(f"{lane}: run {r['run']} ({r['url']}) found {kind}: {text[:160]}; {why}")
             else:
-                crashed.update({p: r["run"] for p in r["states"]})
+                crashed.update({p: max(r["at"], crashed.get(p, r["at"])) for p in r["states"]})
                 softs.append(soft(lane, kind, r, platform))  # said on his list, by its row
         other = [f"{k}: {t}" for k, t in r["finds"] if k not in blocking]
         if other and not any(x.get("verdict") == "CLOUD" for x in rows_of(rows, r["run"])):
@@ -1039,8 +1039,9 @@ def part_open(p, recs, base_id, heads, strict, touched, again, crashed):
     if p in again:  # the round's report job, or a cancelled newer round, says that this part must run again
         old, there = "none", [x for x in there if x[0] != base_id]
     last = there[-1][1] if there else None
-    if p in crashed:
-        return None if last in GOOD and there[-1][0] != crashed[p] else "ran in the piece of a crash"
+    if p in crashed:  # only a green that is newer than the crash counts
+        when = [r["at"] for r, s in said if r["sha"] in heads and s != "none"]
+        return None if last in GOOD and when[-1] > crashed[p] else "ran in the piece of a crash"
     if p in strict:
         if last in GOOD or not there and old in GOOD and p not in touched:
             return None

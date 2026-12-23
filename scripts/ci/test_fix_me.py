@@ -3,6 +3,7 @@
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'   (ci.yml runs it). No network.
 """
+import json
 import os
 import sys
 import tempfile
@@ -1120,6 +1121,15 @@ class ReleaseScope(unittest.TestCase):
             self.assertLessEqual(set(cfg["areas"][a]["flows"]), set(cfg["areas"]["server"]["flows"]))
         self.assertEqual(rs.flow_area("apps/mobile/qa/plus-monthly.yaml", cfg), "money")
         self.assertEqual(rs.classify("deploy/panel/helpArticles.js", cfg), ("area", "admin_panel"))
+        # Second review A to C: member pop-ups, the app's door to the server, and the must-pass names of both phones.
+        for p in ("deploy/hq/push.js", "deploy/panel/proxy.js", "deploy/panel/worker.js"):
+            self.assertEqual(rs.classify(p, cfg)[0], "whole", p)
+        d = self.decide(["deploy/panel/phoneCode.js"])
+        with open(os.path.join(os.path.dirname(rs.AREAS_PATH), "must_pass.json"), encoding="utf-8") as fh:
+            must = json.load(fh)["headings"]
+        for h in ("sign_up", "gym_join", "money"):
+            self.assertLessEqual(set(must[h]["iphone"]), set(d["ios"]), h)
+        self.assertLessEqual(set(must["member_and_desk"]["android"]), set(d["parts"]))
         for p in ("deploy/panel/hosts.test.mjs", "supabase/tests/security.sql", "deploy/hq/worker.js"):
             self.assertEqual(rs.classify(p, cfg)[0], "skip", p)
         self.assertEqual(rs.classify("supabase/migrations/0172_x.sql", cfg)[0], "whole")

@@ -404,8 +404,11 @@ def decide(files, cfg, rep, pmap, app_json_patch=None, journeys_hit=None, runner
     if runner is not None:
         parts |= set(runner["parts"]) - RETIRED_PARTS
     protected = sorted(a for a in areas if cfg["areas"][a].get("protected"))
+    ios = set(rep.get("ios", []))
     for a in protected:
-        ap = area_parts(a, cfg, pmap)
+        # An area may also name parts and iPhone checks that its flow globs cannot reach (the server area).
+        ios |= set(cfg["areas"][a].get("ios", []))
+        ap = area_parts(a, cfg, pmap) | set(cfg["areas"][a].get("parts", []))
         if not ap:
             whole.append(f"protected area {a} changed and no part runs its flows")
         parts |= ap
@@ -416,7 +419,7 @@ def decide(files, cfg, rep, pmap, app_json_patch=None, journeys_hit=None, runner
             protected.append(area)
             parts |= area_parts(area, cfg, pmap)
     return {"whole": whole, "parts": sorted(parts), "areas": sorted(areas), "protected": sorted(set(protected)),
-            "journeys": journeys, "ios_whole": ios_whole, "ios": list(rep.get("ios", [])), "flows": sorted(hits),
+            "journeys": journeys, "ios_whole": ios_whole, "ios": sorted(ios), "flows": sorted(hits),
             "runner": dict(runner, parts=sorted(runner["parts"])) if runner is not None else None}
 
 

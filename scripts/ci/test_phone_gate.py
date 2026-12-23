@@ -1263,6 +1263,16 @@ class Verdict(Fakes):
         self.partial(5, "clip,u439,u942", log_of("clip u439 u942"))
         self.assertEqual((self.judge()["need"], self.judge()["fix"]), ([], []))
 
+    def test_an_older_green_never_clears_a_crash_find(self):
+        """Second review D: the run that stood still did not finish, so the green before it was the last word."""
+        def rec(run, at, state):
+            return {"run": run, "url": "", "sha": "s", "why": None, "again": False, "at": at, "states": {"u942": state}, "finds": []}
+        old, new = rec(1, "2026-12-23T01:00:00Z", "green"), rec(3, "2026-12-23T03:00:00Z", "green")
+        stood = rec(2, "2026-12-23T02:00:00Z", "none")
+        at = {"u942": stood["at"]}
+        self.assertTrue(pg.part_open("u942", [old, stood], None, ["s"], {"u942"}, set(), set(), at))
+        self.assertIsNone(pg.part_open("u942", [old, stood, new], None, ["s"], {"u942"}, set(), set(), at))
+
     def test_a_network_find_needs_its_cloud_row_for_the_parts_on_the_list(self):
         self.all_green()
         self.logs["9-uat-f"] = log_of("u942 clip u439", end="Z [qa] SCAN FOUND network: SERVER OR NETWORK DOWN\n"

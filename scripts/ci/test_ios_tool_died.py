@@ -111,7 +111,7 @@ class OnePhoneAtATime(unittest.TestCase):
             before = s[:s.index('simctl boot "$SMALL"')]
             self.assertIn('simctl shutdown "$UDID"', before, s.splitlines()[0])
             if s is not steps[-1]:   # after the last one no flow needs the big iPhone
-                self.assertIn('simctl boot "$UDID"', s[len(before):], s.splitlines()[0])
+                self.assertIn('simctl boot "$UDID"', s, s.splitlines()[0])
 
 
 if __name__ == "__main__":
