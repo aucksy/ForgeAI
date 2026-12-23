@@ -50,7 +50,7 @@ export function afterSetupPath({ inGym, importing = false }: { inGym: boolean; i
   return '/workout';
 }
 
-/** R-1060: Find my gym; 'iphonecode' = an iPhone that scanned a gym QR but lost the code at install (P, D15). PURE. */
+/** R-1060: Find my gym; 'iphonecode' = the iPhone's own ask after a sign-in with no gym (findGymAskDue). PURE. */
 export function findGymPath(from?: 'iphonecode'): string {
   return from === 'iphonecode' ? '/find-gym?from=iphonecode' : '/find-gym';
 }
@@ -118,15 +118,29 @@ export function codeBoxScrollToEnd(o: { typing: boolean; prevHeight: number; nex
   return o.typing && o.prevHeight > 0 && o.nextHeight > 0 && o.nextHeight < o.prevHeight;
 }
 
-// D15/D25 (final-merge item 6): an iPhone whose gym code the App Store lost (a QR scanned before the install) signs
-// in, answers the setup steps, then the app opens Find my gym's "Find your gym" form (findGymPath('iphonecode')).
-// Memory only, taken once by the app's first screen (a restart before "Start training" asks nothing more).
-let iphoneCodeLost = false;
-export function markIphoneCodeLost(): void {
-  iphoneCodeLost = true;
-}
-export function takeIphoneCodeLost(): boolean {
-  const l = iphoneCodeLost;
-  iphoneCodeLost = false;
-  return l;
+/** join-one-journey A3: a "Find your gym" that the phone closed shows again at the next starts, for 7 days. */
+export const FIND_GYM_ASK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * join-one-journey A3 (F481): does the iPhone app open "Find your gym" by itself now (findGymPath('iphonecode'))? The
+ * App Store passes no gym on, so each account with no gym is asked once: straight after the welcome, for a new and for
+ * a saved profile, and again after a closed app (`savedAskAt`). Never after a way out that already said "later"
+ * (`landed`: "Skip for now", "Verify later", welcome back), with a gym, with a gym code waiting, or without an account.
+ * PURE.
+ */
+export function findGymAskDue(i: {
+  iphone: boolean;
+  fromWelcome: boolean;
+  signedIn: boolean;
+  inGym: boolean;
+  codeWaiting: boolean;
+  landed: boolean;
+  verified: boolean;
+  savedAskAt: number | null;
+  nowMs: number;
+}): boolean {
+  if (!i.iphone || i.inGym || i.codeWaiting || i.landed || i.verified) return false;
+  if (i.fromWelcome && i.signedIn) return true;
+  const age = i.savedAskAt == null ? null : i.nowMs - i.savedAskAt;
+  return age != null && age >= 0 && age < FIND_GYM_ASK_MS;
 }

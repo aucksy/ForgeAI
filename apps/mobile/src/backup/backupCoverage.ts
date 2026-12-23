@@ -120,6 +120,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-phone-removed': 'R-966: she removed her number in Profile, so a later WhatsApp check never puts it back (this phone only)',
   'forgeai-play-referrer-read': 'R-917: when this install last read the Play install link (this install only; a new install reads it again)',
   'forgeai-play-referrer-done': 'join-one-journey A2: Play really answered on this install, or the member joined, left or erased (this install only)',
+  'forgeai-find-gym-ask': 'join-one-journey A3: when the iPhone first opened "Find your gym" by itself (7 days at most; this phone only, removed when she leaves the page, joins or erases)',
   'forgeai-gym-shortcut-offered': 'one-off "add the gym logo" offer',
   'forgeai-gym-shortcut-art': 'which drawing the home-screen gym icon was last redrawn with (T74; this phone\'s icon)',
   'forgeai-membership': 'gym membership',

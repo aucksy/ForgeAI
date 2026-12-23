@@ -53,7 +53,8 @@ import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
 import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
-import { afterSetupPath, findGymPath, takeIphoneCodeLost, takeWelcomeDone } from '@/onboarding/connectGym';
+import { afterSetupPath, takeWelcomeDone } from '@/onboarding/connectGym';
+import { joinPathAtStart } from '@/onboarding/joinAtStart';
 import { takeImportChosen } from '@/tracker/services/switcher';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
 import { applyGymName, deviceGymNameDeps } from '@/onboarding/gymNameFill';
@@ -686,19 +687,16 @@ export default function RootLayout() {
             if (w && live) router.push('/verify-gym' as never);
           });
         // R-1060 (D16, D25; final-merge item 6): straight after "Start training" (the welcome's setup steps), with no
-        // gym link waiting: an iPhone whose gym code was lost opens Find my gym ("Find your gym"); a member with no
-        // gym lands on the Gym tab door; a member in a gym stays on the Workout tab. Both phones.
+        // gym link waiting: the app stays on the Workout tab, with or without a gym (afterSetupPath). Both phones.
         const justWelcomed = takeWelcomeDone();
         const fromWelcome = welcomeSeen;
         const onLink = linkOpened;
         welcomeSeen = false;
         linkOpened = false;
-        const codeLost = takeIphoneCodeLost();
         const importing = takeImportChosen();
         // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
         if (!landed && verifiedAt === null && !code && !checkIn) {
-          if (codeLost) router.push(findGymPath('iphonecode') as never);
-          else if (justWelcomed || fromWelcome) {
+          if (justWelcomed || fromWelcome) {
             const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
             if (path === '/shop') {
               requestGymSection('gym');
@@ -712,6 +710,18 @@ export default function RootLayout() {
             }
           }
         }
+        // join-one-journey A3 (F481): with no link waiting, an iPhone account with no gym gets "Find your gym" once.
+        if (!code && !checkIn)
+          void joinPathAtStart({
+            iphone: Platform.OS === 'ios',
+            fromWelcome: justWelcomed || fromWelcome,
+            onLink,
+            landed,
+            verified: verifiedAt !== null,
+            onJoinPage: isJoinPage(pathNow),
+          }).then((path) => {
+            if (path && live) router.push(path as never);
+          });
       }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
     }, 600);
     return () => {

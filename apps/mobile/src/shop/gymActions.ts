@@ -42,6 +42,7 @@ import {
   type LeaveKind,
 } from './gym';
 import type { CheckInAnswer } from './checkIn';
+import { clearFindGymAsk } from '@/onboarding/findGymAsk';
 import { closeReferrer } from './installReferrer';
 import { useGymShop } from './gymStore';
 import { MEMBERSHIP_STORAGE_KEY } from './membership';
@@ -153,6 +154,8 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   useGymShop.getState().setLink(r.data);
   // join-one-journey A2: in a gym now (every join and switch passes here): an old answer of Play brings no other gym.
   void closeReferrer();
+  // join-one-journey A3: nor does the iPhone ask for her gym again.
+  void clearFindGymAsk();
   forgetBoardChoice();
   // R-77: the gym's tab is "Shop" only once its shop lists something: ask now, not on a visit.
   void refreshProducts().catch((e: unknown) => console.warn('[ForgeErr] join: the shop list', e));

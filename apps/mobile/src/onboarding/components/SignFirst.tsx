@@ -59,6 +59,7 @@ import {
   type SignInStep,
   type WelcomeBack,
 } from '../signFirst';
+import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
@@ -298,6 +299,8 @@ export function SignFirst({
       const offlineNow = answer.kind === 'error' ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
       if (answer.kind === 'signed-in') setDown(false);
+      // join-one-journey A3: the app's first screen reads it ("Find your gym" on iPhone).
+      if (answer.kind === 'signed-in') noteSignInPassed();
       handOver(afterSignIn(answer, { gymCode: code != null, offlineNow, name: lastName.current.full, iphone }));
     } catch (e) {
       console.warn('[signFirst] sign-in failed', e);

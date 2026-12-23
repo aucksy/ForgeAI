@@ -65,7 +65,8 @@ describe('R-1103 lab round 2b: the whole "stuck on the join link" family lands o
     expect(l).toMatch(/if \(code \|\| checkIn\) linkOpened = true;/);
     const tail = between(l, 'const justWelcomed = takeWelcomeDone();', '.catch((e: unknown)');
     expect(tail).toMatch(/const onLink = linkOpened;[\s\S]*?linkOpened = false;/);
-    expect(tail).toMatch(/else if \(justWelcomed \|\| fromWelcome\) \{/);
+    // join-one-journey A3: the lost-code branch before it went (joinPathAtStart asks for the gym); the rule is the same.
+    expect(tail).toMatch(/if \(justWelcomed \|\| fromWelcome\) \{/);
     expect(tail).toMatch(/\} else if \(onLink\) \{[\s\S]*?router\.replace\('\/workout'\);/);
   });
 
