@@ -80,7 +80,7 @@ watchOpen.test.ts, watchNextSet.test.ts, watchBridge.test.ts, watchDiag.test.ts,
   - L5 with `FakePhone(old = true)`: message then item = 1 opening; item then message = 1; a rest works; a watch-started rest after a
     phone rest with the switch on goes through Do Not Disturb.
   - `finishStillShowsWorkoutSaved` (N1) and `lockedItemWithNewKeysOpensNothing` (L19).
-- [ ] 4.2 `scripts/ci/watch_keep_screen_uat.sh`, after check A and before "B: the workout is over": push items with `am start -n $ACT --es qaWorkout '<json>'` (the way watch_dim_aod_off_uat.sh does it), `delayMs` 3000, then `input keyevent KEYCODE_HOME`, then wait 10 s. For each case push a closed item first and give each push a higher `seq`.
+- [x] 4.2 `scripts/ci/watch_keep_screen_uat.sh`, after check A and before "B: the workout is over": push items with `am start -n $ACT --es qaWorkout '<json>'` (the way watch_dim_aod_off_uat.sh does it), `delayMs` 3000, then `input keyevent KEYCODE_HOME`, then wait 10 s. For each case push a closed item first and give each push a higher `seq`.
   - `K-start-on` (S1): `openOnWatch` true, a new `workoutStart`: MettleUp is in front, or notification 51003 is there.
   - `K-start-off` (S2): `openOnWatch` false, a new `workoutStart`: neither, and the log has `workout start: not opened, switch off`.
   - `K-start-same` (S1): the first `workoutStart` again, `openOnWatch` true: neither.
@@ -88,7 +88,7 @@ watchOpen.test.ts, watchNextSet.test.ts, watchBridge.test.ts, watchDiag.test.ts,
   - `K-done-home` (D11), without `delayMs`: push `logFlow`, `eOn` and `qaDone` true and a `done` row with a `setKey`, wait 1.5 s, HOME, wait 2 s: the log has
     `set sent without effort: the screen closed` once.
   After these, put the workout state of check A back, with its old end time, so that check B still works.
-- [ ] 4.3 `scripts/ci/watch_dim_uat.sh`, new check `R-restart` (R5): with the app stopped, save a rest that ends 0, 1 and then 2 seconds from now and start the app, until the log has `before the restart: one buzz` (3 tries). Then: this line is there once, `endsAt` is gone from the preferences, notification 51002 is there. If no try hits the 5 seconds, the result is INFO "not reached; WatchLinkTest proves it", never FAIL.
+- [x] 4.3 `scripts/ci/watch_dim_uat.sh`, new check `R-restart` (R5): with the app stopped, save a rest that ends 0, 1 and then 2 seconds from now and start the app, until the log has `before the restart: one buzz` (3 tries). Then: this line is there once, `endsAt` is gone from the preferences, notification 51002 is there. If no try hits the 5 seconds, the result is INFO "not reached; WatchLinkTest proves it", never FAIL.
 - [ ] 4.4 Second try-out: push everything to `lab/watch-and-phone-agree`, start wear-build.yml and ci.yml once each. Read the unit tests, the new checks on all 3 watches and the old checks (N2, dim rest). Look at the pictures: rest bright and dim, "Rest over", next set, effort. They look the same as in run 49168349819. Write the run id and the real extra minutes here: run ______, extra minutes ______. Fix all faults in one round.
 - [ ] 4.5 Papers in the same commit (docs, not code), the files below, first `docs/ios/PARITY.yaml`. Proof: ci.yml is green and the review of task 4.8 reads each line:
   - `docs/ios/PARITY.yaml`: add `forge-rest.setWatchOpen, forge-rest.setWatchWorkout` to `functions` of `watch-link-phone-side`; add to the reason of `watch-app`: "It follows
