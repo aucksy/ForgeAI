@@ -98,7 +98,8 @@ appId: com.mettleup.app
 # The new workout holds nothing of the earlier one.
 - assertNotVisible: "More for Barbell Bench Press.*"
 # in-view: the workout page's own top bar
-- tapOn: "Minimise workout. It keeps running."
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 15000
@@ -164,7 +165,8 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r1132-05-earlier-opened
 # The earlier workout is open now, so its card is gone from the Workout tab.
 # in-view: the workout page's own top bar
-- tapOn: "Minimise workout. It keeps running."
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 15000
