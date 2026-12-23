@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Mobile Apps lane: state, 23 Dec 2026, 18:20 IST (newest; full state in D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Building is OPEN: the main manager said "passed". F480 belongs to the Websites chat.
+- The one join plan is written: openspec/changes/join-one-journey (F481, F482, F483, F474, F475, F477, F465 words, F394, I22, G27). The critic runs. Next: answer each finding in review.md, fix the plan, fill the Gate line, then build groups A to D.
+- It replaces groups B and C of join-answer-fixes and section 5 of first-day-fixes. Group A of join-answer-fixes stays with the Admin chat.
+- R-1112 is in build: branch build/previous-words, worktree wt-mobile-previous. The engine folder stays out (coach is off).
+- Checked lists in the handoff folder: mobile-audit-triage.md (111 items, 13 batches), mobile-r1112-words.md, mobile-ios-store-recheck.md.
+
 ## Mobile Apps lane (sub-manager chat): state, 23 Dec 2026 evening
 - Setup: 1 main manager chat (local_df4b6dfa) and 4 sub-manager chats. His order of 23 Dec, 17:23 IST, relayed in COMMON-RULES.md: "I AM NOT THE BOTTLENECK". It is his yes to plan, build and land the fixes in START-HERE.md. Releases, live deploys, live database changes, money, removals and new screens still need his own yes.
 - Full state of this lane: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md (laptop only). Read it first after a compact, with COMMON-RULES.md, AISD-CARD.md and OWNERS.md there.
