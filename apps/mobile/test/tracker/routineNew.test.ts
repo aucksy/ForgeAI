@@ -514,7 +514,7 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
   it('"Try again" saves what the page shows, and is off while it runs, in both places of the line', () => {
     const retry = part('const retrySaves = ', '\n  };');
     inOrder(retry, ['retrying.current) return;', 'setRetryBusy(true);', 'retryWrites(failedKeys.current, shown)', 'await Promise.all(', 'finally', 'setRetryBusy(false);']);
-    expect(part('const saveErrorLine = ', ') : null;')).toMatch(/label="Try again" disabled=\{retryBusy\} onPress=\{\(\) => void retrySaves\(\)\}/);
+    expect(part('const saveErrorLine = ', ') : null;')).toMatch(/label="Try again" disabled=\{retryBusy\} onPress=\{\(\) => void retrySaves\(\)\} testID="routines-save-try-again"/);
   });
 
   it('Start, Add exercise and Back save the typed notes and the name; Start waits for the saves', () => {
@@ -534,6 +534,7 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
     expect(part("addListener('beforeRemove'", '[navigation]')).toContain('onPage.current = false;');
     inOrder(part('useFocusEffect(\n    useCallback(', '}, []),'), ['onPage.current = true;', 'return () => {', 'onPage.current = false;']);
     expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(1);
+    expect(part('label="Add exercise"', '/>')).toContain('testID="routines-add-exercise"');
     expect(part('label="Add exercise"', '/>')).toMatch(/onPage\.current = false;\n\s*router\.push\(/);
     expect(part('onBack={() => {', '}}')).toMatch(/onPage\.current = false;\n\s*goBack\(/);
   });
