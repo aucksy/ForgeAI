@@ -41,3 +41,7 @@ scripts/ci, .github/workflows, apps/mobile/qa or .maestro (testing chat hold). B
 - [x] 3.2 (proof: picture review) the re-made store pictures 1 and 3 read: new words, no cut letters, the panorama joins; shots 2 and 4-8 came out pixel-identical. The phone screen inside shot 3 is the old 9 Nov capture ("Kg lifted today", "Last time: 4,692 kg"): owed with the next store pictures run.
 - [x] 3.3 (proof: picture review) a picture of the website hero at 360 wide (local static server, 20 Dec 2026): "Beat your / previous / workout." on 3 lines, nothing cut.
 - [ ] 3.4 (proof: picture review) Calendar rest-days tile and the coach card from the next phone round on main ("since previous workout" not shrunk below its neighbour); if no flow shows it, owed with the hold list.
+
+## Open from build
+
+No open question.

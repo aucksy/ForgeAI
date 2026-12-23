@@ -97,9 +97,9 @@ The "screen" notes in captions.json follow the same words. The live Play listing
 | coachNote.ts compare line | Finish screen coach line, steady line filter | still works: the % and the kg, and noteAllowed still lets the line through | test/tracker/coachNote.test.ts, test/tracker/f304SteadyLine.test.ts |
 | shareText.ts 1-rep max line | WhatsApp share text | still works: both numbers and the unit | test/tracker/shareText.test.ts |
 | introSlides.ts beat | welcome intro (not in the start order) | still works: the slide order and the other slides | test/onboarding/welcomeIntro.test.ts, welcomeUat.test.ts, r917GymFirst.test.ts |
-| engine overload.ts reasons | old coach plan cards, demo chat | still works: same targets and actions; old saved cards keep their saved words | test/engine/overload.test.ts (unchanged), test/tracker/progression.test.ts:496 (an old saved card) |
-| MemberPoster, PhonePreview | panel Shop poster, brand preview | still works: the poster prints and the mock shows | apps/dashboard ci typecheck and tests |
-| member-site index.html | website home | still works: the Hindi switch (data-hi) and the hero layout | a picture of the hero at 360 wide (task 3.3) |
+| engine overload.ts reasons | old coach plan cards, demo chat | still works: same targets and actions; old saved cards keep their saved words | test/engine/overload.test.ts (unchanged), test/tracker/progression.test.ts:496 (an old saved card; the demo chat shows the same cards) |
+| MemberPoster, PhonePreview | panel Shop poster, brand preview | still works: the poster prints and the mock shows | apps/dashboard ci typecheck and tests (poster, brand preview) |
+| member-site index.html | website home | still works: the Hindi switch (data-hi) and the hero layout | a picture of the website home hero at 360 wide (task 3.3) |
 | captions.json + compose.py | Play store pictures | still works: 8 shots, the panorama pair 1+2 | scripts/ci/test_play_scripts.py, the re-made pictures read |
 
 ## Who sees what

@@ -38,6 +38,14 @@ store pictures script. They follow the moment the hold ends. The live Play listi
 the next store upload (his call, release playbook); this change updates the files the upload reads. The website,
 poster and help article go live at the next panel deploy (his call).
 
+## Root cause
+
+R-1111 fixed the 8 lines of the report and stopped there. Stage: tests. The words rule was in the project rules, but the
+machine that reads the member words looked only for a line that starts with a capital "Last"; about 40 lines with small
+letters passed it. Why: the tool was blind to them, and the plan of R-1111 did not list the family. Type: FIX-NOT-APPLIED-TO-THE-FAMILY.
+The fix for the whole type: the test previousNotLast.test.ts now reads every member line of the app for "last workout",
+"last time", "last session" and "today's workout", and it is red on the old lines.
+
 ## Agreed-behaviour lock
 
 - Owner hard rule (MettleUp rules, Words): "never 'Last' or 'Today' for workouts: 'Previous', 'Next', 'Done' or
