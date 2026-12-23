@@ -956,7 +956,7 @@ jobs:
                 [ -d "$d" ] || continue
                 find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -lE "testHttpServer\] : Failed to get screenshot|testHttpServer\]' failed" {} + 2>/dev/null | grep -q . && died=1
               done
-              # TF-251: the simulator itself did not open a link ("simctl openurl" timed out on a slow Mac): no app step ran.
+              # TF-251: the simulator itself did not open a link ("simctl openurl" timed out on a slow Mac), and no step failed.
               grep -q "Simulator device failed to open" "$log" && grep -q "Operation timed out" "$log" && died=1
             fi
             # TF-248 (the 5th time, after TF-104, 199, 215, 229): the test tool took its finger off the glass while a tap
@@ -975,6 +975,9 @@ jobs:
               done
             }
             lost=""; [ $died = 0 ] && lost=$(touch_lost)
+            # FINAL_RED: words that must be there however a tap went (a workout saved before the update). A red on them is the
+            # app's own answer: a second opening could hide a bug that shows only the first time.
+            if [ -n "${FINAL_RED:-}" ] && grep -qE "(No visible element found|Assertion is false).*($FINAL_RED)" "$log"; then died=0; lost=""; fi
             # A flow that continues the workout of the flow before it ("stopApp: false") needs the app as it is.
             keepapp=0; [ -f "$flow" ] && [ "$(grep -oE '^ +(clearState: true|stopApp: false)' "$flow" | head -1 | tr -d ' ')" = "stopApp:false" ] && keepapp=1
             [ "${KEEP_APP:-0}" = 1 ] && keepapp=1
@@ -1455,7 +1458,7 @@ jobs:
           fi
 
       # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
-      # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
+      # month's report). Each page must open (TF-251); what the cards look like is read from the pictures.
       - name: Gym cards on iPhone (Maestro, R-783)
         id: r783_cards
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r783-cards,')
@@ -1474,9 +1477,7 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r783" -name 'ios-6*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-6" || true
-          # Pictures only on a whole run; a trial sees the flow's own result (R-874).
-          [ "$TRIAL" = 1 ] && exit $rc
-          exit 0
+          exit $rc   # TF-251: a page that did not open is a red, on a whole run too (it said "ok" after a red flow)
 
       # R-862 G5 (3 Dec 2026): the AI line right above Send on both help boxes (Settings -> Help and feedback, the round button's
       # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
@@ -2371,8 +2372,8 @@ jobs:
 
       # R-1099 (faster-release-check D14): the previous release's app saves a workout, today's app is installed over it (no
       # uninstall), and the same workout is read back. A second try of the first half puts the PREVIOUS app back (APP is
-      # that app for its Maestro call); the second half has no second try (APP empty): a new install would lose the data
-      # it must read. Input update_without_workout deletes the workout in between, so the step must end red.
+      # that app for its Maestro call); the second half never gets a new install (it would lose the data it must
+      # read): one new run, only when the phone's log proves that the test tool failed and the saved workout was not the red. Input update_without_workout deletes the workout in between, so the step must end red.
       # Pictures ios-50..52 and ios-update-01..03.
       - name: Update over the previous release on iPhone (Maestro, R-1099)
         id: ios_update
@@ -2394,8 +2395,10 @@ jobs:
           DAY=$(python3 -c "import datetime as d; n = d.datetime.now(); print(n.strftime('%A, ') + str(n.day) + n.strftime(' %b %Y'))")
           ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Info.plist"; }
           echo "previous app $(ver "$PREV_APP") ($PREV_TAG), today's app $(ver "$APP"), day $DAY"
-          half() {  # $1 flow, $2 log tag, $3 the app a second try installs, $4 = 1: keep the installed app and its workouts
-            KEEP_APP="${4:-0}" APP="$3" maestro --device "$UDID" test -e DAY="$DAY" "$QA/$1.yaml" \
+          # $1 flow, $2 log tag, $3 the app a second try installs, $4 = 1: keep the installed app and its workouts, $5 the words
+          # whose absence is final (the saved workout's card and sets, the welcome a phone without data shows)
+          half() {
+            KEEP_APP="${4:-0}" FINAL_RED="$5" APP="$3" maestro --device "$UDID" test -e DAY="$DAY" "$QA/$1.yaml" \
               --test-output-dir "$OUT/maestro-ios-update-$2" --debug-output "$OUT/maestro-ios-update-$2" > "$OUT/maestro-ios-update-$2.log" 2>&1
             local rc=$?
             tail -40 "$OUT/maestro-ios-update-$2.log"
@@ -2420,7 +2423,7 @@ jobs:
           now=$(ver "$(xcrun simctl get_app_container "$UDID" $B app)")
           echo "installed now: $now"
           [ "$now" = "$(ver "$APP")" ] || { echo "::error::the phone still has $now"; exit 1; }
-          half ios-update-b-read read "$APP" 1; rc=$?   # a new run only with the proof that the tool failed
+          half ios-update-b-read read "$APP" 1 "Dips|Set [23]:|Welcome"; rc=$?   # a new run only with the proof that the tool failed
           echo "workouts in the phone's own store after the update: $(count)"
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-update-* \( -name 'ios-update-*.png' -o -name 'ios-5*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null

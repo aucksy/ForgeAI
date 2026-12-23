@@ -11,6 +11,16 @@ appId: com.mettleup.app
 - launchApp
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
 - runFlow: ios-sub-not-now.yaml
+# A second try starts from a fresh install, which opens on the welcome, not on the tabs (as in ios-r862-help.yaml).
+# in-view: the first screen of a fresh install, or the tab bar (always on screen)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
 # in-view: the app opens on its tabs; the tab bar is always on screen.
 - extendedWaitUntil:
     visible: "^Profile$"
@@ -27,13 +37,6 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-61-your-gym-lower
-- openLink: "forgeai://settings/gym-sees"
-# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
-- runFlow:
-    file: ios-sub-open-prompt.yaml
-    env:
-      WAIT: "^What my gym can see$|^Join your gym$"
-- takeScreenshot: ios-62-gym-sees
 - openLink: "forgeai://report/this-month"
 # removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
 - runFlow:
@@ -41,3 +44,12 @@ appId: com.mettleup.app
     env:
       WAIT: "(?i)days you trained.*|sets per muscle|most trained|no workouts.*|.*nothing.*"
 - takeScreenshot: ios-63-report
+# After the report on purpose: with no gym both gym links open "Join your gym", so right after the first one the words
+# would already be on the screen and a dead link would pass.
+- openLink: "forgeai://settings/gym-sees"
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^What my gym can see$|^Join your gym$"
+- takeScreenshot: ios-62-gym-sees
