@@ -242,7 +242,7 @@ class FirstSetPathTest {
       sent.add(row)
       onSent(true)
     },
-    notSaved = { why -> throw AssertionError("not saved: $why") },
+    notSaved = { why, _ -> throw AssertionError("not saved: $why") },
     awake = { },
   )
 

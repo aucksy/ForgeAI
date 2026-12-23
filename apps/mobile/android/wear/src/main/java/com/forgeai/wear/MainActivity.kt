@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
     now = { System.currentTimeMillis() },
     startRest = { sec, at -> WatchState.startLocalRest(this, sec, startedAt = at) },
     transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
-    notSaved = { why -> notSaved(why) },
+    notSaved = { why, keepKey -> notSaved(why, keepKey) },
     awake = { on -> if (on) doneLock.acquire(6_000L) else if (doneLock.isHeld) doneLock.release() },
   )
 
@@ -394,7 +394,7 @@ class MainActivity : ComponentActivity() {
           }
           LogPhase.SENDING -> {
             delay((LogMath.CONFIRM_MS - (System.currentTimeMillis() - ui.sentAt)).coerceAtLeast(0L))
-            if (logUi.phase == LogPhase.SENDING && logUi.sentAt == ui.sentAt) notSaved("no answer from the phone", keepKey = true)
+            sender.timeUp(ui.sentAt)
           }
           else -> Unit
         }

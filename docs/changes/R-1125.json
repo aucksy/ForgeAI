@@ -4,14 +4,14 @@
   "lane": "full",
   "family": "A money message that said less than the printed receipt, and whose 'still due' was the member's whole debt (FN-L5-panel-screens-2-03)",
   "findings": [
-    "openspec/changes/receipt-shows-plan",
-    "openspec/changes/receipt-payment-first",
+    "openspec/changes/archive/2026-12-23-receipt-shows-plan",
+    "openspec/changes/archive/2026-12-23-receipt-payment-first",
     "F455",
     "F470",
     "R-1103 #8"
   ],
   "approved_by": "\"We got to put that live too. And if there's no design or no build yet, then let's build it.\" (owner, 22 Dec 2026, about 09:15 IST)",
-  "status": "active",
+  "status": "done",
   "session_id": "4df7ca77-4438-4cba-a84b-6c5e41673782",
   "dark": false,
   "file_boundary": [
@@ -57,11 +57,11 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/receipt-shows-plan/design.md (D1-D9); receipt-payment-first/design.md (D1-D12), his pick \"the 2 cards thingy\" (22 Dec 2026, 11:15 IST, typed)"
+      "evidence": "openspec/changes/archive/2026-12-23-receipt-shows-plan/design.md (D1-D9); receipt-payment-first/design.md (D1-D12), his pick \"the 2 cards thingy\" (22 Dec 2026, 11:15 IST, typed)"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/receipt-shows-plan/review.md (goldfish-critic, 19 Dec 2026); receipt-payment-first/review.md (goldfish-critic, 22 Dec 2026: round 1: 1 SERIOUS, 5 A, 4 B, 5 C; round 2 on the built \"Two cards\": 1 SERIOUS, 1 A, 4 B, 4 C; all fixed)"
+      "evidence": "openspec/changes/archive/2026-12-23-receipt-shows-plan/review.md (goldfish-critic, 19 Dec 2026); receipt-payment-first/review.md (goldfish-critic, 22 Dec 2026: round 1: 1 SERIOUS, 5 A, 4 B, 5 C; round 2 on the built \"Two cards\": 1 SERIOUS, 1 A, 4 B, 4 C; all fixed)"
     },
     "G3_tests_first": {
       "done": true,
@@ -73,7 +73,7 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "Fresh code review 22 Dec 2026: 1 SERIOUS, 1 A, 4 B, 4 C, all fixed (openspec/changes/receipt-payment-first/review.md, round 2). Picture review 22 Dec 2026: every f470-*.png and A4 page of CI runs 51095434562 and 51102178066 read, each number against its label, by the build chat and by a fresh checker.",
+      "evidence": "Fresh code review 22 Dec 2026: 1 SERIOUS, 1 A, 4 B, 4 C, all fixed (openspec/changes/archive/2026-12-23-receipt-payment-first/review.md, round 2). Picture review 22 Dec 2026: every f470-*.png and A4 page of CI runs 51095434562 and 51102178066 read, each number against its label, by the build chat and by a fresh checker.",
       "feel_findings": [
         {
           "screen": "Admin panel > Receipt",
@@ -106,8 +106,8 @@
       "evidence": "CI run 51102178066 on 3347326d3, all jobs green, 22 Dec 2026: type check, build, dashboard unit tests and all 3 browser-journey jobs. verify.md in receipt-payment-first and receipt-shows-plan (fresh checker): one row per scenario. The three rows that need the live panel come with the deploy (G7)."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live 23 Dec 2026, 14:31 IST: tag deploy-panel-20261223T090011Z, version 7d14adcf-4b32-4ace-951c-9a12bd7e3f8c, commit b16d7ed26; 9 live checks in openspec/changes/archive/2026-12-23-receipt-payment-first/live-checks.md"
     }
   },
   "escapes": [],
