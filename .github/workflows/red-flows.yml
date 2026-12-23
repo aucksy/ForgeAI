@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # R-1099 D13: the list of what is not working asks which fixes are in main's history
       - name: Flows red on main for more than 24 h
         env:
           GITHUB_TOKEN: ${{ github.token }}
