@@ -13,7 +13,7 @@
  */
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
-import type { Gender, Member, MemberDraft, PaymentMethod } from '../types';
+import type { Gender, Member, MemberDraft, Membership, Payment, PaymentMethod } from '../types';
 import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
@@ -124,11 +124,21 @@ export interface JourneyDone {
 }
 
 /**
+ * The sale as it stands NOW. The note stays on the member's page while the desk works there: a plan or a receipt cancelled
+ * in the meantime must not be asked for or confirmed. Not in the snapshot yet: as it was saved. PURE.
+ */
+export function saleNow(sold: JourneyResult['sold'], memberships: readonly Membership[], payments: readonly Payment[]): JourneyResult['sold'] {
+  if (!sold) return sold;
+  const pay = sold.payment ? payments.find((p) => p.id === sold.payment!.id) ?? sold.payment : null;
+  return { ...sold, membership: memberships.find((m) => m.id === sold.membership.id) ?? sold.membership, payment: pay?.voided ? null : pay };
+}
+
+/**
  * Steps 5 and 6, the same for every way in: what the member page says after the save, the receipt to open, and the
  * one message to the member (the receipt on WhatsApp, the same text as the Receipt screen's; nothing is sent unless
- * the desk taps it). PURE.
+ * the desk taps it). `memberPayments`: the member's payments, for what is still due on this plan (F455). PURE.
  */
-export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number): JourneyDone {
+export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number, memberPayments?: readonly Payment[]): JourneyDone {
   const name = result.member.fullName;
   const sold = result.sold;
   if (!sold) return { lines: [{ key: 'noPlan', values: { name } }], paymentId: null, message: null };
@@ -141,7 +151,7 @@ export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym:
   return {
     lines,
     paymentId: p?.id ?? null,
-    message: p ? receiptMessage(p, name, gym, dueP) : null,
+    message: p ? receiptMessage(p, name, gym, dueP, { membership: sold.membership, memberPayments: memberPayments ?? [p] }) : null,
   };
 }
 

@@ -120,7 +120,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See payments, dues and receipts (Money)',
     text:
       'Open Money. It has two tabs. ' +
-      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". ' +
+      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
       '"Dues" shows "Who has dues" and how long each amount has been due. Tap "Collect" to take a payment. ' +
       '"Download Excel file" saves the list. ' +
       'A wrong payment can be undone with "Cancel receipt". The amount goes back into the member\'s dues. "Show cancelled receipts" lists them.',

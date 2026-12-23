@@ -112,6 +112,17 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'Add member: the plan price shows only once you pick a plan, and the photo is on the name step.',
       },
+      // R-1125 (F470 his pick "Two cards", F455; 22 Dec 2026): the receipt, a later panel deploy of the same day (ids are
+      // one per day; if that deploy is on another day, these 3 lines get their own entry). Words: member-words.
+      {
+        text: 'Payment receipts have a new layout with two cards. The first shows the amount paid and what is still due. The second shows the membership and its dates. Your gym’s logo shows too, if you added one in "Branding".',
+      },
+      {
+        text: 'In "Collect payment", cash has no box for a payment number any more. For a card payment, the box asks for the last 4 digits, and the receipt shows "Card ending 4411".',
+      },
+      {
+        text: 'The WhatsApp receipt now names the member’s plan, its dates, the plan total and what is still due on it.',
+      },
     ],
   },
   {

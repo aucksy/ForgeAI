@@ -190,7 +190,11 @@ describe('Must NOT see: the UPI ID on anything the member gets', () => {
     const staffBox = receipt.slice(receipt.lastIndexOf('className="no-print"'), receipt.indexOf('const STAFF_WORDS'));
     expect(staffBox).toContain('r995-staff-box');
     expect(staffBox).toContain('WENT_TO_WORDS.label');
-    const printed = receipt.slice(receipt.indexOf('className="print-sheet"'), receipt.lastIndexOf('className="no-print"')) + receipt.slice(receipt.indexOf('function VoidBanner'));
+    // F470: what prints is one file. It must hold the paper, or this case would pass on nothing.
+    const printed = SRC('ui/ReceiptPaper.tsx');
+    expect(printed).toContain('print-sheet');
+    expect(receipt).toContain('<ReceiptPaper doc={doc} />');
+    expect(receipt).not.toContain('print-sheet');
     expect(printed).not.toContain('upiTo');
     expect(printed).not.toContain('discountReason');
   });
@@ -355,6 +359,11 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     expect(byHand.note.message).not.toBeNull();
     expect(fromRequest.note.message).toBe(byHand.note.message);
     expect(byHand.note.message).toContain('Receipt no.');
+    // F455: the Saved step's message names the plan, with the discount and the joining fee.
+    expect(byHand.note.message).toContain('Your plan: Monthly, ');
+    expect(byHand.note.message).toContain('Plan price ₹2,000, discount ₹200.');
+    expect(byHand.note.message).toContain('Plan total: ₹2,300 (₹1,800 for the plan + ₹500 joining fee).');
+    expect(byHand.note.message).not.toContain('still due');
     // Must NOT see: the UPI ID the money went to, in the member's message.
     expect(byHand.note.message).not.toContain('irontemple@okhdfc');
   });

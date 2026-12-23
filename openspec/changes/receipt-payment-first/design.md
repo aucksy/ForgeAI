@@ -1,4 +1,4 @@
-# Design: the receipt shows the payment first (F470)
+# Design: the receipt is two cards (F470)
 
 ## How it works today (code facts, 22 Dec 2026, main 7c6c47bac plus F455)
 
@@ -12,75 +12,60 @@
 - The gym's logo is loaded by `useGymLogoBrand()` in GymLogo.tsx each time a `<GymLogo>` mounts, and drawn in AppShell.tsx and
   BrandingScreen.tsx. A gym kept only in this browser has none.
 - `.print-sheet` in index.css hides the rest of the page when printing; MettleUpReceipt.tsx and BusinessGrowth.tsx use it too.
-- REJECTED by the owner (22 Dec 2026), see proposal.md. The old pictures: lab branch lab/f470-receipt-looks, run 50970220724, option "a".
+- The pictures he picked from: lab branch lab/f470-receipt-looks, run 50980193160, look "d".
+- The payment reference is optional for every way of paying. renewPay.ts `saidReceipt()` saves the word "UPI" as the reference of a
+  renewal paid in the app. SellMembershipSheet.tsx has no box for cash and saves null; CollectPaymentSheet.tsx shows it always.
 
 ## Decisions
 
 All words are exact. `{day}` is `formatDay()`, `{money}` is `formatINR()`.
 
-- D1 Data. `ReceiptDoc` loses `particulars`, `particularLines` and `termTotalP` and gains `note: string | null` (the payment's
-  note, trimmed) and `plan: ReceiptPlan | null` (null with no membership):
-  `kind` 'plan' | 'pt' (`isPtMembership`); `name` (trimmed planName; empty or `IMPORTED_PLAN_NAME` gives "Membership", or
-  "PT pack" for a PT pack); `from`, `to` (`formatDay` of `termAsSold`); `extensions` (`extensionWords`); `sessions` (`ptTotal`, PT only);
-  `trainer` (PT only, trimmed); `cancelled`; `priceP` = max(listPriceP, priceP); `priceLabel`; `discountP` = max(0, listPriceP - priceP);
-  `joiningFeeP`; `totalP` = priceP of the membership + joiningFeeP; `otherPaidP` = the sum of the member's payments on this
-  membership that are not voided and are not this payment; `overpaidP` = max(0, all payments on it that are not voided − totalP).
-  It also gains `methodWords`, the method inside a sentence (D6); `method` stays the label.
-- D2 `priceLabel`: with `ownPrice` "Price before discount" when there is a discount, else "Price"; otherwise "Plan price", or
-  "PT pack price" for a PT pack.
-- D3 `receiptSum(doc)` (pure, in receiptDoc.ts) gives the rows of the sum, in this order, each `{ key, label, amountP, sign?, tone? }`:
-  1. only when there is a discount or a joining fee: `priceLabel`; "Discount" with sign "−"; "Joining fee (one time)" with sign "+";
-  2. "Plan total" / "PT pack total" (tone sum);
-  3. "Paid on this receipt" (not on a cancelled receipt);
-  4. "Paid on other receipts" (only when more than 0);
-  5. the end row (tone last): "Still due on {balanceAsOn day}" with `balanceP`; on a cancelled plan "Not paid (plan cancelled)" with
-     `balanceP`, and no end row when that is 0. When `overpaidP` is more than 0 the end row is "Paid above the plan total"
-     ("Paid above the PT pack total") with `overpaidP`.
-  With no membership it gives one row (tone last): "Payment received" with the amount, and the section's title is "Payment".
-  The rule the tests hold, on a receipt that counts: total − this − other = the end row (minus `overpaidP` when overpaid; 0 when
-  a cancelled plan has no end row). On a cancelled receipt: total − other = the end row.
-- D4 Order of the paper: cancelled banner; gym; number line; payment; due box; "Plan details" beside "How the total is made" (one
-  under the other on a phone); tax box; small lines; end of the paper.
-- D5 Gym: the logo tile (56 px high), the name (h2), the address, "Phone: {phone}", then "GSTIN: {gstin}" and "Place of supply:
-  {place} · Reverse charge: No" as today. Number line: "{Payment receipt|Tax invoice} **{number}**" left, the date right.
-- D6 Payment: the amount, 34 px (44 px on paper); "Received from {name}"; "Paid on {date} by {method}." and, when known, " Received by
-  {staff name}."; the amount in words. Method inside the sentence: cash "by cash", upi "by UPI", card "by card", bank "by bank
-  transfer", other "by another method", any unknown value as it is. This sentence is one element. On a tax invoice the label
-  "Total received" sits above the amount. On a cancelled receipt: no such label; the amount and its words are struck through; the
-  lines say "Was received from {name}" and "It was entered as paid on {date} by {method}." with " Received by {staff name}.".
-- D7 Due box, 16 px under the payment. `dueBox(doc)` (pure, in receiptDoc.ts) gives `{ kind: 'due' | 'paid' | 'over', title, lines }`
-  or null: null on a cancelled receipt, a cancelled plan or a payment with no plan. "this plan" is "this PT pack" for a PT pack.
-  - overpaid: "**{overpaidP} was paid above the plan total**" ("PT pack total"), then "Please ask the front desk about it.";
-  - still due: "**{money} is still due on this plan**", then "{payByLine}." or, with no pay-by day, "Please pay it at the front desk."; when
-    `balanceAsOn` is not `paidOn`, also "This is the amount still due on {balanceAsOn day}.";
-  - nothing due: "Paid in full. Nothing is due on this plan."; when `balanceAsOn` is not `paidOn`: "Paid in full as on
-    {balanceAsOn day}. Nothing is due on this plan."
-- D8 "Plan details" ("PT pack details"): "Plan name" ("PT pack name"), "Sessions", "Trainer", "Starts on", "Ends on"; then each
-  extension on its own line; then "This plan was cancelled." ("This PT pack was cancelled."). A label never breaks into two lines;
-  its value wraps.
-- D9 Tax box, only for a gym with a GSTIN at the sale: title "GST included in the {money} received" and " · SAC {code}"; "Taxable
-  value", "CGST @ n%", "SGST @ n%" with paise; under the box the tax note as today. The title names the amount because the sum
-  above ends in the plan's total, not in this payment. On a cancelled invoice the title is "GST on this cancelled invoice" and
-  the tax note is not shown.
-- D10 Small lines, each on its own line and only when known: "Member’s mobile: {phone}", "Payment reference: {reference}", "Note:
-  {note}". End of the paper: left "Computer-generated receipt. Valid without a signature." ("Computer-generated tax invoice." for
-  a tax invoice), right "For {gym}" (a tax invoice: 28 px of room to sign above it, and "Authorised signatory" under it); under
-  both "Made with MettleUp". On a cancelled receipt: "Computer-generated receipt." or "Computer-generated tax invoice.", no "For
-  {gym}" and no signatory; "Made with MettleUp" stays.
-- D11 Cancelled banner, first on the paper: "Cancelled: this receipt does not count" and "Reason: {reason}"; border 3 px and words,
-  so black and white says the same; `role="alert"`, `print-exact`.
-- D12 Logo: `<GymLogo>` gains `testId?: string` (default "header-logo") and `borderColor?: string` (default the theme's border); the
-  paper passes `size={56}`, `testId="receipt-logo"`, `borderColor="#D8DBE2"`, and `load={false}` (new, default true): it reads the
-  logo the header already loaded and never calls the server. Print waits for the logo picture, at most 1.5 seconds, and prints at
-  once when it is ready or there is none. The paper is `print-exact`, so the tile behind a white logo prints. No
-  logo, or a logo that fails to load: the name alone.
-- D13 Look: Manrope, tabular figures, inks #101014 and #4A4F5C on white, rules #D8DBE2, cancelled #C0392B. All styles are classes
-  `.rcpt*` in src/index.css (no style tag). `.rcpt` (the paper) is the container (`container-type: inline-size`); the rules inside
-  the query change only its children (`.rcpt-in`, `.rcpt-cols`, `.rcpt-big`). Two columns from 560 px of paper width; a browser with no
-  container queries shows one column. Printed padding 0 (the page margin is 14 mm); a section never splits over two pages.
-- D14 Files: the paper is `ReceiptPaper({ doc })` in src/crm/ui/ReceiptPaper.tsx, with the `PAPER` inks (`ink`, `inkSoft`, `rule`,
-  `void`) exported there and used by index.css as the same hex values. Receipt.tsx keeps the page header, the not-confirmed line,
-  the staff box and the buttons, unchanged.
+- D1 Data. `ReceiptDoc` loses `particulars`, `particularLines` and `termTotalP` and gains `note` (trimmed), `methodWords` and
+  `plan: ReceiptPlan | null` (null with no membership): `kind` 'plan' | 'pt'; `name` (null when empty or `IMPORTED_PLAN_NAME`);
+  `from`, `to` (`formatDay` of `termAsSold`); `extensions` (`extensionWords`); `sessions` and `trainer` (PT only); `cancelled`;
+  `priceP` = the membership's priceP + `discountP`; `discountP` = `discountOf(m)`: max(0, listPriceP − priceP), and 0 on an imported term (its
+  list price is only the first price the sheet had for that plan name, not a price the gym gave a discount on); `joiningFeeP`; `totalP` = the membership's priceP +
+  joiningFeeP; `otherPaidP` = the member's other payments on it that are not voided; `overpaidP` = max(0, all its payments that are
+  not voided − totalP). `reference` becomes `{ label, value } | null` (D4).
+- D2 Top: the cancelled banner first ("Cancelled: this receipt does not count", "Reason: {reason}", border 3 px, `role="alert"`); the
+  logo (48 px) and the gym's name (h2); under it "Receipt {number} for {member}", or "Tax invoice {number} for {member}".
+- D3 Payment card, green (`goodPaper` with a `goodLine` border). Title "Payment received" with a tick; the amount, 46 px; "{date}, by
+  {method}" (cash "cash", upi "UPI", card "card", bank "bank transfer", an unknown value as it is; "other", which every imported payment has, says
+  nothing: the date alone). Then
+  `planMoney(doc)` (pure): null on a cancelled receipt, a cancelled plan or no plan; else `kind`, `paidP`, `totalP`, `dueP`, `title`, `lines`:
+  - due: a bar (`paidP` / `totalP`, rounded down), under it "**{paidP}** paid of {totalP}" and "**{dueP} due** by {pay-by day}", or "at the
+    front desk" with no pay-by day; opened on a later day also "This is the amount still due on {day}.";
+  - paid: "Paid in full", and on a later day "Paid in full as on {day}";
+  - over: "{overpaidP} was paid above the plan total" ("PT pack total") and "Please ask the front desk about it."; on a later day also
+    "as on {day}".
+  On a cancelled receipt the card is white with a red border, its title is "Payment cancelled" with no tick, and the amount is struck
+  through.
+- D4 `referenceOnReceipt(method, reference)` (pure): null when empty or only "UPI" in any case (rule 1); "Card ending" for exactly 4
+  digits on a card payment (rule 2); else "Payment reference".
+- D5 Membership card, white. Title "Membership" ("Personal training" for a PT pack); the plan's name, 24 px, left out when it has none;
+  for a PT pack "{n} sessions, Trainer: {name}" ("1 session"); "Starts" and "Ends" with their dates and a dashed line between; after free days "Now ends {day}" (16 px) and
+  each free extension on its line; "This plan was cancelled." ("This PT pack was cancelled."). No card with no plan: the payment card takes the whole width.
+- D6 Details, a label over its value, 2 in a line on a phone and 4 on paper. `receiptFacts(doc)` (pure), in this order, each only when
+  known: "Plan total" ("PT pack total"), with a discount or a joining fee as one sum on the whole line, or alone when this receipt is
+  not the whole total and the payment card does not name it; "Paid on other receipts" (not on a cancelled receipt); "Not paid (plan cancelled)"; "Received by"; the reference (the whole line
+  over 18 characters); "Member’s mobile"; "Note"; "Amount in words". The price has no name of its own, so the owner's own price is never
+  "Plan price" (R-893).
+- D7 Tax box, only for a gym with a GSTIN at the sale: title "GST included in the {money} received · SAC {code}"; "Taxable value",
+  "CGST @ n%", "SGST @ n%", "Total received", with paise; "GSTIN" (the whole line), "Place of supply", "Reverse charge"; the tax note. On a cancelled
+  invoice the title is "GST on this cancelled invoice", with no "Total received" and no note.
+- D8 End: "{gym}, {address}" (`gymLine`: an address typed on several lines is joined with commas); "Phone: {phone}"; "Computer-generated receipt. Valid without a signature." ("Computer-generated tax
+  invoice."); "Made with MettleUp". A tax invoice also has 28 px of room to sign over "For {gym}" and "Authorised signatory". A cancelled
+  one never says "Valid without a signature" and has no signatory.
+- D9 Logo: `<GymLogo>` gains `testId`, `borderColor` and `load` (default true); the paper passes `size={48}`, `testId="receipt-logo"`,
+  `load={false}`: it reads the logo the header already loaded and never calls the server. Print waits for the picture, at most 1.5
+  seconds. No logo, or one that fails to load: the name alone.
+- D10 Look: Manrope, tabular figures, the `PAPER` colours of ReceiptPaper.tsx, the same hex values in the `.rcpt*` classes of
+  src/index.css. `.rcpt` is the container; from 560 px of paper width the two cards stand side by side. Printed padding 0; a card
+  never splits over two pages. Meaning is in words and lines, never only in a colour.
+- D11 Files: the paper is `ReceiptPaper({ doc })` in src/crm/ui/ReceiptPaper.tsx. Receipt.tsx keeps the page header, the not-confirmed
+  line, the staff box and the buttons, unchanged. The paper is English, as today; the page around it stays in the panel's language.
+- D12 "Collect payment": the box shows only when `referenceLabel(method)` is not null, with that label (Hinglish through `t()`), and
+  `referenceToSave(method, typed)` (pure, oneForm.ts) gives null for cash, also when a number was typed before (rule 3).
 
 ## Impact map
 
@@ -90,6 +75,8 @@ All words are exact. `{day}` is `formatDay()`, `{money}` is `formatINR()`.
 | receiptDoc.ts shared words | the WhatsApp receipt | still works: the WhatsApp receipt | test/crm/f455ReceiptPlan.test.ts, whatsapp.test.ts; e2e/f455-receipt.spec.mjs |
 | Receipt.tsx paper | the staff box; Print | still works: the staff box and "Went to" never print; still works: Print gives one page | test/crm/r978OneForm.test.ts; e2e/r978-uat.spec.mjs, r893-uat.spec.mjs; e2e/f470-receipt.spec.mjs |
 | Receipt.tsx tax lines | a tax invoice | still works: a tax invoice | test/crm/receiptDoc.test.ts; e2e/gst.spec.mjs |
+| CollectPaymentSheet.tsx reference box | collecting a due from Dues or the member's page | still works: Collect payment saves the money | test/crm/f470Receipt.test.ts; e2e/f470-receipt.spec.mjs, dues.spec.mjs, collections.spec.mjs, money.spec.mjs |
+| oneForm.ts referenceLabel | Add member, Renew | none: only read | test/crm/r995Steps.test.ts |
 | GymLogo.tsx | the panel's header and side menu; Branding | still works: the logo in the header and in Branding | e2e/r495-uat.spec.mjs; test/crm/headerLogo.test.ts |
 | index.css (new classes, print) | the other two printed papers (the business report, the MettleUp receipt) | still works: the other two printed papers | e2e/growth.spec.mjs; the new classes start with .rcpt and change no old class |
 | helpArticles.js 'money-and-receipts' | the help pages | still works: the help pages | deploy/panel/helpArticles.test.mjs |
