@@ -1,6 +1,6 @@
 // "Help and feedback" with an AI answer (T22 step 1, R-277, 2 Nov 2026; plan docs/plans/T22-automated-support.md).
 // Both apps POST here instead of /api/feedback. The message is checked, limited and saved exactly as
-// feedback.js does (same table, same 20-a-day limits), then Claude Haiku writes a short answer from
+// feedback.js does (same table, same limits), then Claude Haiku writes a short answer from
 // the help articles (helpArticles.js). The answer is saved beside the message and sent back.
 // /api/help/rate keeps the person's "Did this solve it?" tap (helped = 'yes' | 'no').
 //
@@ -20,6 +20,9 @@
 // supabase 0078). No credit left, or the person's daily AI questions used: the matching help pages, no AI call
 // (helpPages.js). A failed AI answer gives the question back. No key, or the gym server without 0078: as before.
 //
+// F553 (R-1225, 23 Dec 2026): an answer that no gym pays is free, and free answers have an end: 5 a day for one install,
+// 60 for one address, 300 in all (freeAnswerLeft). After that the message is still saved and the help pages answer.
+//
 // Prompt caching (F209): the rules and every help article are ONE prefix, the same bytes for every question from every
 // gym and both apps (nothing per request goes before the breakpoint), cached for 1 hour (CACHE_TTL): the questions of
 // all gyms together keep it warm. A cache read costs a tenth of the input price, so a question costs about 2 paise
@@ -31,7 +34,18 @@ import { UNTRUSTED_RULE, fenceInline, ownWords, stripMarkers } from '../../packa
 // R-861: the one shared privacy filter: numbers and emails in the message never reach the AI, and come back in the answer.
 import { guardAiRequest, putBack } from '../../packages/theme/src/aiPrivacy.ts';
 
-import { HELP_ONCE_SCOPE, ONCE_STILL_SAVING, answer, onceAnswer, onceFields, takeMessage } from './feedback.js';
+import {
+  HELP_ONCE_SCOPE,
+  NEWEST_ROWS,
+  ONCE_STILL_SAVING,
+  answer,
+  dayBefore,
+  isDeleteRequest,
+  onceAnswer,
+  onceFields,
+  stoppedHere,
+  takeMessage,
+} from './feedback.js';
 import { withOnce } from './once.js';
 import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
@@ -264,6 +278,34 @@ async function creditsFor(request, v, extra, env, now, opts) {
   return { state: 'skip', why: 'no key' };
 }
 
+/** F553: AI answers in 24 hours that end the free ones: for one install, for one address, and in all. */
+export const FREE_PER_INSTALL = 5;
+export const FREE_PER_ADDRESS = 60;
+export const FREE_ALL = 300;
+
+/**
+ * F553: may a question that no gym pays still go to the AI? Rows with an AI answer are counted (`covered` is 'yes' or
+ * 'no' only when the AI answered). Counts that cannot be read = no: the help pages answer.
+ */
+async function freeAnswerLeft(env, sender, ipHash, now) {
+  const since = dayBefore(now);
+  const answered = "at > ? AND covered IN ('yes', 'no')";
+  const reached = async (limit, where, ...args) => {
+    const row = await env.WEB.prepare(`SELECT COUNT(*) AS n FROM (SELECT 1 FROM feedback WHERE ${where} AND ${answered} LIMIT ${limit})`)
+      .bind(...args, since)
+      .first();
+    return (Number(row?.n) || 0) >= limit;
+  };
+  try {
+    if (sender && (await reached(FREE_PER_INSTALL, 'sender = ?', sender))) return false;
+    if (await reached(FREE_PER_ADDRESS, 'ip_hash = ?', ipHash)) return false;
+    return !(await reached(FREE_ALL, NEWEST_ROWS));
+  } catch (e) {
+    console.warn('[help] free AI answers not counted; the help pages answer', e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 /** R-946: the words for a question whose first try is still being answered (owner-approved, 9 Dec 2026). */
 export const HELP_STILL_SAVING = ONCE_STILL_SAVING;
 
@@ -276,6 +318,9 @@ export const HELP_STILL_SAVING = ONCE_STILL_SAVING;
 export async function handleHelp(request, env, now = new Date(), opts = {}) {
   const o = await onceFields(request);
   if (!o.once || !env.WEB) return answerHelp(request, env, now, opts);
+  // F553: an address at its limit is refused before the once-only id is written.
+  const refused = await stoppedHere(request, env, now);
+  if (refused) return refused;
   const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once, paid: true }, async (saved) => {
     // G5 review A1: the question id is noted as soon as it is saved, before the paid AI wait, so a try cut off there is
     // answered from that row on a retry, never asked (and paid) again.
@@ -303,12 +348,17 @@ async function answerHelp(request, env, now, opts) {
   }
   if (taken.id && typeof opts.onSaved === 'function') await opts.onSaved(taken.id);
   // F209: the gym pays for the AI answer, or the help pages answer (no AI call) when it cannot.
-  const credits = await creditsFor(request, taken.value, extra, env, now, opts);
+  // F553: "Delete our gym" goes to the team: no AI reads it and it takes no question of the gym.
+  const isDelete = isDeleteRequest(taken.value);
+  const credits = isDelete ? { state: 'skip', why: 'delete request' } : await creditsFor(request, taken.value, extra, env, now, opts);
   let reply = null;
   let pages = null;
   if (credits.state === 'none') {
     pages = pagesAnswer(taken.value.text, taken.value.source, whyLine(credits.reason, taken.value.source, credits.who, credits.perDay), helpArticlesFor(env));
-  } else {
+  } else if (!isDelete && credits.state === 'skip' && !(await freeAnswerLeft(env, taken.value.sender, taken.ipHash, now))) {
+    const p = pagesAnswer(taken.value.text, taken.value.source, '', helpArticlesFor(env));
+    pages = { text: p.text.trim(), pages: p.pages };
+  } else if (!isDelete) {
     reply = await answerFor(env, taken.value, now, opts);
     if (!reply && credits.state === 'ok') {
       await giveBack(credits.id, { fetchImpl: opts.creditsFetch ?? fetch });
