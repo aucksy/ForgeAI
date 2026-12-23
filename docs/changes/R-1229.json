@@ -1,0 +1,88 @@
+{
+  "id": "R-1229",
+  "title": "The nightly copy of all gyms is made in small pieces, so it does not stop when the gyms grow (F560)",
+  "lane": "full",
+  "family": "Work that grows with the number of gyms has one fixed time limit (F463 came back): the limit is now on one piece, and the number of pieces is watched",
+  "findings": [
+    "openspec/changes/nightly-copy-in-pieces",
+    "F560",
+    "F463"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1229.json",
+    "supabase/migrations/0188_backup_in_pieces.sql",
+    "supabase/tests/0188_backup_in_pieces.sql",
+    "scripts/backup/pieces.sh",
+    "scripts/backup/ci_drill.sh",
+    "scripts/backup/ci_moment.sh",
+    "scripts/backup/ci_big_copy.sh",
+    ".github/workflows/ci.yml",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "deploy/hq/backupWatch.js",
+    "deploy/hq/backupWatch.test.mjs",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "docs/BACKUP-RESTORE.md",
+    "docs/legal/data-flows.json",
+    "docs/system-map/features.json",
+    "openspec/changes/nightly-copy-in-pieces"
+  ],
+  "screens": [
+    "HQ > Needs you, the backup line"
+  ],
+  "neighbour_screens": [
+    "none"
+  ],
+  "touches": [
+    "words",
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the database, the HQ Worker and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/nightly-copy-in-pieces/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new screen: one more line of the kind that Needs you has; words in apps/hq/public/logic.js"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/nightly-copy-in-pieces/review.md: 15 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/backup.test.mjs: 11 new tests; 10 faults put into the code on purpose are each caught"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

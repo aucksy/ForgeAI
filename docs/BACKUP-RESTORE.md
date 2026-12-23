@@ -8,7 +8,7 @@ Every night at 03:00 India time, HQ's existing Cron Trigger takes one copy of al
 
 | Part | What | Cost |
 |---|---|---|
-| The read | One call to `hq_backup_snapshot()` (migration 0052) with the HQ key HQ already holds. Every public table, read in one go, so the copy is consistent. Sign-in accounts too, **without** password hashes or tokens. | Free, no new secret |
+| The read | With the HQ key HQ already holds: `hq_backup_make()` (0188) writes the copy into a closed side table in pieces of about 6 MB, all from one moment, then HQ fetches piece after piece. Every public table, and the sign-in accounts **without** password hashes or tokens. When the pieces cannot be made: one call to `hq_backup_snapshot()` (0052), as before 0188. | Free, no new secret |
 | The store | Cloudflare KV, binding `BACKUP`, keys `snap/<India day>/part/<n>` + `snap/<day>/meta`. Stored byte for byte. Every key expires after 7 days, so KV deletes old copies by itself. | Free plan: 1 GB, 1,000 writes a day. A copy uses a handful of writes. |
 | The alarm | `https://hq.mettleup.fit/backup/status` says only fresh / not fresh. The watch workflow reads it and opens a GitHub issue ("Outage: Nightly backup") when last night failed or the newest copy is over 30 hours old. | Free |
 | The proof | CI's database job runs `scripts/backup/ci_drill.sh` on every push: copy, wipe everything, restore, and every table must match row for row. | Free |
@@ -42,6 +42,14 @@ status are private (never on /backup/status).
 restarted (very likely out of memory). The clean-up keeps its 55 s. The watch compares the read time with 8 s.
 Never run a copy by hand after 18:30 UTC on a day the 03:00 IST run follows: the bucket lock keeps that India day's
 first copy, so the night run could not write its parts.
+
+**In pieces (R-1229, 0188; built 24 Dec 2026, live after the owner's yes):** the 8 s above are enough for about 9 MB, that is
+70 to 150 more members with a photo. With 0188 the database holds one piece in memory, not the whole copy, and has 55 s; HQ
+takes at most 16 pieces (`MAX_PIECES` in `deploy/hq/backup.js`), about 96 MB. Joined, the pieces are the same document as
+before, so everything below stays the same. HQ's "Needs you" warns at 60% and 80% of the pieces or of the 55 s, and when a
+good night had to use the old way. The side table (`hq_stage`, no key but the server's own reads it) is emptied by HQ after
+the copy and by a database timer at 03:40 India time. The database refuses to make pieces that could bring it over 450 MB of
+its free 500 MB ("NO_ROOM"). Proof in CI: `scripts/backup/ci_drill.sh` (both ways), `ci_moment.sh`, `ci_big_copy.sh` (100 MB).
 
 **One moment (0135):** every table and the sign-in accounts are read from one moment of the database, so a payment
 and its receipt are both in a copy or both out. Bytea columns (member desk photos, key fingerprints) are packed as
