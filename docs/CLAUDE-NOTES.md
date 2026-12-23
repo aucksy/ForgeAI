@@ -7,6 +7,19 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Admin Panel and HQ chat: state on 24 Dec 2026, 04:32 IST
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Private work and the full log: STATE-admin.md in the hand-over folder on the laptop.
+
+- Newest words of the owner for this chat: none since the night rule of 23 Dec, 22:20 IST ("you're going to have to take all the decisions tonight"). Live deploys, live database steps, releases, money and hiding things still need his own yes.
+- Done: the joining batch (R-1189 slice 1, R-1190, R-1191; F581, F582, F586, F588, F593) is on main 2c902beac, run 51443093033 green. Not live.
+- On its way: land/night-all of Websites (524fc5148) holds R-1193 (iPhone words on "Invite members", b85819b87) and the repair of the round invite button (a tap at the bottom right got lost after typing; test J70). Not checked by me yet.
+- Built, not landed: desk money (R-1182, R-1183, R-1186) with "View receipt" (F587, R-1192), branch folder wt-admin-deskbuild, tip 267eed34d. Lands after the night train.
+- One alert for a new person (R-1189 slices 1b and 2, database 0189): the database tests are green (60 checks); the panel part has no cloud run yet. Folder wt-admin-onealert has an open merge. 0179 must go live before 0189.
+- Receipt link (F484, R-1181): folder wt-admin-f484, tip 721daa1f6; needs its cloud run and pictures.
+- Running: private test run 51457238528 (money screens); a helper writes the three verify.md files in wt-admin-deskbuild.
+- Next: read that run; when night-all is on main and the night train is over, merge main into desk money and push it; then lab/one-alert and lab/f484-design.
+
 ## R-1260. His 12 notes before he went to sleep - 23 Dec 2026, 22:39 IST
 
 Typed in the main manager chat (a7b63c0c). His words, whole:
