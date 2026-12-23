@@ -183,7 +183,7 @@ describe('3.3 "Needs you" counts open desk requests', () => {
 
   it('a line that opens Today at the section, singular and plural', () => {
     const one = needsLines(needsItems({ planRequests: [], phoneLinks: [], shopOrders: [], deskAsks: ['ask-1'] }));
-    expect(one).toEqual([{ kind: 'desk-ask', count: 1, text: '1 member not on your list asked to be added', to: '#needs-desk-asks' }]);
+    expect(one).toEqual([{ kind: 'desk-ask', count: 1, text: '1 member not on your list asked to be added', to: '#needs-desk-asks', one: 'ask-1' }]);
     const two = needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], deskAsks: ['ask-1', 'ask-2'] }));
     expect(two.map((l) => l.kind)).toEqual(['phone-link', 'desk-ask']);
     expect(two[1].text).toBe('2 members not on your list asked to be added');
