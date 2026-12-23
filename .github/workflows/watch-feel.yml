@@ -60,6 +60,10 @@ jobs:
           echo "APK=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
           sha256sum "$APK"
 
+      # The reader of the numbers on the rest screen, on the places of a real watch screen (R-1173).
+      - name: Self-test of the screen reader
+        run: python3 -m unittest discover -s scripts/ci -p 'test_watch_vital.py'
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
