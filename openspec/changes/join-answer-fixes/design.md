@@ -141,7 +141,7 @@ iPhone: this gate never runs there. A new iPhone install starts on the welcome. 
 
 ## D4. F476: the reset takes the desk request too (supabase, apps/dashboard)
 
-Migration: next free number after 0173 (**0174** at the time of writing). It drops the 4-value `owner_remove_test_member` and makes a 5-value one: `(p_key, p_member, p_app_member, p_enquiry, p_sure boolean default false)`. Old panel calls still work. The rest is copied from 0134.
+Migration: next free number on origin/main (**0175** on 23 Dec 2026; F467 took 0174). It drops the 4-value `owner_remove_test_member` and makes a 5-value one: `(p_key, p_member, p_app_member, p_enquiry, p_sure boolean default false)`. Old panel calls still work. The rest is copied from 0134.
 
 Added to the enquiry list: a record of this gym, kind enquiry, not deleted, whose `data->'deskAsk'->>'appMember'` is one of this person's app ids, and whose `memberId` is empty or is this list person. Alerts, `removed_test_records` and the counts already follow from that list. A request that belongs to another list person stays.
 
