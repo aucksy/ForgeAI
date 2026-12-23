@@ -30,3 +30,7 @@ Commit subjects: `R-1221 F550: <what>`. Each test is red on the old code first; 
 - [ ] 5.5 The next morning: HQ nightly log has the line of the plan changes (`deploy/hq/billing.js`, "[billing-cron] plan changes"). Proof: the dated log line.
 
 ## Open from build
+
+- Task 1.2 asks for the proof "0178 runs twice", but the CI database job runs each migration once. My pick: no change in CI; the file is written to run twice (add column if not exists, create or replace), and step 5.2 runs it two times in a row on the live server.
+- Task 1.1 asks for red without 0178, and CI only runs with 0178. My pick: one try-out run on a lab/ branch with the test and without the migration, before land/.
+- Design C2 does not say what the job answers when the plan changes fail and online buying is off. My pick (built): `{ skipped: 'not set up', moved: 0 }` and one error line in the HQ log.
