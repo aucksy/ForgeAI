@@ -156,7 +156,7 @@ export interface ReferrerPlaceInput {
   joinBusy: boolean;
   /** False on the welcome. */
   setUp: boolean;
-  /** The mark of 0.86 exists: this person may have said no to this gym before. */
+  /** The mark of 0.86 counts for this install (referrerMarkValid): this person may have said no to this gym before. */
   oldMark: boolean;
   tap: 'fresh' | 'unknown';
   code: string;
@@ -171,7 +171,7 @@ export function referrerPlace(i: ReferrerPlaceInput): ReferrerPlace {
   const linked = i.linkedGymCode?.trim().toUpperCase() || null;
   if (!linked) return i.oldMark || i.tap === 'unknown' ? 'gymTab' : 'open';
   if (linked === i.code.trim().toUpperCase()) return 'nothing';
-  return i.tap === 'fresh' ? 'switch' : 'nothing';
+  return i.tap === 'fresh' && !i.oldMark ? 'switch' : 'nothing';
 }
 
 /** A page of a join: a code from Play never opens over it. PURE. */
@@ -272,8 +272,11 @@ export interface ReferrerDeps {
   now?: () => number;
   /** A code already waiting (an invite link the member tapped) wins over the referrer. */
   waiting: () => string | null;
-  /** Puts the gym code where it belongs; true only when the phone saved it (else the next start asks again). */
-  keep: (code: string, tap: 'fresh' | 'unknown') => boolean | Promise<boolean>;
+  /**
+   * Puts the gym code where it belongs; true only when the phone saved it (else the next start asks again). `oldMark` =
+   * the mark of 0.86 is there and not older than this install (a phone backup can put an older one back).
+   */
+  keep: (code: string, tap: 'fresh' | 'unknown', oldMark: boolean) => boolean | Promise<boolean>;
   timeoutMs?: number;
   /** The wait between two asks (tests make it short). */
   wait?: (ms: number) => Promise<void>;
@@ -332,6 +335,7 @@ export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | 'la
   const wait = d.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   try {
     const mark = markTime(await d.getItem(REFERRER_DONE_KEY));
+    const old = markTime(await d.getItem(REFERRER_READ_KEY));
     // Old build (no install time from Play): a saved mark always counts, without asking Play.
     if (mark != null && !d.readDetails && !d.readAnswer) return null;
     for (let asked = 0; ; asked += 1) {
@@ -350,7 +354,7 @@ export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | 'la
         continue;
       }
       const code = step.code && step.tap && !d.waiting() ? step.code : null;
-      if (code && step.tap && (await d.keep(code, step.tap)) !== true) return 'later';
+      if (code && step.tap && (await d.keep(code, step.tap, referrerMarkValid(old, installTime(got)))) !== true) return 'later';
       await d.setItem(REFERRER_DONE_KEY, String(now()));
       return code;
     }

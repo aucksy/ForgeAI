@@ -135,6 +135,36 @@ describe('F483 keepGymCodeFromPlay: only a real answer is marked as read', () =>
   });
 });
 
+describe('the read mark of 0.86', () => {
+  const withOld = async (markAt: number): Promise<unknown[]> => {
+    const p = phone([answer()]);
+    p.store.set(m.REFERRER_READ_KEY, String(markAt));
+    const seen: unknown[] = [];
+    p.d.keep = async (_code, _tap, oldMark) => {
+      seen.push(oldMark);
+      return true;
+    };
+    expect(await m.keepGymCodeFromPlay(p.d)).toBe('RAMS01');
+    return seen;
+  };
+  it('written on this install: Play is asked one more time, and the old mark counts', async () => {
+    expect(await withOld(INSTALL + 1)).toEqual([true]);
+  });
+  it('an old mark from before this install (phone backup): it does not count', async () => {
+    expect(await withOld(INSTALL - 30 * D)).toEqual([false]);
+  });
+  it('no old mark: false', async () => {
+    const p = phone([answer()]);
+    const seen: unknown[] = [];
+    p.d.keep = async (_code, _tap, oldMark) => {
+      seen.push(oldMark);
+      return true;
+    };
+    await m.keepGymCodeFromPlay(p.d);
+    expect(seen).toEqual([false]);
+  });
+});
+
 describe('referrerStep: the table of design A2, first match wins', () => {
   const step = (over: Partial<ReferrerAnswer>) => m.referrerStep(answer(over), NOW);
   const none = { kind: 'done', code: null, tap: null };
@@ -199,6 +229,9 @@ describe('referrerPlace: what happens with the code, first match wins', () => {
     expect(at({ linkedGymCode: 'OTHER1' })).toBe('switch');
     expect(at({ linkedGymCode: 'OTHER1', tap: 'unknown' })).toBe('nothing');
   });
+  it('the old mark, in another gym: nothing', () => {
+    expect(at({ linkedGymCode: 'OTHER1', oldMark: true })).toBe('nothing');
+  });
   it('the pages of a join', () => {
     for (const p of ['/j/RAMS01', '/c/RAMS01', '/find-gym', '/verify-gym', '/scan']) expect(m.isJoinPage(p)).toBe(true);
     for (const p of ['/', '/workout', '/shop', '/journal', '/settings', '/scanner-help']) expect(m.isJoinPage(p)).toBe(false);
@@ -215,6 +248,11 @@ describe('one opener: a Play code opens one time, never over a workout', () => {
     expect(layout.match(/router\.push\(`\/j\/\$\{code\}`\)/g)?.length).toBe(1);
     expect(layout).toContain('const code = openWaitingInvite();');
     expect(layout).toContain('setTimeout(openWaitingInvite, 1000);');
+  });
+  it('no account and the old mark: nothing opens, no mark, asked again at the next start', () => {
+    const toTab = layout.slice(layout.indexOf('async function playCodeToGymTab('), layout.indexOf('async function keepPlayCode('));
+    expect(toTab).toContain('if (!(await getStoredAccount())) return false;');
+    expect(toTab).not.toContain('setPendingInvite(');
   });
   it('a restored workout: the Play code waits and opens when the workout ends', () => {
     expect(opener).toMatch(/if \(pendingInviteFrom\(\) === 'play' && workoutOpen\(\)\) \{\s*playInviteWaits = true;\s*return null;/);

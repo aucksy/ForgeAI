@@ -142,11 +142,8 @@ let playAsking = false;
 async function playCodeToGymTab(code: string): Promise<boolean> {
   const linked = useGymShop.getState().link?.joinCode ?? null;
   if (linked && linked.toUpperCase() === code.toUpperCase()) return true;
-  // The card needs an account; without one the code waits as a link does.
-  if (!(await getStoredAccount())) {
-    setPendingInvite(code, 'play');
-    return pendingSaved();
-  }
+  // The card needs an account: without one nothing opens, and Play is asked again at the next start.
+  if (!(await getStoredAccount())) return false;
   if (await readPendingGym(linked != null)) return true;
   const r = await apiPreview(code);
   if (!r.ok) return false;
@@ -236,13 +233,7 @@ async function readPlayReferrer(welcome: boolean): Promise<void> {
     await restorePendingLinks();
     if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
     const done = await AsyncStorage.getItem(REFERRER_DONE_KEY);
-    const oldMark = (await AsyncStorage.getItem(REFERRER_READ_KEY)) != null;
-    // Updated from 0.86 and in a gym: nothing to look for.
-    if (!welcome && !done && oldMark && useGymShop.getState().link) {
-      await AsyncStorage.setItem(REFERRER_DONE_KEY, String(Date.now()));
-      return;
-    }
-    if (welcome && !done && !oldMark) {
+    if (welcome && !done && !(await AsyncStorage.getItem(REFERRER_READ_KEY))) {
       noteFinding(true);
       spin = setTimeout(() => noteFinding(false), REFERRER_SPIN_MS);
     }
@@ -256,7 +247,7 @@ async function readPlayReferrer(welcome: boolean): Promise<void> {
       getItem: (k) => AsyncStorage.getItem(k),
       setItem: (k, v) => AsyncStorage.setItem(k, v),
       waiting: peekPendingInvite,
-      keep: (code, tap) => keepPlayCode(code, tap, oldMark),
+      keep: keepPlayCode,
     });
     if (got === 'later') playAskedLate = Date.now();
   } catch (e) {
