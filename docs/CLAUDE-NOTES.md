@@ -151,6 +151,8 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
 
 ## R-1125. The receipt: put the plan in the message live, and 3 new designs for the page (F455, F470) - 22 Dec 2026
+
+- 23 Dec 2026, after the receipt went live (14:31 IST), he tested it: the member gets only text on WhatsApp, not the two-card receipt, and the desk uses WhatsApp on a computer (Windows or Mac, web or desktop app). "So put this in the backlog to be fixed." Row F484, not started. The miss: F470 was planned as a page in the panel; no plan step asked what the member receives, or from which device the desk sends.
 He said (about 09:15 IST): "I think we designed a new receipt that also shows them the membership details. We got to put that live too. And if there's no design or no build yet, then let's build it. In fact, the receipt design was quite simple. I think we can improve that. So you can have someone design a new one, maybe show me a few options. Of course, it doesn't have to be creative because it's like business work, but the information should be organized in a way that it's easy to find for the user, and maybe a little bit of branding."
 - F455: built on branch f455-receipt-plan (openspec receipt-shows-plan); lands and deploys after a slot from the testing chat.
 - F470: 3 options as real code on lab/f470-receipt-looks (never lands); he picks one, then it gets its own plan. Chat local_5f7887cf.
