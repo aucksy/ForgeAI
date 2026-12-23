@@ -362,7 +362,12 @@ async function tells(context, { platform, touch, chrome }) {
       Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => n });
       window.chrome = c ? {} : undefined;
       // Headless Chromium hangs on app addresses: the app buttons' own way is held back, the hidden frame only writes down.
-      document.addEventListener('click', (e) => { if (e.target.closest('#open, #play, #download')) e.preventDefault(); });
+      // First __held keeps what the PAGE did: it must stop its own link in a scanner's view, and only there.
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#open, #play, #download')) return;
+        window.__held = e.defaultPrevented;
+        e.preventDefault();
+      });
       window.__frames = [];
       Object.defineProperty(HTMLIFrameElement.prototype, 'src', { set(a) { window.__frames.push(a); } });
     },
@@ -384,10 +389,10 @@ async function visit(browser, { ua, phone, url, lang = 'en', viewport = PHONE, t
   await p.goto(url);
   return { context, p, stores, went };
 }
-/** Taps a button and reads it in the same moment, before any timer can change it. */
+/** Taps a button and reads it in the same moment, before any timer can change it. `held`: the page itself stopped its link. */
 const tapNow = (p, id) => p.locator(id).evaluate((a) => {
   a.click();
-  return { words: a.textContent, busy: a.getAttribute('aria-busy'), dim: a.classList.contains('busy') };
+  return { words: a.textContent, busy: a.getAttribute('aria-busy'), dim: a.classList.contains('busy'), held: window.__held };
 });
 const frames = (p) => p.evaluate(() => window.__frames);
 /** The person leaves the page (another app is in front) and comes back. */
@@ -409,9 +414,10 @@ for (const lang of ['en', 'hinglish']) {
     await see(v.p.locator('#open'));
     await expect(v.p.locator('#computer')).toBeHidden();
     expect(await readText(v.p)).not.toContain('QA0002');
-    expect(await v.p.locator('#open').getAttribute('href')).toMatch(/^intent:\/\/j\/QA0002#Intent;scheme=mettleup;/);
+    // The app; without it Google Play with the gym: the whole address, the referrer too.
+    expect(await v.p.locator('#open').getAttribute('href')).toBe(`intent://j/QA0002#Intent;scheme=mettleup;package=com.mettleup.app;S.browser_fallback_url=${encodeURIComponent(PLAY_QA)};end`);
     await shot(v.p, `f480-link-computer-mode-${lang}`);
-    expect(await tapNow(v.p, '#open')).toMatchObject({ words: W.opening, busy: 'true' });
+    expect(await tapNow(v.p, '#open')).toMatchObject({ words: W.opening, busy: 'true', held: false });
     await expect(v.p.locator('#play-late')).toBeHidden();
     // 2 seconds later, still here: what to do by hand, and the gym code.
     await see(v.p.locator('#play-late'));
@@ -427,6 +433,10 @@ for (const lang of ['en', 'hinglish']) {
     await expectOneLanguage(v.p, lang, 'computer mode, tap failed');
     await expectFitsPhone(v.p, 'computer mode, tap failed');
     await shot(v.p, `f480-link-tap-failed-${lang}`);
+    // Tap failed, leave (to install by hand), come back: the install steps are still there.
+    await leaveAndBack(v.p);
+    await see(v.p.locator('#by-hand'));
+    await see(v.p.locator('#code'));
     await v.context.close();
 
     // Left after the tap and back: Google Play and the front desk; no "did not open", and the gym code stays closed.
@@ -465,7 +475,7 @@ for (const lang of ['en', 'hinglish']) {
     await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY_APP.replace(/;end$/, `;S.browser_fallback_url=${encodeURIComponent(PLAY)};end`));
     await expectOneLanguage(v.p, lang, 'app page, computer mode');
     await shot(v.p, `f480-app-computer-mode-${lang}`);
-    expect(await tapNow(v.p, '#play')).toMatchObject({ busy: 'true', dim: true });
+    expect(await tapNow(v.p, '#play')).toMatchObject({ busy: 'true', dim: true, held: false });
     await see(v.p.locator('#by-hand'));
     await expect(v.p.locator('#by-hand')).toHaveText(W.byHand);
     await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY);
@@ -504,7 +514,7 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
     const mode = { ...who, phone: ANDROID_VIEW, lang };
     let v = await visit(browser, { ...mode, url: LINK });
     await see(v.p.locator('#open'));
-    expect(await tapNow(v.p, '#open')).toMatchObject({ words: W.opening, busy: 'true' });
+    expect(await tapNow(v.p, '#open')).toMatchObject({ words: W.opening, busy: 'true', held: true });
     expect((await frames(v.p))[0]).toBe('mettleup://j/QA0002');
     await see(v.p.locator('#by-hand'));
     expect(await frames(v.p)).toEqual(['mettleup://j/QA0002', PLAY_APP_QA, MARKET_QA]);
@@ -523,14 +533,14 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
       await see(v.p.locator('#open'));
       expect(await v.p.evaluate(() => window.__jumped ?? null)).toBeNull();
       await expect(v.p.locator('#getapp')).toBeHidden();
-      await tapNow(v.p, '#open');
+      expect(await tapNow(v.p, '#open')).toMatchObject({ held: true });
       await see(v.p.locator('#getapp'));
-      expect(await frames(v.p)).toEqual(['mettleup://c/QA0002']);
+      expect(await frames(v.p)).toEqual(['mettleup://c/QA0002', 'intent://c/QA0002#Intent;scheme=mettleup;package=com.mettleup.app;end']);
       expect(v.went).toEqual([url]);
       await shot(v.p, `f480-checkin-${name}${query.replace(/\W/g, '-')}-${lang}`);
       // Its Google Play button: the Google Play app, then the web address with the gym.
       if (!query) {
-        await tapNow(v.p, '#download');
+        expect(await tapNow(v.p, '#download')).toMatchObject({ held: true });
         await expect.poll(() => v.stores).toEqual([PLAY_QA]);
       }
       await v.context.close();
@@ -538,7 +548,7 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
 
     v = await visit(browser, { ...mode, url: 'https://app.mettleup.fit/app' });
     await see(v.p.locator('#play'));
-    await tapNow(v.p, '#play');
+    expect(await tapNow(v.p, '#play')).toMatchObject({ held: true });
     await see(v.p.locator('#by-hand'));
     expect(await frames(v.p)).toEqual([PLAY_APP, 'market://details?id=com.mettleup.app']);
     await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY);
@@ -577,11 +587,26 @@ test('R911-4 (F480) who must not change: a touch laptop, a computer, Instagram; 
     await context.close();
   }
 
+  // A wrong gym link: the page that says so, for a phone in computer mode and for a computer; no button, no QR code.
+  for (const [name, who] of [
+    ['computer-mode', { ua: UA.computerMode, phone: ANDROID_CHROME }],
+    ['computer', { ua: UA.windows, phone: { platform: 'Win32', touch: 0, chrome: true }, viewport: COMPUTER, touch: false }],
+  ]) {
+    const w = await visit(browser, { ...who, device: 'other', inApp: false, iphone: TF, gym: null, url: 'https://app.mettleup.fit/j/ZZZZ99' });
+    await expect(w.p.locator('#title')).toHaveText('Link not found');
+    await see(w.p.locator('#bad'));
+    await expect(w.p.locator('#open')).toBeHidden();
+    await expect(w.p.locator('#computer')).toBeHidden();
+    expect(w.stores).toEqual([]);
+    await shot(w.p, `f480-link-wrong-${name}`);
+    await w.context.close();
+  }
+
   // Instagram on Android keeps its button: the app link itself, no hidden frame.
   const v = await visit(browser, { ua: UA.instagram, phone: ANDROID_VIEW, device: 'android', inApp: false, url: LINK });
   await see(v.p.locator('#open'));
   expect(await v.p.locator('#open').getAttribute('href')).toMatch(/^intent:\/\/j\/QA0002#Intent;scheme=mettleup;/);
-  await tapNow(v.p, '#open');
+  expect(await tapNow(v.p, '#open')).toMatchObject({ held: false });
   await see(v.p.locator('#play-late'));
   expect(await frames(v.p)).toEqual([]);
   await expect(v.p.locator('#app-frame')).toHaveCount(0);
