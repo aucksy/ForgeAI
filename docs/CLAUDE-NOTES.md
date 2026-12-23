@@ -7,19 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 22:10 IST
+## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 22:50 IST
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of the main manager: ANSWERS.md there.
 
-- R-1184 is on main (477dec4f1), card filled (8f288f46b). It waits for deploy 1 (Websites; that waits for land/phone-links-words). After it: live check, papers, archive, tracker row.
-- Group A (R-1180, database 0175: F476, F478, F479, F482) + R-1185 (the WhatsApp message says what it is for): ready in wt-admin-joina (49898b747). Both have his live yes (20:45 "A"; 21:31 "Yes, put it live"). HOLD until Websites writes "deploy 1 done"; then push to land/join-group-a = deploy 2. R-1185 (843342a10) still needs its fresh code review before G5 is filled.
-- Double renewal (R-1182) + refused offline money (R-1183), database 0182: lab/r1182-money 380c0d338, CI 51383085467 runs. Then pictures, a fresh look at the repairs, landing, yes line.
-- F484 receipt link (R-1181, 0177): lab/f484-design 717b98a72; start its CI after the money run; then 8 pictures for his yes. Nothing goes to land/ before his yes.
-- desk-money-true (R-1186), branch notes/desk-money-build in wt-admin-deskbuild: built to task 2.2 (a2cd3137f); helper a3306296807c9e02c builds 2.3 and on.
-- Two more plans are kept outside the repo (private-plans in the handoff folder); helpers a6a1d42b6ca95da1a (plan repair) and ab4e2a38d774ab088 (critic) run.
-- Migration numbers 0183, 0184, 0185 are reserved for this lane; next free 0186.
-- Newest order of Aakash (23 Dec): most likely first, rare last, extreme data or security first. He is away until 04:32: keep building, pending decisions are never a reason to stop.
+- LIVE since 22:20: R-1184 (sign-in code limits). Papers: openspec/changes/archive/2026-12-23-pin-code-tries.
+- In its landing test: land/join-group-a 21e318599 (R-1180 with database step 0175, R-1185 words). Live yes exists.
+- In its cloud test: lab/r1182-money 6d79a21ca (R-1182, R-1183, database step 0182). Then fresh review, land, his yes.
+- On the laptop: R-1187 (HQ storage line, review PASS, small repairs), R-1186 (desk money words, tests 3.1 and papers left),
+  R-1188 (sign-in: known devices). F484: 8 pictures wait for a cloud run.
+- Night rule (his words, 22:20): main decides tonight; no new live step without his yes.
 
 ## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 21:11 IST (newest)
 
