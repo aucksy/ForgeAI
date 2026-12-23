@@ -154,7 +154,7 @@ describe('(d) the app\'s verify screen', () => {
     expect(leave).toContain("if (found && to === '/shop') requestGymSection('gym');");
   });
   it('found with then=checkin: the check-in (afterJoinPath), never turned into the Gym tab', () => {
-    expect(leave).toContain('const next = link ? afterJoinPath(link.joinCode, params.then) : \'/shop\';');
+    expect(leave).toContain("const next = gone ? '/workout' : link ? afterJoinPath(link.joinCode, params.then) : '/shop';");
   });
   it('"Verify later" is unchanged: leave() with found false, no card', () => {
     expect(screen).toContain('onLater={() => leave()}');
