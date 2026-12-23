@@ -965,6 +965,26 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1235 (F569): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0192 is live. Words: member-words.
+    id: 'pending-payment-answer-alert',
+    lines: [
+      {
+        text: 'When you pay for your MettleUp plan by UPI or bank transfer, owners now get an alert as soon as MettleUp confirms the payment, or says that it could not. Before, you had to open “Pay MettleUp” to see the answer.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+    ],
+  },
+  {
+    // R-1224 (F552): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0179 is live. Words: member-words.
+    id: 'pending-opened-records-alert',
+    lines: [
+      {
+        text: 'You now get an alert in the bell at once if MettleUp opens your records in an emergency. It says for how many minutes, and “MettleUp access” shows the reason. Before, you had to open that list to see it.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

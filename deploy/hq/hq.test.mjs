@@ -1,6 +1,7 @@
 // node --test deploy/hq  (CI: ci.yml "HQ Worker tests"). MettleUp HQ, #51, 23 Oct 2026.
 // Every network call is a stand-in: Google, Cloudflare Access, Supabase and GitHub are never reached.
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
@@ -28,7 +29,7 @@ import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
 import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
-import worker, { CSP, PUBLIC_FILES, handle, nightly, sameOrigin, secure } from './worker.js';
+import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
 const ORIGIN = 'https://forgeai-hq.aakashpahuja.in';
@@ -1107,4 +1108,72 @@ test('R-563 web page: switching one gym off and on goes to hq_set_web_page; bad 
   const r = await quiet(() => api('POST', '/api/gym/web-page', { gymId: GYM, on: false }, env(), before));
   assert.equal(r.status, 503);
   assert.equal((await r.json()).error, 'PAGE_NOT_READY');
+});
+
+// ------------------------------------------------------------------ R-1187 HQ: storage line (room.js)
+const roomKv = (record) => ({ get: async (key, type) => (key === 'room/last' && record ? (type === 'json' ? record : JSON.stringify(record)) : null), put: async () => {} });
+
+test('storage line: Needs you gets the list only when there is one; every other value is as before', async () => {
+  const net = fakeNet({ db: { hq_gyms: [], hq_mettleup_payments_waiting: 2 } });
+  const needs = async (extra) => (await api('GET', '/api/needs', null, env(extra), net)).json();
+  const at = new Date(NOW * 1000).toISOString();
+  const calm = { firstTryAt: at, at, failedAt: null, storePct: 40, storeMb: 400, storeLimitMb: 1000, storeLevel: 0, storeAt: null, filePct: null, fileMb: null, fileLimitMb: null, fileLevel: 0, fileAt: null };
+  const before = await needs({ BACKUP: roomKv(null) });
+  assert.equal('room' in before, false, 'no record: left out');
+  assert.equal(before.paymentsWaiting, 2);
+  assert.deepEqual(await needs({ BACKUP: roomKv(calm) }), before);
+  const { room, ...rest } = await needs({ BACKUP: roomKv({ ...calm, storePct: 60, storeMb: 600, storeLevel: 60, storeAt: at }) });
+  assert.deepEqual(room, [{ kind: 'full', space: 'store', level: 60, pct: 60, mb: 600, limitMb: 1000, since: null }]);
+  assert.deepEqual(rest, before);
+  const kvDown = { ...roomKv(null), get: async (key) => { if (key === 'room/last') throw new Error('KV is down'); return null; } };
+  const { room: unreadable, ...others } = await quiet(() => needs({ BACKUP: kvDown }));
+  assert.deepEqual(unreadable, [{ kind: 'unreadable' }]);
+  assert.deepEqual(others, before);
+});
+
+test('storage line: the System page gets the last check, or null; the rest as before', async () => {
+  const net = fakeNet({ db: { hq_system: { dbBytes: 5, dbLimitBytes: 10 } } });
+  clearReleaseMemo();
+  const system = async (extra) => (await api('GET', '/api/system', null, env(extra), net)).json();
+  const none = await system({});
+  assert.equal(none.room, null);
+  assert.deepEqual(none.system, { dbBytes: 5, dbLimitBytes: 10 });
+  const record = { at: '2026-12-23T08:05:00.000Z', storePct: 40 };
+  const { room, ...rest } = await system({ BACKUP: roomKv(record) });
+  assert.deepEqual(room, record);
+  const { room: _none, ...before } = none;
+  assert.deepEqual(rest, before);
+});
+
+test('storage line: whatever the check does, the pop-ups of that minute still go out, one call fewer', async () => {
+  const pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const FCM_SERVICE_ACCOUNT = JSON.stringify({ type: 'service_account', project_id: 'forgeai-test', client_email: 'push@forgeai-test.iam.gserviceaccount.com', private_key: pem });
+  const run = async (BACKUP, system) => {
+    const seen = { system: 0, sent: 0, max: [] };
+    const fetchImpl = async (url, init) => {
+      const u = String(url);
+      if (u.includes('oauth2')) return jsonRes(200, { access_token: 't', expires_in: 1 });
+      if (u.includes('fcm.googleapis.com')) return (seen.sent += 1), jsonRes(200, {});
+      if (u.endsWith('/hq_system')) return (seen.system += 1), system();
+      if (u.endsWith('/hq_push_next')) {
+        seen.max.push(JSON.parse(init.body).p_max);
+        return jsonRes(200, seen.max.length === 1 ? { jobId: 'j', kind: 'message', refId: GYM, gymId: GYM, gymName: 'Iron', title: 'Closed', body: 'Sunday', msgKind: 'closed', last: true, tokens: ['phone'] } : null);
+      }
+      return jsonRes(200, []);
+    };
+    const out = await quiet(() => everyMinute(env({ BACKUP, FCM_SERVICE_ACCOUNT }), { fetchImpl, now: () => NOW * 1000 }));
+    assert.equal(out.sent, 1);
+    assert.equal(seen.sent, 1, 'the phone got its pop-up');
+    return seen;
+  };
+  const fine = () => jsonRes(200, { dbBytes: 1, dbLimitBytes: 10 });
+  const throws = () => { throw new Error('the gym server is down'); };
+  const kvDown = { get: async () => { throw new Error('KV is down'); } };
+  const without = await run(kvDown, fine);
+  assert.equal(without.system, 0);
+  for (const system of [fine, throws, () => jsonRes(500, {})]) {
+    const seen = await run(roomKv(null), system);
+    assert.equal(seen.system, 1);
+    assert.equal(seen.max[0], without.max[0] - 1, 'the check is counted in the run');
+  }
 });

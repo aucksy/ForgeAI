@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
-import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappState } from './whatsappAlarm.js';
+import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn, whatsappState } from './whatsappAlarm.js';
 import { everyMinute } from './worker.js';
 
 const MIN = 60_000;
@@ -27,18 +27,22 @@ const quietly = async (fn) => {
 };
 
 /** HQ with a KV store, a panel that says `answer`, and a mail box. */
+// The every-minute run also holds the hourly storage check (R-1187, room.js). With a record it asks only at minute 5.
+const ROOM = ['room/last', JSON.stringify({ firstTryAt: '2026-12-23T00:05:00.000Z', at: '2026-12-23T05:05:00.000Z', storeLevel: 0, fileLevel: 0 })];
+
 function hq() {
-  const w = { data: new Map(), writes: 0, mails: [], answer: FINE, kvRefuses: false, mailFails: false, asked: [], waits: 0 };
+  const w = { data: new Map([ROOM]), writes: 0, mails: [], answer: FINE, kvRefuses: false, mailFails: false, asked: [], waits: 0 };
   const change = (fn) => async (...a) => {
     if (w.kvRefuses) throw new Error('KV put failed');
     w.writes += 1;
     fn(...a);
   };
+  const alarmPut = change((k, v) => w.data.set(k, v));
   w.env = {
     PANEL_ORIGIN: 'https://app.mettleup.fit',
     BACKUP: {
       get: async (k, type) => (w.data.has(k) ? (type === 'json' ? JSON.parse(w.data.get(k)) : w.data.get(k)) : null),
-      put: change((k, v) => w.data.set(k, v)),
+      put: (k, v) => (k === ROOM[0] ? w.data.set(k, v) : alarmPut(k, v)), // `writes` counts the alarm's own
       delete: change((k) => w.data.delete(k)),
     },
     ALARM_MAIL: {
@@ -410,6 +414,17 @@ test('the every-minute run: at :05, :15 ... only', async () => {
   await quietly(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 }));
   assert.equal(w.asked.filter((u) => u.endsWith('/api/whatsapp/status')).length, 1);
   assert.equal(w.entry().badRuns, 1);
+});
+
+test('R-1228: its own switch holds it back; anything but "off" lets it run', async () => {
+  const w = hq();
+  assert.equal(whatsappAlarmOn({ ...w.env, WHATSAPP_ALARM: 'off' }), false);
+  assert.equal(whatsappAlarmOn({ ...w.env, WHATSAPP_ALARM: '' }), true);
+  assert.equal(whatsappAlarmOn(w.env), true);
+  await quietly(() => everyMinute({ ...w.env, WHATSAPP_ALARM: 'off' }, { fetchImpl: w.fetchImpl, now: () => T0 }));
+  assert.equal(w.asked.filter((u) => u.endsWith('/api/whatsapp/status')).length, 0);
+  // Its own key: the pop-up health check (pushHealth.js) keeps another record in the same store.
+  assert.equal([...w.data.keys()].some((k) => k.startsWith('alarm/whatsapp')), false);
 });
 
 test('the pop-ups of that minute are really sent, before the alarm, also when the alarm hangs or fails', async () => {
