@@ -127,5 +127,6 @@ Hidden from what he sees: robot gyms on HQ's gym list and count. Needs his yes (
 - Chat: OpenCode session (21 to 23 Dec 2026, F463 and F467)
 - Source: my find (F463, 21 Dec 2026; tracker F467)
 - Critic review: done 23 Dec 2026, goldfish-critic and goldfish-promises (review.md): 0 blockers, 13 + 12 points, all answered
+- Owner yes: "YES and YES" (23 Dec 2026 08.57 IST), to the four points of the summary and to the playbook line. The live database change is asked for separately
 - Preview: no: nothing in the member app changes
 - No new design: no screen or word changes; HQ's list only stops showing robot gyms

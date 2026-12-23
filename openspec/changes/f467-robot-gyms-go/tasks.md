@@ -65,7 +65,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 - [ ] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
   above it says why. Proof: 2.1 passes; the script passes `bash -n` in CI.
 - [ ] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
-  are deleted by the database 4 times a day (0174), with his standing yes of <date>." Proof: test by reading it back on main.
+  are deleted by the database 4 times a day (0174), with his standing yes of 23 Dec 2026." Proof: test by reading it back on main.
 
 ## 4. Land and live
 
