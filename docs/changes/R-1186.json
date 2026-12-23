@@ -44,6 +44,7 @@
     "apps/dashboard/src/crm/pay/SendToApp.tsx",
     "apps/dashboard/src/crm/types.ts",
     "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
     "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
     "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
     "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
@@ -58,6 +59,7 @@
     "apps/dashboard/test/crm/membership.test.ts",
     "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
     "apps/dashboard/test/crm/ownerNumbers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
     "apps/dashboard/test/crm/whatsapp.test.ts",
     "deploy/panel/helpArticles.js",
     "docs/CLAUDE-NOTES.md",
@@ -77,7 +79,8 @@
     "openspec/changes/desk-money-true/specs/desk-money/spec.md",
     "openspec/changes/desk-money-true/specs/receipt-message/spec.md",
     "openspec/changes/desk-money-true/tasks.md",
-    "openspec/changes/desk-money-true/verify.md"
+    "openspec/changes/desk-money-true/verify.md",
+    "openspec/changes/request-done-by-hand/tasks.md"
   ],
   "screens": [
     "Today (admin panel)",

@@ -15,7 +15,7 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { formatDay, isValidDateISO } from '../../logic/dates';
-import { isChased, unpaidForMembership } from '../../logic/membership';
+import { bookedP, isBooked, isChased, unpaidForMembership } from '../../logic/membership';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
 import { DESK_BACKDATE_DAYS, receiptDateProblem } from '../../logic/receiptRules';
@@ -35,10 +35,13 @@ import { t } from '../../lang/lang';
 
 export function CollectPaymentSheet({
   view,
+  startWith,
   onClose,
   onCollected,
 }: {
   view: MemberView;
+  /** R-1186: the plan of the row that was pressed, so "Collect" on a booked row takes that plan's money. */
+  startWith?: string;
   onClose: () => void;
   /** Handed the written receipt so the caller can offer to print it. */
   onCollected?: (payment: Payment) => void;
@@ -62,8 +65,12 @@ export function CollectPaymentSheet({
       .sort((a, b) => a.membership.startsOn.localeCompare(b.membership.startsOn));
   }, [snapshot, view.member.id]);
 
-  const [membershipId, setMembershipId] = useState<string>(owing[0]?.membership.id ?? '');
+  const [membershipId, setMembershipId] = useState<string>(
+    (owing.find((o) => o.membership.id === startWith) ?? owing[0])?.membership.id ?? '',
+  );
   const selected = owing.find((o) => o.membership.id === membershipId) ?? null;
+
+  const laterP = bookedP(view);
 
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
@@ -202,7 +209,13 @@ export function CollectPaymentSheet({
 
       <div style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         From <strong style={{ color: color.ink }}>{view.member.fullName}</strong> ·{' '}
-        {formatINR(view.outstandingP)} due in total
+        {/* R-1186: money for a plan that has not started is not called due. */}
+        {[
+          view.dueNowP > 0 ? `${formatINR(view.dueNowP)} due in total` : null,
+          laterP > 0 ? `${formatINR(laterP)} booked, not started` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </div>
       <HeldMoneyLine memberId={view.member.id} style={{ marginTop: space.sm }} />
 
@@ -216,7 +229,7 @@ export function CollectPaymentSheet({
         }}
         options={owing.map((o) => ({
           value: o.membership.id,
-          label: `${o.membership.planName} (${formatDay(o.membership.startsOn)}) — ${formatINR(o.unpaidP)} due`,
+          label: `${o.membership.planName} (${formatDay(o.membership.startsOn)}) — ${formatINR(o.unpaidP)} ${isBooked(o.membership, today) ? 'booked, not started' : 'due'}`,
         }))}
       />
 

@@ -49,7 +49,9 @@ In OwnerNumbers.tsx the Excel column "Owed since" uses `owedSince(t.membership, 
 | Visits (Attendance.tsx:566, 627, 628) | outstandingP | dueNowP | no |
 | Member's page: "Dues" tile | outstandingP | dueNowP | in the same tile (Words) |
 | Member's page: "Collect payment" button | outstandingP | unchanged: a member may pay early | - |
-| Collect payment: "due in total" and the plan list | all unpaid plans | unchanged: it lists what can be paid here | - |
+| Collect payment: "due in total" and the plan list | all unpaid plans | dueNowP is "due in total"; the list still holds every unpaid plan (code review, 24 Dec 2026) | "₹1,500 booked, not started" after it and on its plan in the list |
+| Member's page: the plan's own card | "₹1,500 due" | "booked, not started", in grey, for a booked plan (code review, 24 Dec 2026) | the same words |
+| Dues page: "Collect" on a row | the plan that starts first | the first plan of that row, so a booked row opens its booked plan (code review, 24 Dec 2026) | - |
 | WhatsApp receipt from the receipt page (Receipt.tsx, `send`: `stillDueP` for `receiptMessage` and for F484's `receiptLinkMessage`) | outstandingP | `receiptDueP(payment.membershipId, …)` | only of the plan on this receipt |
 | Saved screen and joined note (MemberDetail.tsx:422 and 485, the prop `stillDueP`; their WhatsApp receipt too) | outstandingP | `receiptDueP(joined.done?.sold?.membership.id ?? null, …)` | only of the plan just sold |
 | Printed receipt and F484's receipt page (receiptDoc.ts) | the plan | unchanged: it speaks of its own plan only | - |
@@ -61,10 +63,10 @@ In OwnerNumbers.tsx the Excel column "Owed since" uses `owedSince(t.membership, 
 | Assistant: "who owes" list (answer.ts:410) | outstandingP | dueNowP | no |
 | Assistant: one member (answer.ts:650) | outstandingP | "Owes" = dueNowP, shown as today to staff only when more than 0 | its own row when more than 0 |
 | Assistant: "who owes" for one member (answer.ts, `whoOwes`) | owedListOn | follows D2 | its own row "Booked, not started" when more than 0, as on the member card |
-| Assistant: "Record a payment" (answer.ts:659) | outstandingP | unchanged: a draft the desk checks | - |
+| Assistant: "Record a payment" (answer.ts:659) | outstandingP | dueNowP, and all of it only when nothing is due now: the draft is for one plan and refused the sum of two (code review, 24 Dec 2026) | - |
 | Assistant: the draft of "Record a payment" (plan.ts) | owedListOn | `duesByMember(duesLedger(…))`, every unpaid plan, so a member with only a booked plan can still pay early | - |
 | Assistant: today's idea "Fees due" | owedListOn | follows D2 | no |
-| Excel of the Dues page | all rows of the list | unchanged; the column "Age" says "Booked, not started" | yes, its own group |
+| Excel of the Dues page | all rows of the list | the column "Amount due (INR)" is "Unpaid (INR)", and a booked row has no days due (code review, 24 Dec 2026) | yes, its own group |
 | demo/showcase.ts:280 | outstandingP | dueNowP | - |
 
 **The receipt.** `receiptMessage` and `receiptLinkMessage` take `stillDueP` and work out "Other dues" as `stillDueP` minus this plan's unpaid amount. So only the number that goes in changes: whatsapp.ts, memberJourney.ts and JoinedNote.tsx keep their code for receipts. "Other dues" and the amount in the UPI lines then hold no booked money of another plan. F484's design (D10, line 4: "When other plans have money due") stays true with this rule.

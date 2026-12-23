@@ -160,6 +160,10 @@ describe('the ask tools', () => {
     // The desk reads "Owes" only when something is due now.
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Arjun' }, { ...b, seeTotals: false })), 'owes')).toBeUndefined();
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Pooja' }, b)), 'booked')).toBeUndefined();
+    // "Record a payment" asks for the money that is due now; for a member with only a booked plan, for that plan.
+    const asks = (who: string) => cardOf(answerAsk('member_lookup', { member: who }, b)).followUps.map((f) => f.request).filter((r) => r?.includes(' paid '));
+    expect(asks('Dev')).toEqual([expect.stringMatching(/ paid 1000$/)]);
+    expect(asks('Arjun')).toEqual([expect.stringMatching(/ paid 1500$/)]);
   });
 
   it('R-1186: a renewed member is on no "ending" list, and their card says when the next plan starts', () => {

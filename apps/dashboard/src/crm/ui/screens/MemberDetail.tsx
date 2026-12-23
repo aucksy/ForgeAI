@@ -23,7 +23,7 @@ import {
   RHYTHM_WINDOW_DAYS,
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
-import { bookedP, daysLeftTile, historyLine, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { bookedP, daysLeftTile, historyLine, isBooked, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
 import { memberBatch } from '../../logic/batches';
@@ -1339,6 +1339,8 @@ function MembershipRow({
   const view = toMembershipView(membership, today);
   const unpaid = unpaidForMembership(membership, payments);
   const chased = isChased(membership);
+  // R-1186: the plan's own card says the same as the Dues tile above it.
+  const booked = chased && isBooked(membership, today);
   // R-893 G5 (approved board): the pay-by day under the figures, "Still due: Rs 700 by Tue, 20 Oct".
   const due = chased ? dueState(membership, payments, today) : null;
   const dueLine = due ? stillDueLine(due, formatINR(due.unpaidP)) : null;
@@ -1412,12 +1414,12 @@ function MembershipRow({
               style={{
                 fontFamily: font.mono,
                 fontSize: 13,
-                color: chased ? color.warning : color.inkMuted,
+                color: booked ? color.inkSecondary : chased ? color.warning : color.inkMuted,
                 fontWeight: 700,
               }}
             >
               {formatINR(unpaid)}{' '}
-              {chased ? 'due' : 'unpaid · not in dues'}
+              {booked ? 'booked, not started' : chased ? 'due' : 'unpaid · not in dues'}
             </span>
           ) : (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.goodText }}>Paid</span>

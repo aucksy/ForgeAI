@@ -420,7 +420,6 @@ describe('one rule for each fact: no second copy', () => {
       'logic/collections.ts',
       'logic/membership.ts',
       'types.ts',
-      'ui/forms/CollectPaymentSheet.tsx',
       'ui/screens/MemberDetail.tsx',
     ]);
     expect(having(/\boutstandingP -/)).toEqual(['logic/membership.ts']);

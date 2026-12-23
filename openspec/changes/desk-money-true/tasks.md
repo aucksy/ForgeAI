@@ -56,7 +56,7 @@ Decision (main chat, 23 Dec 2026): F484 waits for the owner's look at its pictur
 
 - [ ] 4a.1 Merge F484 in. In src/crm/ui/screens/Receipt.tsx `receiptDueP` goes into `send` in place of `waHref`. Proof: test/crm/f484ReceiptLink.test.ts, not changed.
 - [ ] 4a.2 test/crm/deskMoneyTrue.test.ts: the `receiptDueP` cases of 1.1 also through `receiptLinkMessage` (booked money on another plan gives no "Other dues"). Proof: the file, green in CI.
-- [ ] 4a.3 The browser tests f484-receipt-link and f484-receipt-page run and stay as they are (one plan each). Proof: the run id.
+- [ ] 4a.3 The browser tests `apps/dashboard/e2e/f484-receipt-link.spec.mjs` and `apps/dashboard/e2e/f484-receipt-page.spec.mjs` run and stay as they are (one plan each). They live on lab/f484-design, not on this branch, so they run when F484 brings this change in. Proof: the id of that CI run.
 - [x] 4a.4 The help edits of 5.2 are made on the text of today (F484 comes later and starts from this text).
 
 ## 5. Words, records and going live
@@ -67,6 +67,7 @@ Decision (main chat, 23 Dec 2026): F484 waits for the owner's look at its pictur
   Done 23 Dec 2026: five edits on the text of today, 4 letters less in total; the article has 112 words. The quoted name "Who has dues" stays. The two length tests run in CI.
 - [x] 5.3 docs/system-map: the rows F-panel-107, F-panel-619, F-panel-707, F-panel-713, F-panel-735, F-panel-1107, F-panel-1110, F-panel-1112 and F-panel-1113 say how it works now. docs/changes/R-852.json: which of its picks are built and which stay. Proof: the diff.
   Done 23 Dec 2026: the nine rows; R-852 has a note about what is built (Q2, Q3 in the panel) and what stays.
+- [x] 5.3a Fresh code review, 24 Dec 2026 (read only): no wrong total, no double payment. Five repairs built: the plan card, "Collect" on a booked row, the words of the Collect payment sheet, the amount of the assistant's "Record a payment", the Excel file. Two small ones stay as they were before this change: the pay-by day on the Saved screen of a returning member with an older due, and the older due on the assistant's "Renew" card. Proof: test/crm/assistant/answer.test.ts and the step "Collect on a booked row" in e2e/desk-money-true.spec.mjs.
 - [ ] 5.4 Picture review: a fresh-eyes review of all pictures of 3.1; every real find fixed. A fresh agent runs openspec-verify-change and writes verify.md, one row for each scenario. Proof: verify.md.
 - [ ] 5.5 One yes line for the panel deploy in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md: "Put the money-at-the-desk fixes live in the gym panel. 'Fees due' can go down that day, because plans that have not started leave it." After his yes: deploy, then the live proof on Crispy Curves with made-up test members, with date and time. Proof: the line, and the live pictures in verify.md.
 

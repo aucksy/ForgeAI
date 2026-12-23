@@ -683,7 +683,7 @@ function tileTone(bucket: AgingBucket): 'accent' | 'warn' | 'critical' | undefin
 function Dues({ onToast }: { onToast: (msg: string) => void }) {
   const { snapshot, today, viewFor } = useCrm();
   const compact = useIsCompact();
-  const [collecting, setCollecting] = useState<MemberView | null>(null);
+  const [collecting, setCollecting] = useState<{ view: MemberView; membershipId?: string } | null>(null);
   const [bucket, setBucket] = useState<AgingBucket | 'all'>('all');
   const [error, setError] = useState<string | null>(null);
   const seeTotals = useCan()('seeTotals');
@@ -721,7 +721,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
     // dues from a list filtered to 5 is a file that quietly disagrees with the
     // screen it came from.
     const contents = csvDocument(
-      ['Member', 'Mobile', 'Batch', 'Membership', 'PT sessions used', 'Trainer', 'Started', 'Days due', 'Age', 'Amount due (INR)', 'Archived'],
+      ['Member', 'Mobile', 'Batch', 'Membership', 'PT sessions used', 'Trainer', 'Started', 'Days due', 'Age', 'Unpaid (INR)', 'Archived'],
       shownRows.map((r) => [
         r.member.fullName,
         phoneForExport(r.member.phone),
@@ -730,7 +730,8 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
         // A PT pack on credit: how much of it was used, and with whom (blank for a gym plan).
         ...ptExportCells(r.membership),
         r.membership.startsOn,
-        r.ageDays,
+        // R-1186: a plan that has not started is not late, so it has no days.
+        r.bucket === 'upcoming' ? '' : r.ageDays,
         AGING_LABEL[r.bucket],
         paiseToRupees(r.unpaidP),
         r.member.archived ? 'Yes' : 'No',
@@ -744,7 +745,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
     );
   };
 
-  const openCollect = (memberId: string) => {
+  const openCollect = (memberId: string, membershipId?: string) => {
     const view = viewFor(memberId);
     if (!view) {
       setError(
@@ -753,7 +754,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
       return;
     }
     setError(null);
-    setCollecting(view);
+    setCollecting({ view, membershipId });
   };
 
   if (rows.length === 0) {
@@ -881,7 +882,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                       {formatINR(p.amountP)}
                     </div>
                     <AlsoBooked amountP={p.alsoBookedP} />
-                    <Button variant="quiet" onClick={() => openCollect(p.member.id)}>
+                    <Button variant="quiet" onClick={() => openCollect(p.member.id, p.payTerms[0]?.membership.id)}>
                       Collect
                     </Button>
                   </div>
@@ -934,7 +935,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                       <AlsoBooked amountP={p.alsoBookedP} />
                     </Td>
                     <Td align="right">
-                      <Button variant="quiet" onClick={() => openCollect(p.member.id)}>
+                      <Button variant="quiet" onClick={() => openCollect(p.member.id, p.payTerms[0]?.membership.id)}>
                         Collect
                       </Button>
                     </Td>
@@ -948,7 +949,8 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
 
       {collecting && (
         <CollectPaymentSheet
-          view={collecting}
+          view={collecting.view}
+          startWith={collecting.membershipId}
           onClose={() => setCollecting(null)}
           onCollected={(p) => onToast(savedPaymentWords(p))}
         />

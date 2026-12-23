@@ -665,7 +665,9 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   rows.push(plainRow('phone', 'Mobile', line('{phone}', { phone: v.member.phone })));
   const name = v.member.fullName;
   const followUps: FollowUp[] = [{ label: line('Renew {name}', { name }), request: `Renew ${name}` }];
-  if (v.outstandingP > 0) followUps.push({ label: line('Record a payment'), request: `${name} paid ${Math.round(v.outstandingP / 100)}` });
+  // R-1186: the money that is due now; the booked money only when nothing else is owed (the card said "Owes" that sum).
+  const askP = v.dueNowP || v.outstandingP;
+  if (askP > 0) followUps.push({ label: line('Record a payment'), request: `${name} paid ${Math.round(askP / 100)}` });
   followUps.push({ label: line('Open their page'), path: page('member-profile', v.member.id) ?? '/members' });
   return card('member_lookup', line('{name}', { name }), null, rows, page('member-profile', v.member.id), followUps);
 }

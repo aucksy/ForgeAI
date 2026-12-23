@@ -203,6 +203,14 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       await expect(main(page).getByText('Booked, not started', { exact: true }).locator('xpath=self::div')).toHaveCount(1);
       await expect(tile(page, 'Booked, not started')).toContainText('₹3,000');
       await pic('3-dues-booked');
+      // "Collect" on a booked row takes that plan's money, not the money of the plan that has started.
+      await dueRow(page, 'Dev Patel').getByRole('button', { name: 'Collect', exact: true }).click();
+      const bookedPay = sheet(page, 'Collect payment');
+      await expect(bookedPay).toContainText('₹1,000 due in total · ₹1,500 booked, not started');
+      await expect(bookedPay.getByLabel('For which membership').locator('option:checked')).toContainText('₹1,500 booked, not started');
+      await expect(bookedPay.getByLabel('Amount received')).toHaveAttribute('placeholder', '₹1,500');
+      await pic('3b-collect-booked', false);
+      await leaveCollect(bookedPay);
 
       // Members: Riya is renewed; "Has dues" holds the two who owe now, with the amount that is due now.
       await go(page, '/members');
@@ -233,6 +241,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       // Renew of Dev: what is due on his other plan, and what is booked, each in its own row.
       await memberPage(page, 'dev', 'Dev Patel');
       await expect(tile(page, 'Dues')).toHaveText('₹1,000DuesStill to pay. Booked, not started: ₹1,500');
+      await expect(main(page)).toContainText('₹1,500 booked, not started'); // the plan's own card
       await pic('8-dev');
       const sale = await openSale(page);
       await sale.getByLabel('Received now').fill('1500');
