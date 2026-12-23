@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1220 (F480; owner, 23 Dec 2026: "which really broke the QR journey"): the gym link pages ask the phone itself.
+    // Words: openspec/changes/phone-in-computer-mode, tasks.md 2.7.
+    id: '2026-12-24',
+    lines: [
+      {
+        text: "Invite members: your gym's QR poster now opens Google Play on more Android phones, also when the phone's browser is set to show computer pages.",
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
     // R-1082 (1b, F425) and R-1103 (F452 + F453): out of ADMIN_NEWS_PENDING once members had app 0.86.0 (public on
     // Google Play 22 Dec 2026, 20:37 IST). Goes live with the iPhone gym QR switch. Words: member-words.
     id: '2026-12-23',
