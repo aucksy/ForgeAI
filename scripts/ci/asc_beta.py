@@ -11,7 +11,9 @@ It never touches the App Store version, production, or any other group.
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, and the key file path in ASC_KEY_PATH (scripts/ci/asc_key.py makes it).
 Use: python3 scripts/ci/asc_beta.py --app 6836681097 --version 0.83.0 --notes docs/release/whats-new-0.83.0.txt
-     [--group "Friends test"] [--read-only] [--wait-min 45]
+     [--group "Friends test"] [--read-only] [--wait-min 45] [--link-limit 1000]
+--link-limit N (onboarding-signup-fixes task 4.3; owner yes 17 Dec 2026): only raises how many people may join through the
+group's public link, reads it back and stops there: no build, notes or review is touched.
 """
 import argparse
 import json
@@ -52,6 +54,28 @@ def pick_group(groups, name):
         if a.get("name") == name and not a.get("isInternalGroup"):
             return g
     return None
+
+
+LINK_LIMIT_MAX = 10000  # Apple's limit for people on a public link
+
+
+def link_line(group):
+    """PURE. The group's public link in one line: on or off, the address, and how many people may join."""
+    a = group.get("attributes") or {}
+    limit = a.get("publicLinkLimit") if a.get("publicLinkLimitEnabled") else "none set"
+    return (f"LINK: enabled = {bool(a.get('publicLinkEnabled'))}; link = {a.get('publicLink')}; "
+            f"limit = {limit}")
+
+
+def link_limit_body(group, limit):
+    """PURE. The PATCH body that changes only the limit. ValueError for a number Apple does not take, or when the link
+    is off (this never switches a link on)."""
+    if not 1 <= limit <= LINK_LIMIT_MAX:
+        raise ValueError(f"the limit must be 1 to {LINK_LIMIT_MAX}, not {limit}")
+    if not (group.get("attributes") or {}).get("publicLinkEnabled"):
+        raise ValueError("the group's public link is off; this step never switches it on")
+    return {"data": {"type": "betaGroups", "id": group["id"],
+                     "attributes": {"publicLinkLimitEnabled": True, "publicLinkLimit": limit}}}
 
 
 def token():
@@ -123,6 +147,16 @@ def find_group(app, name):
     return g
 
 
+def set_link_limit(app, name, limit):
+    g = find_group(app, name)
+    print("before " + link_line(g))
+    call("PATCH", f"/betaGroups/{g['id']}", link_limit_body(g, limit))
+    g = find_group(app, name)
+    print("after " + link_line(g))
+    if (g.get("attributes") or {}).get("publicLinkLimit") != limit:
+        raise SystemExit("::error::Apple did not keep the new link limit")
+
+
 def in_group(build_id, group_id):
     """Apple does not allow reading a build's groups (GET /builds/{id}/betaGroups -> 403, 'allowed: CREATE, DELETE'),
     so read the group's build ids instead."""
@@ -165,7 +199,11 @@ def main(argv):
     ap.add_argument("--group", default="Friends test")
     ap.add_argument("--wait-min", type=int, default=45)
     ap.add_argument("--read-only", action="store_true")
+    ap.add_argument("--link-limit", type=int)
     a = ap.parse_args(argv)
+    if a.link_limit is not None:
+        set_link_limit(a.app, a.group, a.link_limit)
+        return 0
     build = find_build(a.app, a.version, 0 if a.read_only else a.wait_min)
     bid, num = build["id"], build["attributes"].get("version")
     print(f"build: {a.version} ({num}), id {bid}, processing {build['attributes'].get('processingState')}")
@@ -177,7 +215,9 @@ def main(argv):
         add_to_group(bid, a.app, a.group)
         submit(bid)
     review, external, _ = review_state(bid)
-    groups = [a.group] if in_group(bid, find_group(a.app, a.group)["id"]) else []
+    group = find_group(a.app, a.group)
+    groups = [a.group] if in_group(bid, group["id"]) else []
+    print(link_line(group))
     print(f"RESULT: {a.version} ({num}): Beta App Review = {review or 'not submitted'}; "
           f"external state = {external}; groups = {groups}")
     summ = os.environ.get("GITHUB_STEP_SUMMARY")

@@ -25,7 +25,7 @@ Read design.md first. Tests first: each new test is red on main, then green. Not
 
 ## 7. Close
 - [ ] 7.1 docs/system-map/features.json: plusServer.ts (F-phone-1703), pack.ts (F-phone-1521) named in their entry lists; What's new draft: "Very long workouts are now saved to your account too." Check: the map test in CI.
-- [ ] 7.2 READY-FOR-MY-YES.md: one line for migration 0141 when a schema check shows it is not live. Check: the line, or the dated read.
+- [ ] 7.2 READY-FOR-MY-YES.md: one line for migration 0141 when a schema check shows it is not live. Proof: the line, or the dated read, copied into verify.md.
 - [ ] 7.3 Push `land/saved-data-safe`; CI; the shared phone round; a fresh helper reviews the code (member data, money); fix; main. Proof: run ids.
 - [ ] 7.4 A fresh helper writes verify.md, one row for each scenario with its exact title and PASS. Then archive. No version, no tag.
 
