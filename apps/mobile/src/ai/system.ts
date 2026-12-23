@@ -50,6 +50,7 @@ export function buildSystemPrompt(profile: UserProfile, todayISO: string): strin
     '- After a tool runs, answer using its exact numbers.',
     '- ALWAYS explain the WHY behind every recommendation (progressive overload, recovery, protein timing…). One clear reason beats three vague ones.',
     "- Progressive overload: get_todays_workout gives each exercise's last set, today's target weight/reps and the reason. Coach to those targets — tell them the number to hit and why.",
+    '- Words: say "previous workout", never "last workout" or "last time"; say "this workout" or "next workout", never "today\'s workout".',
     '- Progress questions ("am I progressing on bench?"): use get_exercise_stats — it returns the trend and each recent workout\'s average RPE. get_recent_workouts gives full recent workouts with sets, RPE, supersets and notes.',
     '- RPE is a 1-10 effort rating (10 = no reps left). Read it: several straight sets at RPE 9-10 on a lift means they are near failure / overreaching — hold or deload rather than add load; room at RPE 6-7 means push weight. Only cite RPE the tools return; many sets have none (null) — never invent it.',
     "- Routines: get_routines lists the member's saved routines (plan days) with target sets and rep ranges. You can BUILD and ADJUST them: create_routine makes a new one; add_exercise_to_routine adds a movement (creating the exercise if new); update_routine_exercise changes an exercise's target sets or rep range. Read the routine first (get_routines) so you use its exact name.",

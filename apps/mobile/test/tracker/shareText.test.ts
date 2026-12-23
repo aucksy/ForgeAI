@@ -343,7 +343,7 @@ describe('periodText — a month or a year', () => {
     expect(text).toContain('1. Barbell Bench Press — 2 workouts, 3 sets');
     expect(text).toContain('   Best set: 85 kg × 5');
     // 80 × (1 + 5/30) = 93.33; 85 × (1 + 5/30) = 99.17 (the 20-rep set says nothing about it).
-    expect(text).toContain('   Estimated 1-rep max: 93.33 kg in the first workout, 99.17 kg in the last');
+    expect(text).toContain('   Estimated 1-rep max: 93.33 kg in the first workout, 99.17 kg in the newest one');
     expect(text).toContain('Pull-up — 1 workout, 1 set');
     expect(text).toContain('   Best set: body weight × 12');
     expect(text).toContain('   Best set: 5 km in 25 min');

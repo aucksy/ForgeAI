@@ -10,6 +10,11 @@
 # background on it (r878_life photos). Pictures rel-r878-c*.
 appId: com.mettleup.app
 ---
+# F443 / R-1110 (20 Dec 2026): first the profile photo from the gallery (add, change, remove, a force stop after
+# each); it ends on the tabs with no photo, so the no-camera steps below start as before.
+- runFlow: uat-f443-profile-photo.yaml
+# F443 / R-1110: then the feedback voice note (start and cancel twice, a force stop); it ends on the tabs too.
+- runFlow: uat-f443-feedback-voice.yaml
 # ---------------------------------------------------------------- the profile photo
 - openLink: forgeai://edit-profile
 # in-view: the round photo button at the top of the page just opened

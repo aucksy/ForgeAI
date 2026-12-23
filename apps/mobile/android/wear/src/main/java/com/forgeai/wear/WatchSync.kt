@@ -15,36 +15,47 @@ object WatchSync {
   /** A message: the member just started a workout on the phone ([WorkoutStarted]). */
   const val PATH_OPEN = "/forge/open"
 
-  fun apply(ctx: Context, item: DataItem) {
+  /** [fresh]: the phone's item was just delivered; false = a stored one read again ([refresh], [WatchLink]). */
+  fun apply(ctx: Context, item: DataItem, fresh: Boolean) {
     try {
       val path = item.uri.path ?: return
       if (path != PATH_REST && path != PATH_WORKOUT) return
       val m = DataMapItem.fromDataItem(item).dataMap
       // R-269: an item from MettleUp on the phone: the app is there (older phone apps declare no capability).
       WatchState.markPhoneAppSeen(ctx)
+      // R-1161: only a NEW item proves that it is there now: a removed phone app may leave its stored items behind.
+      if (fresh) WatchState.clearPhoneAppDeclared(ctx)
       val seq = m.getLong("seq", 0L)
       if (path == PATH_REST) {
-        WatchState.onRest(
-          ctx,
-          m.getLong("startedAt", 0L),
-          m.getLong("endsAt", 0L),
-          m.getString("next", "") ?: "",
-          m.getBoolean("ended", false),
-          m.getBoolean("ringThroughDnd", false),
-          seq,
-          // C5-2: the row the countdown's Done ticks ("" = none; an older phone app sends none).
-          m.getString("done", "") ?: "",
-        )
+        rest(ctx, m, seq, fresh)
       } else {
-        workout(ctx, m, seq)
+        workout(ctx, m, seq, fresh)
       }
     } catch (e: Exception) {
       Log.w(TAG, "phone item not read", e)
     }
   }
 
+  /** A /forge/rest item's keys into [WatchState.onRest] (R-1160: its own function, as [workout]). */
+  internal fun rest(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long, fresh: Boolean = true) {
+    WatchState.onRest(
+      ctx,
+      m.getLong("startedAt", 0L),
+      m.getLong("endsAt", 0L),
+      m.getString("next", "") ?: "",
+      m.getBoolean("ended", false),
+      m.getBoolean("ringThroughDnd", false),
+      seq,
+      // C5-2: the row the countdown's Done ticks ("" = none; an older phone app sends none).
+      m.getString("done", "") ?: "",
+      // R-1161: which install of the phone app sent it (an older phone app sends none).
+      link = m.getString("link", "") ?: "",
+      fresh = fresh,
+    )
+  }
+
   /** A /forge/workout item's keys into [WatchState.onWorkout] (R-730: its own function, so a JVM test reads a real item). */
-  internal fun workout(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long) {
+  internal fun workout(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long, fresh: Boolean = true) {
     WatchState.onWorkout(
       ctx,
       m.getBoolean("active", false),
@@ -64,6 +75,13 @@ object WatchSync {
       entry(m),
       // R-730: the phone's lock item (MettleUp Plus needed); an older phone app sends none (a workout as before).
       locked = m.getBoolean("locked", false),
+      // R-1161: which install of the phone app sent it, and which workout it is (an older phone app sends neither).
+      link = m.getString("link", "") ?: "",
+      fresh = fresh,
+      workoutStart = m.getLong("workoutStart", 0L),
+      // R-1161: the phone's two switches; null = not in this item (the watch keeps what it knows).
+      openOnWatch = if (m.containsKey("openOnWatch")) m.getBoolean("openOnWatch", true) else null,
+      ringThroughDnd = if (m.containsKey("ringThroughDnd")) m.getBoolean("ringThroughDnd", false) else null,
     )
   }
 
@@ -88,7 +106,7 @@ object WatchSync {
   /**
    * The screen came up: read the items the phone already holds, so a watch app installed (or
    * reinstalled) mid-workout catches up without waiting for the next change. Items already
-   * applied are skipped by their seq.
+   * applied, and items of an older install of the phone app, are dropped ([WatchLink]).
    */
   fun refresh(ctx: Context) {
     val app = ctx.applicationContext
@@ -96,7 +114,7 @@ object WatchSync {
       Wearable.getDataClient(app).dataItems
         .addOnSuccessListener { buf ->
           try {
-            for (item in buf) apply(app, item)
+            for (item in buf) apply(app, item, fresh = false)
           } finally {
             buf.release()
           }

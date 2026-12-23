@@ -182,6 +182,17 @@ export function agoText(lastISO: string | undefined, todayISO: string): string {
 }
 
 /**
+ * The muscle sheet's age words: "trained 3 days ago", or "not trained yet" for a muscle no logged workout has trained.
+ * Null while the days are not read (or the read failed), so the sheet never says "not trained yet" about a muscle it
+ * does not know (R-1112 review, 23 Dec 2026). PURE.
+ */
+export function trainedText(last: ReadonlyMap<Muscle, string> | null, muscle: Muscle, todayISO: string): string | null {
+  if (!last) return null;
+  const day = last.get(muscle);
+  return day ? `trained ${agoText(day, todayISO)}` : 'not trained yet';
+}
+
+/**
  * The untrained muscles, longest untouched first (never-trained last: often a muscle the member
  * does not train on purpose), each with its age: "Calves (5 weeks ago)".
  */

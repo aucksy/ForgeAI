@@ -222,6 +222,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_store_pictures.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
@@ -405,11 +406,11 @@ jobs:
       - name: Landing robot and pre-push self-tests (R-929)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
+          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/test_behind_main_folder.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
-          python3 -m unittest discover -s scripts/ci -p 'test_behind_main.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_behind_main*.py'
           python3 -m unittest discover -s scripts/ci -p 'test_sweep_gaps.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cancel_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'

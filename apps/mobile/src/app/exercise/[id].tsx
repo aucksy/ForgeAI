@@ -342,7 +342,7 @@ export default function ExerciseScreen() {
     if (!ex) return;
     const ok = await askConfirm({
       title: 'Start records fresh?',
-      body: `Records for ${ex.name} will count from today's workouts on. Past workouts stay in History and charts.`,
+      body: `Records for ${ex.name} will count from today. Past workouts stay in History and charts.`,
       confirmLabel: 'Start fresh',
     });
     if (!ok) return;

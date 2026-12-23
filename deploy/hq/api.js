@@ -15,6 +15,7 @@ import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
+import { whatsappState } from './whatsappAlarm.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
@@ -301,6 +302,9 @@ export async function handleApi(request, env, who, deps = {}) {
         // R-601: the direct-read record (readLogAlert.js): { on:false } or { on, failing, failingSince, why, keyEnds,
         // renewNow }. HQ shows a red line, the key reminder, or a grey "off" line.
         readLog: await readLogState(env, now),
+        // F551: does WhatsApp work (whatsappAlarm.js): { on:false } or { on, down, replies, since }; left out when it
+        // cannot be read. HQ shows a red line, or a grey "switched off" line.
+        whatsapp: await whatsappState(env),
       });
     }
 

@@ -233,7 +233,7 @@ export function afterCheckIn(i: {
   nextName: string | null;
 }): AfterCheckIn {
   if (i.resumable) return { kind: 'resume', label: 'Back to your workout' };
-  if (i.status === 'next' && i.nextId) return { kind: 'start', label: `Start ${i.nextName?.trim() || 'today’s workout'}`, routineId: i.nextId };
+  if (i.status === 'next' && i.nextId) return { kind: 'start', label: `Start ${i.nextName?.trim() || 'your next workout'}`, routineId: i.nextId };
   if (i.status === 'noPlan' || i.status === 'emptyPlan') {
     return { kind: 'program', label: 'Add Push Pull Legs', line: 'No routines yet? Start with a ready plan: Push, Pull and Legs days.', programKey: AFTER_CHECK_IN_PROGRAM };
   }

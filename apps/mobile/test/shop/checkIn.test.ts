@@ -266,6 +266,6 @@ describe('afterCheckIn (OWNER-INBOX #12 step 1)', () => {
     expect(afterCheckIn({ ...base, status: 'doneToday' })).toEqual({ kind: 'none' });
   });
   it('a nameless routine still reads well', () => {
-    expect(afterCheckIn({ ...base, nextName: '  ' })).toMatchObject({ label: 'Start today’s workout' });
+    expect(afterCheckIn({ ...base, nextName: '  ' })).toMatchObject({ label: 'Start your next workout' });
   });
 });

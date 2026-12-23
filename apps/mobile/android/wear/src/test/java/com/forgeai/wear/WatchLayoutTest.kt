@@ -134,6 +134,34 @@ class WatchLayoutTest {
     assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(idle, false, false, true, phoneAppMissing = false))
   }
 
+  // R-1161 (P1, P2): a check saw the phone app after its last new item, and now the phone does not name it: it was removed.
+  @Test
+  fun aPhoneAppThatWasDeclaredAndIsGoneIsMissing() {
+    assertTrue(PhoneApp.missing(connected = true, hasCapability = false, seenBefore = true, declared = true))
+    // The capability is back (he installed it again, or one answer was empty): not missing.
+    assertFalse(PhoneApp.missing(connected = true, hasCapability = true, seenBefore = true, declared = true))
+  }
+
+  // R-1161 (P3, P5): an older phone app never declares it; a new item clears what a check saw before it.
+  @Test
+  fun aPhoneAppThatSentItemsButIsNotDeclaredIsNotMissing() {
+    assertFalse(PhoneApp.missing(connected = true, hasCapability = false, seenBefore = true, declared = false))
+  }
+
+  @Test
+  fun noPhoneConnectedIsNeverAMissingPhoneApp() {
+    assertFalse(PhoneApp.missing(connected = false, hasCapability = false, seenBefore = true, declared = true))
+    assertFalse(PhoneApp.missing(connected = false, hasCapability = false, seenBefore = false, declared = false))
+  }
+
+  // R-1161 (P4): the capability is lost during a workout: every workout screen stays.
+  @Test
+  fun aLostPhoneAppNeverCoversAWorkout() {
+    assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, false, true, phoneAppMissing = true))
+    assertEquals(WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), false, false, true, phoneAppMissing = true))
+    assertEquals(WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), false, false, true, phoneAppMissing = true))
+  }
+
   @Test
   fun openOnPhoneGoesToMettleUpInThePlayStore() {
     assertEquals("market://details?id=com.mettleup.app", PhoneApp.playStoreUri("com.mettleup.app"))

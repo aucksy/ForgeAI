@@ -3,6 +3,7 @@ package com.forgeai.wear
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -86,8 +87,27 @@ class MainActivity : ComponentActivity() {
   /** R-723: this version's "New on your watch" lines while the card is still to close; empty = no card ([WatchNews]). */
   private var news by mutableStateOf<List<String>>(emptyList())
 
-  /** R-674: when he pressed Done; the set carries it ("at") and the rest starts from it, not from the effort's end. */
-  private var doneAt = 0L
+  /**
+   * R-1160: with the wrist down the watch's processor sleeps and the effort question's 4 seconds would wait for the
+   * next wrist raise. This lock keeps it awake until the set is sent, never longer than 6 seconds after Done.
+   */
+  private val doneLock by lazy {
+    (getSystemService(POWER_SERVICE) as PowerManager)
+      .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mettleup:set-done")
+      .apply { setReferenceCounted(false) }
+  }
+
+  /** R-1160: Done and the effort question's answer go through here ([SetSender] holds no screen, so a test drives it). */
+  private val sender = SetSender(
+    snapshot = { WatchState.snapshot },
+    ui = { logUi },
+    setUi = { logUi = it },
+    now = { System.currentTimeMillis() },
+    startRest = { sec, at -> WatchState.startLocalRest(this, sec, startedAt = at) },
+    transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
+    notSaved = { why, keepKey -> notSaved(why, keepKey) },
+    awake = { on -> if (on) doneLock.acquire(6_000L) else if (doneLock.isHeld) doneLock.release() },
+  )
 
   /**
    * R-455: the one-time tip "Tap a number, then turn the dial": how often the member started changing a number
@@ -367,11 +387,11 @@ class MainActivity : ComponentActivity() {
         when (ui.phase) {
           LogPhase.EFFORT -> {
             delay((LogMath.EFFORT_MS - (System.currentTimeMillis() - ui.phaseAt)).coerceAtLeast(0L))
-            if (logUi.phase == LogPhase.EFFORT && logUi.phaseAt == ui.phaseAt) sendSet(null)
+            if (logUi.phase == LogPhase.EFFORT && logUi.phaseAt == ui.phaseAt) sender.send(null)
           }
           LogPhase.SENDING -> {
             delay((LogMath.CONFIRM_MS - (System.currentTimeMillis() - ui.sentAt)).coerceAtLeast(0L))
-            if (logUi.phase == LogPhase.SENDING && logUi.sentAt == ui.sentAt) notSaved("no answer from the phone", keepKey = true)
+            sender.timeUp(ui.sentAt)
           }
           else -> Unit
         }
@@ -491,9 +511,9 @@ class MainActivity : ComponentActivity() {
         onEntry { e, key -> setLog(LogFlow.crown(logUi, e, key, steps, System.currentTimeMillis())) }
       }
     },
-    onDone = ::doneTapped,
-    onRpe = { v -> if (logUi.phase == LogPhase.EFFORT) sendSet(v) },
-    onSkipEffort = { if (logUi.phase == LogPhase.EFFORT) sendSet(null) },
+    onDone = { sender.doneTapped() },
+    onRpe = { v -> if (logUi.phase == LogPhase.EFFORT) sender.send(v) },
+    onSkipEffort = { if (logUi.phase == LogPhase.EFFORT) sender.send(null) },
     onMinus15 = {
       WatchState.shiftRest(this, -15_000L)
       WatchActions.send(this, "sub", "", quiet = true)
@@ -523,45 +543,6 @@ class MainActivity : ComponentActivity() {
     val snap = WatchState.snapshot
     val e = snap.entry ?: return
     block(e, LogMath.setKeyOf(snap.row))
-  }
-
-  /** Done on "Next set": the effort question when the phone asks for it, else the set goes now. */
-  private fun doneTapped() {
-    val snap = WatchState.snapshot
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
-    if (logUi.phase == LogPhase.SENDING || logUi.phase == LogPhase.EFFORT) return
-    val w = e?.let { LogMath.weight(logUi, it, key) }
-    val r = e?.let { LogMath.repsNow(logUi, it, key) }
-    if (!LogMath.canLog(snap.row, e, w, r)) return
-    doneAt = System.currentTimeMillis()
-    val u = LogFlow.done(logUi, e, doneAt)
-    logUi = u
-    if (u.phase != LogPhase.EFFORT) sendSet(null)
-  }
-
-  /**
-   * The set goes to the phone with the numbers shown ([LogMath.withLog]); the rest starts here at
-   * once (it still runs if the phone does not answer). [rpe]: the effort picked, or null.
-   */
-  private fun sendSet(rpe: Double?) {
-    val snap = WatchState.snapshot
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
-    val w = e?.let { LogMath.weight(logUi, it, key) }
-    val r = e?.let { LogMath.repsNow(logUi, it, key) }
-    val t = System.currentTimeMillis()
-    // R-674: the Done time, so the phone's rest and the watch's own rest start when he finished the set.
-    val at = if (doneAt in 1L..t) doneAt else t
-    val payload = LogMath.withLog(snap.row, e, w, r, rpe, at = at)
-    val card = WatchCopy.card(snap)
-    val last = e != null && !e.warm && card.setCount > 0 && card.setIndex == card.setCount
-    logUi = LogFlow.sent(logUi, key, t, last, snap.title, card.setCount)
-    LogBus.waiting = true
-    if (e != null) WatchState.startLocalRest(this, e.rest, startedAt = at)
-    WatchActions.logSet(this, payload) { ok ->
-      if (!ok && logUi.phase == LogPhase.SENDING && logUi.sentAt == t) notSaved("not sent")
-    }
   }
 
   private fun notSaved(why: String, keepKey: Boolean = false) {
@@ -665,6 +646,10 @@ class MainActivity : ComponentActivity() {
     watchAodSetting(false)
     refreshSelfDim("stop")
     if (selfDim) brighten("stop")
+    // R-1160: the effort question's timer dies with this screen. A rebuild (the watch's language changed, or our own
+    // repair in onResume) hands the question to the new screen; any other close sends the kept set now.
+    if (isChangingConfigurations) keptLogUi = logUi
+    sender.onStop(isChangingConfigurations)
     super.onStop()
   }
 
@@ -784,6 +769,9 @@ class MainActivity : ComponentActivity() {
    * R-636, test builds of the watch's system ONLY ([SelfDim.testOs], the same guard as [SelfDim.QA_IDLE_KEY]):
    * the cloud watch check pushes a live workout update with `am start --es qaWorkout '<json>'`, as the phone's
    * DataLayer item would (the emulator has no paired phone). Ignored on a member's watch. Returns true if used.
+   * R-1160 / R-1161: workoutStart, openOnWatch and ringThroughDnd as in the phone's item; "eOn" = a set with boxes and the
+   * effort question; "qaDone" = Done is tapped 500 ms after the item; "delayMs" (0 to 10000) = the item comes that much
+   * later, also when this screen is gone by then.
    */
   private fun qaWorkout(intent: Intent): Boolean {
     if (!SelfDim.testOs(Build.TYPE)) return false
@@ -792,22 +780,36 @@ class MainActivity : ComponentActivity() {
     return try {
       val j = org.json.JSONObject(raw)
       qaPushAt = SystemClock.uptimeMillis()
-      WatchState.onWorkout(
-        this,
-        j.optBoolean("active", true),
-        j.optString("title", ""),
-        j.optLong("seq", 0L),
-        j.optString("text", ""),
-        j.optString("done", ""),
-        NextSet(j.optString("set", ""), j.optString("last", ""), j.optString("goal", "")),
-        j.optString("accent", ""),
-        j.optBoolean("saved", false),
-        j.optBoolean("logFlow", false),
-        null,
-        // R-730: the lock item, as the phone sends it (WearWire.lockedItem).
-        locked = j.optBoolean("locked", false),
-      )
-      AmbientDiag.note(this, "qa-workout", "seq ${j.optLong("seq", 0L)}")
+      val main = Handler(Looper.getMainLooper())
+      val push: (Context) -> Unit = { ctx ->
+        WatchState.onWorkout(
+          ctx,
+          j.optBoolean("active", true),
+          j.optString("title", ""),
+          j.optLong("seq", 0L),
+          j.optString("text", ""),
+          j.optString("done", ""),
+          NextSet(j.optString("set", ""), j.optString("last", ""), j.optString("goal", "")),
+          j.optString("accent", ""),
+          j.optBoolean("saved", false),
+          j.optBoolean("logFlow", false),
+          if (j.optBoolean("eOn", false)) {
+            SetEntry(wOn = true, rOn = true, w = 60.0, r = 8, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60)
+          } else {
+            null
+          },
+          // R-730: the lock item, as the phone sends it (WearWire.lockedItem).
+          locked = j.optBoolean("locked", false),
+          workoutStart = j.optLong("workoutStart", 0L),
+          openOnWatch = if (j.has("openOnWatch")) j.optBoolean("openOnWatch") else null,
+          ringThroughDnd = if (j.has("ringThroughDnd")) j.optBoolean("ringThroughDnd") else null,
+        )
+        AmbientDiag.note(ctx, "qa-workout", "seq ${j.optLong("seq", 0L)}")
+        if (j.optBoolean("qaDone", false)) main.postDelayed({ sender.doneTapped() }, 500L)
+      }
+      val delay = j.optLong("delayMs", 0L).coerceIn(0L, 10_000L)
+      val app = applicationContext
+      if (delay > 0L) main.postDelayed({ push(app) }, delay) else push(this)
       true
     } catch (e: Exception) {
       Log.w("ForgeWear", "qa workout not read", e)
@@ -1019,17 +1021,26 @@ class MainActivity : ComponentActivity() {
   /**
    * R-269: does the connected phone have MettleUp? Its app declares the capability
    * [PhoneApp.CAPABILITY]; a phone that already sent a workout counts as having it (older phone apps
-   * declare nothing). A failed lookup changes nothing.
+   * declare nothing). R-1161: but not when a check saw the capability after the phone's last new item: then the app was
+   * removed. Two empty answers in a row are needed. A failed lookup changes nothing.
    */
   private fun checkPhoneApp() {
     try {
       Wearable.getCapabilityClient(this).getCapability(PhoneApp.CAPABILITY, CapabilityClient.FILTER_REACHABLE)
         .addOnSuccessListener { info ->
           val has = info.nodes.isNotEmpty()
-          if (has) WatchState.markPhoneAppSeen(this)
+          if (has) {
+            WatchState.markPhoneAppSeen(this)
+            WatchState.markPhoneAppDeclared(this)
+          }
           emptyAppChecks = if (has) 0 else emptyAppChecks + 1
           val missing = emptyAppChecks >= 2 &&
-            PhoneApp.missing(connected = true, hasCapability = has, seenBefore = WatchState.phoneAppSeen(this))
+            PhoneApp.missing(
+              connected = true,
+              hasCapability = has,
+              seenBefore = WatchState.phoneAppSeen(this),
+              declared = WatchState.phoneAppDeclared(this),
+            )
           if (!missing) phoneAppRequest = PhoneApp.Request.IDLE
           phoneAppMissing = missing
         }

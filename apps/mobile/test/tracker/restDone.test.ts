@@ -249,6 +249,23 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
     expect(decideRestDone(req({ setKey: 's1', workout: 999 }), live([bench]), noTarget, now)).toEqual({ do: 'stale' });
   });
 
+  // The phone's side of the watch link (openspec watch-and-phone-agree): the phone owns the workout.
+  it('L2, D3: a watch Done for a ticked set saves no numbers and no effort', () => {
+    const log = { w: 60, r: 8, rpe: 9, unit: 'kg' as const, at: now - 4_000 };
+    const step = decideRestDone(req({ setKey: 's1', at: now, log }), live([bench]), noTarget, now);
+    // Exactly this: no fill and no log that a later step could save, and not a tick.
+    expect(step).toEqual({ do: 'already' });
+  });
+
+  it('L1: a watch clock 15 minutes ahead does not lose the set', () => {
+    const ahead = now + 15 * 60_000;
+    const log = { w: 60, r: 8, rpe: 9, unit: 'kg' as const, at: ahead };
+    // `at` of the request is the phone's own clock; only the time inside the log is the watch's.
+    expect(decideRestDone(req({ at: now, log }), live([bench]), noTarget, now)).toMatchObject({ do: 'tick', exKey: 'a', setKey: 's2', log });
+    // Its rest starts now, never in the future.
+    expect(watchRestStart(ahead, now, 90)).toBe(now);
+  });
+
   it('reads the native request, and refuses one without an identity', () => {
     expect(parsePendingDone({ workout: 1e6, exKey: 'a', setKey: 's2', endsAt: 3, at: 4, open: true, label: 'L', values: 'none' })).toEqual({
       workout: 1e6,
