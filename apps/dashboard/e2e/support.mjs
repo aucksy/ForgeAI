@@ -1790,7 +1790,7 @@ export async function setClock(page, time) {
 
 /**
  * How many saves the desk made. The panel also saves this computer's own receipt series ("deskseries-…") by itself, some
- * moments after a load: that is not a save of the desk, so a "nothing was saved" check never counts it (TF-363).
+ * moments after a load: that is not a save of the desk, so a "nothing was saved" check never counts it (TF-360).
  */
 export const deskSaves = (server) => server.pushes.filter((p) => p.some((r) => !(r.k === 'enquiry' && String(r.id).startsWith('deskseries-')))).length;
 
