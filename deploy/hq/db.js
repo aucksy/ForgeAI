@@ -64,8 +64,8 @@ export async function rpc(env, fn, args, { fetchImpl = fetch, clientIp = '' } = 
   if (!text) return null;
   try {
     return JSON.parse(text);
-  } catch (e) {
-    console.error(`[hq-db] ${fn} answer was not JSON`, e instanceof Error ? e.message : 'error');
+  } catch {
+    console.error(`[hq-db] ${fn} answer was not JSON (${text.length} characters)`);
     throw new DbError('UNKNOWN', 503);
   }
 }
