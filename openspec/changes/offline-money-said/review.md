@@ -20,3 +20,18 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 16 fi
 | 14 | "See the bar" is hidden behind the sheet | Fixed. The line itself says what to do |
 | 15 | "so nobody pays twice" promises too much | Removed |
 | 16 | Trainer and old tab | Fixed |
+
+## Code review 23 Dec 20:30
+
+8 findings: 3 must, 5 should.
+
+| # | Finding | Answer | Commit |
+|---|---|---|---|
+| 1 must | The assistant takes a payment or renews with no warning | Fixed. Line on both cards, D7 note on a new member, short line in answers (D2.8) | A |
+| 2 must | Approve sells a second plan while the first waits refused | Fixed. Line on each renew request (D2.9) | A |
+| 3 must | The source test does not see recordPayment( and sellMembership(, nor the assistant and pay folders | Fixed. Red first on 1 and 2 (it named both); SaveOnlinePayment has a reason | A |
+| 4 should | Lists and messages about ending and ended plans have no mark | Fixed. One rule, asksForMoney (D2.10) | A |
+| 5 should | A refused new member can be added again with no warning | Fixed. D7, a warning and never a block | A |
+| 6 should | "Clear offline copy" calls refused things "waiting to send" | Fixed. D4 and three new lines in the words table | A |
+| 7 should | The browser test uses refusals that the real server never gives | B7 | B |
+| 8 should | Tests missing: BranchSwitch, no "All sent" after clearing, two windows | Fixed. The two-window test showed a real fault: a removal in one window made the other say "All sent" (D8) | A |

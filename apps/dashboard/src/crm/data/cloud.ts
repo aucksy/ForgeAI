@@ -57,6 +57,7 @@ import {
   deskClaimOwner,
   deskClaimRecord,
   heldMoneyOf,
+  refusedMembersOf,
   isDeskClaim,
   isMoneyPush,
   isRemovedRefusal,
@@ -74,6 +75,7 @@ import {
   waitingSummary,
   type DeskSeries,
   type HeldMoney,
+  type RefusedMember,
   type OutboxDoc,
   type OutboxItem,
   type OutboxKind,
@@ -443,6 +445,10 @@ export interface DeskState {
   stuck: number;
   /** R-1183: the money and plans among those, for the lines beside the member. */
   heldMoney: HeldMoney[];
+  /** R-1183 (D7): the refused new members here, for the warning when the same mobile is added again. */
+  refusedMembers: RefusedMember[];
+  /** R-1183 (D8): how many things left this list without being sent (removed or cleared, in any window of the panel). */
+  takenOff: number;
   /** Refused by the server: kept on this device, with plain words (never in the totals). */
   held: HeldItem[];
   /** Not refused, not sent yet, with the reason (tried again on every look). */
@@ -569,6 +575,9 @@ export class CloudCrmData implements CrmData {
   private seqSeen: Record<string, number> = {};
   /** R-1183 (D6): what was not saved when the screens were last drawn (stuckKey). */
   private drawnStuck = '';
+  /** R-1183 (D8): things that left the list and are not on the server, and what this window itself sent. */
+  private takenOff = 0;
+  private readonly sentHere = new Set<string>();
 
   constructor(
     private readonly key: string,
@@ -615,6 +624,8 @@ export class CloudCrmData implements CrmData {
       waiting: s.waiting,
       stuck: s.held,
       heldMoney,
+      refusedMembers: refusedMembersOf(this.items),
+      takenOff: this.takenOff,
       held: this.items
         .filter((i) => i.held)
         .map((i) => {
@@ -687,7 +698,20 @@ export class CloudCrmData implements CrmData {
     return this.gym?.gymId || null;
   }
 
+  /** The server's rows here hold everything this item made. A change to details cannot be told apart: not known. */
+  private onServer(item: OutboxItem): boolean {
+    if (item.kind === 'memberEdit') return false;
+    const rows = this.rows as unknown as Record<string, unknown>;
+    return item.records.every((r) => {
+      const list = rows[r.k];
+      return list instanceof Map && list.has(r.id);
+    });
+  }
+
   private applyDoc(doc: OutboxDoc): void {
+    // R-1183 (D8): another window of the panel shares this list. What it removed was not sent.
+    const kept = new Set(doc.items.map((i) => i.id));
+    this.takenOff += this.items.filter((i) => !kept.has(i.id) && !this.sentHere.has(i.id) && !this.onServer(i)).length;
     this.items = doc.items;
     this.notes = doc.notes;
     this.desk = doc.desk ?? this.memDesk;
@@ -904,6 +928,7 @@ export class CloudCrmData implements CrmData {
         continue;
       }
       if (r.drop) console.warn('[offline desk] could not be sent; taken off the list', item.kind, item.id, r.drop);
+      else this.sentHere.add(item.id);
       const note: OutboxNote | null = r.note ? { id: newPushId(), at: this.now(), memberId: item.memberId, text: r.note } : null;
       await this.changeOutbox((doc) => ({
         ...doc,

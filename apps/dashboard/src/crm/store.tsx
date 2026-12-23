@@ -33,7 +33,7 @@ import type {
 import { DamagedDataError } from './data/adapter';
 import type { DeskState, OfflineState } from './data/cloud';
 import { DeskBar } from './ui/offline';
-import { OfflineContext, type OfflineInfo } from './ui/offlineContext';
+import { OfflineContext, offlineInfoOf, type OfflineInfo, saysAllSent, type SentMark } from './ui/offlineContext';
 import { demoSnapshot } from './data/demo';
 import { downloadTextFile } from './ui/download';
 import { emptySnapshot, LocalCrmData } from './data/local';
@@ -218,14 +218,14 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
   const syncOffline = useCallback(() => setDesk(db.deskState?.() ?? null), [db]);
   // "All sent": the moment the last waiting thing reached the server (while online).
   const [allSent, setAllSent] = useState(false);
-  const lastWaiting = useRef(0);
+  const lastLook = useRef<SentMark>({ waiting: 0, takenOff: 0 });
   const allSentTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(allSentTimer.current), []);
   useEffect(() => {
     const now = desk?.waiting ?? 0;
-    const was = lastWaiting.current;
-    lastWaiting.current = now;
-    if (was > 0 && now === 0 && desk && !desk.offline) {
+    const was = lastLook.current;
+    lastLook.current = { waiting: now, takenOff: desk?.takenOff ?? 0 };
+    if (saysAllSent(was, desk)) {
       setAllSent(true);
       window.clearTimeout(allSentTimer.current);
       allSentTimer.current = window.setTimeout(() => setAllSent(false), ALL_SENT_MS);
@@ -233,17 +233,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       setAllSent(false);
     }
   }, [desk]);
-  const offlineInfo = useMemo<OfflineInfo>(
-    () => ({
-      offline: desk?.offline ?? false,
-      waitingIds: new Set(desk?.waitingIds ?? []),
-      // Not yet sent and not refused (what is not saved waits for the owner, filed under this gym).
-      waiting: desk ? desk.waiting - desk.stuck : 0,
-      canPayOffline: desk?.canPayOffline ?? false,
-      heldMoney: desk?.heldMoney ?? [],
-    }),
-    [desk],
-  );
+  const offlineInfo = useMemo<OfflineInfo>(() => offlineInfoOf(desk), [desk]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // UAT U-A13: the gym saved in this browser can't be read (its own screen, below).
@@ -500,8 +490,6 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       desk,
       prepareOffline,
       deskAction: async (kind, id) => {
-        // Taken off this device is not "All sent": the bar must not say that it is online now.
-        if (kind === 'remove' || kind === 'clear') lastWaiting.current = 0;
         try {
           if (kind === 'cancelled' && id) await db.saveHeldAsCancelled?.(id);
           else if (kind === 'remove' && id) await db.removeHeld?.(id);

@@ -117,6 +117,11 @@ export function yearsWithGym(joinedOn: string | null | undefined, today: DateISO
   return years >= 1 ? years : null;
 }
 
+/** R-1183: the message asks for money or for a new plan, so what is not saved on this device matters to it. PURE. */
+export function asksForMoney(kind: MessageKind): boolean {
+  return kind === 'fees' || kind === 'ending' || kind === 'ended';
+}
+
 /** The messages that fit this member today, most useful first. */
 export function messageKindsFor(
   v: MemberView,

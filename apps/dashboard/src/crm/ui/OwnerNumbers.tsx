@@ -51,7 +51,7 @@ import {
 } from '../logic/ownerNumbers';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
-import type { MessageKind } from '../logic/whatsapp';
+import { asksForMoney, type MessageKind } from '../logic/whatsapp';
 import type { Member, MemberView } from '../types';
 import { downloadCsv } from './download';
 import {
@@ -867,7 +867,7 @@ function MemberLine({ row, first, compact, onWhatsApp }: { row: ListRow; first: 
           <span style={{ display: 'grid', minWidth: 0 }}>
             <span style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{member.fullName}</span>
             <span style={{ fontFamily: font.body, fontSize: 12, color: detailColor, textWrap: 'pretty' }}>{row.detail}</span>
-            {row.message === 'fees' && <HeldMoneyMark memberId={member.id} />}
+            {asksForMoney(row.message) && <HeldMoneyMark memberId={member.id} />}
           </span>
         </span>
       </Link>

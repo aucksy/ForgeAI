@@ -59,6 +59,7 @@ import { savedReceipt } from '../pay/saveOnline';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
 import { useCrm } from '../store';
+import { HeldMoneyLine } from './offline';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 
 // R-950: how often the renewal payments are read while the panel is in view (as Today's "Joined online").
@@ -301,6 +302,7 @@ export function PlanRequestsCard() {
                 {pending && !q && r.kind === 'renew' ? (
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{approveNote ?? W.renewNote}</div>
                 ) : null}
+                {r.kind === 'renew' ? <HeldMoneyLine memberId={r.rosterId} /> : null}
                 {staff !== 'open' ? (
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}

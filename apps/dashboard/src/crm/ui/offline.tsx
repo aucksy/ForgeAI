@@ -10,7 +10,7 @@ import { useState, type CSSProperties } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
 import type { DeskState, HeldItem } from '../data/cloud';
-import type { HeldMoney, WaitingRow } from '../data/outbox';
+import type { HeldMoney, RefusedMember, WaitingRow } from '../data/outbox';
 import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { formatINR } from '../logic/money';
 import { Button, Card, EmptyState, PageHeader, Pill, color, font, space } from './kit';
@@ -130,6 +130,24 @@ export function HeldMoneyMark({ memberId, style }: { memberId: string; style?: C
     <span data-testid="held-money-mark" style={{ ...heldLineStyle, display: 'block', fontSize: 12, ...style }}>
       {HELD_MONEY_SHORT_WORDS}
     </span>
+  );
+}
+
+/** R-1183 (D7): the typed mobile is the one of a refused new member on this device. PURE. */
+export function refusedMemberWords(m: Pick<RefusedMember, 'name' | 'amountP'>): string {
+  const money = m.amountP > 0 ? ` ${formatINR(m.amountP)} was taken.` : '';
+  return `${m.name} with this mobile number is already on this device, but not saved.${money} Look at the bar at the top before you add them again.`;
+}
+
+/** R-1183 (D7): where a new person is added. `phone`: E.164, or null while it is not complete. A warning, never a block. */
+export function RefusedMemberNote({ phone, style }: { phone: string | null; style?: CSSProperties }) {
+  const { refusedMembers } = useOffline();
+  const m = phone ? refusedMembers.find((r) => r.phone === phone) : undefined;
+  if (!m) return null;
+  return (
+    <div role="note" data-testid="refused-member-note" style={{ ...heldLineStyle, ...style }}>
+      {refusedMemberWords(m)}
+    </div>
   );
 }
 
@@ -340,16 +358,54 @@ export const CLEAR_DEVICE_WORDS = {
   done: 'Offline copy cleared. Your gym’s records online are safe. A fresh copy downloads while this device is online.',
 } as const;
 
+/** R-1183 (D4): what "Clear offline copy" deletes that was never saved. */
+export interface NotSaved {
+  /** Payments, and their sum. */
+  payments: number;
+  paidP: number;
+  /** Plans sold with nothing paid. */
+  plans: number;
+  /** Everything else that was refused: new members, changes and check-ins. */
+  others: number;
+}
+
+export const NOTHING_NOT_SAVED: NotSaved = { payments: 0, paidP: 0, plans: 0, others: 0 };
+
+/** What this device holds that the server refused, counted once each. PURE. */
+export function notSavedOf(desk: Pick<DeskState, 'stuck' | 'heldMoney'>): NotSaved {
+  const paid = desk.heldMoney.filter((h) => h.amountP > 0);
+  return {
+    payments: paid.length,
+    paidP: paid.reduce((sum, h) => sum + h.amountP, 0),
+    plans: desk.heldMoney.length - paid.length,
+    others: desk.stuck - desk.heldMoney.length,
+  };
+}
+
+/** One sentence for each kind of thing that was never saved. PURE. */
+function notSavedWords(l: NotSaved): string[] {
+  const goes = (n: number, one: string, many: string) => `${n === 1 ? `1 ${one} was` : `${n} ${many} were`} never saved. ${n === 1 ? 'It' : 'They'} will be gone too.`;
+  return [
+    ...(l.payments > 0 ? [`${formatINR(l.paidP)} in ${l.payments === 1 ? '1 payment' : `${l.payments} payments`} was never saved. It will be gone too.`] : []),
+    ...(l.plans > 0 ? [goes(l.plans, 'plan with nothing paid', 'plans with nothing paid')] : []),
+    ...(l.others > 0 ? [goes(l.others, 'new member, change or check-in', 'new members, changes or check-ins')] : []),
+  ];
+}
+
 /**
  * The confirm when something on this device has not reached the gym's records yet: what it is, and that clearing
- * deletes it for good while everything else stays safe online. `notSaved`: payments the server refused (R-1183). PURE.
+ * deletes it for good while everything else stays safe online. `n`: what still waits to be sent; what the server
+ * refused is never called "waiting to send" (R-1183): it has its own sentences (`notSaved`). PURE.
  */
-export function clearDeviceWaitingWords(n: number, payments: number, paidP: number, notSaved = 0, notSavedP = 0): string {
+export function clearDeviceWaitingWords(n: number, payments: number, paidP: number, notSaved: NotSaved = NOTHING_NOT_SAVED): string {
+  const lost = notSavedWords(notSaved);
+  if (n === 0) return ['Clear the offline copy on this device?', ...lost, 'Everything else in your gym’s records stays safe online.'].join(' ');
   const money = payments > 0 ? `, including ${payments === 1 ? '1 payment' : `${payments} payments`} of ${formatINR(paidP)}` : '';
   const them = n === 1 ? 'It is' : 'They are';
-  return `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.${
-    notSaved > 0 ? ` ${formatINR(notSavedP)} in ${notSaved === 1 ? '1 payment' : `${notSaved} payments`} was never saved. It will be gone too.` : ''
-  }`;
+  return [
+    `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.`,
+    ...lost,
+  ].join(' ');
 }
 
 /** The confirm's red button: names what goes. PURE. */
@@ -369,8 +425,6 @@ export function ClearDeviceCard() {
   const [failed, setFailed] = useState<string | null>(null);
   if (!desk) return null;
   const n = desk.waiting;
-  // R-1183: payments on this device that were never saved: named with their sum before they go.
-  const lost = desk.heldMoney.filter((h) => h.amountP > 0);
   const clear = async () => {
     setBusy(true);
     setFailed(null);
@@ -403,7 +457,7 @@ export function ClearDeviceCard() {
       ) : (
         <div role="group" aria-label={`${CLEAR_DEVICE_WORDS.button}?`} style={{ display: 'grid', gap: space.sm }}>
           <span style={n > 0 ? { color: color.criticalText, fontWeight: 600 } : undefined}>
-            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n, desk.payments, desk.paidP, lost.length, lost.reduce((sum, h) => sum + h.amountP, 0))}
+            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n - desk.stuck, desk.payments, desk.paidP, notSavedOf(desk))}
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
             <Button tone={n > 0 ? 'danger' : undefined} disabled={busy} onClick={() => void clear()}>

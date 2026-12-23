@@ -54,6 +54,7 @@ import { t } from '../../lang/lang';
 import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
+import { RefusedMemberNote } from '../offline';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
 import { CheckRow, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
@@ -807,6 +808,8 @@ export function MemberFormSheet({
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
+          {/* R-1183: the same person waits on this device, refused. Above every step, so also before the money. */}
+          <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
           {formError && <ErrorBanner>{formError}</ErrorBanner>}
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}

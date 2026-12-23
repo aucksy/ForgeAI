@@ -24,8 +24,14 @@
 4. forms/SellMembershipSheet.tsx: at the top of the sheet, for "Renew" and for a new sale.
 `HeldMoneyMark({ memberId })`, the short line with no amount, where a list only leads to the person or starts a WhatsApp fee message:
 5. screens/Today.tsx: the fee rows (line 424) and "Came in today with an ended plan or fees due" (lines 492 to 553);
+   Code review 23 Dec: also "Talk to these members" (plans ending or ended).
 6. ui/FeeDueCard.tsx: it stands in the bell, and its approved design says "Never an amount";
 7. screens/Members.tsx: the rows with the fee message button (line 344).
+Added by the code review of 23 Dec 20:30:
+8. assistant/ui/Cards.tsx: the full line on the change card of a payment and of a renewal, above its button; the note of D7 on the card of a new member; the short line under each member in an answer;
+9. ui/PlanRequestsCard.tsx: the full line on each "renew" request, because Approve sells a plan and "Save payment" takes money. Not on a pause (it takes no money);
+10. ui/OwnerNumbers.tsx and ui/WhatsAppSheet.tsx (one by one): the short line for messages about fees, plans ending and plans ended (`asksForMoney` in logic/whatsapp.ts, one rule for both).
+The source test reads src/crm/ui, src/crm/assistant and src/crm/pay, and also matches `recordPayment(` and `sellMembership(`. pay/SaveOnlinePayment.tsx has a reason and no line: it saves money that already came in online.
 No line, with the reason written in the source test: Attendance.tsx (a mark only; the money is asked on the member's page), DueDaySheet.tsx (sets a day, takes no money), Receipt.tsx (a saved receipt).
 
 ### D3 The clean-up
@@ -33,13 +39,19 @@ No line, with the reason written in the source test: Attendance.tsx (a mark only
 
 ### D4 Removal, and "Clear offline copy"
 `removeHeld(id)`: when the item is a refused new member, all items of that memberId go in the same change. `HeldItem` gets `memberName`, `moneyWithIt: { amountP: number; at: number; n: number } | null` and `planWithIt: boolean` for the question. For any other item: as today. The bar's own line of a refused new member names the money for everybody (staff do not see the question).
-`clearDeviceWaitingWords` (outbox.ts 348 to 351, offline.tsx 271 to 326) also gets the stuck payments: number and sum.
+`clearDeviceWaitingWords` also gets what is not saved (`notSavedOf`): payments with their sum, plans with nothing paid, and other refused things. The first sentence counts only what still waits to be sent (waiting minus stuck); with none, it asks "Clear the offline copy on this device?". The red button still counts everything that goes.
 
 ### D5 The guard against a sale for nobody
 In `flushOutbox()`, before `sendItem`, for an item that carries a plan record (kind 'sale') and only for that: when its memberId is neither in `this.current(false).members` nor in a waiting 'member' item, read the records again once (`pull`), look again, and if still missing hold it with the words of the table. A lone payment is not guarded: the server already refuses one whose plan is missing, and a person removed with "Remove test member" keeps the present path (removeTestMember.test.ts 100 to 114 stays green with no change). `memberMissing: true` is stored on the held item: the bar then shows no "Save as cancelled receipt" for it, because that would send the plan of a person who does not exist.
 
 ### D6 The screen follows at once
 `refresh()` in cloud.ts (lines 955 to 960) returns true also when the held state of an item changed, so the records are drawn again and a payment that was refused a moment ago leaves the totals.
+
+### D7 The same person is added again (code review 23 Dec)
+`refusedMembersOf(items)` in data/outbox.ts: each refused new member here with name, mobile and the money taken. `RefusedMemberNote({ phone })` in ui/offline.tsx shows the warning when the typed mobile is the same: above every step of the add form, and on the assistant's card of a new member. It never stops a save: the owner may have decided to add the person again.
+
+### D8 "All sent" only when it was sent (code review 23 Dec)
+`DeskState.takenOff` counts things that left the list and are not on the server. Two windows of the panel share one list, so a removal in one window is seen by the other. `saysAllSent` (ui/offlineContext.ts) is false when that number moved. A change of details that another window sent cannot be told apart, so nothing is said then.
 
 ## Words
 
@@ -59,6 +71,10 @@ In `flushOutbox()`, before `sendItem`, for an item that carries a plan record (k
 | The question, with a plan only | Remove {name} from this device for good? Their plan will be gone too. It was never saved. |
 | The question, anything else | as today |
 | "Clear offline copy", added when money is not saved | {money} in {n} payments was never saved. It will be gone too. (1 payment: "{money} in 1 payment was never saved. It will be gone too.") |
+| "Clear offline copy", only refused things (first sentence) | Clear the offline copy on this device? |
+| "Clear offline copy", a plan with nothing paid | 1 plan with nothing paid was never saved. It will be gone too. ({n} plans with nothing paid were never saved. They will be gone too.) |
+| "Clear offline copy", other refused things | 1 new member, change or check-in was never saved. It will be gone too. ({n} new members, changes or check-ins were never saved. They will be gone too.) |
+| The add form, the mobile of a refused new member | {name} with this mobile number is already on this device, but not saved. {money} was taken. Look at the bar at the top before you add them again. (Nothing taken: without the second sentence.) |
 | The guard, staff and trainer | Not saved: {name} is not on your member list. {money} from {day} is kept on this device. Ask the owner. |
 | The guard, owner | Not saved: {name} is not on your member list. {money} from {day} is kept on this device. Add the member and this payment again by hand, then remove this one. |
 | The guard, no money | the same without the sentence about {money}; owner: "Add the member and the plan again by hand, then remove this one." |

@@ -5,17 +5,26 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import type { RecordPaymentInput, SellMembershipInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, HELD_PERSONAL_DAYS, type CloudCrmOptions, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
-import { heldMoneyOf, memoryOutbox, stuckIds, waitingList, waitingSummary, type OutboxItem, type OutboxStore } from '../../src/crm/data/outbox';
+import { heldMoneyOf, memoryOutbox, refusedMembersOf, stuckIds, waitingList, waitingSummary, type OutboxItem, type OutboxStore } from '../../src/crm/data/outbox';
 import type { MemberDraft, Membership, Payment } from '../../src/crm/types';
+import { BranchSwitch, WAIT_FIRST_WORDS } from '../../src/crm/branches/BranchSwitch';
+import { BranchContext, singleBranch } from '../../src/crm/branches/context';
+import { asksForMoney } from '../../src/crm/logic/whatsapp';
+import { OfflineContext, offlineInfoOf, saysAllSent } from '../../src/crm/ui/offlineContext';
 import {
   clearDeviceWaitingWords,
   heldMemberMoneyWords,
   heldMoneyWords,
+  notSavedOf,
+  RefusedMemberNote,
+  refusedMemberWords,
   removeHeldWords,
   HELD_MONEY_SHORT_WORDS,
 } from '../../src/crm/ui/offline';
@@ -193,8 +202,25 @@ describe('the words', () => {
     expect(heldMemberMoneyWords({ ...h, moneyWithIt: null })).toBeNull();
   });
   it('"Clear offline copy" names money that was never saved', () => {
-    expect(clearDeviceWaitingWords(1, 0, 0, 1, 200_000)).toBe(`${clearDeviceWaitingWords(1, 0, 0)} ₹2,000 in 1 payment was never saved. It will be gone too.`);
-    expect(clearDeviceWaitingWords(2, 0, 0, 2, 250_000)).toBe(`${clearDeviceWaitingWords(2, 0, 0)} ₹2,500 in 2 payments was never saved. It will be gone too.`);
+    const none = { payments: 0, paidP: 0, plans: 0, others: 0 };
+    expect(clearDeviceWaitingWords(1, 0, 0, { ...none, payments: 1, paidP: 200_000 })).toBe(`${clearDeviceWaitingWords(1, 0, 0)} ₹2,000 in 1 payment was never saved. It will be gone too.`);
+    expect(clearDeviceWaitingWords(2, 0, 0, { ...none, payments: 2, paidP: 250_000 })).toBe(`${clearDeviceWaitingWords(2, 0, 0)} ₹2,500 in 2 payments was never saved. It will be gone too.`);
+  });
+  it('"Clear offline copy" with only refused things never says "waiting to send", and names a plan with nothing paid', () => {
+    const none = { payments: 0, paidP: 0, plans: 0, others: 0 };
+    const end = ' Everything else in your gym’s records stays safe online.';
+    expect(clearDeviceWaitingWords(0, 0, 0, { ...none, payments: 1, paidP: 200_000 })).toBe(`Clear the offline copy on this device? ₹2,000 in 1 payment was never saved. It will be gone too.${end}`);
+    expect(clearDeviceWaitingWords(0, 0, 0, { ...none, plans: 1 })).toBe(`Clear the offline copy on this device? 1 plan with nothing paid was never saved. It will be gone too.${end}`);
+    expect(clearDeviceWaitingWords(0, 0, 0, { ...none, plans: 2, others: 1 })).toBe(
+      `Clear the offline copy on this device? 2 plans with nothing paid were never saved. They will be gone too. 1 new member, change or check-in was never saved. It will be gone too.${end}`,
+    );
+  });
+  it('the same mobile as a refused new member: with and without money', () => {
+    expect(refusedMemberWords({ name: 'Ravi Kumar', amountP: 200_000 })).toBe('Ravi Kumar with this mobile number is already on this device, but not saved. ₹2,000 was taken. Look at the bar at the top before you add them again.');
+    expect(refusedMemberWords({ name: 'Ravi Kumar', amountP: 0 })).toBe('Ravi Kumar with this mobile number is already on this device, but not saved. Look at the bar at the top before you add them again.');
+  });
+  it('messages about fees, ending plans and ended plans carry the mark; the others do not', () => {
+    expect((['fees', 'ending', 'ended', 'birthday', 'welcome', 'away', 'anniversary'] as const).filter(asksForMoney)).toEqual(['fees', 'ending', 'ended']);
   });
 });
 
@@ -310,6 +336,112 @@ describe('a refused new member with money', () => {
   });
 });
 
+describe('the same person is added again (D7)', () => {
+  const note = (desk: CloudCrmData, phone: string | null) =>
+    renderToStaticMarkup(createElement(OfflineContext.Provider, { value: offlineInfoOf(desk.deskState()) }, createElement(RefusedMemberNote, { phone })));
+
+  it('the form warns for the mobile of the refused member only, and the save is not stopped', async () => {
+    const { desk, server, ravi } = await refusedMember();
+    expect(desk.deskState().refusedMembers).toEqual([{ memberId: ravi.id, name: 'Ravi Kumar', phone: '+919829022222', amountP: 200_000 }]);
+    expect(note(desk, '+919829022222')).toContain('₹2,000 was taken.');
+    expect(note(desk, '+919829011111')).toBe('');
+    expect(note(desk, null)).toBe('');
+    server.refuse = null;
+    await offline(server, desk);
+    expect((await desk.createMember(draft('Ravi Kumar', '+919829022222'))).id).not.toBe(ravi.id);
+  });
+
+  it('a new member that only waits, and a refused change of details, give no warning', () => {
+    const rec = { k: 'member', id: 'm9', d: { id: 'm9', fullName: 'Ravi', phone: '+919829022222' } } as CrmRecord;
+    expect(refusedMembersOf([item('1', 'member', 'm9', [rec])])).toEqual([]);
+    expect(refusedMembersOf([item('1', 'memberEdit', 'm9', [rec], { held: 'no' })])).toEqual([]);
+    expect(refusedMembersOf([item('1', 'member', 'm9', [rec], { held: 'no' })])).toEqual([{ memberId: 'm9', name: 'Ravi', phone: '+919829022222', amountP: 0 }]);
+  });
+});
+
+describe('the branch switch itself', () => {
+  const two = { ...singleBranch('g1', 'Iron Temple', 'ABC123'), multi: true, canOpenOthers: true, branches: ['g1', 'g2'].map((gymId) => ({ gymId, name: gymId, joinCode: gymId, receiptPrefix: null, isCurrent: gymId === 'g1' })) };
+  const drawn = (desk: CloudCrmData) =>
+    renderToStaticMarkup(
+      createElement(OfflineContext.Provider, { value: offlineInfoOf(desk.deskState()) }, createElement(BranchContext.Provider, { value: two }, createElement(BranchSwitch, { gymName: 'Iron Temple' }))),
+    );
+
+  it('open when only refused things are on the device; closed again when something waits to be sent', async () => {
+    const { desk, server, asha } = await refusedMember();
+    expect(desk.deskState().waiting).toBe(2);
+    expect(drawn(desk)).toContain('<select');
+    expect(drawn(desk)).not.toContain('disabled');
+    expect(drawn(desk)).not.toContain(WAIT_FIRST_WORDS);
+    // A check-in that the server is too busy to take still waits, online.
+    await offline(server, desk);
+    await desk.checkIn(asha.id, TODAY, 'desk', TODAY);
+    expect(drawn(desk)).toContain('disabled');
+    server.down = false;
+    server.refuse = () => '503 busy';
+    await desk.refresh();
+    expect(desk.deskState().offline).toBe(false);
+    expect(drawn(desk)).toContain('disabled');
+    expect(drawn(desk)).toContain(WAIT_FIRST_WORDS);
+  });
+});
+
+describe('"All sent" is said only when it was sent (D8)', () => {
+  it('not after "Clear offline copy", and not after a removal', async () => {
+    for (const act of ['clear', 'remove'] as const) {
+      const { desk } = await refusedPayment();
+      await desk.refresh();
+      const was = desk.deskState();
+      expect(was.waiting).toBe(1);
+      await (act === 'clear' ? desk.clearDevice() : desk.removeHeld(was.held[0].id));
+      expect(desk.deskState().waiting).toBe(0);
+      expect(saysAllSent(was, desk.deskState())).toBe(false);
+    }
+  });
+
+  it('after a real send: yes; while offline: no', async () => {
+    const { desk, server } = await refusedPayment();
+    server.refuse = null;
+    const was = desk.deskState();
+    await desk.refresh();
+    expect(saysAllSent(was, desk.deskState())).toBe(true);
+    expect(saysAllSent(was, { ...desk.deskState(), offline: true })).toBe(false);
+  });
+
+  it('two windows of the panel share one list: what one removes leaves the other, and that one does not say "All sent"', async () => {
+    const { desk, outbox, open } = await refusedPayment();
+    await desk.refresh();
+    const other = open('k', {}, outbox);
+    await other.load();
+    const was = other.deskState();
+    expect(was.heldMoney).toHaveLength(1);
+    await desk.removeHeld(desk.deskState().held[0].id);
+    expect(await other.refresh()).toBe(true);
+    expect(other.deskState()).toMatchObject({ heldMoney: [], waiting: 0 });
+    expect(saysAllSent(was, other.deskState())).toBe(false);
+  });
+
+  it('two windows: what one sends is "All sent" in the other, saved once', async () => {
+    const { desk, outbox, open, server } = await refusedPayment();
+    await desk.refresh();
+    const other = open('k', {}, outbox);
+    await other.load();
+    const was = other.deskState();
+    server.refuse = null;
+    await desk.sendAgain();
+    await other.refresh();
+    expect(saysAllSent(was, other.deskState())).toBe(true);
+    expect((await other.load()).payments).toHaveLength(1);
+    expect(server.list<Payment>('payment')).toHaveLength(1);
+  });
+
+  it('what "Clear offline copy" counts: each thing once', async () => {
+    const { desk } = await refusedMember();
+    expect(notSavedOf(desk.deskState())).toEqual({ payments: 1, paidP: 200_000, plans: 0, others: 1 });
+    const plan = await refusedMember(0);
+    expect(notSavedOf(plan.desk.deskState())).toEqual({ payments: 0, paidP: 0, plans: 1, others: 1 });
+  });
+});
+
 describe('a sale for nobody is not sent (D5)', () => {
   /** The old clean-up already ran on this device: the member's item is gone, the sale is still here. */
   async function orphan(person: typeof OWNER | typeof STAFF = OWNER, collectP = 200_000) {
@@ -384,30 +516,41 @@ describe('a sale for nobody is not sent (D5)', () => {
 });
 
 describe('every screen that asks for money says it, or has a written reason (D2)', () => {
-  const UI = join(process.cwd(), 'src/crm/ui');
+  const CRM = join(process.cwd(), 'src/crm');
   /** File, component, how many places. */
-  const PLACES: [string, 'HeldMoneyLine' | 'HeldMoneyMark', number][] = [
-    ['screens/MemberDetail.tsx', 'HeldMoneyLine', 1],
-    ['screens/Money.tsx', 'HeldMoneyLine', 2], // the phone card and the table row of Dues
-    ['forms/CollectPaymentSheet.tsx', 'HeldMoneyLine', 1],
-    ['forms/SellMembershipSheet.tsx', 'HeldMoneyLine', 1],
-    ['screens/Today.tsx', 'HeldMoneyMark', 2], // the fee rows; came in today
-    ['FeeDueCard.tsx', 'HeldMoneyMark', 1],
-    ['screens/Members.tsx', 'HeldMoneyMark', 2], // the table row and the phone card
-    ['OwnerNumbers.tsx', 'HeldMoneyMark', 1], // "Money owed": each row opens the fee message
-    ['WhatsAppSheet.tsx', 'HeldMoneyMark', 1], // the fee messages one by one: the sheet covers the list
+  const PLACES: [string, 'HeldMoneyLine' | 'HeldMoneyMark' | 'RefusedMemberNote', number][] = [
+    ['assistant/ui/Cards.tsx', 'HeldMoneyMark', 1], // each member in an answer ("who has fees due")
+    ['ui/screens/MemberDetail.tsx', 'HeldMoneyLine', 1],
+    ['ui/screens/Money.tsx', 'HeldMoneyLine', 2], // the phone card and the table row of Dues
+    ['ui/forms/CollectPaymentSheet.tsx', 'HeldMoneyLine', 1],
+    ['ui/forms/SellMembershipSheet.tsx', 'HeldMoneyLine', 1],
+    ['ui/PlanRequestsCard.tsx', 'HeldMoneyLine', 1], // Approve sells a plan; Save payment takes money
+    ['assistant/ui/Cards.tsx', 'HeldMoneyLine', 1], // the change card of a payment and of a renewal
+    ['assistant/ui/Cards.tsx', 'RefusedMemberNote', 1], // the change card of a new member
+    ['ui/forms/MemberFormSheet.tsx', 'RefusedMemberNote', 1],
+    ['ui/screens/Today.tsx', 'HeldMoneyMark', 3], // plans ending or ended; the fee rows; came in today
+    ['ui/FeeDueCard.tsx', 'HeldMoneyMark', 1],
+    ['ui/screens/Members.tsx', 'HeldMoneyMark', 2], // the table row and the phone card
+    ['ui/OwnerNumbers.tsx', 'HeldMoneyMark', 1], // each row of "Money owed" and of the plans ending or ended
+    ['ui/WhatsAppSheet.tsx', 'HeldMoneyMark', 1], // the messages one by one: the sheet covers the list
   ];
   const REASONS: Record<string, string> = {
-    'screens/Attendance.tsx': 'a mark only; the money is asked on the member page',
-    'forms/DueDaySheet.tsx': 'sets a day, takes no money',
-    'screens/Receipt.tsx': 'a saved receipt',
+    'ui/screens/Attendance.tsx': 'a mark only; the money is asked on the member page',
+    'ui/forms/DueDaySheet.tsx': 'sets a day, takes no money',
+    'ui/screens/Receipt.tsx': 'a saved receipt',
+    'pay/SaveOnlinePayment.tsx': 'saves money that already came in online; nobody is asked to pay again',
+    'pay/saveOnline.ts': 'the rules of SaveOnlinePayment, no screen',
+    'assistant/answer.ts': 'makes the rows that Cards.tsx draws',
+    'assistant/plan.ts': 'the checks of a change card; Cards.tsx draws the line',
+    'assistant/execute.ts': 'saves a card that was confirmed; Cards.tsx draws the line before',
+    'assistant/ui/useConversation.ts': 'hands the store to execute.ts, no screen',
   };
-  const ASKS = /\b(outstandingP|unpaidP)\b|\bbuildMessage\(|message: 'fees'/;
+  const ASKS = /\b(outstandingP|unpaidP)\b|\bbuildMessage\(|message: 'fees'|\b(recordPayment|sellMembership)\(/;
 
-  const files = (readdirSync(UI, { recursive: true }) as string[])
-    .map((f) => relative(UI, join(UI, f)).split('\\').join('/'))
-    .filter((f) => /\.tsx?$/.test(f));
-  const text = (f: string) => readFileSync(join(UI, f), 'utf8');
+  const files = (readdirSync(CRM, { recursive: true }) as string[])
+    .map((f) => relative(CRM, join(CRM, f)).split('\\').join('/'))
+    .filter((f) => /^(ui|assistant|pay)\/.*\.tsx?$/.test(f));
+  const text = (f: string) => readFileSync(join(CRM, f), 'utf8');
 
   it.each(PLACES)('%s shows %s', (file, component, times) => {
     expect(text(file).split(`<${component} `).length - 1).toBe(times);

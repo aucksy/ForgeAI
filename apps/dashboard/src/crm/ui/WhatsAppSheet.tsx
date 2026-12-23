@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { atRiskList } from '../logic/attendance';
 import { isBirthdayToday } from '../logic/homeTiles';
-import { buildMessage, kindLabel, messageGym, messageKindsFor, yearsWithGym, type MessageKind } from '../logic/whatsapp';
+import { asksForMoney, buildMessage, kindLabel, messageGym, messageKindsFor, yearsWithGym, type MessageKind } from '../logic/whatsapp';
 import { validateE164 } from '../logic/members';
 import { whatsAppHref } from '../shop/invite';
 import { useCrm } from '../store';
@@ -160,7 +160,7 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
             {`${sent.size} sent so far`}
             {skipped > 0 ? ` · ${skipped} without a full mobile number left out` : ''}
           </p>
-          {kind === 'fees' && <HeldMoneyMark memberId={v.member.id} style={{ marginTop: space.sm }} />}
+          {asksForMoney(kind) && <HeldMoneyMark memberId={v.member.id} style={{ marginTop: space.sm }} />}
           <div style={{ marginTop: space.md }}>
             <LanguagePicker
               value={lang}

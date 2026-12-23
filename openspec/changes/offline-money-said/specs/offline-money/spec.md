@@ -11,6 +11,22 @@
 - **WHEN** she stands in Today's fee rows, in "Came in today with an ended plan or fees due", in the member list with a fee message, or in the bell's fee card
 - **THEN** the short line shows "A payment or plan of this member is not saved. Open their page first.", with no amount
 
+#### Scenario: plans ending or ended
+- **WHEN** she stands in "Talk to these members", in the numbers page of plans ending or ended, or in the WhatsApp messages about them one by one
+- **THEN** the short line shows for her
+
+#### Scenario: the assistant takes a payment or renews
+- **WHEN** the owner asks the assistant to record a payment or to renew for her
+- **THEN** the card shows the full line above its button, before anything is saved
+
+#### Scenario: a renewal request from the app
+- **WHEN** her first plan waits refused on this device and her request to renew stands on Today
+- **THEN** the row shows the full line beside Approve; the row of another member does not
+
+#### Scenario: the same person is added again
+- **WHEN** the desk types the mobile number of a refused new member with ₹2,000 on this device
+- **THEN** the form says "Ravi Kumar with this mobile number is already on this device, but not saved. ₹2,000 was taken. Look at the bar at the top before you add them again.", without the second sentence when nothing was taken, and the save is still possible
+
 #### Scenario: a refused renewal
 - **WHEN** a plan sold offline is refused and the desk taps "Renew"
 - **THEN** the sheet says at its top that the money (or the plan, when nothing was paid) is not saved and must not be taken or sold again
@@ -54,7 +70,15 @@
 
 #### Scenario: "Clear offline copy" with refused money
 - **WHEN** the owner taps it and ₹2,000 was refused here
-- **THEN** the question says "₹2,000 in 1 payment was never saved. It will be gone too."
+- **THEN** the question says "₹2,000 in 1 payment was never saved. It will be gone too.", and never calls it "waiting to send"
+
+#### Scenario: "Clear offline copy" with a refused plan and nothing paid
+- **WHEN** a plan sold with nothing paid was refused here and the owner taps it
+- **THEN** the question says "1 plan with nothing paid was never saved. It will be gone too."
+
+#### Scenario: "All sent" is said only when it was sent
+- **WHEN** the last thing leaves the list because it was removed or cleared, in this window of the panel or in another one on this device
+- **THEN** the bar does not say "All sent"; after a real send it does
 
 #### Scenario: a payment is refused while the panel is open
 - **WHEN** the server refuses it

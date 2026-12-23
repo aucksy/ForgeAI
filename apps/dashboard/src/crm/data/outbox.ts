@@ -373,6 +373,28 @@ export function heldMoneyOf(items: readonly OutboxItem[], nameOf: (memberId: str
     });
 }
 
+/** A new member the server refused, still on this device: `amountP` is the money taken for them that is not saved. */
+export interface RefusedMember {
+  memberId: string;
+  name: string;
+  /** E.164, as the desk typed it. */
+  phone: string;
+  amountP: number;
+}
+
+/** R-1183 (D7): the refused new members on this device, for the warning before the same person is added again. PURE. */
+export function refusedMembersOf(items: readonly OutboxItem[]): RefusedMember[] {
+  const money = heldMoneyOf(items);
+  return items
+    .filter((i) => i.held && i.kind === 'member')
+    .flatMap((i): RefusedMember[] => {
+      const m = i.records.find((r) => r.k === 'member' && !r.x)?.d as Member | undefined;
+      if (!m?.phone) return [];
+      const amountP = money.filter((h) => h.memberId === i.memberId).reduce((sum, h) => sum + h.amountP, 0);
+      return [{ memberId: i.memberId, name: m.fullName || 'A member', phone: m.phone, amountP }];
+    });
+}
+
 /** R-1183 (D5): a plan whose member is not on the gym's list any more: what the bar says, by role. PURE. */
 export function memberMissingWords(i: OutboxItem, name: string, owner: boolean): string {
   const amountP = Number(moneyIn(i).pay?.amountP) || 0;

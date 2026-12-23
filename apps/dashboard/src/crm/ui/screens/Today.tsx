@@ -381,18 +381,20 @@ export function TodayScreen({ request }: { request?: string } = {}) {
           ) : (
             <div style={{ display: 'grid', gap: space.sm }}>
               {renewals.slice(0, 6).map((v) => (
-                <PersonRow
-                  key={v.member.id}
-                  member={v.member}
-                  detail={
-                    v.current
-                      ? `${v.current.planName} · ${
-                          v.state === 'expired' ? 'expired' : 'ends'
-                        } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
-                      : t('No membership')
-                  }
-                  tone={v.state === 'expired' ? color.criticalText : color.warning}
-                />
+                <div key={v.member.id}>
+                  <PersonRow
+                    member={v.member}
+                    detail={
+                      v.current
+                        ? `${v.current.planName} · ${
+                            v.state === 'expired' ? 'expired' : 'ends'
+                          } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
+                        : t('No membership')
+                    }
+                    tone={v.state === 'expired' ? color.criticalText : color.warning}
+                  />
+                  <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
+                </div>
               ))}
             </div>
           )}
