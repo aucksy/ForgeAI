@@ -52,8 +52,8 @@ A helper that builds changes only the files named here; an open question goes in
 Found in the pictures of round 2 (r2-api28-05, r2-api34-05): the right page came, but the browser draws it 980 px wide and shrinks it, so the words were about 6 px high
 and on Android 9 the button was cut by the lower edge.
 - [x] 6.1 `keepPhoneSize` in the PHONE block of join.html, get-app.html and checkin.html: when a phone draws the page more than 1.4 times wider than its screen, `main` is drawn bigger by that number and its least height is the screen's. Proof: linkPages.test.mjs "Desktop site" (7 rows: a phone, turned, own size, iPhone, iPhone turned, iPad, computer).
-- [ ] 6.2 Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
-- [ ] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures.
+- [x] 6.2 (green, run 51352496891, part code: 73 of 73) Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
+- [ ] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures. Android 9 (Chrome 69): run 51354950716, all six views as big as the normal page, button on the screen (r3-size-api28.png). Android 14: same run.
 
 ## Open from build
 
