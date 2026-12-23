@@ -36,7 +36,8 @@ export function SendToApp({
   const { members: appMembers } = useAppMembers();
   const reach = appReach(memberId, memberViews, appMembers);
   const fullName = snapshot.members.find((m) => m.id === memberId)?.fullName ?? memberName;
-  const name = greetingName(fullName) || t('This member');
+  // The name stands in the middle of these lines, so the Hinglish words for no name start small: "yeh member".
+  const name = greetingName(fullName) || t('This member').replace(/^Yeh /, 'yeh ');
 
   if (sent) {
     return (
