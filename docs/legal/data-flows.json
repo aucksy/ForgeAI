@@ -16,6 +16,7 @@
       { "host": "reportaproblem.apple.com", "in": ["apps/dashboard/public/refund.html", "apps/dashboard/public/terms.html", "docs/legal/refund.body.html", "docs/legal/terms.body.html"], "kind": "link", "why": "R-899: the refund and terms pages tell an iPhone buyer where to ask Apple for a refund. It is a link the person opens; nothing is sent from MettleUp." },
       { "host": "github.com", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence and source links on the credits screen." },
       { "host": "github.com", "in": ["deploy/panel/worker.js", "deploy/panel/whatsNewFeed.js"], "kind": "server_no_personal_data", "why": "The web server fetches the app file and the release notes from MettleUp's public GitHub page. It sends no one's data: GitHub sees only Cloudflare's server." },
+      { "host": "graph.facebook.com", "in": ["deploy/panel/whatsappStatus.js"], "kind": "server_no_personal_data", "why": "R-1223: the web server asks Meta if MettleUp's own WhatsApp number works. It sends no one's number or message." },
       { "host": "api.github.com", "in": ["deploy/panel/whatsNewFeed.js", "deploy/hq/outside.js"], "kind": "server_no_personal_data", "why": "The servers read MettleUp's own release notes and download counts. No personal data is sent." },
       { "host": "api.cloudflare.com", "in": ["deploy/hq/usage.js"], "kind": "server_no_personal_data", "why": "HQ asks Cloudflare how many requests all Workers served a day. Counts only." },
       { "host": "api.razorpay.com", "in": ["deploy/panel/razorpayTestMode.check.mjs"], "kind": "server_no_personal_data", "why": "A CI check with MettleUp's test key and made-up values; never run by the live servers." },
@@ -99,6 +100,7 @@
     ],
     "bindings": [
       { "key": "hq:assets:ASSETS", "why": "HQ's own page files (apps/hq/public). No data." },
+      { "key": "hq:send_email:ALARM_MAIL", "why": "F551 (R-1223): an email from HQ to MettleUp's own address when WhatsApp stops or works again (what broke and since when). It can send to that one address only. No person." },
       { "key": "panel:assets:ASSETS", "why": "The admin app's and websites' own page files. No data." },
       { "key": "panel:services:HQ_PUSH", "why": "A call from MettleUp's web server to MettleUp's HQ Worker, inside Cloudflare. What it carries is in the rows it serves (gym-popups-fcm, mettleup-billing)." }
     ]
