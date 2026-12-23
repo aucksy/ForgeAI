@@ -27,7 +27,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
   "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
-  rest screen shows your heart rate and the steps of your day." and "Watch: To see your steps, tap Allow when your watch
+  rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
   asks. To end a rest, tap the bottom line."
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works

@@ -339,7 +339,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     "21-permission-steps",
     Shot(
       idle, ring = false, askSteps = true, present = stepsTags, whole = stepsTags, onGlass = stepsTags, absent = listOf("step", "heart"),
-      words = mapOf("title" to "Steps", "reason" to "Shows the steps of your day while you rest."),
+      words = mapOf("title" to "Steps", "reason" to "See your daily steps while you rest."),
     ),
   )
 

@@ -55,7 +55,7 @@ The time is a target for a watch in reach of the phone.
 | Watch, rest screen, next set has no numbers | (no line) | "Next: set 1 of 3 ›" |
 | Watch, rest screen, no next set, or the phone does not answer for 3 seconds | (no line; Skip was there) | "End rest ›" |
 | Watch, rest screen, for a screen reader | "Skip" | "End the rest and open the next set" |
-| Watch, new question | - | "Steps", "Shows the steps of your day while you rest.", "Allow", "Not now" (no "1 of ..." line) |
+| Watch, new question | - | "Steps", "See your daily steps while you rest.", "Allow", "Not now" (no "1 of ..." line) |
 | Privacy notice, "Your watch" | (nothing about steps) | "If you allow it on the watch, the watch also shows the steps it counted today, during a workout. MettleUp does not save or send your steps. You can turn this off in the watch's settings." |
 
 The privacy notice changes in English and Hindi. It goes live with a panel deploy, before the app release. The deploy needs his yes.

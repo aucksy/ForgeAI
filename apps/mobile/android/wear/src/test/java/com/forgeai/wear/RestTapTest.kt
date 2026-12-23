@@ -349,7 +349,8 @@ class RestTapTest {
     tap(228f, 290f)
     assertEquals(1, ended)
     // Read after a touch, as in [noTapAreaWhileTheLineIsNotThere].
-    assertEquals(WatchCopy.ALL_SETS_DONE, TextFit.shown["status"])
+    assertEquals("All sets done", TextFit.shown["restExercise"])
+    assertEquals("Tap Finish on your phone", TextFit.shown["status"])
     assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
   }
 

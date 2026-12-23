@@ -313,7 +313,7 @@ object WatchCopy {
 
   /** F378: the one-time question about the steps of the day (no "1 of 2" line: it stands alone). */
   const val TITLE_STEPS = "Steps"
-  const val REASON_STEPS = "Shows the steps of your day while you rest."
+  const val REASON_STEPS = "See your daily steps while you rest."
 
   /**
    * UAT 1 Nov 2026: the "Rest alerts" screen's second step. After notifications were allowed, the same
@@ -328,6 +328,10 @@ object WatchCopy {
    * workout's name, so after the last set nothing said the workout was done.
    */
   const val ALL_SETS_DONE = "All sets done. Tap Finish on your phone."
+
+  /** F378: the same two parts on the rest screen: the first in the place of the exercise name, the second under the countdown. */
+  const val ALL_SETS_DONE_SHORT = "All sets done"
+  const val TAP_FINISH = "Tap Finish on your phone"
   const val ADD_AN_EXERCISE = "Add an exercise on your phone."
 
   private const val PAUSED = "Paused · "
