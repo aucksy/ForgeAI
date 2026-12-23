@@ -1,0 +1,301 @@
+# Part u1136a, R-1136 (openspec alerts-and-changes-in-time, D15 flow 1): the app shows the change that a pop-up speaks of.
+# Run by run-device-qa.sh with a fresh test gym "QA UAT Gym" (qa/uat_gym.py; CODE, GYM, PHONE). The gym's changes and
+# messages are made up by mettleup://qa-gym-note?step=<n> (test builds only, src/tracker/services/qaGymNote.ts).
+#  1. The gym sends "QA Plan". The member makes a change of their own in its routine "Push 1" (3 sets become 5).
+#  2. The trainer changes the plan; a tap on the pop-up shows it at once (01) and says that the own change is kept (02).
+#  3. The member deletes the folder.
+#  4. The plan changes once more, no tap: the new "QA Extra" comes, the deleted "QA Plan" stays away (03).
+#  5. A tap on that pop-up brings "QA Plan" back beside "QA Extra" (04).
+#  6. A gym message read in Messages takes its own pop-up away and no other (05); an answer read in "Message your gym"
+#     takes its pop-up away too (06).
+# Never open step=1 or step=2 again after the delete: the member deleted version 2, so the app rightly keeps it away.
+# Pictures rel-r1136-*.png. Starts from a fresh install. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ a member of the test gym
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the big line at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# The join of sub-join-gym.yaml, with this flow's own number (from the reserved list) in the place of its fixed one.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- runFlow: sub-gym-none.yaml
+- scrollUntilVisible:
+    element: "^Join your gym$"
+    timeout: 20000
+- runFlow: sub-open-code-box.yaml
+- scrollUntilVisible:
+    element: "Gym code"
+    timeout: 20000
+# in-view: brought on screen by the step above
+- tapOn: "Gym code"
+- inputText: "${CODE}"
+- runFlow:
+    when:
+      notVisible: "^${CODE}$"
+    commands:
+      # in-view: the same box, nothing scrolled since
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${CODE}"
+# in-view: the box just typed in
+- assertVisible: "^${CODE}$"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Join with this code$"
+    timeout: 15000
+- tapOn: "^Join with this code$"
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "${PHONE}"
+- runFlow: sub-after-join.yaml
+# in-view: the card is the Workout tab's one notice, at its top
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 5000
+    optional: true
+# in-view: the same card at the top of the tab
+- runFlow:
+    when:
+      visible:
+        id: "workout-verified-note"
+    commands:
+      # in-view: the close button of that card
+      - tapOn:
+          id: "workout-verified-close"
+      - extendedWaitUntil:
+          notVisible:
+            id: "workout-verified-note"
+          timeout: 10000
+- openLink: "mettleup://qa-plan?find=off"
+# ================================================================ 1. the gym's plan, and the member's own change
+- openLink: "mettleup://qa-gym-note?step=1"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^QA Plan folder, .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Push 1, .*Barbell Bench Press$"
+# in-view: brought on screen by the step above
+- tapOn:
+    id: "workout-routines-open"
+    text: "^Push 1, .*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+# in-view: DAY TYPE is near the top of the edit page just opened; the page before it has no such line
+- extendedWaitUntil:
+    visible: "^DAY TYPE$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Increase Sets$"
+# Two sets more, not one: the trainer's next version has 4, so 5 is the member's own number.
+- tapOn:
+    id: "routines-button-2"
+    text: "^Increase Sets$"
+# in-view: the number sits between the two buttons, which the step above brought to the middle
+- extendedWaitUntil:
+    visible:
+      text: "^4$"
+      rightOf: "^Decrease Sets$"
+    timeout: 10000
+- tapOn:
+    id: "routines-button-2"
+    text: "^Increase Sets$"
+# in-view: the same row, nothing scrolled since
+- extendedWaitUntil:
+    visible:
+      text: "^5$"
+      rightOf: "^Decrease Sets$"
+    timeout: 10000
+# The page saves each change by itself (an old routine has no "Save routine" button).
+- runFlow: sub-back-to-tabs.yaml
+# ================================================================ 2. the trainer changes it: a tap on the pop-up
+- openLink: "mettleup://qa-gym-note?step=2"
+- runFlow:
+    file: sub-r1136-list.yaml
+    env:
+      FIND: "^Your gym changed your workout plan: QA Plan[.].*"
+# in-view: the list just opened, with this pop-up in it
+- tapOn: "^Your gym changed your workout plan: QA Plan[.].*"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Push 1, .*Barbell Squat$"
+- takeScreenshot: rel-r1136-01-tap-shows-the-new-plan
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Plan folder, .*Your own changes in Push 1 are kept[.]$"
+- takeScreenshot: rel-r1136-02-own-change-kept
+# ================================================================ 3. the member deletes the folder
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^More for QA Plan$"
+# in-view: brought on screen by the step above
+- tapOn:
+    id: "workout-routines-press"
+    text: "^More for QA Plan$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Delete folder$"
+# in-view: a row of the menu, brought on screen by the step above
+- tapOn:
+    id: "tracker-sheet-press"
+    text: "^Delete folder$"
+# in-view: a question over the page
+- extendedWaitUntil:
+    visible: "^Delete 'QA Plan' folder[?]$"
+    timeout: 15000
+# in-view: the button of that question
+- tapOn: "^Delete$"
+- extendedWaitUntil:
+    notVisible: "^Delete 'QA Plan' folder[?]$"
+    timeout: 15000
+# A deleted folder has no Undo bar (the question comes first), so its row must simply go.
+- extendedWaitUntil:
+    notVisible: "^QA Plan folder, .*"
+    timeout: 15000
+# ================================================================ 4. changed once more, with no tap
+- openLink: "mettleup://qa-gym-note?step=4"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+# "QA Extra" comes in the same answer as "QA Plan", so when it shows, the read and its saves have ended.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^QA Extra folder, .*"
+# in-view: a folder that came back would sit right above or under "QA Extra", which is in the middle of the screen
+- assertNotVisible: "^QA Plan folder, .*"
+- takeScreenshot: rel-r1136-03-deleted-plan-stays-away
+# ================================================================ 5. a tap brings it back
+- runFlow:
+    file: sub-r1136-list.yaml
+    env:
+      FIND: "^Your gym changed your workout plan: QA Plan[.].*"
+# in-view: the list just opened, with this pop-up in it
+- tapOn: "^Your gym changed your workout plan: QA Plan[.].*"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^QA Plan folder, .*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Extra folder, .*"
+- takeScreenshot: rel-r1136-04-tap-brings-it-back
+# ================================================================ 6. read in the app = its pop-up goes
+- openLink: "mettleup://qa-gym-note?step=3"
+- runFlow:
+    file: sub-r1136-list.yaml
+    env:
+      FIND: "^QA answer from my trainer$"
+# Both are in the list before the member reads anything, so "gone" below cannot pass by luck.
+# in-view: the two newest pop-ups of the list just opened
+- extendedWaitUntil:
+    visible: "^QA gym news$"
+    timeout: 10000
+- runFlow:
+    file: sub-r1136-list-close.yaml
+    env:
+      FIND: "^QA answer from my trainer$"
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- extendedWaitUntil:
+    visible: "${GYM}"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from your gym.*"
+- tapOn: "^Messages from your gym.*"
+# in-view: the newest message is the first card of the page just opened
+- extendedWaitUntil:
+    visible: ".*QA gym news[.] New timings from Monday[.].*"
+    timeout: 20000
+# Back to the tab first: the page's own words must not stand in for a pop-up.
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-r1136-list.yaml
+    env:
+      FIND: "^QA answer from my trainer$"
+# in-view: the list is open (the reply shows in it), and both pop-ups showed in it before the message was read
+- assertNotVisible: "^QA gym news$"
+- takeScreenshot: rel-r1136-05-news-gone-reply-there
+- runFlow:
+    file: sub-r1136-list-close.yaml
+    env:
+      FIND: "^QA answer from my trainer$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Message your gym$"
+- tapOn: "^Message your gym$"
+# in-view: the page just opened at its top, where the hint is
+# "QA question to my trainer" shows only when this page's own read has ended (GymTalkScreen.tsx fetchAll).
+- extendedWaitUntil:
+    visible:
+      id: "talk-kind-hint-ready"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA question to my trainer$"
+- runFlow: sub-back-to-tabs.yaml
+# One more pop-up of the plan (nothing new in it), so the list surely has one to show: the proof that it is open.
+- openLink: "mettleup://qa-gym-note?step=4"
+- runFlow:
+    file: sub-r1136-list.yaml
+    env:
+      FIND: "^Your gym changed your workout plan: QA Plan[.].*"
+# in-view: the list is open (the plan's pop-up shows in it), and the reply showed in it just before
+- assertNotVisible: "^QA answer from my trainer$"
+- takeScreenshot: rel-r1136-06-reply-gone
+- runFlow:
+    file: sub-r1136-list-close.yaml
+    env:
+      FIND: "^Your gym changed your workout plan: QA Plan[.].*"

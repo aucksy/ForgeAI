@@ -1,0 +1,10 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1136: the phone's list is open (sub-r1136-list.yaml, the same
+# FIND); Back closes it, and FIND is then not on the app's page. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the caller has just read this pop-up in the open list, so this Back closes the list and never the app
+- assertVisible: "${FIND}"
+- back
+- extendedWaitUntil:
+    notVisible: "${FIND}"
+    timeout: 10000
