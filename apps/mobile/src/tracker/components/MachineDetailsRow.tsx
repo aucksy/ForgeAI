@@ -18,7 +18,7 @@ import {
   fieldLabel,
   machineBoxText,
   parseMachineValue,
-  typedMachineText,
+  takeMachineKey,
   withMachineField,
   type MachineDetails,
   type MachineField,
@@ -95,11 +95,16 @@ function MachineBox({
   const { fontScale } = useWindowDimensions();
   const boxRef = useRef<TextInputType>(null);
   const [text, setText] = useState(stored);
+  /** The text the box took last; `text` is one redraw behind when two keys come fast. */
+  const newest = useRef(stored);
   // Follow the store when it changes from elsewhere (an edit loaded), never mid-typing ("8.").
   useEffect(() => {
     const typed = parseMachineValue(text, field, miles);
     const shown = parseMachineValue(stored, field, miles);
-    if (typed !== shown) setText(stored);
+    if (typed !== shown) {
+      newest.current = stored;
+      setText(stored);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stored]);
   return (
@@ -109,7 +114,7 @@ function MachineBox({
         value={text}
         onChangeText={(t) => {
           // C-50: a number the app would not save never stays in the box.
-          const kept = typedMachineText(text, t, field, miles);
+          const kept = takeMachineKey(newest, t, field, miles);
           setText(kept);
           onValue(parseMachineValue(kept, field, miles));
         }}

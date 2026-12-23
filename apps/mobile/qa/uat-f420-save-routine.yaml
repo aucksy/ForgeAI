@@ -2,6 +2,8 @@
 # "Save routine" first. Negative: with no exercises "Save routine" and "Start routine" are both off. Happy path: one
 # exercise, "Save routine" with "Start routine" under it, the tap goes back to the Workout tab and the routine is
 # there, its folder open with no tap. Regression: an existing routine's edit page still shows only "Start routine".
+# At the end the saved routine is started and its treadmill set is ticked straight from the Incline box, with the keyboard
+# open: the tick must close it (pictures 05 and 06).
 # Pictures f420-*.png. Starts from a fresh install with the demo (gate-demo.yaml), so it runs alone. No `env:` default
 # here (trap 22).
 appId: com.mettleup.app
@@ -15,7 +17,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^New routine$"
-- tapOn: "^New routine$"
+# in-view: the step above centred this button by its words, and nothing scrolled since
+- tapOn:
+    id: "workout-new-routine"
 # The demo follows its plan, so the app asks where the routine goes: "My routines", not the plan.
 # in-view: the folder picker is a sheet over the page; "My routines" is its first row
 - extendedWaitUntil:
@@ -54,13 +58,13 @@ appId: com.mettleup.app
     timeout: 20000
 # in-view: the same search box, nothing scrolled since
 - tapOn: "Search exercises"
-- inputText: " Leg Extension"
+- inputText: " Treadmill Run"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Add Leg Extension$"
+      FIND: "^Add Treadmill Run$"
 - tapOn:
-    text: "^Add Leg Extension$"
+    text: "^Add Treadmill Run$"
     index: 0
 # in-view: the edit page's title is above its scrolling part, so it always shows
 - extendedWaitUntil:
@@ -69,7 +73,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Swap Leg Extension$"
+      FIND: "^Swap Treadmill Run$"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -120,3 +124,51 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "routines-save-routine"
 - takeScreenshot: f420-04-existing-routine-start-only
+# ---------------------------------------------------------------- the tick, straight from the Incline box
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-f420-new-routine-card.yaml
+- tapOn: "^Start routine New routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the workout's top bar, on the page just opened
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+# A treadmill set needs a distance or a time before its tick.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Treadmill Run set 1 distance, kilometres$"
+- tapOn: "^Treadmill Run set 1 distance, kilometres$"
+- inputText: " 2"
+- runFlow: sub-r709-pause.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- tapOn: "^Incline for set 1$"
+- inputText: " 4"
+- runFlow: sub-r709-pause.yaml
+# The keyboard stays open (no hideKeyboard here), and the tick is in the row right above the Incline box. No flow of this
+# repo has a safe check for a closed keyboard after a tick from this box: "Copy to sets below" shows only for the set's
+# own boxes, and hideKeyboard on a closed keyboard is Android's Back. So 2 pictures prove it: 05 = the keyboard is open,
+# 06 = right after the tick it is closed.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Mark Treadmill Run set 1 complete$"
+- takeScreenshot: f420-05-incline-keyboard-open
+- tapOn:
+    id: "set-tick-Treadmill Run-set 1"
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: f420-06-right-after-the-tick
+- runFlow: sub-inuse-close.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Treadmill Run set 1 complete[.] Tap to undo$"
+- takeScreenshot: f420-07-set-ticked

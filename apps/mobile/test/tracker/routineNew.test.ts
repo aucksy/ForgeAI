@@ -5,13 +5,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RoutineFull } from '@/tracker/db/folderRepo';
 import type { RoutineExercisePatch } from '@/tracker/db/routineRepo';
 import {
   forgetNewRoutine,
   forgetRow,
+  inOrderOf,
   isNewRoutine,
   keepFailed,
   looksNew,
@@ -20,10 +21,23 @@ import {
   retryWrites,
   rowKeys,
   saveNewRoutine,
+  startRoutine,
   trackSave,
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
 import { cleanOpenMap, isFolderOpen } from '@/tracker/lib/workoutTab';
+
+// For the one test that starts a workout in the real store: a phone with nothing saved.
+vi.mock('@/db', () => ({
+  getDb: () => ({
+    runAsync: async () => undefined,
+    getFirstAsync: async () => null,
+    getAllAsync: async () => [],
+    withTransactionAsync: async (fn: () => Promise<void>) => fn(),
+  }),
+  getMeta: async () => null,
+  setMeta: async () => undefined,
+}));
 
 describe('F420: which routine counts as new', () => {
   it('a routine just made by "New routine" (that name, no exercises) is new', () => {
@@ -141,6 +155,75 @@ describe('F420: Save routine', () => {
   });
 });
 
+describe('R-1133: a slow "Start routine" never opens over the next page (review 3)', () => {
+  /** `leaveAt`: the member goes to another page while this step runs. */
+  function rig(opts: { leaveAt?: 'saves' | 'ask' | 'start'; answer?: 'none' | 'resume' | 'replaced' } = {}) {
+    const calls: string[] = [];
+    let front = true;
+    const step = (name: string): Promise<void> =>
+      new Promise((done) =>
+        setTimeout(() => {
+          calls.push(name);
+          if (opts.leaveAt === name) front = false;
+          done();
+        }, 1),
+      );
+    return {
+      calls,
+      deps: {
+        pending: () => [step('saves')],
+        hydrate: async () => undefined,
+        ask: async () => {
+          await step('ask');
+          return opts.answer ?? ('none' as const);
+        },
+        start: async (wanted: () => boolean) => {
+          await step('start');
+          if (!wanted()) return false;
+          calls.push('workout made');
+          return true;
+        },
+        inFront: () => front,
+        show: () => void calls.push('show'),
+      },
+    };
+  }
+
+  it('the page is in front all the time: the saves, the question, the workout, then its page', async () => {
+    const r = rig();
+    expect(await startRoutine(r.deps)).toBe('left');
+    expect(r.calls).toEqual(['saves', 'ask', 'start', 'workout made', 'show']);
+  });
+  it('she left while the save ran: no question, no workout, no page, and the button is free again', async () => {
+    const r = rig({ leaveAt: 'saves' });
+    expect(await startRoutine(r.deps)).toBe('stayed');
+    expect(r.calls).toEqual(['saves']);
+  });
+  it('she left later, while the workout was made: none is made and left behind, and nothing opens', async () => {
+    for (const leaveAt of ['ask', 'start'] as const) {
+      const r = rig({ leaveAt });
+      expect(await startRoutine(r.deps)).toBe('stayed');
+      expect(r.calls).not.toContain('workout made');
+      expect(r.calls).not.toContain('show');
+    }
+  });
+  it('still works: "Resume" opens the open workout and makes no new one', async () => {
+    const r = rig({ answer: 'resume' });
+    expect(await startRoutine(r.deps)).toBe('left');
+    expect(r.calls).toEqual(['saves', 'ask', 'show']);
+  });
+  it('the store makes no workout when the page is left while the routine is read', async () => {
+    const { useActiveWorkout } = await import('@/tracker/store/activeWorkoutStore');
+    let front = true;
+    const run = useActiveWorkout.getState().startFromPlanDay('r1', () => front);
+    front = false;
+    expect(await run).toBe(false);
+    expect(useActiveWorkout.getState().active).toBe(false);
+    expect(await useActiveWorkout.getState().startFromPlanDay('r1', () => true)).toBe(true);
+    expect(useActiveWorkout.getState().active).toBe(true);
+  });
+});
+
 /** One routine with rows "a" and "b": what the page shows, what the phone holds, and writes that can be made to fail. */
 function editor() {
   const start = {
@@ -170,9 +253,23 @@ function editor() {
       e.page = { ...e.page, name };
       return trackSave(e.failed, ['name'], () => e.write(null, { name }));
     },
+    writeOrder: async (ids: readonly string[]): Promise<void> => {
+      e.writes.push(`order ${ids.join(' ')}`);
+      if (e.broken) throw new Error('database is locked');
+      e.phone = { ...e.phone, exercises: inOrderOf(e.phone.exercises, ids) };
+    },
+    /** "Move up" or "Move down": the new order is on the page at once, then saved. */
+    move: (ids: readonly string[]): Promise<void> => {
+      e.page = { ...e.page, exercises: inOrderOf(e.page.exercises, ids) };
+      return trackSave(e.failed, ['order'], () => e.writeOrder(ids));
+    },
     tryAgain: async (): Promise<void> => {
       e.writes = [];
-      await Promise.all(retryWrites(e.failed, e.page).map((w) => trackSave(e.failed, w.keys, () => e.write(w.rowId, w.patch))));
+      await Promise.all(
+        retryWrites(e.failed, e.page).map((w) =>
+          trackSave(e.failed, w.keys, () => ('order' in w ? e.writeOrder(w.order) : e.write(w.rowId, w.patch))),
+        ),
+      );
     },
   };
   return e;
@@ -219,6 +316,44 @@ describe('R-1133: a change that could not be saved is never forgotten', () => {
     expect(e.phone).toEqual(e.page);
     expect(e.writes).toHaveLength(3);
     expect(e.failed.size).toBe(0);
+  });
+
+  it('a move that could not be saved holds "Save routine", and Try again saves the order on the page (review 3)', async () => {
+    const e = editor();
+    e.broken = true;
+    const saves = [e.move(['b', 'a'])];
+    const calls: string[] = [];
+    const out = await saveNewRoutine({
+      commitNotes: () => undefined,
+      commitName: () => undefined,
+      pending: () => saves,
+      failed: () => e.failed.size > 0,
+      folder: async () => 'mine',
+      inFront: () => true,
+      openFolder: () => calls.push('open'),
+      leave: () => calls.push('leave'),
+    });
+    expect(out).toBe('stayed');
+    expect(calls).toEqual([]);
+    e.broken = false;
+    await e.tryAgain();
+    expect(e.writes).toEqual(['order b a']);
+    expect(e.phone.exercises.map((x) => x.id)).toEqual(['b', 'a']);
+    expect(e.failed.size).toBe(0);
+  });
+
+  it('after "Add exercise" and back, a move that is not saved stays on the page, with the new exercise at the end (review 3)', async () => {
+    const e = editor();
+    e.broken = true;
+    await e.move(['b', 'a']);
+    e.broken = false;
+    const read = structuredClone(e.phone);
+    read.exercises.push({ ...read.exercises[0], id: 'c' });
+    expect(keepFailed(read, e.page, new Set()).exercises.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+    e.page = keepFailed(read, e.page, e.failed);
+    expect(e.page.exercises.map((x) => x.id)).toEqual(['b', 'a', 'c']);
+    await e.tryAgain();
+    expect(e.writes).toEqual(['order b a c']);
   });
 
   it('Try again that fails again keeps the change', async () => {
@@ -384,7 +519,7 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
 
   it('Start, Add exercise and Back save the typed notes and the name; Start waits for the saves', () => {
     expect(src).toContain('const commitNotes = (): void => Object.keys(notes).forEach(commitNote);');
-    inOrder(part('const onStart = ', '\n  };'), ['commitNotes();', 'commitName();', 'await Promise.all([...pendingSaves.current.keys()]);', 'startFromPlanDay(id)']);
+    inOrder(part('const onStart = ', '\n  };'), ['commitNotes();', 'commitName();', 'startRoutine({', 'pending: () => [...pendingSaves.current.keys()],', 'startFromPlanDay(id, wanted)']);
     inOrder(part('label="Add exercise"', '/>'), ['commitNotes();', 'commitName();', 'router.push(']);
     inOrder(part('onBack={() => {', '}}'), ['commitNotes();', 'commitName();', 'goBack(router']);
   });
@@ -398,9 +533,20 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
     inOrder(onSave, ['runGuarded(', 'savingRoutine,', 'inFront: () => onPage.current && !starting.current,', "goBack(router, '/workout');", "=== 'left'", 'setSavingNew(false);']);
     expect(part("addListener('beforeRemove'", '[navigation]')).toContain('onPage.current = false;');
     inOrder(part('useFocusEffect(\n    useCallback(', '}, []),'), ['onPage.current = true;', 'return () => {', 'onPage.current = false;']);
-    expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(2);
+    expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(1);
     expect(part('label="Add exercise"', '/>')).toMatch(/onPage\.current = false;\n\s*router\.push\(/);
     expect(part('onBack={() => {', '}}')).toMatch(/onPage\.current = false;\n\s*goBack\(/);
+  });
+
+  it('"Start routine" stops when this page is not in front, and then its lock goes (review 3)', () => {
+    inOrder(part('const onStart = ', '\n  };'), ['starting,', 'await startRoutine({', 'inFront: () => onPage.current,', "if (outcome === 'left') return 'left' as const;", 'return undefined;']);
+  });
+
+  it('"Move up" and "Move down" are saved like every other change (review 3)', () => {
+    const move = part('const onMove = ', '\n  };');
+    inOrder(move, ['changeRoutine(', "save(['order'], () => reorderRoutineExercises(id, ids));"]);
+    expect(move).not.toContain('reload()');
+    expect(part('const retrySaves = ', '\n  };')).toContain('reorderRoutineExercises(shown.id, w.order)');
   });
 
   it('"Save routine" opens the folder that holds the routine, the way the Workout tab keeps it', () => {

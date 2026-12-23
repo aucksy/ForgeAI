@@ -61,6 +61,7 @@ import { routineUsualRest } from '@/tracker/lib/restButton';
 import {
   forgetNewRoutine,
   forgetRow,
+  inOrderOf,
   isNewRoutine,
   keepFailed,
   looksNew,
@@ -69,6 +70,7 @@ import {
   retryWrites,
   rowKeys,
   saveNewRoutine,
+  startRoutine,
   trackSave,
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
@@ -300,7 +302,10 @@ export default function RoutineEditorScreen() {
     setRetryBusy(true);
     try {
       for (const w of retryWrites(failedKeys.current, shown)) {
-        save(w.keys, () => (w.rowId === null ? updateRoutine(shown.id, w.patch) : updateRoutineExercise(w.rowId, w.patch)));
+        save(w.keys, () => {
+          if ('order' in w) return reorderRoutineExercises(shown.id, w.order);
+          return w.rowId === null ? updateRoutine(shown.id, w.patch) : updateRoutineExercise(w.rowId, w.patch);
+        });
       }
       showUnsaved();
       await Promise.all([...pendingSaves.current.keys(), new Promise<void>((done) => setTimeout(done, RETRY_SHOWN_MS))]);
@@ -476,11 +481,12 @@ export default function RoutineEditorScreen() {
     if (!routine) return;
     const next = index + dir;
     if (next < 0 || next >= routine.exercises.length) return;
-    const reordered = [...routine.exercises];
-    [reordered[index], reordered[next]] = [reordered[next], reordered[index]];
+    const ids = routine.exercises.map((pe) => pe.id);
+    [ids[index], ids[next]] = [ids[next], ids[index]];
     tap();
-    setRoutine({ ...routine, exercises: reordered });
-    void reorderRoutineExercises(id, reordered.map((pe) => pe.id)).catch(() => reload());
+    // R-1133: a move is saved like every other change: "Save routine" waits for it, and a failed one has "Try again".
+    changeRoutine((cur) => ({ ...cur, exercises: inOrderOf(cur.exercises, ids) }));
+    save(['order'], () => reorderRoutineExercises(id, ids));
   };
 
   const onDelete = (): void => {
@@ -594,19 +600,21 @@ export default function RoutineEditorScreen() {
       starting,
       async () => {
         setStartError(null);
-        // The workout is made from the saved routine, so the open edits are saved first (these never reject).
-        await Promise.all([...pendingSaves.current.keys()]);
-        await hydrate();
-        // LW-24: a workout already open is never a dead end: Resume it, or discard it and start this.
-        if ((await askAboutOpenWorkout()) === 'resume') {
-          onPage.current = false;
-          showActiveWorkout(router);
-          return 'left' as const;
-        }
-        await startFromPlanDay(id);
-        onPage.current = false;
-        showActiveWorkout(router);
-        return 'left' as const;
+        const outcome = await startRoutine({
+          // The workout is made from the saved routine, so the open edits are saved first (these never reject).
+          pending: () => [...pendingSaves.current.keys()],
+          hydrate,
+          // LW-24: a workout already open is never a dead end: Resume it, or discard it and start this.
+          ask: () => askAboutOpenWorkout(),
+          start: (wanted) => startFromPlanDay(id, wanted),
+          inFront: () => onPage.current,
+          show: () => {
+            onPage.current = false;
+            showActiveWorkout(router);
+          },
+        });
+        if (outcome === 'left') return 'left' as const;
+        return undefined;
       },
       () => setStartError(START_FAILED),
     );

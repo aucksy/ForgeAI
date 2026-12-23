@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { machineBoxText, parseMachineValue, speedFromShown, typedMachineText, withMachineField } from '@/tracker/engine/cardioMachine';
+import { machineBoxText, parseMachineValue, speedFromShown, takeMachineKey, typedMachineText, withMachineField } from '@/tracker/engine/cardioMachine';
 
 describe('C-50: what a box shows after a key', () => {
   it('a number above the top is not taken: 45 as an incline keeps 4', () => {
@@ -74,9 +74,26 @@ describe('C-50: what a box shows after a key', () => {
     }
     expect(speedFromShown(40, 'imperial')).toBeGreaterThan(64);
   });
+  it('two fast keys with no redraw between them: a refused second key keeps the first (review 3)', () => {
+    // The phone sends each new text of the box; `newest` is what the box took last. Nothing is drawn in between.
+    const type = (drawn: string, sent: readonly string[], field: 'speed' | 'incline'): string => {
+      const newest = { current: drawn };
+      let kept = drawn;
+      for (const t of sent) kept = takeMachineKey(newest, t, field);
+      expect(newest.current).toBe(kept);
+      return kept;
+    };
+    expect(type('', ['4', '45'], 'incline')).toBe('4');
+    expect(type('17', ['4', '45'], 'incline')).toBe('4');
+    expect(type('8', ['8.', '8.5', '8.5.'], 'speed')).toBe('8.5');
+    expect(type('', ['4', '40'], 'incline')).toBe('40');
+    expect(type('4', ['', '6'], 'incline')).toBe('6');
+  });
   it('the box types through it and saves what it shows (source check)', () => {
     const src = readFileSync(join(__dirname, '..', '..', 'src/tracker/components/MachineDetailsRow.tsx'), 'utf8');
-    expect(src).toMatch(/const kept = typedMachineText\(text, t, field, miles\);\s*setText\(kept\);\s*onValue\(parseMachineValue\(kept, field, miles\)\);/);
+    expect(src).toContain('const newest = useRef(stored);');
+    expect(src).toMatch(/newest\.current = stored;\s*setText\(stored\);/);
+    expect(src).toMatch(/const kept = takeMachineKey\(newest, t, field, miles\);\s*setText\(kept\);\s*onValue\(parseMachineValue\(kept, field, miles\)\);/);
     expect(src).toContain("miles={units === 'imperial'}");
   });
 });

@@ -503,7 +503,11 @@ export interface ActiveWorkoutState {
   /** Seed from the coach's rotated plan day (full-body fallback when no plan / rest). */
   startFromPlan: () => Promise<void>;
   /** Start a workout from a SPECIFIC routine (plan day) chosen by the user. */
-  startFromPlanDay: (dayId: string) => Promise<void>;
+  /**
+   * R-1133: `wanted` is asked once more when the routine is read, just before the workout is made. When it says no (the
+   * member went on to another page), no workout is made and this gives false.
+   */
+  startFromPlanDay: (dayId: string, wanted?: () => boolean) => Promise<boolean>;
   /** Start a fresh workout pre-filled from a past session (repeat-this-workout). */
   startFromSession: (session: SessionDetail) => Promise<void>;
   /**
@@ -2464,7 +2468,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       persistNow();
     },
 
-    startFromPlanDay: async (dayId) => {
+    startFromPlanDay: async (dayId, wanted) => {
       const [day, easy] = await Promise.all([getRoutine(dayId), isEasyForRoutine(dayId).catch(() => false)]);
       let dayType: DayType = 'full';
       let planDayId: string | null = null;
@@ -2474,6 +2478,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         planDayId = day.id;
         exercises = await cardsWithTargets(day.id, day.exercises, easy);
       }
+      if (wanted && !wanted()) return false;
       set({
         active: true,
         hydrated: true,
@@ -2499,6 +2504,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         ...NOT_EMPTY,
       });
       persistNow();
+      return true;
     },
 
     startFromSession: async (session) => {

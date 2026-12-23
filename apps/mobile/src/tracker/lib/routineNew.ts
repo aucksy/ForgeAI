@@ -62,6 +62,30 @@ export async function saveNewRoutine(d: {
   return 'left';
 }
 
+/**
+ * "Start routine" (R-1133): wait for the saves that run, ask about a workout that is open, make the workout, show it.
+ * Each wait can be long, and the member may be on another page after it. Then this stops: no question over that page, no
+ * workout made, nothing opened. 'stayed' lets go of the button, so it works when she comes back. Returns what happened.
+ */
+export async function startRoutine(d: {
+  pending: () => Promise<unknown>[];
+  hydrate: () => Promise<unknown>;
+  ask: () => Promise<'none' | 'resume' | 'replaced'>;
+  /** Makes the workout, unless `wanted` says no just before that. False = none was made. */
+  start: (wanted: () => boolean) => Promise<boolean>;
+  inFront: () => boolean;
+  show: () => void;
+}): Promise<'left' | 'stayed'> {
+  await Promise.allSettled(d.pending());
+  await d.hydrate();
+  if (!d.inFront()) return 'stayed';
+  const open = await d.ask();
+  if (!d.inFront()) return 'stayed';
+  if (open !== 'resume' && !(await d.start(d.inFront))) return 'stayed';
+  d.show();
+  return 'left';
+}
+
 /** The change that saves a typed note, or null when the row is gone or already holds that note. PURE. */
 export function openNote(typed: Readonly<Record<string, string>>, shown: RoutineFull | null, rowId: string): { note: string | null } | null {
   const row = shown?.exercises.find((x) => x.id === rowId);
@@ -73,8 +97,8 @@ export function openNote(typed: Readonly<Record<string, string>>, shown: Routine
 // ---------------------------------------------------------------- the changes that could not be saved
 
 /**
- * The keys of one exercise's change: `<row id>:<field>` for each field it sets. The routine's own keys are `name` and
- * `dayType`. PURE.
+ * The keys of one exercise's change: `<row id>:<field>` for each field it sets. The routine's own keys are `name`,
+ * `dayType` and `order` (the order of its exercises). PURE.
  */
 export function rowKeys(rowId: string, patch: RoutineExercisePatch): string[] {
   return (Object.keys(patch) as (keyof RoutineExercisePatch)[]).filter((f) => patch[f] !== undefined).map((f) => `${rowId}:${f}`);
@@ -83,6 +107,12 @@ export function rowKeys(rowId: string, patch: RoutineExercisePatch): string[] {
 /** What a save that worked has settled: its own keys, and with a set list the set count, which is written with it. */
 function settledKeys(keys: readonly string[]): string[] {
   return keys.flatMap((k) => (k.endsWith(':sets') ? [k, k.replace(/:sets$/, ':targetSets')] : [k]));
+}
+
+/** The exercises in the order of `ids`. One that `ids` does not name (just added) comes after them. PURE. */
+export function inOrderOf<T extends { id: string }>(rows: readonly T[], ids: readonly string[]): T[] {
+  const place = (r: T): number => (ids.includes(r.id) ? ids.indexOf(r.id) : ids.length);
+  return [...rows].sort((a, b) => place(a) - place(b));
 }
 
 /** Runs one save: its keys leave `failed` when it works and join it when it does not. Never rejects. */
@@ -105,7 +135,8 @@ export function unsavedKeys(failed: ReadonlySet<string>, saving: ReadonlyMap<unk
 
 export type RetryWrite =
   | { keys: string[]; rowId: null; patch: { name: string } | { dayType: RoutineFull['dayType'] } }
-  | { keys: string[]; rowId: string; patch: RoutineExercisePatch };
+  | { keys: string[]; rowId: string; patch: RoutineExercisePatch }
+  | { keys: string[]; order: string[] };
 
 /** The failed fields, by exercise row. A row id may hold ":", a field never does. */
 function failedByRow(failed: ReadonlySet<string>): Map<string, (keyof RoutineExercisePatch)[]> {
@@ -144,6 +175,7 @@ export function retryWrites(failed: Set<string>, shown: RoutineFull): RetryWrite
   const out: RetryWrite[] = [];
   if (failed.has('name')) out.push({ keys: ['name'], rowId: null, patch: { name: shown.name } });
   if (failed.has('dayType')) out.push({ keys: ['dayType'], rowId: null, patch: { dayType: shown.dayType } });
+  if (failed.has('order')) out.push({ keys: ['order'], order: shown.exercises.map((x) => x.id) });
   for (const [rowId, fields] of failedByRow(failed)) {
     const keys = fields.map((f) => `${rowId}:${f}`);
     const row = shown.exercises.find((x) => x.id === rowId);
@@ -161,11 +193,12 @@ export function retryWrites(failed: Set<string>, shown: RoutineFull): RetryWrite
 export function keepFailed(read: RoutineFull, shown: RoutineFull | null, unsaved: ReadonlySet<string>): RoutineFull {
   if (!shown || shown.id !== read.id || unsaved.size === 0) return read;
   const byRow = failedByRow(unsaved);
+  const rows = unsaved.has('order') ? inOrderOf(read.exercises, shown.exercises.map((x) => x.id)) : read.exercises;
   return {
     ...read,
     name: unsaved.has('name') ? shown.name : read.name,
     dayType: unsaved.has('dayType') ? shown.dayType : read.dayType,
-    exercises: read.exercises.map((row) => {
+    exercises: rows.map((row) => {
       const fields = byRow.get(row.id);
       const was = fields && shown.exercises.find((x) => x.id === row.id);
       return fields && was ? { ...row, ...shownFields(was, fields) } : row;

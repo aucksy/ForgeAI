@@ -5,8 +5,8 @@
 #    under it; the tap goes back to the Workout tab and the routine is there, its folder open with no tap. Regression:
 #    Push Day A's edit page still shows only "Start routine".
 # 2. The saved routine is started. The treadmill's Incline box: 4, then 5 (45 is over the top of 40): the box keeps 4.
-#    The set is ticked straight from the Incline box, which closes the number pad (picture 05b), and the workout's page
-#    in History says "incline 4%".
+#    The set is ticked straight from the Incline box, which closes the number pad ("Done" of the pad is on screen before
+#    the tick and gone after it, picture 05b), and the workout's page in History says "incline 4%".
 # Pictures ios-f420-${TAG}-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -55,7 +55,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^New routine$"
-- tapOn: "^New routine$"
+# in-view: the step above centred this button by its words, and nothing scrolled since
+- tapOn:
+    id: "workout-new-routine"
 # The demo follows its plan, so the app asks where the routine goes: "My routines", not the plan.
 # in-view: the folder picker is a sheet over the page; "My routines" is its first row
 - extendedWaitUntil:
@@ -184,7 +186,13 @@ appId: com.mettleup.app
     duration: 600
 - tapOn: "^Treadmill Run set 1 distance, kilometres$"
 - inputText: "2"
-# The number pad is open now and the Incline box is under the distance box: centred, it is clear of the pad.
+# The number pad is open now. On the small iPhone it can cover the Incline box, and a tap there types a digit: close it
+# first with its own "Done".
+# in-view: the number pad's own button
+- tapOn: "^Done$"
+- extendedWaitUntil:
+    notVisible: "^Done$"
+    timeout: 5000
 - runFlow:
     file: sub-find.yaml
     env:
@@ -200,15 +208,21 @@ appId: com.mettleup.app
 - takeScreenshot: ios-f420-${TAG}-05-incline-keeps-4
 # ---------------------------------------------------------------- the tick, straight from the Incline box
 # The number pad is open and the cursor is in Incline. The tick is in the row right above that box: sub-see moves
-# nothing when it is in view, and nothing else is tapped. The tick must close the pad; picture 05b shows it.
+# nothing when it is in view, and nothing else is tapped. The tick must close the pad: "Done" sits on the pad, so it
+# shows before the tick and is gone after it, also when In use has opened over the page and was closed.
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: "^Mark Treadmill Run set 1 complete$"
+# in-view: the number pad's own button
+- assertVisible: "^Done$"
 - tapOn:
     id: "set-tick-Treadmill Run-set 1"
     waitToSettleTimeoutMs: 300
 - takeScreenshot: ios-f420-${TAG}-05b-right-after-the-tick
+- extendedWaitUntil:
+    notVisible: "^Done$"
+    timeout: 5000
 - runFlow: sub-popup-gone.yaml
 # In use opens by itself after a set on a machine, and late on a slow simulator: give it its time, then close it.
 - extendedWaitUntil:
@@ -216,6 +230,7 @@ appId: com.mettleup.app
     timeout: 10000
     optional: true
 - runFlow: sub-ios-inuse-close.yaml
+- assertNotVisible: "^Done$"
 - runFlow:
     when:
       visible: "Skip rest"

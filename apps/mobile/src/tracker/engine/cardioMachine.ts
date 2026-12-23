@@ -129,6 +129,15 @@ export function typedMachineText(old: string, next: string, field: MachineField,
   return deleting ? text : old;
 }
 
+/**
+ * One key in a box (R-1133). `newest` holds the text that the box took last, drawn or not: when two keys come before the
+ * page redraws, the second is compared with the first one's text, so a refused 45 keeps 4, never the older drawn text.
+ */
+export function takeMachineKey(newest: { current: string }, next: string, field: MachineField, miles = false): string {
+  newest.current = typedMachineText(newest.current, next, field, miles);
+  return newest.current;
+}
+
 /** Stored bounds: speed is kept in km/h, so 40 mph typed is about 64 km/h stored. */
 const STORED_MAX: Readonly<Record<MachineField, number>> = { speed: 70, incline: FIELD_MAX.incline, level: FIELD_MAX.level };
 
