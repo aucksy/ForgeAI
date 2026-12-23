@@ -23,19 +23,95 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
 vi.mock('@/db', () => ({ initDb: async () => undefined }));
+vi.mock('@forgeai/theme', async (orig) => ({ ...((await orig()) as object), hasFeature: () => true }));
+
+/** The gym's answers: each ask takes the next one of its list, or the standing one. A function decides when it lands. */
+const gym = vi.hoisted(() => ({
+  asks: { plans: 0, measures: 0, diets: 0 },
+  next: { plans: [] as unknown[], measures: [] as unknown[], diets: [] as unknown[] },
+  now: { plans: null as unknown, measures: null as unknown, diets: null as unknown },
+}));
+vi.mock('@/shop/gymApi', () => {
+  const ask = (k: 'plans' | 'measures' | 'diets') => async (): Promise<unknown> => {
+    gym.asks[k] += 1;
+    const a = gym.next[k].length > 0 ? gym.next[k].shift() : gym.now[k];
+    return typeof a === 'function' ? await (a as () => Promise<unknown>)() : a;
+  };
+  return { apiGymPlans: ask('plans'), apiGymMeasures: ask('measures'), apiGymDiets: ask('diets') };
+});
+/** The folders on the phone (test/db/r1136GymPlansReal.test.ts proves the saving with a real database). */
+interface TestFolder {
+  id: string;
+  name: string;
+  settings: { fromGym?: { gymId: string; planId: string; version: number; gymName: string; byName: string | null; gone?: boolean } };
+  routines: unknown[];
+}
+const phone = vi.hoisted(() => ({ folders: [] as unknown[], saves: [] as string[], failSave: false }));
+vi.mock('@/tracker/db/folderRepo', () => ({
+  listFolders: async () => phone.folders.map((f) => JSON.parse(JSON.stringify(f)) as unknown),
+  setFolderSettings: async (id: string, settings: unknown) => {
+    for (const f of phone.folders as { id: string; settings: unknown }[]) if (f.id === id) f.settings = settings;
+  },
+}));
+vi.mock('@/tracker/services/plansService', () => ({ resolveSharedRoutines: async (f: { routines: unknown[] }) => ({ routines: f.routines, created: 0 }) }));
+vi.mock('@/tracker/services/routineMerge', () => ({
+  saveImportedFolder: async (before: { id: string } | null, name: string, routines: unknown[], settings: object) => {
+    if (phone.failSave) throw new Error('disk full');
+    const id = before?.id ?? `f${phone.saves.length + 1}`;
+    phone.saves.push(name);
+    phone.folders = [...(phone.folders as { id: string }[]).filter((f) => f.id !== id), { id, name, settings, routines }];
+    return { id, keptEdits: [] };
+  },
+}));
+vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined, saveTrainerVideos: async () => undefined }));
+vi.mock('@/tracker/services/workoutFolders', () => ({ forgetWorkoutFolders: () => undefined }));
 
 import { alertTapPath } from '@/lib/alertRoute';
 import { freshNumber, gymSaidChanged, planTapGym, resetGymFreshForTests, useGymFresh } from '@/shop/gymFresh';
+import { gymPlanFromRow, type GymPlan } from '@/shop/gymPlans';
+import type { GymLink } from '@/shop/types';
 import { onPushArrived, setNoticeAppInFrontForTest } from '@/shop/noticeAlertsRun';
+import { GYM_DIETS_KEY, GYM_MEASURES_KEY, readGymDiets, resetGymBodySyncForTests, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
+import { GYM_PLANS_KNOWN_KEY, resetGymPlansSyncForTests, retireGymFolders, syncGymPlans } from '@/tracker/services/gymPlansSync';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
 const planPush = (gymId = 'g1') => ({ kind: 'gym-message', route: '/workout', push: 'workout_plan', gymId });
 
+
+const MIN = 60 * 1000;
+const T0 = Date.UTC(2026, 11, 24, 6, 0);
+const LINK = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: 'QA UAT Gym', joinCode: 'ABC123', name: 'Asha', brand: null } as unknown as GymLink;
+const OFFLINE = { ok: false, error: { kind: 'offline', message: '' } };
+const SERVER = { ok: false, error: { kind: 'other', message: '' } };
+const ex = (name: string, sets = 3) => ({ name, logType: 'weight_reps', sets, repMin: 8, repMax: 8, primary: ['chest'] });
+const planOf = (id: string, version: number, ...names: string[]): GymPlan =>
+  gymPlanFromRow({ id, version, name: `Plan ${id}`, byName: 'Ravi', routines: [{ name: 'Push 1', dayType: 'push', exercises: names.map((n) => ex(n)) }] })!;
+const plansAre = (plans: GymPlan[], gymId = 'g1') => ({ ok: true, data: { ok: true, gymId, gymName: 'QA UAT Gym', plans } });
+const tapPlan = (gymId = 'g1'): void => gymSaidChanged(planPush(gymId), true);
+const names = (): string[] => (phone.folders as TestFolder[]).map((f) => f.name).sort();
+const deleteFolder = (planId: string): void => {
+  phone.folders = (phone.folders as TestFolder[]).filter((f) => f.settings.fromGym?.planId !== planId);
+};
+/** An answer that lands when the test says so. */
+const later = () => {
+  let land: (v: unknown) => void = () => undefined;
+  const wait = new Promise<unknown>((res) => (land = res));
+  return { answer: (): Promise<unknown> => wait, land: (v: unknown) => land(v) };
+};
+
 beforeEach(() => {
   mem.clear();
   resetGymFreshForTests();
+  resetGymPlansSyncForTests();
+  resetGymBodySyncForTests();
   setNoticeAppInFrontForTest(true);
+  gym.asks = { plans: 0, measures: 0, diets: 0 };
+  gym.next = { plans: [], measures: [], diets: [] };
+  gym.now = { plans: plansAre([]), measures: OFFLINE, diets: OFFLINE };
+  phone.folders = [];
+  phone.saves = [];
+  phone.failSave = false;
 });
 
 describe('where the mark is set (D2)', () => {
@@ -68,5 +144,161 @@ describe('where the mark is set (D2)', () => {
     expect(src).toContain('const path = alertTapPath(route);\n        if (path) setTimeout(() => router.navigate(path as never), 400);');
     expect(alertTapPath('/shop/orders')).toBe('/shop/orders');
     expect(alertTapPath('/settings/feedback')).toBe('/settings/feedback');
+  });
+});
+
+describe('the workout plans obey the mark (D3)', () => {
+  it('asked 1 minute ago and no pop-up: the gym is not asked again', async () => {
+    gym.now.plans = plansAre([planOf('a', 1, 'Bench Press')]);
+    expect(await syncGymPlans(LINK, { now: T0 })).toBe(true);
+    expect(await syncGymPlans(LINK, { now: T0 + MIN })).toBe(false);
+    expect(gym.asks.plans).toBe(1);
+  });
+  it('asked 1 minute ago and a tap: one more ask, and the new plan is saved', async () => {
+    gym.now.plans = plansAre([planOf('a', 1, 'Bench Press')]);
+    await syncGymPlans(LINK, { now: T0 });
+    gym.now.plans = plansAre([planOf('a', 2, 'Bench Press', 'Squat')]);
+    tapPlan();
+    expect(await syncGymPlans(LINK, { now: T0 + MIN })).toBe(true);
+    expect(gym.asks.plans).toBe(2);
+    expect((phone.folders as TestFolder[])[0].settings.fromGym?.version).toBe(2);
+    // The mark is done: 5 more looks in the same minute ask nothing.
+    for (let i = 0; i < 5; i++) await syncGymPlans(LINK, { now: T0 + MIN });
+    expect(gym.asks.plans).toBe(2);
+  });
+  it('an arrival with no tap asks once more too', async () => {
+    await syncGymPlans(LINK, { now: T0 });
+    await onPushArrived(planPush());
+    await syncGymPlans(LINK, { now: T0 + MIN });
+    await syncGymPlans(LINK, { now: T0 + MIN });
+    expect(gym.asks.plans).toBe(2);
+  });
+  it('no internet keeps the mark: the next look asks again and saves', async () => {
+    await syncGymPlans(LINK, { now: T0 });
+    tapPlan();
+    gym.next.plans = [OFFLINE, { ok: false, error: { kind: 'timeout', message: '' } }];
+    expect(await syncGymPlans(LINK, { now: T0 + MIN })).toBe(false);
+    expect(await syncGymPlans(LINK, { now: T0 + MIN })).toBe(false);
+    expect(planTapGym()).toBe('g1');
+    gym.now.plans = plansAre([planOf('a', 2, 'Squat')]);
+    expect(await syncGymPlans(LINK, { now: T0 + 2 * MIN })).toBe(true);
+    expect([gym.asks.plans, planTapGym()]).toEqual([4, null]);
+  });
+  it('a server error, "see the desk" and an older server clear the mark (no hammering)', async () => {
+    for (const answer of [SERVER, { ok: true, data: { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'G' } }, { ok: false, missing: true }]) {
+      resetGymPlansSyncForTests();
+      gym.asks.plans = 0;
+      gym.now.plans = answer;
+      tapPlan();
+      await syncGymPlans(LINK, { now: T0 });
+      await syncGymPlans(LINK, { now: T0 + MIN });
+      expect(gym.asks.plans).toBe(1);
+    }
+  });
+  it('an answer that could not be saved keeps the mark', async () => {
+    gym.now.plans = plansAre([planOf('a', 2, 'Squat')]);
+    tapPlan();
+    phone.failSave = true;
+    expect(await syncGymPlans(LINK, { now: T0 })).toBe(false);
+    phone.failSave = false;
+    expect(await syncGymPlans(LINK, { now: T0 + MIN })).toBe(true);
+    expect(names()).toEqual(['Plan a']);
+  });
+  it('a tap during a read: a second read follows, and the second caller hears true', async () => {
+    const first = later();
+    gym.next.plans = [first.answer];
+    gym.now.plans = plansAre([planOf('a', 2, 'Squat')]);
+    const one = syncGymPlans(LINK, { now: T0 });
+    tapPlan();
+    const two = syncGymPlans(LINK, { now: T0 });
+    first.land(plansAre([]));
+    expect(await one).toBe(false);
+    expect(await two).toBe(true);
+    expect([gym.asks.plans, names()]).toEqual([2, ['Plan a']]);
+  });
+  it('two looks at one read with no tap: one ask', async () => {
+    const [a, b] = await Promise.all([syncGymPlans(LINK, { now: T0, force: true }), syncGymPlans(LINK, { now: T0, force: true })]);
+    expect([a, b, gym.asks.plans]).toEqual([false, false, 1]);
+  });
+  it('in no gym: an old pop-up asks nothing', async () => {
+    tapPlan();
+    expect(await syncGymPlans(null, { now: T0 })).toBe(false);
+    expect(gym.asks.plans).toBe(0);
+  });
+  it('the member leaves the gym while a tap waits for a read: the old gym is not asked again', async () => {
+    const first = later();
+    gym.next.plans = [first.answer];
+    gym.now.plans = plansAre([planOf('a', 2, 'Squat')]);
+    const one = syncGymPlans(LINK, { now: T0 });
+    tapPlan();
+    const two = syncGymPlans(LINK, { now: T0 });
+    const left = retireGymFolders();
+    first.land(plansAre([planOf('a', 1, 'Bench Press')]));
+    await Promise.all([one, two, left]);
+    expect(gym.asks.plans).toBe(1);
+    expect((phone.folders as TestFolder[]).map((f) => f.settings.fromGym?.gone)).toEqual([true]);
+  });
+});
+
+const day = (dateISO: string, waistCm: number) => ({ dateISO, byName: 'Ravi', values: { waist: waistCm } });
+const measuresAre = (...days: unknown[]) => ({ ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', days } });
+const dietsAre = (title: string) => ({ ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', plans: [{ id: 'd1', title }] } });
+const kept = (key: string): string => mem.get(key) ?? '';
+
+describe.each([
+  { what: 'measurements', push: 'measurement', slot: 'measures' as const, key: GYM_MEASURES_KEY, sync: syncGymMeasures as (l: GymLink | null, o: object) => Promise<unknown>, older: measuresAre(day('2026-12-01', 81)), newer: measuresAre(day('2026-12-01', 81), day('2026-12-24', 79)), sign: '2026-12-24', first: '2026-12-01', quiet: false as unknown },
+  { what: 'diet plans', push: 'diet_plan', slot: 'diets' as const, key: GYM_DIETS_KEY, sync: syncGymDiets as (l: GymLink | null, o: object) => Promise<unknown>, older: dietsAre('Old diet'), newer: dietsAre('New diet'), sign: 'New diet', first: 'Old diet', quiet: { kind: 'kept' } as unknown },
+])('$what obey the mark (D3)', (c) => {
+  const tapIt = (): void => gymSaidChanged({ push: c.push, route: '/x', gymId: 'g1' }, true);
+  it('asked 1 minute ago: no ask; with a tap: one more ask, and the new copy is kept', async () => {
+    gym.now[c.slot] = c.older;
+    await c.sync(LINK, { now: T0 });
+    gym.now[c.slot] = c.newer;
+    await c.sync(LINK, { now: T0 + MIN });
+    expect([gym.asks[c.slot], kept(c.key).includes(c.sign)]).toEqual([1, false]);
+    tapIt();
+    await c.sync(LINK, { now: T0 + MIN });
+    await c.sync(LINK, { now: T0 + MIN });
+    expect([gym.asks[c.slot], kept(c.key).includes(c.sign)]).toEqual([2, true]);
+  });
+  it('no internet keeps the mark and the kept copy; a server error clears the mark', async () => {
+    gym.now[c.slot] = c.older;
+    await c.sync(LINK, { now: T0 });
+    tapIt();
+    gym.now[c.slot] = OFFLINE;
+    await c.sync(LINK, { now: T0 + MIN });
+    expect(kept(c.key)).toContain(c.first);
+    gym.now[c.slot] = SERVER;
+    await c.sync(LINK, { now: T0 + 2 * MIN });
+    await c.sync(LINK, { now: T0 + 3 * MIN });
+    expect(gym.asks[c.slot]).toBe(3);
+    expect(kept(c.key)).toContain(c.first);
+  });
+  it('the older answer comes last: the newer copy stays', async () => {
+    const slow = later();
+    gym.next[c.slot] = [slow.answer, c.newer];
+    const one = c.sync(LINK, { now: T0 });
+    tapIt();
+    await c.sync(LINK, { now: T0 });
+    slow.land(c.older);
+    expect(await one).toEqual(c.quiet);
+    expect([kept(c.key).includes(c.sign), gym.asks[c.slot]]).toEqual([true, 2]);
+  });
+  it('an older answer does not clear the mark of a newer read that found no internet', async () => {
+    const slow = later();
+    gym.next[c.slot] = [slow.answer, OFFLINE];
+    tapIt();
+    const one = c.sync(LINK, { now: T0 });
+    await c.sync(LINK, { now: T0 });
+    slow.land(c.older);
+    await one;
+    gym.now[c.slot] = c.newer;
+    await c.sync(LINK, { now: T0 + MIN });
+    expect([kept(c.key).includes(c.sign), gym.asks[c.slot]]).toEqual([true, 3]);
+  });
+  it('in no gym: no ask', async () => {
+    tapIt();
+    expect(await c.sync(null, { now: T0 })).toEqual(c.quiet);
+    expect(gym.asks[c.slot]).toBe(0);
   });
 });

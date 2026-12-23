@@ -1,7 +1,7 @@
 /**
  * Workout plans from the gym → folders of routines (OWNER-INBOX #6, 18 Oct 2026; plan:
  * docs/overhaul/plans/gym-workout-plans.md). Asked when the Workout tab opens, at most every 10
- * minutes. Each plan is one folder marked `fromGym` ("From <gym> · <trainer>" under its name):
+ * minutes, and at once after the gym's pop-up said that a plan changed (R-1136, shop/gymFresh.ts). Each plan is one folder marked `fromGym` ("From <gym> · <trainer>" under its name):
  *  - a new plan becomes a new folder (never followed by itself: the member chooses);
  *  - a changed plan (a new version) updates it the way a shared file does (saveImportedFolder): rows
  *    the member changed keep the member's version, the others take the trainer's;
@@ -17,6 +17,7 @@ import { hasFeature } from '@forgeai/theme';
 
 import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
+import { freshCovered, freshNumber, freshWanted } from '@/shop/gymFresh';
 import type { GymPlan } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
@@ -33,6 +34,8 @@ let lastAsked: { key: string; at: number } | null = null;
 let running: Promise<boolean> | null = null;
 /** Which start owns `running`: only that one clears it. */
 let runId = 0;
+/** How often the member left a gym in this app run: a look that waited for a read asks no old gym (R-1136). */
+let retires = 0;
 
 /** The gym plans this phone made a folder for, as gymPlanKey()s: a deleted one never comes back. Erase all data removes it. */
 export const GYM_PLANS_KNOWN_KEY = 'forgeai-gym-plans-known';
@@ -60,6 +63,7 @@ async function markGone(steps: readonly GymSyncStep<FolderLite>[]): Promise<void
  * it, so a late save never undoes the label (release review). Never throws.
  */
 export function retireGymFolders(): Promise<boolean> {
+  retires += 1;
   const before = running;
   const id = ++runId;
   const mine: Promise<boolean> = (async () => {
@@ -88,10 +92,18 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   // T66: trainer plans are Pro; plans already on the phone stay (always allowed while PLAN_GATE_ON is off).
   if (!hasFeature(link, 'trainerPlans')) return Promise.resolve(false);
   const now = opts.now ?? Date.now();
-  if (!opts.force && lastAsked?.key === link.memberKey && now - lastAsked.at < GYM_PLANS_EVERY_MS) return Promise.resolve(false);
-  if (running) return running;
+  // R-1136: the gym's pop-up said that a plan changed after the newest answer: the 10 minutes do not count.
+  const wanted = freshWanted('workout_plan');
+  if (!opts.force && !wanted && lastAsked?.key === link.memberKey && now - lastAsked.at < GYM_PLANS_EVERY_MS) return Promise.resolve(false);
+  if (running) {
+    if (!wanted) return running;
+    // The read on its way may be older than the pop-up: look once more after it (not when the member left the gym meanwhile).
+    const left = retires;
+    return running.then((a) => (retires === left ? syncGymPlans(link, opts).then((b) => a || b) : a));
+  }
   lastAsked = { key: link.memberKey, at: now };
   const id = ++runId;
+  const n = freshNumber('workout_plan');
   const mine: Promise<boolean> = (async () => {
     try {
       const r = await apiGymPlans(link.memberKey);
@@ -100,12 +112,19 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
           // R-764 (D-46): no internet or no answer in time does not count as asked: the next look asks again.
           if (r.error.kind === 'offline' || r.error.kind === 'timeout') {
             if (id === runId) lastAsked = null;
-          } else console.warn('[ForgeErr] gym plans', r.error);
+            return false;
+          }
+          console.warn('[ForgeErr] gym plans', r.error);
         }
+        // A server that said no is not asked at each look.
+        freshCovered('workout_plan', n);
         return false;
       }
       // "See the desk" answers (no check-in yet, a name that doesn't match): nothing to save.
-      if (!r.data.ok) return false;
+      if (!r.data.ok) {
+        freshCovered('workout_plan', n);
+        return false;
+      }
       const { gymId, gymName, plans } = r.data;
       // F148: the trainer's video links in every plan sent now (a link taken off goes too).
       await saveTrainerVideos('plans', plans.flatMap((p) => p.videos));
@@ -130,6 +149,8 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         await AsyncStorage.setItem(GYM_PLANS_KNOWN_KEY, JSON.stringify([...known])).catch((e: unknown) => console.warn('[ForgeErr] gym plans: saving the known list', e));
       }
       if (steps.length > 0) forgetWorkoutFolders();
+      // After the saves: an answer that could not be saved is asked for again at the next look.
+      freshCovered('workout_plan', n);
       return steps.length > 0;
     } catch (e) {
       console.warn('[ForgeErr] gym plans: saving', e);

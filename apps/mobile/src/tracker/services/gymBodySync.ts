@@ -2,7 +2,7 @@
  * Measurements the gym's trainer took and the gym's diet plans (R-120, 24 Oct 2026): asked from the
  * gym and kept on the phone, the way the gym's workout plans "appear by themselves"
  * (gymPlansSync.ts). Asked when the Body page or the Gym tab opens, at most every 10 minutes (a pull
- * to refresh or the diet page can ask sooner). Kept in AsyncStorage, so both still show offline after
+ * to refresh can ask sooner, and so does the gym's pop-up about a change, R-1136, shop/gymFresh.ts). Kept in AsyncStorage, so both still show offline after
  * the first answer. Offline, an older server (no 0035) or a "see the desk" answer change nothing.
  * Rules (who wins on a day, what stays after leaving): shop/gymBody.ts. Never throws.
  */
@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasFeature } from '@forgeai/theme';
 
 import { apiGymDiets, apiGymMeasures } from '@/shop/gymApi';
+import { freshCovered, freshNumber, freshWanted } from '@/shop/gymFresh';
 import {
   parseGymDietsCopy,
   parseGymMeasuresStore,
@@ -30,21 +31,35 @@ export const GYM_BODY_EVERY_MS = 10 * 60 * 1000;
 
 const lastAsked = new Map<string, { key: string; at: number }>();
 
-function due(what: string, link: GymLink, now: number, force?: boolean): boolean {
+/** R-1136: the number of the newest read of each slot. An older answer that lands later never writes over a newer one. */
+const newest = new Map<string, number>();
+
+/** May this read start now? Its number, or null: asked too short ago. `wanted`: the gym's pop-up said that it changed. */
+function due(what: string, link: GymLink, now: number, force: boolean | undefined, wanted: boolean): number | null {
   const last = lastAsked.get(what);
-  if (!force && last?.key === link.memberKey && now - last.at < GYM_BODY_EVERY_MS) return false;
+  if (!force && !wanted && last?.key === link.memberKey && now - last.at < GYM_BODY_EVERY_MS) return null;
   lastAsked.set(what, { key: link.memberKey, at: now });
-  return true;
+  const no = (newest.get(what) ?? 0) + 1;
+  newest.set(what, no);
+  return no;
 }
+
+/** A newer read of this slot started after read `no`. */
+const overtaken = (what: string, no: number): boolean => (newest.get(what) ?? 0) > no;
 
 /**
  * R-764 (D-46): a failure for no internet (or no answer in time) does not count as asked, so the
  * next look asks again instead of waiting 10 minutes. A server error still waits (no hammering).
+ * True when the gym did answer (R-1136: its pop-up's mark is then done), false for no internet or no answer in time.
  */
-function quietFail(what: string, slot: string, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): void {
-  if ('missing' in r) return;
-  if (r.error.kind === 'offline' || r.error.kind === 'timeout') lastAsked.delete(slot);
-  else console.warn(`[ForgeErr] gym ${what}`, r.error);
+function quietFail(what: string, slot: string, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): boolean {
+  if ('missing' in r) return true;
+  if (r.error.kind === 'offline' || r.error.kind === 'timeout') {
+    lastAsked.delete(slot);
+    return false;
+  }
+  console.warn(`[ForgeErr] gym ${what}`, r.error);
+  return true;
 }
 
 // ------------------------------------------------------------------ measurements
@@ -64,19 +79,27 @@ export async function syncGymMeasures(link: GymLink | null, opts: { force?: bool
   // T66: body measurements from the trainer are Pro (always allowed while PLAN_GATE_ON is off).
   if (!hasFeature(link, 'trainerPlans')) return false;
   const now = opts.now ?? Date.now();
-  if (!due('measures', link, now, opts.force)) return false;
+  const no = due('measures', link, now, opts.force, freshWanted('measurement'));
+  if (no === null) return false;
+  const n = freshNumber('measurement');
   try {
     const r = await apiGymMeasures(link.memberKey);
+    if (overtaken('measures', no)) return false;
     if (!r.ok) {
-      quietFail('measurements', 'measures', r);
+      if (quietFail('measurements', 'measures', r)) freshCovered('measurement', n);
       return false;
     }
-    if (!r.data.ok) return false;
+    if (!r.data.ok) {
+      freshCovered('measurement', n);
+      return false;
+    }
     const before = await readGymMeasures();
+    if (overtaken('measures', no)) return false;
     const old = before[r.data.gymId];
     const next = withGymAnswer(before, r.data, now);
     const changed = !old || old.gymName !== r.data.gymName || JSON.stringify(old.days) !== JSON.stringify(r.data.days);
     await AsyncStorage.setItem(GYM_MEASURES_KEY, JSON.stringify(next));
+    freshCovered('measurement', n);
     return changed;
   } catch (e) {
     console.warn('[ForgeErr] gym measurements: saving', e);
@@ -112,16 +135,23 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
   // T66: diet plans from the trainer are Pro (always allowed while PLAN_GATE_ON is off).
   if (!hasFeature(link, 'trainerPlans')) return { kind: 'kept' };
   const now = opts.now ?? Date.now();
-  if (!due('diets', link, now, opts.force)) return { kind: 'kept' };
+  const no = due('diets', link, now, opts.force, freshWanted('diet_plan'));
+  if (no === null) return { kind: 'kept' };
+  const n = freshNumber('diet_plan');
   try {
     const r = await apiGymDiets(link.memberKey);
+    if (overtaken('diets', no)) return { kind: 'kept' };
     if (!r.ok) {
-      quietFail('diet plans', 'diets', r);
+      if (quietFail('diet plans', 'diets', r)) freshCovered('diet_plan', n);
       return { kind: 'kept' };
     }
-    if (!r.data.ok) return { kind: 'problem', problem: r.data.problem };
+    if (!r.data.ok) {
+      freshCovered('diet_plan', n);
+      return { kind: 'problem', problem: r.data.problem };
+    }
     const copy: GymDietsCopy = { gymId: r.data.gymId, gymName: r.data.gymName, plans: r.data.plans, at: now };
     await AsyncStorage.setItem(GYM_DIETS_KEY, JSON.stringify(copy));
+    freshCovered('diet_plan', n);
     return { kind: 'fresh', copy };
   } catch (e) {
     console.warn('[ForgeErr] gym diet plans: saving', e);
@@ -138,4 +168,5 @@ export async function forgetGymDiets(): Promise<void> {
 /** Tests only. */
 export function resetGymBodySyncForTests(): void {
   lastAsked.clear();
+  newest.clear();
 }
