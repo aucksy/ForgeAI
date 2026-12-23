@@ -55,6 +55,13 @@ and on Android 9 the button was cut by the lower edge.
 - [x] 6.2 (green, run 51352496891, part code: 73 of 73) Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
 - [ ] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures. Android 9 (Chrome 69): run 51354950716, all six views as big as the normal page, button on the screen (r3-size-api28.png). Android 14: same run.
 
+## 7. The size on a newer Chrome (found 23 Dec, 20:17, in the Android 14 pictures of run 51354950716)
+
+- [x] 7.1 `apps/dashboard/public/join.html`, `get-app.html`, `checkin.html`, `deploy/panel/linkPages.test.mjs`: on Chrome 113 (Android 14) "Desktop site" stayed small: the page asked for its width too early, no 'resize' came, and the height was still the phone's own. The page is watched now (ResizeObserver, load, pageshow), and Android uses screen.width as it is.
+  - Red: 2 of 2 new cases. Green: 25 of 25 that can run here (3 others need the package of the cloud).
+- [ ] 7.2 The phone round measures the button (`proof/run.py`, only on the try/ branch): less than 0.7 of the screen = the round is red. Proof: the round is red with the old pages on Android 14, green with the new pages on Android 14 and 9; run ids here.
+- [ ] 7.3 land/f480-page-size. Proof: CI, and the pictures.
+
 ## Open from build
 
 Built as small additions to the plan's text (say no, and they change):

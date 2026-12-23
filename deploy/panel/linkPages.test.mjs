@@ -231,6 +231,8 @@ test('F480 "Desktop site": the page is drawn as big as on the phone; every other
   const rows = [
     ['a phone in computer mode', 'android', 980, 1742, [412, 915], 980 / 412, 732],
     ['the same phone, turned', 'android', 980, 420, [915, 412], '', ''],
+    // Chrome 113 on Android 14 (cloud phone, 23 Dec 2026): the page is wide already, the height is still the phone's own.
+    ['a phone in computer mode, asked too early', 'android', 980, 786, [412, 915], 980 / 412, 330],
     ['a phone in its own size', 'android', 412, 732, [412, 915], '', ''],
     ['an iPhone in computer mode', 'ios', 980, 1650, [390, 844], 980 / 390, 656],
     ['an iPhone, turned (its screen width stays 390)', 'ios', 844, 340, [390, 844], '', ''],
@@ -246,6 +248,28 @@ test('F480 "Desktop site": the page is drawn as big as on the phone; every other
     new Function(...Object.keys(g), `${phoneText('join.html')}; keepPhoneSize(${JSON.stringify(kind)});`)(...Object.values(g));
     assert.equal(main.style.zoom, zoom, `${who}: zoom`);
     assert.equal(main.style.minHeight, least === '' ? '' : `${least}px`, `${who}: height`);
+  }
+});
+
+test('F480 "Desktop site" on a newer Chrome: the page gets its wide size late and no resize comes', () => {
+  for (const by of ['ResizeObserver', 'load', 'pageshow', 'resize']) {
+    const g = { ...madeUpBrowser().globals, screen: { width: 412, height: 915 } };
+    const root = g.document.documentElement;
+    const heard = {};
+    root.clientWidth = 412;
+    g.window.innerHeight = 786;
+    g.window.addEventListener = (what, f) => { heard[what] = f; };
+    g.window.ResizeObserver = class { constructor(f) { this.f = f; } observe(el) { assert.equal(el, root); heard.ResizeObserver = this.f; } };
+    const main = { style: {} };
+    g.document.querySelector = (what) => (what === 'main' ? main : null);
+    new Function(...Object.keys(g), `${phoneText('join.html')}; keepPhoneSize('android');`)(...Object.values(g));
+    assert.equal(main.style.zoom, '', 'the phone\'s own size at first');
+    root.clientWidth = 980;
+    g.window.innerHeight = 1869;
+    assert.ok(heard[by], `nobody listens to ${by}`);
+    heard[by]();
+    assert.equal(main.style.zoom, 980 / 412, by);
+    assert.equal(main.style.minHeight, `${Math.floor(1869 / (980 / 412))}px`, by);
   }
 });
 

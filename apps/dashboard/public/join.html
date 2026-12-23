@@ -306,8 +306,10 @@
   // its own size, get no change.
   function phoneSize(kind, main) {
     var wide = document.documentElement.clientWidth;
-    // An iPhone gives its upright width also when it is turned, so the page's own shape says which side is across.
-    var across = wide > window.innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    // Android turns screen.width with the phone. An iPhone always gives its upright width, so the page's own shape says which
+    // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
+    var turned = kind === 'ios' && wide > window.innerHeight;
+    var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
     var by = kind === 'computer' ? 1 : wide / across;
     main.style.zoom = by > 1.4 ? by : '';
     main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
@@ -316,7 +318,11 @@
     var main = document.querySelector('main');
     var fit = function () { phoneSize(kind, main); };
     fit();
+    // A newer Chrome gives the page its wide size after this line, and then sends no 'resize'. So the page is watched too.
     window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    window.addEventListener('pageshow', fit);
+    if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
   }
   /* /PHONE */
 
