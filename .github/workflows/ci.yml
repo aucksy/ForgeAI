@@ -538,7 +538,7 @@ jobs:
       - name: Stale-test guards (R-1050)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: ".github/workflows/ apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/changed_words_guard.py scripts/ci/fixed_dates_guard.py scripts/ci/test_changed_words_guard.py scripts/ci/test_fixed_dates_guard.py docs/qa/fixed-dates-allow.json apps/dashboard/ apps/hq/test/ deploy/ packages/"
+          READS: ".github/workflows/ scripts/ supabase/ apps/mobile/android/ apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/changed_words_guard.py scripts/ci/fixed_dates_guard.py scripts/ci/test_changed_words_guard.py scripts/ci/test_fixed_dates_guard.py docs/qa/fixed-dates-allow.json apps/dashboard/ apps/hq/test/ deploy/ packages/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'

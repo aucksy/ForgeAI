@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -684,6 +685,18 @@ def tail(path: str) -> str:
     return "/".join(path.split("/")[-2:])
 
 
+REL_IMPORT = re.compile(r"""['"](\.{1,2}/[^'"\n]+)['"]""")
+
+
+def imported(test: str, text: str) -> set[str]:
+    """The files a test imports by a path of its own ("./wellKnown.js", "../src/x"), as repo paths."""
+    out = set()
+    for rel in REL_IMPORT.findall(text):
+        p = posixpath.normpath(posixpath.join(posixpath.dirname(test), rel))
+        out.update([p] + [p + e for e in CODE_EXT])
+    return out
+
+
 def pin_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str]) -> list[str]:
     """PURE. old = {changed file that is no app source: its text before}; now = {path: its text now} for each file a
     test may name."""
@@ -693,9 +706,11 @@ def pin_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str]) ->
         gone = [f for f in old if tail(f) in tails]
         if not gone:
             continue
-        named = "\n".join(t for f, t in now.items() if tail(f) in tails)
+        own = imported(path, text)
+        named = "\n".join(t for f, t in now.items() if tail(f) in tails or f in own)
+        negative = {s + k for s, part in js_assertions(text) if JS_NEG.search("\n".join(part)) for k in range(len(part))}
         for n, line in enumerate(text.splitlines(), 1):
-            if JS_NEG.search(line) or line.lstrip().startswith(("//", "*", "it(", "test(", "describe(")):
+            if n in negative or JS_NEG.search(line) or line.lstrip().startswith(("//", "*", "it(", "test(", "describe(")):
                 continue
             for m in STR_LIT.finditer(line):
                 pin = next(g for g in m.groups() if g is not None)
@@ -716,8 +731,9 @@ def run_pins(root: Path, base: str) -> list[str]:
     if not names:
         return []
     old = {n: git("show", f"{base}:{n}", cwd=root) for n in names}
+    own = {f for p, t in tests.items() for f in imported(p, t)}
     now = {f: (root / f).read_text(encoding="utf-8", errors="replace") for f in git("ls-files", cwd=root).splitlines()
-           if tail(f) in tails and (root / f).is_file()}
+           if (tail(f) in tails or f in own) and (root / f).is_file()}
     return pin_hits(old, now, tests)
 
 

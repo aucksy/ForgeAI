@@ -7,7 +7,7 @@ appId: com.mettleup.app
 - repeat:
     while:
       notVisible: "${WAIT}"
-    times: 30
+    times: 7
     commands:
       # in-view: iOS's own question, a system alert in front of everything
       - tapOn:

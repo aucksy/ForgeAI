@@ -389,6 +389,16 @@ class ChangedFile(unittest.TestCase):
     def test_a_test_that_names_the_new_file_passes(self):
         self.assertEqual(self.hits(self.OLD + "root('.github/workflows/ci.yml')"), [])
 
+    def test_a_test_that_imports_the_new_file_passes(self):   # f9f908bc3: the words moved to ./wellKnown.js
+        got = G.pin_hits({"deploy/panel/worker.js": "the words that moved today"},
+                         {"deploy/panel/worker.js": "", "deploy/panel/wellKnown.js": "the words that moved today"},
+                         {"deploy/panel/a.test.js": "import x from './wellKnown.js'\nread('panel/worker.js')\n"
+                                                    "expect(x).toContain('the words that moved today')"})
+        self.assertEqual(got, [])
+
+    def test_a_negative_check_over_two_lines_passes(self):
+        self.assertEqual(self.hits(self.OLD.splitlines()[0] + "\nexpect(t).not.toContain(\n  'run: the watch tests of today',\n)"), [])
+
     def test_a_test_of_another_file_passes(self):
         self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
 
