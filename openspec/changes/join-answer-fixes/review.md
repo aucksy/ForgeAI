@@ -57,3 +57,9 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026, on bf8a25344. It ran 
 | 3 must | The pop-up stays open with REMOVE typed when the page moves to another member | Fixed. The button has the member's id as its key |
 | 4 can wait | "Start as a new member" reads the gym with no lock | Fixed now |
 | 5 (builder) | A pause request or number finished on another device rang the old row and showed no card | Fixed. The lists are read before the landing; the e2e test asks for the card |
+
+## Picture review of group A (fresh-eyes-screens, 23 Dec 2026, 19:31, 49 pictures of cloud run 51345344760)
+
+- Fixed here: a request that was finished on another device now says "This request is already finished." with a true next step (its point 3).
+- The step "Look for the person in Enquiries" stays only for a request that is truly missing.
+- Not caused by this change, and a new look needs the owner's yes, so they wait in D:/Brain/Handoffs/2026-12-23-new-setup/join-screens-later.md: the names and place of the two red test buttons (1, 2, 23), the refused and REMOVE pop-ups (7, 17, 18, 24), the result shown two times (15, 16), the name on the phone's Add member form (4, 12), "at the desk with you" near the number's button (5, 19), the same-name row (6), counts and names of the lines (8, 9, 10, 11, 20, 21), the price in the join form (13), "Step 1 of 4" (14), the ring and the bell (22, 25).
