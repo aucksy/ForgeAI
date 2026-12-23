@@ -1,0 +1,142 @@
+{
+  "id": "R-1181",
+  "title": "The member gets the real receipt on WhatsApp, by one private link",
+  "lane": "full",
+  "family": "OTHER-SIDE-NOT-ASKED: every message or paper that a member should hold (design table \"Every place that sends or shows a receipt\")",
+  "findings": [
+    "F484",
+    "openspec/changes/receipt-link-on-whatsapp"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). The new parts around the receipt and the lines that leave the message wait for his own yes",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/f484-receipt-link.spec.mjs",
+    "apps/dashboard/e2e/f484-receipt-page.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/receipt.html",
+    "apps/dashboard/src/crm/brand/GymLogo.tsx",
+    "apps/dashboard/src/crm/brand/LogoTile.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/logic/upiPay.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
+    "apps/dashboard/src/crm/ui/ReceiptPaper.tsx",
+    "apps/dashboard/src/crm/ui/ReceiptSend.tsx",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/ui/useReceiptLink.ts",
+    "apps/dashboard/src/receipt/ReceiptPage.tsx",
+    "apps/dashboard/src/receipt/hideTicket.ts",
+    "apps/dashboard/src/receipt/main.tsx",
+    "apps/dashboard/src/receipt/receipt.css",
+    "apps/dashboard/src/receipt/receiptData.ts",
+    "apps/dashboard/test/crm/f484ReceiptLink.test.ts",
+    "apps/dashboard/test/crm/pay.test.ts",
+    "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/test/crm/receiptBundle.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/vite.config.ts",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/test/shop/joinAgreement.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/receiptLink.js",
+    "deploy/panel/receiptLink.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1181.json",
+    "docs/launch/GYM-DELETE.md",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-web-4004.json",
+    "openspec/changes/receipt-link-on-whatsapp/design.md",
+    "openspec/changes/receipt-link-on-whatsapp/live-checks.md",
+    "openspec/changes/receipt-link-on-whatsapp/proposal.md",
+    "openspec/changes/receipt-link-on-whatsapp/review.md",
+    "openspec/changes/receipt-link-on-whatsapp/specs/receipt-link/spec.md",
+    "openspec/changes/receipt-link-on-whatsapp/specs/receipt-message/spec.md",
+    "openspec/changes/receipt-link-on-whatsapp/tasks.md",
+    "openspec/changes/receipt-link-on-whatsapp/verify.md",
+    "supabase/migrations/0177_receipt_links.sql",
+    "supabase/tests/0177_receipt_links.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Receipt (admin panel)",
+    "Saved step (admin panel)",
+    "Receipt page of the member (web)"
+  ],
+  "neighbour_screens": [
+    "Member page (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md Every place that sends or shows a receipt"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/design.md; real pictures from lab/ before land/"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (17) and goldfish-promises (12), 23 Dec 2026, answered in review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "run_faults": [
+    {
+      "run": "50981083171",
+      "flow": "CI dashboard type check, build and help article test",
+      "fault": "app",
+      "why": "A type was imported from a file that does not export it, and the help article had 135 words (limit 120). Both fixed."
+    },
+    {
+      "run": "50982783377",
+      "flow": "e2e/r1124-see-request.spec.mjs lines 140 and 331",
+      "fault": "test",
+      "why": "WRONG TEST (TF-220): it closed a request form with the Cancel button that a request form does not have. The app opened the right person's form."
+    }
+  ],
+  "test_fault_gate": {
+    "family_fix": "TF-220. Family: a browser test uses a control of the Add member form on a Membership request form. Every control name of the spec was read against the form in request mode; the 3 uses now press Close.",
+    "gate_file": "scripts/ci/e2e_lint.py",
+    "gate_proof": "test_e2e_lint.py RequestClose.test_the_old_mistake_fails; run on the old spec (3cc428d3b) the rule names lines 140, 154 and 331"
+  },
+  "escapes": [],
+  "commits": []
+}
