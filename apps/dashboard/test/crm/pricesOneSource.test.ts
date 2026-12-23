@@ -83,7 +83,7 @@ describe('prices: one list, every place agrees', () => {
     expect(html).not.toContain('class="packs"');
     // The AI section says what is free, from the one list.
     const as = html.slice(html.indexOf('id="assistant"'), html.indexOf('</section>', html.indexOf('id="assistant"')));
-    expect(as).toContain(`${AI_CREDITS.trialFree} AI credits in your free trial`);
+    expect(as).toContain(`every gym gets ${AI_CREDITS.trialFree} AI credits once`);
     expect(as).toContain(`free credits every month: ${AI_CREDITS.yearlyFreeEachMonth.starter} on Starter, ${AI_CREDITS.yearlyFreeEachMonth.pro} on Pro`);
     expect(as).not.toMatch(/coming soon/i); // R-480: live from 13 Nov 2026
     // The founding offer: price (in the text and the big number), 25 gyms, the last day.
@@ -93,6 +93,29 @@ describe('prices: one list, every place agrees', () => {
     expect(found).toContain(`first ${FOUNDING_OFFER.gyms} gyms`);
     expect(found).toContain('31 March 2027');
     expect(found).toContain(`${AI_CREDITS.yearlyFreeEachMonth.pro} free AI credits every month`);
+  });
+
+  it('R-1227: every page that says what uses AI credits says all of it, with the real prices', async () => {
+    const { TOOLS, TOOL_CREDITS } = await import('../../../../deploy/panel/assistCatalogue.js');
+    const one = TOOLS.filter((t) => t.kind === 'change' || t.kind === 'message').map((t) => t.name).sort();
+    // A new task that costs a credit is red here until the words below name it too.
+    expect(one).toEqual(['add_enquiry', 'add_expense', 'add_member', 'draft_message', 'extend', 'record_payment', 'renew']);
+    expect(new Set(one.map((n) => TOOL_CREDITS[n]))).toEqual(new Set([1]));
+    expect(TOOL_CREDITS.draft_workout_plan).toBe(3);
+    const about = text('apps/dashboard/public/about.html');
+    const sheet = text('apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx');
+    expect(about).toContain('<tr><td>Sends a message, or saves a member, renewal, plan extension, payment, enquiry or expense</td><td>1</td></tr>');
+    expect(about).toContain('<tr><td>Gives 10 answers to your members</td><td>1</td></tr>');
+    expect(about).toContain('<tr><td>Saves a workout plan that it wrote</td><td>3</td></tr>');
+    expect(about).toContain(`Your first ${AI_CREDITS.trialFree} credits, and the credit packs you buy, never expire`);
+    expect(sheet).toContain("t('Message sent, or member, renewal, extension, payment, enquiry or expense saved')");
+    const help = text('deploy/panel/helpArticles.js');
+    expect(help).toContain('Writing it is free. ');
+    expect(help).toContain('Saving it uses 3 credits. ');
+    const free = AI_CREDITS.yearlyFreeEachMonth;
+    expect(text('apps/hq/public/app.js')).toContain(`while on a paid yearly or lifetime plan: ${free.starter} on Starter, ${free.pro} on Pro.`);
+    // Answers to members use credits too, so "only when" is not true on any page.
+    for (const page of [about, text('apps/dashboard/public/home/index.html')]) expect(page).not.toMatch(/credits? (is|are)? ?(used )?only when/i);
   });
 
   it("the server's AI credit packs and free credits (0071) are the same as the one list", () => {
