@@ -953,6 +953,17 @@ export const ALL_HELP_ARTICLES = [
     ],
   },
   {
+    id: 'watch-rest-steps',
+    who: 'member',
+    title: 'Rest timer, heart rate and steps on your watch',
+    text:
+      'While you rest, the watch shows your heart rate and the steps it counted today. ' +
+      'To end a rest early, tap the line at the bottom: it starts with "Next", or it says "End rest". ' +
+      'The phone can show another step count, because another device counted it. ' +
+      'To turn the steps on or off: on the watch, open Settings, Apps, MettleUp, Permissions, Physical activity.',
+    unreleased: 'F378: the new rest screen is in the next watch release; delete this line in that release.',
+  },
+  {
     id: 'bring-in-from-hevy-or-strong',
     who: 'member',
     title: 'Bring in your workouts from Hevy or Strong',

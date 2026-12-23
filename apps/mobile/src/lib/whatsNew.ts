@@ -203,6 +203,19 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // DRAFT for the next release (not released: app.json is still 0.86.0, so no build shows a higher version yet). The
+    // releaser sets the real version and date and the owner's picked lines. Another draft for the same release joins
+    // this entry. The watch code changed, so the release owes a watch line (release_notes_check.py).
+    version: '0.87.0',
+    date: '27 Dec 2026',
+    lines: [
+      // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
+      { text: 'On your watch, the rest screen shows your heart rate and the steps of your day.', androidOnly: true },
+      // R-1173 (F378): the one-time question and the way to end a rest without Skip. The watch leaves out "Watch: ".
+      { text: 'Watch: Open MettleUp on your watch, tap Allow to see steps. To end a rest, tap the bottom line.', androidOnly: true },
+    ],
+  },
+  {
     // 0.86.0. The owner left the pick to Claude (22 Dec 2026, about 09:05 IST): "I'm okay with any of the five lines you
     // want to pick for now ... choose just the ones that are more user experience centric, none of them highlighting the
     // issues we had". Same lines on Android and iPhone. No watch code changed.
