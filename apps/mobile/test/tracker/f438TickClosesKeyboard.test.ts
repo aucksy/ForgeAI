@@ -9,7 +9,7 @@ const onTick = src.slice(src.indexOf('const onTick = (): void => {'), src.indexO
 
 describe('a tick closes the number keyboard', () => {
   it('a saved tick (and an untick) closes the keyboard', () => {
-    expect(src).toContain("import { AccessibilityInfo, Animated, Keyboard, Pressable, Text, useWindowDimensions, View } from 'react-native';");
+    expect(src).toMatch(/import \{[^}]*\bKeyboard\b[^}]*\} from 'react-native';/);
     expect(onTick.indexOf('Keyboard.dismiss();')).toBeGreaterThan(onTick.indexOf('clearNote();'));
     expect(onTick.indexOf('Keyboard.dismiss();')).toBeLessThan(onTick.indexOf('if (wasDone) {'));
     // iPhone (try-out 50597527237): Keyboard.dismiss alone left the number keyboard open; the set's boxes blur too.

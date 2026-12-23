@@ -16,7 +16,12 @@
   "file_boundary": [
     "apps/mobile/src/app/routines/[id].tsx",
     "apps/mobile/src/tracker/lib/routineNew.ts",
-    "apps/mobile/test/tracker/routineNew.test.ts"
+    "apps/mobile/test/tracker/routineNew.test.ts",
+    "apps/mobile/src/tracker/components/boxText.ts",
+    "apps/mobile/src/tracker/components/SetRow.tsx",
+    "apps/mobile/src/tracker/components/MachineDetailsRow.tsx",
+    "apps/mobile/test/tracker/boxText.test.ts",
+    "apps/mobile/test/tracker/f438TickClosesKeyboard.test.ts"
   ],
   "screens": [
     "Edit routine",

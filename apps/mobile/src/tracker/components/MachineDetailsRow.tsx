@@ -7,7 +7,7 @@
  * would not save would mislead). Intervals are simply more sets, each with its own speed.
  */
 import { memo, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { TapSelectInput } from '@/components/TapSelectInput';
 import { useUnits } from '@/lib/useUnits';
@@ -22,6 +22,7 @@ import {
   type MachineField,
 } from '../engine/cardioMachine';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
+import { boxTopPad } from './boxText';
 
 const BOX_W = 64;
 const BOX_H = 40;
@@ -84,6 +85,7 @@ function MachineBox({
   a11y: string;
   onValue: (v: number | null) => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   const [text, setText] = useState(stored);
   // Follow the store when it changes from elsewhere (an edit loaded), never mid-typing ("8.").
   useEffect(() => {
@@ -119,7 +121,9 @@ function MachineBox({
           fontFamily: type.monoBold,
           fontSize: type.size.sub,
           color: color.ink,
-          paddingVertical: 0,
+          // F472: on iPhone the space above puts the number in the middle (this text grows with the phone's text size).
+          paddingTop: boxTopPad(Platform.OS, BOX_H, type.size.sub * fontScale),
+          paddingBottom: 0,
           paddingHorizontal: 2,
         }}
       />
