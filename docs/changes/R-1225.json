@@ -24,7 +24,11 @@
     "openspec/changes/help-saves-every-message/proposal.md",
     "openspec/changes/help-saves-every-message/review.md",
     "openspec/changes/help-saves-every-message/specs/help-messages/spec.md",
-    "openspec/changes/help-saves-every-message/tasks.md"
+    "openspec/changes/help-saves-every-message/tasks.md",
+    "docs/system-map/journeys/F-server-112.json",
+    "docs/system-map/journeys/F-server-113.json",
+    "docs/system-map/journeys/F-web-117.json",
+    "docs/system-map/journeys/F-web-118.json"
   ],
   "screens": [],
   "neighbour_screens": [],
