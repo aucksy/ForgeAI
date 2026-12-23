@@ -1723,6 +1723,24 @@
       "code": { "packages": ["kt:androidx.health.services.client"] }
     },
     {
+      "id": "watch-steps",
+      "what": "Steps of the day from the watch's own count, while a workout is open",
+      "from": "watch sensor",
+      "to": "the watch screen only",
+      "platform": "Wear OS",
+      "who_sees": "the member",
+      "why": "show the steps while resting",
+      "keep_for": "not saved or sent",
+      "how_deleted": "not kept",
+      "switch": "the watch's Physical activity permission",
+      "live_or_test": "live",
+      "under18": "not_collected",
+      "notice_section_en": "collect/C",
+      "notice_section_hi": "hi-collect/C",
+      "source_link": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt",
+      "code": { "markers": [{ "file": "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt", "has": "STEPS_DAILY" }] }
+    },
+    {
       "id": "google-play-delivery",
       "what": "Google Play delivers and updates the app (Google sees the install)",
       "from": "Google Play",
