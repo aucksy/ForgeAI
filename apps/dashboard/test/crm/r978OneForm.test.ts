@@ -103,10 +103,22 @@ describe('every entry point for a new person opens the one form', () => {
   it('Enquiries > Add as member and Today > Make member: the one form, with no Sell membership step after it', () => {
     const enq = SRC('ui/screens/Enquiries.tsx');
     // R-1082: a desk request from the app opens the same form with the number marked verified.
-    expect(enq).toContain("oneForm={{ mode: 'enquiry', phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}");
+    // R-1189: and it says who asked, above the first step.
+    expect(enq).toContain("oneForm={{ mode: 'enquiry', intro: deskAskIntro, phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}");
+    expect(enq).toContain("hasRealName(enquiry.name) ? t(ONE_FORM_WORDS.deskAsk, { name: firstName(enquiry.name) }) : t(ONE_FORM_WORDS.deskAskNoName)");
     expect(enq).toContain('<RequestSheet');
     expect(enq).not.toContain('SellMembershipSheet');
     expect(SRC('ui/JoinedOnlineCard.tsx')).toContain('<MakeMemberFlow');
+  });
+  it('R-1189: the form opens at firstStep; the line of who asked and "Cancel" stand on that step', () => {
+    const form = SRC('ui/forms/MemberFormSheet.tsx').replace(/\r\n/g, '\n');
+    expect(form).toContain('useState<StepKey>(firstShown)');
+    expect(form).toContain('useState(STEP_KEYS.indexOf(firstShown))');
+    expect(form.split('oneForm?.intro').length, 'the line is drawn in one place').toBe(2);
+    const line = form.indexOf('{step === firstShown && !asking && oneForm?.intro ?');
+    expect(line).toBeGreaterThan(0);
+    expect(line).toBeLessThan(form.indexOf("{step === 'number' && asking && askProps"));
+    expect(form).toContain('prev && step !== firstShown ?');
   });
   it('Approve on a request paid online: the one form with Plan and Payment locked, the money path unchanged', () => {
     const card = SRC('ui/JoinedOnlineCard.tsx');

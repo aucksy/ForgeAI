@@ -93,6 +93,9 @@ export const ONE_FORM_WORDS = {
   requestIntro: '{name} asked to become a member.', // member-words
   requestPaid: '{name} asked to become a member and paid online.', // member-words
   requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
+  // R-1189: "Ask the desk to add me"; the second one when the app sent no name.
+  deskAsk: '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
+  deskAskNoName: 'This person asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
 } as const;
 
 /**
