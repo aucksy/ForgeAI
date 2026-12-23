@@ -325,6 +325,17 @@ if __name__ == "__main__":
             inner = v["label"] or " ".join(w["label"] for w in vs if w is not v and w["label"] and w["box"][0] >= x1
                                            and w["box"][1] >= y1 and w["box"][2] <= x2 and w["box"][3] <= y2)
             print("%d %d\t%s" % ((x1 + x2) // 2, (y1 + y2) // 2, " ".join(inner.split())[:120] or "(no words)"))
+    elif cmd == "vital":  # vital <tree> <bpm|steps>: "x y<TAB>words" of the text right above that name (R-1173: the
+        # watch's rest screen writes "128" over "bpm" and "6,420" over "steps"); nothing when the name is not there
+        vs = [v for v in read(arg) if v["text"].strip()]
+        name = next((v for v in vs if v["text"].strip() == sys.argv[3]), None)
+        if name:
+            l, t, r, _ = name["box"]
+            over = [v for v in vs if v is not name and v["box"][3] <= t + 4 and v["box"][0] < r and v["box"][2] > l]
+            if over:
+                v = max(over, key=lambda v: v["box"][3])
+                x1, y1, x2, y2 = v["box"]
+                print("%d %d\t%s" % ((x1 + x2) // 2, (y1 + y2) // 2, v["text"].strip()))
     elif cmd == "span":  # span <tree>: "W H" of the app's own views (letterboxed = still upright inside)
         vs = read(arg)
         print("%d %d" % (max(v["box"][2] for v in vs) - min(v["box"][0] for v in vs),

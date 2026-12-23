@@ -14,12 +14,16 @@
 #  C. (R-674 / R-689 G6) The crown pick after a wait, the screen dim for 2 minutes with a box picked, leaving
 #     the app with a box picked, the effort tapped at once, the grey Done naming what is missing, and the
 #     phone check switched back on (no phone exists: "Phone not connected").
+#  D. (F378 / R-1173) The rest screen with heart rate and steps, the line that ends the rest, the question about
+#     steps. Part D is the only part with verdicts: PASS, FAIL or INFO lines in results.txt. FAIL only when the app is
+#     proven wrong (the run is red then); INFO when the watch or this script could not do or see a step.
 #
-# Usage: watch_feel.sh <apk> <out-dir>
+# Usage: watch_feel.sh <apk> <out-dir> [all|rest]   ("rest" = only part D, about 5 minutes)
 set -uo pipefail
 
 APK="$1"
 OUT="$2"
+PART="${3:-all}"
 PKG=com.mettleup.app
 ACT=$PKG/com.forgeai.wear.MainActivity
 DATA=/data/data/$PKG
@@ -106,9 +110,14 @@ buttons() { python3 "$FF" clicks "$1" 2>/dev/null | tr '\t' ' ' | paste -sd ';' 
 # T17 (R-665): the heart-rate line, read from the screen tree of each picture. Rest screens write "♥ 132";
 # the other screens draw the heart as a picture (an empty text) and write only the number (or "—") after the
 # clock ("1:11 PM"). Run 46265921542 read "NOT SHOWN" everywhere: it stopped at that empty text.
+# F378 (R-1173): the rest screen of the logging screens writes the number (or the words) above "bpm".
 heart() {
   local h
   h=$(grep -oE 'text="♥[^"]*"' "$1" 2>/dev/null | head -1 | sed -E 's/^text="//; s/"$//')
+  if [ -z "$h" ]; then
+    h=$(python3 "$FF" vital "$1" bpm 2>/dev/null | cut -f2)
+    [ -z "$h" ] || h="♥ $h"
+  fi
   [ -n "$h" ] || h=$(grep -oE 'text="[^"]*"' "$1" 2>/dev/null | sed -E 's/^text="//; s/"$//' \
     | awk 'p && $0 != "" { if ($0 ~ /^[0-9][0-9][0-9]?$/ || $0 == "—" || $0 == "Reading…" || $0 == "Check strap") print "♥ " $0; exit } /^[0-9][0-9]?:[0-9][0-9]/ { p = 1 }')
   if [ -z "$h" ]; then echo "NOT SHOWN (no heart line in the screen tree)"
@@ -173,13 +182,20 @@ crown() {
 
 xml_text() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/"/\&quot;/g'; }
 
+watch_now() { # the watch's clock in seconds; 0 = no answer (an empty answer would stop the whole script in a sum)
+  local t
+  t="$(adb shell date +%s 2>/dev/null | tr -dc '0-9')" || true
+  echo "${t:-0}"
+}
+
 # load <name>: stop the app, write one workout moment as the phone leaves it, open the app.
 # Set before: TITLE SETL LAST GOAL EW ER UNIT WARM RPE REST ENDS_IN (s, 0 = no rest) ROW
+# ASKED_STEPS=1 before it (F378): the question about steps was answered already.
 load() {
   local now ends started
   adb shell am force-stop $PKG
   sleep 1
-  now=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
+  now=$(($(watch_now) * 1000))
   if [ "${ENDS_IN:-0}" -gt 0 ]; then ends=$((now + ENDS_IN * 1000)); started=$((now - 20000)); else ends=0; started=0; fi
   cat > /tmp/w.xml <<EOF
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
@@ -220,7 +236,7 @@ EOF
 <map>
     <boolean name="askedHr" value="true" />
     <boolean name="askedNotif" value="true" />
-    <boolean name="askedExact" value="true" />
+    <boolean name="askedExact" value="true" />${ASKED_STEPS:+ <boolean name=\"askedSteps\" value=\"true\" />}
 </map>
 EOF
   cp /tmp/w.xml "$OUT/preset-$1.xml"
@@ -261,13 +277,23 @@ done
 adb shell am force-stop $GMS 2>/dev/null || true
 sleep 3
 
+# F378 (R-1173): does this watch app have the new rest screen? An older one ("before" pictures) has Skip and no steps.
+F378=0
+[ "$(adb shell dumpsys package $PKG 2>/dev/null | grep -c "android.permission.ACTIVITY_RECOGNITION")" -gt 0 ] && F378=1
+end_rest() { # step: ends the rest as a member does: a tap on the bottom line (228, 275 of 456), Skip on an older app
+  if [ "$F378" = "0" ]; then tapw "$1" 'skip'; return; fi
+  log "$1: tap the bottom line at $((228 * WW / 456)) $((275 * WW / 456))"
+  adb shell input tap $((228 * WW / 456)) $((275 * WW / 456))
+}
+
+if [ "$PART" = "all" ]; then # parts A, B and C, down to "Part D"
 # ---------------- Part A: rest, leaving the app, the dim screen, the rest running out ----------------
 log "Part A"
 rest_set; ENDS_IN=75; load a1
 snap a1-rest
 tapw a1 '^[+] ?15' && { sleep 1; snap a1-plus15; }
 tapw a1 '^[-−–] ?15' && { sleep 1; snap a1-minus15; }
-tapw a1 'skip' && { sleep 1; snap a1-skip-1s; sleep 5; snap a1-skip-6s; }
+end_rest a1 && { sleep 1; snap a1-skip-1s; sleep 5; snap a1-skip-6s; }
 
 rest_set; ENDS_IN=90; load a2
 snap a2-rest
@@ -508,8 +534,695 @@ snap c6-open-8s
 sleep 12
 snap c6-open-20s
 adb logcat -d > "$OUT/logcat-part-c6.txt" 2>/dev/null || true
-cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
+fi # end of parts A, B and C
+
+# ---------------- Part D (F378 / R-1173): heart rate and steps in the rest, the bottom line, the question about steps ----
+# Plan: openspec watch-rest-screen, task 3.3. The app reads "qaWorkout" as an item from the phone (test builds of the
+# watch system only); "steps" in it is a made-up count. The watch app's own log and its diary say when something
+# happened, on the watch's own clock, so a slow cloud watch turns a check into INFO and never into FAIL.
+RES="$OUT/results.txt"
+: > "$RES"
+FAILS=0
+result() { # name PASS|FAIL|INFO text
+  echo "$2 $1: $3" | tee -a "$RES"
+  if [ "$2" = "FAIL" ]; then FAILS=$((FAILS + 1)); fi
+}
+STEPS_PERM=android.permission.ACTIVITY_RECOGNITION
+WHS=com.google.android.wearable.healthservices
+D_MARK=0      # a line of our own in the watch's log: a check reads only what comes after its mark
+DN=0          # every item gets a higher seq
+DSEQ=0        # the seq of the newest item
+D_LOOK=0      # the number of the newest screen tree
+D_IS="?"      # what that tree shows (d_is)
+D_CAN="?"     # can this watch image count steps? yes / no / ?
+D_ASKED=0     # 1 = this run has seen the question, so "no question" says something
+d_x() { echo $(($1 * WW / 456)); }                        # a place of the design (456 px wide) on this watch
+d_near() { [ $(($1 - $2)) -le 4 ] && [ $(($2 - $1)) -le 4 ]; } # two places, 4 px or less apart
+d_mark() {
+  D_MARK=$((D_MARK + 1))
+  adb shell log -p i -t ForgeUat "d-mark-$D_MARK-" || true
+}
+d_log() { # the watch app's log lines after the newest mark, each with its time in seconds first
+  adb logcat -d -v epoch -s ForgeWear:V ForgeUat:V 2>/dev/null | tr -d '\r' \
+    | awk -v m="d-mark-$D_MARK-" 'on { print } index($0, m) { on = 1 }'
+}
+d_line() { d_log | grep -cE "$1" >/dev/null; } # never grep -q in a pipe here: it stops early, and pipefail calls that a "no"
+D_COPY="" # one saved copy of d_log for d_ms (d_link reads many times from it)
+d_ms() { # pattern: the time (ms, watch clock) of the first such line of D_COPY; 0 = none
+  local t
+  t="$(grep -E "$1" <<< "$D_COPY" | awk 'NR == 1 { printf "%.0f", $1 * 1000 }')" || true
+  echo "${t:-0}"
+}
+d_wait() { # seconds condition...: 0 as soon as the condition holds, 1 when the time is up
+  local end=$((SECONDS + $1))
+  shift
+  while :; do
+    "$@" && return 0
+    [ "$SECONDS" -ge "$end" ] && return 1
+    sleep 0.5
+  done
+}
+d_is() { # tree file: question | rest | set | logged | calm (no workout open) | other | ?
+  case "$(words "$1")" in
+    *"Shows the steps"*) echo question ;;
+    *"1 of 2|"*|*"2 of 2|"*|*"New on your watch"*|*"MettleUp Plus"*) echo other ;;
+    *"How hard"*|*"Not saved"*) echo logged ;;
+    *"End the rest"*|*"15s"*|*"Next: set"*|*"Next: warm"*|*"Next: final"*) echo rest ;;
+    *"Start a workout"*|*"Phone not connected"*|*"Get MettleUp"*) echo calm ;;
+    *Done*) echo set ;;
+    *) echo "?" ;;
+  esac
+}
+d_look() { # name: one try to read the screen's tree; its start and end stand in the watch's log. Sets D_IS
+  D_LOOK=$((D_LOOK + 1))
+  rm -f "$F/$1.xml"
+  adb shell "rm -f /sdcard/d.xml; log -p i -t ForgeUat look-$D_LOOK-start-; uiautomator dump /sdcard/d.xml >/dev/null 2>&1; log -p i -t ForgeUat look-$D_LOOK-end-" >/dev/null 2>&1
+  adb pull /sdcard/d.xml "$F/$1.xml" >/dev/null 2>&1 || true
+  D_IS="$(d_is "$F/$1.xml")"
+}
+d_until() { # seconds name what...: reads the screen until it is one of these
+  local end=$((SECONDS + $1)) name="$2" w
+  shift 2
+  while :; do
+    d_look "$name"
+    for w in "$@"; do [ "$D_IS" = "$w" ] && return 0; done
+    [ "$SECONDS" -ge "$end" ] && return 1
+  done
+}
+d_vital() { python3 "$FF" vital "$F/$1.xml" "$2" 2>/dev/null; } # name bpm|steps: "x y<TAB>words"
+d_pic() { shot "$1"; state "$1"; log "picture $1 ($D_IS)"; }    # after d_look of the same name
+d_tap() { adb shell input tap "$(d_x "$1")" "$(d_x "$2")"; }
+d_front() { adb shell dumpsys window 2>/dev/null | grep mCurrentFocus | grep -c "$PKG" >/dev/null; }
+d_rest() { # 1 = the watch's saved state has a rest that still runs, 0 = it has none, ? = no answer
+  local x i ends now
+  for i in 1 2 3; do
+    x="$(adb shell "date +%s; cat $DATA/shared_prefs/forgeai_watch.xml" 2>/dev/null | tr -d '\r')"
+    if grep -q '</map>' <<< "$x"; then
+      now="$(head -1 <<< "$x")"
+      ends="$(grep -oE 'name="endsAt" value="[0-9]+"' <<< "$x" | grep -oE '[0-9]+')" || true
+      if [ $((${ends:-0} / 1000)) -gt "${now:-0}" ]; then echo 1; else echo 0; fi
+      return
+    fi
+    sleep 0.5
+  done
+  echo "?"
+}
+d_rest_gone() { [ "$(d_rest)" = "0" ]; }
+d_key() { # 1 = "askedSteps" is saved on the watch, 0 = it is not, ? = no answer
+  local x
+  x="$(adb shell cat $DATA/shared_prefs/forgeai_watch_ui.xml 2>/dev/null | tr -d '\r')"
+  if grep -q 'name="askedSteps" value="true"' <<< "$x"; then echo 1
+  elif grep -q '<map' <<< "$x"; then echo 0
+  else echo "?"; fi
+}
+d_key_saved() { [ "$(d_key)" = "1" ]; }
+d_perm_is() { adb shell dumpsys package $PKG 2>/dev/null | tr -d '\r' | grep -c "$STEPS_PERM: granted=$1" >/dev/null; }
+d_perm() { # grant|revoke; 0 = the watch says so too
+  local want=true
+  [ "$1" = "revoke" ] && want=false
+  adb shell pm "$1" $PKG $STEPS_PERM >/dev/null 2>&1 || true
+  d_wait 6 d_perm_is "$want"
+}
+D_SET='"title":"Bench Press","text":"Set 3 of 4","set":"Set 3 of 4","last":"60 kg \u00d7 8","goal":"62.5 kg \u00d7 8","eOn":true,"done":"{\"workout\":42,\"exKey\":\"b\",\"setKey\":\"b3\",\"open\":false}"'
+d_item_file() { # json fields: writes the next item of the phone on the watch
+  DN=$((DN + 1))
+  DSEQ=$(($(watch_now) * 1000 + 999 + DN))
+  printf '%s' "{\"seq\":$DSEQ,\"logFlow\":true,$1}" > /tmp/d-item.json
+  adb push /tmp/d-item.json /data/local/tmp/d-item.json >/dev/null
+}
+d_item() { # json fields: the item reaches the app (it has to run already). 0 = the app's diary says that it took it
+  d_item_file "$1"
+  adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/d-item.json)\"" >/dev/null 2>&1 || true
+  d_wait 10 d_line "diag .* qa-workout seq $DSEQ"
+}
+d_calm() { # [start arguments]: a start with no workout open and the question about steps not answered yet
+  local now
+  adb shell am force-stop $PKG
+  sleep 1
+  now=$(($(watch_now) * 1000))
+  echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"active\" value=\"false\" /><long name=\"workoutSeq\" value=\"$now\" /><boolean name=\"phoneAppSeen\" value=\"true\" /></map>" > /tmp/w.xml
+  echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"askedHr\" value=\"true\" /><boolean name=\"askedNotif\" value=\"true\" /><boolean name=\"askedExact\" value=\"true\" /></map>" > /tmp/wu.xml
+  adb push /tmp/w.xml /data/local/tmp/forgeai_watch.xml >/dev/null
+  adb push /tmp/wu.xml /data/local/tmp/forgeai_watch_ui.xml >/dev/null
+  for f in forgeai_watch.xml forgeai_watch_ui.xml; do
+    adb shell "cp /data/local/tmp/$f $DATA/shared_prefs/$f && chown $OWNER $DATA/shared_prefs/$f && chmod 660 $DATA/shared_prefs/$f && chcon $CTX $DATA/shared_prefs/$f"
+  done
+  adb shell input keyevent KEYCODE_WAKEUP
+  d_mark
+  adb shell am start -n $ACT "$@" >/dev/null 2>&1 || true
+}
+d_quiet() { # name since seconds: no question on a screen with no workout, read this long after "since" (SECONDS)
+  # prints question | none | ? (the screen could not be read, or it was another screen)
+  local left=$(($2 + $3 - SECONDS))
+  [ "$left" -gt 0 ] && sleep "$left"
+  d_until 15 "$1" question calm || true
+  case "$D_IS" in question) echo question ;; calm) echo none ;; *) echo "?" ;; esac
+}
+d_aod() { # 0|1: the watch's Always-on display. On = the app never dims the screen itself
+  adb shell settings put global ambient_enabled "$1" || true
+  adb shell settings put secure doze_always_on "$1" 2>/dev/null || true
+}
+d_arm() { adb emu sensor set acceleration "$1" >/dev/null 2>&1 || true; }
+D_UP=0:1.2:9.7
+D_DOWN=0:9.7:0.8
+D_OPEN=0
+d_restore() { # the watch as it was before part D, also when the script stops early
+  [ "$D_OPEN" = "1" ] || return 0
+  D_OPEN=0
+  adb shell am force-stop $PKG || true
+  adb shell pm grant $PKG $STEPS_PERM >/dev/null 2>&1 || true
+  adb shell am broadcast -a whs.synthetic.user.STOP_EXERCISE $WHS >/dev/null 2>&1 || true
+  adb shell am broadcast -a whs.USE_SENSOR_PROVIDERS $WHS >/dev/null 2>&1 || true
+  d_aod 1
+  d_arm "$D_DOWN"
+  for c in $comps; do adb shell pm enable "$c" >/dev/null 2>&1 || true; done
+  adb shell am force-stop $GMS 2>/dev/null || true
+}
+trap d_restore EXIT
+
+d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app's own dim screen; long name; "End rest"
+  local s h sx sy hx hy e ds dh dsx dsy dhx dhy w strap
+  d_aod 0
+  d_arm "$D_UP"
+  d_perm grant || true
+  d_mark
+  rest_set; ENDS_IN=900; load d-mix
+  if ! d_item "$D_SET,\"steps\":6420"; then
+    result K-rest-mix INFO "not decided: the item with 6420 steps did not reach the app"
+    return
+  fi
+  e=$((SECONDS + 15)) # with Always-on off the app dims by itself 30 s after the start
+  while :; do
+    d_look d-mix-bright
+    s="$(d_vital d-mix-bright steps)"; h="$(d_vital d-mix-bright bpm)"
+    [ "$D_IS" = "rest" ] && [ "${s#*$'\t'}" = "6,420" ] && grep -qE '^[0-9]+$' <<< "${h#*$'\t'}" && break
+    [ "$SECONDS" -ge "$e" ] && break
+  done
+  d_pic d-mix-bright
+  w="$(words "$F/d-mix-bright.xml")"
+  read -r sx sy _ <<< "$s"; read -r hx hy _ <<< "$h"
+  if [ "$D_IS" != "rest" ]; then
+    result K-rest-mix INFO "not decided: the rest screen could not be read (it was: $D_IS, words: $w)"
+    return
+  elif [ "${s#*$'\t'}" != "6,420" ]; then
+    result K-rest-mix FAIL "the app took 6420 steps, but the rest screen does not show 6,420 over \"steps\" (words: $w)"
+  elif grep -qiE '(^|\|)skip(\||$)' <<< "$w"; then
+    result K-rest-mix FAIL "the rest screen still has a Skip button (words: $w)"
+  elif [ -z "$h" ]; then
+    result K-rest-mix INFO "6,420 steps at $sx,$sy and no Skip; no heart rate on this watch image, so the two together were not seen"
+  elif d_near "$hx" "$(d_x 152)" && d_near "$sx" "$(d_x 300)" && d_near "$hy" "$sy"; then
+    if grep -qE '^[0-9]+$' <<< "${h#*$'\t'}"; then
+      result K-rest-mix PASS "bright: heart rate ${h#*$'\t'} left at $hx,$hy, 6,420 steps right at $sx,$sy, no Skip"
+    else
+      result K-rest-mix INFO "places are right (heart $hx,$hy; 6,420 steps $sx,$sy; no Skip), but the watch image gave no heart number in 15 s: \"${h#*$'\t'}\""
+    fi
+  else
+    result K-rest-mix FAIL "wrong place: heart ${h#*$'\t'} at $hx,$hy (want x $(d_x 152)), steps at $sx,$sy (want x $(d_x 300)), one row"
+  fi
+
+  d_arm "$D_DOWN"
+  if ! d_wait 8 d_line 'diag .* self-dim-enter'; then # once more, up and down again
+    d_arm "$D_UP"; sleep 3; d_arm "$D_DOWN"
+    d_wait 10 d_line 'diag .* self-dim-enter' || true
+  fi
+  if ! d_line 'diag .* self-dim-enter'; then
+    result K-rest-mix-dim INFO "not decided: the app did not dim its screen when the wrist went down"
+  else
+    e=$((SECONDS + 15))
+    while :; do
+      d_look d-mix-dim
+      ds="$(d_vital d-mix-dim steps)"; dh="$(d_vital d-mix-dim bpm)"
+      [ -n "$ds" ] && [ -n "$dh" ] && break
+      [ "$SECONDS" -ge "$e" ] && break
+    done
+    d_pic d-mix-dim
+    w="$(words "$F/d-mix-dim.xml")"
+    read -r dsx dsy _ <<< "$ds"; read -r dhx dhy _ <<< "$dh"
+    if d_line 'diag .* self-dim-exit' || [ "$D_IS" != "rest" ]; then
+      result K-rest-mix-dim INFO "not decided: the dim rest screen could not be read (it was: $D_IS, or it was bright again)"
+    elif [ "${s#*$'\t'}" = "6,420" ] &&[ "${ds#*$'\t'}" != "6,420" ]; then
+      result K-rest-mix-dim FAIL "bright showed 6,420 steps, the dim rest screen does not (words: $w)"
+    elif [ -z "$ds" ] || [ -z "$h" ]; then
+      result K-rest-mix-dim INFO "not decided: bright had steps \"${s#*$'\t'}\" and heart \"${h#*$'\t'}\""
+    elif [ -z "$dh" ]; then
+      result K-rest-mix-dim FAIL "bright showed the heart (${h#*$'\t'}), the app's own dim rest screen does not (words: $w)"
+    elif ! d_near "$dsx" "$sx" || ! d_near "$dsy" "$sy" || ! d_near "$dhx" "$hx" || ! d_near "$dhy" "$hy"; then
+      result K-rest-mix-dim FAIL "a number moved when the screen dimmed: heart $hx,$hy -> $dhx,$dhy, steps $sx,$sy -> $dsx,$dsy"
+    elif grep -qE '›|15s' <<< "$w"; then
+      result K-rest-mix-dim FAIL "the dim rest screen still shows the arrow or -15 / +15 (words: $w)"
+    else
+      result K-rest-mix-dim PASS "dim: heart ${dh#*$'\t'} and 6,420 steps at the same places, no arrow, no -15 / +15"
+    fi
+  fi
+  d_arm "$D_UP"
+  d_aod 1 # from here on the app never dims by itself
+  d_wait 5 d_line 'diag .* self-dim-exit' || adb shell input tap $((WW / 2)) $((WH * 6 / 100))
+
+  # Pictures for a person: the longest kind of name, and the rest after the last set.
+  if d_item "${D_SET/Bench Press/Single Arm Dumbbell Bench Press With Pause},\"steps\":28640" && d_until 15 d-mix-long rest \
+    && grep -q "Single Arm Dumbbell" <<< "$(words "$F/d-mix-long.xml")"; then
+    d_pic d-mix-long
+    result K-rest-mix-long INFO "read the picture d-mix-long: a long name and 28,640 steps, nothing cut or touching"
+  else
+    result K-rest-mix-long INFO "no picture: the rest with the long name was not on screen ($D_IS)"
+  fi
+  if d_item '"title":"Bench Press","text":"All sets done","set":"","last":"","goal":"","steps":6420'; then
+    e=$((SECONDS + 15))
+    while :; do
+      d_look d-mix-end-rest
+      w="$(words "$F/d-mix-end-rest.xml")"
+      grep -q "End rest" <<< "$w" && break
+      [ "$SECONDS" -ge "$e" ] && break
+    done
+    d_pic d-mix-end-rest
+    if grep -q "End rest" <<< "$w" && grep -q "All sets done" <<< "$w"; then
+      result K-rest-mix-end PASS "all sets done and a rest runs: \"All sets done...\" and the line \"End rest\""
+    elif [ "$D_IS" = "rest" ] && grep -q "All sets done" <<< "$w"; then
+      result K-rest-mix-end FAIL "all sets done and a rest runs, but the line \"End rest\" does not show in 15 s (words: $w)"
+    else
+      result K-rest-mix-end INFO "not decided: that rest screen could not be read ($D_IS)"
+    fi
+  else
+    result K-rest-mix-end INFO "not decided: the item did not reach the app"
+  fi
+
+  # "Check strap": only when this emulator has a sensor that says "off the wrist".
+  strap="$(adb emu sensor status 2>/dev/null | tr -d '\r' | grep -ioE '^[a-z-]*off-?body[a-z-]*' | head -1)" || true
+  if [ -z "$strap" ]; then
+    result K-rest-strap INFO "this emulator has no sensor for \"off the wrist\": read \"Check strap\" in the picture of WatchScreensRenderTest (18c-heart-off-wrist-rest and the F378 pictures)"
+  else
+    adb emu sensor set "$strap" 0 >/dev/null 2>&1 || true
+    e=$((SECONDS + 12))
+    while :; do
+      d_look d-mix-strap
+      h="$(d_vital d-mix-strap bpm)"
+      [ "${h#*$'\t'}" = "Check strap" ] && break
+      [ "$SECONDS" -ge "$e" ] && break
+    done
+    adb emu sensor set "$strap" 1 >/dev/null 2>&1 || true
+    d_pic d-mix-strap
+    if [ "${h#*$'\t'}" = "Check strap" ]; then result K-rest-strap PASS "off the wrist: \"Check strap\" over bpm at ${h%%$'\t'*}"
+    else result K-rest-strap INFO "the sensor $strap was switched off, but the watch did not say \"off the wrist\" (heart: \"${h#*$'\t'}\")"; fi
+  fi
+}
+
+d_end_rest() { # K-end-rest: taps beside the line do nothing (also where Skip was), a tap on the line ends the rest
+  local before after i taps=0 skip=0
+  if ! d_item "$D_SET,\"steps\":6420" || ! d_until 15 d-end-before rest; then
+    result K-end-rest INFO "not decided: the rest screen was not up ($D_IS)"
+    return
+  fi
+  before="$(d_rest)"
+  if [ "$before" != "1" ]; then
+    result K-end-rest INFO "not decided: no rest runs before the taps (saved rest: $before)"
+    return
+  fi
+  # The clock, the countdown, the old place of Skip (228, 351: the row of the numbers now), the heart rate, the steps.
+  for i in "228 62" "228 165" "228 351" "152 340" "300 340"; do d_tap $i; sleep 0.3; done
+  sleep 2
+  after="$(d_rest)"
+  if [ "$after" = "0" ]; then
+    d_look d-end-wrong; d_pic d-end-wrong
+    result K-end-rest FAIL "a tap on the clock, the countdown, the old place of Skip, the heart rate or the steps ended the rest"
+    return
+  fi
+  d_mark
+  for i in 1 2 3; do
+    taps=$i
+    d_tap 228 275
+    d_wait 5 d_rest_gone && break
+  done
+  after="$(d_rest)"
+  if [ "$after" = "1" ]; then
+    d_look d-end-after; d_pic d-end-after
+    if [ "$D_IS" = "rest" ] && d_front; then
+      result K-end-rest FAIL "3 taps on the line at $(d_x 228),$(d_x 275) did not end the rest (picture d-end-after)"
+    else
+      result K-end-rest INFO "not decided: the rest still runs, but the bright rest screen was not in front ($D_IS)"
+    fi
+    return
+  fi
+  d_until 12 d-end-after set calm || true
+  d_pic d-end-after
+  d_wait 15 d_line '/forge/act/skip (sent|not sent: )' && skip=1
+  if [ "$after" != "0" ]; then
+    result K-end-rest INFO "not decided: no answer from the watch about its saved rest after the tap"
+  elif [ "$D_IS" = "set" ] && [ "$skip" = "1" ]; then
+    result K-end-rest PASS "5 taps beside the line (also where Skip was) left the rest running; tap $taps on the line ended it, the next set is on screen, and the log has the \"skip\" message for the phone"
+  elif [ "$D_IS" = "rest" ]; then
+    result K-end-rest FAIL "the rest ended, but the rest screen stays (picture d-end-after)"
+  else
+    result K-end-rest INFO "the tap on the line ended the rest; not seen: next set on screen ($D_IS), \"skip\" line in the log in 15 s ($skip)"
+  fi
+}
+
+d_number() { d_vital "$1" steps | cut -f2 | tr -d ','; }
+d_steps() { # K-steps-listen + K-steps: the watch's own count, only while MettleUp is up in a workout
+  local n1="" n2="" i e stopped=0 back=0 left=0
+  d_perm grant || true
+  d_mark
+  rest_set; ENDS_IN=600; load d-steps
+  d_wait 20 d_line 'steps: (listening|not available)' || true
+  if d_line 'steps: not available'; then D_CAN=no
+  elif d_line 'steps: listening'; then D_CAN=yes; fi
+  if [ "$D_CAN" != "yes" ]; then
+    e="no answer from Health Services in 20 s"
+    [ "$D_CAN" = "no" ] && e="this image cannot count steps"
+    result K-steps-listen INFO "$e"
+    result K-steps INFO "$e"
+    return
+  fi
+  e=$((SECONDS + 20))
+  while :; do
+    d_look d-steps-1
+    n1="$(d_number d-steps-1)"
+    [ -n "$n1" ] && break
+    [ "$SECONDS" -ge "$e" ] && break
+  done
+  d_pic d-steps-1
+  # HOME: the count stops. Two tries, because one answer of Health Services can get lost. Each way back asks for a new count.
+  for i in 1 2; do
+    d_mark
+    adb shell input keyevent KEYCODE_HOME
+    d_wait 12 d_line 'diag .* stop( |$)' || continue
+    left=$((left + 1))
+    d_wait 12 d_line 'steps: (stopped|not stopped)' || true
+    d_line 'steps: stopped' && stopped=1
+    [ "$stopped" = "1" ] && break
+    adb shell am start -n $ACT >/dev/null 2>&1 || true
+    d_wait 15 d_line 'steps: listening' && back=$((back + 1))
+  done
+  if [ "$stopped" = "1" ]; then
+    result K-steps-listen PASS "in a workout the log has \"steps: listening\", and \"steps: stopped\" after HOME"
+  elif [ "$left" = "2" ] && [ "$back" = "2" ] && ! d_line 'steps: not stopped'; then
+    result K-steps-listen FAIL "MettleUp left the screen 2 times, and the log never says \"steps: stopped\", although the watch answered \"steps: listening\" each time"
+  else
+    result K-steps-listen INFO "\"steps: listening\" is there; not decided for the stop (left the screen: $left, listened again: $back, \"not stopped\": $(d_line 'steps: not stopped' && echo yes || echo no))"
+  fi
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  e=$((SECONDS + 40))
+  [ -n "$n1" ] || e=$((SECONDS + 12))
+  while :; do
+    d_look d-steps-2
+    n2="$(d_number d-steps-2)"
+    [ -n "$n2" ] && [ "$n2" -gt "${n1:-0}" ] && break
+    [ "$SECONDS" -ge "$e" ] && break
+  done
+  d_pic d-steps-2
+  if [ -z "$n1$n2" ]; then
+    result K-steps INFO "no simulated steps on this image"
+  elif [ -n "$n1" ] && [ -n "$n2" ] && [ "$n2" -gt "$n1" ]; then
+    result K-steps PASS "the watch's own count shows in the rest and grows: $n1 -> $n2"
+  else
+    result K-steps INFO "a count shows (${n1:-none} -> ${n2:-none}), but it did not grow in the time of this check: the simulated walk may not count here"
+  fi
+}
+
+d_ask() { # K-steps-ask: the question, "Not now", and never again
+  local i gone=0 q t0 tries=0 last="?"
+  if ! d_perm revoke; then
+    result K-steps-ask INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  for i in 1 2; do
+    d_calm
+    d_until 25 d-ask question && break
+    last="$D_IS"
+    d_line 'steps: not available' && break
+  done
+  if [ "$D_IS" != "question" ]; then
+    d_pic d-ask
+    if d_line 'steps: not available'; then
+      D_CAN=no
+      result K-steps-ask INFO "this image cannot count steps"
+    elif [ "$D_CAN" = "yes" ] && [ "$last" = "calm" ] && [ "$(d_key)" = "0" ]; then
+      result K-steps-ask FAIL "no workout, permission not given, never asked, and this watch counts steps: no question in 25 s, at 2 starts (picture d-ask)"
+    else
+      result K-steps-ask INFO "not decided: no question seen (screen: $last, this image counts steps: $D_CAN)"
+    fi
+    return
+  fi
+  D_ASKED=1
+  d_pic d-ask
+  for i in 1 2 3; do
+    tapw d-ask '^not now$' && tries=$((tries + 1))
+    d_until 6 d-ask-after calm && { gone=1; break; }
+  done
+  if [ "$gone" = "0" ]; then
+    if [ "$D_IS" = "question" ] && [ "$tries" = "3" ]; then
+      result K-steps-ask FAIL "3 taps on \"Not now\" and the question is still there"
+    else
+      result K-steps-ask INFO "the question showed; not decided after \"Not now\" ($tries taps, screen: $D_IS)"
+    fi
+    return
+  fi
+  d_wait 5 d_key_saved || true # written a moment after the tap; force-stop must not cut it off
+  adb shell am force-stop $PKG
+  sleep 1
+  d_mark
+  t0=$SECONDS
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  q="$(d_quiet d-ask-again "$t0" 9)"
+  D_IS="$(d_is "$F/d-ask-again.xml")"
+  d_pic d-ask-again
+  case "$q" in
+    question) result K-steps-ask FAIL "after \"Not now\" and a new start the question came again (saved answer: $(d_key))" ;;
+    none) result K-steps-ask PASS "no workout, no permission: the question showed; \"Not now\" closed it; after a new start no question in 9 s" ;;
+    *) result K-steps-ask INFO "the question showed and \"Not now\" closed it; the screen after the new start could not be read" ;;
+  esac
+}
+
+d_middle() { # name seconds: waits until the rest screen shows the heart in the middle. 0 = middle, 1 = at the side, 2 = not read
+  local h x e=$((SECONDS + $2))
+  D_HEART=""
+  while :; do
+    d_look "$1"
+    h="$(d_vital "$1" bpm)"
+    if [ "$D_IS" = "rest" ] && [ -n "$h" ]; then
+      D_HEART="$h"
+      x="${h%% *}"
+      d_near "$x" "$(d_x 228)" && return 0
+    fi
+    [ "$SECONDS" -ge "$e" ] && break
+  done
+  [ -n "$D_HEART" ] && return 1
+  return 2
+}
+d_countdown() { grep -oE 'text="[0-9]+:[0-9][0-9]"' "$F/$1.xml" 2>/dev/null | tail -1 | tr -d 'a-z="' | awk -F: '{ print $1 * 60 + $2 }'; }
+d_after_workout() { # name: the workout ends, and 10 s later: question | none | ?
+  local t0
+  d_item '"active":false' || { echo "?"; return; }
+  t0=$SECONDS
+  d_quiet "$1" "$t0" 10
+}
+
+d_no() { # K-steps-no: the permission is refused and the question was answered: the rest works, and nothing asks again
+  local m c1 c2="" q e
+  if ! d_perm revoke; then
+    result K-steps-no INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  d_mark
+  rest_set; ENDS_IN=300; ASKED_STEPS=1 load d-no
+  d_middle d-no 20; m=$?
+  d_pic d-no
+  c1="$(d_countdown d-no)"
+  e=$((SECONDS + 10))
+  while :; do
+    d_look d-no-2
+    c2="$(d_countdown d-no-2)"
+    [ -n "$c1" ] && [ -n "$c2" ] && [ "$c2" -lt "$c1" ] && break
+    [ "$SECONDS" -ge "$e" ] && break
+  done
+  q="$(d_after_workout d-no-over)"
+  shot d-no-over
+  if [ "$q" = "question" ]; then
+    result K-steps-no FAIL "the question was answered already, and it came again after the workout"
+  elif [ "$m" = "1" ]; then
+    result K-steps-no FAIL "steps are refused, but the heart rate is not in the middle (at ${D_HEART%%$'\t'*}, want x $(d_x 228))"
+  elif [ -n "$c1" ] && [ -n "$c2" ] && [ "$c2" -ge "$c1" ]; then
+    result K-steps-no FAIL "the rest does not count down: $c1 s left, 10 s later $c2 s"
+  elif [ "$m" = "0" ] && [ -n "$c1" ] && [ -n "$c2" ] && [ "$q" = "none" ] && [ "$D_ASKED" = "1" ]; then
+    result K-steps-no PASS "steps refused: heart rate \"${D_HEART#*$'\t'}\" in the middle, the rest counts down ($c1 -> $c2 s), no question 10 s after the workout"
+  else
+    result K-steps-no INFO "not decided: heart in the middle=$([ "$m" = 0 ] && echo yes || echo "not read"), countdown ${c1:-?} -> ${c2:-?}, question after the workout: $q (this run saw the question before: $D_ASKED)"
+  fi
+}
+
+d_gone() { # K-steps-gone: the permission is taken away in a workout
+  local m q h
+  if [ "$D_CAN" = "no" ]; then
+    result K-steps-gone INFO "this image cannot count steps"
+    return
+  fi
+  d_perm grant || true
+  d_mark
+  rest_set; ENDS_IN=300; load d-gone
+  for m in 1 2 3; do
+    d_until 10 d-gone-before rest || true
+    h="$(d_vital d-gone-before bpm)"
+    [ -n "$h" ] && break
+  done
+  if [ -z "$h" ] || ! d_near "${h%% *}" "$(d_x 152)"; then
+    result K-steps-gone INFO "not decided: before the change the heart rate was not seen on the left (\"$h\")"
+    return
+  fi
+  if ! d_perm revoke; then
+    result K-steps-gone INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  d_middle d-gone 25; m=$?
+  d_pic d-gone
+  q="$(d_after_workout d-gone-over)"
+  shot d-gone-over
+  if [ "$q" = "question" ]; then
+    result K-steps-gone FAIL "steps were allowed once and then taken away, and the question came after the workout (saved answer: $(d_key))"
+  elif [ "$m" = "1" ]; then
+    result K-steps-gone FAIL "the permission is gone and MettleUp was opened again, but the heart rate stays at ${D_HEART%%$'\t'*} (want x $(d_x 228))"
+  elif [ "$m" = "0" ] && [ "$q" = "none" ] && [ "$D_ASKED" = "1" ]; then
+    result K-steps-gone PASS "permission taken away in a workout: after opening the app again the heart rate is in the middle, and no question 10 s after the workout"
+  else
+    result K-steps-gone INFO "not decided: heart in the middle=$([ "$m" = 0 ] && echo yes || echo "not read"), question after the workout: $q (this run saw the question before: $D_ASKED)"
+  fi
+}
+
+d_link() { # K-steps-link: the phone's link opened the app and no workout comes: the question waits 15 s
+  local looks="" t0 n is s e t early=0 first=0 bad=0
+  if [ "$D_CAN" = "no" ]; then
+    result K-steps-link INFO "this image cannot count steps"
+    return
+  fi
+  if ! d_perm revoke; then
+    result K-steps-link INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  t0=$SECONDS
+  d_calm -a android.intent.action.VIEW -d mettleup-watch://workout
+  while [ $((SECONDS - t0)) -lt 40 ]; do
+    d_look d-link
+    looks="$looks $D_LOOK:$D_IS"
+    [ "$D_IS" = "question" ] && break
+  done
+  d_pic d-link
+  D_COPY="$(d_log)"
+  t="$(d_ms 'diag .* create')" # the app notes the link right after this line
+  for n in $looks; do
+    is="${n#*:}"; n="${n%%:*}"
+    s="$(d_ms "look-$n-start-")"; e="$(d_ms "look-$n-end-")"
+    if [ "$t" = "0" ] || [ "$s" = "0" ] || [ "$e" = "0" ]; then continue; fi
+    s=$((s - t)); e=$((e - t))
+    [ "$is" = "calm" ] && [ "$s" -ge 7000 ] && early=$s  # the normal wait is 3 s
+    if [ "$is" = "question" ]; then
+      first=$e
+      [ "$e" -lt 14500 ] && bad=$e
+    fi
+  done
+  [ "$first" -gt 0 ] && D_ASKED=1
+  if [ "$bad" -gt 0 ]; then
+    result K-steps-link FAIL "the phone's link opened the app, and the question was there after $bad ms already (it has to wait 15 s for the workout)"
+  elif [ "$first" -gt 0 ] && [ "$early" -gt 0 ]; then
+    result K-steps-link PASS "opened by the phone's link: no question at $early ms (a normal start asks after 3 s), the question was read at $first ms"
+  elif [ "$first" -gt 0 ]; then
+    result K-steps-link INFO "the question was read at $first ms, but no read between 7 and 15 s: it came too late to judge the wait"
+  elif d_line 'steps: not available'; then
+    result K-steps-link INFO "this image cannot count steps"
+  elif [ "$D_ASKED" = "1" ] && [ "$t" != "0" ] && [ "$D_IS" = "calm" ] && [ "$early" -ge 25000 ]; then
+    result K-steps-link FAIL "the phone's link opened the app, no workout came, and there was still no question $early ms after the start (the question showed at a normal start)"
+  else
+    result K-steps-link INFO "not decided: no question seen, last read at $early ms (screen: $D_IS)"
+  fi
+}
+
+d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a tap falls at once where Done is
+  local i t a b after why="" x y start
+  if [ "$D_ASKED" = "0" ]; then
+    result K-steps-tap INFO "not decided: this run never saw the question (this image counts steps: $D_CAN)"
+    return
+  fi
+  x="$(d_x 228)"; y="$(d_x 368)" # the middle of Done
+  for i in 1 2; do
+    if [ "$D_IS" != "question" ]; then
+      d_perm revoke || true
+      d_calm
+      if ! d_until 25 d-tap-before question; then why="the question was not on screen ($D_IS)"; continue; fi
+    fi
+    d_mark
+    start="$(($(watch_now) * 1000))"
+    d_item_file "$D_SET,\"active\":true,\"workoutStart\":$start,\"openOnWatch\":true"
+    # On the watch itself: the tap goes out as soon as the new workout stands in the app's saved state.
+    adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/d-item.json)\" >/dev/null 2>&1 & i=0; until grep -q 'name=\"workoutSeq\" value=\"$DSEQ\"' $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null || [ \$i -ge 500 ]; do i=\$((i + 1)); sleep 0.01; done; log -p i -t ForgeUat tap-start-; input tap $x $y; log -p i -t ForgeUat tap-end-" >/dev/null 2>&1 || true
+    d_until 10 d-tap-after set logged rest || true
+    after="$D_IS"
+    d_pic d-tap-after
+    D_COPY="$(d_log)"
+    t="$(d_ms "diag .* qa-workout seq $DSEQ")"; a="$(d_ms 'tap-start-')"; b="$(d_ms 'tap-end-')"
+    if [ "$t" = "0" ] || [ "$a" = "0" ] || [ "$b" = "0" ]; then why="the item or the tap did not reach the watch"; D_IS="?"; continue; fi
+    why="the tap ended $((b - t)) ms after the workout came (it has to be 0 to 500)"
+    if [ "$b" -lt "$t" ] || [ $((b - t)) -gt 500 ]; then D_IS="?"; continue; fi
+    if [ "$after" = "logged" ] || [ "$after" = "rest" ]; then
+      result K-steps-tap FAIL "a tap at $x,$y, $((b - t)) ms after the workout took the place of the question, pressed Done: a set was logged (picture d-tap-after)"
+      return
+    fi
+    if [ "$after" != "set" ]; then why="the set screen could not be read after the tap ($after)"; D_IS="?"; continue; fi
+    # The same tap now, long after the 500 ms: it has to press Done, or this check tapped beside it.
+    adb shell input tap "$x" "$y"
+    if d_until 8 d-tap-control logged rest; then
+      result K-steps-tap PASS "a tap where Done is, $((b - t)) ms after the workout took the place of the question, logged nothing; the same tap later pressed Done"
+    else
+      result K-steps-tap INFO "nothing was logged by the first tap ($((b - t)) ms), but the later tap did not press Done either ($D_IS): the check may tap beside it"
+    fi
+    return
+  done
+  result K-steps-tap INFO "not decided: $why"
+}
+
+if [ "$F378" = "0" ]; then
+  result K-F378 INFO "part D left out: this watch app is older than the new rest screen"
+else
+  log "Part D"
+  D_T0=$SECONDS
+  D_OPEN=1
+  adb logcat -G 16M >/dev/null 2>&1 || true
+  adb logcat -c || true
+  adb shell svc power stayon true || true
+  adb shell settings put system screen_off_timeout 1800000 || true
+  # C6 switched the phone check on again. With no phone it would put "Phone not connected" in the place of the set.
+  for c in $comps; do adb shell pm disable "$c" >/dev/null 2>&1 || true; done
+  adb shell am force-stop $GMS 2>/dev/null || true
+  # Google's page "Simulated data". From Wear OS 4 on, the walk may do nothing: then K-steps says so.
+  adb shell am broadcast -a whs.USE_SYNTHETIC_PROVIDERS $WHS >/dev/null 2>&1 || true
+  adb shell am broadcast -a whs.synthetic.user.START_WALKING $WHS >/dev/null 2>&1 || true
+  sleep 3
+  OPEN_WAIT=3 # the checks below wait for what they need
+  d_rest_mix
+  d_end_rest
+  d_steps
+  d_ask
+  d_no
+  d_gone
+  d_link
+  d_tap_safe
+  adb logcat -d > "$OUT/logcat-part-d.txt" 2>/dev/null || true
+  d_restore
+  log "Part D took $((SECONDS - D_T0)) s"
+fi
+{
+  echo "## Part D: the checks of the rest screen (F378 / R-1173)"
+  echo
+  sed 's/^/- /' "$RES"
+} >> "$FACTS"
+
+cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" "$OUT/logcat-part-d.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -600 > "$OUT/logcat-app.txt" || true
 rm -f "$F"/_now.xml
-log "done: $(ls "$F" | grep -c png) pictures"
+PICTURES="$(ls "$F" | grep -c png)"
+log "done: $PICTURES pictures"
 ls -la "$F" | tail -5
-[ "$(ls "$F" | grep -c png)" -gt 20 ]
+echo "---- results of part D ----"
+cat "$RES"
+if [ "$FAILS" -gt 0 ]; then
+  echo "::error::Watch rest screen: $FAILS check(s) failed (see results.txt)"
+  exit 1
+fi
+[ "$PART" != "all" ] || [ "$PICTURES" -gt 20 ]

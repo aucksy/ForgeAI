@@ -18,6 +18,10 @@ on:
         description: "Wear OS build run id whose mettleup-wear APK is driven (46114742749 = before R-674 / R-689)"
         required: false
         default: "46114742749"
+      part:
+        description: "Large watch: all = every part (about 50 minutes), rest = only the rest screen checks of F378 (about 10)"
+        required: false
+        default: "all"
 
 permissions:
   contents: read
@@ -27,6 +31,15 @@ jobs:
   feel:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # F378 (R-1173): also the SMALL round watch, only for the checks of the rest screen (part D of the script): its
+    # places are the ones that can touch there. Side by side, so the run takes no longer than the large one.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { profile: wearos_large_round, part: "${{ inputs.part || 'all' }}", tag: "" }
+          - { profile: wearos_small_round, part: rest, tag: "-small" }
+    name: feel (${{ matrix.profile }}, ${{ matrix.part }})
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,15 +72,15 @@ jobs:
           api-level: ${{ inputs.api || '34' }}
           target: android-wear
           arch: x86_64
-          profile: wearos_large_round
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel"
+          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel" "${{ matrix.part }}"
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: watch-feel-${{ inputs.wear_run || '46114742749' }}
+          name: watch-feel-${{ inputs.wear_run || '46114742749' }}${{ matrix.tag }}
           path: watch-feel
           retention-days: 7
