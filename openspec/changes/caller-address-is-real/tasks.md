@@ -7,7 +7,7 @@ Commit subjects: `R-1221 F550: <what>`. Each test is red on the old code first; 
   Red without 0178 (`BUSY` from gym_create_online), then green with it: run 51346241644 (try/caller-address-db, 23 Dec 2026).
 - [x] 1.2 `supabase/migrations/0178_caller_address_and_idle_sign_ins.sql`: design A2, B1 to B4, C1, with a header: what, why, and the undo of the design as SQL. Whole new bodies copied from the versions named in the design. Grants as before; `_session_live` for nobody. Proof: the CI database job is green, 0178 runs twice.
   run 51346241644 (try/caller-address-db, 23 Dec 2026): 0178 twice in a row, then all 137 database tests green.
-- [x] 1.3 After the code review: `supabase/migrations/0178_caller_address_and_idle_sign_ins.sql` (`hq_set_plan` drops a planned change; only monthly and yearly gyms move; the undo drops `used_at`) and checks 17a and 17b in `supabase/tests/0178_caller_address_and_idle_sign_ins.sql`. Proof: the CI database job; NOT RUN yet with these lines.
+- [x] 1.3 After the code review: `supabase/migrations/0178_caller_address_and_idle_sign_ins.sql` (`hq_set_plan` drops a planned change; only monthly and yearly gyms move; the undo drops `used_at`) and checks 17a and 17b in `supabase/tests/0178_caller_address_and_idle_sign_ins.sql`. Proof: the CI database job; NOT RUN yet with these lines. RED on the version before the review: run 51350262060, "new row for relation gyms violates check constraint gyms_plan_billing_check" (the odd gym). GREEN: the database job of the landing build.
 
 ## 2. Our server (deploy/panel)
 - [x] 2.1 `deploy/panel/proxy.test.mjs`: signed header for rpc calls, a typed-in header is replaced or dropped, no secret, no address, body and other headers unchanged, not on other paths. Proof: red first.
