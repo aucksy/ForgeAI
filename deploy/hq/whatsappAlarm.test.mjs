@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
-import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappState } from './whatsappAlarm.js';
+import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn, whatsappState } from './whatsappAlarm.js';
 import { everyMinute } from './worker.js';
 
 const MIN = 60_000;
@@ -410,6 +410,16 @@ test('the every-minute run: at :05, :15 ... only', async () => {
   await quietly(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 }));
   assert.equal(w.asked.filter((u) => u.endsWith('/api/whatsapp/status')).length, 1);
   assert.equal(w.entry().badRuns, 1);
+});
+
+test('R-1228: its own switch holds it back; anything but "off" lets it run', async () => {
+  const w = hq();
+  assert.equal(whatsappAlarmOn({ ...w.env, WHATSAPP_ALARM: 'off' }), false);
+  assert.equal(whatsappAlarmOn({ ...w.env, WHATSAPP_ALARM: '' }), true);
+  assert.equal(whatsappAlarmOn(w.env), true);
+  await quietly(() => everyMinute({ ...w.env, WHATSAPP_ALARM: 'off' }, { fetchImpl: w.fetchImpl, now: () => T0 }));
+  assert.equal(w.asked.filter((u) => u.endsWith('/api/whatsapp/status')).length, 0);
+  assert.equal(w.writes, 0);
 });
 
 test('the pop-ups of that minute are really sent, before the alarm, also when the alarm hangs or fails', async () => {

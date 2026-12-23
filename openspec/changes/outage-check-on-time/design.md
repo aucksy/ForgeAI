@@ -41,7 +41,7 @@ pop-ups have no time limit. `sendAlarmMail` (deploy/hq/alarmMail.js, R-1223) nev
 | told false | bad, not in trouble | last + "b"; badSince now if `last` held no "b", else kept | - |
 | told false | bad, in trouble, mailedAt null or 2 hours old | last + "b", told true, mailedAt now | down |
 | told false | bad, in trouble, mailedAt younger than 2 hours | last + "b" (quiet; the next bad check after the 2 hours sends) | - |
-| told false | good | last + "g". When no "b" is left in it: badSince null, and the row goes away if mailedAt is null or 2 hours old | - |
+| told false | good | last + "g". When no "b" is left in it: the row goes away, or, if mailedAt is younger than 2 hours, last is "" and badSince null | - |
 | told true | bad, mailedAt younger than 24 hours | last + "b", goodSince null | - |
 | told true | bad, mailedAt 24 hours old | the same, mailedAt now | still down |
 | told true | good, the result before was bad | last + "g", goodSince now | - |

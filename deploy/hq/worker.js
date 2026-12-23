@@ -30,6 +30,7 @@ import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
+import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
 import { runUsageWeekly } from './usage.js';
@@ -303,10 +304,10 @@ export function webKey(env) {
  * then the gym's alerts go to the staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken
  * off the pop-ups' budget). Never throws.
  */
-export async function everyMinute(env, deps = {}) {
+async function minuteJobs(env, deps, firstSpent) {
   const feedDeps = { fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now() };
   if (!feedDeps.fetchImpl) delete feedDeps.fetchImpl;
-  let spent = 0;
+  let spent = firstSpent;
   for (const [name, feed] of [
     ['fee request', feedFeeRequests],
     ['online payment', feedPaidOnline],
@@ -350,5 +351,26 @@ export async function everyMinute(env, deps = {}) {
         console.error('[hq-cron] WhatsApp alarm failed', e instanceof Error ? e.message : 'error');
       }
     }
+  }
+}
+
+/** The outage check starts after the pop-ups, but never later than this: a gym server that hangs cannot hold it back. */
+const OUTAGE_WAIT_MS = 20_000;
+
+/**
+ * The every-minute run: the jobs above, and every 10 minutes the outage check (F559, outageAlarm.js: it emails the owner). Its
+ * calls are taken off the pop-ups' budget before, and it runs after them. Never throws.
+ */
+export async function everyMinute(env, deps = {}) {
+  const now = deps.now ? deps.now() : Date.now();
+  if (!outageAlarmDue(now) || !outageAlarmOn(env)) return minuteJobs(env, deps, 0);
+  let check = null;
+  const start = () => (check ??= runOutageAlarm(env, { ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}), now }));
+  const timer = setTimeout(start, deps.outageWaitMs ?? OUTAGE_WAIT_MS);
+  try {
+    return await minuteJobs(env, deps, OUTAGE_CALLS);
+  } finally {
+    clearTimeout(timer);
+    await start();
   }
 }
