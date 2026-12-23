@@ -957,7 +957,20 @@ jobs:
                 find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -lE "testHttpServer\] : Failed to get screenshot|testHttpServer\]' failed" {} + 2>/dev/null | grep -q . && died=1
               done
             fi
-            if [ $protected = 1 ] && [ $died = 0 ]; then
+            # TF-248 (the 5th time, after TF-104, 199, 215, 229): the test tool took its finger off the glass while a tap
+            # was down, so iOS cancelled that touch and the app never got the tap. The phone's own log proves it: "digitizer
+            # did disappear" and, in the same second, "canceling paths contacts: ... touching" (never in a passing flow).
+            # Such a flow was not judged either: one new run, its line is TOUCH LOST. Without that proof nothing changes.
+            lost=""
+            if [ $died = 0 ]; then
+              for d in "${outdirs[@]}"; do
+                [ -d "$d" ] && [ -z "$lost" ] || continue
+                lost=$(find "$d" -type f -name 'device-simulator.log' -newer "$marker" -exec awk '/digitizer did disappear/{t=substr($0,1,19)} /canceling paths contacts:.*touching/&&substr($0,1,19)==t{print t; exit}' {} \; 2>/dev/null | head -1)
+              done
+            fi
+            # A flow that continues the workout of the flow before it ("stopApp: false") needs the app as it is.
+            keepapp=0; [ -f "$flow" ] && [ "$(grep -oE '^ +(clearState: true|stopApp: false)' "$flow" | head -1 | tr -d ' ')" = "stopApp:false" ] && keepapp=1
+            if [ $protected = 1 ] && [ $died = 0 ] && [ -z "$lost" ]; then
               echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"
             elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
               echo "::warning::$name: no second try (device id, built app or bundle id missing)"
@@ -975,14 +988,17 @@ jobs:
               find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
                 rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
               done
-              echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; installing the app again and trying once more"
+              echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; trying once more"
               pkill -f "maestro-driver-ios" 2>/dev/null || true
               xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
-              xcrun simctl uninstall "$dev" "$bundle" || true
-              xcrun simctl install "$dev" "$APP"
+              if [ $keepapp = 0 ]; then
+                xcrun simctl uninstall "$dev" "$bundle" || true
+                xcrun simctl install "$dev" "$APP"
+              fi
               sleep 5
               "$REAL" "$@"; rc=$?
               if [ $rc -eq 0 ] && [ $died = 1 ]; then echo "::warning::TOOL DIED $name: Apple's test tool died on the first run; the new run passed"
+              elif [ $rc -eq 0 ] && [ -n "$lost" ]; then echo "::warning::TOUCH LOST $name: the test tool dropped its touch at $lost UTC (see try1); the new run passed"
               elif [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
               else echo "FAILED TWICE $name"; echo "::error::FAILED TWICE $name"; fi
             fi
@@ -1207,7 +1223,7 @@ jobs:
         id: rest_alert_flows
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-rest-alert,')
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 45   # four flows take 20 min; a second run of two of them must fit (51226561325 hit 30)
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1

@@ -1,4 +1,5 @@
-"""TF-242: ios.yml's Maestro wrapper gives a do-not-retry flow one new run ONLY when Apple's test tool itself died.
+"""TF-242: ios.yml's Maestro wrapper gives a do-not-retry flow one new run ONLY when Apple's test tool itself died,
+or (TF-248) when the phone's own log proves that the tool dropped its touch during a tap.
 
 Runs the real wrapper text from ios.yml with stand-ins for maestro, xcrun and pkill.
     python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'
@@ -14,17 +15,20 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DIED = "<unknown>:0: error: -[x.x testHttpServer] : Failed to get screenshot: Timed out while requesting screenshot."
+UP = "2026-12-23 03:16:18.332603+0000  localhost backboardd[1653]: [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x10e30d340>\n"
+CUT = ("2026-12-23 03:16:%s.333088+0000  localhost backboardd[1653]: [com.apple.BackBoard:TouchEvents] canceling paths contacts: "
+       "[pathIndex: 2; touchIdentifier: 15; touching; locked; destinations: ((hitTest))]")
 STUB = """#!/bin/bash
 n=$(cat "$STATE" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$STATE"
 while [ $# -gt 0 ]; do [ "$1" = --debug-output ] && out="$2"; shift; done
-if [ $n = 1 ]; then mkdir -p "$out/1"; echo "$TOOL_LOG" > "$out/1/xctest_runner_1.log"; echo "$FIRST"; exit 1; fi
+if [ $n = 1 ]; then mkdir -p "$out/1"; echo "$TOOL_LOG" > "$out/1/xctest_runner_1.log"; echo "$PHONE_LOG" > "$out/1/device-simulator.log"; echo "$FIRST"; exit 1; fi
 echo "Tap on Next... COMPLETED"; exit ${SECOND:-0}
 """
 
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs a Unix bash; runs in CI")
 class ToolDied(unittest.TestCase):
-    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0"):
+    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0", phone_log="", flow=None):
         text = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
         m = re.search(r"mwrap/maestro\" <<'WRAP'\n(.*?)\n\s*WRAP\n", text, re.S)
         self.assertIsNotNone(m, "the wrapper is not in ios.yml")
@@ -34,14 +38,14 @@ class ToolDied(unittest.TestCase):
             (d / ".maestro/bin").mkdir(parents=True)
             (d / "bin").mkdir()
             files = {d / "wrap": textwrap.dedent(m.group(1)) + "\n", d / ".maestro/bin/maestro": STUB,
-                     d / "bin/xcrun": "#!/bin/bash\n", d / "bin/pkill": "#!/bin/bash\n", d / "bin/sleep": "#!/bin/bash\n/bin/sleep 0.05\n"}
+                     d / "bin/xcrun": "#!/bin/bash\necho xcrun $*\n", d / "bin/pkill": "#!/bin/bash\n", d / "bin/sleep": "#!/bin/bash\n/bin/sleep 0.05\n"}
             for p, t in files.items():
                 p.write_text(t, encoding="utf-8")
                 p.chmod(0o755)
             env = {**os.environ, "HOME": str(d), "RUNNER_TEMP": str(d), "PATH": f"{d / 'bin'}:{os.environ['PATH']}",
                    "GITHUB_WORKSPACE": str(ROOT), "APP": "a.app", "IOS_NO_RETRY": no_retry, "STATE": str(d / "n"),
-                   "FIRST": first, "TOOL_LOG": tool_log, "SECOND": second, "TRYOUT_FLOWS": ""}
-            r = subprocess.run(["bash", str(d / "wrap"), "--device", "U", "test", f"qa/{name}.yaml",
+                   "FIRST": first, "TOOL_LOG": tool_log, "PHONE_LOG": phone_log, "SECOND": second, "TRYOUT_FLOWS": ""}
+            r = subprocess.run(["bash", str(d / "wrap"), "--device", "U", "test", flow or f"qa/{name}.yaml",
                                 "--debug-output", str(d / "out")], capture_output=True, text=True, env=env, cwd=d)
             return r.returncode, r.stdout, int((d / "n").read_text())
 
@@ -62,6 +66,34 @@ class ToolDied(unittest.TestCase):
     def test_a_dead_tool_and_a_second_red_stays_red(self):
         rc, out, runs = self.run_flow("Tap on Next...", DIED, second="1")
         self.assertEqual((rc, runs), (1, 2), out)
+
+    RED = 'Assert that "Skip rest" is visible... FAILED'
+
+    def test_a_dropped_touch_gets_one_new_run_with_the_same_app(self):
+        flow = str(ROOT / "apps/mobile/qa/ios-rest-alert-closed.yaml")   # it continues the workout of the flow before it
+        rc, out, runs = self.run_flow(self.RED, "all fine", name="ios-rest-alert-closed", flow=flow, phone_log=UP + CUT % "18")
+        self.assertEqual((rc, runs), (0, 2), out)
+        self.assertIn("TOUCH LOST ios-rest-alert-closed: the test tool dropped its touch at 2026-12-23 03:16:18", out)
+        self.assertNotIn("FLAKY", out)
+        self.assertNotIn("uninstall", out)
+
+    def test_a_flow_that_starts_fresh_gets_the_app_installed_again(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", phone_log=UP + CUT % "18")
+        self.assertEqual((rc, runs), (0, 2), out)
+        self.assertIn("simctl uninstall", out)
+
+    def test_a_normal_end_of_a_touch_is_no_proof(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", phone_log=UP)
+        self.assertEqual((rc, runs), (1, 1), out)
+
+    def test_a_touch_that_iOS_cancelled_for_another_reason_is_no_proof(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", phone_log=UP + CUT % "25")
+        self.assertEqual((rc, runs), (1, 1), out)
+
+    def test_a_dropped_touch_and_a_second_red_stays_red(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", second="1", phone_log=UP + CUT % "18")
+        self.assertEqual((rc, runs), (1, 2), out)
+        self.assertIn("FAILED TWICE", out)
 
     def test_an_unprotected_flow_with_a_failed_step_is_still_flaky(self):
         rc, out, runs = self.run_flow("x... FAILED", "all fine", name="ios-first-screens")

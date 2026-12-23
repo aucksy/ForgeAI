@@ -6289,13 +6289,23 @@ w_life699() {
 }
 part_w() {
   local ms i online=no
-  # 0. Run 51234797228 (w alone on a new phone): the clock moved before Android had checked its Wi-Fi. That check needs
-  # a valid certificate, so the phone stayed "no internet" and the app rightly said "You're offline".
-  for i in $(seq 1 45); do
-    adb shell dumpsys connectivity 2>/dev/null | grep -qE '(WIFI|CELLULAR).*[&: ]VALIDATED' && { online=yes; break; }
+  # 0. This part's clock is months ahead, so Android's own internet check fails (it needs a valid certificate). Android
+  # repeats that check whenever a Google service reports a failed call: the phone then says "no internet" and the app
+  # rightly shows "You're offline" (runs 51234797228 and 51241760469, TF-247). So Android's check is off from here
+  # on (the parts after this one keep this clock). The networks connect again: Android reads this switch only then.
+  adb shell settings put global captive_portal_mode 0 >/dev/null 2>&1 || true
+  adb shell svc wifi disable >/dev/null 2>&1 || true
+  adb shell svc data disable >/dev/null 2>&1 || true
+  sleep 3
+  adb shell svc wifi enable >/dev/null 2>&1 || true
+  adb shell svc data enable >/dev/null 2>&1 || true
+  for i in $(seq 1 30); do
+    # Only a live network's own line counts; an app's waiting request also holds the words WIFI and VALIDATED.
+    adb shell dumpsys connectivity 2>/dev/null | tr -d '\r' > "$OUT/w-network.txt"
+    grep -qE '^ *NetworkAgentInfo.*WIFI.*[&: ]VALIDATED' "$OUT/w-network.txt" && { online=yes; break; }
     sleep 2
   done
-  log "REAL WORKOUT: Android checked its internet before the clock moves: $online"
+  log "REAL WORKOUT: the phone is online before the clock moves: $online"
   # 1. The clock: Monday 1 March 2027, 10:00 in India (root on the google_apis image).
   adb root >/dev/null 2>&1 || true
   sleep 3
