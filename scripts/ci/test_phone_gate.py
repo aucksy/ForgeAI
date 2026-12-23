@@ -227,15 +227,15 @@ class RoundParts(unittest.TestCase):
         self.assertEqual(rerun(["u782b", "u750"], "failure", False, line + self.OUT0), {"u750"})
 
     def test_round_pieces_of_the_real_round(self):
-        why, pieces = pg.round_pieces(REAL_JOBS, self.matrix)
+        why, pieces = pg.round_pieces(REAL_JOBS, self.matrix, {})
         self.assertIsNone(why)
         self.assertEqual(pieces["3-uat-a"], ("failure", False))
         self.assertEqual(pieces["1-history-routines"], ("cancelled", False))
         jobs = [j for j in REAL_JOBS if j["name"] != "device-qa (4-workout)"]
-        self.assertEqual(pg.round_pieces(jobs, self.matrix)[1]["4-workout"], ("unknown", False), "critic 4")
+        self.assertEqual(pg.round_pieces(jobs, self.matrix, {})[1]["4-workout"], ("unknown", False), "critic 4")
         bad = [dict(j, conclusion="failure") if j["name"] == "build" else j for j in REAL_JOBS]
-        self.assertIsNotNone(pg.round_pieces(bad, self.matrix)[0])
-        self.assertIsNotNone(pg.round_pieces(REAL_JOBS, None)[0])
+        self.assertIsNotNone(pg.round_pieces(bad, self.matrix, {})[0])
+        self.assertIsNotNone(pg.round_pieces(REAL_JOBS, None, {})[0])
 
     def test_only_a_upart_with_its_own_green_end_counts(self):
         listed = sorted(pg.piece_parts(self.PIECE9))
@@ -277,7 +277,7 @@ class RoundParts(unittest.TestCase):
                          "critic round 3: a helper the runner could not find inside u439")
 
     def test_a_red_chain_part_brings_only_what_its_log_does_not_prove(self):
-        _, pieces = pg.round_pieces(REAL_JOBS, self.matrix)
+        _, pieces = pg.round_pieces(REAL_JOBS, self.matrix, {})
         need = round_need({"conclusion": "failure"}, pieces, self.matrix, {})
         self.assertTrue(set(SHARD1.split()) <= need and set(SHARD2.split()) <= need and set(SHARD3.split()) <= need)
         one = {e["shard"]: ("success", False) for e in self.matrix}
@@ -756,6 +756,8 @@ class ReportJob(unittest.TestCase):
         read.clear()
         pg.round_reader({"id": 9, "conclusion": "success"})
         self.assertEqual(read, [], "same run, same attempt: read once")
+        self.addCleanup(setattr, pg, "api", pg.api)
+        pg.api = lambda path: {"jobs": jobs}
         pg.round_reader({"id": 9, "run_attempt": 2, "conclusion": "success"})
         self.assertEqual(read, [1, 3, 4], "'Re-run failed jobs' made attempt 2: read again")
 
@@ -914,6 +916,7 @@ class Fakes(unittest.TestCase):
         self.round = {"id": 51010032162, "head_sha": "R", "conclusion": "failure", "status": "completed",
                       "created_at": "2026-12-22T08:00:00Z", "display_title": DEFAULT}
         self.here, self.partials, self.rows, self.items = [], {}, [row("CLOUD", 1, "x")], []
+        self.tries = []  # the jobs of attempt 1 of a run that ran again
         self.scope = {"whole": [], "parts": [], "journeys": []}
         self.fixes = {}  # fix commit -> the commits that hold it
         self.journeys = [{"id": 70, "head_sha": "R", "conclusion": "success", "created_at": "2026-12-22T08:00:00Z"}]
@@ -925,8 +928,9 @@ class Fakes(unittest.TestCase):
                  "paperwork_heads": lambda sha: [sha], "release_scope_of": lambda base, sha: self.scope,
                  "lane_runs": lambda lane: self.journeys if lane == "journeys" else [self.round],
                  "runs_on": lambda heads, kind: self.here if kind != "journeys" else [],
+                 "api": lambda path: {"jobs": self.tries if "/attempts/1/jobs?" in path else 1 / 0},
                  "round_reader": self.read_round, "run_jobs": lambda rid: [{"id": rid, "name": "device-qa (only)",
-                                                                            "conclusion": self.partials[rid][0]}],
+                                                                            "conclusion": self.partials[rid][0], "run_attempt": max(r.get("run_attempt", 1) for r in self.here if r["id"] == rid)}],
                  "job_log": lambda jid: self.partials[jid][1], "fault_rows": lambda: self.rows,
                  "is_ancestor": lambda a, b: b in self.fixes[a] if a in self.fixes else True,
                  "say": lambda m: self.said.append(m), "summary": lambda ok, h: None, "ci_ok": lambda sha: True,
@@ -1014,6 +1018,60 @@ class Verdict(Fakes):
         self.logs["9-uat-f"] = log_of("u942 clip u439")
         self.partial(5, "u942,clip", log_of("u942 clip"), run_attempt=2)
         self.assertEqual([f[:22] for f in self.judge()["fix"]], ["default: u942 was red "])
+
+    # "Re-run failed jobs" (TF-138, TF-210): real job times of run 50219836127, one piece ran again
+    def rerun_round(self, first, second):
+        self.all_green()
+        read, old, new = pg._read_round, "2026-12-18T04:13:23Z", "2026-12-18T07:08:48Z"
+        self.round.update(run_attempt=2, run_started_at="2026-12-18T07:08:27Z")
+        self.tries = [{"id": s, "name": f"device-qa ({s})", "conclusion": "success", "run_attempt": 1, "started_at": old}
+                      for s in self.PIECES]
+        jobs = [dict(j, run_attempt=2) for j in self.tries]
+        logs = {**self.logs, "first": first, "second": second, "plan": ""}
+        for some, j in ((self.tries, {"id": "first", "conclusion": "failure"}),
+                        (jobs, {"id": "second", "started_at": new, "conclusion": "failure" if "FAILED" in second else "success"})):
+            next(x for x in some if "9-uat-f" in x["name"]).update(j)
+        jobs += [{"id": n, "name": n, "conclusion": "success", "run_attempt": 2, "started_at": old} for n in ("plan", "build")]
+        matrix = [{"shard": s, "parts": p, "only": "", "extra": ""} for s, p in self.PIECES.items()]
+        for name, fake in (("run_jobs", lambda rid: jobs if rid == self.round["id"] else [{"id": rid, "name": "device-qa (only)",
+                                                                                           "conclusion": self.partials[rid][0]}]),
+                           ("job_log", lambda jid: self.partials[jid][1] if jid in self.partials else logs[jid]),
+                           ("matrix_from_plan_log", lambda log: matrix), ("round_reader", read)):
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+
+    def test_a_rerun_never_hides_the_first_try(self):
+        self.rerun_round(log_of("clip u439", reds="u942"), log_of("u942 clip u439"))
+        v = self.judge()
+        self.assertEqual(v["runs"], ["u942"], "the copied pieces and the green parts of the first try stand")
+        self.assertIn("u942 was red in run 51010032162", v["fix"][0])
+        self.partial(5, "u942", log_of("u942"))
+        self.assertEqual((self.judge()["need"], len(self.judge()["fix"])), ([], 1), "green now: the row is still owed")
+        self.rows = [row("CLOUD", 51010032162, "u942")]
+        self.assertEqual((self.judge()["need"], self.judge()["fix"]), ([], []))
+
+    def test_a_crash_of_the_first_try_and_a_red_of_the_second_count(self):
+        crash = "Z [qa] SCAN FOUND app_error: database is locked\nZ [qa] status outside the u-parts: 1 (red u-parts: none)\n"
+        self.rerun_round(log_of("u942 clip u439", end=crash), log_of("u942 clip u439"))
+        self.assertIn("found app_error: database is locked", self.judge()["fix"][0])
+        self.rerun_round(log_of("u942 u439", reds="clip"), log_of("clip u439", reds="u942"))
+        v = self.judge()
+        self.assertEqual((v["runs"], len(v["fix"]), [x["part"] for x in v["soft"]]), (["u942"], 1, ["clip"]))
+
+    def test_a_partial_run_that_ran_again_shows_its_first_try(self):
+        self.all_green()
+        self.partial(5, "u942", log_of("u942"), run_attempt=2)
+        self.partials[6] = ("failure", log_of(reds="u942 clip"))
+        self.tries = [{"id": 6, "name": "device-qa (only)", "conclusion": "failure", "started_at": "x"}]
+        v = self.judge()
+        self.assertEqual((v["need"], {f[:22] for f in v["fix"]}, [x["part"] for x in v["soft"]]),
+                         ([], {"default: u942 was red "}, ["clip"]))
+
+    def test_a_red_in_a_piece_that_timed_out_owes_its_row(self):
+        self.all_green()
+        self.logs["9-uat-f"], self.jobs["9-uat-f"] = log_of("clip", reds="u942", end=""), {"conclusion": "timed_out"}
+        self.partial(5, "clip,u439,u942", log_of("u942 clip u439"))
+        self.assertEqual((self.judge()["need"], len(self.judge()["fix"])), ([], 1))
 
     def test_a_red_off_the_list_never_blocks_and_goes_on_his_list(self):
         self.all_green()
@@ -1301,6 +1359,19 @@ class IosVerdict(Fakes):
         self.assertEqual(self.check()[0], 0)
         self.trial(90, "ios-r951", attempt=2)
         self.assertIn("run 90 and part ios-r951", self.check()[1])
+
+    def test_a_rerun_of_the_whole_run_keeps_the_first_try(self):
+        self.red_in_whole("join", "ios-r866")
+        self.tries = [dict(j, id=(80, "try1")) for j in self.ios[80]["jobs"] if j["name"] == "checks (join)"]
+        self.ios[80]["logs"].update(try1=self.ios[80]["logs"]["join"], join=ios_log(["ios-r866"]))
+        self.ios[80]["run"].update(run_attempt=2, run_started_at="2026-12-22T11:00:00Z", conclusion="success")
+        self.ios[80]["jobs"] = [dict(j, conclusion="success", run_attempt=2, started_at="2026-12-22T1%d:30:00Z" % (
+            j["name"] == "checks (join)")) for j in self.ios[80]["jobs"]]
+        said = self.check()[1]
+        self.assertIn("names run 80 and part ios-r866", said)
+        self.assertIn("`only` = ios-r866", said)
+        self.assertNotIn("a whole iPhone run", said)
+        self.assertNotIn("ios-gate-qr", said, "a copied group keeps its own result")
 
     def test_another_red_is_soft_and_goes_to_the_owner(self):
         self.red_in_whole("gym", "ios-r862-help")

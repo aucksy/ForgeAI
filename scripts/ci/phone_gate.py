@@ -466,6 +466,25 @@ def run_jobs(run_id):
     return api(f"/repos/{REPO}/actions/runs/{run_id}/jobs?filter=latest&per_page=100").get("jobs", [])
 
 
+def reran(job, run):
+    """PURE. This job ran in a later attempt of its run. "Re-run failed jobs" copies every other job under the new
+    attempt number: a copy started before the attempt did, and it keeps its own result."""
+    return int(job.get("run_attempt") or 1) > 1 and (job.get("started_at") or "9") >= (run.get("run_started_at") or "")
+
+
+def earlier_tries(run, jobs, rx):
+    """[(job, log)] of the phone jobs (named as rx) that ran in an earlier attempt and are not among `jobs`, the
+    newest attempt's: a red that a re-run turned green still counts."""
+    seen, out = {(j.get("name"), j.get("started_at")) for j in jobs}, []
+    for n in range(1, int(run.get("run_attempt") or 1)):
+        for j in api(f"/repos/{REPO}/actions/runs/{run['id']}/attempts/{n}/jobs?per_page=100").get("jobs", []):
+            key = (j.get("name"), j.get("started_at"))
+            if key not in seen and rx.match(key[0] or "") and j.get("conclusion") != "skipped":
+                seen.add(key)
+                out.append((j, job_log_or_none(j)))
+    return out
+
+
 # ------------------------------------------------------------------ the runs a release starts from
 NIGHTLY_LANES = ("default", "owner", "journeys")
 RED_END = ("failure", "timed_out", "startup_failure")
@@ -584,9 +603,10 @@ NOT_FOUND = re.compile(r"\[qa\] COMMAND NOT FOUND")  # critic round 3: the runne
 # A2 (critic round 2): the job log also prints each step's script, so "A shard failed (see its summary)" is in the
 # log whenever that step started; only the part check's own output (CHECK_OK or a CHECK_LINE) says it ran. B2: when a
 # report step before the check failed (the evidence did not arrive), or no piece's shard-done.txt arrived, the check's
-# lines name every part: that is no cause, so only a whole round (or "Re-run failed jobs" on the round) can tell.
+# lines name every part: that is no cause, so only a whole round can tell.
 REPORT_JOB = "report"
 REPORT_LOG = "@report"  # round_reader's key for the report job's log (no piece is named with an "@")
+TRIES = "@tries"  # round_reader's key for the earlier_tries() of its pieces
 REPORT_STEPS = "@report-steps"  # round_reader's key for {step name: conclusion} of the report job (jobs API)
 EVIDENCE_STEPS = ("Checkout", "Get every shard's evidence", "Gather it as qa-out/<shard>/")
 RESET_STEP = "At most 2 start-state resets in the round"
@@ -602,11 +622,11 @@ NO_DONE = re.compile(r"^shard (\S+) has no shard-done\.txt")
 CHECK_OK = "shard check: every shard finished green and ran every part"
 
 
-def round_pieces(jobs, matrix):
+def round_pieces(jobs, matrix, run):
     """PURE. (why the round says nothing, or None; {shard: (conclusion, ran again)}) from a finished whole round's
     latest jobs. Only a plan or build job that did not pass (or no readable plan) says nothing (critic 4). A piece
-    with no job, or that ended another way, is "unknown": all its parts run again. 'ran again' = its latest job is a
-    later attempt: its first try was red (plan review A8: red then green is never plain green)."""
+    with no job, or that ended another way, is "unknown": all its parts run again. 'ran again' = reran():
+    its first try was red (plan review A8: red then green is never plain green)."""
     if not matrix:
         return "its plan job's log does not show the round's pieces", {}
     by = {j.get("name"): j for j in jobs}
@@ -618,7 +638,7 @@ def round_pieces(jobs, matrix):
         job = by.get(f"device-qa ({e.get('shard')})") or {}
         c = job.get("conclusion")
         out[e.get("shard")] = (c if c in ("success", "failure", "cancelled", "timed_out") else "unknown",
-                               int(job.get("run_attempt") or 1) > 1)
+                               reran(job, run))
     return None, out
 
 
@@ -686,7 +706,7 @@ def newest_round(runs, sha, anc, read):
             jobs, matrix, logs = read(r)
         except Exception as e:  # noqa: BLE001 the newest round cannot be skipped unread: the gate blocks, naming it
             return r, f"{type(e).__name__}: {e}", canary, notes
-        why, pieces = round_pieces(jobs, matrix)
+        why, pieces = round_pieces(jobs, matrix, r)
         if why:
             notes.append(f"round {r.get('id')}: {why}")
             continue
@@ -718,6 +738,8 @@ def _read_round(run):
         m = PIECE.match(j.get("name") or "")
         if m:
             logs[m.group(1)] = job_log_or_none(j)
+    if int(run.get("run_attempt") or 1) > 1:
+        logs[TRIES] = earlier_tries(run, jobs, PIECE)
     rep = next((j for j in jobs if j.get("name") == REPORT_JOB), None)
     if run.get("conclusion") != "success" and rep and rep.get("conclusion") == "failure":
         logs[REPORT_LOG] = job_log(rep["id"])
@@ -787,7 +809,8 @@ def part_state(p, log):
 def read_piece(parts, log, concl="success", again=False):
     """PURE. (why the piece proves nothing or None, {part: state}, [(find type, text)]) of one phone's log: a piece of
     a round, or a job of a partial run. It proves something only when the runner reached its end by itself on its first
-    try: its scan wrote its line (D5), and nothing outside the parts and the scan failed."""
+    try: its scan wrote its line (D5), and nothing outside the parts and the scan failed. A part that was red in it
+    stays red: it owes its cause."""
     outside = OUTSIDE_LINE.findall(log or "")
     finds = [(m.group(1), m.group(2).strip()) for m in SCAN_FOUND.finditer(log or "")]
     why = (f"it ended {concl}" if concl not in ("success", "failure") else
@@ -797,7 +820,9 @@ def read_piece(parts, log, concl="success", again=False):
            "its crash scan never ran" if not finds and not SCAN_CLEAN.search(log) else
            "the runner did not finish" if len(outside) != 1 else
            "something outside its parts failed" if outside != ["0"] and not finds else None)
-    states = {p: "none" if why else part_state(p, log) for p in parts}
+    states = {p: part_state(p, log or "") for p in parts}
+    if why:
+        states = {p: "red" if s in ("red", "flaky") else "none" for p, s in states.items()}
     if not why and concl == "failure" and not finds and set(states.values()) <= {"green", "flaky"}:
         why, states = "it failed with every part green", {p: "none" for p in parts}  # D3, 17 Dec 2026
     return why, states, finds
@@ -887,14 +912,14 @@ def partial_records(run):
     when another part made the run red (the chain parts the runner ran first have their own lines too)."""
     key = (run["id"], int(run.get("run_attempt") or 1))
     if key not in _PARTIALS:
-        _PARTIALS[key] = [(j, job_log_or_none(j)) for j in run_jobs(run["id"])
-                          if (j.get("name") or "").startswith("device-qa")]
+        jobs = [j for j in run_jobs(run["id"]) if (j.get("name") or "").startswith("device-qa")]
+        _PARTIALS[key] = earlier_tries(run, jobs, re.compile("device-qa")) + [(j, job_log_or_none(j)) for j in jobs]
     out = []
     for j, log in _PARTIALS[key]:
         ends = {(m.group(1) or m.group(2)).lower() for rx in (UPART_GREEN, UPART_RED) for m in rx.finditer(log or "")}
         why, states, finds = read_piece({p.lower() for p in partial_parts(run.get("display_title"))} | ends, log,
                                         j.get("conclusion"))
-        out.append(record(run, states, finds, why, again=key[1] > 1))
+        out.append(record(run, states, finds, why, again=reran(j, run)))
     return out
 
 
@@ -902,11 +927,14 @@ def round_records(run, info):
     """(one record for each piece of a whole round, the parts its report job names; None = only a whole round can
     tell: the report job names no cause this check knows, or the round is red with no red piece)."""
     pieces, matrix, logs = info
-    recs = []
-    for e in matrix:
-        c, again = pieces.get(e.get("shard"), ("unknown", False))
-        why, states, finds = read_piece({p.lower() for p in piece_parts(e)}, logs.get(e.get("shard")), c, again)
+    recs, held = [], {e.get("shard"): {p.lower() for p in piece_parts(e)} for e in matrix}
+    for j, log in logs.get(TRIES, ()):
+        why, states, finds = read_piece(held.get(PIECE.match(j["name"]).group(1), ()), log, j.get("conclusion"))
         recs.append(record(run, states, finds, why))
+    for s, parts in held.items():
+        c, again = pieces.get(s, ("unknown", False))
+        why, states, finds = read_piece(parts, logs.get(s), c, again)
+        recs.append(record(run, states, finds, why, again))
     if REPORT_LOG in logs:
         return recs, report_red_parts(logs[REPORT_LOG], pieces, matrix, logs)
     explained = any(r["why"] or r["finds"] or {"red", "finished", "none"} & set(r["states"].values()) for r in recs)
@@ -953,9 +981,11 @@ GOOD = ("green", "flaky")
 def part_open(p, recs, base_id, heads, strict, touched, again, crashed):
     """PURE. None when part p is proven for this release, else why not. A strict part must be green: its newest result
     on the release commit, else the round's when nothing touched it. Any other part must only have finished."""
-    old = min((r["states"][p] for r in recs if r["run"] == base_id and p in r["states"]), key=WORST.index,
-              default="none")
-    there = [(r["run"], r["states"][p]) for r in recs if r["sha"] in heads and r["states"].get(p, "none") != "none"]
+    # A piece that proves nothing still shows its red for a strict part; a re-run piece leaves its first try standing.
+    said = [(r, r["states"][p] if p in strict or not r["why"] else "none") for r in recs if p in r["states"]]
+    old = min((s for r, s in said if r["run"] == base_id and not (r["again"] and r["why"] and s == "none")),
+              key=WORST.index, default="none")
+    there = [(r["run"], s) for r, s in said if r["sha"] in heads and s != "none"]
     if p in again:  # the round's report job, or a cancelled newer round, says that this part must run again
         old, there = "none", [x for x in there if x[0] != base_id]
     last = there[-1][1] if there else None
@@ -1006,8 +1036,7 @@ def judge(sha, lane, strict, rows):
                 say(f"{lane}: the piece with {', '.join(sorted(r['states'])[:6])} proves nothing: {r['why']}")
         if named is None:
             whole.append(f"round {base['id']} is red outside its pieces (its report job names no cause this check "
-                         "knows, or the evidence did not reach it); 'Re-run failed jobs' on that round takes about 5 "
-                         "minutes and may clear it")
+                         "knows, or the evidence did not reach it); start a new run, never 'Re-run failed jobs'")
     else:
         whole.append("no finished whole round on main covers this commit")
     gone = rs.RETIRED_PARTS | {"uat", "none"}
@@ -1171,7 +1200,9 @@ def read_ios_group(names, log, concl="success", again=False):
            "it has no log" if log is None else
            "its verdict step never ran" if not ended else
            "it failed with every name green" if concl == "failure" and not finds and set(names) <= ok - red else None)
-    return why, {n: "none" if why else "red" if n in red else "none" if n not in ok else
+    if why:
+        return why, {n: "red" if n in red | flows["FLAKY"] else "none" for n in names}, finds
+    return why, {n: "red" if n in red else "none" if n not in ok else
                  "flaky" if n in flows["FLAKY"] else "green" for n in names}, finds
 
 
@@ -1191,12 +1222,14 @@ def ios_records(run, whole):
                 not in ("success", "failure", "cancelled", "timed_out")]
         why = ("its build job did not pass" if groups is None else "its build job's log does not show the check groups"
                if not groups else f"group {lost[0]} did not run" if lost else None)
-        _IOS[key] = why, [] if why else [(ns, jobs[f"checks ({g})"], job_log_or_none(jobs[f"checks ({g})"]))
-                                         for g, ns in groups.items()]
+        _IOS[key] = why, [] if why else [
+            (groups.get(j["name"][8:-1], []), j, log)
+            for j, log in earlier_tries(run, jobs.values(), re.compile(r"checks \("))] + [
+            (ns, jobs[f"checks ({g})"], job_log_or_none(jobs[f"checks ({g})"])) for g, ns in groups.items()]
     why, got = _IOS[key]
     out = []
     for names, j, log in got:
-        again = int(j.get("run_attempt") or 1) > 1
+        again = reran(j, run)
         no, states, finds = read_ios_group(names, log, j.get("conclusion"), again and whole)
         out.append(record(run, states, finds, no, again=again))
     return why, out
