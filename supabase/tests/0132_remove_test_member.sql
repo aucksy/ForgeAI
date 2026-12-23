@@ -6,14 +6,46 @@
 -- for Ravi below and be counted in check 1e, and 0132's owner_remove_test_member must delete it.
 -- Made-up people only: Ravi Kumar (removed), Anita Mehra (same gym, stays), Wasim + Zoya (one family number), a real gym.
 
-create or replace function pg_temp.t132_rm(p_key text, p_member text, p_app uuid default null, p_enq text default null) returns text
+-- p_sure null = the 5th value is LEFT OUT, as a panel page from before 0175 calls it.
+create or replace function pg_temp.t132_rm(p_key text, p_member text, p_app uuid default null, p_enq text default null,
+                                           p_sure boolean default null) returns text
   language plpgsql as $$
 begin
-  perform public.owner_remove_test_member(p_key, p_member, p_app, p_enq);
+  if p_sure is null then
+    perform public.owner_remove_test_member(p_key, p_member, p_app, p_enq);
+  else
+    perform public.owner_remove_test_member(p_key, p_member, p_app, p_enq, p_sure);
+  end if;
   return 'ok';
 exception when others then
   return sqlerrm;
 end $$;
+
+-- The coded form of a number, as phone_code_settings.owner_test_codes holds it (0171).
+create or replace function pg_temp.t132_code(p_num text, p_secret text) returns text
+  language sql as $$
+  select substr(encode(extensions.hmac('account:' || p_num, p_secret, 'sha256'), 'hex'), 1, 40)
+$$;
+
+-- 0175: an app row at the gym with no number (a person who skipped the WhatsApp step); p_pending = a proved number
+-- that waits (0147, "not on the list").
+create or replace function pg_temp.t132_app(p_gym uuid, p_key text, p_name text, p_pending text default null) returns uuid
+  language plpgsql as $$
+declare m uuid;
+begin
+  insert into public.gym_members(gym_id, name, key_hash) values (p_gym, p_name, public._hash_key(p_key)) returning member_id into m;
+  if p_pending is not null then
+    insert into public.member_pending_phones(member_id, gym_id, phone) values (m, p_gym, p_pending);
+  end if;
+  return m;
+end $$;
+
+-- "enquiries still there / desk alerts still there" for this app person's desk requests.
+create or replace function pg_temp.t132_asks(p_gym uuid, p_ids text[]) returns text
+  language sql as $$
+  select (select count(*) from public.crm_records where gym_id = p_gym and kind = 'enquiry' and id = any(p_ids) and not deleted)::text
+         || '/' || (select count(*) from public.gym_alerts where gym_id = p_gym and kind = 'desk_ask' and ref_id = any(p_ids))::text
+$$;
 
 create or replace function pg_temp.t132_push(p_key text, p_rows jsonb) returns text
   language plpgsql as $$
@@ -54,10 +86,12 @@ declare
   p1 uuid; p2 uuid; q1 uuid; q2 uuid; c1 uuid; c2 uuid; d1 uuid; f1 uuid; u_s1 uuid;
   stub jsonb := '{"removedTestMember": true}';
   x_ids text[] := array['m-x', 'ms-x', 'pay-x', 'v-x', 'enq-x', 'enq-x2'];
+  -- section 10 (0175, F476): the desk request goes too; a possible real member needs p_sure
+  k1 uuid; k2 uuid; k3 uuid; k4 uuid; k5 uuid; k6 uuid; ask1 text; ask2 text; codes text[]; mixed text;
 begin
-  -- Pending until 0132 is built (tests first, R-915 G3): the file passes with no checks.
-  if to_regprocedure('public.owner_remove_test_member(text,text,uuid,text)') is null then
-    raise exception 'RESULT PASS (0 checks: 0132 not built yet)';
+  -- 0175: the 5-value form. Without it this file fails (it never passes with 0 checks).
+  if to_regprocedure('public.owner_remove_test_member(text,text,uuid,text,boolean)') is null then
+    raise exception 'RESULT FAIL: owner_remove_test_member with p_sure is missing (0175 not built)';
   end if;
 
   -- ---------------------------------------------------------------- the gyms and people
@@ -146,7 +180,12 @@ begin
 
   -- G2 A6: Ravi's phone account has used its 6 "A gym added you" checks today; another number's account too.
   delete from public.phone_code_settings;
-  insert into public.phone_code_settings(secret) values (secret);
+  -- 0175: the numbers of the people this file removes are the owner's test numbers, so sections 1 to 9 need no p_sure.
+  select array_agg(pg_temp.t132_code(x.num, secret)) into codes
+    from unnest(array['9811113201', '9811113202', '9811113203', '9811113209', '9811113301', '9811113302', '9811113303',
+                      '9811113304', '9811113306', '9811113307', '9811113401', '9811113402', '9811113403', '9811113404',
+                      '9811113406']) as x(num);
+  insert into public.phone_code_settings(secret, owner_test_codes) values (secret, codes);
   u_x := gen_random_uuid(); u_other := gen_random_uuid();
   insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, created_at, updated_at)
   values (u_x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -285,7 +324,7 @@ begin
   -- ---------------------------------------------------------------- 9. one person only, never another on the same number
   -- (0134, R-915 fix 6 Dec 2026, design note section 15). Before 0134 these fail; the failures are printed inside the
   -- PASS line as "pending 0134" so main stays green until the fix lands, then they count like every other check.
-  has0134 := coalesce(obj_description('public.owner_remove_test_member(text,text,uuid,text)'::regprocedure, 'pg_proc'), '') like '%0134%';
+  has0134 := coalesce(obj_description('public.owner_remove_test_member(text,text,uuid,text,boolean)'::regprocedure, 'pg_proc'), '') like '%0134%';
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (gid, 'enquiry', 'enq-s1', '{"name":"Pooja","phone":"+919811113301","memberId":null,"status":"new"}', 1),
     (gid, 'member', 'm-s2', '{"fullName":"Sunil Rao","phone":"+919811113302"}', 1),
@@ -349,6 +388,102 @@ begin
   if has0134 then
     fails := fails || f9; checks := checks + c9;
   end if;
+
+  -- ---------------------------------------------------------------- 10. F476 (0175): the desk request, and the lock
+  -- Devi and Esha joined in the app, are not on the list, and asked the desk (the real call). Devi is removed.
+  k1 := pg_temp.t132_app(gid, 't132-k1', 'Devi Nair', '9811113401');
+  k2 := pg_temp.t132_app(gid, 't132-k2', 'Esha Nair', '9811113402');
+  perform public.member_ask_desk('t132-k1');
+  perform public.member_ask_desk('t132-k2');
+  select id into ask1 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k1::text;
+  select id into ask2 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k2::text;
+  fails := fails || pg_temp.t132_is('10a two requests, two alerts', pg_temp.t132_asks(gid, array[ask1, ask2]), '2/2');
+  fails := fails || pg_temp.t132_is('10a2 F482 both have a join alert in the bell, so 10d proves that hers goes', (select count(*)::text
+    from public.gym_alerts where gym_id = gid and tag in ('joined:' || k1, 'joined:' || k2) and urgent), '2');
+  fails := fails || pg_temp.t132_is('10b a listed number needs nothing extra', pg_temp.t132_rm(kop, null, k1), 'ok');
+  fails := fails || pg_temp.t132_is('10c her request and its alert are gone', pg_temp.t132_asks(gid, array[ask1]), '0/0');
+  fails := fails || pg_temp.t132_is('10d no other alert about her, and the request is remembered as removed', (
+      (select count(*) from public.gym_alerts where gym_id = gid and ref_id in (k1::text, ask1))::text || '/' ||
+      (select count(*) from public.removed_test_records where gym_id = gid and id = ask1)::text), '0/1');
+  fails := fails || pg_temp.t132_is('10e the other person''s request and alert stay', pg_temp.t132_asks(gid, array[ask2]), '1/1');
+  checks := checks + 6;
+
+  -- Farid's request was already joined to another list person (Anita): it stays.
+  k3 := pg_temp.t132_app(gid, 't132-k3', 'Farid Ali', '9811113403');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'enquiry', 'ask-t132-farid', jsonb_build_object('name', 'Farid Ali', 'phone', '+919811113403', 'status', 'joined',
+       'memberId', 'm-y', 'deskAsk', jsonb_build_object('at', 1, 'appMember', k3::text)), 1);
+  fails := fails || pg_temp.t132_is('10f Farid removed', pg_temp.t132_rm(kop, null, k3, null, false), 'ok');
+  fails := fails || pg_temp.t132_is('10g a request of another list person stays', pg_temp.t132_asks(gid, array['ask-t132-farid']), '1/0');
+  checks := checks + 2;
+
+  -- One listed number and one other number: a possible real member.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-mix', '{"fullName":"Mixed Person","phone":"+919811113404"}', 1),
+    (gid, 'member', 'm-fmt', '{"fullName":"Format Person","phone":"098111-13406"}', 1),
+    (gid, 'member', 'm-for', '{"fullName":"Foreign Person","phone":"+44 7700 900123"}', 1),
+    (gid, 'enquiry', 'enq-real', '{"name":"Real Asker","phone":"+919811113498","memberId":null,"status":"new"}', 1);
+  insert into public.gym_members(gym_id, name, key_hash, roster_id, checkin_phone, phone_checked_at)
+    values (gid, 'Mixed', public._hash_key('t132-k4'), 'm-mix', '+919811113499', now()) returning member_id into k4;
+  mixed := pg_temp.t132_rm(kop, 'm-mix') || '/' || pg_temp.t132_rm(kop, 'm-mix', null, null, false) || '/' || pg_temp.t132_rm(kop, null, k4);
+  fails := fails || pg_temp.t132_is('10h mixed: left out, false, by app id', mixed, 'NEEDS_SURE/NEEDS_SURE/NEEDS_SURE');
+  fails := fails || pg_temp.t132_is('10i nothing was deleted', (
+      (select count(*) from public.crm_records where gym_id = gid and id = 'm-mix' and not deleted)
+    + (select count(*) from public.gym_members where member_id = k4))::text, '2');
+  fails := fails || pg_temp.t132_is('10j mixed: with p_sure', pg_temp.t132_rm(kop, 'm-mix', null, null, true), 'ok');
+  checks := checks + 3;
+
+  -- No number at all; only a waiting number that is not listed; a number typed another way; one we cannot read; an enquiry.
+  k5 := pg_temp.t132_app(gid, 't132-k5', 'No Number');
+  k6 := pg_temp.t132_app(gid, 't132-k6', 'Waiting Number', '9811113497');
+  fails := fails || pg_temp.t132_is('10k no number', pg_temp.t132_rm(kop, null, k5) || '/' || pg_temp.t132_rm(kop, null, k5, null, false), 'NEEDS_SURE/NEEDS_SURE');
+  fails := fails || pg_temp.t132_is('10l a waiting number that is not listed', pg_temp.t132_rm(kop, null, k6, null, false), 'NEEDS_SURE');
+  fails := fails || pg_temp.t132_is('10m the three answers of the lock',
+    public._test_person(gid, null, array[k5], null) || '/' || public._test_person(gid, null, array[k6], null) || '/'
+    || public._test_person(gid, null, array[k2], null) || '/' || public._test_person(gid, 'm-for', '{}', null) || '/'
+    || public._test_person(gid, null, null, null), 'none/other/test/other/none');
+  -- (The call in its own statement: a select beside it still sees the rows from before it.)
+  mixed := pg_temp.t132_rm(kop, null, k5, null, true);
+  fails := fails || pg_temp.t132_is('10n no number, with p_sure', mixed
+    || '/' || (select count(*) from public.gym_members where member_id = k5)::text, 'ok/0');
+  fails := fails || pg_temp.t132_is('10o a listed number typed another way', pg_temp.t132_rm(kop, 'm-fmt'), 'ok');
+  fails := fails || pg_temp.t132_is('10p by enquiry id, a number that is not listed', pg_temp.t132_rm(kop, null, null, 'enq-real')
+    || '/' || (select (not deleted)::text from public.crm_records where gym_id = gid and id = 'enq-real'), 'NEEDS_SURE/true');
+  checks := checks + 6;
+
+  -- (review, 23 Dec) A member with no number typed a test person's number at the poster: the link waits, or was declined.
+  -- They are another person: removing the test person never takes them along. An approved link does belong to him.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-typed', '{"fullName":"Typed Person","phone":"+919811113401"}', 1);
+  k4 := pg_temp.t132_app(gid, 't132-k7', 'Waits');
+  k5 := pg_temp.t132_app(gid, 't132-k8', 'Declined');
+  k6 := pg_temp.t132_app(gid, 't132-k9', 'Approved');
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone, status, decided_at) values
+    (gid, k4, 'm-typed', '+919811113401', 'pending', null), (gid, k5, 'm-typed', '+919811113401', 'declined', now()),
+    (gid, k6, 'm-typed', '+919811113401', 'approved', now());
+  mixed := pg_temp.t132_rm(kop, 'm-typed');
+  fails := fails || pg_temp.t132_is('10u a waiting and a declined poster link belong to other people', mixed || '/'
+    || (select count(*) from public.gym_members where member_id in (k4, k5))::text || '/'
+    || (select count(*) from public.gym_members where member_id = k6)::text, 'ok/2/0');
+  -- (review, 23 Dec) No number in the app, but the desk's own record of them has a real one: never "no phone number".
+  k6 := pg_temp.t132_app(gid, 't132-k10', 'Seeta');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-seeta', jsonb_build_object('fullName', 'Seeta', 'phone', '+919811113496', 'appMemberId', k6::text), 1);
+  fails := fails || pg_temp.t132_is('10v a real number on the record that remembers the app row',
+    public._test_person(gid, null, array[k6], null) || '/' || pg_temp.t132_rm(kop, null, k6), 'other/NEEDS_SURE');
+  checks := checks + 2;
+
+  -- An empty list, a list with only an empty value, and no secret at all: nobody is a proven test person.
+  update public.phone_code_settings set owner_test_codes = '{}';
+  fails := fails || pg_temp.t132_is('10q empty list', pg_temp.t132_rm(kop, null, k2), 'NEEDS_SURE');
+  update public.phone_code_settings set owner_test_codes = array[null]::text[];
+  fails := fails || pg_temp.t132_is('10r a list with only null', pg_temp.t132_rm(kop, null, k2), 'NEEDS_SURE');
+  delete from public.phone_code_settings;
+  fails := fails || pg_temp.t132_is('10s no secret', pg_temp.t132_rm(kop, null, k2), 'NEEDS_SURE');
+  insert into public.phone_code_settings(secret, owner_test_codes) values (secret, codes);
+  fails := fails || pg_temp.t132_is('10t Esha is still there', (select count(*)::text from public.gym_members where member_id = k2)
+    || '/' || pg_temp.t132_asks(gid, array[ask2]), '1/1/1');
+  checks := checks + 4;
 
   -- ---------------------------------------------------------------- 6. the mark
   fails := fails || pg_temp.t132_is('6a a plain update cannot mark a gym', pg_temp.t132_try(

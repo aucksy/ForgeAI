@@ -110,17 +110,36 @@ const ROUTE = /^\/[A-Za-z0-9/_-]{0,100}$/;
 // that request (/request/<id>: ui/RequestLander.tsx), or plain Today when the alert is of another kind. A summary
 // ('mettleup-digest') and a test keep their page.
 const ONE_ALERT_TAG = /^mettleup-alert-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+// F482 (supabase 0175): "<name> joined your gym in the MettleUp app. ..." names one person, so the tap opens Members using
+// the app at that person (the same page the bell opens, logic/alertInbox.ts cardRoute). A Hindi letter takes 9 characters
+// in an address. A name that does not fit opens the list.
+const PERSON_ROUTE = /^\/members\/app\/find\/[A-Za-z0-9%._~!'()*-]{1,400}$/;
+const JOINED = /^(.{1,60}?) joined your gym in the MettleUp app/;
+
+/** The page of the person who joined, or null (nobody named, or a name that does not fit). Pure. */
+function joinedRoute(body) {
+  const m = JOINED.exec(typeof body === 'string' ? body : '');
+  if (!m || /^an? /i.test(m[1])) return null;
+  try {
+    const to = `/members/app/find/${encodeURIComponent(m[1])}`;
+    return PERSON_ROUTE.test(to) ? to : null;
+  } catch {
+    // A broken letter cannot be written into an address: the list opens.
+    return null;
+  }
+}
 
 /** A push's words and page, checked (pure; also read by test/crm/webPush.test.ts). */
 function pushNotice(m) {
   const o = m && typeof m === 'object' ? m : {};
-  const route = typeof o.route === 'string' && ROUTE.test(o.route) ? o.route : '/';
+  const route = typeof o.route === 'string' && (ROUTE.test(o.route) || PERSON_ROUTE.test(o.route)) ? o.route : '/';
   const tag = typeof o.tag === 'string' && o.tag ? o.tag.slice(0, 80) : 'mettleup-alert';
   const one = route === '/' ? ONE_ALERT_TAG.exec(tag) : null;
+  const joined = route === '/members/app' && ONE_ALERT_TAG.test(tag) ? joinedRoute(o.body) : null;
   return {
     title: typeof o.title === 'string' && o.title.trim() ? o.title.slice(0, 80) : 'MettleUp: news from your members',
     body: typeof o.body === 'string' && o.body.trim() ? o.body.slice(0, 240) : 'Open the admin app to see what is new.',
-    route: one ? `/request/${one[1]}` : route,
+    route: one ? `/request/${one[1]}` : joined || route,
     tag,
   };
 }

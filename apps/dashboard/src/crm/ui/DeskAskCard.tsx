@@ -11,7 +11,7 @@
  * row's view-model: logic/deskAsk.ts. The rows come from the store, which the panel refreshes on focus and on alerts.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
@@ -29,12 +29,14 @@ import {
   type PlanLine,
 } from '../logic/deskAsk';
 import { formatPhone } from '../logic/members';
+import { deskOpenStep } from '../logic/openRequest';
 import { useAppMembers } from '../shop/AppMembers';
 import { useCrm } from '../store';
 import type { Enquiry, Member } from '../types';
 import { Button, Card, ErrorBanner, Row, SectionTitle, Sheet, color, font, space } from './kit';
 import { useNeedsYou } from './NeedsYou';
 import { useOffline } from './offlineContext';
+import { formIsOpen, type JoinToOpen } from './openRequest';
 import { navigate } from './router';
 import { MakeMemberFlow } from './screens/Enquiries';
 
@@ -45,7 +47,8 @@ function planWords(p: PlanLine | null): string {
   return t('{plan} ended {date}', { plan: p.planName, date: formatDay(p.endsOn) });
 }
 
-export function DeskAskCard() {
+/** `open`: the request that a tap on its alert or on its "Needs you" line opened (RequestLander.tsx). */
+export function DeskAskCard({ open = null }: { open?: JoinToOpen | null } = {}) {
   const { snapshot } = useCrm();
   const rows = useMemo(() => waitingDeskAsks(snapshot.enquiries), [snapshot.enquiries]);
   // Kept while the flow runs: the row itself goes away as soon as the member is saved.
@@ -55,6 +58,8 @@ export function DeskAskCard() {
   const [notice, setNotice] = useState<string | null>(null);
   // Review fix: once the last row has gone the card hides; a stale line must not come back with the next request.
   const noRows = rows.length === 0;
+  // The `open` already used: the rows can be drawn anew (the last one left, a new one came), and must not open it again.
+  const used = useRef<JoinToOpen | null>(null);
   useEffect(() => {
     if (noRows) {
       setError(null);
@@ -79,6 +84,8 @@ export function DeskAskCard() {
             {rows.length > 0 ? (
               <DeskAskRows
                 rows={rows}
+                open={open}
+                used={used}
                 onAdd={(enquiry) => {
                   setError(null);
                   setNotice(null);
@@ -123,12 +130,16 @@ type Confirm = { kind: 'change'; row: DeskAskRowView; record: Member } | { kind:
  */
 function DeskAskRows({
   rows,
+  open,
+  used,
   onAdd,
   onError,
   onHandledElsewhere,
   onTap,
 }: {
   rows: DeskAskWaiting[];
+  open: JoinToOpen | null;
+  used: { current: JoinToOpen | null };
   onAdd: (enquiry: Enquiry) => void;
   onError: (message: string) => void;
   onHandledElsewhere: () => void;
@@ -147,6 +158,18 @@ function DeskAskRows({
   const views = rows.map((row) =>
     deskAskRow({ row, members: snapshot.members, memberships: snapshot.memberships, today, nowMs, role, offline, appMembers, linkRows }),
   );
+
+  // F478: the request a tap on its alert or its "Needs you" line opened: a clean one opens the Add member form, as the
+  // desk's own tap on "Add as member" does. Opening saves nothing. Any other row only shows, with its ring.
+  useEffect(() => {
+    if (!open || used.current === open) return;
+    used.current = open;
+    const v = views.find((x) => x.enquiry.id === open.id);
+    if (!v || formIsOpen()) return;
+    if (deskOpenStep({ showAdd: v.showAdd, sameName: v.sameName.length > 0, offline }) === 'add') onAdd(v.enquiry);
+    // Only a new `open` opens a form: never a redraw of the rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const run = async (save: () => Promise<void>) => {
     setBusy(true);

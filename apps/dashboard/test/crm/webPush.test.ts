@@ -80,7 +80,10 @@ describe('alerts with the admin app closed: the words and checks', () => {
     for (const w of [PUSH_WORDS.urgentOwner, PUSH_WORDS.urgentStaff]) {
       expect(w).not.toMatch(/check-in numbers|3 days or less/i);
       expect(w).toMatch(/new shop orders/);
+      // F482: a person who joins in the app comes at once, so nothing says they wait for the summary.
+      expect(w).toMatch(/anyone who joins in the/);
     }
+    expect(PUSH_WORDS.rest).toBe('The rest (questions, messages, feedback, online payments, workout reports):');
     expect(PUSH_WORDS.urgentOwner).toMatch(/^These always come at once: complaints,/);
     expect(PUSH_WORDS.urgentStaff).not.toMatch(/come at once: complaints/i);
     expect(PUSH_WORDS.urgentStaff).toMatch(/and complaints sent to "Gym admin"\.$/);
@@ -165,6 +168,58 @@ describe('the service worker shows an alert and opens its page', () => {
     expect((await routeOf('/', `mettleup-test-${id}`))[0]).toBe('/');
     expect((await routeOf('/', 'mettleup-alert-../x'))[0]).toBe('/');
     expect((await routeOf('/shop', `mettleup-alert-${id}`))[0]).toBe('/shop');
+  });
+
+  // F482 (join-answer-fixes D8 part 4): the alert names one person, so its tap opens the list at that person.
+  describe('"… joined your gym in the MettleUp app" opens Members using the app at that person', () => {
+    const id = '0b8c1c1e-5790-4222-8333-000000000482';
+    const JOINED = 'joined your gym in the MettleUp app.';
+    const push = async (body: string, over: Record<string, unknown> = {}) => {
+      const w = loadWorker();
+      await w.fire('push', { data: { json: () => ({ title: 'T', body, route: '/members/app', tag: `mettleup-alert-${id}`, ...over }) } });
+      return (w.shown[0].opts.data as { route: string }).route;
+    };
+    /** The page the browser goes to at the tap: the click reads the kept route again. */
+    const tapped = async (route: string) => {
+      const none = loadWorker([]);
+      await none.fire('notificationclick', { notification: { data: { route }, close: () => undefined } });
+      return none.opened[0];
+    };
+
+    it('each of the three lines, with a name in one or two words or with dots', async () => {
+      for (const end of ['Their phone number is on your member list.', 'Their phone number is not on your member list.', 'See them in Members using the app.']) {
+        expect(await push(`Vikram ${JOINED} ${end}`)).toBe('/members/app/find/Vikram');
+      }
+      for (const name of ['Sita Devi', 'J. P. Singh', "D'Souza (Ria)", 'José']) {
+        const route = await push(`${name} ${JOINED}`);
+        expect(route).toBe(`/members/app/find/${encodeURIComponent(name)}`);
+        expect(await tapped(route)).toBe(`https://app.mettleup.fit/#${route}`);
+      }
+    });
+
+    it('40 Hindi letters fit; a name too long for the address opens the list, never Today', async () => {
+      const forty = 'क'.repeat(40);
+      const route = await push(`${forty} ${JOINED}`);
+      expect(route).toBe(`/members/app/find/${encodeURIComponent(forty)}`);
+      expect(await tapped(route)).toBe(`https://app.mettleup.fit/#${route}`);
+      expect(await push(`${'क'.repeat(50)} ${JOINED}`)).toBe('/members/app');
+      expect(await push(`${'a'.repeat(61)} ${JOINED}`)).toBe('/members/app');
+    });
+
+    it('nobody named, many people, other words or another page: the page as it was sent', async () => {
+      expect(await push(`A member ${JOINED}`)).toBe('/members/app');
+      expect(await push(`An athlete ${JOINED}`)).toBe('/members/app');
+      expect(await push('4 people joined your gym in the MettleUp app.', { tag: `mettleup-joined-${id}` })).toBe('/members/app');
+      expect(await push('Kiran got a new number.')).toBe('/members/app');
+      expect(await push(`Vikram ${JOINED}`, { tag: 'mettleup-digest', route: '/' })).toBe('/');
+      expect(await push(`Vikram ${JOINED}`, { route: '/shop' })).toBe('/shop');
+    });
+
+    it('the click takes no other address with marks in it', async () => {
+      for (const bad of ['/members/app/find/a/../../x', '/members/app/find/a b', '/shop/find/%41', `/members/app/find/${'a'.repeat(401)}`]) {
+        expect(await tapped(bad), bad).toBe('https://app.mettleup.fit/#/');
+      }
+    });
   });
 
   it('a push shows the words with the tag and the page; a broken push still shows something plain', async () => {

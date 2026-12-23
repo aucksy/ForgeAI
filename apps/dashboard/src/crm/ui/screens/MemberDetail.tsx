@@ -407,7 +407,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         </Button>
       </div>
       {/* R-915 (owner, 5 Dec 2026): the owner's test gym only; draws nothing anywhere else. */}
+      {/* Its own key: a pop-up left open with REMOVE typed never carries over to the next member's page. */}
       <RemoveTestMemberButton
+        key={memberId}
         name={member.fullName}
         target={{ memberId }}
         phone={member.phone}

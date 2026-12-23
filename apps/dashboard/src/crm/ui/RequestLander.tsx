@@ -1,6 +1,7 @@
 /**
  * R-1124 (F469): Today, opened at one request (ui/openRequest.ts askRequest). The person's row is brought on screen and
- * ringed (landOn.ts), and a join request's own form opens (JoinedOnlineCard `open`). Opening never answers a request.
+ * ringed (landOn.ts), and a join request's own form opens (JoinedOnlineCard `open`), or the Add member form of a clean
+ * desk request (F478, DeskAskCard `open`). A line of "Needs you" asks here too (askRow). Opening never answers a request.
  * A request not in the panel yet is read fresh first (the same reads as the top bar's Refresh); only then does a small
  * card say that it is finished, cannot be found, could not be read, or that there is no internet, each with a next step.
  * A form that is open already is left alone: the landing waits until it closes, and then only shows the row.
@@ -8,18 +9,19 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAuth } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
 import { historyLine, INBOX_WORDS } from '../logic/alertInbox';
 import { freshAt } from '../logic/freshness';
 import { alertShown } from '../logic/gymAlerts';
-import { donePage, findRequest, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
+import { donePage, findRequest, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
 import { useCrm } from '../store';
 import { pathFromHash } from './addressChanges';
 import { Button, Card, Row, color, font, space } from './kit';
 import { HANDS, landOn, ringRow } from './landOn';
 import { useNeedsYou } from './NeedsYou';
 import { useOffline } from './offlineContext';
-import { askRequest, endRequest, formIsOpen, useAskedRequest, type AskedRequest, type JoinToOpen } from './openRequest';
+import { askRequest, askRow, endRequest, formIsOpen, useAskedRequest, type AskedRequest, type JoinToOpen } from './openRequest';
 import { navigate, replace } from './router';
 
 /** How long a fresh read may take before the card says what is known, and how long a found row may take to be drawn. */
@@ -31,19 +33,21 @@ const SLOW_MS = 600;
 const LOOK_MS = 100;
 const DRAW_LOOKS = 30;
 
-export function RequestLander({ request, onJoin }: { request?: string; onJoin: (j: JoinToOpen) => void }) {
+export function RequestLander({ request, onJoin, onDesk }: { request?: string; onJoin: (j: JoinToOpen) => void; onDesk: (j: JoinToOpen) => void }) {
   const asked = useAskedRequest();
   const { snapshot, refreshNow } = useCrm();
   const { alerts, inbox, linkRows, planRows, refreshAll } = useNeedsYou();
   const { offline } = useOffline();
+  // A gym kept only in this browser (the demo gym) has no server to read again: what it shows is what is true now.
+  const local = useAuth().session?.online !== true;
   // The ask whose fresh read has ended, and whether the server answered; the ask whose row was never drawn.
   const [read, setRead] = useState<{ ask: AskedRequest; ok: boolean } | null>(null);
   // The ask that may land now: the records are fresh, or (`sure` false) they did not come in time.
   const [settled, setSettled] = useState<{ ask: AskedRequest; sure: boolean } | null>(null);
   const [slow, setSlow] = useState<AskedRequest | null>(null);
   const [undrawn, setUndrawn] = useState<AskedRequest | null>(null);
-  const live = useRef({ refreshNow, refreshAll, offline, onJoin });
-  live.current = { refreshNow, refreshAll, offline, onJoin };
+  const live = useRef({ refreshNow, refreshAll, offline, onJoin, onDesk });
+  live.current = { refreshNow, refreshAll, offline, onJoin, onDesk };
   const undo = useRef<(() => void) | null>(null);
 
   // The address of a push alert: the same ask, and "/" in the address, so Refresh and Back never open it again.
@@ -67,14 +71,20 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
   );
 
   const found = useMemo(
-    () =>
-      asked
-        ? findRequest(asked.id, { alerts: inbox ? [...inbox.open, ...inbox.history] : alerts, enquiries: snapshot.enquiries, links: linkRows, plans: planRows })
-        : null,
+    () => {
+      if (!asked) return null;
+      const known = { alerts: inbox ? [...inbox.open, ...inbox.history] : alerts, enquiries: snapshot.enquiries, links: linkRows, plans: planRows };
+      return asked.row ? findRow(asked.row, known) : findRequest(asked.id, known);
+    },
     [asked, inbox, alerts, snapshot.enquiries, linkRows, planRows],
   );
+  // Check-in numbers and pause or renewal requests come with the lists, not with the gym's records: they wait for both.
+  const askedKind = asked?.row?.kind ?? (inbox ? [...inbox.open, ...inbox.history] : alerts).find((a) => a.id === asked?.id)?.kind;
+  const inLists = useRef(false);
+  inLists.current = askedKind !== undefined && ['phone-link', 'plan-request', 'phone_link', 'plan_request'].includes(askedKind);
   const rowId = found?.state === 'open' && undrawn !== asked ? found.rowId : null;
   const join = found?.state === 'open' && found.join;
+  const desk = found?.state === 'open' && found.desk === true;
   const onlyToday = found?.state === 'today';
 
   // The desk touched the page after the tap: from then on nothing scrolls, takes the keyboard or opens by itself.
@@ -94,6 +104,11 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
   // Every ask reads again first: a request this browser does not have yet, or one another desk finished a moment ago.
   useEffect(() => {
     if (!asked || offline) return undefined;
+    if (local) {
+      setSettled({ ask: asked, sure: true });
+      setRead({ ask: asked, ok: true });
+      return undefined;
+    }
     let on = true;
     let late = false;
     const start = Date.now();
@@ -116,17 +131,19 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
       // One look later, so what was read is drawn first.
       await pause(LOOK_MS);
     };
-    const records = until('records', () => live.current.refreshNow()).then(() => {
+    const lists = until('needs', () => live.current.refreshAll());
+    const records = until('records', () => live.current.refreshNow()).then(async () => {
+      if (inLists.current) await lists;
       if (on && !late) setSettled({ ask: asked, sure: true });
     });
-    void Promise.all([records, until('needs', () => live.current.refreshAll())]).then(() => {
+    void Promise.all([records, lists]).then(() => {
       if (on && !late) setRead({ ask: asked, ok: true });
     });
     return () => {
       on = false;
       for (const x of timers) window.clearTimeout(x);
     };
-  }, [asked, offline]);
+  }, [asked, offline, local]);
 
   const readOk = read !== null && read.ask === asked && read.ok;
   const mayLand = offline || (settled !== null && settled.ask === asked);
@@ -139,7 +156,7 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
   // The ask whose card already said how it ended.
   const told = useRef<AskedRequest | null>(null);
 
-  // Found: land on the row, ring it, and give a join request to its card. Then the ask is over.
+  // Found: land on the row, ring it, and give a join request or a desk request to its card. Then the ask is over.
   useEffect(() => {
     if (!asked) return undefined;
     if (onlyToday) {
@@ -171,7 +188,10 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
         };
         if (rowId && !quiet) place.focus({ preventScroll: true });
         // A form opens only on records read after the tap (another desk may have finished this person).
-        if (rowId && join && !waited && !quiet && sureRef.current) live.current.onJoin({ id: rowId, at: Date.now() });
+        if (rowId && !waited && !quiet && sureRef.current) {
+          if (join) live.current.onJoin({ id: rowId, at: Date.now() });
+          else if (desk) live.current.onDesk({ id: rowId, at: Date.now() });
+        }
         endRequest(asked);
         return;
       }
@@ -181,7 +201,7 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
     };
     timer = window.setTimeout(look, 0);
     return () => window.clearTimeout(timer);
-  }, [asked, rowId, anchor, join, onlyToday, mayLand]);
+  }, [asked, rowId, anchor, join, desk, onlyToday, mayLand]);
 
   // The card is at the top of the page: a tap made further down must not leave it out of sight.
   const box = useRef<HTMLDivElement>(null);
@@ -196,7 +216,7 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
   }, [shown, asked]);
 
   if (!asked || !found || !shown) return null;
-  const again = () => askRequest(asked.id);
+  const again = () => (asked.row ? askRow(asked.row.kind, asked.row.id) : askRequest(asked.id));
   // The card's own way out ends the ask at the tap: a quick Back found the old card again while Today was still drawn.
   const leave = (to: string) => {
     navigate(to);
@@ -229,6 +249,20 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
         <Row gap={space.sm}>
           <Button data-testid="request-card-go" onClick={() => leave(page)}>
             {t(page.startsWith('/enquiries') ? W.openEnquiries : W.openMembers)}
+          </Button>
+          {close}
+        </Row>
+      </>
+    );
+  } else if (asked.row && readOk && !offline) {
+    // A line of "Needs you" showed this row a moment ago, and the fresh lists no longer have it: somebody answered it.
+    // A pause, a renewal or a check-in number belongs to a member, so its next step is Members.
+    body = (
+      <>
+        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <Row gap={space.sm}>
+          <Button data-testid="request-card-go" onClick={() => leave(inLists.current ? '/members' : '/enquiries')}>
+            {t(inLists.current ? W.openMembers : W.openEnquiries)}
           </Button>
           {close}
         </Row>

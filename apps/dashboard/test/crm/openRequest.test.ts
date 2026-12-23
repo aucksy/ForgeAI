@@ -13,7 +13,7 @@ import { cardRoute, type InboxAlert } from '../../src/crm/logic/alertInbox';
 import { BELL_VERB } from '../../src/crm/logic/bellGroups';
 import type { GymAlertKind } from '../../src/crm/logic/gymAlerts';
 import { arrivalLine, joinsToReviewIds, needsItems, needsLines } from '../../src/crm/logic/needsYou';
-import { donePage, findRequest, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
+import { deskOpenStep, donePage, findRequest, findRow, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
 import { deskPay, type JoinPay } from '../../src/crm/pay/payApi';
 import type { DateISO, Enquiry } from '../../src/crm/types';
 
@@ -37,7 +37,9 @@ function alert(kind: GymAlertKind, at: number, line: string, extra: Partial<Inbo
   return { id: `a-${at}`, kind, line, route: '/', urgent: true, at, needs: 'action', read: false, ...extra } as InboxAlert;
 }
 const joinLine = (first: string) => `${first} asked to join your gym online (Monthly, from 20 Oct). Make them a member on Today.`;
-const askLine = (first: string) => `${first} says they are a member, but their number is not on your list. Open "Today" to see the request.`;
+const askLine = (first: string) => `${first} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.`;
+// F479: the text before 0175, on alerts already sent.
+const askLineBefore = (first: string) => `${first} says they are a member, but their number is not on your list. Open "Today" to see the request.`;
 
 function person(id: string, name: string, createdAt: number, o: Record<string, unknown> = {}): Enquiry {
   return { id, gymId: 'g', name, phone: '+919000000000', interest: '', followUpOn: TODAY, status: 'open', memberId: null, source: null, createdAt, updatedAt: createdAt, ...o } as unknown as Enquiry;
@@ -80,8 +82,10 @@ describe('every verb of the bell that opens Today opens its own request', () => 
   it('the bell, the older list, "Latest from your members" and the pop-up all use it', () => {
     expect(src('ui/WhatsNew.tsx')).toMatch(/openCardPage\(requestRoute\(a, route\)\)/);
     expect(src('ui/WhatsNew.tsx')).toMatch(/onGo\(requestRoute\(a, cardRoute\(a, shown\.route\)\)\)/);
-    expect(src('ui/NeedsYou.tsx')).toMatch(/openPanelRoute\(requestRoute\(a, shown\.route\)\)/);
-    expect(src('ui/NeedsYou.tsx')).toMatch(/requestRoute\(fresh\[0\], n\.route\)/);
+    expect(src('ui/NeedsYou.tsx')).toMatch(/openPanelRoute\(oneRoute\(a, shown\.route\)\)/);
+    expect(src('ui/NeedsYou.tsx')).toMatch(/fresh\.length === 1 \? oneRoute\(fresh\[0\], n\.route\) : n\.route/);
+    // F482: a person who joined opens in Members using the app, at them; every other kind as before.
+    expect(src('ui/NeedsYou.tsx')).toMatch(/a\.kind === 'member_joined' \? cardRoute\(a, route\) : requestRoute\(a, route\)/);
     for (const f of ['JoinedOnlineCard', 'DeskAskCard', 'PhoneLinksCard', 'PlanRequestsCard']) {
       expect(src(`ui/${f}.tsx`), f).toMatch(/data-request-row=\{[a-z.]+\} tabIndex=\{-1\}/);
     }
@@ -137,11 +141,17 @@ describe('findRequest: the person behind the alert', () => {
     const rahul = alert('desk_ask', T, askLine('Rahul'));
     const mohan = alert('desk_ask', T + HOUR, askLine('Mohan'));
     const list = [asker('q-rahul', 'Rahul Jain', T, T + 24 * HOUR), asker('q-mohan', 'Mohan Das', T + HOUR, T + 25 * HOUR)];
-    expect(findRequest(rahul.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-rahul', join: false });
-    expect(findRequest(mohan.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false });
+    expect(findRequest(rahul.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-rahul', join: false, desk: true });
+    expect(findRequest(mohan.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
     // Someone else's name between the two sends is never them.
     const sita = alert('desk_ask', T + 2 * HOUR, askLine('Sita'));
     expect(findRequest(sita.id, facts([sita], list))).toEqual({ state: 'list', anchor: 'needs-desk-asks' });
+  });
+
+  it('F479: an alert with the text before the new words still opens its own person', () => {
+    const mohan = alert('desk_ask', T, askLineBefore('Mohan'));
+    const list = [asker('q-rahul', 'Rahul Jain', T), asker('q-mohan', 'Mohan Das', T)];
+    expect(findRequest(mohan.id, facts([mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
   });
 
   it('a desk request from someone who also sent "Become a member" opens the join request', () => {
@@ -182,11 +192,76 @@ describe('findRequest: the person behind the alert', () => {
   });
 });
 
+// F478 (join-answer-fixes D5): a line of "Needs you" names its one row itself; no alert and no time to match.
+describe('findRow: the one request a line of "Needs you" names', () => {
+  const rows = (status: string) => [{ id: 'r1', status, createdAt: T }, { id: 'r2', status: 'pending', createdAt: T }];
+
+  it('it waits: its own row; a join says so, a desk request says so', () => {
+    const list = [joiner('e-neha', 'Neha Singh', T), asker('q-mohan', 'Mohan Das', T)];
+    expect(findRow({ kind: 'online-join', id: 'e-neha' }, facts([], list))).toEqual({ state: 'open', rowId: 'e-neha', join: true });
+    expect(findRow({ kind: 'desk-ask', id: 'q-mohan' }, facts([], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
+    expect(findRow({ kind: 'phone-link', id: 'r1' }, facts([], [], { links: rows('pending') }))).toEqual({ state: 'open', rowId: 'r1', join: false });
+    expect(findRow({ kind: 'plan-request', id: 'r1' }, facts([], [], { plans: rows('pending') }))).toEqual({ state: 'open', rowId: 'r1', join: false });
+  });
+
+  it('finished on another device, gone or not read: not found, and never another person who waits', () => {
+    const done = [asker('q-mohan', 'Mohan Das', T, T, { status: 'joined' }), asker('q-sita', 'Sita Rao', T)];
+    expect(findRow({ kind: 'desk-ask', id: 'q-mohan' }, facts([], done))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'online-join', id: 'e1' }, facts([], [joiner('e1', 'Neha Singh', T, T, { status: 'lost' })]))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'desk-ask', id: 'gone' }, facts([], done))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'phone-link', id: 'r1' }, facts([], [], { links: rows('approved') }))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'plan-request', id: 'r1' }, facts([], [], { plans: null }))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'shop-order', id: 'o1' }, facts([], []))).toEqual({ state: 'none' });
+  });
+
+  it('a desk request that became a "Become a member" request in between opens the join row', () => {
+    const e = joiner('e1', 'Neha Singh', T, T, { deskAsk: { at: T, appMember: 'x', name: 'Neha Singh', oldRecord: null } });
+    expect(findRow({ kind: 'desk-ask', id: 'e1' }, facts([], [e]))).toEqual({ state: 'open', rowId: 'e1', join: true });
+  });
+});
+
+describe('deskOpenStep: the Add member form opens by itself only for a clean request', () => {
+  it('clean: the form; an old record, a same name or no internet: only the row', () => {
+    const clean = { showAdd: true, sameName: false, offline: false };
+    expect(deskOpenStep(clean)).toBe('add');
+    expect(deskOpenStep({ ...clean, showAdd: false })).toBe('row');
+    expect(deskOpenStep({ ...clean, sameName: true })).toBe('row');
+    expect(deskOpenStep({ ...clean, offline: true })).toBe('row');
+  });
+});
+
+// The taps themselves run in a browser (e2e/join-answer-bell.spec.mjs); here the wiring, by its source text.
+describe('F478 wiring: a line opens its one request', () => {
+  it('the line asks for its one row; several ring their section; a page kind opens its page', () => {
+    const ui = src('ui/NeedsYou.tsx');
+    expect(ui).toMatch(/if \(l\.one\) return askRow\(l\.kind, l\.one\);/);
+    expect(ui).toMatch(/if \(!l\.to\.startsWith\('#'\)\) return navigate\(l\.to\);/);
+    expect(ui).toMatch(/landOn\(place, null\);\s*ringRow\(place\);/);
+  });
+
+  it('"Try again" asks for the same row again, and a desk row opens under the conditions of a join', () => {
+    const ui = src('ui/RequestLander.tsx');
+    expect(ui).toMatch(/asked\.row \? askRow\(asked\.row\.kind, asked\.row\.id\) : askRequest\(asked\.id\)/);
+    expect(ui).toMatch(/if \(rowId && !waited && !quiet && sureRef\.current\) \{\s*if \(join\) live\.current\.onJoin\([^\n]+\n\s*else if \(desk\) live\.current\.onDesk\(/);
+    expect(src('ui/screens/Today.tsx')).toMatch(/onDesk=\{setDeskToOpen\}/);
+    expect(src('ui/screens/Today.tsx')).toMatch(/<DeskAskCard open=\{deskToOpen\} \/>/);
+  });
+
+  it('the desk card opens its form by the row\'s own view, never over a form, and saves nothing', () => {
+    const ui = src('ui/DeskAskCard.tsx');
+    const from = ui.indexOf('// F478: the request a tap');
+    const effect = ui.slice(from, ui.indexOf('}, [open]);', from));
+    expect(effect).toMatch(/formIsOpen\(\)/);
+    expect(effect).toMatch(/deskOpenStep\(\{ showAdd: v\.showAdd, sameName: v\.sameName\.length > 0, offline \}\) === 'add'/);
+    expect(effect).not.toMatch(/updateEnquiry|updateMember|changeNumberOnRecord|closeAsNotMember/);
+  });
+});
+
 describe('donePage: the button of a finished request names the page its words name', () => {
-  it('both ways out of the card end the ask at the tap, so a quick Back never shows the old card', () => {
+  it('every way out of the card ends the ask at the tap, so a quick Back never shows the old card', () => {
     const card = src('ui/RequestLander.tsx');
     expect(card).toMatch(/navigate\(to\);\s+endRequest\(asked\);/);
-    expect(card.match(/data-testid="request-card-go" onClick=\{\(\) => leave\(/g)).toHaveLength(2);
+    expect(card.match(/data-testid="request-card-go" onClick=\{\(\) => leave\(/g)).toHaveLength(3); // F478: also a row that another device answered
   });
 
 
@@ -260,7 +335,7 @@ describe('"Needs you" counts online join requests', () => {
   const lines = (n: number) => needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], onlineJoins: Array.from({ length: n }, (_, i) => `e${i}`) }));
 
   it('one and several, before the check-in numbers, to "Joined online"; none: no line', () => {
-    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins' });
+    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins', one: 'e0' });
     expect(lines(3)[0]!.text).toBe('3 online join requests to review');
     expect(lines(0).map((l) => l.kind)).toEqual(['phone-link']);
     expect(arrivalLine([{ kind: 'online-join', id: 'e1' }])).toBe('Someone sent the form to join your gym online. Open Today to see their request.');

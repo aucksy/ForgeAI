@@ -90,7 +90,7 @@ async function servePage(page, { checks = ['waiting'] } = {}) {
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.pathname === '/api/phone-code/inbound/start') {
       polls = 0;
-      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556658', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456. After you send this, go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
+      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556658', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       const state = checks[Math.min(polls, checks.length - 1)];
