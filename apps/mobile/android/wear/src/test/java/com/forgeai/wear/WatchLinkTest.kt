@@ -1,5 +1,6 @@
 package com.forgeai.wear
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
@@ -877,6 +878,26 @@ class WatchLinkTest {
     endRestNow()
     WatchState.recover(ctx)
     assertEquals("one buzz at the end", 1, buzzes.size)
+  }
+
+  /**
+   * R-1171, T5: the first workout of a new watch, with nothing allowed yet (exact alarms, alerts, heart rate). The rest
+   * clock of the open app calls onAlarm 0.3 s after the end: one buzz, with no permission.
+   */
+  @Test
+  fun theFirstWorkoutWithoutPermissionsBuzzes() {
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.BODY_SENSORS)
+    shadowOf(nm).setNotificationsEnabled(false)
+    assertFalse("alerts are not allowed", Bridging.canPost(ctx))
+    assertEquals(RestOnTime.Plan.BRIDGE, RestAlerts.plan(ctx))
+    val ends = now() - 300L
+    saveRest(ends)
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("one buzz at the end", 1, buzzes.size)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("the late alarm does not buzz again", 1, buzzes.size)
   }
 
   /** R8 */

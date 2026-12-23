@@ -15,9 +15,23 @@ class WatchLayoutTest {
   // ---------------------------------------------------------------- screen choice
 
   @Test
-  fun permissionsComeFirstHeartRateBeforeAlerts() {
-    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(open.copy(rest = rest), true, true, false))
-    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(open.copy(rest = rest), false, true, false))
+  fun noQuestionWhileAWorkoutIsOpen() {
+    // R-1171, T1: a new watch still has both questions, and the workout's own page shows in every state.
+    assertEquals("rest", WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), true, true, true))
+    assertEquals("Rest over", WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), true, true, true))
+    assertEquals("between sets", WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, true, true, true))
+    assertEquals("phone away", WatchScreenKind.PHONE_NOT_CONNECTED, ScreenSelector.select(open, true, true, false))
+    // Only the alerts question left: the same.
+    assertEquals("alerts left", WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, true, true))
+  }
+
+  @Test
+  fun workoutSavedComesBeforeTheQuestions() {
+    // R-1171, T2: "Workout saved" has its 4 seconds, then the first question that is left.
+    val saved = WatchState.Snapshot(null, false, "", savedAt = 100_000L)
+    assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, true, true, true, now = 103_999L))
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(saved, true, true, true, now = 104_000L))
+    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(saved, false, true, true, now = 104_000L))
   }
 
   @Test
@@ -50,7 +64,9 @@ class WatchLayoutTest {
     assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, false, true, news = true))
     assertEquals(WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), false, false, true, news = true))
     assertEquals(WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), false, false, true, news = true))
-    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(open, true, true, true, news = true))
+    // R-1171: with a workout open the questions wait too; with none open they come before the news.
+    assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, true, true, true, news = true))
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(WatchState.Snapshot(null, false, ""), true, true, true, news = true))
     assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(WatchState.Snapshot(null, false, ""), false, true, true, news = true))
     val saved = WatchState.Snapshot(null, false, "", savedAt = 1_000L)
     assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, false, false, true, now = 2_000L, news = true))
@@ -69,11 +85,11 @@ class WatchLayoutTest {
     val b = listOf(false, true)
     for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) for (nw in b) for (st in b) {
       val want = when {
-        hr -> WatchScreenKind.PERMISSION_HEART_RATE
-        al -> WatchScreenKind.PERMISSION_ALERTS
         wo && re -> WatchScreenKind.REST_TIMER
         wo && ov -> WatchScreenKind.REST_IS_OVER
         !wo && sv -> WatchScreenKind.WORKOUT_SAVED
+        !wo && hr -> WatchScreenKind.PERMISSION_HEART_RATE
+        !wo && al -> WatchScreenKind.PERMISSION_ALERTS
         !wo && nw -> WatchScreenKind.WHATS_NEW
         !wo && st -> WatchScreenKind.PERMISSION_STEPS
         !ph -> WatchScreenKind.PHONE_NOT_CONNECTED
