@@ -52,7 +52,7 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 ## 8. Group D, first-day wave 2 (apps/mobile)
 - [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.ts. State 23 Dec 2026: built on build/first-day-w2; no test has run yet (cloud), no picture of the card yet.
 - [ ] 8.2 I22: task 5.5 there (`src/components/NumberPadDone.tsx`). Proof: the walk test over every phone box. State 23 Dec 2026: built on build/first-day-w2 for the 7 screens and Profile (ProfileCard.tsx); no test has run in the cloud yet, and nobody has seen the bar on an iPhone yet.
-- [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test.
+- [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test. State 23 Dec 2026: built on build/first-day-w2; no test has run in the cloud yet, and nobody has walked it on a phone yet.
 - [ ] 8.4 Push `land/join-back`; regression uat-rel-r1054-restore, uat-rel-night-d-comeback, uat-rel-r1011-a-gym. Proof: CI, run ids, fresh review of pictures.
 
 ## 9. Close
@@ -78,3 +78,6 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 - 8.2: the plan puts the bar as the last child of the screen's root View. But an iPhone ties a bar to its box only at the moment the bar comes on screen (React Native 0.85 RCTInputAccessoryComponentView.didMoveToWindow), so on a screen where the box goes and comes back ("Start again", "Use another number") the new box would have no bar. Pick: the bar sits in the same branch as its box.
 - 8.2: four boxes had a small iPhone bar already, which React Native draws when a number box has a return key word: "Go" on "Verify your gym membership" and on the check-in (it also sent the number), "Done" on the setup form and in Profile. Now all show the same "Done", which only closes the pad, as the scenario says; the button under the box sends the number. Pick: keep the plan.
 - 8.2: number boxes that are not phone numbers (the PIN of the gym's owner, age, height) keep what they have; the plan names phone boxes only. Pick: leave them out.
+- 8.3: `finishOnGymTab` and `landOnGym` are old names: `_layout.tsx` opens the Workout tab for them (R-1103 #9), so the plan and the owner's rule agree. The names stay.
+- 8.3: the plan takes the name from Google or the setup form only. After a restart both can be empty, and then the app would ask the setup questions again. Pick: the name that she joined with goes first, as on the held join, then the plan's name.
+- 8.3: "Skip anyway" on "Skip backup?" (a person who is not signed in) still opens the 2 setup questions, and "Start training" then opens the Workout tab. The plan does not name it. Pick: leave it.

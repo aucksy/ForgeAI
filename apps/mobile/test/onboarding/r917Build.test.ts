@@ -131,9 +131,9 @@ describe('R-917 after the verify', () => {
     expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{/);
     expect(layout).not.toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);/);
   });
-  it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
+  it('"Verify later" / "Skip for now": "Skip backup?" when not signed in, then 2 steps (name known); signed in: g27SkipForNow.test.ts', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toContain('if (acc.configured && acc.account == null && !signFirstPassed) setSkipAsk(true);');
+    expect(w).toContain("if (next === 'skipAsk') return setSkipAsk(true);");
     expect(w).toContain('title={GYM_FIRST_WORDS.skipTitle}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipSignIn}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipAnyway}');

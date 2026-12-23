@@ -43,9 +43,10 @@
  * this screen afresh.
  * R-917 (owner-approved prototype, 5 Dec 2026): a gym code waiting opens the gym's join screen first (R-1059: JoinQuiet),
  * then "Verify your gym membership" (shop/VerifyMembership; found = straight into the app on the Gym tab). "Verify
- * later" / "Continue to the app" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is
- * known). With no code, the first button is "Join my gym", then "Other ways to start" (L9, D11: the old returning-member
- * link is gone). The flow's state lives in gymFirstApi.useGymFirst.
+ * later" / "Skip for now" ask "Skip backup?" when not signed in, then the 2 setup questions (the name is known);
+ * signed in, they open the Workout tab with no questions (G27). With no code, the first button is "Join my gym", then
+ * "Other ways to start" (L9, D11: the old returning-member link is gone). The flow's state lives in
+ * gymFirstApi.useGymFirst.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
@@ -94,6 +95,7 @@ import {
   firstStep,
   nextStep,
   previousStep,
+  skipForNowAction,
   stepLabel,
   stepOf,
   stepCount,
@@ -547,13 +549,20 @@ export function WelcomeScreen() {
     if (first) setDraft((d) => (d.name.trim() ? d : { ...d, name: first }));
     beginSteps(first.length > 0 || draft.name.trim().length > 0);
   };
-  /** "Verify later" / "Continue to the app": "Skip backup?" first when signing in is possible and not done. */
+  /**
+   * "Verify later" / "Skip for now" on the older verify view: "Skip backup?" first when signing in is possible and not
+   * done. Signed in (G27), the welcome ends on the Workout tab with no setup questions. Never joinLater here: she is in
+   * the gym already, so "verify anytime to join" would be wrong.
+   */
   const verifyLater = (): void => {
     const acc = useAccount.getState();
     // R-1054: the same "signed in" rule as firstScreen (account, or SignFirst passed), so a member who just
     // signed in on SignFirst is never asked "Skip backup?" (Device QA 49219287328, part u1023).
-    if (acc.configured && acc.account == null && !signFirstPassed) setSkipAsk(true);
-    else stepsAfterJoin();
+    const next = skipForNowAction({ configured: acc.configured, signedIn: acc.account != null || signFirstPassed });
+    if (next === 'skipAsk') return setSkipAsk(true);
+    const j = useGymFirst.getState().joined;
+    const first = j?.firstName.trim() || quietStartName({ google: googleName, draft: draft.name }).first.trim();
+    void finishOnGymTab(first, j?.gymName ?? '');
   };
 
   /**
