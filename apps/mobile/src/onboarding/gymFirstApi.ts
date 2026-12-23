@@ -38,7 +38,7 @@ import {
   takeProofFor,
 } from '@/shop/findGymApi';
 import { setQaDesk } from '@/shop/membershipQa';
-import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
+import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type AskDeskAnswer, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
@@ -941,6 +941,11 @@ async function under18Now(): Promise<boolean> {
   }
 }
 
+/** join-one-journey B5: may the Gym tab card offer "Ask the desk to add me"? Adults only; an age not read is no. */
+export async function adultHere(): Promise<boolean> {
+  return !(await under18Now());
+}
+
 /** The member's name for the desk and the join page: the gym link's name, else the name typed on the join screen. */
 function memberName(): string {
   return (useGymShop.getState().link?.name || useGymFirst.getState().joined?.firstName || '').trim();
@@ -961,11 +966,25 @@ export function contactDesk(): void {
 /** One desk request on its way at a time, whatever the screen was reset to meanwhile (as comeBackReading). */
 let deskAsking = false;
 
+/** The request on its way, by gym key: the Gym tab card and the verify screen share it, so two taps send one. */
+let deskAskRunning: { key: string; answer: ReturnType<typeof apiAskDesk> } | null = null;
+
+function askDeskOnce(key: string): ReturnType<typeof apiAskDesk> {
+  if (deskAskRunning?.key === key) return deskAskRunning.answer;
+  const mine = { key, answer: apiAskDesk(key) };
+  deskAskRunning = mine;
+  const done = (): void => {
+    if (deskAskRunning === mine) deskAskRunning = null;
+  };
+  mine.answer.then(done, done);
+  return mine.answer;
+}
+
 /**
  * F450 (R-1103, design P9): the phone's notification question waits one frame, so the "Request sent to {gym}" view
  * (the reason for the question) has drawn before Android's question covers it.
  */
-function askWhenDrawn(): void {
+export function askWhenDrawn(): void {
   const ask = (): void => void askGymMessages('request');
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(ask);
   else setTimeout(ask, 16);
@@ -987,7 +1006,7 @@ export async function askDesk(): Promise<void> {
   deskAsking = true;
   useGymFirst.setState({ asking: true, askError: null, notYet: false });
   try {
-    const r = await apiAskDesk(link.memberKey);
+    const r = await askDeskOnce(link.memberKey);
     if (mine !== verifyRun || useGymFirst.getState().step !== 'notOnList') return;
     if (r.ok) {
       // The desk had added her number meanwhile: straight in.
@@ -1028,6 +1047,24 @@ export async function askDesk(): Promise<void> {
     deskAsking = false;
     useGymFirst.setState({ asking: false });
   }
+}
+
+/**
+ * join-one-journey B5 (S15): "Ask the desk to add me" on the Gym tab's "Your number is not on the list" card. No verify
+ * screen is open, so nothing of its state changes: the card shows the answer itself (deskAskCard.deskAskStep). Null =
+ * this phone left that gym meanwhile. Never throws.
+ */
+export async function askDeskFromTab(): Promise<AskDeskAnswer | null> {
+  const key = useGymShop.getState().link?.memberKey;
+  if (!key) return null;
+  let r: AskDeskAnswer;
+  try {
+    r = await askDeskOnce(key);
+  } catch (e) {
+    console.warn('[gym-first] the desk request from the Gym tab failed', e);
+    r = { ok: false, problem: 'OTHER' };
+  }
+  return useGymShop.getState().link?.memberKey === key ? r : null;
 }
 
 /**

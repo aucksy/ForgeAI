@@ -6,6 +6,7 @@ import {
   keptLine,
   membershipFromRow,
   membershipView,
+  type MembershipProblem,
   QA_PASS_STAND_IN_NOTE,
   RENEW_SOON_DAYS,
   withQaPassStandIn,
@@ -86,11 +87,37 @@ describe('My membership: the words', () => {
     expect(membershipView({ ok: false, problem: 'NO_PHONE', gymName: 'G' }).title).toBe('Verify your membership');
     expect(membershipView({ ok: false, problem: 'NO_PHONE', gymName: 'G' }).lines[0]).toBe('Use the phone number you gave G. Then your plan and your visits show here.');
     expect(membershipView({ ok: false, problem: 'NO_PHONE', gymName: 'G' }).action).toBe('verify');
-    expect(membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'G' }).lines[0]).toMatch(/Ask the desk/);
+    // join-one-journey B5 (S15): the title of the verify card, and both ways on.
+    expect(membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'G' })).toMatchObject({
+      title: 'Your number is not on the list',
+      lines: ['G does not have the number you used. Verify another number, or ask the desk to add you.'],
+    });
     expect(membershipView({ ok: false, problem: 'GYM_NOT_ONLINE', gymName: 'G' }).title).toBe('Not available yet');
     // Never names the other person on the gym's list.
     expect(membershipView({ ok: false, problem: 'NAME_MISMATCH', gymName: 'G' })).toMatchObject({ title: 'Ask the desk to check your name' });
     expect(membershipView({ ok: false, problem: 'SHARED_NUMBER', gymName: 'G' }).lines[0]).toMatch(/own/);
+  });
+  it('join-one-journey B5 (S15): a way on for each problem that another number can repair', () => {
+    const action = (problem: MembershipProblem) => membershipView({ ok: false, problem, gymName: 'G' }).action;
+    expect(action('NO_PHONE')).toBe('verify');
+    expect(action('NOT_ON_ROSTER')).toBe('verifyAgain');
+    expect(action('NAME_MISMATCH')).toBe('verifyAgain');
+    // No change: another number repairs neither of these.
+    expect(action('SHARED_NUMBER')).toBeUndefined();
+    expect(action('GYM_NOT_ONLINE')).toBeUndefined();
+  });
+  it('NEGATIVE: no verify button on a waiting, asked or declined request', () => {
+    const row = { error: 'NOT_ON_ROSTER', gymName: 'G' };
+    for (const extra of [
+      { joinWaiting: { planName: 'Monthly', startsOn: '2026-12-10' } },
+      { deskAsk: { at: 1_766_000_000_000 } },
+      { deskAskDeclined: true, joinOpen: true },
+      { joinDeclined: { at: null } },
+    ]) {
+      const v = membershipView(membershipFromRow({ ...row, ...extra })!);
+      expect(v.action).toBeUndefined();
+      expect(v.title).not.toBe('Your number is not on the list');
+    }
   });
   it('member words never say volume, PR or session', () => {
     const all = [view(), view({ current: null }), membershipView({ ok: false, problem: 'NO_PHONE', gymName: 'G' })].flatMap((v) => [v.title, v.when ?? '', ...v.lines]).join(' ');

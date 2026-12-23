@@ -164,8 +164,12 @@ export interface MembershipView {
   when: string | null;
   /** Small lines below, in order (renew, next plan, personal training, days at the gym). */
   lines: string[];
-  /** R-917: the card's button, when it has one. 'verify' = the WhatsApp check ("Verify with WhatsApp"). */
-  action?: 'verify';
+  /**
+   * R-917: the card's button, when it has one. 'verify' = "Verify with WhatsApp" (no number yet). 'verifyAgain'
+   * (join-one-journey B5, S15) = the same button for a number that the gym's list does not know, or knows under
+   * another name.
+   */
+  action?: 'verify' | 'verifyAgain';
   /** R-950: "Contact the front desk" / "Call the front desk" under the plan-ended card (the renew message). */
   desk?: Desk;
   /** R-1014: which ready message the desk button sends (plan ended, declined, no plan yet). Set with `desk`. */
@@ -199,7 +203,7 @@ export function membershipView(a: MembershipAnswer, _ios = false): MembershipVie
       };
     }
     if (a.problem === 'NAME_MISMATCH') {
-      return { tone: 'none', title: 'Ask the desk to check your name', when: null, lines: [`${a.gymName}'s list has a different name for the number you checked in with. Your plan shows here once they match.`] };
+      return { tone: 'none', title: 'Ask the desk to check your name', when: null, lines: [`${a.gymName}'s list has a different name for the number you checked in with. Your plan shows here once they match.`], action: 'verifyAgain' };
     }
     if (a.problem === 'SHARED_NUMBER') {
       return { tone: 'none', title: 'Your number is shared', when: null, lines: [`More than one ${a.gymName} member has this mobile number. Ask the desk to give each person their own.`] };
@@ -243,7 +247,14 @@ export function membershipView(a: MembershipAnswer, _ios = false): MembershipVie
       return v;
     }
     if (a.problem === 'NOT_ON_ROSTER') {
-      return { tone: 'none', title: 'Your gym has a different number', when: null, lines: [`${a.gymName}'s list doesn't have the number you checked in with. Ask the desk to update it.`] };
+      // join-one-journey B5 (S15): never a dead end: MembershipCard adds the verify button and, for adults, the ask.
+      return {
+        tone: 'none',
+        title: FRONT_DESK_WORDS.title,
+        when: null,
+        lines: [`${a.gymName} does not have the number you used. Verify another number, or ask the desk to add you.`],
+        action: 'verifyAgain',
+      };
     }
     return { tone: 'none', title: 'Not available yet', when: null, lines: [`${a.gymName} doesn't keep its members' plans in MettleUp yet. Ask the desk.`] };
   }

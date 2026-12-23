@@ -19,6 +19,7 @@ const seen = vi.hoisted(() => ({
   asks: 0,
   reads: 0,
   relinks: 0,
+  under18: false as boolean | 'fault',
   /** Set by a test: the next call waits until release(). */
   holdNext: false,
   hold: null as null | { release: () => void },
@@ -71,7 +72,12 @@ vi.mock('@/shop/findGymApi', async (orig) => ({
   qaFindAnswer: () => null,
   setQaFind: () => undefined,
 }));
-vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
+vi.mock('@/cloud/copySync', () => ({
+  profileUnder18: async () => {
+    if (seen.under18 === 'fault') throw new Error('no read');
+    return seen.under18;
+  },
+}));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
@@ -102,7 +108,7 @@ vi.mock('react-native', async () => {
   return stub as Record<string, unknown>;
 });
 
-import { askDesk, backToNumber, forgetGymFirst, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { adultHere, askDesk, askDeskFromTab, backToNumber, forgetGymFirst, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { COME_BACK_WORDS, LEFT_KEY } from '@/shop/comeBack';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 import { useGymShop } from '@/shop/gymStore';
@@ -128,7 +134,7 @@ function onCard(o: { adult?: boolean; left?: 'desk' | 'join' } = {}): void {
 beforeEach(() => {
   resetFakes();
   forgetGymFirst();
-  Object.assign(seen, { ask: { ok: true, linked: false }, read: 'waiting', relink: false, asks: 0, reads: 0, relinks: 0, holdNext: false, hold: null });
+  Object.assign(seen, { ask: { ok: true, linked: false }, read: 'waiting', relink: false, asks: 0, reads: 0, relinks: 0, under18: false, holdNext: false, hold: null });
   useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'CRISPY', gymName: 'Crispy Curves' } as never });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -332,6 +338,62 @@ describe('Try again after the ask: a fresh read every tap (design E9, F400)', ()
     await readComeBack();
     expect(seen.reads).toBe(1);
     expect(seen.relinks).toBe(0);
+  });
+});
+
+describe('join-one-journey B5: the ask from the Gym tab card (no verify screen open)', () => {
+  it('the answer comes back as it is, and the verify screen is left alone', async () => {
+    for (const a of [{ ok: true, linked: false }, { ok: true, linked: true }, { ok: false, problem: 'NO_PROOF' }]) {
+      seen.ask = a;
+      expect(await askDeskFromTab()).toEqual(a);
+    }
+    expect(seen.asks).toBe(3);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', comeBack: null, left: null, asking: false, askError: null });
+  });
+
+  it('one request: an ask of the verify screen is still on its way ("Skip for now" while sending)', async () => {
+    onCard();
+    seen.holdNext = true;
+    const first = askDesk();
+    restartVerify();
+    const second = askDeskFromTab();
+    seen.hold!.release();
+    await first;
+    expect(await second).toEqual({ ok: true, linked: false });
+    expect(seen.asks).toBe(1);
+    await askDeskFromTab();
+    expect(seen.asks).toBe(2);
+  });
+
+  it('negative: she left the gym or moved to another one while it was sending: the answer is dropped', async () => {
+    seen.holdNext = true;
+    const p = askDeskFromTab();
+    useGymShop.setState({ link: { memberKey: 'mk-2', joinCode: 'OTHER1', gymName: 'Other Gym' } as never });
+    seen.hold!.release();
+    expect(await p).toBeNull();
+    useGymShop.setState({ link: null } as never);
+    expect(await askDeskFromTab()).toBeNull();
+    expect(seen.asks).toBe(1);
+  });
+
+  it('negative: another gym never gets the answer of a request that still runs for the old gym', async () => {
+    seen.holdNext = true;
+    const old = askDeskFromTab();
+    const release = seen.hold!.release;
+    useGymShop.setState({ link: { memberKey: 'mk-2', joinCode: 'OTHER1', gymName: 'Other Gym' } as never });
+    seen.ask = { ok: false, problem: 'NO_PROOF' };
+    expect(await askDeskFromTab()).toEqual({ ok: false, problem: 'NO_PROOF' });
+    expect(seen.asks).toBe(2);
+    release();
+    expect(await old).toBeNull();
+  });
+
+  it('adults only: under 18 is no, and an age that cannot be read is no', async () => {
+    expect(await adultHere()).toBe(true);
+    seen.under18 = true;
+    expect(await adultHere()).toBe(false);
+    seen.under18 = 'fault';
+    expect(await adultHere()).toBe(false);
   });
 });
 

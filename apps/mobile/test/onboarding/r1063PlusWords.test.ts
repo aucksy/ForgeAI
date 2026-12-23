@@ -84,6 +84,6 @@ describe('negative: what must not change', () => {
 
   it('other Gym tab cards keep their words', () => {
     const v = membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Crispy Curves' }, true);
-    expect(v.title).toBe('Your gym has a different number');
+    expect(v.title).toBe('Your number is not on the list');
   });
 });
