@@ -74,7 +74,7 @@ declare
   -- Part 14 (F482).
   gj uuid; gk uuid; sj uuid; kj text := 't76-j-owner-key'; kjd text := 't76-j-desk-key'; kk text := 't76-k-owner-key';
   j_on text := ' joined your gym in the MettleUp app. Their phone number is on your member list.';
-  j_off text := ' joined your gym in the MettleUp app. Their phone number is not on your member list.';
+  j_off text := ' joined your gym in the MettleUp app. Their phone number is not on your member list. Tap to add them.';
   j_see text := ' joined your gym in the MettleUp app. See them in Members using the app.';
   asha uuid; m1 uuid; m2 uuid; m3 uuid; m4 uuid; mk uuid; ids uuid[]; sig text; was timestamptz;
 begin
@@ -269,8 +269,9 @@ begin
   r := public.hq_panel_digest_claim(gj, floor(extract(epoch from now() - interval '10 seconds') * 1000)::bigint, 40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14digest', (r->>'claimed') || '/' || pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(asha),
     'true/jdk002 Bina sent your gym feedback. Open Member messages to read it. | jow001 Bina sent your gym feedback. Open Member messages to read it./waiting');
-  -- 14c. After 40 seconds it goes at once, also with "once a day". No number yet: the first words. Its own tag and page.
-  update public.gym_alerts set created_at = now() - interval '41 seconds' where tag = 'joined:' || asha;
+  -- 14c. 0189: with no number yet it waits 5 minutes; then it goes at once, also with "once a day", with the first words,
+  --      its own tag and page. (The times of 0189 are in tests/0189; below, who is not on the list joined 6 minutes ago.)
+  update public.gym_alerts set created_at = now() - interval '5 minutes' where tag = 'joined:' || asha;
   r := public.hq_panel_push_instant(40);
   select alert_id into a4 from public.gym_alerts where tag = 'joined:' || asha;
   checks := checks + 1; fails := fails || pg_temp.t76_is('14once', pg_temp.t76_sends(r) || '/' || (r->'sends'->0->>'route'),
@@ -279,7 +280,7 @@ begin
   --      not linked.
   m1 := pg_temp.t76_join(gj, 'Bina Shah', 't76-j-bina', interval '3 minutes');
   update public.gym_members set checkin_phone = '+919876507601', phone_checked_at = now() where member_id = m1;
-  m2 := pg_temp.t76_join(gj, 'Chetan Das', 't76-j-chetan', interval '2 minutes', '9876507602');
+  m2 := pg_temp.t76_join(gj, 'Chetan Das', 't76-j-chetan', interval '6 minutes', '9876507602');
   m3 := pg_temp.t76_join(gj, 'Dev Jain', 't76-j-dev', interval '1 minute', '9876507603');
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14three', pg_temp.t76_bodies(r),
@@ -298,23 +299,23 @@ begin
     pg_temp.t76_run(format('select public._alert_joined_words(%L::uuid)', gen_random_uuid())), 'ok');
   perform pg_temp.t76_past(gj);
 
-  -- 14g. The person asks the desk after the join (the real call): only the desk request goes; the bell keeps both.
+  -- 14g. The person asks the desk after the join (the real call): only the desk request goes, and its row takes the join's row away (0189).
   m1 := pg_temp.t76_join(gj, 'Esha Nair', 't76-j-esha', interval '1 minute', '9876507604');
   perform public.member_ask_desk('t76-j-esha');
   r := public.hq_panel_push_instant(40);
-  checks := checks + 1; fails := fails || pg_temp.t76_is('14desk', pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(m1) || '/' || pg_temp.t76_line(m1),
+  checks := checks + 1; fails := fails || pg_temp.t76_is('14desk', pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(m1),
     'jdk002 Esha asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.'
     || ' | jow001 Esha asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.'
-    || '/none/Esha' || j_off);
+    || '/no row');
   -- 14h. The person waits at the check-in poster after the join: only that alert goes.
   m1 := pg_temp.t76_join(gj, 'Farid Khan', 't76-j-farid', interval '1 minute');
   insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (gj, m1, 't76-r-none', '+919876507605');
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14poster', pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(m1),
     'jdk002 Farid typed their number at the check-in poster. Confirm it on Today.'
-    || ' | jow001 Farid typed their number at the check-in poster. Confirm it on Today./none');
+    || ' | jow001 Farid typed their number at the check-in poster. Confirm it on Today./no row');
   -- 14i. The person left before the alert: nothing goes, and the bell line keeps its words.
-  m1 := pg_temp.t76_join(gj, 'Gita Bose', 't76-j-gita', interval '1 minute', '9876507608');
+  m1 := pg_temp.t76_join(gj, 'Gita Bose', 't76-j-gita', interval '6 minutes', '9876507608');
   update public.gym_members set left_at = now() where member_id = m1;
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14left', pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(m1) || '/' || pg_temp.t76_line(m1),
@@ -331,11 +332,11 @@ begin
 
   -- 14k. Four in one round: one push to each browser with the count, every row marked, nothing the second time. The
   --      other gym in the same round has one join: its own words, to its own browser.
-  m1 := pg_temp.t76_join(gj, 'Lata One', 't76-j-l1', interval '5 minutes');
-  m2 := pg_temp.t76_join(gj, 'Lata Two', 't76-j-l2', interval '4 minutes');
-  m3 := pg_temp.t76_join(gj, 'Lata Three', 't76-j-l3', interval '3 minutes');
-  m4 := pg_temp.t76_join(gj, 'Lata Four', 't76-j-l4', interval '2 minutes');
-  mk := pg_temp.t76_join(gk, 'Zoya Ali', 't76-j-zoya', interval '3 minutes');
+  m1 := pg_temp.t76_join(gj, 'Lata One', 't76-j-l1', interval '9 minutes');
+  m2 := pg_temp.t76_join(gj, 'Lata Two', 't76-j-l2', interval '8 minutes');
+  m3 := pg_temp.t76_join(gj, 'Lata Three', 't76-j-l3', interval '7 minutes');
+  m4 := pg_temp.t76_join(gj, 'Lata Four', 't76-j-l4', interval '6 minutes');
+  mk := pg_temp.t76_join(gk, 'Zoya Ali', 't76-j-zoya', interval '6 minutes');
   select alert_id into a4 from public.gym_alerts where tag = 'joined:' || m1;
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14four', pg_temp.t76_sends(r),
@@ -355,15 +356,15 @@ begin
   -- 14l. More browsers than one round can send: 3 joins x 4 browsers, at most 10 a round.
   perform public.owner_save_web_push(kj, 'https://fcm.googleapis.com/fcm/send/t76-browser-jow003', pk, au);
   perform public.owner_save_web_push(kj, 'https://fcm.googleapis.com/fcm/send/t76-browser-jow004', pk, au);
-  m1 := pg_temp.t76_join(gj, 'Mona One', 't76-j-m1', interval '3 minutes');
-  m2 := pg_temp.t76_join(gj, 'Mona Two', 't76-j-m2', interval '2 minutes');
-  m3 := pg_temp.t76_join(gj, 'Mona Three', 't76-j-m3', interval '1 minute');
+  m1 := pg_temp.t76_join(gj, 'Mona One', 't76-j-m1', interval '8 minutes');
+  m2 := pg_temp.t76_join(gj, 'Mona Two', 't76-j-m2', interval '7 minutes');
+  m3 := pg_temp.t76_join(gj, 'Mona Three', 't76-j-m3', interval '6 minutes');
   r := public.hq_panel_push_instant(10);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14many', pg_temp.t76_bodies(r),
     'jdk002 3 people joined your gym in the MettleUp app. | jow001 3 people joined your gym in the MettleUp app.'
     || ' | jow003 3 people joined your gym in the MettleUp app. | jow004 3 people joined your gym in the MettleUp app.');
   -- 14m. One join is never a count, however many browsers.
-  m1 := pg_temp.t76_join(gj, 'Nila Sen', 't76-j-nila', interval '1 minute');
+  m1 := pg_temp.t76_join(gj, 'Nila Sen', 't76-j-nila', interval '6 minutes');
   r := public.hq_panel_push_instant(2);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14single', pg_temp.t76_bodies(r),
     'jdk002 Nila' || j_see || ' | jow001 Nila' || j_see || ' | jow003 Nila' || j_see || ' | jow004 Nila' || j_see);
@@ -371,10 +372,10 @@ begin
 
   -- 14n. A browser whose person has read every row gets nothing. And when the count does not fit after another alert,
   --      nothing is marked: it goes whole in the next round.
-  m1 := pg_temp.t76_join(gj, 'Omar One', 't76-j-o1', interval '5 minutes');
-  m2 := pg_temp.t76_join(gj, 'Omar Two', 't76-j-o2', interval '4 minutes');
-  m3 := pg_temp.t76_join(gj, 'Omar Three', 't76-j-o3', interval '3 minutes');
-  m4 := pg_temp.t76_join(gj, 'Omar Four', 't76-j-o4', interval '2 minutes');
+  m1 := pg_temp.t76_join(gj, 'Omar One', 't76-j-o1', interval '9 minutes');
+  m2 := pg_temp.t76_join(gj, 'Omar Two', 't76-j-o2', interval '8 minutes');
+  m3 := pg_temp.t76_join(gj, 'Omar Three', 't76-j-o3', interval '7 minutes');
+  m4 := pg_temp.t76_join(gj, 'Omar Four', 't76-j-o4', interval '6 minutes');
   select array_agg(alert_id) into ids from public.gym_alerts
    where tag in ('joined:' || m1, 'joined:' || m2, 'joined:' || m3, 'joined:' || m4);
   perform public.owner_alerts_read(kjd, ids);
@@ -394,11 +395,11 @@ begin
   insert into public.gym_alerts(gym_id, kind, ref_id, tag, audience, urgent, line, route, created_at, sent_at, sent_how)
     select gk, 'member_joined', 't76-h' || i, 'joined:t76-h' || i, 'all', true, 'Someone' || j_see, '/members/app',
            now() - interval '6 minutes', now() - interval '5 minutes', 'instant' from generate_series(1, 9) i;
-  m1 := pg_temp.t76_join(gk, 'Ivan Paul', 't76-j-ivan', interval '1 minute');
+  m1 := pg_temp.t76_join(gk, 'Ivan Paul', 't76-j-ivan', interval '6 minutes');
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14nine', pg_temp.t76_bodies(r), 'kow001 Ivan' || j_see);
   update public.gym_alerts set sent_at = now() - interval '5 minutes' where tag = 'joined:' || m1;
-  m2 := pg_temp.t76_join(gk, 'Hari Om', 't76-j-hari', interval '1 minute');
+  m2 := pg_temp.t76_join(gk, 'Hari Om', 't76-j-hari', interval '6 minutes');
   perform public._alert(gk, 'shop_order', 'ok', 't76:ok', 'all', true, 'New shop order 12 from Neha. Get it ready on Shop.', '/shop');
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14busy', pg_temp.t76_bodies(r) || '/' || pg_temp.t76_how(m2),
@@ -411,7 +412,7 @@ begin
 
   -- 14p. A gym that gets everything at once: one push for a join, never two.
   insert into public.gym_alert_settings(gym_id, mode) values (gk, 'instant') on conflict (gym_id) do update set mode = 'instant';
-  m1 := pg_temp.t76_join(gk, 'Jaya Rao', 't76-j-jaya', interval '1 minute');
+  m1 := pg_temp.t76_join(gk, 'Jaya Rao', 't76-j-jaya', interval '6 minutes');
   r := public.hq_panel_push_instant(40);
   checks := checks + 1; fails := fails || pg_temp.t76_is('14instant', pg_temp.t76_bodies(r), 'kow001 Jaya' || j_see);
   r := public.hq_panel_push_instant(40);

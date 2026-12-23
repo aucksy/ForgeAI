@@ -111,17 +111,18 @@ begin
     'Bina paid online for Monthly plan. See it on Money. /money');
   checks := checks + 1; fails := fails || pg_temp.t75_is('6invalid', pg_temp.t75_run('select public.hq_paid_alerts(''{}''::jsonb)'), 'INVALID');
 
-  -- 7. Who sees what. The owner key: everything except the question asked to the trainer (0053's rule).
-  checks := checks + 1; fails := fails || pg_temp.t75_is('7count', (select count(*) from public.gym_alerts where gym_id = gid)::text, '15');
-  checks := checks + 1; fails := fails || pg_temp.t75_is('7owner', (select jsonb_array_length(public.owner_alerts(ko)->'alerts'))::text, '14');
-  checks := checks + 1; fails := fails || pg_temp.t75_is('7person-owner', (select jsonb_array_length(public.owner_alerts(kpo)->'alerts'))::text, '14');
+  -- 7. Who sees what. The owner key: everything except the question asked to the trainer (0053's rule). 0189: Bina's
+  --    "joined" row went when she typed her number at the poster, and Asha's still waits (she joined just now).
+  checks := checks + 1; fails := fails || pg_temp.t75_is('7count', (select count(*) from public.gym_alerts where gym_id = gid)::text, '14');
+  checks := checks + 1; fails := fails || pg_temp.t75_is('7owner', (select jsonb_array_length(public.owner_alerts(ko)->'alerts'))::text, '12');
+  checks := checks + 1; fails := fails || pg_temp.t75_is('7person-owner', (select jsonb_array_length(public.owner_alerts(kpo)->'alerts'))::text, '12');
   -- The trainer: both questions, no complaint.
   checks := checks + 1; fails := fails || pg_temp.t75_is('7trainer', (select string_agg(x->>'kind', ',') from jsonb_array_elements(public.owner_alerts(ktrain)->'alerts') x
      where x->>'kind' in ('trainer_question', 'member_complaint')), 'trainer_question,trainer_question');
   -- The desk without the trainer tick: no question, no complaint; everything else.
   checks := checks + 1; fails := fails || pg_temp.t75_is('7desk', (select count(*) from jsonb_array_elements(public.owner_alerts(kdesk)->'alerts') x
      where x->>'kind' in ('trainer_question', 'member_complaint'))::text, '0');
-  checks := checks + 1; fails := fails || pg_temp.t75_is('7desk-n', (select jsonb_array_length(public.owner_alerts(kdesk)->'alerts'))::text, '12');
+  checks := checks + 1; fails := fails || pg_temp.t75_is('7desk-n', (select jsonb_array_length(public.owner_alerts(kdesk)->'alerts'))::text, '10');
   -- An answer holds what the panel needs and nothing more.
   checks := checks + 1; fails := fails || pg_temp.t75_is('7shape', (select string_agg(k, ',' order by k) from jsonb_object_keys(public.owner_alerts(ko)->'alerts'->0) k), 'at,id,kind,line,route,urgent');
   -- p_after: only newer ones; the other gym's owner sees none of these.

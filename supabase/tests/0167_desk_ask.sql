@@ -383,7 +383,7 @@ begin
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (g, 'member', 't167-rekha', jsonb_build_object('fullName', 'Rekha Pillai', 'phone', '9001167025', 'createdAt', ms), 1);
   checks := checks + 1; fails := fails || pg_temp.t167_is('31record', (select line from public.gym_alerts where tag = 'joined:' || m25),
-    'Rekha joined your gym in the MettleUp app. Their phone number is not on your member list.');
+    'Rekha joined your gym in the MettleUp app. Their phone number is not on your member list. Tap to add them.');
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (g, 'membership', 't167-rekha-m', jsonb_build_object('memberId', 't167-rekha', 'planName', 'Monthly',
        'startsOn', to_char(d + 1, 'YYYY-MM-DD'), 'endsOn', to_char(d + 31, 'YYYY-MM-DD'), 'cancelled', false), 1);

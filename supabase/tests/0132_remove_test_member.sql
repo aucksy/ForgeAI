@@ -398,6 +398,10 @@ begin
   select id into ask1 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k1::text;
   select id into ask2 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k2::text;
   fails := fails || pg_temp.t132_is('10a two requests, two alerts', pg_temp.t132_asks(gid, array[ask1, ask2]), '2/2');
+  -- 0189: a request takes the join alert away, so both are made again here (a row that stayed, for example after 0189's
+  -- 1 second limit): the removal must take it.
+  perform public._alert(gid, 'member_joined', x.app::text, 'joined:' || x.app, 'all', true, 'Someone joined your gym in the MettleUp app.', '/members/app')
+    from unnest(array[k1, k2]) as x(app);
   fails := fails || pg_temp.t132_is('10a2 F482 both have a join alert in the bell, so 10d proves that hers goes', (select count(*)::text
     from public.gym_alerts where gym_id = gid and tag in ('joined:' || k1, 'joined:' || k2) and urgent), '2');
   fails := fails || pg_temp.t132_is('10b a listed number needs nothing extra', pg_temp.t132_rm(kop, null, k1), 'ok');

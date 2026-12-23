@@ -46,14 +46,14 @@ create or replace function pg_temp.t151_live(p_gym uuid, p_first text) returns t
    where gym_id = p_gym and left_at is null and public._first_name_key(name) = lower(p_first)
 $$;
 
--- F482 (section 14): the HQ round one minute after the join (now() stands still, so the waiting join alerts of this gym
+-- F482 (section 14): the HQ round six minutes after the join (0189: a person who is not on the list waits 5 minutes) (now() stands still, so the waiting join alerts of this gym
 -- are set back by hand); then who was told what.
 create or replace function pg_temp.t151_round(p_gym uuid) returns text
   language plpgsql as $$
 declare r jsonb;
 begin
   perform set_config('request.jwt.claims', '', true);
-  update public.gym_alerts set created_at = now() - interval '1 minute'
+  update public.gym_alerts set created_at = now() - interval '6 minutes'
    where gym_id = p_gym and sent_at is null and tag like 'joined:%';
   r := public.hq_panel_push_instant(40);
   return coalesce((select string_agg(x->>'body', ' | ' order by (x->>'body') collate "C") from jsonb_array_elements(r->'sends') x
@@ -131,6 +131,9 @@ begin
     values (g, 'Asha Rao', public._hash_key('t151-asha-old'), now() - interval '20 days', now() - interval '15 days',
             '+919000151001', '+919000151001', now() - interval '20 days', 't151-asha')
     returning member_id, joined_at into o, j0;
+  -- 0189: her first join alert went out then (one that was not sent yet would move to the new entry).
+  update public.gym_alerts set created_at = now() - interval '20 days', sent_at = now() - interval '20 days', sent_how = 'instant'
+   where tag = 'joined:' || o;
   insert into public.gym_member_days(gym_id, member_id, day, workouts, kg) values
     (g, o, current_date - 16, 1, 100), (g, o, current_date - 17, 1, 60);
   insert into public.gym_talk_threads(gym_id, member_id, kind) values (g, o, 'question');
