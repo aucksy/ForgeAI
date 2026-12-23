@@ -19,6 +19,6 @@
 - [x] 2.2 Check: the GitHub Actions result (dashboard tests, typecheck, e2e), with run ids. Run 51095434562 on a03c6c482 (22 Dec 2026): all jobs green. The first run, 51092317959, was red on 5 old checks that read the old paper and 1 fault in the new spec's own data; no app fault.
 - [x] 2.3 Check: every picture read, each number against its label; fresh-eyes review (fresh-eyes-screens helper); fix every real finding.
 - [x] 2.4 Check: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its exact title, built, proof, PASS.
-- [ ] 2.5 Check: live read after the deploy on the test gym Crispy Curves (scenario "the pages after the deploy"): the URL, the date and time, and what the paper says.
+- [ ] 2.5 Check: live read after the deploy on the test gym Crispy Curves (scenario "the pages after the deploy"; the list is in live-checks.md): the URL, the date and time, and what the paper says.
 
 ## Open from build

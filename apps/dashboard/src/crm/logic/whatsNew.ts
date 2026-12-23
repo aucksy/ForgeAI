@@ -112,6 +112,17 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'Add member: the plan price shows only once you pick a plan, and the photo is on the name step.',
       },
+      // R-1125 (F470 his pick "Two cards", F455; 22 Dec 2026): the receipt, a later panel deploy of the same day (ids are
+      // one per day; if that deploy is on another day, these 3 lines get their own entry). Words: member-words.
+      {
+        text: 'Payment receipts have a new layout with two cards. The first shows the amount paid and what is still due. The second shows the membership and its dates. Your gym’s logo shows too, if you added one in "Branding".',
+      },
+      {
+        text: 'In "Collect payment", cash has no box for a payment number any more. For a card payment, the box asks for the last 4 digits, and the receipt shows "Card ending 4411".',
+      },
+      {
+        text: 'The WhatsApp receipt now names the member’s plan, its dates, the plan total and what is still due on it.',
+      },
     ],
   },
   {
@@ -935,27 +946,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // F455 (receipt-shows-plan, 22 Dec 2026): moves to ADMIN_NEWS at its panel deploy. Words: member-words.
-    id: 'pending-receipt-plan',
-    lines: [
-      {
-        text: 'The WhatsApp receipt now names the member’s plan, its dates, the plan total and what is still due on it.',
-      },
-    ],
-  },
-  {
-    // F470 (receipt-payment-first, his pick "Two cards", 22 Dec 2026): same deploy. Words: member-words + Gemini.
-    id: 'pending-receipt-page',
-    lines: [
-      {
-        text: 'Payment receipts have a new layout with two cards. The first shows the amount paid and what is still due. The second shows the membership and its dates. Your gym’s logo shows too, if you added one in "Branding".',
-      },
-      {
-        text: 'In "Collect payment", cash has no box for a payment number any more. For a card payment, the box asks for the last 4 digits, and the receipt shows "Card ending 4411".',
-      },
-    ],
-  },
   {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.

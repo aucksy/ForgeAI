@@ -139,10 +139,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1125 (F455): the WhatsApp receipt names the plan; goes out with the next panel deploy.
-      'pending-receipt-plan',
-      // R-1125 (F470): the receipt's new layout, with the same deploy.
-      'pending-receipt-page',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
@@ -235,13 +231,20 @@ it('the updates stand newest first, one per day', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the 23 Dec 2026 deploy (R-1082 the desk ask, R-1103 Add member; members have app 0.86.0)', () => {
+describe('the 23 Dec 2026 deploys (R-1082 the desk ask, R-1103 Add member; R-1125 the receipt)', () => {
   it('is on top: members can ask from the app, and Add member shows the price once a plan is picked', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-23');
-    expect(entry.lines).toHaveLength(2);
+    expect(entry.lines).toHaveLength(5);
     for (const fact of ['not on your list', 'ask you from the app', '“Today”']) expect(entry.lines[0].text, fact).toContain(fact);
     for (const fact of ['Add member', 'once you pick a plan', 'name step']) expect(entry.lines[1].text, fact).toContain(fact);
+  });
+
+  it('R-1125: then the receipt with two cards, the card number box, and the plan in the WhatsApp receipt', () => {
+    const [, , page, box, wa] = ADMIN_NEWS[0].lines;
+    for (const fact of ['two cards', 'still due', 'the membership and its dates', '"Branding"']) expect(page.text, fact).toContain(fact);
+    for (const fact of ['"Collect payment"', 'cash has no box', 'last 4 digits']) expect(box.text, fact).toContain(fact);
+    for (const fact of ['WhatsApp receipt', 'plan', 'still due']) expect(wa.text, fact).toContain(fact);
   });
 });
 
