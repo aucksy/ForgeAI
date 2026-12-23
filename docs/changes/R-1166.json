@@ -1,0 +1,93 @@
+{
+  "id": "R-1166",
+  "title": "Apple Watch, slice 1: a set logged on the Apple Watch is kept on the watch until the iPhone has saved it (no screen yet)",
+  "lane": "full",
+  "family": "A set tapped on a watch can be lost or saved twice when the phone is away, closed or new",
+  "findings": [
+    "openspec/changes/apple-watch-foundation",
+    "F318",
+    "F185"
+  ],
+  "touches": [
+    "watch",
+    "workout_flow"
+  ],
+  "approved_by": "\"Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST). Until F378 is on main this work stands on a test branch only.",
+  "status": "active",
+  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+  "also_sessions": [],
+  "project_path": "D:/Apps/ForgeAI/wt-watch-foundation",
+  "dark": false,
+  "screens": [],
+  "neighbour_screens": [
+    "Workout: a set logged on the phone",
+    "Watch: next set (Wear OS)"
+  ],
+  "case": "A member with an iPhone and an Apple Watch taps Done while the iPhone lies in the locker. The set must be on the watch's disk before the watch says Saved, go to the iPhone when it is near again, and be saved there one time.",
+  "iphone": {
+    "machine_tag": "iphone-only",
+    "tag": "iphone-only",
+    "why": "the link between the iPhone and the Apple Watch; the Android phone and the Wear OS watch have theirs (R-1160 to R-1164)",
+    "parity": "docs/ios/PARITY.yaml watch-app, watch-link-phone-side (task 6 of the plan)",
+    "real_iphone": []
+  },
+  "file_boundary": [
+    ".github/workflows/apple-watch.yml",
+    ".github/workflows/wear-build.yml",
+    "apps/mobile/modules/forge-rest/ios/Link/Package.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/Inbox.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LinkEngine.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LinkSeq.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LinkStorage.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/LinkTypes.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/Outbox.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink/RowsAhead.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/BadConnectionTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/Doubles.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/Fixtures/contract-v1.json",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/InboxTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkEngineTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkSeqTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkTypesTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/OutboxTests.swift",
+    "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/RowsAheadTests.swift",
+    "docs/changes/R-1166.json",
+    "openspec/changes/apple-watch-foundation/tasks.md"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/apple-watch-foundation/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/apple-watch-foundation/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/apple-watch-foundation/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "gate_log": []
+}

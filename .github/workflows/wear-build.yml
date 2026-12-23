@@ -20,6 +20,7 @@ on:
     paths:
       - 'apps/mobile/android/wear/**'
       - 'apps/mobile/modules/forge-rest/**'
+      - '!apps/mobile/modules/forge-rest/ios/**'
       # T74 (R-356): the gym shortcut icon's tests and pictures (:forge-phone, ShortcutArt / GymShortcut).
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ShortcutArt.kt'
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/GymShortcut.kt'

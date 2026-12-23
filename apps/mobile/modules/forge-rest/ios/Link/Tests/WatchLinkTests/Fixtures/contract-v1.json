@@ -1,0 +1,118 @@
+{
+  "phone": {
+    "v": 1,
+    "link": "phone-1",
+    "seq": 1766500000123,
+    "at": 1766500000120,
+    "settings": {
+      "ringThroughDnd": true,
+      "openOnWatch": true,
+      "accent": "#FF5A1F",
+      "unit": "kg",
+      "askEffort": true
+    },
+    "workout": {
+      "id": 1766499000000,
+      "title": "Push day",
+      "text": "2 of 6 sets done",
+      "paused": true,
+      "rows": [
+        {
+          "exKey": "ex-1",
+          "setKey": "set-3",
+          "label": "Bench Press, set 3",
+          "title": "Bench Press",
+          "set": "Set 3 of 3",
+          "last": "60 kg × 8",
+          "goal": "62.5 kg × 8",
+          "values": "62.5|8||",
+          "open": false,
+          "wOn": true,
+          "rOn": true,
+          "w": 62.5,
+          "r": 8,
+          "step": 1.25,
+          "warm": true,
+          "wNeed": true,
+          "askEffort": true,
+          "rest": 90
+        },
+        {
+          "exKey": "ex-2",
+          "setKey": "set-4",
+          "label": "Pull Up, set 1",
+          "title": "Pull Up",
+          "set": "Set 1 of 3",
+          "last": "",
+          "goal": "",
+          "open": true,
+          "wOn": false,
+          "rOn": true,
+          "step": 2.5,
+          "warm": false,
+          "wNeed": false,
+          "askEffort": false,
+          "rest": 0
+        }
+      ]
+    },
+    "rest": {
+      "startedAt": 1766500000000,
+      "endsAt": 1766500090000,
+      "next": "Bench Press"
+    },
+    "answers": [
+      { "id": "id-1", "a": "saved", "label": "Bench Press, set 1" },
+      { "id": "id-2", "a": "differs", "label": "Bench Press, set 2", "w": 60, "r": 8, "unit": "kg" }
+    ]
+  },
+  "phoneLocked": {
+    "v": 1,
+    "link": "phone-1",
+    "seq": 1766500000124,
+    "at": 1766500000124,
+    "settings": {
+      "ringThroughDnd": false,
+      "openOnWatch": false,
+      "accent": "",
+      "unit": "lb",
+      "askEffort": false
+    },
+    "lock": { "title": "MettleUp Plus", "text": "Your watch needs MettleUp Plus." },
+    "ended": { "id": 1766499000000, "how": "saved" },
+    "answers": []
+  },
+  "watch": {
+    "v": 1,
+    "watch": "watch-1",
+    "seq": 1766500000200,
+    "app": "0.86.0 (1)",
+    "sets": [
+      {
+        "id": "id-3",
+        "n": 3,
+        "workout": 1766499000000,
+        "exKey": "ex-1",
+        "setKey": "set-3",
+        "label": "Bench Press, set 3",
+        "values": "62.5|8||",
+        "w": 62.5,
+        "r": 8,
+        "rpe": 8.5,
+        "unit": "kg",
+        "at": 1766500000190
+      },
+      {
+        "id": "id-4",
+        "n": 4,
+        "workout": 1766499000000,
+        "exKey": "ex-2",
+        "setKey": "set-4",
+        "label": "Pull Up, set 1",
+        "unit": "lb",
+        "at": 1766500000195
+      }
+    ],
+    "more": 2
+  }
+}

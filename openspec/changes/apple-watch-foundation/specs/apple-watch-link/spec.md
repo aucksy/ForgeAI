@@ -201,6 +201,11 @@ out SHALL keep them, because the workouts stay on the phone too.
 - WHEN a member uses "Erase or start over" on Android, or on an iPhone build without the watch
 - THEN all of today's steps run and the new step ends at once with no error
 
+#### Scenario: a backup restored on a new phone, then the watch sends an old set again
+- GIVEN a workout with the set ticked came back from a backup or the cloud copy, and this phone has handled no watch set yet
+- WHEN the watch sends that set again
+- THEN the workout keeps its number of sets: the answer is "already" when the workout is still open, and "kept" when it is finished
+
 #### Scenario: still works: backup, restore and cloud copy
 - WHEN a member makes a backup, restores it, or the cloud copy runs
 - THEN the contents are the same as before; the two link tables are in none of them

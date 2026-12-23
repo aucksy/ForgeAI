@@ -1,0 +1,40 @@
+name: Apple Watch link
+
+# R-1166 (plan apple-watch-foundation). Job `kit`: the tests of the Swift package that hands the sets from the Apple Watch
+# to the iPhone (apps/mobile/modules/forge-rest/ios/Link), on Linux, with a test of 1,000 workouts on a bad connection.
+# The watch build and the paired simulators come as further jobs (tasks 5.2 to 5.5).
+# Starts by hand and on a push that touches the link. Never on a lab/ branch: that starts a whole phone try-out round.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, try/apple-watch-link]
+    paths:
+      - 'apps/mobile/modules/forge-rest/ios/**'
+      - 'apps/mobile/targets/watch/**'
+      - 'apps/mobile/plugins/apple-watch/**'
+      - 'apps/mobile/src/tracker/services/appleWatch/**'
+      - '.github/workflows/apple-watch.yml'
+
+# One run per branch; a newer one replaces it.
+concurrency:
+  group: apple-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    name: kit (Swift package tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Package tests
+        working-directory: apps/mobile/modules/forge-rest/ios/Link
+        run: swift test
