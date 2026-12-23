@@ -102,7 +102,9 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     touched.current = false;
     const mark = (e: Event) => {
       // R-1189: a tap in the PIN question after a sign-in is not the desk doing something else.
-      if (e.target instanceof Element && e.target.closest('[data-pin-prompt]')) return;
+      // Nor is work inside an open form: when that form closes, the page still goes to the asked row (R-1189 pictures: Ravi's
+      // outlined row was above the screen, and Neha's "Make member" stood under the thumb).
+      if (e.target instanceof Element && e.target.closest('[data-pin-prompt], [aria-modal="true"]')) return;
       touched.current = true;
     };
     for (const e of HANDS) window.addEventListener(e, mark, { capture: true, passive: true });

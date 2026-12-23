@@ -17,6 +17,7 @@ import {
   deskAskOf,
   deskAskRow,
   markEnquiryJoined,
+  markJoinedLater,
   nameKey,
   notesWithLine,
   numberChangeNote,
@@ -284,6 +285,22 @@ describe('the saves', () => {
     const typed = fakeStore('lost');
     await markEnquiryJoined(typed.saves, enquiry({ deskAsk: null }), 'm-9');
     expect(typed.calls).toEqual([['enquiry', 'ask-1', { status: 'joined', memberId: 'm-9' }]]);
+  });
+  it('R-1191: no internet at "Done": the request is marked joined by itself later; a refusal ends the tries', async () => {
+    const off = (e: unknown) => e instanceof Error && e.message === 'off';
+    const waits: number[] = [];
+    const wait = async (ms: number) => void waits.push(ms);
+    let n = 0;
+    const third = async () => {
+      n += 1;
+      if (n < 3) throw new Error('off');
+    };
+    await expect(markJoinedLater(third, off, wait)).resolves.toBe(true);
+    expect([n, waits]).toEqual([3, [10_000, 10_000, 10_000]]);
+    await expect(markJoinedLater(async () => { throw new Error('ALREADY_DONE'); }, off, wait)).resolves.toBe(false);
+    waits.length = 0;
+    await expect(markJoinedLater(async () => { throw new Error('off'); }, off, wait)).resolves.toBe(false);
+    expect(waits).toHaveLength(360); // one hour, then it stops
   });
   it('Close request: the usual decline with no reason and no note, only while open', async () => {
     const s = fakeStore();

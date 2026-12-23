@@ -33,6 +33,7 @@ import {
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
 import { DuplicatePhoneError } from '../../data/adapter';
+import { STUCK_WORDS } from '../../data/cloud';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
@@ -90,7 +91,8 @@ export interface OneFormOptions {
    * Paid online: Plan and Payment are locked text (this node), and the main button runs this Approve (the money path
    * stays the server's: claim, refund check, receipt). `linked` = the member the desk said is the same person.
    */
-  locked?: { summary: ReactNode; approve: (person: MemberDraft, linked: Member | null) => Promise<JourneyResult> };
+  /** `paid`: real money came in (not a test payment, not only "I have paid"). */
+  locked?: { summary: ReactNode; paid: boolean; approve: (person: MemberDraft, linked: Member | null) => Promise<JourneyResult> };
   /** Decline, on the left of the footer (requests only). */
   footerLeft?: ReactNode;
   /** The quiet button's words ("Not now" on a request; "Cancel" otherwise). */
@@ -204,7 +206,8 @@ export function MemberFormSheet({
     () => (fromApp && !sameNameOk ? sameNameOnList(fromApp.fullName ?? '', memberViews.map((v) => v.member)) : null),
     [fromApp, sameNameOk, memberViews],
   );
-  /** Added, but the photo did not save: the sheet stays open to say so, with one "Done" button. */
+  /** Added, but the photo did not save, or the plan waits on this device: the sheet stays open to say so, with one
+   * "Done" button (no second press, no Decline). */
   const [addedNoPhoto, setAddedNoPhoto] = useState<Member | null>(null);
   useEffect(() => {
     if (!photo) return;
@@ -261,6 +264,18 @@ export function MemberFormSheet({
     if (!sale.problem) return;
     setStep((s) => (s === 'check' ? (sale.problem!.field === 'plan' || sale.problem!.field === 'startsOn' ? 'plan' : 'payment') : s));
   }, [sale.problem]);
+
+  /** The picked photo of a member this form made: saved, or the words why it was not. Null = nothing went wrong. */
+  const photoNotSaved = async (member: Member): Promise<string | null> => {
+    if (!photo || !photoKey) return null;
+    try {
+      await saveMemberPhoto(photoKey, member.id, photo.blob);
+      return null;
+    } catch (e) {
+      console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
+      return FORM_PHOTO_WORDS.notSaved(member.fullName, e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e)));
+    }
+  };
 
   const save = async () => {
     // "morning 6-8" typed as new joins the gym's existing "Morning 6-8", never a second chip.
@@ -362,14 +377,11 @@ export function MemberFormSheet({
         );
       }
       setSavedMember(done.member);
-      if ((done.created || madeHere.current === done.member.id) && photo && photoKey) {
-        try {
-          await saveMemberPhoto(photoKey, done.member.id, photo.blob);
-        } catch (e) {
-          console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
-          const why = e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e));
+      if (done.created || madeHere.current === done.member.id) {
+        const notSaved = await photoNotSaved(done.member);
+        if (notSaved) {
           setAddedNoPhoto(done.member);
-          setFormError(FORM_PHOTO_WORDS.notSaved(done.member.fullName, why));
+          setFormError(notSaved);
           return;
         }
       }
@@ -386,6 +398,17 @@ export function MemberFormSheet({
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
         if (e.created) madeHere.current = e.member.id;
         setSavedMember(e.member);
+        if (e.message === STUCK_WORDS) {
+          // No answer: the plan is kept on this device and goes by itself, so there is no next press: only "Done", which
+          // hands the member on (their request closes). Said first: the photo may take long on a weak line.
+          const waits = t(ONE_FORM_WORDS.planWaits, { name: e.member.fullName });
+          setAddedNoPhoto(e.member);
+          setFormError(waits);
+          const notSaved = madeHere.current === e.member.id ? await photoNotSaved(e.member) : null;
+          madeHere.current = null;
+          if (notSaved) setFormError(`${waits} ${notSaved}`);
+          return;
+        }
         setStep('plan');
         setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
       } else if (e instanceof DuplicatePhoneError) {
@@ -437,7 +460,7 @@ export function MemberFormSheet({
     }
   };
 
-  // Once the member is added (photo not saved), every way out hands the saved member on: an
+  // Once the member is added (photo not saved, or the plan waits here), every way out hands the saved member on: an
   // enquiry being converted links to them through onSaved.
   const close = () => {
     if (addedNoPhoto) onSaved?.(addedNoPhoto, null);
@@ -724,7 +747,7 @@ export function MemberFormSheet({
     return p ? formatPhone(p.e164) : form.phone.trim() ? `${form.dialCode} ${form.phone.trim()}` : '';
   })();
   const planLine = locked
-    ? t('Plan and payment as they paid online')
+    ? t(locked.paid ? 'Plan and payment as they paid online' : 'The person chose this plan online, and you cannot change it here.')
     : pass
       ? t('Comes with a pass: {company}', { company: normalizePassCompany(passCompany) ?? '—' })
       : withSale && sale.plan
@@ -775,7 +798,7 @@ export function MemberFormSheet({
       sale={sale}
       withSale={withSale}
       money={billMoneyFor(step, { withSale, planPicked: Boolean(sale.plan) })}
-      note={locked ? t('Paid online. The plan and the amount are as they paid.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
+      note={locked ? t(locked.paid ? 'Paid online. The plan and the amount are as they paid.' : 'The person chose this plan online, and you cannot change it here.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
     />
   );
 

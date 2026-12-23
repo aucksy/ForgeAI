@@ -1952,6 +1952,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Ask them for their own mobile number and type it here. Two members cannot share one number yet.': 'Unse unka apna mobile number poochhkar yahan type karein. Abhi do members ek number share nahi kar sakte.',
   'The plan goes on {name}’s page. No second member is made, and their name is not changed.': 'Plan {name} ke page par jayega. Doosra member nahi banega, aur unka naam nahi badlega.',
   '{name} is saved, but the plan was not. Check the plan and press the button again.': '{name} save ho gaye, lekin plan save nahi hua. Plan check karke button phir se dabayein.',
+  '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.':
+    '{name} ka naam save ho gaya. Plan aur payment save karte waqt internet chala gaya. Dono is device par rakhe hain aur internet aate hi chale jayenge. Paise dobara mat lijiye. Aap yeh form band kar sakte hain.',
+  '{name} is on the member list already. Keep this page open: their request closes by itself when the internet is back.':
+    '{name} member list mein aa chuke hain. Yeh page khula rakhiye: internet aate hi unki request apne aap band ho jayegi.',
   // R-1189: who asked, above the first step of an "Ask the desk to add me" form.
   '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.':
     '{name} ne aapke gym se kaha hai ki unhe member bana lijiye. Unka number WhatsApp se verify ho chuka hai.',
@@ -1998,6 +2002,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Already paid online': 'Pehle hi online pay kiya',
   'Check that {amount} shows in your bank or UPI app, then approve.': 'Check karein ki {amount} aapke bank ya UPI app mein dikh raha hai, phir approve karein.',
   'They say they paid {amount} by UPI. Check that it shows in your bank or UPI app, then approve.': 'Woh kehte hain ki {amount} UPI se pay kiye. Check karein ki yeh aapke bank ya UPI app mein dikh raha hai, phir approve karein.',
+  'This online payment was a test, so no money came in. Press "Approve and make member" first, then take {amount} from them at the desk.': 'Yeh online payment sirf test tha, isliye paise nahi aaye. Pehle "Approve and make member" dabayein, phir desk par unse {amount} lijiye.',
+  'test payment': 'test payment',
+  'The person chose this plan online, and you cannot change it here.': 'Yeh plan unhone online chuna hai. Aap ise yahan nahi badal sakte.',
   'Total to pay': 'Kul dena hai',
   '+ {fee} joining fee': '+ {fee} joining fee',
   'Paid in full': 'Poora pay ho gaya',

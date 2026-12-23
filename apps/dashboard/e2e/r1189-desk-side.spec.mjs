@@ -246,7 +246,7 @@ test.describe('the form opens at the step that needs the desk', () => {
 
     const base = server.answer.bind(server);
     server.answer = (fn, args) => {
-      if (fn === 'crm_push' && args.p_records.some((r) => r.k === 'membership')) throw new Refusal('TRY_AGAIN');
+      if (fn === 'crm_push' && args.p_records.some((r) => r.k === 'membership')) throw new Refusal('INVALID'); // a final no: nothing is kept on this device
       return base(fn, args);
     };
     await form.getByTestId('member-form-save').click();
@@ -266,6 +266,45 @@ test.describe('the form opens at the step that needs the desk', () => {
     expect(server.rows('membership').filter((m) => m.memberId === people[0].id)).toHaveLength(1);
     await expect.poll(() => photos.length, { timeout: 15_000 }).toBe(1);
     expect(photos[0]).toMatchObject({ p_member: people[0].id, p_jpeg: JOIN_JPEG });
+  });
+
+  test('F593 phone, owner: the plan gets no answer; the form never says to press again, the photo is saved, and one plan arrives', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    const photos = keepPhotos(server, 'join-neha');
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    await ready(page, server, { size: 'phone', n: 1 });
+    await seeRequest(page, 1);
+    const form = sheet(page, 'Membership request');
+    await requestOpensAt(form, 'payment');
+    await form.getByLabel('Received now').fill('1500');
+    await form.getByTestId('tile-sale-paid-by-cash').click();
+    await formNext(form);
+    const base = server.answer.bind(server);
+    server.answer = (fn, args) => {
+      if (fn === 'crm_push' && args.p_records.some((r) => r.k === 'membership')) throw new Refusal('TRY_AGAIN'); // no real answer
+      return base(fn, args);
+    };
+    await form.getByTestId('member-form-save').click();
+    const said = form.getByRole('alert').filter({ hasText: 'Neha Singh is saved.' });
+    await expect(said).toHaveCount(1, { timeout: 20_000 });
+    await expect(said).toContainText('They are kept on this device and sent when the internet is back. Do not take the money again.');
+    await expect(said).not.toContainText('press the button again');
+    await expect.poll(() => photos.length, { timeout: 15_000 }).toBe(1);
+    await shot(page, 'phone-owner-plan-waits');
+
+    // Nothing to press a second time, and nobody can decline a person who paid: only "Done".
+    await expect(form.getByTestId('member-form-save')).toHaveCount(0);
+    await expect(form.getByTestId('r978-decline')).toHaveCount(0);
+
+    server.answer = base;
+    await form.getByTestId('member-form-photo-done').click();
+    await expect(form).toBeHidden();
+    await expect.poll(() => server.rows('membership').length, { timeout: 60_000 }).toBe(1);
+    // The request is closed too, so no other desk can sell the plan a second time.
+    await expect.poll(() => enquiryOf(server, 'join-neha').status, { timeout: 60_000 }).toBe('joined');
+    expect(server.rows('member').filter((m) => m.fullName === 'Neha Singh')).toHaveLength(1);
+    expect(photos).toHaveLength(1);
   });
 
   test('R-1189 phone, owner: no name opens at the name; a number of somebody on the list opens at the number', async ({ page }) => {
@@ -338,6 +377,8 @@ test.describe('the form opens at the step that needs the desk', () => {
     await expect(summary).toContainText(/Received now\s*₹0/);
     await expect(summary).toContainText(/Still due\s*₹1,500/);
     await expect(summary).not.toContainText('Paid in full');
+    await expect(summary).toContainText('This online payment was a test, so no money came in. Press "Approve and make member" first, then take ₹1,500 from them at the desk.');
+    await expect(form).not.toContainText(/paid online/i);
     await shot(desk, 'computer-desk-test-mode');
     await closeForm(form);
 
@@ -347,6 +388,8 @@ test.describe('the form opens at the step that needs the desk', () => {
     await expect(whoAsked(form)).toHaveText('Kavya asked to become a member and paid online.');
     await expect(summary).toContainText(/Received now\s*₹1,500/);
     await expect(summary).toContainText('Paid in full');
+    await expect(summary).toContainText(/Paid online\s*₹1,500/);
+    await expect(summary).not.toContainText('Total to pay');
     await shot(desk, 'computer-desk-paid-online');
     expect(deskSaves(server)).toBe(saves);
     expect(pay.recorded).toHaveLength(0);
@@ -453,6 +496,8 @@ test.describe('a tap on an alert, with the real service worker', () => {
       ServiceWorkerContainer.prototype.addEventListener = function (type, ...rest) {
         if (type !== 'message') add.call(this, type, ...rest);
       };
+      // Nor does it hold the lock that says "this page takes a tap" (ui/alertTaps.ts).
+      if (typeof LockManager !== 'undefined') LockManager.prototype.request = () => new Promise(() => {});
     });
     await payServer(page);
     const { server, box, t } = await gym(page);
@@ -504,6 +549,12 @@ test.describe('a tap on an alert, with the real service worker', () => {
     // Closed by the desk: Ravi's row is shown, and no second form jumps up.
     await closeForm(form);
     await expect(row(desk, 'join-ravi')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+    // The whole row is on the screen, not behind the bars at the top and the bottom.
+    await expect(row(desk, 'join-ravi')).toBeInViewport({ ratio: 1 }); // in-view
+    await expect(row(desk, 'join-ravi').getByRole('button').first()).toBeInViewport({ ratio: 1 }); // in-view
+    await expect
+      .poll(async () => (await row(desk, 'join-ravi').boundingBox())?.y ?? -1, { message: 'below the top bar' })
+      .toBeGreaterThan(60);
     await expect(anyForm(desk)).toHaveCount(0);
     await shot(desk, 'phone-desk-then-the-other-row');
     expect(deskSaves(server)).toBe(saves);

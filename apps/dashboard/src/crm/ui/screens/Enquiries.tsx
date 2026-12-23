@@ -44,7 +44,8 @@ import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, refer
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
-import { deskAskBeforeSave, deskAskOf, markEnquiryJoined } from '../../logic/deskAsk';
+import { deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
+import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
 import { usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
 import {
@@ -1085,6 +1086,8 @@ function FollowUpSheet({ enquiry, onClose }: { enquiry: Enquiry; onClose: () => 
  * joined (linked to them). The number already on the list under the SAME name, on a desk-typed enquiry: the short
  * "Already a member" sheet links them (another name: the one form asks "Is this the same person?").
  */
+const noInternet = (e: unknown): boolean => e instanceof Error && e.message === OFFLINE_SAVE_WORDS;
+
 function ConvertFlow({
   enquiry,
   members,
@@ -1123,7 +1126,10 @@ function ConvertFlow({
       await markEnquiryJoined({ updateEnquiry }, enquiry, member.id);
       onJoined(member);
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'The member was saved, but the enquiry was not closed.');
+      if (noInternet(e)) {
+        onError(t(ONE_FORM_WORDS.requestWaits, { name: member.fullName }));
+        void markJoinedLater(() => markEnquiryJoined({ updateEnquiry }, enquiry, member.id), noInternet);
+      } else onError(e instanceof Error ? e.message : 'The member was saved, but the enquiry was not closed.');
     }
     onClose();
   };
