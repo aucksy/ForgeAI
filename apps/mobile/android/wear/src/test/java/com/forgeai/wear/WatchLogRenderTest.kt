@@ -218,7 +218,35 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(nextSet(), LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L), edgeRing = true),
   )
 
-  @Test fun restTimer() = both("L07-rest", Shot(resting(), ring = true, whole = listOf("restExercise")))
+  // R-1160: the question shows the set kept at Done, bright and dim, whatever the phone names by now.
+  private val held = HeldSet(
+    row = row, key = "set-2", workout = 0L, entry = entry.copy(w = 60.0, r = 8), title = "Bench Press",
+    setIndex = 2, setCount = 4, weight = 60.0, reps = 8, at = now - 1_600L,
+  )
+  private val asking = LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L, held = held)
+
+  private fun effortSays(name: String, snap: WatchState.Snapshot, words: String) {
+    for (ambient in listOf(false, true)) {
+      TextFit.shown.clear()
+      shot(if (ambient) "$name-ambient" else name, Shot(snap, asking, edgeRing = true, whole = listOf("effortSet")), ambient)
+      assertEquals("$name: the set that will be sent", words, TextFit.shown["effortSet"])
+    }
+  }
+
+  @Test fun effortKeepsTheSetWhenThePhoneNamesTheNext() = effortSays(
+    "L43-effort-kept-set",
+    nextSet(e = entry.copy(w = 62.5, r = 6), n = NextSet("Set 3 of 4", "", "62.5 kg × 6"))
+      .copy(row = "{\"exKey\":\"ex-1\",\"setKey\":\"set-3\"}"),
+    "60 kg × 8",
+  )
+
+  @Test fun effortShowsTheRepsTypedOnThePhone() = effortSays(
+    "L44-effort-phone-reps",
+    nextSet(e = entry.copy(w = 60.0, r = 10), n = NextSet("Set 2 of 4", "", "60 kg × 10")),
+    "60 kg × 10",
+  )
+
+  @Test fun restTimer() = both("L07-rest",Shot(resting(), ring = true, whole = listOf("restExercise")))
 
   @Test fun saved() = both("L08-saved", Shot(resting(), LogUi(savedAt = now - 600L), ring = true))
 

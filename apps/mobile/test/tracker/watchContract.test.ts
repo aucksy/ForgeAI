@@ -1,0 +1,590 @@
+/**
+ * R-1161 (watch-and-phone-agree, task 2.6): the link between the phone app and the Wear OS watch app, read on both sides.
+ *
+ * A phone and its watch are often on different versions. So every key and every message path stands in one list,
+ * test/fixtures/watch-link-contract.json, with what it means when it is not there ("absentMeans"). Kotlin builds only in
+ * cloud CI, so this test reads the Kotlin as text (the same style as watchBridge.test.ts) and compares it with the list.
+ *
+ * Each check is a function that gives the faults it found. It runs on the real code (no fault) and on a small text that
+ * has the fault (found), so a check that finds nothing any more is seen.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+type Kind = 'text' | 'number' | 'yes/no';
+/** File name -> its Kotlin. */
+type Sources = Record<string, string>;
+interface Key {
+  key: string;
+  type: Kind;
+  writer: string[];
+  absentMeans: string;
+  since: string;
+}
+interface Message {
+  path: string;
+  from: 'phone' | 'watch';
+  writer: string;
+  type: string;
+  data: string;
+  absentMeans: string;
+  since: string;
+  row?: string[];
+  log?: string[];
+}
+interface Contract {
+  items: Record<string, Key[]>;
+  watchItems: Record<string, Key[]>;
+  messages: Message[];
+}
+/** A key as the code writes or reads it: in which function, and the text of its value (writes only). */
+interface Found {
+  fn: string;
+  key: string;
+  expr: string;
+  type: Kind | null;
+}
+
+const ROOT = path.join(__dirname, '../..');
+const REST = 'modules/forge-rest/android/src/main/java/com/forgeai/rest';
+const WEAR = 'android/wear/src/main/java/com/forgeai/wear';
+const REST_ITEM = '/forge/rest';
+const WORKOUT_ITEM = '/forge/workout';
+/** The start of the four button messages: the code joins it with done, add, sub or skip. */
+const ACT = '/forge/act';
+
+const TO_DO =
+  "What to do: add the key to watch-link-contract.json with 'absent means', and make sure an older app on the other side still works.";
+const KEEP =
+  'What to do: put it back. An app from 0.81.0 on the other side needs this key with this name and type; for a new meaning add a new key.';
+
+const contract = JSON.parse(fs.readFileSync(path.join(ROOT, 'test/fixtures/watch-link-contract.json'), 'utf8')) as Contract;
+
+/** Every Kotlin file of a folder as it is. */
+const kotlin = (dir: string): Sources => {
+  const out: Sources = {};
+  for (const f of fs.readdirSync(path.join(ROOT, dir))) {
+    if (f.endsWith('.kt')) out[f] = fs.readFileSync(path.join(ROOT, dir, f), 'utf8').replace(/\r\n/g, '\n');
+  }
+  return out;
+};
+
+/** The code without its comments (spaces stand in their place): a key named in a comment is not a key. */
+const withoutComments = (src: string): string =>
+  src.replace(
+    /"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\\n])'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (t) => (t.startsWith('//') || t.startsWith('/*') ? t.replace(/[^\n]/g, ' ') : t),
+  );
+
+const codeOf = (files: Sources): Sources =>
+  Object.fromEntries(Object.entries(files).map(([name, src]) => [name, withoutComments(src)]));
+
+const watchRaw = kotlin(WEAR);
+const phone = codeOf(kotlin(REST));
+const watch = codeOf(watchRaw);
+
+const FUN = /^ {2}(?:(?:private|internal|public|protected|override|inline|suspend|open) )*fun (?:<[^>\n]*> )?(\w+)\(/gm;
+
+/** The function that holds the place [at] ("" = before the first one). */
+const fnAt = (code: string, at: number): string => {
+  let name = '';
+  for (const m of code.matchAll(FUN)) {
+    if (m.index > at) break;
+    name = m[1];
+  }
+  return name;
+};
+
+/** The function [name] with its first line, up to the next function of the file. */
+const fnBody = (code: string, name: string): string => {
+  const all = [...code.matchAll(FUN)];
+  const i = all.findIndex((m) => m[1] === name);
+  if (i < 0) throw new Error(`fun ${name} is not in the file any more: this test reads it, so correct the name here`);
+  return code.slice(all[i].index, all[i + 1]?.index ?? code.length);
+};
+
+/** The value that starts at [at]: up to the comma, line end or closing bracket that ends it. */
+const valueAt = (code: string, at: number): string => {
+  let depth = 0;
+  let inText = false;
+  let i = at;
+  for (; i < code.length; i += 1) {
+    const c = code[i];
+    if (inText) {
+      if (c === '\\') i += 1;
+      else if (c === '"') inText = false;
+    } else if (c === '"') inText = true;
+    else if ('([{'.includes(c)) depth += 1;
+    else if (')]}'.includes(c)) {
+      if (depth === 0) break;
+      depth -= 1;
+    } else if ((c === ',' || c === '\n') && depth === 0) break;
+  }
+  return code.slice(at, i).trim();
+};
+
+/** The text of a `const val`, or its own name when it is not in this file (the list then does not know it). */
+const constText = (code: string, name: string): string =>
+  new RegExp(`const val ${name}(?:: String)? = "([^"]*)"`).exec(code)?.[1] ?? name;
+
+const PUT_KIND: Record<string, Kind> = { Long: 'number', String: 'text', Boolean: 'yes/no' };
+
+/** Every key that a file writes for the other device, with the function that writes it. */
+const writesIn = (file: string, code: string): Found[] => {
+  const owner = file.replace('.kt', '');
+  const out: Found[] = [];
+  const add = (at: number, end: number, quoted: string | undefined, constant: string | undefined, type: Kind | null): void => {
+    out.push({
+      fn: `${owner}.${fnAt(code, at)}`,
+      key: quoted ?? constText(code, constant ?? ''),
+      expr: valueAt(code, end),
+      type,
+    });
+  };
+  // "key" to value
+  for (const m of code.matchAll(/(?:"([\w.-]+)"|\b([A-Z][A-Z0-9_]+)) to /g)) add(m.index, m.index + m[0].length, m[1], m[2], null);
+  // values["key"] = value
+  for (const m of code.matchAll(/\w\[(?:"([\w.-]+)"|([A-Z][A-Z0-9_]+))\] = /g)) add(m.index, m.index + m[0].length, m[1], m[2], null);
+  // dataMap.putLong("key", value)
+  for (const m of code.matchAll(/dataMap\.put(\w+)\(\s*(?:"([\w.-]+)"|(?:\w+\.)?([A-Z][A-Z0-9_]+)), /g)) {
+    add(m.index, m.index + m[0].length, m[2], m[3], PUT_KIND[m[1]] ?? null);
+  }
+  // values.put("key", value): only in the file that fills the items (elsewhere it is JSON of another kind)
+  if (file === 'WearSync.kt') {
+    for (const m of code.matchAll(/\w\.put\((?:"([\w.-]+)"|([A-Z][A-Z0-9_]+)), /g)) add(m.index, m.index + m[0].length, m[1], m[2], null);
+  }
+  return out;
+};
+
+/** Which item a function of the phone fills. A function that is not here must not write a key. */
+const PHONE_WRITERS: Record<string, string[]> = {
+  'WearSync.rest': [REST_ITEM],
+  'WearSync.restGone': [REST_ITEM],
+  'WearSync.workout': [WORKOUT_ITEM],
+  'WearSync.settings': [WORKOUT_ITEM],
+  'WearWire.lockedItem': [WORKOUT_ITEM],
+  'WearSync.flush': [REST_ITEM, WORKOUT_ITEM],
+};
+/** Which item a function of WatchSync.kt reads. */
+const WATCH_READERS: Record<string, string[]> = {
+  'WatchSync.apply': [REST_ITEM, WORKOUT_ITEM],
+  'WatchSync.rest': [REST_ITEM],
+  'WatchSync.workout': [WORKOUT_ITEM],
+  'WatchSync.entry': [WORKOUT_ITEM],
+};
+/** Which item of its own a function of the watch fills. */
+const WATCH_WRITERS: Record<string, string[]> = {
+  'WatchVersion.publish': ['/forge/watch-version'],
+  'AmbientDiag.presenceItem': ['/forge/diag'],
+  'AmbientDiag.push': ['/forge/diag'],
+  'DiagSend.answer': ['/forge/diag'],
+};
+
+/** (a) Keys that the code writes and the list does not name, or names with another writer. */
+const unlistedWrites = (found: Found[], writers: Record<string, string[]>, items: Record<string, Key[]>): string[] =>
+  found.flatMap((w) => {
+    const into = writers[w.fn];
+    if (!into) return [`${w.fn} writes the key "${w.key}", and this test does not know which item that is. ${TO_DO} Then name the function in this test.`];
+    return into
+      .filter((item) => !items[item].some((k) => k.key === w.key && k.writer.includes(w.fn)))
+      .map((item) => `${item}: ${w.fn} writes the key "${w.key}", and the list does not name it with this writer. ${TO_DO}`);
+  });
+
+const phoneWrites = (files: Sources): Found[] => ['WearSync.kt', 'WearWire.kt'].flatMap((f) => writesIn(f, files[f] ?? ''));
+
+/** (a) Keys that the watch reads and the list does not name, or names with another type. */
+const unlistedReads = (watchSync: string): string[] =>
+  [...watchSync.matchAll(/\b\w+\.(get\w+|containsKey)\(\s*(?:"([\w.-]+)"|([A-Z][A-Z0-9_]+))/g)].flatMap((m) => {
+    const key = m[2] ?? constText(watchSync, m[3]);
+    const fn = `WatchSync.${fnAt(watchSync, m.index)}`;
+    const from = WATCH_READERS[fn];
+    if (!from) return [`${fn} reads the key "${key}", and this test does not know from which item. ${TO_DO} Then name the function in this test.`];
+    return from.flatMap((item) => {
+      const listed = contract.items[item].find((k) => k.key === key);
+      if (!listed) return [`${item}: ${fn} reads the key "${key}", and the list does not name it. ${TO_DO}`];
+      if (m[1] === 'containsKey' || PUT_KIND[m[1].slice(3)] === listed.type) return [];
+      return [`${item}: ${fn} reads "${key}" with ${m[1]}, and the list says ${listed.type}. ${KEEP}`];
+    });
+  });
+
+/** The one line of WearSync.workout that says what now[0] to now[8] are. */
+const NOW_LINE =
+  'val now = if (active) listOf<Any>(true, title, text, done, l.set, l.last, l.goal, accent, false) else listOf<Any>(false, "", "", "", "", "", "", accent, closedSaved)';
+const WORKOUT_ARGS =
+  'internal fun workout(\n    ctx: Context,\n    active: Boolean,\n    title: String,\n    text: String = "",\n    done: String = "",';
+
+/** A value in the code -> its type, and the lines of code that prove the type: [file, text]. */
+const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
+  'r.startedAt': { type: 'number', proof: [['RestCard.kt', 'data class Rest(val startedAt: Long, val endsAt: Long,']] },
+  'r.endsAt': { type: 'number', proof: [['RestCard.kt', 'data class Rest(val startedAt: Long, val endsAt: Long,']] },
+  next: { type: 'text', proof: [['WearSync.kt', 'val next = if (r.allDone) "All sets done" else r.next.orEmpty()']] },
+  done: {
+    type: 'text',
+    proof: [
+      ['WearSync.kt', 'val done = restDone(ctx, r)'],
+      ['WearSync.kt', 'private fun restDone(ctx: Context, r: RestCard.Rest): String {'],
+    ],
+  },
+  ended: { type: 'yes/no', proof: [['WearSync.kt', 'fun restGone(ctx: Context, ended: Boolean)']] },
+  'RestCard.ringThroughDnd(ctx)': { type: 'yes/no', proof: [['RestCard.kt', 'fun ringThroughDnd(ctx: Context): Boolean']] },
+  active: { type: 'yes/no', proof: [['WearSync.kt', WORKOUT_ARGS]] },
+  'now[1]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
+  'now[2]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
+  'now[3]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
+  'now[4]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'class WatchLines(val set: String,']] },
+  'now[5]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val last: String,']] },
+  'now[6]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val goal: String,']] },
+  'now[7]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'private fun accent(ctx: Context): String']] },
+  'now[8]': { type: 'yes/no', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'val closedSaved = !active && saved']] },
+  '(entry != null)': { type: 'yes/no', proof: [] },
+  'entry.wOn': { type: 'yes/no', proof: [['WearWire.kt', 'val wOn: Boolean,']] },
+  'entry.rOn': { type: 'yes/no', proof: [['WearWire.kt', 'val rOn: Boolean,']] },
+  'entry.w': { type: 'text', proof: [['WearWire.kt', 'val w: String,']] },
+  'entry.r': { type: 'number', proof: [['WearWire.kt', 'val r: Long,']] },
+  'entry.unit': { type: 'text', proof: [['WearWire.kt', 'val unit: String,']] },
+  'entry.step': { type: 'text', proof: [['WearWire.kt', 'val step: String,']] },
+  'entry.warm': { type: 'yes/no', proof: [['WearWire.kt', 'val warm: Boolean,']] },
+  'entry.rpe': { type: 'yes/no', proof: [['WearWire.kt', 'val rpe: Boolean,']] },
+  'entry.rest': { type: 'number', proof: [['WearWire.kt', 'val rest: Long,']] },
+  'entry.wNeed': { type: 'yes/no', proof: [['WearWire.kt', 'val wNeed: Boolean = false,']] },
+  title: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
+  text: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
+  accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
+  'p.getBoolean(KEY_OPEN_ON_WATCH, true)': { type: 'yes/no', proof: [] },
+  start: { type: 'number', proof: [['WearSync.kt', 'val start = p.getLong(KEY_WORKOUT_START, 0L)']] },
+};
+
+/** The type of a value in the phone's code; null = the code does not say it as this test knows it. */
+const kindOf = (expr: string, files: Sources): Kind | null => {
+  if (/^(?:true|false)$/.test(expr)) return 'yes/no';
+  if (/^-?\d+L$/.test(expr)) return 'number';
+  if (/^"[^"]*"$/.test(expr)) return 'text';
+  const v = VALUES[expr];
+  return v && v.proof.every(([file, line]) => (files[file] ?? '').includes(line)) ? v.type : null;
+};
+
+/** (b) Keys of the list that a phone function no longer writes, or writes with another type. */
+const lostWrites = (files: Sources): string[] => {
+  const found = phoneWrites(files);
+  return Object.entries(contract.items).flatMap(([item, keys]) =>
+    keys.flatMap((k) =>
+      k.writer.flatMap((fn) => {
+        const w = found.find((x) => x.fn === fn && x.key === k.key);
+        if (!w) return [`${item}: ${fn} no longer writes the key "${k.key}" (since ${k.since}). ${KEEP}`];
+        const type = w.type ?? kindOf(w.expr, files);
+        if (type === k.type) return [];
+        return [
+          type
+            ? `${item}: ${fn} writes "${k.key}" as ${type}, and the list says ${k.type}. ${KEEP}`
+            : `${item}: this test cannot see that \`${w.expr}\`, which ${fn} writes as "${k.key}", is still ${k.type}. If the type is the same, correct VALUES in this test. ${KEEP}`,
+        ];
+      }),
+    ),
+  );
+};
+
+/** (c) Places that ask the watch app's capability alone, outside the three that may. */
+const loneQuestions = (files: Sources): string[] =>
+  Object.entries(files).flatMap(([file, code]) =>
+    [...code.matchAll(/getCapability\(\s*(?:(?:\w+\.)*CAP_WATCH_APP|"forgeai_watch_app")/g)]
+      .map((m) => fnAt(code, m.index))
+      .filter((fn) => file !== 'WatchSignalRead.kt' && !(file === 'WearSync.kt' && (fn === 'openWatch' || fn === 'watchDiag')))
+      .map(
+        (fn) =>
+          `${file}, ${fn}: asks the capability alone. Some watches with our app do not answer it. What to do: use WatchSignalRead with WearWire.watchesSeen, as "Install on watch" does.`,
+      ),
+  );
+
+/** (d) Settings (s_...) in the function that saves and clears a rest. */
+const settingsInRest = (watchState: string): string[] =>
+  [...fnBody(watchState, 'saveRest').matchAll(/"(s_\w+)"/g)].map(
+    (m) =>
+      `WatchState.saveRest uses the setting "${m[1]}". What to do: take it out. The end of a rest must not touch a setting, or the next rest forgets the phone's switch.`,
+  );
+
+/** (e) How many lines the watch app can write in the screen diary that a member sends to support. */
+const diaryCalls = (files: Sources): number =>
+  Object.values(files).reduce((n, src) => n + (src.match(/AmbientDiag\.note\(/g) ?? []).length, 0);
+/**
+ * `git grep -c "AmbientDiag.note("` in apps/mobile/android/wear/src/main at 84f8b6688, the commit before this change:
+ * 16, all in MainActivity.kt, with the one of the test-only qaWorkout.
+ */
+const DIARY_CALLS_BEFORE = 16;
+const newDiaryLines = (files: Sources): string[] =>
+  diaryCalls(files) > DIARY_CALLS_BEFORE
+    ? [
+        `the watch has ${diaryCalls(files)} calls of AmbientDiag.note, and it had ${DIARY_CALLS_BEFORE}. What to do: use Log for a line about the link; the diary of the support log is only for the screen.`,
+      ]
+    : [];
+
+/** (f) The screen goes away during the effort question: the set goes, and the CPU lock has its limit. */
+const screenFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const stop = fnBody(main, 'onStop');
+  const end = stop.indexOf('super.onStop()');
+  for (const line of ['if (isChangingConfigurations) keptLogUi = logUi', 'sender.onStop(isChangingConfigurations)']) {
+    const at = stop.indexOf(line);
+    if (at < 0 || end < 0 || at > end) {
+      out.push(`MainActivity.onStop has no \`${line}\` before super.onStop(). What to do: put it back, or a set is lost when the screen closes during the effort question.`);
+    }
+  }
+  const limits = [...main.matchAll(/doneLock\.acquire\(([^)]*)\)/g)].map((m) => m[1].trim());
+  if (limits.length === 0 || limits.some((l) => l !== '6_000L')) {
+    out.push(
+      `doneLock is taken with the limit [${limits.join(', ')}] and not with 6_000L. What to do: keep doneLock.acquire(6_000L), or the set waits for the next wrist raise, or the lock drains the battery.`,
+    );
+  }
+  return out;
+};
+
+/** The paths in one side's code: each "/forge/..." text, and the button messages that the code puts together. */
+const pathsIn = (files: Sources): Set<string> => {
+  const out = new Set<string>();
+  for (const code of Object.values(files)) {
+    for (const m of code.matchAll(/"(\/forge\/[\w/-]+)"/g)) out.add(m[1]);
+    // The phone: "$PATH_ACT/done", "${WearSync.PATH_ACT}/done"
+    for (const m of code.matchAll(/"\$(?:PATH_ACT|\{(?:\w+\.)?PATH_ACT\})\/(\w+)"/g)) out.add(`${ACT}/${m[1]}`);
+    // The watch: send(ctx, "done", ...), WatchActions.pending(ctx, "add", ...)
+    for (const m of code.matchAll(/\b(?:send|pending)\((?:this|ctx|app|context), "(\w+)"/g)) out.add(`${ACT}/${m[1]}`);
+  }
+  out.delete(ACT);
+  return out;
+};
+
+const listedPaths = (): string[] => [
+  ...Object.keys(contract.items),
+  ...Object.keys(contract.watchItems),
+  ...contract.messages.map((m) => m.path),
+];
+
+const pathFaults = (side: string, files: Sources): string[] => {
+  const inCode = pathsIn(files);
+  const listed = listedPaths();
+  return [
+    ...[...inCode].filter((p) => !listed.includes(p)).map((p) => `the ${side} uses the path ${p}, and the list does not name it. ${TO_DO}`),
+    ...listed.filter((p) => !inCode.has(p)).map((p) => `the ${side} no longer uses the path ${p}. ${KEEP}`),
+  ];
+};
+
+/** [src] with one text changed; the text must be there, or the sample would test nothing. */
+const swap = (src: string, from: string, to: string): string => {
+  if (!src.includes(from)) throw new Error(`the sample of this test needs the text "${from}" in the code: correct the sample`);
+  return src.replace(from, () => to);
+};
+const phoneWith = (file: string, from: string, to: string): Sources => ({ ...phone, [file]: swap(phone[file], from, to) });
+
+describe('the list itself (R-1161)', () => {
+  it('says for each key and message its type, writer, "absent means" and since when', () => {
+    const keys = [...Object.values(contract.items), ...Object.values(contract.watchItems)].flat();
+    for (const k of keys) {
+      expect(['text', 'number', 'yes/no'], k.key).toContain(k.type);
+      expect(k.writer.length, k.key).toBeGreaterThan(0);
+    }
+    for (const e of [...keys, ...contract.messages]) {
+      const name = 'key' in e ? e.key : e.path;
+      expect(e.absentMeans.trim(), `${name}: 'absent means' is empty`).not.toBe('');
+      expect(e.since, name).toMatch(/^(?:this change|\d+\.\d+\.\d+)$/);
+    }
+    for (const [item, list] of Object.entries(contract.items)) {
+      expect(new Set(list.map((k) => k.key)).size, `${item}: a key stands two times in the list`).toBe(list.length);
+    }
+  });
+
+  it('still works: an old watch app with a new phone app (L4, L20, L21): no key of 0.81.0 leaves the list or changes its type', () => {
+    const old = (item: string): string[] =>
+      contract.items[item].filter((k) => k.since === '0.81.0').map((k) => `${k.key}: ${k.type}`).sort();
+    expect(old(REST_ITEM), KEEP).toEqual(
+      ['startedAt: number', 'endsAt: number', 'next: text', 'ended: yes/no', 'ringThroughDnd: yes/no', 'done: text', 'seq: number'].sort(),
+    );
+    expect(old(WORKOUT_ITEM), KEEP).toEqual(
+      [
+        'active: yes/no', 'title: text', 'text: text', 'done: text', 'set: text', 'last: text', 'goal: text', 'accent: text',
+        'saved: yes/no', 'logFlow: yes/no', 'locked: yes/no', 'seq: number', 'eOn: yes/no', 'eWOn: yes/no', 'eROn: yes/no',
+        'eW: text', 'eR: number', 'eUnit: text', 'eStep: text', 'eWarm: yes/no', 'eRpe: yes/no', 'eRest: number', 'eWNeed: yes/no',
+      ].sort(),
+    );
+  });
+});
+
+describe('(a) a key is written or read without the list (L3)', () => {
+  it('the phone writes only keys that the list names', () => {
+    expect(phoneWrites(phone).length).toBeGreaterThan(40);
+    expect(unlistedWrites(phoneWrites(phone), PHONE_WRITERS, contract.items)).toEqual([]);
+  });
+
+  it('the watch reads only keys that the list names, with the type of the list', () => {
+    expect(watch['WatchSync.kt']).toContain('m.getLong("startedAt", 0L)');
+    expect(unlistedReads(watch['WatchSync.kt'])).toEqual([]);
+  });
+
+  it('the two items that the watch writes itself have only keys that the list names (N5)', () => {
+    const found = Object.entries(watch).flatMap(([file, code]) => writesIn(file, code).filter((w) => w.type !== null));
+    expect(unlistedWrites(found, WATCH_WRITERS, contract.watchItems)).toEqual([]);
+    for (const [item, keys] of Object.entries(contract.watchItems)) {
+      for (const k of keys) {
+        for (const fn of k.writer) {
+          expect(found.some((w) => w.fn === fn && w.key === k.key && w.type === k.type), `${item}: ${fn} writes "${k.key}" as ${k.type}. ${KEEP}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('finds a new key in each way that the code can write one, and names it', () => {
+    const faults = (body: string): string[] =>
+      unlistedWrites(phoneWrites({ 'WearSync.kt': `  private fun settings(ctx: Context) {\n${body}\n  }\n` }), PHONE_WRITERS, contract.items);
+    for (const body of [
+      '    val out = linkedMapOf<String, Any>("newKey" to true)',
+      '    out["newKey"] = true',
+      '    out.put("newKey", true)',
+      '    req.dataMap.putBoolean("newKey", true)',
+      '    private const val KEY_NEW = "newKey"\n    out[KEY_NEW] = true',
+    ]) {
+      expect(faults(body), body).toHaveLength(1);
+      expect(faults(body)[0]).toContain('/forge/workout: WearSync.settings writes the key "newKey"');
+      expect(faults(body)[0]).toContain("add the key to watch-link-contract.json with 'absent means'");
+    }
+    // A key of the list, in an item that does not have it.
+    expect(faults('    out["startedAt"] = 1L')).toHaveLength(1);
+    // A comment is not a key.
+    expect(phoneWrites(codeOf({ 'WearSync.kt': '  // "newKey" to true\n' }))).toEqual([]);
+  });
+
+  it('finds a key in a function that it does not know', () => {
+    const found = phoneWrites({ 'WearSync.kt': '  fun battery(ctx: Context) {\n    put(ctx, PATH_REST, mapOf("battery" to 5L))\n  }\n' });
+    expect(unlistedWrites(found, PHONE_WRITERS, contract.items)).toEqual([expect.stringContaining('WearSync.battery writes the key "battery"')]);
+  });
+
+  it('finds a new key and another type on the watch', () => {
+    const read = (line: string): string[] => unlistedReads(`  internal fun rest(ctx: Context, m: DataMap) {\n    ${line}\n  }\n`);
+    expect(read('m.getLong("newKey", 0L)')).toEqual([expect.stringContaining('/forge/rest: WatchSync.rest reads the key "newKey"')]);
+    expect(read('m.containsKey("newKey")')).toHaveLength(1);
+    expect(read('m.getString("endsAt", "")')).toEqual([expect.stringContaining('the list says number')]);
+    expect(read('m.getLong("endsAt", 0L)')).toEqual([]);
+  });
+});
+
+describe('(b) a key of the list is still written, with its name and type (L4, L20, L21)', () => {
+  it('by each function that the list names', () => {
+    expect(lostWrites(phone)).toEqual([]);
+  });
+
+  it('the parts are put together: the settings in both workout items, the types in fill, the counter and the link in flush', () => {
+    const sync = phone['WearSync.kt'];
+    expect(fnBody(sync, 'workout')).toContain('values.putAll(settings)');
+    expect(fnBody(sync, 'workoutLocked')).toContain('WearWire.lockedItem(title, text, accent) + settings');
+    const fill = fnBody(sync, 'fill');
+    for (const line of ['is Boolean -> m.putBoolean(k, v)', 'is Long -> m.putLong(k, v)', 'is Int -> m.putLong(k, v.toLong())', 'else -> m.putString(k, v.toString())']) {
+      expect(fill).toContain(line);
+    }
+    expect(fnBody(sync, 'flush')).toContain('val s = WearLink.next(app)');
+  });
+
+  it('the counter lives in the folder that no backup copies (L10 to L12, L23)', () => {
+    const link = phone['WearLink.kt'];
+    expect(link).toContain('File(app.noBackupFilesDir, FILE)');
+    expect(link).toContain('val dir = app.noBackupFilesDir');
+    expect(link).not.toMatch(/\bfilesDir\b|getSharedPreferences|cacheDir/);
+  });
+
+  it('finds a key that is gone, one with a new name and one with another type', () => {
+    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', '\n'))).toEqual([
+      expect.stringContaining('/forge/workout: WearSync.workout no longer writes the key "eR"'),
+    ]);
+    expect(lostWrites(phoneWith('WearSync.kt', '"endsAt" to r.endsAt,', '"endAt" to r.endsAt,'))).toEqual([
+      expect.stringContaining('/forge/rest: WearSync.rest no longer writes the key "endsAt"'),
+    ]);
+    expect(lostWrites(phoneWith('WearSync.kt', '"logFlow" to true', '"logFlow" to "yes"'))).toEqual([
+      expect.stringContaining('writes "logFlow" as text, and the list says yes/no'),
+    ]);
+    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
+    expect(lostWrites(phoneWith('WearWire.kt', 'val r: Long,', 'val r: String,'))).toHaveLength(1);
+    expect(lostWrites(phoneWith('WearSync.kt', 'dataMap.putLong("seq"', 'dataMap.putString("seq"'))).toHaveLength(2);
+  });
+});
+
+describe('the messages (L22)', () => {
+  it('both sides use each path of the list, and no other', () => {
+    expect(pathFaults('phone', phone)).toEqual([]);
+    expect(pathFaults('watch', watch)).toEqual([]);
+  });
+
+  it('Done carries the row of the phone, and "log" with the numbers of the watch', () => {
+    const done = contract.messages.find((m) => m.path === `${ACT}/done`);
+    const wire = phone['WearWire.kt'];
+    const names = (body: string, re: RegExp): string[] => [...new Set([...body.matchAll(re)].map((m) => m[1]))].sort();
+    const opt = /\bo\.opt\w+\("(\w+)"/g;
+    expect(names(fnBody(phone['WearSync.kt'], 'restDone'), /\.put\("(\w+)"/g)).toEqual(done?.row);
+    expect(names(fnBody(wire, 'parseDone'), opt)).toEqual([...(done?.row ?? []), 'log'].sort());
+    expect(names(fnBody(watch['WatchLog.kt'], 'withLog'), /\\"(\w+)\\":/g)).toEqual([...(done?.log ?? []), 'log'].sort());
+    expect(names(fnBody(wire, 'watchLog'), opt)).toEqual(done?.log);
+  });
+
+  it('finds a new path and one that is gone', () => {
+    const extra = pathFaults('watch', { ...watch, 'New.kt': 'const val PATH = "/forge/new"\nWatchActions.send(this, "pause", "")' });
+    expect(extra).toHaveLength(2);
+    expect(extra[0]).toContain('the watch uses the path /forge/new');
+    expect(extra[1]).toContain('the watch uses the path /forge/act/pause');
+    expect(pathFaults('phone', phoneWith('WearSync.kt', '"/forge/open"', '"/forge/start"'))).toHaveLength(2);
+  });
+});
+
+describe('(c) one rule for "this watch has our app" (N5)', () => {
+  it('only openWatch, watchDiag and WatchSignalRead.kt ask the capability', () => {
+    expect(phone['WatchSignalRead.kt']).toContain('getCapability(WearSync.CAP_WATCH_APP');
+    expect(loneQuestions(phone)).toEqual([]);
+  });
+
+  it('finds another place that asks it', () => {
+    const ask = (fn: string): string => `  fun ${fn}(ctx: Context) {\n    client.getCapability(CAP_WATCH_APP, FILTER_REACHABLE)\n  }\n`;
+    expect(loneQuestions({ 'WearSync.kt': ask('openWatch') + ask('probeWatch') })).toEqual([expect.stringContaining('WearSync.kt, probeWatch')]);
+    expect(loneQuestions({ 'ForgeRestModule.kt': ask('openWatch').replace('CAP_WATCH_APP', 'WearSync.CAP_WATCH_APP') })).toHaveLength(1);
+  });
+});
+
+describe('(d) the end of a rest keeps the settings of the watch', () => {
+  it('saveRest has no setting (s_...)', () => {
+    expect(watch['WatchState.kt']).toContain('"s_ringThroughDnd"');
+    expect(settingsInRest(watch['WatchState.kt'])).toEqual([]);
+  });
+
+  it('finds a setting in saveRest', () => {
+    const sample = '  private fun saveRest(ctx: Context, r: Rest?) {\n    e.remove("endsAt").remove("s_ringThroughDnd")\n  }\n';
+    expect(settingsInRest(sample)).toEqual([expect.stringContaining('"s_ringThroughDnd"')]);
+  });
+});
+
+describe('(e) still works: the support log (N7)', () => {
+  it('the watch writes no new kind of line in the screen diary', () => {
+    expect(newDiaryLines(watchRaw)).toEqual([]);
+  });
+
+  it('finds one call more', () => {
+    const calls = (n: number): Sources => ({ 'A.kt': 'AmbientDiag.note(this, "x")\n'.repeat(n) });
+    expect(newDiaryLines(calls(DIARY_CALLS_BEFORE))).toEqual([]);
+    expect(newDiaryLines(calls(DIARY_CALLS_BEFORE + 1))).toHaveLength(1);
+  });
+});
+
+describe('(f) the screen goes away during the effort question (D11, D12)', () => {
+  it('onStop sends the kept set, a rebuild keeps the question, and the lock ends after 6 seconds', () => {
+    expect(screenFaults(watch['MainActivity.kt'])).toEqual([]);
+    expect(watch['MainActivity.kt']).toContain('newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mettleup:set-done")');
+  });
+
+  it('finds each line that is gone, and a lock without the limit', () => {
+    const sample = (stop: string, lock: string): string => `  override fun onStop() {\n${stop}\n  }\n  private fun hold() {\n    ${lock}\n  }\n`;
+    const keep = '    if (isChangingConfigurations) keptLogUi = logUi';
+    const send = '    sender.onStop(isChangingConfigurations)';
+    const end = '    super.onStop()';
+    const good = 'doneLock.acquire(6_000L)';
+    expect(screenFaults(sample([keep, send, end].join('\n'), good))).toEqual([]);
+    expect(screenFaults(sample([keep, end].join('\n'), good))).toEqual([expect.stringContaining('sender.onStop(isChangingConfigurations)')]);
+    expect(screenFaults(sample([keep, end, send].join('\n'), good))).toHaveLength(1);
+    expect(screenFaults(sample([send, end].join('\n'), good))).toHaveLength(1);
+    expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire()'))).toHaveLength(1);
+    expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire(60_000L)'))).toHaveLength(1);
+    expect(screenFaults(sample([keep, send, end].join('\n'), ''))).toHaveLength(1);
+  });
+});

@@ -76,6 +76,8 @@ data class LogUi(
   /** R-689: what the phone had sent when the watch took its copy ([LogFlow.own]); a later phone change shows. */
   val baseW: Double? = null,
   val baseR: Int? = null,
+  /** R-1160: the set he tapped Done for, kept until it is sent ([SetSender]); null = none. */
+  val held: HeldSet? = null,
 )
 
 object LogMath {
@@ -261,6 +263,11 @@ object LogMath {
   /** The row's setKey from the phone's JSON ("" = none). */
   fun setKeyOf(row: String): String = SET_KEY.find(row)?.groupValues?.get(1) ?: ""
 
+  private val WORKOUT = Regex("\"workout\"\\s*:\\s*([0-9]+)")
+
+  /** R-1160: the start time of the workout the row belongs to, from the phone's JSON (0 = none). */
+  fun workoutOf(row: String): Long = WORKOUT.find(row)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+
   /** R-674: a Done time older than this is a wrong clock (the phone's WearWire.WATCH_AT_MAX_MS, 10 minutes). */
   const val DONE_AT_MAX_MS = 600_000L
 
@@ -399,6 +406,67 @@ object LogFlow {
     return ui.copy(adjust = Adjust.NONE, phase = if (ask) LogPhase.EFFORT else ui.phase, phaseAt = now)
   }
 
+  /** R-1160: the set on screen as it is at Done ([now]), with the numbers shown; null when Done cannot log it. PURE. */
+  fun hold(ui: LogUi, snap: WatchState.Snapshot, now: Long): HeldSet? {
+    val e = snap.entry
+    val key = LogMath.setKeyOf(snap.row)
+    val w = e?.let { LogMath.weight(ui, it, key) }
+    val r = e?.let { LogMath.repsNow(ui, it, key) }
+    if (!LogMath.canLog(snap.row, e, w, r)) return null
+    val card = WatchCopy.card(snap)
+    val mine = ui.edited && ui.rowKey == key
+    return HeldSet(
+      row = snap.row,
+      key = key,
+      workout = LogMath.workoutOf(snap.row),
+      entry = e,
+      title = snap.title,
+      setIndex = card.setIndex,
+      setCount = card.setCount,
+      weight = w,
+      reps = r,
+      at = now,
+      wMine = mine && ui.weight != ui.baseW,
+      rMine = mine && ui.reps != ui.baseR,
+    )
+  }
+
+  /**
+   * R-1160: the kept set with what the phone sent for the SAME set since Done: a box he did not change on the watch
+   * takes the phone's new number (never an empty one). Another set named by the phone changes nothing. PURE.
+   */
+  fun heldNow(held: HeldSet, snap: WatchState.Snapshot): HeldSet {
+    val was = held.entry ?: return held
+    val e = snap.entry ?: return held
+    if (LogMath.setKeyOf(snap.row) != held.key || e.unit != was.unit) return held
+    return held.copy(
+      row = snap.row,
+      weight = if (!held.wMine && e.w != null && e.w != was.w) e.w else held.weight,
+      reps = if (!held.rMine && e.r != null && e.r > 0 && e.r != was.r) e.r else held.reps,
+    )
+  }
+
+  /**
+   * R-1160: is the kept set's workout still the open one? By the workout's start time, else by the workout the
+   * phone's row names; when neither is known, yes (the phone drops a set of another workout). PURE.
+   */
+  fun sameWorkout(held: HeldSet, snap: WatchState.Snapshot): Boolean {
+    if (!snap.workoutActive) return false
+    val open = if (snap.workoutStart > 0L) snap.workoutStart else LogMath.workoutOf(snap.row)
+    return open <= 0L || held.workout <= 0L || open == held.workout
+  }
+
+  /**
+   * R-1160: the watch starts the rest itself only while the phone still names the kept set and no rest that began at
+   * or after Done is here (the phone's own rest is kept). PURE.
+   */
+  fun startsOwnRest(held: HeldSet, snap: WatchState.Snapshot): Boolean =
+    !LogMath.confirmed(held.key, snap.row, snap.workoutActive) && (snap.rest == null || snap.rest.startedAt < held.at)
+
+  /** R-1160: the kept set's workout is closed: the question goes, nothing was sent. */
+  fun closed(ui: LogUi, now: Long): LogUi =
+    ui.copy(adjust = Adjust.NONE, phase = LogPhase.IDLE, phaseAt = now, sentKey = "", held = null, edited = false)
+
   /**
    * The set went to the phone: wait for its answer. [lastOfExercise]: it was the exercise's last
    * set ("Exercise done" after the rest); [exercise] / [sets] for that screen.
@@ -414,6 +482,7 @@ object LogFlow {
     doneExercise = if (lastOfExercise) exercise else "",
     doneSets = if (lastOfExercise) sets else 0,
     edited = false,
+    held = null,
   )
 
   fun confirmed(ui: LogUi, now: Long): LogUi = ui.copy(phase = LogPhase.IDLE, phaseAt = now, sentKey = "", savedAt = now)

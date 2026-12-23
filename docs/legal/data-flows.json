@@ -1691,7 +1691,7 @@
       "platform": "Android, Wear OS",
       "who_sees": "the member",
       "why": "log a workout from the watch",
-      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over",
+      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over; the two switch choices, the start time of the newest workout and a random link id stay on the watch until the watch app is uninstalled",
       "how_deleted": "as phone-local-db; uninstall the watch app",
       "switch": "the watch app is installed",
       "live_or_test": "live",
