@@ -41,9 +41,10 @@ tap SHALL NOT save, approve, decline or close anything.
 - **WHEN** the alert still waits and no single request fits it
 - **THEN** the page goes to that section with no ring and no form
 
-#### Scenario: Ask the desk opens that person's row
+#### Scenario: Ask the desk opens that person's row, or the form for a clean request (join-answer-fixes)
 - **WHEN** the desk taps "See request" on Mohan's desk request and three desk requests wait
-- **THEN** Mohan's row is on screen with the ring, the other rows have none, and no form opens
+- **THEN** Mohan's row is on screen with the ring and the other rows have none; his Add member form opens too when his
+  request is clean (no old record, nobody on the list with the same name, and internet), else no form opens
 
 #### Scenario: Several join requests wait
 - **WHEN** two join requests wait and the desk taps the older one

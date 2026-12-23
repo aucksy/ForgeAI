@@ -1,0 +1,51 @@
+# R-1224 F552, one-time proof of migration 0179 (openspec/changes/records-stay-guarded, tasks 1.1 to 1.3).
+# Lives on try/look-is-told-db only. Never on land/ or main.
+name: 0179 proof (database)
+on:
+  push:
+    branches: [try/look-is-told-db]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      M: 0179_records_stay_guarded.sql
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start the database WITHOUT 0179
+        run: |
+          mv "supabase/migrations/$M" "$RUNNER_TEMP/$M"
+          bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The new and changed tests must FAIL without 0179
+        run: |
+          for t in "$M" 0052_hq_backup.sql 0169_backup_in_time.sql; do
+            out=$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "supabase/tests/$t" 2>&1) || true
+            echo "== $t"; printf '%s\n' "$out" | tail -8
+            if printf '%s' "$out" | grep -q 'RESULT PASS'; then echo "$t passes on the old code"; exit 1; fi
+          done
+      - name: 0179 runs two times in a row
+        run: |
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/$M"
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/$M"
+      - name: Lint
+        if: always()
+        run: supabase db lint --level error --fail-on error
+      - name: All database tests
+        if: always()
+        run: bash scripts/ci/db_checks.sh
+      - name: Backup call time limit over the Data API
+        if: always()
+        run: bash scripts/backup/ci_timeout_check.sh
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: 22
+      - name: Backup and restore drill
+        if: always()
+        run: bash scripts/backup/ci_drill.sh
