@@ -41,7 +41,7 @@ import {
   type CheckStart,
   type FoundGym,
 } from '@/shop/findGym';
-import { checkStatus, findGyms, keepLooseProof, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { checkStatus, findGyms, keepLooseProof, noteQaProof, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -233,6 +233,7 @@ export default function FindGymScreen() {
       const stand = qaFindAnswer();
       if (stand) {
         setQa(true);
+        noteQaProof(mobile);
         setStep(stand.gyms.length > 0 ? { kind: 'found', gyms: stand.gyms, proof: 'qa', mobile } : { kind: 'none' });
         return;
       }

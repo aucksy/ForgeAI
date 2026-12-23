@@ -102,6 +102,7 @@ vi.mock('react-native', async () => {
 
 import { mem, resetFakes } from './eraseFakes';
 import {
+  applyQaFindLink,
   clearJoined,
   dropBackFind,
   dropHeldJoin,
@@ -121,8 +122,9 @@ import {
 } from '@/onboarding/gymFirstApi';
 import { keptNumberFill, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { becomeButton } from '@/shop/comeBack';
-import type { FoundGym } from '@/shop/findGym';
-import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, proofWaiting, rememberFound } from '@/shop/findGymApi';
+import { setQaJoinProofBuild, setQaPlanBuild } from '@/plan/memberPlanStore';
+import { QA_PROOF, type FoundGym } from '@/shop/findGym';
+import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, noteQaProof, proofWaiting, rememberFound, setQaFind } from '@/shop/findGymApi';
 import { useGymShop } from '@/shop/gymStore';
 import { useAccount } from '@/store/accountStore';
 
@@ -599,6 +601,86 @@ describe('B2: a switch and /verify-gym use the kept proof too', () => {
     await startVerify();
     expect(srv.checks).toEqual([ME]);
     expect(srv.claims).toEqual([]);
+  });
+});
+
+describe('QA builds only: the made-up "no gym found" (qa-plan?find=none) keeps a made-up proof', () => {
+  const LINK = 'mettleup://qa-plan?find=none';
+  /** The real stand-in of findGymApi: this file's mock turns off only qaFindAnswer, for the joins. */
+  const search = (link: string): boolean => {
+    const read = applyQaFindLink(link);
+    noteQaProof(ME);
+    return read;
+  };
+  afterEach(() => {
+    setQaJoinProofBuild(true);
+    setQaFind({ find: 'off' });
+    setQaJoinProofBuild(false);
+    setQaPlanBuild(false);
+  });
+  it('the join is real, with no WhatsApp and no claim, and then "not on the list" is made up, also with the answer off', async () => {
+    setQaJoinProofBuild(true);
+    expect(search(LINK)).toBe(true);
+    expect(keptProof('IRONPA')).toMatchObject({ mobile: ME });
+    expect(applyQaFindLink('mettleup://qa-plan?find=off')).toBe(true);
+    srv.taken = 'no-answer'; // The real number check has no answer for a made-up proof: it is not asked.
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
+    expect(srv.claims).toEqual([]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', qa: true, proof: null, notOnList: { ok: true, joinOpen: true } });
+    expect(becomeButton({ buttons: { become: true } as never, proofAtMs: useGymFirst.getState().proofAt, nowMs: Date.now(), sent: false })).toBe('become');
+    expect(looseProof()).toBeNull();
+  });
+  it('a refused join shows its own words, and the next tap joins', async () => {
+    setQaJoinProofBuild(true);
+    search(LINK);
+    srv.joinWords = 'The gym is closed.';
+    await join(ME);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: 'The gym is closed.' });
+    srv.joinWords = null;
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList' });
+  });
+  it('a made-up "found" after it ends the kept number, as a real one does', () => {
+    setQaJoinProofBuild(true);
+    search(LINK);
+    search('mettleup://qa-plan?find=found&findGym=QA&findCode=IRONPA');
+    expect(looseProof()).toBeNull();
+  });
+  it('NEGATIVE, a store build: the link does nothing, nothing is kept, and the join asks for WhatsApp', async () => {
+    expect(search(LINK)).toBe(false);
+    // Also with an answer that was set some other way.
+    setQaFind({ find: 'none' });
+    noteQaProof(ME);
+    expect(looseProof()).toBeNull();
+    await join(ME);
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.joins).toEqual([]);
+  });
+  it('NEGATIVE, a store build: the made-up proof has no meaning there: the number check and the gym answer for real', async () => {
+    // The number check runs once for each proof, and a case above used the made-up one: another proof comes between.
+    keepLooseProof('p1', ME);
+    await join(ME);
+    forgetGymFirst();
+    useGymShop.setState({ link: null });
+    Object.assign(srv, { joins: [], claims: [] });
+    keepLooseProof(QA_PROOF, ME);
+    srv.taken = 'taken';
+    await join(ME);
+    expect(useGymFirst.getState().step).toBe('taken');
+    expect(srv.joins).toEqual([]);
+    forgetGymFirst();
+    srv.taken = 'free';
+    keepLooseProof(QA_PROOF, ME);
+    await join(ME);
+    expect(srv.claims).toEqual([QA_PROOF]);
+    expect(useGymFirst.getState().qa).toBe(false);
+  });
+  it('Find my gym keeps it when the made-up answer is used (source check: the page draws with React Native)', () => {
+    const page = readFileSync(resolve(__dirname, '../../src/app/find-gym.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(page).toMatch(/const stand = qaFindAnswer\(\);\s*if \(stand\) \{\s*setQa\(true\);\s*noteQaProof\(mobile\);/);
   });
 });
 

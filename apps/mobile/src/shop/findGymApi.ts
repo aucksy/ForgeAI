@@ -13,10 +13,10 @@
  * found: `keepLooseProof` keeps it for the gym whose QR or code comes next. The join takes it with `takeProofFor`, also
  * the proof of a found gym, so `claimIfJoined` is left with the joins that do not go through onboarding/gymFirstApi.ts.
  */
-import { noteFoundGym } from '@/plan/memberPlanStore';
+import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
-import { checkProblemFrom, checkStartFrom, checkStatusFrom, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
@@ -254,6 +254,17 @@ export function setQaFind(p: Record<string, string | undefined>): void {
 /** The made-up answer, when a QA link set one (never in a store build: qa-plan applies only in QA builds). */
 export function qaFindAnswer(): { gyms: FoundGym[] } | null {
   return qaFind;
+}
+
+/**
+ * join-one-journey B2, QA builds only: "Find my gym" took the made-up answer. With no gym found, a made-up proof waits
+ * for the next join, as the real one does (keepLooseProof): so a phone test sees a join with the kept number, also with
+ * the made-up answer off (find=off). It never goes to a server (gymFirstApi onProof). A found gym ends it, as in the app.
+ */
+export function noteQaProof(mobile: string): void {
+  if (!qaFind || !isQaJoinProofBuild()) return;
+  if (qaFind.gyms.length === 0) keepLooseProof(QA_PROOF, mobile);
+  else if (loose?.proof === QA_PROOF) loose = null;
 }
 
 /** R-917, QA builds only: a verify just took the made-up "found" answer. */

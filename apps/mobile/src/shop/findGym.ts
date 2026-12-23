@@ -235,6 +235,9 @@ export function checkProblemWords(p: CheckProblem): string {
   }
 }
 
+/** QA builds only: the made-up proof of a search that no gym had the number for (findGymApi noteQaProof). */
+export const QA_PROOF = 'qa-not-on-list';
+
 /** The words for a check that ended without a proof. PURE. */
 export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
   if (s === 'wrong_number') return 'The message came from a different number. Send it from the WhatsApp of the number you typed.';

@@ -4,8 +4,8 @@
 #  1. The door, top to bottom: "Join your gym", "Verify with my phone number", scan, "Type a gym code", the gym list,
 #     "No gym? Everything else works without one.", "Recommend MettleUp to my gym". No "Connect your gym" page.
 #  2. Find my gym: the number box (the name box only when the app does not know her first name), the privacy line.
-#  3. No gym has the number (QA stand-in find=none): "Your gym is not on MettleUp yet", Recommend, Try another
-#     number, Not now; Not now returns to the door.
+#  3. No gym has the number (QA stand-in find=none): "Which gym do you train at?" (R-1131), Scan the QR code at your gym,
+#     Type a gym code, Try another number, Recommend, Not now; Not now returns to the door.
 #  4. A gym has the number (QA stand-in find=found, the run's shop gym TCODE): its join screen opens straight away (no "You are a member of").
 #  5. The old Connect your gym link lands on the door.
 # The QA build answers "Verify with WhatsApp" at once (said on screen); the real WhatsApp proof is his short check.
@@ -108,7 +108,7 @@ appId: com.mettleup.app
 # 3. No gym has the number.
 # in-view: the answer card takes the form's place at the top of the page (the form is gone)
 - extendedWaitUntil:
-    visible: "^Your gym is not on MettleUp yet$"
+    visible: "^Which gym do you train at\\?$"
     timeout: 20000
 - runFlow:
     file: sub-see.yaml
@@ -116,9 +116,13 @@ appId: com.mettleup.app
       FIND: "^Test build: no WhatsApp message\\. This answer is made up\\.$"
 # below: the test-build line is the top line of Find my gym; the answer card and its buttons come under it
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see-id.yaml
     env:
-      FIND: "^Recommend MettleUp to my gym$"
+      FIND: "find-gym-none-scan"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
 - runFlow:
     file: sub-find.yaml
     env:
@@ -126,11 +130,15 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
+      FIND: "^Recommend MettleUp to my gym$"
+- runFlow:
+    file: sub-find.yaml
+    env:
       FIND: "^Not now$"
-# in-view: Recommend sits two buttons above Not now, which the sub-find just centred, in the same short card
+# in-view: Recommend sits right above Not now, which the sub-find just centred, in the same short card
 - assertVisible:
     id: "find-gym-recommend"
-# in-view: Try another number sits right above Not now, which the sub-find just centred
+# in-view: Try another number sits two buttons above Not now, which the sub-find just centred, in the same short card
 - assertVisible:
     id: "find-gym-try-another"
 - assertNotVisible: "^Tell my gym$"

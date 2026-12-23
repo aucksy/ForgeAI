@@ -18,7 +18,7 @@ import { create } from 'zustand';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
-import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
+import { checkProblemWords, findProblemWords, firstNameOf, QA_PROOF, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import {
   askWhoIsSignedIn,
   checkStatus,
@@ -751,8 +751,7 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     else {
       // The made-up answer stands in for a fresh proof, like the real path: "Become a member" for an adult (R-1055
       // shows "Verify your number again" only when the proof is missing or older than 15 minutes).
-      const adult = !(await under18Now());
-      useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST, proofAt: adult ? Date.now() : null });
+      await qaNotOnList(Date.now());
     }
     return;
   }
@@ -894,6 +893,15 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
 /** R-1059 (J1): the proof the "number on another account" question was already asked for (asked once per proof). */
 let takenAskedFor: string | null = null;
 
+/** QA builds only: this is the made-up proof of "Find my gym" (findGymApi noteQaProof). Never true in a store build. */
+const isQaProof = (proof: string): boolean => proof === QA_PROOF && isQaJoinProofBuild();
+
+/** QA builds only: "not on the list" with the made-up desk. No server knows the made-up proof, so none is kept. */
+async function qaNotOnList(at: number): Promise<void> {
+  const adult = !(await under18Now());
+  useGymFirst.setState({ step: 'notOnList', notOnList: QA_NOT_ON_LIST, proofAt: adult ? at : null });
+}
+
 async function onProof(proof: string): Promise<void> {
   // R-1061: back mode with no gym code: the proof finds her gym by her number first.
   if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return onBackProof(proof);
@@ -903,7 +911,7 @@ async function onProof(proof: string): Promise<void> {
   if (takenAskedFor !== proof) {
     takenAskedFor = proof;
     useGymFirst.setState({ step: 'checking' });
-    const check = await numberCheckNow(proof);
+    const check = isQaProof(proof) ? 'free' : await numberCheckNow(proof);
     if (check === 'taken') {
       heldProof = null;
       useGymFirst.setState({ ...START, step: 'taken' });
@@ -934,6 +942,12 @@ async function onProof(proof: string): Promise<void> {
   const s = useGymFirst.getState();
   // R-966 (F360): the number is proven now (found or not on the list): Profile's empty mobile box gets it.
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
+  if (isQaProof(proof)) {
+    // The join above was real; from here on the made-up proof stands in for the claim (said on screen).
+    heldProof = null;
+    useGymFirst.setState({ qa: true });
+    return qaNotOnList(at);
+  }
   const first = firstNameOf(s.joined?.firstName ?? useGymShop.getState().link?.name ?? '');
   await signInWithProof(proof, first, s.triedNumber);
   useGymFirst.setState({ step: 'checking' });

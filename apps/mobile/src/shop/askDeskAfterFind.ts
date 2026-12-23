@@ -19,9 +19,10 @@ export async function askDeskAfterFind(): Promise<AskDeskAnswer | null> {
   const key = useGymShop.getState().link?.memberKey;
   if (!key) return null;
   const here = (): boolean => useGymShop.getState().link?.memberKey === key;
+  // QA builds: a made-up search has no proof for the server, and its made-up desk answer follows.
+  if (qaFindAnswer()) return askDeskFromTab();
   const kept = looseProof();
-  // QA builds: a made-up search has no proof, and its made-up desk answer follows.
-  if (!kept) return qaFindAnswer() ? askDeskFromTab() : { ok: false, problem: 'NO_PROOF' };
+  if (!kept) return { ok: false, problem: 'NO_PROOF' };
   try {
     const a = await apiNotOnList(key, kept.proof, true);
     if (!here()) return null;
