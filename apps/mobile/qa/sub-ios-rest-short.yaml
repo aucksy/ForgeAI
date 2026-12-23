@@ -9,6 +9,7 @@ appId: com.mettleup.app
     file: sub-ios-inuse-close.yaml
 # TF-243 (51179421660): after a new record, "In use" waits until the record note has faded, so on a slow Mac it opened
 # just after the close above had looked, and covered the bar. Close it again until the bar is in view.
+# inuse-ok: the loop below closes In use again each round, so a late one costs a round and not the run
 - repeat:
     while:
       notVisible: "Skip rest"

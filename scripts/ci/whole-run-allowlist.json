@@ -68,6 +68,7 @@
     "store-d.yaml": "Play listing screenshot flow (apps/mobile/qa/run-store-shots.sh, store-shots.yml): makes store pictures on a seeded history, not a test; never part of a release (its own header).",
     "store-steps.yaml": "Play listing screenshot flow (apps/mobile/qa/run-store-shots.sh, store-shots.yml): makes store pictures on a seeded history, not a test; never part of a release (its own header).",
     "sub-ios-inuse-close.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
+    "sub-ios-inuse-wait.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "sub-ios-rest-short.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "uat-rel-f59-ready.yaml": "Muscles ready / Quick workout UAT: the owner switched the feature off (R-372, 5 Nov 2026) and the runner no longer calls it. Back in the uat chain with the feature, or delete the flow.",
     "uat-rel-r458-staff-door.yaml": "Gym staff sign-in card UAT (part u458): the card is hidden (STAFF_DOOR_ON false, owner R-493, 14 Nov 2026) and the part skips itself. Back into part_uat and UAT_SPLIT when the card is switched on.",

@@ -77,13 +77,8 @@ appId: com.mettleup.app
 # rest ended with MettleUp still in front, where the iPhone rightly shows no banner. So this flow makes the rest LONGER
 # (90 + 15 + 15 - 15 s) and goes Home at once. Both buttons still move the one scheduled alert.
 - runFlow: sub-popup-gone.yaml
-- repeat:
-    while:
-      notVisible: "Skip rest"
-    times: 5
-    commands:
-      - runFlow:
-          file: sub-ios-inuse-close.yaml
+# TF-252 (run 51285380212): the bar showed for a moment, then "In use" opened by itself and took the tap.
+- runFlow: sub-ios-inuse-wait.yaml
 # in-view: the rest bar is pinned at the foot of the workout page
 - tapOn:
     text: "15 seconds more"

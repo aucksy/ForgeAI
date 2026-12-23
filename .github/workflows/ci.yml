@@ -127,7 +127,7 @@ jobs:
       # own "before". No merge base on a land branch = red (a land branch must never pass half-checked).
       - name: Push range (R-929)
         id: range
-        if: ${{ steps.checkout.outcome == 'success' && startsWith(github.ref, 'refs/heads/land/') }}
+        if: ${{ steps.checkout.outcome == 'success' && (startsWith(github.ref, 'refs/heads/land/') || (github.event.forced && github.ref != 'refs/heads/main')) }}
         env:
           READS: ".github/workflows/ci.yml"
         run: |
@@ -170,9 +170,10 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
           python3 scripts/ci/flow_scroll_lint.py
           # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
           python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
@@ -947,11 +948,31 @@ jobs:
           VERSION="$(python3 -c 'import json; print(json.load(open("apps/mobile/app.json"))["expo"]["version"])')"
           python3 scripts/ci/watch_news.py "$VERSION" apps/mobile/src/lib/whatsNew.ts \
             apps/mobile/android/wear/src/main/res/values/watch_news.xml
+      # TF-253: each run fetched every library again, and Maven Central answered 429 twice in one day. main keeps the
+      # fetched libraries; every branch reads them, so a run asks the server only for what is new.
+      - name: Libraries of the last run
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: watch-libs-${{ hashFiles('apps/mobile/android/**/*.gradle', 'apps/mobile/android/gradle/wrapper/*.properties', 'apps/mobile/modules/**/*.gradle') }}
+          restore-keys: watch-libs-
       - name: Watch unit tests (watch app + phone watch link)
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
+      - name: Keep the libraries (main only)
+        if: github.ref == 'refs/heads/main' && steps.libs.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: ${{ steps.libs.outputs.cache-primary-key }}
       - name: Upload watch unit-test reports (on failure)
         if: failure()
         uses: actions/upload-artifact@v4
