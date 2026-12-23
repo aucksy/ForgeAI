@@ -356,6 +356,22 @@ describe('a pause that was given by hand (D5)', () => {
     expect(handPauseFor(pauseRow(), [before])).toBeNull();
   });
 
+  it('a desk clock up to an hour slow still finds the days (review, 23 Dec 2026)', () => {
+    const slow = running({ notes: line(7), extraDays: 7, extraDaysAt: ASKED - 5 * 60_000, updatedAt: ASKED - 5 * 60_000 });
+    expect(handPauseFor(pauseRow(), [slow])).toMatchObject({ days: 7 });
+  });
+
+  it('a reward is never a pause: the workout offer (the server, no stamp) and "Bring a friend" (review, 23 Dec 2026)', () => {
+    const offer = running({ notes: line(3, 'Reward - Workout offer'), updatedAt: ASKED + HOUR });
+    expect(handPauseFor(pauseRow(), [offer])).toBeNull();
+    expect(staffPause(pauseRow(), [offer]), 'the front desk keeps Decline').toBe('owner');
+    const friend = running({ notes: line(7, 'Reward - Bring a friend: Ravi Kumar'), extraDays: 7, extraDaysAt: ASKED + HOUR });
+    expect(handPauseFor(pauseRow(), [friend])).toBeNull();
+    // Days by hand, then the server's reward on the same plan: the days by hand still count.
+    const both = running({ notes: `${line(7)}\n${line(3, 'Reward - Workout offer')}`, extraDays: 7, extraDaysAt: ASKED + HOUR });
+    expect(handPauseFor(pauseRow(), [both])).toMatchObject({ days: 7 });
+  });
+
   it('of two plans with days, the one that got them last', () => {
     const one = running({ id: 'one', notes: line(5), extraDays: 5, extraDaysAt: ASKED + HOUR });
     const two = running({ id: 'two', notes: line(7), extraDays: 7, extraDaysAt: ASKED + 2 * HOUR });

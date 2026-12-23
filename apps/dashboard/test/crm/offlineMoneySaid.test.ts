@@ -528,6 +528,7 @@ describe('every screen that asks for money says it, or has a written reason (D2)
     ['assistant/ui/Cards.tsx', 'HeldMoneyLine', 1], // the change card of a payment and of a renewal
     ['assistant/ui/Cards.tsx', 'RefusedMemberNote', 1], // the change card of a new member
     ['ui/forms/MemberFormSheet.tsx', 'RefusedMemberNote', 1],
+    ['ui/forms/MemberFormSheet.tsx', 'HeldMoneyLine', 1], // a request that the desk links to a member on the list
     ['ui/screens/Today.tsx', 'HeldMoneyMark', 3], // plans ending or ended; the fee rows; came in today
     ['ui/FeeDueCard.tsx', 'HeldMoneyMark', 1],
     ['ui/screens/Members.tsx', 'HeldMoneyMark', 2], // the table row and the phone card
