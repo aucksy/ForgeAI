@@ -70,6 +70,18 @@ vi.mock('@/tracker/services/workoutAlerts', async (orig) => ({
 }));
 vi.mock('@/tracker/services/workoutSounds', () => ({ playWorkoutSound: () => undefined }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined, tap: () => undefined, warn: () => undefined }));
+// For a real sign-out: no Google and no server in this build.
+vi.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: { configure: () => undefined, signOut: async () => undefined },
+  isErrorWithCode: () => false,
+  statusCodes: {},
+}));
+vi.mock('@/cloud/client', () => ({
+  getSupabase: () => {
+    throw new Error('no server in this test');
+  },
+  hasSupabase: () => false,
+}));
 
 const MIN = 60_000;
 const MEMBER: OnboardingInput = {
@@ -91,12 +103,15 @@ class FakeNative {
   answers: SetAnswer[] = [];
   /** At each answer: did the newest published rows still hold the set's row? */
   rowStillShown: boolean[] = [];
-  private heard: (() => void) | null = null;
+  heard: (() => void) | null = null;
+  /** What Apple says about the watch app. */
+  info: Record<string, boolean> = { active: true, paired: true, installed: true, reachable: false };
 
   linkOn = (): boolean => true;
+  watchInfo = (): Record<string, boolean> => ({ ...this.info });
   publish = (json: string): void => void this.published.push(JSON.parse(json) as PhoneState);
-  // One watch: in the order they were logged, as Inbox.swift gives them.
-  waitingSets = (): string => JSON.stringify([...this.inbox].sort((a, b) => a.n - b.n));
+  // As the test put them in: Inbox.swift gives the order, and a wrong order in the app must show.
+  waitingSets = (): string => JSON.stringify(this.inbox);
   settle = (json: string): void => {
     const a = JSON.parse(json) as SetAnswer;
     const set = this.inbox.find((s) => s.id === a.id);
@@ -299,6 +314,84 @@ describe('what the watch hears', () => {
     expect(native.answers).toEqual([]);
     expect(rowNow('a1')?.done).toBe(false);
     expect(db.tables().filter((t) => t.startsWith('watch_'))).toEqual([]);
+  });
+
+  it('an iPhone with the link off starts nothing: no table, no listener, no timer', async () => {
+    native.linkOn = () => false;
+    await openWorkout([card([row('a1')])]);
+    await import('@/tracker/services/tickFollowUp');
+    await import('@/tracker/services/appleWatch/appleWatchLink');
+    const listeners = h.appListeners.size;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await startLink();
+    native.inbox = [watchSet('a1')];
+    await idle();
+    expect(native.heard).toBeNull();
+    expect(h.appListeners.size).toBe(listeners);
+    expect(vi.getTimerCount()).toBe(0);
+    useWorkout.getState().updateSet('a', 'a1', { reps: 5 });
+    await idle();
+    expect(native.published).toEqual([]);
+    expect(native.answers).toEqual([]);
+    expect(db.tables().filter((t) => t.startsWith('watch_'))).toEqual([]);
+  });
+});
+
+describe('no watch app on this iPhone', () => {
+  const noted = (): string[] =>
+    db.all<{ rows: string }>('SELECT "rows" AS "rows" FROM watch_workouts').flatMap((r) => (JSON.parse(r.rows) as { setKey: string }[]).map((x) => x.setKey));
+
+  it.each(['Apple says that it is installed', 'the app comes to the front'])('nothing is sent or noted; %s in the middle of a workout: the link starts by itself', async (how) => {
+    native.info.installed = false;
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    useWorkout.getState().updateSet('a', 'a1', { reps: 5 });
+    await saveNow();
+    expect(native.published).toEqual([]);
+    expect(noted()).toEqual([]);
+    native.info.installed = true;
+    if (how.startsWith('Apple')) native.tell();
+    else for (const cb of [...h.appListeners]) cb('active');
+    await idle();
+    expect(native.last()?.workout?.id).toBe(START);
+    expect(noted()).toEqual(['a1', 'a2']);
+  });
+
+  it('Apple has not answered yet: the link works', async () => {
+    native.info = { active: false };
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    expect(native.last()?.workout?.id).toBe(START);
+    expect(noted()).toEqual(['a1']);
+  });
+
+  it('a set that waits is handled all the same, and the newest rows go out before its answer', async () => {
+    native.info.installed = false;
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    native.send(watchSet('a1'));
+    await idle();
+    expect(savedRow('a1')).toMatchObject({ done: true, weightKg: 62.5, reps: 8 });
+    expect(kinds()).toEqual(['saved']);
+    expect(native.last()?.workout?.rows.map((r) => r.setKey)).toEqual(['a2']);
+    expect(native.rowStillShown).toEqual([false]);
+  });
+
+  it('an old note of the rows is no proof after Finish: "kept", never "already"', async () => {
+    await openWorkout([
+      card([row('a1', { weightKg: 62.5, reps: 8, done: true, doneAt: START + MIN }), row('a2', { weightKg: 60, reps: 5, done: true, doneAt: START + 2 * MIN })]),
+    ]);
+    await startLink();
+    expect(noted()).toEqual(['a1', 'a2']);
+    native.info.installed = false;
+    useWorkout.getState().toggleDone('a', 'a1');
+    await idle();
+    const id = await useWorkout.getState().finish(null);
+    await idle();
+    expect(db.count('set_entries', `session_id = '${id}'`)).toBe(1);
+    native.send(watchSet('a1'));
+    await idle();
+    expect(kinds()).toEqual(['kept']);
   });
 });
 
@@ -507,6 +600,22 @@ describe('a set that must wait', () => {
     await idle();
     expect(kinds()).toEqual(['saved']);
   });
+
+  it('the unit setting is not read back yet: the set waits until it is', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const { useSettings } = await import('@/store/settingsStore');
+    const spy = vi.spyOn(useSettings.persist, 'hasHydrated').mockReturnValue(false);
+    native.send(watchSet('a1'));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(false);
+    expect(native.answers).toEqual([]);
+    spy.mockRestore();
+    await useSettings.persist.rehydrate();
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+  });
 });
 
 describe('what wakes a set that waits', () => {
@@ -538,6 +647,26 @@ describe('what wakes a set that waits', () => {
     vi.advanceTimersByTime(14_999);
     await idle();
     expect(rowNow('a1')?.done).toBe(false);
+    expect(native.answers).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+  });
+
+  it('15 seconds after the inbox itself could not be read, and not before', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const read = native.waitingSets;
+    native.waitingSets = () => {
+      throw new Error('the file could not be read');
+    };
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    native.send(watchSet('a1'));
+    await idle();
+    native.waitingSets = read;
+    vi.advanceTimersByTime(14_999);
+    await idle();
     expect(native.answers).toEqual([]);
     vi.advanceTimersByTime(1);
     await idle();
@@ -617,14 +746,46 @@ describe('the rest', () => {
     await startLink();
     const now = Date.now();
     native.send(
-      watchSet('a3', { n: 3, at: now - 10_000 }),
       watchSet('a1', { n: 1, at: now - 60_000 }),
       watchSet('a2', { n: 2, at: now - 35_000 }),
+      watchSet('a3', { n: 3, at: now - 10_000 }),
     );
     await idle();
     expect(native.answers.map((a) => a.id)).toEqual(['id-a1', 'id-a2', 'id-a3']);
     expect(['a1', 'a2', 'a3'].map((k) => rowNow(k)?.doneAt)).toEqual([now - 60_000, now - 35_000, now - 10_000]);
     expect(h.scheduled).toEqual([now - 10_000 + 90_000]);
+  });
+
+  it('sets of two watches: handled in the order of the native inbox', async () => {
+    await openWorkout([card([row('a1'), row('a2'), row('a3'), row('a4')])]);
+    await startLink();
+    const now = Date.now();
+    // Watch by watch: each counts its own `n`.
+    native.send(
+      watchSet('a1', { n: 7, at: now - 60_000 }),
+      watchSet('a2', { n: 8, at: now - 35_000 }),
+      watchSet('a3', { n: 1, at: now - 50_000 }),
+    );
+    await idle();
+    expect(native.answers.map((a) => a.id)).toEqual(['id-a1', 'id-a2', 'id-a3']);
+  });
+
+  it('a newer set that is not ticked does not hold back the rest', async () => {
+    await openWorkout([card([row('a1'), row('a2'), row('a3')])]);
+    await startLink();
+    const at = Date.now() - 20_000;
+    // Its row was removed on the phone.
+    native.send(watchSet('a1', { n: 1, at }), watchSet('gone', { n: 2, at: at + 5000 }));
+    await idle();
+    expect(kinds()).toEqual(['saved', 'kept']);
+    expect(useTimer.getState().endsAt).toBe(at + 90_000);
+    useTimer.getState().skip();
+    native.answers = [];
+    // A second copy of the same row, with other numbers.
+    native.send(watchSet('a2', { n: 3, at: at + 6000 }), watchSet('a2', { id: 'id-copy', n: 4, r: 9, at: at + 10_000 }));
+    await idle();
+    expect(kinds()).toEqual(['saved', 'differs']);
+    expect(useTimer.getState().endsAt).toBe(at + 6000 + 90_000);
   });
 
   it('a late set leaves the running rest alone', async () => {
@@ -751,11 +912,18 @@ describe('the set belongs to its own workout', () => {
   });
 
   it('signed out while sets wait; still works: sign out', async () => {
-    // The link knows no account: another workout on this phone never gets the set.
-    const other = START;
+    const { getStoredAccount, setStoredAccount } = await import('@/cloud/accountMeta');
+    await setStoredAccount({ userId: 'user-1', email: 'member@example.com', name: 'Test Member', since: START, way: 'google' });
     await openWorkout([card([row('a1')])]);
     await startLink();
-    native.send(watchSet('a1', { workout: other - 30 * MIN }));
+    expect(await getStoredAccount()).not.toBeNull();
+    await (await import('@/cloud/account')).signOutAccount();
+    await idle();
+    expect(await getStoredAccount()).toBeNull();
+    expect(useWorkout.getState()).toMatchObject({ active: true, startedAt: START });
+    expect(savedRow('a1')).toBeDefined();
+    // The link knows no account: another workout on this phone never gets the set.
+    native.send(watchSet('a1', { workout: START - 30 * MIN }));
     await idle();
     expect(kinds()).toEqual(['noWorkout']);
     expect(rowNow('a1')?.done).toBe(false);
@@ -782,6 +950,31 @@ describe('the set belongs to its own workout', () => {
     expect(kinds()).toEqual(['noWorkout', 'noWorkout']);
     expect(db.count('workout_sessions')).toBe(0);
     expect(useWorkout.getState().active).toBe(false);
+    // Of the old member's sets only the id, the answer and the time stay; the watch still hears which set it was.
+    const left = db.all<Record<string, unknown>>('SELECT * FROM watch_sets ORDER BY id');
+    expect(left.map((r) => Object.keys(r).filter((k) => r[k] != null).sort())).toEqual([
+      ['answer', 'handled_at', 'id'],
+      ['answer', 'handled_at', 'id'],
+    ]);
+    native.send(watchSet('a1'));
+    await idle();
+    expect(native.answers.map((a) => a.label)).toEqual(['Bench Press, a1', 'Bench Press, a2', 'Bench Press, a1']);
+  });
+
+  it('the notes were wiped while the workout stays open: its rows are noted again at the next change', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    expect(db.count('watch_workouts')).toBe(1);
+    db.raw.run("DELETE FROM meta WHERE key = 'watch_link_schema_version'");
+    // Any set makes the link look at its tables, and find them out of date.
+    native.send(watchSet('a1', { workout: START - 30 * MIN }));
+    await idle();
+    expect(kinds()).toEqual(['noWorkout']);
+    expect(db.count('watch_workouts')).toBe(0);
+    // A change that leaves every number as it was.
+    useWorkout.getState().setExerciseNote('a', 'slow');
+    await idle();
+    expect(db.count('watch_workouts')).toBe(1);
   });
 });
 
@@ -838,6 +1031,17 @@ describe('two files that must agree', () => {
     const { DRAFT_KEY } = await import('@/tracker/services/appleWatch/watchSetsRepo');
     const src = readFileSync(join(__dirname, '..', '..', '..', 'src/tracker/store/activeWorkoutStore.ts'), 'utf8');
     expect(/const DRAFT_KEY = '([^']+)'/.exec(src)?.[1]).toBe(DRAFT_KEY);
+  });
+
+  it('the Swift side: the link is off on an iPad, and the app hears when the watch app comes or goes', () => {
+    const ios = join(__dirname, '..', '..', '..', 'modules/forge-rest/ios');
+    const session = readFileSync(join(ios, 'PhoneSession.swift'), 'utf8');
+    // The build's key first: without it Apple's part is not even asked.
+    expect(session).toMatch(/static let linkOn: Bool =\s+Bundle\.main\.object\(forInfoDictionaryKey: "MettleUpWatchLink"\) as\? Bool == true && WCSession\.isSupported\(\)/);
+    expect(session).toMatch(/func sessionWatchStateDidChange\(_ session: WCSession\) \{[^}]*\}\s+tellApp\(\)\s+\}/);
+    // An erase then ends at once.
+    const door = readFileSync(join(ios, 'ForgeAppleWatchModule.swift'), 'utf8');
+    expect(door).toMatch(/Function\("clearAll"\) \{ \(\) throws -> Void in\s+guard PhoneSession\.linkOn else \{ return \}/);
   });
 
   it('WorkoutPresenceHost starts the link after the cards and stops it', () => {

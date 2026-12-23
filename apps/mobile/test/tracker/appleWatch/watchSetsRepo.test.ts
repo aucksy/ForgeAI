@@ -132,6 +132,17 @@ describe('the handled sets', () => {
     expect(JSON.parse(String(kept.detail))).toEqual({ w: 60, r: 8, unit: 'kg', phone });
   });
 
+  it('a set with no workout, or one that cannot be read, leaves only its id, the answer and the time', async () => {
+    await handled({ id: 'gone' }, { a: 'noWorkout' });
+    await handled({ id: 'odd' }, { a: 'unreadable' });
+    const rows = db.all<Record<string, unknown>>('SELECT * FROM watch_sets ORDER BY id');
+    expect(rows.map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)))).toEqual([
+      { id: 'gone', answer: 'noWorkout', handled_at: NOW },
+      { id: 'odd', answer: 'unreadable', handled_at: NOW },
+    ]);
+    expect(await repo.findHandled('gone')).toEqual({ id: 'gone', a: 'noWorkout', label: '' });
+  });
+
   it('after 90 days the saved sets go; a kept set and its workout stay', async () => {
     const old = NOW - 91 * DAY;
     await handled({ id: 'old-saved', workout: 1 }, {}, old);
