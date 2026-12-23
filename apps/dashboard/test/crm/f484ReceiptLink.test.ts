@@ -17,7 +17,7 @@ import { receiptLinkUrl, whatsAppHref } from '../../src/crm/shop/invite';
 import type { Membership, Payment } from '../../src/crm/types';
 import { ReceiptSend, type ReceiptSendProps } from '../../src/crm/ui/ReceiptSend';
 import { askOnce, followLink, keptLink, nextLinkState, RECEIPT_SEND_WORDS, sendLine, type LinkEvent, type LinkState } from '../../src/crm/ui/useReceiptLink';
-import { ticketAddress } from '../../src/receipt/hideTicket';
+import { isPrintKey, ticketAddress } from '../../src/receipt/hideTicket';
 import { answerOf, docFromLink, isPhone, payPart, ticketOf, type LinkReceipt } from '../../src/receipt/receiptData';
 import { ReceiptView, StateCard } from '../../src/receipt/ReceiptPage';
 import { makeGym, makeMember, makeMembership, makePayment, VALID_GSTIN } from './fixtures';
@@ -387,6 +387,17 @@ describe('F484 (b): the printed page holds no secret', () => {
     none.hide();
     none.show();
     expect([empty.location.href, none.hash()]).toEqual(['https://app.mettleup.fit/r', '']);
+  });
+
+  it('knows the keys that print: Chrome can take the address before it says "beforeprint"', () => {
+    const key = (k: string, more: Partial<KeyboardEvent> = {}) => isPrintKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...more });
+    for (const k of ['p', 'P']) {
+      expect(key(k, { ctrlKey: true })).toBe(true);
+      expect(key(k, { metaKey: true })).toBe(true);
+      expect(key(k)).toBe(false);
+      expect(key(k, { ctrlKey: true, altKey: true })).toBe(false);
+    }
+    expect(key('o', { ctrlKey: true })).toBe(false);
   });
 });
 

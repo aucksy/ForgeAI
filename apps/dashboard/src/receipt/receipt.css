@@ -32,7 +32,8 @@ html:root {
   .rp-card { margin-top: 16px; padding: 24px; }
 }
 
-/* No room in the margin, where browsers print the page's address (hideTicket.ts takes the secret out of it too). */
+/* No room in the margin, where browsers print the page's address (hideTicket.ts takes the secret out of it too). From the
+   browser's own print menu this is the only protection: the address may be taken before the page can hide it. */
 @media print {
   @page { margin: 0; }
   .print-sheet { padding: 14mm; }

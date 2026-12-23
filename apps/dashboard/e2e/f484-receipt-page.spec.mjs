@@ -147,17 +147,29 @@ const PRINT = {
   footerTemplate: '<div style="font-size:6px;width:100%;padding:0 5mm;white-space:nowrap"><span class="url"></span></div>',
 };
 
-/** Prints the page with the browser's header and footer on. Two faults a test may make: the address kept, a normal margin. */
-async function printed(context, { keepAddress = false, margin = false, path } = {}) {
+/**
+ * Prints the page with the browser's header and footer on. `by`: the page's button, the keys Ctrl + P, or the browser's own
+ * menu (nothing before it). `keepAddress`: a fault on purpose, a page that hides nothing. A cloud PDF draws the address over the
+ * page also with no margin, so it proves the address, not the margin.
+ */
+async function printed(context, { by = 'button', keepAddress = false, path } = {}) {
   const page = await context.newPage();
   if (keepAddress) await page.addInitScript(() => { History.prototype.replaceState = () => {}; });
   const net = await openReceipt(page, 'part');
-  if (margin) await page.addStyleTag({ content: '@page { margin: 14mm !important; }' });
   await page.evaluate(() => document.fonts.ready);
+  const margins = await page.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } })
+    .flatMap((r) => (r instanceof CSSMediaRule && r.media.mediaText === 'print' ? [...r.cssRules] : [r]))
+    .filter((r) => r instanceof CSSPageRule).map((r) => r.style.marginTop));
+  if (by === 'button') {
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.getByTestId('receipt-print').click();
+    await page.waitForFunction(() => window.__printed === true);
+  }
+  if (by === 'keys') await page.keyboard.press('Control+p');
   const pdf = await page.pdf({ ...PRINT, ...(path ? { path } : {}) });
   noErrors(net);
   await page.close();
-  return { text: pdfText(pdf), pages: pagesOf(pdf) };
+  return { text: pdfText(pdf), pages: pagesOf(pdf), margins };
 }
 
 /* ---------------------------------------------------------------- the page */
@@ -360,23 +372,22 @@ test.describe('F484 what is on the paper', () => {
   test('the PDF is one page with only the paper, and holds no part of the secret', async ({ context }) => {
     test.slow();
     // The control first: with the address kept and a normal margin the secret IS on the paper, and this test sees it.
-    const control = await printed(context, { keepAddress: true, margin: true });
+    const control = await printed(context, { keepAddress: true });
     expect(control.text, 'the PDF can be read').toContain('SitaDevi');
     expect(holdsSecret(control.text), 'the control: a page that hides nothing prints its secret, and the test finds it').toBe(true);
 
-    // Which of the two protections works by itself (does Chrome take the address before "beforeprint"?).
-    const hidingOnly = holdsSecret((await printed(context, { margin: true })).text);
-    const marginOnly = holdsSecret((await printed(context, { keepAddress: true })).text);
-    const which = [
-      hidingOnly ? 'Hiding alone does NOT work: Chrome took the address before "beforeprint", so only the zero margin protects it.' : 'Hiding alone works: with a normal margin the printed address has no secret.',
-      marginOnly ? 'The zero margin alone does NOT work: the address prints without any margin.' : 'The zero margin alone works: no address is printed.',
-    ].join(' ');
-    test.info().annotations.push({ type: 'F484 print', description: which });
-    console.log(`F484 print: ${which}`);
+    // From the browser's own menu the page gets no word before Chrome takes the address: there the empty margin protects it.
+    const menu = await printed(context, { by: 'menu' });
+    expect(Number.parseFloat(menu.margins.at(-1)), 'the last @page rule leaves no margin').toBe(0);
+    console.log(`F484 print: from the browser's menu the address ${holdsSecret(menu.text) ? 'is taken BEFORE the page can hide it, so only the empty margin protects it' : 'is hidden in time'}.`);
+
+    const keys = await printed(context, { by: 'keys' });
+    expect(keys.text, 'the PDF can be read').toContain('SitaDevi');
+    expect(holdsSecret(keys.text), 'Ctrl + P: the printed page holds the secret of the link').toBe(false);
 
     const real = await printed(context, { path: `${DIR}/f484-page-part-paid-a4.pdf` });
     expect(real.text, 'the PDF can be read').toContain('SitaDevi');
-    expect(holdsSecret(real.text), `the printed page holds the secret of the link. ${which}`).toBe(false);
+    expect(holdsSecret(real.text), 'the button: the printed page holds the secret of the link').toBe(false);
     expect(real.pages, 'A4 pages').toBe(1);
     for (const never of ['PrintorsaveasPDF', 'keepitprivate', 'CopyUPIID', UPI, 'Ifotherpeople']) expect(real.text).not.toContain(never);
   });
@@ -404,7 +415,10 @@ test.describe('F484 the two papers', () => {
       for (const id of paymentIds) {
         const theirs = await member.newPage();
         const net = await openReceipt(theirs, id, { brand: BRAND });
-        expect(await paper(theirs).textContent(), `receipt ${id}`).toBe(panel[id]);
+        // Design D6: the desk types the reason of a cancelled receipt for itself, so the member's page never shows it.
+        const reason = id === 'void' ? 'Reason: Typed twice for Rahul' : '';
+        if (reason) expect(panel[id]).toContain(reason);
+        expect(await paper(theirs).textContent(), `receipt ${id}`).toBe(panel[id].replace(reason, ''));
         noErrors(net);
         await theirs.close();
       }

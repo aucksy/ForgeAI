@@ -7,12 +7,13 @@ import { createRoot } from 'react-dom/client';
 
 import '../index.css';
 import './receipt.css';
-import { ticketAddress } from './hideTicket';
+import { isPrintKey, ticketAddress } from './hideTicket';
 import { isPhone } from './receiptData';
 import { ReceiptPage } from './ReceiptPage';
 
 const address = ticketAddress(window);
-// Also when the browser's own menu prints.
+// Also when the browser's own keys or menu print.
+window.addEventListener('keydown', (e) => { if (isPrintKey(e)) address.hide(); }, true);
 window.addEventListener('beforeprint', address.hide);
 window.addEventListener('afterprint', address.show);
 

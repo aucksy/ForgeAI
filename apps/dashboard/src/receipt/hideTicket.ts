@@ -17,6 +17,11 @@ export interface TicketAddress {
   show: () => void;
 }
 
+/** Ctrl + P or Cmd + P. Chrome can take the address before it says "beforeprint", so these keys hide it first. PURE. */
+export function isPrintKey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): boolean {
+  return (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'p';
+}
+
 export function ticketAddress(win: AddressWindow): TicketAddress {
   const clean = () => win.location.pathname + win.location.search;
   const waiting = (win.history.state as { hidden?: unknown } | null)?.hidden;
