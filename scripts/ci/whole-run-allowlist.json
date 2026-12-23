@@ -3,6 +3,8 @@
   "flows": {
     "update-proof-read.yaml": "Release run only (release-apk.yml, job update-proof, R-1099 D12): reads the saved workout back on the published app after the in-place update; the script scripts/ci/update_proof.py runs it.",
     "update-proof-save.yaml": "Release run only (release-apk.yml, job update-proof, R-1099 D12): saves a workout in the previous published release on a phone with no internet; the script scripts/ci/update_proof.py runs it.",
+    "uat-rel-f510-a.yaml": "R-1164: new part uf510 (only=uf510); it joins shard 5-uat-b after 2 clean runs in a row",
+    "uat-rel-f510-b.yaml": "R-1164: new part uf510 (only=uf510); it joins shard 5-uat-b after 2 clean runs in a row",
     "feel-start.yaml": "Feel picture pass (part feel, only=feel, R-654): opens a workout for the feel reviewers' pictures and never fails the run (part_feel returns 0), so it proves nothing in a release run.",
     "ios-first-screens.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-full-workout.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",

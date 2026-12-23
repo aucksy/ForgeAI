@@ -1,0 +1,110 @@
+# R-1164 (part uf510, flow 2 of 2): the phone app opens after watch_done.py logged 4 sets as the watch does, with the
+# app closed and the phone's clock more than 4 hours on. The workout must hold exactly:
+#   set 1  57.5 x 8   (60 x 8 was corrected 15 seconds later)
+#   set 2  62.5 x 8
+#   set 3  62.5 x 7   (more than an hour after set 2)
+#   set 4  65 x 5     (more than 3 hours after set 3: the phone kept it with a note; 65 x 6 was corrected after 20
+#                      seconds, and 70 x 5 came 2 minutes later, so it does not count)
+# all four ticked, no fifth set, no rest running and no "not saved" note. Each box is read with copyTextFrom; the
+# console line "APP: set N ...: expected ..., got ..." says what was wrong (run-device-qa.sh, uf510_flow_b reads it).
+# NOT force-stopped first: the app starts as when the member taps its icon. Pictures rel-f510-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Workout$|Minimise workout. It keeps running."
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Workout$|Minimise workout. It keeps running.'
+- runFlow:
+    when:
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - scrollUntilVisible:
+          element: "Resume workout"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+# ---------------------------------------------------------------- set 1: the corrected number
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 1 complete(. Tap to undo)?"
+- takeScreenshot: rel-f510-3-app-open
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 1 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 1 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 1 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '57.5' ? 'ok' : 'APP') + ': set 1 weight: expected 57.5, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '57.5'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 1 reps"
+- evalScript: "${console.log((maestro.copiedText == '8' ? 'ok' : 'APP') + ': set 1 reps: expected 8, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '8'}"
+# ---------------------------------------------------------------- set 2
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 2 complete(. Tap to undo)?"
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 2 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 2 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 2 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '62.5' ? 'ok' : 'APP') + ': set 2 weight: expected 62.5, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '62.5'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 2 reps"
+- evalScript: "${console.log((maestro.copiedText == '8' ? 'ok' : 'APP') + ': set 2 reps: expected 8, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '8'}"
+# ---------------------------------------------------------------- set 3: more than an hour later
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 3 complete(. Tap to undo)?"
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 3 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 3 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 3 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '62.5' ? 'ok' : 'APP') + ': set 3 weight: expected 62.5, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '62.5'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 3 reps"
+- evalScript: "${console.log((maestro.copiedText == '7' ? 'ok' : 'APP') + ': set 3 reps: expected 7, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '7'}"
+# ---------------------------------------------------------------- set 4: the set that waited with a note
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "(Mark )?Dumbbell Preacher Curl set 4 complete(. Tap to undo)?"
+- copyTextFrom: "(Mark )?Dumbbell Preacher Curl set 4 complete(. Tap to undo)?"
+- evalScript: "${console.log((maestro.copiedText.indexOf('Tap to undo') > 0 ? 'ok' : 'APP') + ': set 4 tick: expected ticked, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText.indexOf('Tap to undo') > 0}"
+- copyTextFrom: "Dumbbell Preacher Curl set 4 weight, .*"
+- evalScript: "${console.log((maestro.copiedText == '65' ? 'ok' : 'APP') + ': set 4 weight: expected 65, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '65'}"
+- copyTextFrom: "Dumbbell Preacher Curl set 4 reps"
+- evalScript: "${console.log((maestro.copiedText == '5' ? 'ok' : 'APP') + ': set 4 reps: expected 5, got ' + maestro.copiedText)}"
+- assertTrue: "${maestro.copiedText == '5'}"
+# The row under set 4 holds "Add set": with it in view a fifth set would be in view too.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- assertNotVisible: "Dumbbell Preacher Curl set 5 weight, .*"
+# No rest starts for a set from hours ago, and no set says that it was not saved.
+- assertNotVisible: "Skip rest"
+- assertNotVisible: "The app opened more than 10 minutes after you tapped .*"
+- takeScreenshot: rel-f510-4-four-sets-saved
