@@ -15,7 +15,7 @@ The database SHALL write the nightly copy as text pieces of about 6 MB into a cl
 
 #### Scenario: 100 MB
 - WHEN the copy is about 20 times as big as on 22 December 2026
-- THEN the database makes it with less than 64 MB of memory, and no call of HQ comes near 8 seconds
+- THEN the database makes it with less than 64 MB more memory and inside the 55 s of the make call, and every piece comes in under 2 seconds
 
 #### Scenario: a payment during the copy
 - WHEN a payment gets its receipt after the web copy and before the gym copy
@@ -26,12 +26,12 @@ The database SHALL write the nightly copy as text pieces of about 6 MB into a cl
 - THEN HQ takes the copy the old way, the status says why, and HQ's "Needs you" says it when pieces worked before
 
 #### Scenario: the answer of the make call is lost
-- WHEN the make call gets no answer but the pieces are there
+- WHEN the make call gets no answer, or a gateway answers for it, but the pieces are there
 - THEN HQ asks up to 3 times and takes them only when they are later than the web copy
 
 #### Scenario: the database is almost full
 - WHEN the pieces could bring the database over 450 MB
-- THEN no piece is written, and HQ says that the night failed or used the old way
+- THEN no piece is written, the status says why, and HQ warned at 60% and at 80% of that room
 
 #### Scenario: a piece fails
 - WHEN one piece cannot be fetched, or its size is not right, or a new copy began in between

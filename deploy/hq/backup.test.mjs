@@ -419,7 +419,7 @@ function piecesWorld({ doc = DOC, cut = 40, on = () => undefined, failPut = () =
   const sleeps = [];
   const times = {};
   const r2 = new Map();
-  const answer = () => ({ takenAt: new Date(start + 2000).toISOString(), bytes: bytes.length, sizes: pieces.map((p) => p.length) });
+  const answer = () => ({ takenAt: new Date(start + 2000).toISOString(), bytes: bytes.length, dbBytes: 55_000_000, sizes: pieces.map((p) => p.length) });
   const json = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'Content-Type': 'application/json' } });
   const text = (b, status = 200) => new Response(b, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const fetchImpl = async (url, init) => {
@@ -476,15 +476,15 @@ test('R-1229: a night in pieces stores the same bytes, meta after the parts, and
   assert.ok(w.calls.indexOf('put snap/2026-11-04/part/0') < w.calls.lastIndexOf('hq_backup_piece'), 'a full part is stored before the last piece is read');
   const s = w.status();
   assert.deepEqual([s.ok, s.how, s.pieces, s.makeMs, s.piecesSince, s.why], [true, 'pieces', w.pieces.length, 3000, '2026-11-04', undefined]);
-  assert.equal(s.bytes, new TextEncoder().encode(DOC).length);
+  assert.deepEqual([s.bytes, s.dbBytes], [new TextEncoder().encode(DOC).length, 55_000_000]);
 });
 
-test('R-1229: without 0188 the night takes the old way at once: no waiting, no clear, no reason to report', async () => {
+test('R-1229: without 0188 the night takes the old way at once: no waiting, no clear; the status says why', async () => {
   const w = piecesWorld({ on: (n) => (n === 'hq_backup_make' ? new Response(NOT_THERE, { status: 404 }) : undefined) });
   assert.equal((await w.run()).ok, true);
   assert.equal(w.stored(), DOC);
   assert.deepEqual([w.sleeps, w.count('hq_backup_clear'), w.count('hq_backup_ready')], [[], 0, 0]);
-  assert.deepEqual([w.status().how, w.status().why, w.status().piecesSince], ['whole', undefined, null]);
+  assert.deepEqual([w.status().how, w.status().why, w.status().piecesSince], ['whole', 'migration 0188 not applied', null]);
 });
 
 test('R-1229: the database refuses (time limit, no room): the old way at once, and the status says why', async () => {
@@ -499,10 +499,11 @@ test('R-1229: the database refuses (time limit, no room): the old way at once, a
 });
 
 test('R-1229: the answer of the make call is lost: asked up to 3 times, only pieces of this night count', async () => {
-  for (const lost of [reset, async () => new Response('<title>520</title>', { status: 520 })]) {
+  for (const lost of [reset, async () => new Response('<title>520</title>', { status: 520 }), async () => new Response('{"message":"The upstream server is timing out"}', { status: 504 })]) {
     const w = piecesWorld({ on: (n, t, _i, h) => (n === 'hq_backup_make' ? lost() : n === 'hq_backup_ready' && t < 3 ? h.json({}) : undefined) });
     assert.equal((await w.run()).ok, true);
     assert.deepEqual([w.stored(), w.sleeps, w.status().how], [DOC, [20000, 20000, 20000], 'pieces']);
+    assert.equal(w.status().makeMs, 60000, 'at most this long: the watch can warn');
   }
   // Pieces of the night before are not taken; the old way is.
   const old = piecesWorld({ on: (n, _t, _i, h) => (n === 'hq_backup_make' ? reset() : n === 'hq_backup_ready' ? h.json({ ...h.answer(), takenAt: '2026-11-02T21:30:05.000Z' }) : undefined) });
@@ -545,6 +546,24 @@ test('R-1229: a new copy began while this one was read: nothing of the mix is st
   assert.equal(out.ok, false);
   assert.match(out.error, /incomplete/);
   assert.equal(cut.r2.has('snap/2026-11-04/meta'), false);
+});
+
+test('R-1229: the last question about the pieces gets no answer: asked again, the stored parts are not lost', async () => {
+  const w = piecesWorld({ on: (n, t) => (n === 'hq_backup_ready' && t < 3 ? (t === 1 ? reset() : new Response('oops', { status: 502 })) : undefined) });
+  assert.equal((await w.run()).ok, true);
+  assert.deepEqual([w.stored(), w.sleeps, w.status().how], [DOC, [5000, 5000], 'pieces']);
+  const never = piecesWorld({ on: (n) => (n === 'hq_backup_ready' ? reset() : undefined) });
+  assert.equal((await never.run()).ok, false);
+  assert.deepEqual([never.sleeps.length, never.r2.has('snap/2026-11-04/meta')], [PIECE_TRIES, false]);
+});
+
+test('R-1229: KV refuses the second write inside one second: the result is written a moment later', async () => {
+  const w = piecesWorld();
+  const put = w.kv.put;
+  let n = 0;
+  w.kv.put = async (...a) => { if ((n += 1) === 2) throw new Error('429'); return put(...a); };
+  assert.equal((await w.run()).ok, true);
+  assert.deepEqual([w.status().ok, w.sleeps], [true, [1100]]);
 });
 
 test('R-1229: a store that refuses a part fails the night; the old way does not write over it', async () => {

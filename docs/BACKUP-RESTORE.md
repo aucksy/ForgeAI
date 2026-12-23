@@ -45,8 +45,8 @@ first copy, so the night run could not write its parts.
 
 **In pieces (R-1229, 0188; built 24 Dec 2026, live after the owner's yes):** the 8 s above are enough for about 9 MB, that is
 70 to 150 more members with a photo. With 0188 the database holds one piece in memory, not the whole copy, and has 55 s; HQ
-takes at most 16 pieces (`MAX_PIECES` in `deploy/hq/backup.js`), about 96 MB. Joined, the pieces are the same document as
-before, so everything below stays the same. HQ's "Needs you" warns at 60% and 80% of the pieces or of the 55 s, and when a
+takes at most 16 pieces (`MAX_PIECES` in `deploy/hq/backup.js`), about 96 MB, if the 55 s and the 450 MB below allow it. Joined, the pieces are the same document as
+before, so everything below stays the same. HQ's "Needs you" warns at 60% and 80% of each of the three, and when a
 good night had to use the old way. The side table (`hq_stage`, no key but the server's own reads it) is emptied by HQ after
 the copy and by a database timer at 03:40 India time. The database refuses to make pieces that could bring it over 450 MB of
 its free 500 MB ("NO_ROOM"). Proof in CI: `scripts/backup/ci_drill.sh` (both ways), `ci_moment.sh`, `ci_big_copy.sh` (100 MB).

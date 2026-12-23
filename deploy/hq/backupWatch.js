@@ -16,6 +16,7 @@
 //           (R2 in the second account: 10 GB; KV, while R2 is off: 1 GB);
 //   answer  in pieces (R-1229, 0188): the number of pieces against the most that HQ takes in one night (MAX_PIECES);
 //           the old way: the database builds the copy as ONE value, 200 MB is the ceiling we allow (Postgres: 255 MB);
+//   disk    in pieces: 0188 refuses (NO_ROOM) when the database and two times the copy would pass 450 MB;
 //   time    in pieces: the time of the make call against its own 55 s. The old way: the copy's read time against the backup call's statement time limit (var BACKUP_STMT_LIMIT_MS; 8000 ms
 //           when not set: F463, migration 0170 cuts hq_backup_snapshot at 8 s. 0169's 55 s let the copy run until the
 //           live server restarted on 22 Dec 2026). Change this together with the function's own limit.
@@ -27,6 +28,7 @@ export const KEEP_NIGHTS = 7;
 export const ROOM_BYTES = { r2: 10 * 1000 ** 3, kv: 1000 ** 3 };
 export const ANSWER_BYTES = 200 * 1024 * 1024;
 export const DEFAULT_STMT_MS = 8000; // F463: 0170's own limit on hq_backup_snapshot
+export const DISK_BYTES = 450 * 1024 * 1024; // 0188's NO_ROOM line
 export const MAKE_STMT_MS = 55_000; // 0188's own limit on hq_backup_make
 export const DRILL_LATE_DAYS = 35;
 export const LEVELS = [80, 60]; // highest first
@@ -44,6 +46,7 @@ export function limitsUsed(status, { stmtMs = DEFAULT_STMT_MS } = {}) {
     answer: s.how === 'pieces' ? Math.round(((Number(s.pieces) || 0) / MAX_PIECES) * 100) : Math.round((bytes / ANSWER_BYTES) * 100),
     time: s.how === 'pieces' ? Math.round(((Number(s.makeMs) || 0) / MAKE_STMT_MS) * 100)
       : Number(s.readMs) > 0 ? Math.round((Number(s.readMs) / (Number(stmtMs) || DEFAULT_STMT_MS)) * 100) : 0,
+    ...(s.how === 'pieces' ? { disk: Math.round((((Number(s.dbBytes) || 0) + 2 * bytes) / DISK_BYTES) * 100) } : {}),
   };
   const tightest = Object.keys(used).reduce((a, k) => (used[k] > used[a] ? k : a), 'room');
   return { used, tightest, pct: used[tightest] };

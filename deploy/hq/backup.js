@@ -8,7 +8,8 @@
 //     3 repeated tries a night, so a whole night stays under the free plan's 50 outside calls (backup.test.mjs counts them).
 //   - the old way, only while nothing of the night is stored yet (0188 not live, or the pieces cannot be made): ONE call to
 //     hq_backup_snapshot() (0052 + 0135 + 0169 + 0170), cut at 8 s: 0169's 55 s let it run until the live server
-//     restarted (22 Dec 2026). HQ's "Needs you" says it when a night used it (backupWatch.js 'old-way').
+//     restarted (22 Dec 2026). HQ's "Needs you" says it when a night used it after one that worked in pieces
+//     (backupWatch.js 'old-way'); the status always says why.
 //     Never run a copy by hand after 18:30 UTC on a night-run day: the bucket lock keeps that India day's first copy,
 //     so the 03:00 run would then fail to write its parts.
 //   - the store (R-844, owner's pick 1B): Cloudflare R2 in a SECOND, separate Cloudflare account (r2s3.js), when its
@@ -25,7 +26,7 @@
 //         snap/<India day>/meta       { format, at, bytes, parts, readMs }  written LAST: no meta = an unfinished copy
 //         web/<India day>.json        the web database: { format, takenAt, counts, tables }
 //         status (KV, always)         the last run: { ok, at, error?, lastGoodAt, lastGoodDay, bytes, parts, readMs,
-//                                     how: 'pieces' | 'whole', why?, makeMs?, pieces?, piecesSince?, started,
+//                                     how: 'pieces' | 'whole', why?, makeMs?, pieces?, dbBytes?, piecesSince?, started,
 //                                     store, web: { ok, bytes, tables, rows, error? } } (read by /backup/status, the
 //                                     watch, and backupWatch.js for HQ's "Needs you"). "started" is written first: later
 //                                     than "at" = a run that never finished
@@ -201,12 +202,21 @@ function callDb(env, fetchImpl, name, body = '{}', accept = 'application/json') 
     body,
   });
 }
+/** The database's own error code (57014, P0001, PGRST...), or '' for a gateway's answer. PURE. */
+function dbCode(text) {
+  try {
+    const j = JSON.parse(text);
+    return j && typeof j.code === 'string' ? j.code : '';
+  } catch {
+    return '';
+  }
+}
 const said = (e) => (e instanceof Error ? e.message.slice(0, 80) : 'error');
 
 /** The answer of hq_backup_make / hq_backup_ready when it names pieces, else null. PURE. */
 function piecesOf(j) {
   const sizes = j && Array.isArray(j.sizes) ? j.sizes : [];
-  return sizes.length && sizes.every((n) => Number.isInteger(n) && n > 0) && Number.isFinite(Date.parse(j.takenAt)) ? { takenAt: j.takenAt, sizes } : null;
+  return sizes.length && sizes.every((n) => Number.isInteger(n) && n > 0) && Number.isFinite(Date.parse(j.takenAt)) ? { takenAt: j.takenAt, sizes, dbBytes: Number(j.dbBytes) || 0 } : null;
 }
 
 /**
@@ -229,8 +239,9 @@ async function copyPieces(env, store, day, at, { fetchImpl, clock, partBytes, sl
       const text = (await res.text().catch(() => '')).slice(0, 65536);
       if (/PGRST202/.test(text)) return { skip: 'migration 0188 not applied', missing: true };
       why = `making the pieces answered ${res.status}${dbWhy(text) ? ` (${dbWhy(text)})` : ''}`;
-      // The database itself said no (time limit, no room): its answer is final. A gateway page is not.
-      if (text.trim().startsWith('{')) return { skip: why };
+      // The database itself said no (time limit, no room): its answer has a code and is final. A gateway's is not,
+      // also when it is JSON: the database may still be at work.
+      if (dbCode(text)) return { skip: why };
     }
   } catch (e) {
     why = `making the pieces got no answer (${said(e)})`;
@@ -242,13 +253,16 @@ async function copyPieces(env, store, day, at, { fetchImpl, clock, partBytes, sl
     try {
       const res = await callDb(env, fetchImpl, 'hq_backup_ready');
       const ready = res.ok ? piecesOf(await res.json()) : null;
-      if (ready && Date.parse(ready.takenAt) > t0 - 60_000) made = ready;
+      if (ready && Date.parse(ready.takenAt) > t0 - 60_000) {
+        made = ready;
+        makeMs = Math.max(0, clock() - t0); // at most this long; the watch rather warns early than never
+      }
     } catch {
       // quiet: asked again; after the third time the old way is used and the status says why
     }
   }
   if (!made) return { skip: why };
-  const { sizes, takenAt } = made;
+  const { sizes, takenAt, dbBytes } = made;
   if (sizes.length > MAX_PIECES) return { ok: false, error: `copy too big: ${sizes.length} pieces, ${MAX_PIECES} is the most` };
 
   let triesLeft = PIECE_TRIES;
@@ -279,10 +293,20 @@ async function copyPieces(env, store, day, at, { fetchImpl, clock, partBytes, sl
     getReader: () => ({
       async read() {
         if (n < sizes.length) return { done: false, value: await piece((n += 1)) };
-        const res = await callDb(env, fetchImpl, 'hq_backup_ready');
-        const still = res.ok ? piecesOf(await res.json()) : null;
-        if (!still || still.takenAt !== takenAt) throw new Error('the pieces changed while they were read');
-        return { done: true };
+        for (;;) {
+          let still;
+          try {
+            const res = await callDb(env, fetchImpl, 'hq_backup_ready');
+            if (res.ok) still = piecesOf(await res.json()) || {};
+          } catch {
+            // quiet: no answer, asked again below
+          }
+          if (still && still.takenAt === takenAt) return { done: true };
+          if (still) throw new Error('the pieces changed while they were read');
+          if (triesLeft === 0) throw new Error('the last question about the pieces got no answer');
+          triesLeft -= 1;
+          await sleep(5_000);
+        }
       },
     }),
   };
@@ -308,7 +332,7 @@ async function copyPieces(env, store, day, at, { fetchImpl, clock, partBytes, sl
   } catch (e) {
     return { ok: false, error: `could not store the copy (${said(e)})`, readMs };
   }
-  return { ok: true, bytes: out.total, parts: out.parts, readMs, makeMs, pieces: sizes.length };
+  return { ok: true, bytes: out.total, parts: out.parts, readMs, makeMs, pieces: sizes.length, dbBytes };
 }
 
 /** Tonight's gym copy: in pieces, else the old way while nothing is stored. -> as copyWhole, with { how, why? }. Never throws. */
@@ -324,8 +348,7 @@ async function copyGym(env, store, day, at, opts) {
   }
   if (!p.skip) return { ...p, how: 'pieces' };
   const w = await copyWhole(env, store, day, at, opts.fetchImpl, opts.clock, opts.partBytes);
-  const why = p.missing ? {} : { why: p.skip };
-  return { ...w, ...(w.ok || p.missing ? {} : { error: `${w.error}; before it: ${p.skip}` }), how: 'whole', ...why };
+  return { ...w, ...(w.ok || p.missing ? {} : { error: `${w.error}; before it: ${p.skip}` }), how: 'whole', why: p.skip };
 }
 
 /** The old way: the whole copy in one call. -> { ok, bytes, parts, readMs } or { ok: false, error }. Never throws. */
@@ -428,7 +451,7 @@ export async function runBackup(env, { fetchImpl = fetch, now = new Date(), cloc
     readMs: gym.readMs ?? prev.readMs ?? 0,
     how: gym.how,
     ...(gym.why ? { why: gym.why } : {}),
-    ...(gym.how === 'pieces' && gym.ok ? { makeMs: gym.makeMs, pieces: gym.pieces } : {}),
+    ...(gym.how === 'pieces' && gym.ok ? { makeMs: gym.makeMs, pieces: gym.pieces, dbBytes: gym.dbBytes } : {}),
     // The first night that worked in pieces. From then on a night the old way is worth a line on HQ.
     piecesSince: prev.piecesSince || (gym.how === 'pieces' && gym.ok ? day : null),
     started: at,
@@ -441,7 +464,11 @@ export async function runBackup(env, { fetchImpl = fetch, now = new Date(), cloc
   };
   if (!ok) console.error('[backup] failed:', status.error);
   try {
-    await kv.put('status', JSON.stringify(status));
+    // KV takes one write a second for one key, and "started" was written on this key: a very short night asks again.
+    await kv.put('status', JSON.stringify(status)).catch(async () => {
+      await sleep(1_100);
+      await kv.put('status', JSON.stringify(status));
+    });
   } catch (e) {
     console.error('[backup] status not written', e instanceof Error ? e.message : 'error');
     return { ok: false, error: 'status not written', day };

@@ -1,8 +1,8 @@
 -- F560 / R-1229 (0188): the nightly copy in pieces is the same document as the copy in one value.
 -- Runs in CI after every migration (scripts/ci/db_checks.sh). It ALWAYS ends in an error, so it changes nothing:
 --   "RESULT PASS (n checks)" - everything worked;  "RESULT FAIL: ..." - the checks that failed.
--- NOT for the live database: it builds the whole copy in memory to compare (that is what 0188 takes away). Live, the plan's
--- step 2.1 makes one copy in pieces and reads its time.
+-- NOT for the live database: it builds the whole copy in memory to compare (that is what 0188 takes away). Live, the first
+-- night makes the first copy in pieces (the plan's step 2.3); the old way stands behind it.
 -- Without 0188 it fails at once (no function hq_backup_make).
 -- The way through the Data API: scripts/backup/ci_drill.sh; one moment, with a second session: ci_moment.sh; memory: ci_big_copy.sh.
 do $$
@@ -59,10 +59,11 @@ begin
               where p.n < z.m and p.bytes < 2000) then fails := fails || ' 2e:a small piece in the middle'; end if;
 
   -- 3. The answer tells the truth, a second time too; the audit line is there.
-  checks := checks + 5;
+  checks := checks + 6;
   if ans->'sizes' is distinct from (select jsonb_agg(octet_length(p.body) order by p.n) from hq_stage.pieces p) then fails := fails || ' 3a:sizes'; end if;
   if (ans->>'bytes')::bigint is distinct from octet_length(got) then fails := fails || ' 3b:bytes'; end if;
   if (ans->>'takenAt')::timestamptz is distinct from now() or doc->'takenAt' is distinct from ans->'takenAt' then fails := fails || ' 3c:takenAt'; end if;
+  if (ans->>'dbBytes')::bigint not between 1000000 and pg_database_size(current_database()) then fails := fails || ' 3f:dbBytes ' || coalesce(ans->>'dbBytes', 'null'); end if;
   if public.hq_backup_ready() is distinct from ans then fails := fails || ' 3d:ready differs'; end if;
   if not exists (select 1 from public.hq_audit h where h.actor = 'nightly-backup' and h.action = 'backup'
                   and (h.detail->>'bytes')::bigint = octet_length(got) and (h.detail->>'pieces')::int = n

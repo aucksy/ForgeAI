@@ -64,15 +64,15 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "deploy/hq/backup.test.mjs: 11 new tests; 10 faults put into the code on purpose are each caught"
+      "evidence": "deploy/hq/backup.test.mjs: 13 new tests; 10 faults put into the code on purpose are each caught"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/nightly-copy-in-pieces/review.md \"Code review\": 11 finds, all repaired",
       "feel_findings": []
     },
     "G6_proven": {
