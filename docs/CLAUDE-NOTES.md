@@ -1115,4 +1115,5 @@ Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON
 - R-829 (0181) and R-947 panel: plans on notes/r829-d14; critics not started.
 - First money batch: brief in admin-audit/money-batch-1-brief.md of the handoff folder (renewal sold twice, pause added twice, offline desk money).
 - Audit part 1 stands at 16 of 42 rows; parts 2 and 3 are on hold. Results in admin-audit.
+- Top-up 19:10 IST: away mode is on until 04:32. Group A is split in 3 parts: database a35a4ee17abce43ae and reset pop-ups a43d3285fc917e90b run now, the bell part comes after. F484 plan passed its critic (042063038 on notes/f484-receipt-link); goldfish-promises is next, then the build on lab/f484-design only.
 - Next: review and land group A, F484, critic of R-829, plan of the money batch, critic of R-947, the audit, then the sign-in words and the HQ button (SIGNIN-CONTRACT-for-admin.md).
