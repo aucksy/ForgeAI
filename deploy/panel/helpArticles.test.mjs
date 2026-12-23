@@ -106,6 +106,20 @@ test('no personal data: no phone numbers or email addresses', () => {
   }
 });
 
+// R-1180 (F478, F482, join-answer-fixes 3.6): what a tap on a waiting request opens, and the alert when someone joins.
+test('R-1180: "Needs you", the bell and the join alert say what opens, and that opening saves nothing', () => {
+  const text = (id) => HELP_ARTICLES.find((a) => a.id === id).text;
+  const desk = 'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it.';
+  assert.ok(text('needs-you-alerts').includes(desk));
+  assert.ok(text('bell-to-do-list').includes(desk));
+  assert.ok(text('needs-you-alerts').includes("A tap on a line opens that person's request. If several people wait, it shows their list."));
+  const join = text('alerts-when-someone-joins');
+  for (const w of ['within about 2 minutes', 'also if you chose "Once a day"', 'if their phone number is on your member list', 'every 10 minutes', 'open the person in Members']) {
+    assert.ok(join.includes(w), `the join alert article misses ${w}`);
+  }
+  assert.equal(matchPages('alert when someone joins my gym', 'admin')[0].id, 'alerts-when-someone-joins');
+});
+
 // F220 (15 Nov 2026): "Message your gym" is live (0069 + 0087; it leads the 0.78.0 What's new), but the help said it was
 // not, so the help box had no answer to "How do I message my gym?". Members and the gym each get a live article, no
 // line calls it not live, and plain English and Hinglish questions find it (also without the AI, helpPages.js).
