@@ -21,6 +21,8 @@
  *
  * NEVER POORER (R-1132, C-46). A workout holding a detail this version cannot store is not sent back unless the member
  * edits it, and the first copy after an update that knows more details (pack.ts SET_DETAIL_VERSION) brings back first.
+ * That one-time bring-back is for the details only: the phone is scanned before it (what waits is then known, also when
+ * it fails), and it carries out no deletes of other phones. No bring-back returns what the member deleted here.
  *
  * RESTORE OR START FRESH (R-680). While the restore question is open (RESTORE_ASK_KEY) the copy does nothing. A
  * confirmed Start fresh (FRESH_PENDING_KEY) is sent before anything else and nothing else is sent until the server
@@ -283,8 +285,11 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
 /**
  * Bring the server copy into this phone (see the file note). The caller clears MERGE_PENDING_KEY
  * when this worked; the next scan then sends what the phone has that is newer.
+ *
+ * `detailOnly` (R-1132 D3, the one time after an app update): the server's empty rows are left out, so nothing on this
+ * phone is deleted because of another phone (a "Start fresh" there leaves only empty rows).
  */
-export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[]): Promise<BringBack> {
+export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean } = {}): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
   // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
@@ -295,7 +300,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     if (!r.ok) return r;
     server = r.data;
   }
-  const items = server;
+  const items = opts.detailOnly ? server.filter((s) => s.data != null) : server;
   // A phone still on the welcome screen has no exercise library yet (start-up adds it with the
   // profile): add it first, so the sets come back onto the real library rows, with their types.
   const lib = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE catalog_key IS NOT NULL');
@@ -385,20 +390,33 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     if (!(await restoreGoesFirst(why))) return;
     const before = foreignSeen;
     let force = opts.force === true;
-    // R-1132 D3: the first copy of an app that knows more set details: the saved copy comes back one time first.
-    if ((await getMeta(COPY_DETAIL_KEY)) !== String(SET_DETAIL_VERSION)) await setMeta(MERGE_PENDING_KEY, '1');
-    if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
+    // R-1132 D3: the first copy of an app that knows more set details: the saved copy comes back one time first. What
+    // changed here is queued before it (not sent yet), so Settings and "Start over" know what waits when it fails. Not
+    // with a merge pending: the copy records may be forgotten then, and old data would be queued as new.
+    const oldDetail = (await getMeta(COPY_DETAIL_KEY)) !== String(SET_DETAIL_VERSION);
+    if (oldDetail && (await getMeta(MERGE_PENDING_KEY)) !== '1') await scanCopy();
+    // Read after that scan: its safety rule may have asked for the full bring-back.
+    const mergePending = (await getMeta(MERGE_PENDING_KEY)) === '1';
+    if (mergePending || oldDetail) {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
-      const back = await bringBackCopy();
+      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending });
       if (!back.ok) {
+        if (back.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
         return;
       }
-      await setMeta(MERGE_PENDING_KEY, '');
+      // The server answered: the sign-in works (perhaps nothing is left to send, which would clear this).
+      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await setMeta(NEEDS_SIGN_IN_KEY, '');
+      if (mergePending) await setMeta(MERGE_PENDING_KEY, '');
       force = true;
       if (back.result.workouts + back.result.other + back.result.removed > 0) {
         const { useDashboard } = await import('@/store/dashboardStore');
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
+      }
+      if (!mergePending && (await getMeta(MERGE_PENDING_KEY)) === '1') {
+        // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
+        return;
       }
     }
     const stamp = await dataStamp().catch((e: unknown): string | null => {

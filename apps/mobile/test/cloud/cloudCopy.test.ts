@@ -608,7 +608,7 @@ describe('the copy never drops what this version cannot read', () => {
     expect(gets()).toBe(2);
     expect(db.all<{ l: number }>('SELECT machine_level AS l FROM set_entries')).toEqual([{ l: 7 }]);
     expect(server.rows.get(`w:${id}`)!.data).toBe(full);
-    expect(meta('cloud_copy_merge_pending')).toBe('');
+    expect(meta('cloud_copy_merge_pending')).toBeUndefined(); // for the details only: no full bring-back is asked for
 
     await syncA.copyNow('the second copy', { force: true });
     expect(gets()).toBe(2);
@@ -660,6 +660,17 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     server.fail = why;
     server.getFail = why;
   };
+
+  it('it fails and nothing changed on this phone: nothing is named as waiting; the sign-in line goes when the read works', async () => {
+    const { server, sync } = await copiedPhone(1);
+    updated();
+    fail(server, 'signed-out');
+    await sync.copyNow('signed out', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: true });
+    fail(server, null);
+    await sync.copyNow('signed in', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: false });
+  });
 
   it('deleted offline, the delete still waits: the workout and the weight stay deleted', async () => {
     const { server, sync, ids } = await copiedPhone(2);
@@ -725,6 +736,40 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     await sync.copyNow('first', { force: true });
     expect(workouts().map((w) => w.id)).toEqual([ids[0], ids[1]]);
     expect(server.live('w')).toHaveLength(2);
+  });
+
+  it('DATA LOSS: another phone chose "Start fresh": this phone keeps its workouts, weight and rest times', async () => {
+    const { server, sync } = await copiedPhone(5);
+    db.raw.run('INSERT INTO exercise_prefs (exercise_id, rest_sec) VALUES (?, 150)', [exerciseId('Barbell Squat')]);
+    await sync.copyNow('rest time', { force: true });
+    // 0125: each saved row becomes an empty one, 1 ms newer.
+    for (const [k, r] of server.rows) server.rows.set(k, { ...r, data: null, editedAt: r.editedAt + 1 });
+    updated();
+    await sync.copyNow('first', { force: true });
+    expect(workouts()).toHaveLength(5);
+    expect(workouts().every((w) => w.sets === 1)).toBe(true);
+    expect(db.all('SELECT weight_kg FROM body_weight')).toEqual([{ weight_kg: 78 }]);
+    expect(db.all('SELECT rest_sec FROM exercise_prefs WHERE rest_sec IS NOT NULL')).toEqual([{ rest_sec: 150 }]);
+    expect(server.live('w')).toEqual([]); // as before the update: nothing is sent back by itself
+  });
+
+  it('a full bring-back asked for while the details are read (a restored backup) is not forgotten', async () => {
+    const { server, sync } = await copiedPhone(2);
+    updated();
+    const get = server.api.get;
+    server.api.get = async (...args) => {
+      const page = await get(...args);
+      server.api.get = get;
+      await (await import('@/cloud/copyLocal')).forgetCopiedState((await import('@/db')).getDb());
+      return page;
+    };
+    const puts = server.puts;
+    await sync.copyNow('first', { force: true });
+    expect(server.puts).toBe(puts);
+    expect(meta('cloud_copy_merge_pending')).toBe('1');
+    await sync.copyNow('second', { force: true });
+    expect(meta('cloud_copy_merge_pending')).toBe('');
+    expect(workouts()).toHaveLength(2);
   });
 
   it('DATA LOSS: a workout copied while short, now too long, copy records forgotten: the phone keeps the long one', async () => {
