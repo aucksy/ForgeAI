@@ -1,6 +1,8 @@
 // UAT WP5 journeys 1-5: the money moment, driven on a phone by the owner.
 // Every journey starts from its own fresh gym (Start demo -> Erase and start fresh), so each one
 // can fail, or be marked fixme, on its own.
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import {
@@ -222,6 +224,52 @@ test('J4 cancel a receipt with a reason: the due comes back, CANCELLED, number n
   await expect(paymentRow(page, '2026-27/0003')).toContainText('₹2,000');
   await expect(page.getByRole('link', { name: /2026-27\/0002/ })).toHaveCount(1);
   await expect(tile(page, 'Dues')).toContainText('Fully paid');
+});
+
+test('F587 "View receipt" stands on each payment: member page, Money on a phone, Money on a computer, also a cancelled one', async ({ page }) => {
+  const dir = 'e2e/.results/uat';
+  mkdirSync(dir, { recursive: true });
+  const shot = async (name) => {
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.screenshot({ path: `${dir}/f587-${name}.png`, fullPage: true, animations: 'disabled' });
+  };
+  await gymWithMonthlyPlan(page);
+  await threeSales(page);
+  await openMember(page, MEMBERS.part.name);
+  await paymentRow(page, '2026-27/0002').getByRole('button', { name: 'Cancel receipt' }).tap();
+  const s = sheet(page, 'Cancel this receipt?');
+  await s.getByLabel('Reason').fill('Entered twice');
+  await s.getByRole('button', { name: 'Cancel receipt' }).tap();
+  await expect(s).toBeHidden();
+
+  // The member's page, on the smallest phone: the cancelled payment has it too.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expectFitsPhone(page, 'on the member page with View receipt');
+  await shot('member-page-phone');
+  await paymentRow(page, '2026-27/0002').getByTestId('view-receipt').tap();
+  await expect(page.getByRole('heading', { name: 'Receipt 2026-27/0002' })).toBeVisible();
+  await expect(page.getByText('Cancelled: this receipt does not count')).toBeVisible();
+
+  // Money on a phone: one tap place of 44 px or more for each receipt, beside "Cancel receipt".
+  await open(page, 'Money');
+  await page.getByLabel('Show cancelled receipts').check();
+  await expect(page.getByTestId('view-receipt')).toHaveCount(2);
+  await expectFitsPhone(page, 'in Money with View receipt');
+  const box = await page.getByRole('link', { name: /2026-27\/0001/ }).locator('span').first().boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await shot('money-phone');
+  await page.getByRole('link', { name: /2026-27\/0001.*View receipt/ }).tap();
+  await expect(page.getByRole('heading', { name: 'Receipt 2026-27/0001' })).toBeVisible();
+
+  // Money on a computer: in the last column, beside "Cancel receipt".
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('./#/money');
+  await page.getByLabel('Show cancelled receipts').check();
+  const row = page.getByRole('row').filter({ hasText: '2026-27/0001' });
+  await expect(row.getByRole('button', { name: 'Cancel receipt' })).toBeVisible();
+  await shot('money-computer');
+  await row.getByRole('link', { name: 'View receipt' }).click();
+  await expect(page.getByRole('heading', { name: 'Receipt 2026-27/0001' })).toBeVisible();
 });
 
 test('J5 renew early (queued), freeze 7 days, cancel the plan and undo the cancel', async ({ page }) => {

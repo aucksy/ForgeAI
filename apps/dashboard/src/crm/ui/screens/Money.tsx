@@ -587,11 +587,19 @@ function LedgerTableRow({
         )}
       </Td>
       <Td align="right">
-        {!payment.voided && onVoid && (
-          <Button variant="quiet" tone="danger" needsInternet onClick={onVoid}>
-            Cancel receipt
-          </Button>
-        )}
+        {/* F587: the number alone does not look like a way to open the receipt. */}
+        <div style={{ display: 'flex', gap: space.sm, justifyContent: 'flex-end' }}>
+          <Link to={`/receipts/${payment.id}`}>
+            <span data-testid="view-receipt" style={{ ...tapTarget, ...viewReceiptText }}>
+              View receipt
+            </span>
+          </Link>
+          {!payment.voided && onVoid && (
+            <Button variant="quiet" tone="danger" needsInternet onClick={onVoid}>
+              Cancel receipt
+            </Button>
+          )}
+        </div>
       </Td>
     </tr>
   );
@@ -645,8 +653,12 @@ function LedgerCard({ row, onVoid, found }: { row: LedgerRow; onVoid?: () => voi
 
       <Row gap={space.sm} wrap={false}>
         <Link to={`/receipts/${payment.id}`} title="Open printable receipt">
-          <span style={{ ...tapTarget, fontFamily: font.mono, fontSize: 12, color: color.accentBright }}>
-            {payment.receiptNo}
+          {/* F587: one link with the number and the words; two buttons do not fit on a small phone. */}
+          <span style={{ ...tapTarget, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
+            <span style={{ fontFamily: font.mono, fontSize: 12, color: color.inkSecondary }}>{payment.receiptNo}</span>
+            <span data-testid="view-receipt" style={viewReceiptText}>
+              View receipt
+            </span>
           </span>
         </Link>
         <WaitingPill id={payment.id} />
@@ -973,6 +985,13 @@ function AlsoBooked({ amountP }: { amountP: number }) {
  * An inline link that is still a comfortable thumb target. Text links default to
  * their line height (~19px); the kit's floor is 44.
  */
+const viewReceiptText: React.CSSProperties = {
+  fontSize: 13,
+  fontWeight: 600,
+  color: color.accentBright,
+  whiteSpace: 'nowrap',
+};
+
 const tapTarget: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',

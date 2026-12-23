@@ -137,7 +137,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See payments, dues and receipts (Money)',
     text:
       'Open Money. ' +
-      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap a receipt number to open it, then tap "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
+      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
       '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
       '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',

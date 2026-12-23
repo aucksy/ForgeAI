@@ -1,0 +1,76 @@
+{
+  "id": "R-1192",
+  "title": "\"View receipt\" on each payment in Money and on a member's page (F587)",
+  "lane": "light",
+  "family": "HIDDEN-LINK: the only way to open a thing is a text that does not look like a button",
+  "findings": [
+    "F587",
+    "openspec/changes/view-receipt-button"
+  ],
+  "approved_by": "\"in the money tab, they can cancel a receipt, but there is no way to view the receipt, right?\" (owner, 23 Dec 2026, 22:39 IST); ranked P2 by the main manager",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/e2e/money.spec.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1192.json",
+    "docs/system-map/features.json",
+    "openspec/changes/view-receipt-button"
+  ],
+  "screens": [
+    "Gym panel > Money > Collections",
+    "Gym panel > a member's page > Payments"
+  ],
+  "neighbour_screens": [
+    "Gym panel > Receipt"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the gym panel only (a web page); no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/view-receipt-button/proposal.md; all places that list payments were looked at: Money (computer, phone) and the member page"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/view-receipt-button/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "Light lane: no critic; the plan is one page"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/e2e/money.spec.mjs (F587): the words \"View receipt\" are not in the old code, so the two tests are red there"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

@@ -1484,7 +1484,7 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
       <div style={{ flex: 1, minWidth: 0 }}>
         <Link to={`/receipts/${payment.id}`} title="Open printable receipt">
           <span style={{ display: 'block', minHeight: TOUCH, padding: '4px 0' }}>
-            <span style={{ display: 'block', fontFamily: font.mono, fontSize: 13, color: color.accentBright }}>
+            <span style={{ display: 'block', fontFamily: font.mono, fontSize: 13, color: color.ink }}>
               {payment.receiptNo}
             </span>
             <span
@@ -1500,6 +1500,13 @@ function PaymentRow({ payment, onVoid }: { payment: Payment; onVoid?: () => void
               {payment.reference ? ` · ${payment.reference}` : ''}
               {/* R-978: the UPI ID this payment went to (desk only; never printed or sent). */}
               {payment.upiTo ? <span data-testid="r978-went-to-row">{` · ${t(WENT_TO_WORDS.label)} ${payment.upiTo}`}</span> : null}
+            </span>
+            {/* F587: the number alone does not look like a way to open the receipt. */}
+            <span
+              data-testid="view-receipt"
+              style={{ display: 'block', fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.accentBright, marginTop: 2 }}
+            >
+              View receipt
             </span>
           </span>
         </Link>

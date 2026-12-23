@@ -1131,6 +1131,11 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'A member who already bought their next plan no longer shows as expiring, also when the new plan starts some days later.',
       },
+      {
+        // R-1192 (F587, view-receipt-button).
+        text: 'Each payment in Money and on a member’s page now has “View receipt”. From there you can print the receipt or send it on WhatsApp.',
+        go: { label: 'Open Money', path: '/money' },
+      },
     ],
   },
 ];
