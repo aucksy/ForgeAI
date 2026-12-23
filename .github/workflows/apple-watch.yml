@@ -2,7 +2,8 @@ name: Apple Watch link
 
 # R-1166 (plan apple-watch-foundation). Job `kit`: the tests of the Swift package that hands the sets from the Apple Watch
 # to the iPhone (apps/mobile/modules/forge-rest/ios/Link), on Linux, with a test of 1,000 workouts on a bad connection.
-# The watch build and the paired simulators come as further jobs (tasks 5.2 to 5.5).
+# Job `watch`, on one Mac: with the switch METTLEUP_WATCH off the iPhone project has nothing of the watch in it; with the
+# switch on the iPhone app builds with the watch app inside. The paired simulators come later (tasks 5.3 to 5.5).
 # Starts by hand and on a push that touches the link. Never on a lab/ branch: that starts a whole phone try-out round.
 on:
   workflow_dispatch:
@@ -38,3 +39,198 @@ jobs:
       - name: Package tests
         working-directory: apps/mobile/modules/forge-rest/ios/Link
         run: swift test
+
+  watch:
+    name: watch (iPhone app with the watch app)
+    needs: kit
+    runs-on: macos-26
+    # The probe (run 51351120994) needed 26 minutes for the build step alone.
+    timeout-minutes: 75
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+      OUT: ${{ github.workspace }}/watch-out
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `again` runs a download step up to 3 times. scripts/ci/download_retry.sh is not used here: it knows only the
+      # words of Gradle's downloads, and npm and CocoaPods say it in other words. Never put a test or a build behind it.
+      - name: Tools and the download helper
+        run: |
+          mkdir -p "$OUT"
+          cat > "$RUNNER_TEMP/again.sh" <<'SH'
+          again() {
+            local wait
+            for wait in 30 90; do
+              "$@" && return 0
+              echo "::warning::CLOUD: '$*' failed; trying again in $wait s"
+              sleep "$wait"
+            done
+            "$@"
+          }
+          SH
+          sw_vers
+          xcodebuild -version
+          pod --version
+
+      - name: Install JS dependencies
+        run: |
+          . "$RUNNER_TEMP/again.sh"
+          again npm ci
+
+      # The action downloads inside itself, so it is called again instead of wrapped.
+      - name: Exercise pictures (RepDB, fetched at build time)
+        id: pictures
+        continue-on-error: true
+        uses: ./.github/actions/exercise-pictures
+
+      - name: Room for a second try of the pictures
+        if: steps.pictures.outcome == 'failure'
+        run: |
+          rm -rf "$RUNNER_TEMP/repdb" "$RUNNER_TEMP/pics-venv"
+          sleep 30
+
+      - name: Exercise pictures, second try
+        if: steps.pictures.outcome == 'failure'
+        uses: ./.github/actions/exercise-pictures
+
+      # The normal iPhone build: nothing of the watch may be in it.
+      - name: Switch off, the iPhone project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Switch off, CocoaPods
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/again.sh"
+          again pod install 2>&1 | tee "$OUT/pod-install-off.log"
+
+      - name: Switch off, no watch in the project
+        working-directory: apps/mobile/ios
+        run: |
+          bad=0
+          # count <word> <file>: a missing file must not read as "0 times".
+          count() { [ -s "$2" ] || { echo "::error::$2 is missing" >&2; exit 1; }; grep -c "$1" "$2" || true; }
+          targets=$(count watchos MettleUp.xcodeproj/project.pbxproj)
+          key=$(count MettleUpWatchLink MettleUp/Info.plist)
+          package=$(count ExtensionStorage Podfile.lock)
+          part=$(count ForgeRestWatch Podfile.lock)
+          echo "watchos in the project: $targets, MettleUpWatchLink in Info.plist: $key, ExtensionStorage in the pods: $package, ForgeRestWatch in the pods: $part"
+          [ "$targets" = 0 ] || { echo "::error::the switch is off and the project has a watch target"; bad=1; }
+          [ "$key" = 0 ] || { echo "::error::the switch is off and the link would wake up"; bad=1; }
+          [ "$package" = 0 ] || { echo "::error::the switch is off and the package's iPhone part is linked in"; bad=1; }
+          [ "$part" != 0 ] || { echo "::error::the native part ForgeAppleWatch is not linked: Expo did not find its podspec"; bad=1; }
+          exit $bad
+
+      # The package is never in package.json (see plugins/apple-watch/withAppleWatch.js).
+      - name: Switch on, the package that makes the watch target
+        run: |
+          . "$RUNNER_TEMP/again.sh"
+          again npm install --no-save @bacons/apple-targets@5.0.0
+          git diff --exit-code -- package.json package-lock.json apps/mobile/package.json
+
+      - name: Switch on, the iPhone project
+        working-directory: apps/mobile
+        env:
+          METTLEUP_WATCH: '1'
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Switch on, CocoaPods
+        working-directory: apps/mobile/ios
+        env:
+          METTLEUP_WATCH: '1'
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/again.sh"
+          again pod install 2>&1 | tee "$OUT/pod-install-on.log"
+
+      # The same words as in the switch-off check: here they must be found, so that check can never pass by mistake.
+      - name: Switch on, the watch is in the project
+        working-directory: apps/mobile/ios
+        run: |
+          cp MettleUp.xcodeproj/project.pbxproj "$OUT/project-on.pbxproj"
+          grep -q watchos MettleUp.xcodeproj/project.pbxproj || { echo "::error::prebuild made no watch target"; exit 1; }
+          grep -q MettleUpWatchLink MettleUp/Info.plist || { echo "::error::the iPhone Info.plist has no MettleUpWatchLink"; exit 1; }
+          [ -s ../targets/watch/WatchLink/LinkEngine.swift ] || { echo "::error::the shared Swift files were not copied"; exit 1; }
+
+      # No -sdk: it would build the watch app with the iPhone's SDK.
+      - name: Switch on, build for the simulator
+        working-directory: apps/mobile/ios
+        timeout-minutes: 55
+        env:
+          METTLEUP_WATCH: '1'
+        run: |
+          if ! xcodebuild -workspace MettleUp.xcworkspace -scheme MettleUp -configuration Release \
+               -destination 'generic/platform=iOS Simulator' \
+               -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+               build > "$OUT/xcodebuild.log" 2>&1; then
+            grep -E "error:|\*\* BUILD FAILED" "$OUT/xcodebuild.log" | sort -u | head -60 || true
+            tail -100 "$OUT/xcodebuild.log"
+            exit 1
+          fi
+          tail -5 "$OUT/xcodebuild.log"
+          grep -E "(modules/forge-rest/ios|targets/watch)/.*warning:" "$OUT/xcodebuild.log" | sort -u | head -40 || true
+
+      - name: The watch app inside the iPhone app
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::the build made no iPhone app"; exit 1; }
+          python3 - "$APP" apps/mobile/app.json <<'PY'
+          import glob, json, plistlib, sys
+          app, app_json = sys.argv[1:]
+          def info(path):
+              with open(path + "/Info.plist", "rb") as f:
+                  return plistlib.load(f)
+          watches = glob.glob(app + "/Watch/*.app")
+          if len(watches) != 1:
+              sys.exit("::error::%d apps in Watch/, must be 1" % len(watches))
+          phone, watch = info(app), info(watches[0])
+          with open(app_json, encoding="utf-8") as f:
+              version = json.load(f)["expo"]["version"]
+          checks = [
+              ("iPhone app id", phone.get("CFBundleIdentifier"), "com.mettleup.app"),
+              ("iPhone link key", phone.get("MettleUpWatchLink"), True),
+              ("watch app id", watch.get("CFBundleIdentifier"), "com.mettleup.app.watchkitapp"),
+              ("watch companion id", watch.get("WKCompanionAppBundleIdentifier"), "com.mettleup.app"),
+              ("watch WKApplication", watch.get("WKApplication"), True),
+              ("iPhone version", phone.get("CFBundleShortVersionString"), version),
+              ("watch version", watch.get("CFBundleShortVersionString"), version),
+              ("watch build number", watch.get("CFBundleVersion"), phone.get("CFBundleVersion")),
+              ("watch health texts", [k for k in watch if k.startswith("NSHealth")], []),
+              ("watch background modes", watch.get("WKBackgroundModes"), None),
+          ]
+          bad = 0
+          for name, got, want in checks:
+              print("%s %s: %r" % ("ok  " if got == want else "BAD ", name, got))
+              if got != want:
+                  bad = 1
+                  print("::error::%s is %r, must be %r" % (name, got, want))
+          sys.exit(bad)
+          PY
+          # One tar file: an artifact made from the folder loses the "may run" mark of the apps.
+          tar -C "$(dirname "$APP")" -czf "$RUNNER_TEMP/iphone-app-with-watch.tar.gz" "$(basename "$APP")"
+
+      - name: Keep the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-app-with-watch
+          path: ${{ runner.temp }}/iphone-app-with-watch.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-watch-logs
+          path: ${{ env.OUT }}
+          retention-days: 7
+          if-no-files-found: warn
