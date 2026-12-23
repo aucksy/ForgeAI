@@ -58,7 +58,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "commit c2ccf0cdf; pictures f587-*.png read (member page 360 px, Money phone, Money computer): private run 51452267437"
+      "evidence": "commit c2ccf0cdf; pictures f587-*.png read (member page 360 px, Money phone, Money computer): private run 51452267437; again with 35 of 35 tests green: private run 51457238528"
     },
     "G5_review": {
       "done": false,
