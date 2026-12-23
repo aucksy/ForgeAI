@@ -52,7 +52,10 @@ export async function saveNewRoutine(d: {
   d.commitNotes();
   d.commitName();
   await Promise.allSettled(d.pending());
-  const folderId = await d.folder().catch(() => null);
+  const folderId = await d.folder().catch((e: unknown) => {
+    console.warn('[routine] its folder could not be read', e);
+    return null;
+  });
   if (d.failed() || !d.inFront()) return 'stayed';
   if (folderId) d.openFolder(folderId);
   d.leave();

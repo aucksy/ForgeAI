@@ -323,7 +323,7 @@ export default function RoutineEditorScreen() {
       if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(() => undefined);
       for (const rowId of Object.keys(pendingNotes.current)) {
         const patch = openNote(pendingNotes.current, routineRef.current, rowId);
-        if (patch) void updateRoutineExercise(rowId, patch).catch(() => undefined);
+        if (patch) void updateRoutineExercise(rowId, patch).catch((e: unknown) => console.warn('[ForgeErr] routine: an open note could not be saved', e));
       }
       // F420: every way out (Back, swipe-back, Android Back, Start) forgets the "new" mark; each change is saved.
       if (id) forgetNewRoutine(id);
