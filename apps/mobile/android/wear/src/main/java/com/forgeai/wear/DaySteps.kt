@@ -36,4 +36,14 @@ object StepsRule {
    */
   fun listen(onScreen: Boolean, allowed: Boolean, can: Boolean, snap: WatchState.Snapshot): Boolean =
     onScreen && allowed && can && snap.workoutActive && snap.logFlow && !snap.locked
+
+  /**
+   * How long MettleUp stands in front with no workout open before the question about steps may show. [sinceLink] = how
+   * long ago the phone opened this app (null = it did not): the workout can come later than that start.
+   */
+  fun askWait(sinceLink: Long?): Long =
+    if (sinceLink == null) ASK_AFTER_MS else maxOf(ASK_AFTER_MS, ASK_AFTER_LINK_MS - sinceLink)
+
+  const val ASK_AFTER_MS = 3_000L
+  const val ASK_AFTER_LINK_MS = 15_000L
 }

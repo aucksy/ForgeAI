@@ -39,6 +39,7 @@ import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.delay
+import java.util.TimeZone
 
 /**
  * The watch screen (WatchScreens.kt). R-207 (29 Oct 2026): the designer's "Ring" screens, chosen
@@ -81,6 +82,31 @@ class MainActivity : ComponentActivity() {
   /** R-269: what "Open on phone" did last (the line under "Get MettleUp on your phone"). */
   private var phoneAppRequest by mutableStateOf(PhoneApp.Request.IDLE)
   private lateinit var heart: HeartRate
+
+  /**
+   * F378 (R-1173): the steps of the day on the rest screen. The number lives here only, until the workout ends: never
+   * in [WatchState.Snapshot], a file, a log line, the diary or a message to the phone (StepsPrivateTest).
+   */
+  private lateinit var stepCount: StepCount
+  private var daySteps by mutableStateOf<DaySteps?>(null)
+
+  /** F378, only from [qaWorkout] (test builds of the watch's system): a made-up count for the cloud pictures. */
+  private var qaSteps by mutableStateOf<DaySteps?>(null)
+  private var stepsAllowed by mutableStateOf(false)
+
+  /** F378: can this watch count steps? null = it has not said yet: that counts as yes, but nothing is asked then. */
+  private var stepsCan by mutableStateOf<Boolean?>(null)
+
+  /** F378: the one-time question about steps may show now (a calm moment, [StepsRule.askWait]). */
+  private var askSteps by mutableStateOf(false)
+
+  /** F378: when this screen last came up, and when the phone last opened it (SystemClock.elapsedRealtime; 0 = never). */
+  private var frontAt by mutableLongStateOf(0L)
+  private var linkAt by mutableLongStateOf(0L)
+
+  /** F378: a touch made before this moment is dropped (uptime ms): "Not now" lies where the Done button is. */
+  private var dropTouchUntil = 0L
+
   /** Watch logging (3 Nov 2026): the logging screens' state ([LogFlow]); kept while the app runs. */
   private var logUi by mutableStateOf(LogUi())
 
@@ -214,6 +240,12 @@ class MainActivity : ComponentActivity() {
     afterNotificationChange()
   }
 
+  /** F378: any answer to the system question about steps is the answer: it never comes again. */
+  private val askStepsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+    stepsAllowed = hasStepsPermission()
+    stepsAnswered()
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     lifecycle.addObserver(ambientObserver)
@@ -230,6 +262,13 @@ class MainActivity : ComponentActivity() {
       heartHold = heartHold.reading(it, SystemClock.elapsedRealtime())
       hrStatus = SelfDim.statusOnReading(hrStatus, it)
     }, ::onHeartStatus)
+    stepCount = StepCount(
+      this,
+      onSteps = { daySteps = it },
+      onCan = { stepsCan = it },
+      onLost = ::onStepsLost,
+    )
+    noteLinkStart(intent)
     setContent {
       val snap = WatchState.snapshot
       // R-442: dimmed by the watch (ambient) or by the app itself (Always-on display off): drawn the same.
@@ -279,6 +318,36 @@ class MainActivity : ComponentActivity() {
           heart.stop()
           heartHold = HeartHold()
         }
+      }
+      // F378 (R-1173): the steps are listened to only while this screen is up in an open workout (StepsRule.listen).
+      // No answer yet whether the watch can count = try. [frontAt]: onStop stops the listener itself, so each start
+      // of the screen starts it again, also when nothing was drawn in between.
+      val listenSteps = StepsRule.listen(onScreen = onScreen, allowed = stepsAllowed, can = stepsCan != false, snap = snap)
+      DisposableEffect(listenSteps, frontAt) {
+        if (listenSteps) stepCount.start()
+        onDispose { stepCount.stop() }
+      }
+      // F378: a new rest asks for the count of this moment.
+      val restStartedAt = snap.rest?.startedAt
+      LaunchedEffect(restStartedAt) {
+        if (restStartedAt != null) stepCount.flush()
+      }
+      // F378: the number is forgotten when the workout ends, not when the screen goes off in between.
+      val workoutHere = snap.workoutActive && !snap.locked
+      LaunchedEffect(workoutHere) {
+        if (!workoutHere) {
+          daySteps = null
+          qaSteps = null
+        }
+      }
+      // F378: the question about steps, one time and only at a calm moment: no workout, not locked, MettleUp in front
+      // for 3 seconds (15 after the phone opened it). It needs the watch's own "I can count steps".
+      val calm = onScreen && !snap.workoutActive && !snap.locked
+      LaunchedEffect(calm, frontAt, linkAt, stepsAllowed, stepsCan) {
+        askSteps = false
+        if (!calm || stepsAllowed || stepsCan != true || stepsAsked()) return@LaunchedEffect
+        delay(StepsRule.askWait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        askSteps = true
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
       // ticks once a second bright, once a minute dim); this wakes it once the hold is over, so a number that
@@ -430,6 +499,18 @@ class MainActivity : ComponentActivity() {
           prefs().edit().putInt(KEY_TIP_SHOWN, tipShown).apply()
         }
       }
+      // F378: for a moment after the question about steps goes (an answer, or a workout that opens), no new touch
+      // counts: a tap meant for "Not now" must not press Done.
+      val stepsQuestion = askSteps && ScreenSelector.select(
+        snap, askHeartRate, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = true,
+      ) == WatchScreenKind.PERMISSION_STEPS
+      DisposableEffect(stepsQuestion) {
+        onDispose {
+          if (stepsQuestion) {
+            dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS
+          }
+        }
+      }
       WatchScreen(
         snap,
         // R-636 review fix (29 Nov 2026): no number while the sensor is off. The frame that enters the watch's own
@@ -464,6 +545,13 @@ class MainActivity : ComponentActivity() {
           markNewsSeen()
           news = emptyList()
         },
+        askSteps = askSteps,
+        onAllowSteps = ::allowSteps,
+        onSkipSteps = ::stepsAnswered,
+        steps = StepsRule.shown(qaSteps ?: daySteps, now, TimeZone.getDefault()),
+        // Allowed, and the watch has not said that it cannot count: never "there is a number now", or the heart rate
+        // would jump between the middle and the left.
+        stepsCan = qaSteps != null || (stepsAllowed && stepsCan != false),
       )
     }
   }
@@ -560,6 +648,12 @@ class MainActivity : ComponentActivity() {
     WatchSync.refresh(this)
     hrAllowed = hasHeartPermission()
     afterNotificationChange()
+    // F378: allowed or not is read at each start (the watch's settings can change it); allowed = nothing left to ask.
+    stepsAllowed = hasStepsPermission()
+    if (stepsAllowed) stepsAnswered() else daySteps = null
+    askSteps = false
+    frontAt = SystemClock.elapsedRealtime()
+    stepCount.ask()
     // Battery guard: coming on screen (the watch's own wake, tilt-to-wake or a tap, after a let-go screen)
     // is a fresh look: the idle wait starts here, before anything checks it.
     inputAt = System.currentTimeMillis()
@@ -615,12 +709,15 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     AmbientDiag.note(this, "new-intent", intent.action ?: "")
+    noteLinkStart(intent)
     qaWorkout(intent)
   }
 
   override fun onStop() {
     onScreen = false
     visible = false
+    // F378: at once, not with the next drawing: nothing counts for a screen that is gone.
+    stepCount.stop()
     val screenOn = try {
       (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
     } catch (e: Exception) {
@@ -776,6 +873,8 @@ class MainActivity : ComponentActivity() {
    * effort question; "qaDone" = Done is tapped 500 ms after the item; "delayMs" (0 to 10000) = the item comes that much
    * later, also when this screen is gone by then.
    * R-1164: "eEmpty" = the boxes of that set are empty; "qaDial" = the crown sets 60 kg and 8 reps 1 second after the item.
+   * F378: "steps" = the count that the rest screen shows, as if steps were allowed (0 = allowed, no number yet); an item
+   * without it takes the made-up count away.
    */
   private fun qaWorkout(intent: Intent): Boolean {
     if (!SelfDim.testOs(Build.TYPE)) return false
@@ -812,6 +911,7 @@ class MainActivity : ComponentActivity() {
           openOnWatch = if (j.has("openOnWatch")) j.optBoolean("openOnWatch") else null,
           ringThroughDnd = if (j.has("ringThroughDnd")) j.optBoolean("ringThroughDnd") else null,
         )
+        qaSteps = if (j.has("steps")) DaySteps(j.optLong("steps", 0L), System.currentTimeMillis()) else null
         AmbientDiag.note(ctx, "qa-workout", "seq ${j.optLong("seq", 0L)}")
         if (j.optBoolean("qaDone", false)) main.postDelayed({ sender.doneTapped() }, 500L)
         if (j.optBoolean("qaDial", false)) main.postDelayed({ qaDial() }, 1_000L)
@@ -939,6 +1039,11 @@ class MainActivity : ComponentActivity() {
     }
     // Battery guard: a touch also holds a let-go ("idle") screen again.
     if ((selfDimOn || released != null) && ev.actionMasked == MotionEvent.ACTION_DOWN) input("touch")
+    // F378: the question about steps has just gone: this touch was meant for it, so it is eaten to its end.
+    if (ev.actionMasked == MotionEvent.ACTION_DOWN && ev.eventTime < dropTouchUntil) {
+      swallowTouch = true
+      return true
+    }
     return super.dispatchTouchEvent(ev)
   }
 
@@ -1117,6 +1222,43 @@ class MainActivity : ComponentActivity() {
     }
   }
 
+  // ---- F378 (R-1173): the steps of the day ----
+
+  private fun hasStepsPermission(): Boolean =
+    checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+
+  /** Was the question about steps answered? Its own key only: the old "asked" was given before steps existed. */
+  private fun stepsAsked(): Boolean = prefs().getBoolean(KEY_ASKED_STEPS, false)
+
+  /** "Not now", any answer to the system question, or a permission that is already on: never asked again. */
+  private fun stepsAnswered() {
+    if (!stepsAsked()) prefs().edit().putBoolean(KEY_ASKED_STEPS, true).apply()
+    askSteps = false
+  }
+
+  /** "Allow": the watch's own question; its answer comes back in [askStepsPermission]. */
+  private fun allowSteps() {
+    try {
+      askStepsPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+    } catch (e: Exception) {
+      Log.w("ForgeWear", "activity permission request failed", e)
+      stepsAnswered()
+    }
+  }
+
+  /** Health Services says that the permission was taken away while this screen is up. */
+  private fun onStepsLost() {
+    stepsAllowed = false
+    daySteps = null
+  }
+
+  /** The phone opened this app (its link, WearSync.openWatch): the workout can come a moment later. */
+  private fun noteLinkStart(intent: Intent?) {
+    if (intent?.data?.scheme != LINK_SCHEME) return
+    linkAt = SystemClock.elapsedRealtime()
+    askSteps = false
+  }
+
   private fun allowHeartRate() {
     if (!prefs().getBoolean("hrBlocked", false)) {
       requestAll(heartPermissions())
@@ -1193,6 +1335,15 @@ class MainActivity : ComponentActivity() {
     private const val KEY_ASKED_HR = "askedHr"
     private const val KEY_ASKED_NOTIF = "askedNotif"
     private const val KEY_ASKED_EXACT = "askedExact"
+
+    /** F378: the question about steps was answered (or steps were allowed already). */
+    private const val KEY_ASKED_STEPS = "askedSteps"
+
+    /** F378: how long no new touch counts after the question about steps goes. */
+    private const val STEPS_NO_TOUCH_MS = 500L
+
+    /** The scheme of the link the phone opens this app with (AndroidManifest.xml, WearSync.WATCH_OPEN_URI). */
+    private const val LINK_SCHEME = "mettleup-watch"
 
     /** R-455: the dial tip's counters ([LogMath.tipOn]). */
     private const val KEY_DIAL_USES = "dialUses"

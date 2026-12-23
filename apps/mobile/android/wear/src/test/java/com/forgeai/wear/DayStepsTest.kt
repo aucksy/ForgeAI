@@ -111,6 +111,17 @@ class DayStepsTest {
     assertFalse("locked", StepsRule.listen(onScreen = true, allowed = true, can = true, snap = open.copy(locked = true)))
   }
 
+  // ---------------------------------------------------------------- when the question may show
+
+  @Test
+  fun theQuestionWaitsThreeSecondsAndFifteenAfterAStartByThePhone() {
+    assertEquals("opened by hand", 3_000L, StepsRule.askWait(sinceLink = null))
+    assertEquals("just opened by the phone", 15_000L, StepsRule.askWait(sinceLink = 0L))
+    assertEquals("the watch's answer came 1 second later", 14_000L, StepsRule.askWait(sinceLink = 1_000L))
+    assertEquals("never under 3 seconds", 3_000L, StepsRule.askWait(sinceLink = 13_000L))
+    assertEquals("a workout ended long after that start", 3_000L, StepsRule.askWait(sinceLink = 3_600_000L))
+  }
+
   // ---------------------------------------------------------------- where the numbers stand
 
   @Test
