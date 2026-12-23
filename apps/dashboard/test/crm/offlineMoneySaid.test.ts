@@ -560,7 +560,7 @@ describe('every screen that asks for money says it, or has a written reason (D2)
     const known = new Set([...PLACES.map(([f]) => f), ...Object.keys(REASONS)]);
     expect(files.length).toBeGreaterThan(50);
     expect(files.filter((f) => ASKS.test(text(f)) && !known.has(f))).toEqual([]);
-  });
+  }, 30_000); // reads every panel file: slow on a busy disk
 
   it('a reason is only for a file that still needs one', () => {
     for (const f of Object.keys(REASONS)) expect(ASKS.test(text(f)), f).toBe(true);
