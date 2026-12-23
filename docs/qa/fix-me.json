@@ -69,19 +69,17 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-19",
-   "last_seen": "2026-12-22",
+   "last_seen": "2026-12-23",
    "runs": [
     50533310226,
-    51073356041
+    51073356041,
+    51276948920
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
-   "green_dates": [
-    "2026-12-22",
-    "2026-12-23"
-   ],
-   "last_flaky_at": "2026-12-22T13:46:37Z"
+   "green_dates": [],
+   "last_flaky_at": "2026-12-23T07:32:35Z"
   },
   {
    "kind": "android",
@@ -1143,6 +1141,17 @@
    "sha": "38ff3cba271b06c17c7981ef802f752f625af68e",
    "green_after": true,
    "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r950-not-on-list.yaml",
+   "part": "ios-r950",
+   "date": "2026-12-23",
+   "run": 51265567925,
+   "red_run": 51265567925,
+   "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
+   "green_after": true,
+   "why": "FLAKY ios-r950-not-on-list (group join)"
   }
  ],
  "nights": [
@@ -1259,7 +1268,8 @@
    "51245768707.1",
    "51253076689.1",
    "51253497236.1",
-   "51257355639.1"
+   "51257355639.1",
+   "51265567925.1"
   ],
   "panel": [
    "49937445087.1",
@@ -2207,7 +2217,9 @@
    "51270871325.1",
    "51270896688.1",
    "51272568132.1",
-   "51275621951.1"
+   "51275621951.1",
+   "51276948920.1",
+   "51279251918.1"
   ]
  }
 }
