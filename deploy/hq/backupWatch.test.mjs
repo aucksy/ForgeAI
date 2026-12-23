@@ -20,10 +20,10 @@ const TABLE = [
   ['KV room 80%: 120 MB x 7', { store: 'kv', bytes: 120 * MB, readMs: 900 }, fresh, 'full', 80, 'room'],
   ['same 120 MB in R2: room is fine, one answer 60%', { store: 'r2', bytes: 120 * MB, readMs: 900 }, fresh, 'full', 60, 'answer'],
   ['R2, one answer 80% (160 MB)', { store: 'r2', bytes: 160 * MB, readMs: 900 }, fresh, 'full', 80, 'answer'],
-  // F463 (0169): the backup call's own limit is 55 s (was the HQ key's 8 s).
-  ['read time 35 s of 55 s = 64%', { store: 'r2', bytes: 19 * MB, readMs: 35000 }, fresh, 'full', 60, 'time'],
-  ['read time 48 s of 55 s = 87%', { store: 'r2', bytes: 19 * MB, readMs: 48000 }, fresh, 'full', 80, 'time'],
-  ['F463: the 18 Dec copy, 10.5 s of 55 s = 19%: no line', { store: 'r2', bytes: 15 * MB, readMs: 10456 }, fresh, null],
+  // F463 (0170): the backup call is cut at 8 s again (0169's 55 s let the copy run the server out of memory).
+  ['read time 5 s of 8 s = 63%', { store: 'r2', bytes: 19 * MB, readMs: 5000 }, fresh, 'full', 60, 'time'],
+  ['read time 6.5 s of 8 s = 81%', { store: 'r2', bytes: 19 * MB, readMs: 6500 }, fresh, 'full', 80, 'time'],
+  ['F463: the 23 Dec copy, 4.1 s of 8 s = 51%: no line', { store: 'r2', bytes: 4_628_770, readMs: 4056 }, fresh, null],
   ['drill never ran', { store: 'r2', bytes: 19 * MB }, null, 'drill-never'],
   ['drill 35 days ago: not late yet', { store: 'r2', bytes: 19 * MB }, { at: daysAgo(35), ok: true }, null],
   ['drill 36 days ago: late', { store: 'r2', bytes: 19 * MB }, { at: daysAgo(36), ok: true }, 'drill-late'],

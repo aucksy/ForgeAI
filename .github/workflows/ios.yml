@@ -1,5 +1,5 @@
 name: iPhone build (simulator)
-run-name: ${{ format('{0}{1}', inputs.only && format('iPhone trial only={0}', inputs.only) || 'iPhone build (simulator)', inputs.key && format(' [land {0}]', inputs.key) || '') }}
+run-name: ${{ format('{0}{1}', inputs.only && format(inputs.update_without_workout && 'iPhone proof (must end red) only={0}' || 'iPhone trial only={0}', inputs.only) || 'iPhone build (simulator)', inputs.key && format(' [land {0}]', inputs.key) || '') }}
 
 # R-339 (5 Nov 2026, docs/ios/RESEARCH.md plan step 3): build the iPhone app on GitHub's free Mac
 # runner (public repo = free standard runners), install it on an iPhone simulator, open it and
@@ -32,9 +32,14 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
         required: false
         default: ''
+      update_without_workout:
+        description: "R-1099, with only=ios-update alone: deletes the saved workout before the update. The run MUST end red; it proves the test can fail and counts as no result."
+        type: boolean
+        required: false
+        default: false
       store_wait_min:
         description: "ios-store-shots only (R-902): minutes the open workout waits before it is finished (a real-length workout). 0 = no wait."
         required: false
@@ -53,7 +58,7 @@ on:
 # R-963 (10 Dec 2026): the same trial (the same `only` list, the same branch) started again replaces the older one, which is still
 # using free Macs the newer one needs. Different trials still run side by side.
 concurrency:
-  group: ${{ inputs.only && format('ios-trial-{0}-{1}', github.ref, inputs.only) || format('ios-{0}', github.ref) }}
+  group: ${{ inputs.only && format('ios-trial-{0}-{1}{2}', github.ref, inputs.only, inputs.update_without_workout && '-proof' || '') || format('ios-{0}', github.ref) }}
   cancel-in-progress: ${{ inputs.only && true || false }}
 
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
@@ -105,7 +110,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-update"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -137,6 +142,10 @@ jobs:
           case ",$only," in *,ios-r1014,*)
             [ "$only" = "ios-r1014" ] || { echo "::error::ios-r1014 runs alone (its test build differs)"; bad=1; } ;;
           esac
+          # R-1099 (D14): the deleted-workout proof is for ios-update alone.
+          if [ "${{ inputs.update_without_workout }}" = true ] && [ "$only" != ios-update ]; then
+            echo "::error::update_without_workout goes with only=ios-update alone"; bad=1
+          fi
           echo "ONLY=,$only," >> "$GITHUB_ENV"
           exit $bad
 
@@ -154,10 +163,12 @@ jobs:
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
               ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
+              # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
+              ("update", ["ios-update"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -489,7 +500,7 @@ jobs:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       # F406 part 1 (16 Dec 2026): flows that never get the wrapper's second try: every protected flow (verify, sell,
       # rest alert, Plus purchase, join, gate, sign-in, Apple) and the flows that need the flow before them.
-      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b"
+      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b ios-store-*"
     steps:
       - name: Checkout
         id: checkout
@@ -708,6 +719,45 @@ jobs:
       # with simctl first (the step above), so the simulator has settled before Maestro starts; a trial skipped
       # that. Now a trial opens the app once too, and Maestro gets 5 minutes to start its helper.
       # R-963: whole-run groups other than launch install the same way (only launch takes the launch pictures).
+      # R-1099 (faster-release-check D14): the previous release's simulator app, for ios-update only. A file of that
+      # release when an earlier green ios-update kept it (job keep-previous-app below); else built from the release's tag
+      # with that tag's own build steps (scripts/ci/ios_previous_app.py). The simulator is off while it builds (memory).
+      - name: Find the previous release's app (R-1099)
+        id: prev_find
+        if: contains(env.MINE, ',ios-update,')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/ios_previous_app.py find "$(git rev-parse HEAD)"
+
+      - name: Node for the previous release's build (R-1099)
+        if: contains(env.MINE, ',ios-update,') && env.PREV_KEPT == '0'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The previous release's app (R-1099)
+        id: prev_app
+        if: contains(env.MINE, ',ios-update,')
+        timeout-minutes: 120
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prevfile"
+          if [ "$PREV_KEPT" = 1 ]; then
+            gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PREV_FILE" --dir "$RUNNER_TEMP/prevfile"
+            echo "previous app: the kept file of release $PREV_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "previous app: no kept file yet, built from tag $PREV_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 -m pip install --quiet --break-system-packages pyyaml || python3 -m pip install --quiet pyyaml
+            git fetch --quiet --depth 1 origin "+refs/tags/$PREV_TAG:refs/tags/$PREV_TAG"
+            git worktree add --detach "$RUNNER_TEMP/prevsrc" "$PREV_TAG"
+            xcrun simctl shutdown "$UDID" || true
+            python3 scripts/ci/ios_previous_app.py build "$RUNNER_TEMP/prevsrc" "$RUNNER_TEMP/prevfile/$PREV_FILE"
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+          fi
+          python3 scripts/ci/ios_previous_app.py unpack "$RUNNER_TEMP/prevfile/$PREV_FILE" "$RUNNER_TEMP/prevapp" "$PREV_TAG"
+
       - name: Install (R-874 trial)
         id: install
         if: env.TRIAL == '1' || matrix.group != 'launch'
@@ -889,7 +939,7 @@ jobs:
             "$REAL" "$@"; rc=$?
           fi
           if [ $rc -ne 0 ] && [ $driver = 0 ] && [ -n "$name" ]; then
-            protected=0
+            protected=${KEEP_APP:-0}   # KEEP_APP=1 (the read half of ios-update): never a new install, a new run only on proof
             # A pattern matches the flow's name with or without its "ios-" start (r878-camera-b is ios-r878-camera-b).
             set -f
             for pat in ${IOS_NO_RETRY:-}; do
@@ -898,32 +948,84 @@ jobs:
             done
             set +f
             bundle=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expo']['ios']['bundleIdentifier'])" "$GITHUB_WORKSPACE/apps/mobile/app.json" 2>/dev/null)
-            if [ $protected = 1 ]; then
+            # TF-242: Apple's test tool itself died (its log says so) and no step of the flow failed: the app was never
+            # judged, so this is no verdict. One new run, for the do-not-retry flows too; its line is TOOL DIED, not FLAKY.
+            died=0
+            if ! grep -qE "\.\.\. FAILED|Assertion is false|No visible element found|Element not found" "$log"; then
+              for d in "${outdirs[@]}"; do
+                [ -d "$d" ] || continue
+                find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -lE "testHttpServer\] : Failed to get screenshot|testHttpServer\]' failed" {} + 2>/dev/null | grep -q . && died=1
+              done
+              # TF-251: the simulator itself did not open a link ("simctl openurl" timed out on a slow Mac), and no step failed.
+              grep -q "Simulator device failed to open" "$log" && grep -q "Operation timed out" "$log" && died=1
+            fi
+            # TF-248 (the 5th time, after TF-104, 199, 215, 229): the test tool took its finger off the glass while a tap
+            # was down, so iOS cancelled that touch and the app never got the tap. The phone's own log proves it: "digitizer
+            # did disappear" and, in the same second, "canceling paths contacts: ... touching" (never in a passing flow).
+            # Such a flow was not judged either: one new run, its line is TOUCH LOST. Without that proof nothing changes.
+            # Cause (23 Dec 2026, 63 taps read): each tap gets a new touch screen from the tool; on a slow Mac the finger comes down
+            # before iOS knows that screen ("*** unknown digitizer"), about 1 tap in 30. So the new run can lose a tap too: with
+            # the same proof in ITS log the flow gets one last run. A red without the proof ends it at once.
+            touch_lost() {
+              local d t
+              for d in "${outdirs[@]}"; do
+                [ -d "$d" ] || continue
+                t=$(find "$d" -type f -name 'device-simulator.log' -newer "$marker" -exec awk '/digitizer did disappear/{t=substr($0,1,19)} /canceling paths contacts:.*touching/&&substr($0,1,19)==t{print t; exit}' {} \; 2>/dev/null | head -1)
+                [ -n "$t" ] && { echo "$t"; return; }
+              done
+            }
+            lost=""; [ $died = 0 ] && lost=$(touch_lost)
+            # FINAL_RED: words that must be there however a tap went (a workout saved before the update). A red on them is the
+            # app's own answer: a second opening could hide a bug that shows only the first time.
+            if [ -n "${FINAL_RED:-}" ] && grep -qE "(No visible element found|Assertion is false).*($FINAL_RED)" "$log"; then died=0; lost=""; fi
+            # A flow that continues the workout of the flow before it ("stopApp: false") needs the app as it is.
+            keepapp=0; [ -f "$flow" ] && [ "$(grep -oE '^ +(clearState: true|stopApp: false)' "$flow" | head -1 | tr -d ' ')" = "stopApp:false" ] && keepapp=1
+            [ "${KEEP_APP:-0}" = 1 ] && keepapp=1
+            if [ $protected = 1 ] && [ $died = 0 ] && [ -z "$lost" ]; then
               echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"
             elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
               echo "::warning::$name: no second try (device id, built app or bundle id missing)"
             else
-              keep="$RUNNER_TEMP/try1/$name"
-              mkdir -p "$keep"
-              cp "$log" "$keep/maestro-output.log"
               # Everything this flow wrote since it started: Maestro's output folders and the pictures in this folder.
-              for d in "${outdirs[@]}"; do
-                [ -d "$d" ] || continue
-                find "$d" -type f -newer "$marker" | while IFS= read -r f; do
-                  rel=${f#"$d"/}; mkdir -p "$keep/out/$(basename "$d")/$(dirname "$rel")"; mv "$f" "$keep/out/$(basename "$d")/$rel"
+              set_aside() {
+                local keep="$1" d f rel
+                mkdir -p "$keep"
+                for d in "${outdirs[@]}"; do
+                  [ -d "$d" ] || continue
+                  find "$d" -type f -newer "$marker" | while IFS= read -r f; do
+                    rel=${f#"$d"/}; mkdir -p "$keep/out/$(basename "$d")/$(dirname "$rel")"; mv "$f" "$keep/out/$(basename "$d")/$rel"
+                  done
                 done
-              done
-              find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
-                rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
-              done
-              echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; installing the app again and trying once more"
-              pkill -f "maestro-driver-ios" 2>/dev/null || true
-              xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
-              xcrun simctl uninstall "$dev" "$bundle" || true
-              xcrun simctl install "$dev" "$APP"
-              sleep 5
+                find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
+                  rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
+                done
+              }
+              new_run_ready() {
+                pkill -f "maestro-driver-ios" 2>/dev/null || true
+                xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+                if [ $keepapp = 0 ]; then
+                  xcrun simctl uninstall "$dev" "$bundle" || true
+                  xcrun simctl install "$dev" "$APP"
+                fi
+                sleep 5
+              }
+              set_aside "$RUNNER_TEMP/try1/$name"
+              cp "$log" "$RUNNER_TEMP/try1/$name/maestro-output.log"
+              echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; trying once more"
+              new_run_ready
               "$REAL" "$@"; rc=$?
-              if [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
+              if [ $rc -ne 0 ]; then
+                again=$(touch_lost)
+                if [ -n "$again" ]; then
+                  echo "::warning::$name: the test tool dropped its touch in the new run too, at $again UTC (kept in try1/$name-run2); one last run"
+                  set_aside "$RUNNER_TEMP/try1/$name-run2"
+                  new_run_ready
+                  "$REAL" "$@"; rc=$?
+                fi
+              fi
+              if [ $rc -eq 0 ] && [ $died = 1 ]; then echo "::warning::TOOL DIED $name: Apple's test tool died on the first run; the new run passed"
+              elif [ $rc -eq 0 ] && [ -n "$lost" ]; then echo "::warning::TOUCH LOST $name: the test tool dropped its touch at $lost UTC (see try1); the new run passed"
+              elif [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
               else echo "FAILED TWICE $name"; echo "::error::FAILED TWICE $name"; fi
             fi
           fi
@@ -1013,6 +1115,11 @@ jobs:
             echo "::error::no small iPhone simulator could be made"; bad=1
           else
             pkill -f "maestro-driver-ios" 2>/dev/null || true
+            # TF-248: with the big iPhone still on, one slow Mac carried two phones and Apple's driver did not start on
+            # the small one (51226561325, 51245768707). One phone at a time, like the other small-iPhone steps.
+            xcrun simctl shutdown "$UDID" || true
+            # On every way out, also when the small one does not start: the next steps need the big iPhone.
+            trap 'xcrun simctl boot "$UDID" 2>/dev/null || true; xcrun simctl bootstatus "$UDID" -b || true' EXIT
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             xcrun simctl ui "$SMALL" content_size large || true
@@ -1147,11 +1254,12 @@ jobs:
         id: rest_alert_flows
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-rest-alert,')
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 45   # four flows take 20 min; a second run of two of them must fit (51226561325 hit 30)
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
           mkdir -p "$OUT/shots/rest-series" "$RUNNER_TEMP/series"
+          since=$(date '+%Y-%m-%d %H:%M:%S')   # the log check below reads all four flows, also after a slow or a new run
           bad=0
           for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed ios-rest-alert-denied; do
             rm -rf "$RUNNER_TEMP/series/$part"; mkdir -p "$RUNNER_TEMP/series/$part"
@@ -1174,13 +1282,13 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-rest-alert* -name 'ios-3*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact \
+          xcrun simctl spawn "$UDID" log show --start "$since" --style compact \
             --predicate 'process == "usernotificationsd" AND eventMessage CONTAINS "com.mettleup.app"' \
             > "$OUT/rest-alert-notification-log.txt" 2>&1 || true
           grep -ciE "deliver|present" "$OUT/rest-alert-notification-log.txt" || true
           # Part 2 is judged here, not in Maestro (it cannot see the iPhone's banner over an open app):
           # each alert that lands with MettleUp in front logs "shown" or "hidden". "shown" = two alerts.
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact --info --debug \
+          xcrun simctl spawn "$UDID" log show --start "$since" --style compact --info --debug \
             --predicate 'eventMessage CONTAINS "[ForgeRest]"' > "$OUT/rest-alert-app-log.txt" 2>&1 || true
           shown=$(grep -c "app in front: shown" "$OUT/rest-alert-app-log.txt" || true)
           hidden=$(grep -c "app in front: hidden" "$OUT/rest-alert-app-log.txt" || true)
@@ -1350,7 +1458,7 @@ jobs:
           fi
 
       # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
-      # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
+      # month's report). Each page must open (TF-251); what the cards look like is read from the pictures.
       - name: Gym cards on iPhone (Maestro, R-783)
         id: r783_cards
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r783-cards,')
@@ -1369,9 +1477,7 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r783" -name 'ios-6*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-6" || true
-          # Pictures only on a whole run; a trial sees the flow's own result (R-874).
-          [ "$TRIAL" = 1 ] && exit $rc
-          exit 0
+          exit $rc   # TF-251: a page that did not open is a red, on a whole run too (it said "ok" after a red flow)
 
       # R-862 G5 (3 Dec 2026): the AI line right above Send on both help boxes (Settings -> Help and feedback, the round button's
       # sheet, each with the box tapped) and the gym mates switch caption. Nothing is sent. Pictures only (ios-7*.png).
@@ -1580,6 +1686,9 @@ jobs:
             mkdir -p "$PREF"
             defaults write "$PREF/com.apple.Preferences" DidShowContinuousPathIntroduction -bool true || true
             defaults write "$PREF/com.apple.Preferences" KeyboardContinuousPathEnabled -bool false || true
+            xcrun simctl shutdown "$UDID" || true   # TF-248: one phone at a time on a slow Mac
+            # On every way out, also when the small one does not start: the next steps need the big iPhone.
+            trap 'xcrun simctl boot "$UDID" 2>/dev/null || true; xcrun simctl bootstatus "$UDID" -b || true' EXIT
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             # Run 47584670611: on a new simulator the first keyboard shows Apple's one-time "slide to type" tip, which
@@ -2261,6 +2370,81 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # R-1099 (faster-release-check D14): the previous release's app saves a workout, today's app is installed over it (no
+      # uninstall), and the same workout is read back. A second try of the first half puts the PREVIOUS app back (APP is
+      # that app for its Maestro call); the second half never gets a new install (it would lose the data it must
+      # read): one new run, only when the phone's log proves that the test tool failed and the saved workout was not the red. Input update_without_workout deletes the workout in between, so the step must end red.
+      # Pictures ios-50..52 and ios-update-01..03.
+      - name: Update over the previous release on iPhone (Maestro, R-1099)
+        id: ios_update
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-update,')
+        continue-on-error: true
+        timeout-minutes: 120
+        working-directory: ${{ env.OUT }}/shots
+        env:
+          DROP_WORKOUT: ${{ inputs.update_without_workout && '1' || '0' }}
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          B=com.mettleup.app
+          QA="$GITHUB_WORKSPACE/apps/mobile/qa"
+          . "$RUNNER_TEMP/save_tree.sh"
+          set +e
+          # The workout must start and be read on one day: with under 45 minutes left, wait for the next day.
+          left=$(python3 -c "import datetime as d; n = d.datetime.now(); print(86400 - n.hour * 3600 - n.minute * 60 - n.second)")
+          [ "$left" -lt 2700 ] && { echo "midnight in $left s: waiting for the new day"; sleep $((left + 5)); }
+          DAY=$(python3 -c "import datetime as d; n = d.datetime.now(); print(n.strftime('%A, ') + str(n.day) + n.strftime(' %b %Y'))")
+          ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Info.plist"; }
+          echo "previous app $(ver "$PREV_APP") ($PREV_TAG), today's app $(ver "$APP"), day $DAY"
+          # $1 flow, $2 log tag, $3 the app a second try installs, $4 = 1: keep the installed app and its workouts, $5 the words
+          # whose absence is final (the saved workout's card and sets, the welcome a phone without data shows)
+          half() {
+            KEEP_APP="${4:-0}" FINAL_RED="$5" APP="$3" maestro --device "$UDID" test -e DAY="$DAY" "$QA/$1.yaml" \
+              --test-output-dir "$OUT/maestro-ios-update-$2" --debug-output "$OUT/maestro-ios-update-$2" > "$OUT/maestro-ios-update-$2.log" 2>&1
+            local rc=$?
+            tail -40 "$OUT/maestro-ios-update-$2.log"
+            save_tree "$1" $rc
+            return $rc
+          }
+          xcrun simctl terminate "$UDID" $B 2>/dev/null
+          xcrun simctl uninstall "$UDID" $B
+          xcrun simctl install "$UDID" "$PREV_APP" || { echo "::error::the previous app did not install"; exit 1; }
+          half ios-update-a-save save "$PREV_APP"; rc=$?
+          if [ $rc -ne 0 ]; then echo "::error::the workout was not saved in $PREV_TAG: the update was not tested"; exit $rc; fi
+          xcrun simctl terminate "$UDID" $B 2>/dev/null
+          db() { find "$(xcrun simctl get_app_container "$UDID" $B data)" -name forgeai.db | head -1; }
+          count() { sqlite3 "$(db)" "SELECT count(*) FROM workout_sessions"; }
+          before=$(count); echo "workouts in the phone's own store before the update: $before"
+          if [ "$DROP_WORKOUT" = 1 ]; then
+            sqlite3 "$(db)" "CREATE TEMP TABLE gone AS SELECT id FROM workout_sessions ORDER BY started_at DESC LIMIT 1; DELETE FROM set_entries WHERE session_id IN (SELECT id FROM gone); DELETE FROM workout_sessions WHERE id IN (SELECT id FROM gone);" || { echo "::error::the workout could not be deleted: no proof"; exit 1; }
+            echo "PROOF: the saved workout is deleted, $(count) workouts left"
+          fi
+          # simctl install over an installed app is an update: the app's own files stay.
+          xcrun simctl install "$UDID" "$APP" || { echo "::error::today's app did not install over $PREV_TAG"; exit 1; }
+          now=$(ver "$(xcrun simctl get_app_container "$UDID" $B app)")
+          echo "installed now: $now"
+          [ "$now" = "$(ver "$APP")" ] || { echo "::error::the phone still has $now"; exit 1; }
+          half ios-update-b-read read "$APP" 1 "Dips|Set [23]:|Welcome"; rc=$?   # a new run only with the proof that the tool failed
+          echo "workouts in the phone's own store after the update: $(count)"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-update-* \( -name 'ios-update-*.png' -o -name 'ios-5*.png' \) \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null
+          if [ "$DROP_WORKOUT" = 1 ]; then
+            if [ $rc -eq 0 ]; then echo "::error::PROOF FAILED: the test passed without the workout"
+            else echo "::error::PROOF: red without the workout, as it must be (check that the log stops at the workout's card)"; fi
+            exit 1
+          fi
+          exit $rc
+
+      # Only a built app, only after the update was proven: job keep-previous-app makes it a file of its release.
+      - name: Hand over the previous release's app (R-1099)
+        if: steps.ios_update.outcome == 'success' && env.PREV_KEPT == '0' && env.TRYOUT_FLOWS == ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-previous-app
+          path: ${{ runner.temp }}/prevfile/*.tgz
+          retention-days: 1
+          if-no-files-found: error
+
       # R-866 G5/G6 (3 Dec 2026): the gym invite on a SMALL iPhone, normal text size. A second simulator of its own (the
       # smallest iPhone this runner has: SE, 16e or mini) gets the same app. ios-r866-new-person.yaml: a clean install
       # opened by a fresh online test gym's invite link, the welcome, then "Join QA Invite Gym" and the join.
@@ -2312,10 +2496,6 @@ jobs:
           echo "invite test gym $code"
           bad=0
           set +e
-          maestro --device "$SMALL" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-new-person.yaml" \
-            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
-          [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
-          tail -30 "$OUT/maestro-r866-new-person.log"
           # F5 / R-917 (6 Dec 2026): wait until the fresh simulator's trustd is quiet before the flow that calls the
           # server (see the R-917 step: its busy revocation-list update left the TLS check unanswered, "No internet").
           for i in $(seq 1 48); do
@@ -2323,7 +2503,14 @@ jobs:
                   --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
             echo "trustd: $n signature checks in the last 20 s"; [ "${n:-0}" -eq 0 ] && break; sleep 10
           done
-          maestro --device "$SMALL" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
+          # TF-232: ios-r866-new-person calls the server too, so the wait comes before it (was: after it).
+          maestro --device "$SMALL" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-new-person.yaml" \
+            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
+          tail -30 "$OUT/maestro-r866-new-person.log"
+          # TF-244: a fresh number per run, as for ios-r917 (one fixed number hit the live server's daily limit).
+          num=$(python3 -c "import sys,zlib;print('9'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%10**9).zfill(9))" "$GITHUB_RUN_ID" r866)
+          maestro --device "$SMALL" test -e NUM="$num" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
           tail -30 "$OUT/maestro-r866-verify.log"
@@ -2351,6 +2538,10 @@ jobs:
           mkdir -p "$OUT/crashes"
           find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$GITHUB_WORKSPACE/package.json" -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
           ls -la "$OUT/shots" "$OUT/crashes" || true
+          # R-1099 2.2: one line for each crash report, in every group, for the release check (phone_gate.py IOS_CRASH).
+          for f in "$OUT"/crashes/MettleUp*; do
+            if [ -e "$f" ]; then echo "::error::MettleUp crashed: crash report $(basename "$f")"; fi
+          done
           if [ -f "$OUT/simulator.log" ]; then
             echo "----- JS errors and warnings in the simulator log -----"
             grep -E "ReactNativeJS|RCTLog|com.facebook.react.log" "$OUT/simulator.log" | grep -iE "error|exception|fatal|unhandled|warn" | head -80 || true
@@ -2375,6 +2566,18 @@ jobs:
           path: ${{ env.OUT }}
           retention-days: 7
           if-no-files-found: warn
+
+      # 22 Dec 2026 (framework closing, fix 3): the pictures and logs of a flow's red FIRST try. They were moved to
+      # try1/ and lost with the Mac, so a red-then-green flow (ios-full-workout, 20 and 21 Dec) could not be
+      # explained. An upload of its own name: never merged into "iphone-screens", so no label reads an old picture.
+      - name: Upload the first try of a retried flow
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-try1-${{ matrix.group }}
+          path: ${{ runner.temp }}/try1
+          retention-days: 7
+          if-no-files-found: ignore
 
       # ios-first-screens.yaml takes a picture only when its screen's own words are showing, so a
       # wrong screen is never saved under a right name; a missing picture is reported here instead.
@@ -2434,6 +2637,7 @@ jobs:
           O_R998: ${{ steps.r998.outcome }}
           O_R985: ${{ steps.r985.outcome }}
           O_R1023: ${{ steps.r1023.outcome }}
+          O_UPDATE: ${{ steps.ios_update.outcome }}
           O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
@@ -2442,7 +2646,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2467,6 +2671,8 @@ jobs:
           S_BOOT: ${{ steps.boot.outcome }}
           S_PIC_TOOLS: ${{ steps.pic_tools.outcome }}
           S_LAUNCH_SHOTS: ${{ steps.launch_shots.outcome }}
+          S_PREV_FIND: ${{ steps.prev_find.outcome }}
+          S_PREV_APP: ${{ steps.prev_app.outcome }}
           S_INSTALL: ${{ steps.install.outcome }}
           S_MAESTRO: ${{ steps.maestro.outcome }}
           S_SAVER: ${{ steps.saver.outcome }}
@@ -2491,12 +2697,13 @@ jobs:
           F_R950: ${{ steps.r950.outcome }}
           F_R1014: ${{ steps.r1014.outcome }}
           F_R1023: ${{ steps.r1023.outcome }}
+          F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
           F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
           F_R866: ${{ steps.r866.outcome }}
         run: |
-          bad=0; setup_bad=""
-          for pair in "checkout:$S_CHECKOUT" "xcode:$S_XCODE" "get_app:$S_GET_APP" "unpack:$S_UNPACK" "boot:$S_BOOT" "pic_tools:$S_PIC_TOOLS" "launch_shots:$S_LAUNCH_SHOTS" "install:$S_INSTALL" "maestro:$S_MAESTRO" "saver:$S_SAVER"; do
+          bad=0; setup_bad=""; not_green=" "
+          for pair in "checkout:$S_CHECKOUT" "xcode:$S_XCODE" "get_app:$S_GET_APP" "unpack:$S_UNPACK" "boot:$S_BOOT" "pic_tools:$S_PIC_TOOLS" "launch_shots:$S_LAUNCH_SHOTS" "prev_find:$S_PREV_FIND" "prev_app:$S_PREV_APP" "install:$S_INSTALL" "maestro:$S_MAESTRO" "saver:$S_SAVER"; do
             [ "${pair#*:}" = failure ] && setup_bad="$setup_bad ${pair%%:*}"
           done
           {
@@ -2527,11 +2734,13 @@ jobs:
                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \
                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
               IFS='|' read -r sid flow log outcome <<< "$row"
               case ",${MINE:-}," in *",$flow,"*) ;; *) continue ;; esac
+              [ "$outcome" = success ] || not_green="$not_green$flow "
               if [ "$outcome" = failure ]; then
                 echo "- FAILED: $flow (step $sid), log $log"; echo "::error::$flow failed (step $sid), log $log" >&2; bad=1
               elif [ "$outcome" != success ] && { [ -n "$setup_bad" ] || [ "${CRASHED:-0}" = 1 ]; }; then
@@ -2543,6 +2752,11 @@ jobs:
             [ $bad = 0 ] && echo "Every flow ran and passed (second tries: $n FLAKY lines)"
           } > "$RUNNER_TEMP/verdict.md"
           cat "$RUNNER_TEMP/verdict.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          # R-1099 2.2: one line for each green name of this group. The release check (phone_gate.py read_ios_group)
+          # reads the lines after the title above; a name with no line there is not proven.
+          for n in $(printf '%s' "${MINE:-}" | tr ',' ' '); do
+            case "$not_green" in *" $n "*) ;; *) echo "ok      $n" ;; esac
+          done
           exit $bad
 
   # R-963: one artifact "iphone-screens" again, one folder per group (iphone-screens-<group>/shots/...).
@@ -2561,6 +2775,39 @@ jobs:
           retention-days: 7
           delete-merged: true
 
+  # R-1099 (faster-release-check D14): a green ios-update that had to BUILD the previous release's app keeps it as a file of
+  # that release (mettleup-ios-simulator-<tag>.tgz), so each release's app is built once. A simulator app: no phone can
+  # install it. A file already there is never replaced; a failure here never turns the run red (the next run builds again).
+  keep-previous-app:
+    needs: [build, flows]
+    if: ${{ !cancelled() && contains(inputs.only, 'ios-update') && !inputs.update_without_workout }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: The app a green ios-update built
+        id: got
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-previous-app
+          path: prev
+      - name: Keep it as a file of its release
+        if: steps.got.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls prev/mettleup-ios-simulator-v*.tgz | head -1)
+          tag=${f##*mettleup-ios-simulator-}; tag=${tag%.tgz}
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$(basename "$f")"; then
+            echo "release $tag already has $(basename "$f")"
+          else
+            gh release upload "$tag" "$f" --repo "$GITHUB_REPOSITORY"
+            echo "kept $(basename "$f") as a file of release $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   # R-1077 (plan robot-starts-after-phones): GitHub raises no workflow_run event for a run that the
   # workflow key (GITHUB_TOKEN) started: the robot's phone runs and build checks, the nightly and the release-round
   # runs. So nothing woke the landing robot, the fix-me list or the cloud-fault re-run when such a run ended. This
@@ -2568,7 +2815,7 @@ jobs:
   # GitHub's own events; a person's run re-run by the workflow key is told too), never for a timer run, and it never
   # turns the run red (continue-on-error on the job; tell keeps inside about 90 s). Its needs list every other job of this file (scripts/ci/test_run_end.py checks it).
   tell-robot:
-    needs: [build, flows, screens]
+    needs: [build, flows, screens, keep-previous-app]
     if: ${{ always() && github.event_name != 'schedule' && (github.actor == 'github-actions[bot]' || github.triggering_actor == 'github-actions[bot]') && contains(github.workflow_ref, '/.github/workflows/ios.yml@') }}
     continue-on-error: true
     runs-on: ubuntu-latest

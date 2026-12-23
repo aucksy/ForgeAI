@@ -112,6 +112,17 @@ CANARY = "u444 u401"
 AFFECTED_MAX = 12
 
 
+def whole_round_parts():
+    """Every part of a WHOLE phone round (never flows_to_check.expected_order: it also lists run-alone parts)."""
+    out = set()
+    for _, parts in SHARDS:
+        out |= set(parts.split())
+    for split in (UAT_SPLIT, GATE_SPLIT):
+        for parts in split.values():
+            out |= set(parts.split())
+    return out - {"none"}
+
+
 def script_lists(path=SCRIPT):
     text = open(path, encoding="utf-8").read()
 

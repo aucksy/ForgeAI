@@ -5,8 +5,8 @@
 //  1. Sell sheet: "Change price" to a LOWER price: the gap shows as the discount and a reason is asked for; the rest is
 //     owed, so "Due amount reminder" asks for the pay-by day ("In 3 days").
 //  2. The member page: "₹300 discount · Paid upfront", and what is still due.
-//  3. The receipt of that sale: "Plan price ₹1,500, discount ₹300" (never the reason).
-//  4. Sell sheet: "Change price" to a HIGHER price plus a discount: the receipt says "Price before discount ₹1,800, discount ₹300".
+//  3. The receipt of that sale: "₹1,500 − ₹300 discount" (never the reason).
+//  4. Sell sheet: "Change price" to a HIGHER price plus a discount: the receipt says "₹1,800 − ₹300 discount", never "Plan price".
 //  5. Three days later (the pay-by day): the owner's bell shows the "Due amount reminders" card with the member's name
 //     and number; the front desk's bell shows the same card (0127: every staff key, also one ticked as Trainer).
 //  6. The privacy notice, English and Hindi: the new "Fee reminders from your gym" line.
@@ -144,8 +144,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   // 3 and 4. Both receipts.
   await open(page, 'Money');
   await page.getByRole('main').getByRole('link', { name: '2026-27/0001' }).tap();
-  await see(page.getByText('Plan price ₹1,500, discount ₹300'));
-  await see(page.getByText('Pay the rest by Tue, 20 Oct 2026', { exact: true }));
+  await expect(page.getByTestId('receipt-details')).toContainText('Plan total₹1,500 − ₹300 discount');
+  await expect(page.getByTestId('receipt-due')).toContainText('by Tue, 20 Oct 2026');
   // R-995 item 7: the reason shows only in the staff box under the receipt ("Only your staff see this part", not printed).
   // R-893's promise stays: nothing the member can get carries it: not the printed sheet, not the WhatsApp receipt.
   await expect(page.getByTestId('r995-staff-reason')).toContainText('Friend or family');
@@ -160,7 +160,8 @@ test('R-893 pictures: lower price with a reason, a higher own price, receipts, m
   await shot(page, '08-phone-receipt-plan-price');
   await page.goBack();
   await page.getByRole('main').getByRole('link', { name: '2026-27/0002' }).tap();
-  await see(page.getByText('Price before discount ₹1,800, discount ₹300'));
+  await expect(page.getByTestId('receipt-details')).toContainText('Plan total₹1,800 − ₹300 discount');
+  await expect(page.getByTestId('receipt-paper')).not.toContainText('Plan price');
   // R-995 item 7: the reason sits only in the staff box; the printed sheet and the WhatsApp receipt never carry it.
   await expect(page.getByTestId('r995-staff-box')).toContainText('Festival offer');
   await expect(page.locator('.print-sheet')).toHaveCount(1);

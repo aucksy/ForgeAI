@@ -23,9 +23,9 @@
 
 ## 5. Proof and live
 - [x] 5.1 e2e/r1124-see-request.spec.mjs: both kinds on a phone and a computer, two waiting, paid, payment still open, finished, taken back, not found, offline, cold address, nothing saved by the tap; pictures r1124-*.png. Proof: CI run 50989842268, 11 pictures read. "Taken back" is proven by test/crm/openRequest.test.ts (same card as "finished"), not by the browser test.
-- [ ] 5.2 Push land/r1124-see-request (tip line `Phones-skip:`), read CI, regressions of the impact map green. Proof: CI run id.
-- [ ] 5.3 Deploy deploy/panel from main; dated live read of https://app.mettleup.fit/sw.js and the page's build. Proof: verify.md.
-- [ ] 5.4 Live proof on the test gym Crispy Curves with own test requests, cleaned up after; screenshots. Proof: verify.md.
+- [x] 5.2 Push land/r1124-see-request (tip line `Phones-skip:`), read CI, regressions of the impact map green. Proof: CI 51086369589 (landed as 123b39799), CI 51090912185 on main, all green.
+- [x] 5.3 Deploy deploy/panel from main; dated live read of https://app.mettleup.fit/sw.js and the page's build. Proof: verify.md (22 Dec 2026 20:55 IST, tag deploy-panel-20261222T152432Z).
+- [ ] 5.4 Live proof on the test gym Crispy Curves with own test requests, cleaned up after; screenshots. Proof: verify.md. Finished and not-found requests are proven live; a WAITING request is owed (needs a real phone that verifies with WhatsApp).
 - [ ] 5.5 Fresh agent writes verify.md; docs/system-map rows of the touched features; archive. Proof: verify.md with PASS rows.
 
 ## Open from build

@@ -130,7 +130,8 @@ export function flags(g, now = Date.now()) {
 }
 
 // R-653 (C-01): a gym is a test or demo gym only by the MARK the server set when it was made (0120): isTest by
-// a test run's key (qa_mark_test_gym), isDemo by the "Start demo" button (demo_start_gym). Never by its name or
+// a test run's key (qa_mark_test_gym), isDemo by the "Start demo" button (demo_start_gym), or by the database's
+// robot-gym rules (0174: one of 12 robot names AND only robot phone numbers, for 14 hours). Never here by its name or
 // its owner's number: a real gym called "QA Fitness" or "T5 Gym" is a real gym.
 /** 'test', 'demo' or '' (a real gym). Hidden from the list unless "Show test and demo gyms" is on. */
 export function testKind(g) {
@@ -260,6 +261,7 @@ const ACTIONS = {
   hq_message_removed: 'Took back a message to the gyms',
   ai_credits_added: 'Added or took back a gym’s AI credits',
   assist_limit_set: 'Changed a gym’s AI Assistant daily limit',
+  remove_robot_gyms: 'Deleted fake gyms made by our test robots',
 };
 
 export function actionWords(action) {

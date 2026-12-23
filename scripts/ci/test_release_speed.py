@@ -203,12 +203,30 @@ class Waits(unittest.TestCase):
         self.fake = FakeApi()
         self.saved = {k: getattr(pg, k) for k in ("api", "api_post", "only_paperwork", "say", "CI_WAIT_SECONDS",
                                                   "CI_DISPATCH_REF", "PHONE_WAIT_SECONDS", "PHONE_POLL_SECONDS",
-                                                  "lane_runs")}
+                                                  "lane_runs", "round_reader", "fault_rows")}
         self.sleep = pg.time.sleep
         pg.api, pg.api_post = self.fake.api, self.fake.post
         pg.say = lambda m: pg.lines.append(m)
-        pg.lane_runs = lambda lane: []  # R-1050: no nightly runs here, so the older paths decide
-        pg.owner_recheck = lambda sha: None  # G5: tested in test_phone_gate.G5Review
+        pg.lane_runs = lambda lane: []  # no nightly runs here: the runs on the commit decide
+        # R-1099: the verdict has its own tests (test_phone_gate.Verdict); here only the waiting counts. A whole round
+        # is one piece with every must-pass part, green or red as the run is.
+        import types
+        parts = " ".join(sorted(pg.must_pass("android")))
+        pg.fault_rows = lambda: [{"id": "TF-1", "verdict": "CLOUD", "runs": [1]}]
+        pg.round_reader = lambda run: (
+            [{"name": "plan", "conclusion": "success"}, {"name": "build", "conclusion": "success"},
+             {"name": "device-qa (1-x)", "conclusion": run["conclusion"]}],
+            [{"shard": "1-x", "parts": parts}],
+            {"1-x": "".join(f"[qa] PART {p.upper()} " + ("PASSED on its first try\n" if run["conclusion"] == "success"
+                                                         else "FAILED\n") for p in parts.split())
+             + "[qa] SCAN CLEAN\n[qa] status outside the u-parts: 0 (x)\n"})
+        fakes = {"card_ready": types.SimpleNamespace(release_items=lambda sha: []),
+                 "not_working": types.SimpleNamespace(build=lambda *a: {"items": [], "text": ""}, has_go=lambda m: False),
+                 "database_job": types.SimpleNamespace(check=lambda sha: None)}
+        old = {m: sys.modules.get(m) for m in fakes}
+        self.addCleanup(lambda: [sys.modules.pop(m) if s is None else sys.modules.__setitem__(m, s)
+                                 for m, s in old.items()])
+        sys.modules.update(fakes)
         self.paper = True
         pg.only_paperwork = lambda base, head, build_check=False: self.paper
         pg.CI_WAIT_SECONDS, pg.CI_DISPATCH_REF, pg.PHONE_WAIT_SECONDS, pg.PHONE_POLL_SECONDS = 0, "", 0, 1
@@ -279,8 +297,11 @@ class Waits(unittest.TestCase):
         pg.PHONE_WAIT_SECONDS = 3600
         self.fake.ci = {"B": [ci_run("B")]}
         whole, jour = "Device QA (Android emulator)", "Cross-role journeys (owner phone, api 34)"
-        self.fake.phone = {"B": lambda f: [(whole, "completed", "success"), (jour, "completed", "success")]
-                           if f.polls >= 2 else [(whole, "in_progress", None), (jour, "completed", "success")]}
+        owner = "Device QA (owner phone, api 34)"
+        self.fake.phone = {"B": lambda f: [(whole, "completed", "success"), (jour, "completed", "success"),
+                                      (owner, "completed", "success")]
+                           if f.polls >= 2 else [(whole, "in_progress", None), (jour, "completed", "success"),
+                                                         (owner, "completed", "success")]}
         self.assertEqual(pg.main(), 0, pg.lines)
         self.assertEqual(self.fake.polls, 2)
 
@@ -288,8 +309,11 @@ class Waits(unittest.TestCase):
         pg.PHONE_WAIT_SECONDS = 3600
         self.fake.ci = {"B": [ci_run("B")]}
         whole, jour = "Device QA (Android emulator)", "Cross-role journeys (owner phone, api 34)"
-        self.fake.phone = {"B": lambda f: [(whole, "completed", "failure"), (jour, "completed", "success")]
-                           if f.polls >= 1 else [(whole, "queued", None), (jour, "completed", "success")]}
+        owner = "Device QA (owner phone, api 34)"
+        self.fake.phone = {"B": lambda f: [(whole, "completed", "failure"), (jour, "completed", "success"),
+                                      (owner, "completed", "success")]
+                           if f.polls >= 1 else [(whole, "queued", None), (jour, "completed", "success"),
+                                                         (owner, "completed", "success")]}
         self.paper = False  # nothing on A covers it
         self.assertEqual(pg.main(), 1)
 
@@ -302,7 +326,7 @@ class Waits(unittest.TestCase):
         self.assertEqual(self.fake.polls, 0)
         with open(rep, encoding="utf-8") as f:
             r = json.load(f)
-        self.assertEqual(r["missing"], ["default", "journeys"])
+        self.assertEqual(r["missing"], ["default", "owner", "journeys"])  # R-1099: both phones
         self.assertEqual(r["ci"], "none")
 
 

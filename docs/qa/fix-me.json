@@ -7,7 +7,7 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-18",
-   "last_seen": "2026-12-22",
+   "last_seen": "2026-12-23",
    "runs": [
     50290039536,
     50722335663,
@@ -18,36 +18,24 @@
     50830539505,
     50844523538,
     50868335682,
-    50961391183
+    50961391183,
+    51070758122,
+    51073356041,
+    51078078806,
+    51079274551,
+    51080596138,
+    51187175002,
+    51265449182,
+    51283702042,
+    51287304963
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [
-    "2026-12-22"
+    "2026-12-23"
    ],
-   "last_flaky_at": "2026-12-22T03:15:18Z"
-  },
-  {
-   "kind": "panel",
-   "flow": "r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
-   "part": null,
-   "area": null,
-   "first_seen": "2026-12-19",
-   "last_seen": "2026-12-19",
-   "runs": [
-    50492792087
-   ],
-   "sha": "2c570d3821c166f625d763984745e5a2221c1161",
-   "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
-   "group": null,
-   "green_dates": [
-    "2026-12-19",
-    "2026-12-20",
-    "2026-12-21",
-    "2026-12-22"
-   ],
-   "last_flaky_at": "2026-12-19T13:24:54Z"
+   "last_flaky_at": "2026-12-23T08:31:16Z"
   },
   {
    "kind": "panel",
@@ -72,7 +60,8 @@
    "group": null,
    "green_dates": [
     "2026-12-21",
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
    ],
    "last_flaky_at": "2026-12-21T14:02:50Z"
   },
@@ -82,20 +71,19 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-19",
-   "last_seen": "2026-12-19",
+   "last_seen": "2026-12-23",
    "runs": [
-    50533310226
+    50533310226,
+    51073356041,
+    51276948920
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
    "green_dates": [
-    "2026-12-19",
-    "2026-12-20",
-    "2026-12-21",
-    "2026-12-22"
+    "2026-12-23"
    ],
-   "last_flaky_at": "2026-12-19T20:02:42Z"
+   "last_flaky_at": "2026-12-23T07:32:35Z"
   },
   {
    "kind": "android",
@@ -109,7 +97,7 @@
    ],
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "why": "uat-rel-r637-card-row: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '240 kg lifted \u00b7 1 set', 'Leg Extension', 'Quads', 'Previous: 17 Dec', 'Rest'",
-   "green_nights": 3,
+   "green_nights": 4,
    "red_nights": 0,
    "lane_red": {
     "owner": 0,
@@ -131,7 +119,8 @@
    "group": null,
    "green_dates": [
     "2026-12-21",
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
    ],
    "last_flaky_at": "2026-12-21T07:58:14Z"
   },
@@ -149,7 +138,8 @@
    "why": "FLAKY r1124-see-request.spec.mjs > on a phone > R-1124 phone: \"See request\" opens the form of the tapped person, twice, and saves nothing; finished by another desk",
    "group": null,
    "green_dates": [
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
    ],
    "last_flaky_at": "2026-12-22T06:39:05Z"
   }
@@ -891,6 +881,28 @@
    "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
   },
   {
+   "kind": "iphone",
+   "flow": "ios-full-workout.yaml",
+   "part": "ios-full-workout",
+   "date": "2026-12-20",
+   "run": 50589018213,
+   "red_run": 50589018213,
+   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
+   "green_after": true,
+   "why": "FLAKY ios-full-workout (group workout)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-full-workout.yaml",
+   "part": "ios-full-workout",
+   "date": "2026-12-20",
+   "run": 50607002039,
+   "red_run": 50607002039,
+   "sha": "1735ad35328c23ed5a3a383f65f38f0e20d97be9",
+   "green_after": true,
+   "why": "FLAKY ios-full-workout (group workout)"
+  },
+  {
    "flow": "uat-r1014-declined.yaml",
    "part": null,
    "date": "2026-12-20",
@@ -1021,6 +1033,129 @@
    "run": 51010032162,
    "sha": "a30111aca36d825f3e82b638efa8243f9b8e5a24",
    "green_after": false
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r866-new-person.yaml",
+   "part": "ios-r866",
+   "date": "2026-12-22",
+   "run": 51003009260,
+   "red_run": 51003009260,
+   "sha": "2e516fd8606ecdc2ca3c2d67ce62759fb534bacd",
+   "green_after": true,
+   "why": "FLAKY ios-r866-new-person (group join)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r951-active.yaml",
+   "part": "ios-r951",
+   "date": "2026-12-22",
+   "run": 51155939165,
+   "red_run": 51155939165,
+   "sha": "e08306df52156e2dccff0664624eeec099de81b1",
+   "green_after": true,
+   "why": "FLAKY ios-r951-active (group join)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r866-new-person.yaml",
+   "part": "ios-r866",
+   "date": "2026-12-22",
+   "run": 51155939165,
+   "red_run": 51155939165,
+   "sha": "e08306df52156e2dccff0664624eeec099de81b1",
+   "green_after": true,
+   "why": "FLAKY ios-r866-new-person (group join)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-full-workout.yaml",
+   "part": "ios-full-workout",
+   "date": "2026-12-22",
+   "run": 51179421660,
+   "red_run": 51179421660,
+   "sha": "e08306df52156e2dccff0664624eeec099de81b1",
+   "green_after": true,
+   "why": "FLAKY ios-full-workout (group workout)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r782-d-join.yaml",
+   "part": "u782",
+   "date": "2026-12-23",
+   "run": 51207575959,
+   "red_run": 51207575959,
+   "sha": "d9167486ab5baece4fdf406b9db0aa2a1056e651",
+   "green_after": true,
+   "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-1a-signup.yaml",
+   "part": null,
+   "date": "2026-12-23",
+   "run": 51207601596,
+   "sha": "d9167486ab5baece4fdf406b9db0aa2a1056e651",
+   "green_after": false
+  },
+  {
+   "flow": "real-workout-w1.yaml",
+   "part": null,
+   "date": "2026-12-23",
+   "run": 51234795856,
+   "sha": "96065cb48dcecc7eeaf248cd4fa167c1c4dd95c1",
+   "green_after": false
+  },
+  {
+   "flow": "real-workout-w1.yaml",
+   "part": null,
+   "date": "2026-12-23",
+   "run": 51241760469,
+   "sha": "7d2bbd75dc0d38e4252cfb66e21f44085fa7919d",
+   "green_after": false
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r985-whole-words.yaml",
+   "part": "ios-r985",
+   "date": "2026-12-23",
+   "run": 51226561325,
+   "red_run": 51226561325,
+   "sha": "4892f0c0a4bb2e3d3688050148026c8fff39fa3a",
+   "green_after": true,
+   "why": "FLAKY ios-r985-whole-words (group workout)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-c-after-life.yaml",
+   "part": "u673",
+   "date": "2026-12-23",
+   "run": 51226558616,
+   "red_run": 51226558616,
+   "sha": "4892f0c0a4bb2e3d3688050148026c8fff39fa3a",
+   "green_after": true,
+   "why": "uat-rel-r673-c-after-life: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows nothing readable"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r782-d-join.yaml",
+   "part": "u782",
+   "date": "2026-12-23",
+   "run": 51241925815,
+   "red_run": 51241925815,
+   "sha": "38ff3cba271b06c17c7981ef802f752f625af68e",
+   "green_after": true,
+   "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r950-not-on-list.yaml",
+   "part": "ios-r950",
+   "date": "2026-12-23",
+   "run": 51265567925,
+   "red_run": 51265567925,
+   "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
+   "green_after": true,
+   "why": "FLAKY ios-r950-not-on-list (group join)"
   }
  ],
  "nights": [
@@ -1051,7 +1186,9 @@
   50694557458,
   50950348325,
   50950368162,
-  51010032162
+  51010032162,
+  51207575959,
+  51207601596
  ],
  "read": {
   "iphone": [
@@ -1117,7 +1254,28 @@
    "50981700178.1",
    "50981700165.1",
    "50981700442.1",
-   "50984956156.1"
+   "50984956156.1",
+   "51003003522.1",
+   "51003009260.1",
+   "51007980147.1",
+   "51007986045.1",
+   "51030912119.1",
+   "51081189346.1",
+   "51081194584.1",
+   "51081200039.1",
+   "51155939165.1",
+   "51179421660.1",
+   "51226564432.1",
+   "51226567430.1",
+   "51226561325.1",
+   "51265571326.1",
+   "51245768707.1",
+   "51253076689.1",
+   "51253497236.1",
+   "51257355639.1",
+   "51265567925.1",
+   "51265564125.1",
+   "51265564125.2"
   ],
   "panel": [
    "49937445087.1",
@@ -1970,7 +2128,115 @@
    "50988332245.1",
    "50992278946.1",
    "51003490196.1",
-   "51007760894.1"
+   "51007760894.1",
+   "51010015459.1",
+   "51013665409.1",
+   "51014915871.1",
+   "51027716646.1",
+   "51038175835.1",
+   "51043915321.1",
+   "51054172738.1",
+   "51057191556.1",
+   "51068028228.1",
+   "51068161496.1",
+   "51068171926.1",
+   "51068181924.1",
+   "51068195366.1",
+   "51069208541.1",
+   "51069760694.1",
+   "51069959304.1",
+   "51070741252.1",
+   "51070758122.1",
+   "51070769938.1",
+   "51073127716.1",
+   "51073154772.1",
+   "51073356041.1",
+   "51074547231.1",
+   "51075550493.1",
+   "51076575681.1",
+   "51076597678.1",
+   "51078078806.1",
+   "51079274551.1",
+   "51080596138.1",
+   "51080606545.1",
+   "51083664659.1",
+   "51085995835.1",
+   "51086369589.1",
+   "51088375693.1",
+   "51090912185.1",
+   "51091054880.1",
+   "51092300078.1",
+   "51094380540.1",
+   "51096534227.1",
+   "51096847636.1",
+   "51097756098.1",
+   "51106598947.1",
+   "51107437362.1",
+   "51113918882.1",
+   "51154209856.1",
+   "51154323236.1",
+   "51155435811.1",
+   "51155586586.1",
+   "51155813582.1",
+   "51181795484.1",
+   "51181846630.1",
+   "51182315149.1",
+   "51182675249.1",
+   "51183442404.1",
+   "51184989218.1",
+   "51187175002.1",
+   "51201019500.1",
+   "51219661181.1",
+   "51226439317.1",
+   "51228201265.1",
+   "51230246625.1",
+   "51230472070.1",
+   "51228647514.1",
+   "51230644920.1",
+   "51230689122.1",
+   "51231579451.1",
+   "51231693295.1",
+   "51233649026.1",
+   "51233725019.1",
+   "51234652813.1",
+   "51235171153.1",
+   "51235759820.1",
+   "51237706689.1",
+   "51238656479.1",
+   "51239177359.1",
+   "51239462604.1",
+   "51239881727.1",
+   "51240742061.1",
+   "51247876069.1",
+   "51251027328.1",
+   "51253173257.1",
+   "51257470207.1",
+   "51262473116.1",
+   "51263965587.1",
+   "51264066812.1",
+   "51265449182.1",
+   "51268761510.1",
+   "51268777752.1",
+   "51269639520.1",
+   "51269784206.1",
+   "51269811205.1",
+   "51270871325.1",
+   "51270896688.1",
+   "51272568132.1",
+   "51275621951.1",
+   "51276948920.1",
+   "51279251918.1",
+   "51283702042.1",
+   "51285689846.1",
+   "51285833181.1",
+   "51286137676.1",
+   "51287304963.2",
+   "51288736985.1",
+   "51291615944.1",
+   "51293827402.1",
+   "51294413118.1",
+   "51295467681.1",
+   "51295629656.1"
   ]
  }
 }

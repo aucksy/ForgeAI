@@ -30,14 +30,18 @@ one moment of the database (0135). Copies SHALL be kept 7 days at most.
 - **WHEN** the 03:00 Cron Trigger fires
 - **THEN** the backup runs first, then the clean-ups; the keep-for rules are skipped only on a night whose backup failed
 
-### Requirement: The backup call and the keep-for clean-up have their own 55-second time limit
+### Requirement: The backup call is cut at 8 seconds; the keep-for clean-up has its own 55
 
-hq_backup_snapshot() and hq_keep_rules_run() SHALL carry statement_timeout 55s as their own function setting, so the
-Data API applies 55 s to those calls in place of the HQ key's 8 s. The build inside the backup call carries none.
+hq_backup_snapshot() SHALL carry statement_timeout 8s (0170) and hq_keep_rules_run() 55s (0169), each as its own function
+setting, which the Data API applies in place of the HQ key's limit. The build inside the backup call carries none.
 Every other HQ call keeps 8 s.
 
 #### Scenario: the owner's case: a copy that takes longer than 8 seconds
-- **WHEN** the backup call takes longer than the HQ key's limit (CI: 3 s against a 2 s role limit; live: the 18 Dec copy took 10.5 s against 8 s)
+- **WHEN** the backup call runs past 8 s
+- **THEN** it is stopped (57014), the night is recorded as failed with that reason, and the last good copy stays
+
+#### Scenario: a function's own limit wins over the role's
+- **WHEN** CI runs a 3 s backup call against a 2 s role limit
 - **THEN** the Data API lets it finish and answers the whole copy (HTTP 200, ends in "}")
 
 #### Scenario: negative: a call without its own limit is still stopped
@@ -81,32 +85,32 @@ and never the answer's details or hint.
 
 ### Requirement: The watch compares the read time with the real limit
 
-HQ's backup watch SHALL compare the night's read time with 55 s (BACKUP_STMT_LIMIT_MS when set) and give its 60% and
-80% lines against that. The HQ update that brings this SHALL go live only after 0169 is live.
+HQ's backup watch SHALL compare the night's read time with 8 s (BACKUP_STMT_LIMIT_MS when set) and give its 60% and
+80% lines against that.
 
-#### Scenario: the 18 Dec copy is inside the new limit
-- **WHEN** the read time is 10.5 s
-- **THEN** no time line shows (19%)
+#### Scenario: the 23 Dec copy is inside the limit
+- **WHEN** the read time is 4.1 s
+- **THEN** no time line shows (51%)
 
 #### Scenario: a copy nearing the limit
-- **WHEN** the read time is 48 s
-- **THEN** HQ shows the 80% time line
+- **WHEN** the read time is 6.5 s
+- **THEN** HQ shows the 80% time line (81%)
 
 ### Requirement: The keep-for clean-up runs again after a good backup
 
 After a good backup the HQ night SHALL run hq_keep_rules_run() as before, now inside its own 55 s limit.
 
 #### Scenario: still works: keep-for clean-up after the first good night
-- **WHEN** the first night after 0169 has a good backup
-- **THEN** the HQ log shows "[hq-cron] keep-for clean-up done" (or names a failed rule), not a time-out
+- **WHEN** the first good backup after 0169 has run
+- **THEN** hq_audit has a keep-rules row after it with no errors
 
 ### Requirement: The fix is proven on the live database and by a real restore
 
-After 0169 is live, the next nightly run SHALL show lastRunOk true on /backup/status (a dated live read), and one real
+After 0170 and 0172 are live, the next nightly run SHALL show lastRunOk true on /backup/status (a dated live read), and one real
 restore drill SHALL restore that copy into staging with every table count matching (docs/BACKUP-RESTORE.md drill table).
 
 #### Scenario: live: the next night is good
-- **WHEN** the first 03:00 IST run after 0169 is live has run
+- **WHEN** the first 03:00 IST run after 0170 and 0172 are live has run
 - **THEN** https://hq.mettleup.fit/backup/status shows lastRunOk true and a lastGoodAt from that run
 
 #### Scenario: live: a real restore brings every table back

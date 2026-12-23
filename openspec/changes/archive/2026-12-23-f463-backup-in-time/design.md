@@ -31,7 +31,8 @@ answer 500 (out of memory 53200, size 54000, internal XX000) are not ruled out u
 
 ## Decisions
 
-- D1 Own limit: `alter function public.hq_backup_snapshot() set statement_timeout = '55s'`. PostgREST 12.2+ hoists
+- D1 Own limit (REPLACED 22 Dec 2026 by 0170: 8 s on this call; the 55 s run of 21 Dec ended in an out-of-memory restart,
+  tasks.md section 6): `alter function public.hq_backup_snapshot() set statement_timeout = '55s'`. PostgREST 12.2+ hoists
   the CALLED function's statement_timeout into the request's transaction (docs "Hoisted function settings"; default
   db-hoisted-tx-settings includes statement_timeout). Supabase's "Timeouts" page caps API calls at 60 s, so 55 s. A
   nested function's setting is not hoisted, so it is set on the door, not on `_hq_backup_build`. Followed by
@@ -49,7 +50,8 @@ answer 500 (out of memory 53200, size 54000, internal XX000) are not ruled out u
   characters. The error becomes `gym server answered <status> (<code>: <message>)`; logged and stored in the KV status
   as before. /backup/status still shows no error text (public page). In rare errors a Postgres message can name a
   value: the log and the status are private.
-- D4 Watch: `DEFAULT_STMT_MS` 8000 -> 55000, so HQ's 60% and 80% lines compare with the real limit. The HQ deploy goes
+- D4 Watch (REPLACED by task 5.7: `DEFAULT_STMT_MS` is 8000 again, matching 0170; live on HQ since 23 Dec 2026):
+  `DEFAULT_STMT_MS` 8000 -> 55000, so HQ's 60% and 80% lines compare with the real limit. The HQ deploy goes
   out only after 0169 is live (before it, 55 s would hide a real 8 s limit).
 - D5 Proof run: tonight's regular 03:00 IST run after 0169 is live. No manual run: the bucket lock keeps the first
   copy of an India day, so a hand run after 18:30 UTC would make the night run fail. The HQ deploy is not needed for
@@ -68,7 +70,7 @@ answer 500 (out of memory 53200, size 54000, internal XX000) are not ruled out u
 | `_hq_backup_build()` (0169) | `hq_backup_snapshot()`, scripts/backup/ci_drill.sh, scripts/backup/restore.mjs (reads the copy) | still works: copy, wipe, restore round trip | CI database job "Backup restore drill"; supabase/tests/0169 check 2a (same copy as 0135) |
 | `hq_backup_snapshot()` setting (0169) | HQ nightly cron (deploy/hq/backup.js) | still works: one call, one audit row, service_role only | supabase/tests/0135, 0052, 0026 (hq access), 0169 checks 1, 4 |
 | deploy/hq/backup.js error words | KV status, HQ "Needs you" (backupWatch.js), /backup/status, scripts/watch/outage.mjs | still works: /backup/status shows only setUp, lastRunOk, lastGoodAt, fresh | deploy/hq/backup.test.mjs ('/backup/status: public ...', 'failures: never throw ...') |
-| deploy/hq/backupWatch.js time limit | HQ "Needs you" backup line (apps/hq), apps/dashboard/e2e/hq-backup-uat.spec.mjs | still works: room and answer-size lines unchanged; time line at 60/80% of 120 s | deploy/hq/backupWatch.test.mjs table; hq-backup-uat spec (stubbed lines) |
+| deploy/hq/backupWatch.js time limit | HQ "Needs you" backup line (apps/hq), apps/dashboard/e2e/hq-backup-uat.spec.mjs | still works: room and answer-size lines unchanged; time line at 60/80% of 8 s | deploy/hq/backupWatch.test.mjs table; hq-backup-uat spec (stubbed lines) |
 | The nightly clean-up after the backup | worker.js `nightly` (keep-for rules run only after a good backup) | still works: clean-up order unchanged; keep-for rules run again once the backup is good | backup.test.mjs 'the Cron Trigger at 03:00 runs the backup first, then the clean-up' |
 | `hq_keep_rules_run()` setting (0169) | worker.js nightly (deploy/hq), supabase/tests of 0136 and 0167 | still works: same rules, same audit row, now 55 s | supabase/tests/0136*, 0167* (CI), 0169 check 1c; live log line "[hq-cron] keep-for clean-up done" (task 5.3) |
 | ci.yml database job | every push's database job | still works: the restore drill runs after the new check; the check removes all it adds | scripts/backup/ci_timeout_check.sh cleanup trap; the drill's RESULT PASS in the same run |
@@ -99,6 +101,15 @@ the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member
 
 **His yes:** "done - and yes to 0171" (22 Dec 2026, about 10:16 IST; "done" = he clicked Run on 0170). The tool was
 called 0171 in the plan he read; another chat's file took that number the same morning, so it is 0172 here. Same tool.
+
+**Which gyms he wants kept:** "Only keep CripyCurves and RAM Fitness Club" (22 Dec 2026): 3A9DE2 and DAB8DE. He let
+Claude click Run for these deletes: "I give you permission to click it yourself" (22 Dec 2026).
+
+**Result (22-23 Dec 2026):** the robot gyms were removed; both his gyms are untouched. The 03:00 IST copy on 23 Dec worked
+(4,628,770 bytes, read in 4,056 ms of 8,000) and restored in full on staging (tasks 5.3, 5.4). By then robots had made
+about 160 new test gyms: 179 gyms in the copy, 181 live. Growth stops only with 6.3 (F467).
+Left behind on purpose: 180 blank D1 pay_gyms rows. pay_link_holds rows were not counted. The D8 fallback was not needed.
+The 18 Dec copy is not kept longer; it deletes itself about 03:00 IST on 24 Dec.
 
 **Changed while building (22 Dec, each one safer or simpler):**
 - hq_grants and hq_delete_requests rows stay: 0027/0028 keep them on purpose after a gym goes.

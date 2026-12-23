@@ -13,7 +13,7 @@ import { useState } from 'react';
 
 import { color, gradients } from '../../theme';
 import { t } from '../lang/lang';
-import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, savedView, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
+import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, saleNow, savedView, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
 import { validateE164 } from '../logic/members';
 import { messageGym } from '../logic/whatsapp';
 import { whatsAppHref } from '../shop/invite';
@@ -74,7 +74,7 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
     dueOn: sold?.membership.dueOn ?? null,
     hasPayment: Boolean(pay),
   });
-  const note = journeyDone(done, messageGym(snapshot), stillDueP);
+  const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
   const phone = validateE164(done.member.phone);
   return (
     <>
@@ -140,7 +140,7 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
   if (!done || done.member.id !== memberId) return null;
   // R-978: "No plan yet: sell one from this page" goes once a plan is sold from this page (it was true only at joining).
   if (!done.sold && snapshot.memberships.some((m) => m.memberId === memberId)) return null;
-  const note = journeyDone(done, messageGym(snapshot), stillDueP);
+  const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
   const phone = validateE164(done.member.phone);
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.accentBright }}>

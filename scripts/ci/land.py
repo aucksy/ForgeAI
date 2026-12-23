@@ -350,7 +350,10 @@ def follow_rebase(old_base, old_head, new_head, onto):
     with open(FAULT_LOG, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     git("add", FAULT_LOG)
-    git("commit", "--quiet", "-m", "Land robot: the fault log's lock ids follow the rebase (R-993)")
+    # The robot reads "Phones-skip:" and "Fixes red:" from the newest commit, so its own commit repeats that message
+    # (22 Dec 2026: without it a panel-only branch lost its skip line and 6 phone runs started).
+    git("commit", "--quiet", "-m", "Land robot: the fault log's lock ids follow the rebase (R-993)",
+        "-m", git("log", "-1", "--format=%B", new_head))
     return git("rev-parse", "HEAD")
 
 

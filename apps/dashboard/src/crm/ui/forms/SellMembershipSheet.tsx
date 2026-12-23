@@ -275,7 +275,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     reasonOptions, needsReason,
     joiningText, setJoiningText: (v: string) => { setJoiningText(v); changed(); },
     collectText, setCollectText: (v: string) => { setCollectTyped(v); setProblem(null); },
-    method, setMethod, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
+    // A number typed for one way of paying never moves to another (card digits saved as a UPI number).
+    method, setMethod: (next: PaymentMethod) => { if (next !== method) setReference(''); setMethod(next); }, paidOn, setPaidOn: (v: string) => { setPaidOn(v); setProblem(null); },
     dueOn, setDueOn: (v: string) => { setDueOn(v); setProblem(null); },
     reference, setReference,
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,

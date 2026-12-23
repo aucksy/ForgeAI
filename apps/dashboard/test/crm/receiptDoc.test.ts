@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildReceiptDoc, extensionWords, termAsSold } from '../../src/crm/logic/receiptDoc';
+import { buildReceiptDoc, extensionWords, receiptFacts, termAsSold } from '../../src/crm/logic/receiptDoc';
 import { GYM_SAC_CODE, placeOfSupply } from '../../src/crm/logic/gst';
 import { makeGym, makeMember, makeMembership, makePayment, VALID_GSTIN } from './fixtures';
 
@@ -55,17 +55,17 @@ describe('what the receipt says', () => {
   });
 
   it('says what the money was for, with the term dates', () => {
-    expect(doc.particulars).toBe('Quarterly membership');
-    expect(doc.particularLines[0]).toBe('26 Jul 2026 to 25 Oct 2026');
+    expect(doc.plan).toMatchObject({ name: 'Quarterly', from: '26 Jul 2026', to: '25 Oct 2026' });
   });
 
   it('discloses a joining fee rather than burying it in the total', () => {
-    expect(doc.particularLines).toContain('Includes a one-time joining fee of ₹500');
+    expect(doc.plan!.joiningFeeP).toBe(50_000);
+    expect(receiptFacts(doc).find((f) => f.label === 'Plan total')!.value).toContain('+ ₹500 joining fee');
   });
 
   it('names the method in words, not as a code', () => {
     expect(doc.method).toBe('UPI');
-    expect(doc.reference).toBe('UPI-9931');
+    expect(doc.reference).toEqual({ label: 'Payment reference', value: 'UPI-9931' });
   });
 
   it('falls back to a named placeholder when the member row has gone', () => {
@@ -78,7 +78,7 @@ describe('what the receipt says', () => {
 describe('the balance is dated, so two copies never contradict each other', () => {
   it('shows what is still owed on that term as of today', () => {
     const doc = buildReceiptDoc(base);
-    expect(doc.termTotalP).toBe(350_000);
+    expect(doc.plan!.totalP).toBe(350_000);
     expect(doc.balanceP).toBe(200_000);
     expect(doc.balanceAsOn).toBe(TODAY);
   });
@@ -104,9 +104,8 @@ describe('the balance is dated, so two copies never contradict each other', () =
   it('has no balance at all for money not tied to a term', () => {
     const doc = buildReceiptDoc({ ...base, membership: null });
     expect(doc.balanceP).toBeNull();
-    expect(doc.termTotalP).toBeNull();
-    expect(doc.particulars).toBe('Payment received');
-    expect(doc.particularLines).toEqual([]);
+    expect(doc.plan).toBeNull();
+    expect(receiptFacts(doc).map((f) => f.label)).not.toContain('Plan total');
   });
 });
 
@@ -257,17 +256,16 @@ describe('a reprint says the dates as sold, then any free days (22 Oct 2026)', (
 
   it('a gift after the sale: the paid dates, and the free days on their own line', () => {
     const doc = buildReceiptDoc({ ...base, membership: gifted });
-    expect(doc.particularLines[0]).toBe('26 Jul 2026 to 25 Oct 2026');
-    expect(doc.particularLines[1]).toBe('Extended free by 3 days (gift) to 28 Oct 2026');
+    expect(doc.plan).toMatchObject({ from: '26 Jul 2026', to: '25 Oct 2026', extensions: ['Extended free by 3 days (gift) to 28 Oct 2026'] });
   });
 
   it('never changes what the receipt says about money', () => {
     const before = buildReceiptDoc(base);
     const after = buildReceiptDoc({ ...base, membership: gifted });
-    for (const k of ['amountP', 'amountWords', 'balanceP', 'termTotalP', 'gst', 'receiptNo', 'paidOn', 'method'] as const) {
+    for (const k of ['amountP', 'amountWords', 'balanceP', 'gst', 'receiptNo', 'paidOn', 'method'] as const) {
       expect(after[k], k).toEqual(before[k]);
     }
-    expect(after.particularLines).toContain('Includes a one-time joining fee of ₹500');
+    expect(receiptFacts(after)).toEqual(receiptFacts(before));
   });
 
   it('several extensions, a freeze then a reward, each on its line, oldest first', () => {
@@ -280,11 +278,11 @@ describe('a reprint says the dates as sold, then any free days (22 Oct 2026)', (
         '+10 days (Reward - Workout offer Nov): 2026-11-01 -> 2026-11-11',
       ].join('\n'),
     });
-    expect(buildReceiptDoc({ ...base, membership: twice }).particularLines.slice(0, 3)).toEqual([
-      '26 Jul 2026 to 25 Oct 2026',
-      'Extended free by 7 days (freeze) to 1 Nov 2026',
-      'Extended free by 10 days (reward) to 11 Nov 2026',
-    ]);
+    expect(buildReceiptDoc({ ...base, membership: twice }).plan).toMatchObject({
+      from: '26 Jul 2026',
+      to: '25 Oct 2026',
+      extensions: ['Extended free by 7 days (freeze) to 1 Nov 2026', 'Extended free by 10 days (reward) to 11 Nov 2026'],
+    });
     expect(termAsSold(twice).endsOn).toBe('2026-10-25');
   });
 
@@ -296,7 +294,7 @@ describe('a reprint says the dates as sold, then any free days (22 Oct 2026)', (
   it('a chain that does not add up prints today\'s dates as before, never a guess', () => {
     // The end was moved some other way after the note: the note no longer leads to today's end.
     const moved = makeMembership({ ...term, endsOn: '2026-11-30', notes: '+3 days (Gift - extra days): 2026-10-25 -> 2026-10-28' });
-    expect(buildReceiptDoc({ ...base, membership: moved }).particularLines[0]).toBe('26 Jul 2026 to 30 Nov 2026');
+    expect(buildReceiptDoc({ ...base, membership: moved }).plan).toMatchObject({ from: '26 Jul 2026', to: '30 Nov 2026', extensions: [] });
     expect(termAsSold(moved).extensions).toEqual([]);
     // A gap between two lines.
     const gap = makeMembership({

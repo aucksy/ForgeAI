@@ -1802,5 +1802,50 @@ class NamedCancel(unittest.TestCase):
         disp.assert_not_called()
 
 
+class RobotCommitKeepsTheTipLines(unittest.TestCase):
+    """22 Dec 2026: the robot's "lock ids follow the rebase" commit became the tip of a panel-only branch, hid its
+    "Phones-skip:" line, and 6 phone and iPhone runs started that nobody needed."""
+
+    def test_the_skip_line_survives_the_robots_commit_twice(self):
+        import json
+        import subprocess
+        import tempfile
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            os.chdir(d)
+            try:
+                def g(*a):
+                    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                                          capture_output=True, text=True).stdout.strip()
+
+                def commit(name, text, msg):
+                    os.makedirs(os.path.dirname(name) or ".", exist_ok=True)
+                    with open(name, "w", encoding="utf-8", newline="\n") as f:
+                        f.write(text)
+                    g("add", name)
+                    g("commit", "-qm", msg)
+                    return g("rev-parse", "HEAD")
+
+                g("init", "-q")
+                g("config", "user.name", "t")
+                g("config", "user.email", "t@t")
+                base = commit("a.txt", "a", "base")
+                fix = commit("panel.txt", "b", "R-1 the fix")
+                head = commit(land.FAULT_LOG, json.dumps({"id": "TF-1", "lock": fix[:9]}) + "\n",
+                              "R-1 the log\n\nPhones-skip: only the gym panel changes\n")
+                for name in ("m1.txt", "m2.txt"):  # main moves twice, so the robot rebases twice
+                    g("checkout", "-q", base)
+                    onto = commit(name, "m", "main moved")
+                    g("checkout", "-q", head)
+                    g("rebase", "-q", "--onto", onto, base)
+                    new = land.follow_rebase(base, head, g("rev-parse", "HEAD"), onto)
+                    tip = g("log", "-1", "--format=%B", new)
+                    self.assertTrue(tip.startswith("Land robot: the fault log's lock ids follow"), tip)
+                    self.assertEqual(land.PHONES_SKIP_RE.search(tip).group(1), "only the gym panel changes")
+                    base, head = onto, new
+            finally:
+                os.chdir(here)
+
+
 if __name__ == "__main__":
     unittest.main()

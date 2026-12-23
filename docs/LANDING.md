@@ -111,3 +111,22 @@ prints every number it changed and every line it rewrote; commit messages keep t
   instead of starting the run again. A guard on his laptop refuses a plain gh run cancel of such a run.
 - The crash scan allows the app's own server-fallback line in a part that passed (at most 2 events a test piece; a
   canceled fetch is listed but never counted) and lists each one under "Server fallbacks" in scan.txt.
+
+## The release check (R-1099 faster-release-check, 23 Dec 2026; his hard rule: small failures never block a release)
+
+- **What blocks a release:** a red or unproven name of `scripts/ci/must_pass.json` (sign-up, joining a gym, the workout,
+  saved data, paying, member and gym desk, gym privacy, app updates), a crash, or a fault in an item that this release
+  ships. Nothing else blocks by itself.
+- **What he decides:** `scripts/ci/not_working.py` prints the list of everything else that does not work. Show him the list
+  in plain words, with the pick and the why of each line, before any tag. Android and iPhone each have a list: show both
+  in one message and ask once. His words go into the tag message, one line for each list, exactly as the check prints it:
+  `Go with known problems <version> [<code>]: "<his words>" (date time)`. A new problem changes the code: ask again.
+- **What must run again:** the check starts from the newest whole night round and asks only for the parts that the changes
+  since then touch. Panel server code asks for sign-in, joining, paying and the journeys. The database, native code,
+  packages and shared screens ask for whole rounds.
+- **A red needs its row** in `docs/qa/test-faults.jsonl` before the check accepts a later green.
+- **A red gate on a tag:** repair or get his go, then "Re-run failed jobs" within one day (the signed build is kept one day).
+- `TOUCH LOST` and `TOOL DIED` in an iPhone log: Apple's test tool failed, the phone log proves it, and the test ran once
+  more by itself (after a lost touch at most twice, each time only with that proof). No row is needed when that run is green.
+- **Every issue, at any stage,** goes through `D:\Brain\Dev-Framework\self-improving-protocol.md`: which stage missed it,
+  and what changes in that stage.

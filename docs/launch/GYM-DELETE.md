@@ -6,6 +6,8 @@ request lands in the feedback box (`python scripts/feedback.py new` shows it as
 nothing. The privacy notice promises: deleted within 30 days; backups expire within 7 more days.
 
 This is a **LIVE database change**: it runs only with the MettleUp owner's yes, every time.
+One exception: fake gyms made by our own test robots are deleted by the database 4 times a day (0174), with his
+standing yes of 23 Dec 2026.
 
 ## With MettleUp HQ (once HQ is live, #51)
 HQ → **Delete requests**. A request sent from the admin app shows under "New from the admin app":

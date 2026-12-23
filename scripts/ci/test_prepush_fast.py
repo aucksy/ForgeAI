@@ -59,6 +59,13 @@ class MustRun(unittest.TestCase):
             self.assertIn(name, names)
         self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
         self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
+        self.assertIn(pf.R1050, pf.MUST_RUN)
+
+    def test_the_same_checks_run_directly_are_never_left_to_ci_either(self):
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/changed_words_guard.py --base a"), pf.R1050)
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/fixed_dates_guard.py --base a"), pf.R1050)
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/flows_to_check.py --gate --base a --head b"), pf.R895)
+        self.assertIsNone(pf.must_run_name("node --test deploy/panel/help.test.mjs"))
 
 
     def test_a_slow_must_run_step_stops_the_push(self):
@@ -84,6 +91,9 @@ class SameRangeAsCi(unittest.TestCase):
 
     def test_other_branch_reads_only_this_push(self):
         self.assertEqual(pf.ci_before("refs/heads/lab/f438", "a" * 40, "m" * 40, "p" * 40), "a" * 40)
+
+    def test_a_moved_branch_reads_its_own_commits_only(self):
+        self.assertEqual(pf.ci_before("refs/heads/fix/x", "a" * 40, "m" * 40, "p" * 40, forced=True), "m" * 40)
 
     def test_new_other_branch_reads_the_last_commit(self):
         self.assertEqual(pf.ci_before("refs/heads/lab/new", self.Z, "m" * 40, "p" * 40), "p" * 40)
@@ -220,6 +230,15 @@ class IdClashesStopPushes(unittest.TestCase):
 
     def test_a_push_that_does_not_change_the_log_passes(self):
         self.assertIsNone(self.hold([self.B], files=("README.md",)))
+
+    def test_a_row_that_is_not_valid_stops_the_push(self):
+        row = {"id": "TF-124", "runs": [2], "verdict": "WRONG_TEST", "cause": "flow-scroll", "what": "x", "fix": "",
+               "lock": "owed:R-1"}  # TF-220, 22 Dec 2026: pushed to main with an empty fix
+        log = ["docs/qa/test-faults.jsonl"]
+        self.assertIn("TF-124: fix must be the commit", pf.bad_rows("refs/heads/main", [row], log))
+        self.assertIsNone(pf.bad_rows("refs/heads/main", [dict(row, fix="abc1234")], log))
+        self.assertIsNone(pf.bad_rows("refs/heads/main", [row], ["README.md"]))
+        self.assertIsNone(pf.bad_rows("refs/heads/plan/x", [row], log))
 
     def test_a_push_to_a_plan_branch_passes(self):
         self.assertIsNone(pf.id_clash("refs/heads/plan/x", self.MAIN, [self.B], ["docs/qa/test-faults.jsonl"]))

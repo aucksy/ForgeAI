@@ -1,11 +1,11 @@
 // The nightly backup of the gym data (launch audit 3 Nov 2026, ops #1 / owner #1; R-844, 9 Dec 2026). Runs inside
 // HQ's existing 03:00 India-time Cron Trigger (worker.js scheduled), BEFORE the nightly clean-up, so the copy still
 // holds what the clean-up removes. No paid feature:
-//   - the read: ONE call to hq_backup_snapshot() (migrations 0052 + 0135 + 0169) with the HQ key this Worker already
+//   - the read: ONE call to hq_backup_snapshot() (migrations 0052 + 0135 + 0169 + 0170) with the HQ key this Worker already
 //     holds (SUPABASE_HQ_KEY, service_role). Every table is read from ONE moment of the database (0135), so a payment
 //     and its receipt are both in a copy or both out. One call stays inside the free plan's 50 outside calls per run.
-//     Time limit (F463, 0169): the function carries its own 55 s, which the Data API applies in place of the HQ
-//     key's usual 8 s (over 8 s every night failed from 18 Dec 2026 with "gym server answered 500").
+//     Time limit (F463, 0170): the function is cut at 8 s, so a copy that has grown too big fails and says so. 0169's
+//     55 s let it run until the live server restarted (22 Dec 2026).
 //     Never run a copy by hand after 18:30 UTC on a night-run day: the bucket lock keeps that India day's first copy,
 //     so the 03:00 run would then fail to write its parts.
 //   - the store (R-844, owner's pick 1B): Cloudflare R2 in a SECOND, separate Cloudflare account (r2s3.js), when its
@@ -15,8 +15,8 @@
 //   - the web database (R-844): the panel's Cloudflare D1 database forgeai-web (online payments, payment links, sealed
 //     payment-company keys, leads, help questions) is copied the same night, read through HQ's own WEB binding, as
 //     ONE file web/<day>.json. It is taken even when the gym copy fails, and the reverse.
-//   - 7 days: KV keys carry a 7-day expiry; in R2 the night deletes every day older than 7 days itself (plus the
-//     bucket's lifecycle rule), so the promise holds even if the rule is mis-set (privacy page: backups expire
+//   - 7 days: KV keys carry a 7-day expiry; in R2 the bucket's own lifecycle rule deletes each day after 6 days. This
+//     Worker never deletes a copy (its key cannot); it only reports a day that is too old (privacy page: backups expire
 //     within 7 days; owner, 4 Nov 2026).
 // Keys:   snap/<India day>/part/<n>   the gym copy, in order (join the parts to get the JSON back)
 //         snap/<India day>/meta       { format, at, bytes, parts, readMs }  written LAST: no meta = an unfinished copy

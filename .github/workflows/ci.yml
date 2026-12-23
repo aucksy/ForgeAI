@@ -9,7 +9,7 @@ name: CI
 on:
   push:
     branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
-    tags-ignore: ['v*'] # v* tags are covered by release-apk.yml, which runs the same checks
+    tags-ignore: ['v*'] # a v* tag's release run repeats none of these: its gate needs this check green on the commit (R-1099 D8)
   pull_request:
   workflow_dispatch:
 
@@ -127,7 +127,7 @@ jobs:
       # own "before". No merge base on a land branch = red (a land branch must never pass half-checked).
       - name: Push range (R-929)
         id: range
-        if: ${{ steps.checkout.outcome == 'success' && startsWith(github.ref, 'refs/heads/land/') }}
+        if: ${{ steps.checkout.outcome == 'success' && (startsWith(github.ref, 'refs/heads/land/') || (github.event.forced && github.ref != 'refs/heads/main')) }}
         env:
           READS: ".github/workflows/ci.yml"
         run: |
@@ -170,9 +170,10 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
           python3 scripts/ci/flow_scroll_lint.py
           # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
           python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
@@ -234,6 +235,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'  # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
@@ -354,12 +356,12 @@ jobs:
           READS: "scripts/ci/busy_reset_ratchet.py scripts/ci/test_busy_reset_ratchet.py"
         run: python3 -m unittest discover -s scripts/ci -p 'test_busy_reset_ratchet.py'
 
-      # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
-      # job, the gym maker) recognises a test gym by its name. Seconds.
-      - name: Test gyms go by their mark, never their name
+      # F467 (before it R-653): every gym a test makes on the live server has a name and an owner number that the
+      # server's clean-up knows (_robot_gym_ids, 0174), so it is deleted by itself. Seconds.
+      - name: Test gyms use names and numbers the clean-up knows
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ apps/hq/public/logic.js supabase/migrations/"
+          READS: "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ .github/workflows/ apps/hq/public/logic.js supabase/migrations/"
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
 
       # System map upkeep (keep-system-map-current, 16 Dec 2026): the weekly gap list's own tests
@@ -420,7 +422,7 @@ jobs:
       - name: Release-speed scripts and the release-ready count (R-898)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/release_ready.py scripts/ci/test_release_speed.py scripts/ci/test_release_cmd.py scripts/ci/test_nightly.py scripts/ci/test_fix_me.py scripts/ci/test_phone_gate.py scripts/ci/test_qa_label.py scripts/ci/card_check.py scripts/ci/card_fill.py scripts/ci/card_ready.py scripts/ci/ci_scope.py scripts/ci/fix_me.py scripts/ci/flows_to_check.py scripts/ci/nightly.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/precommit_fast.py scripts/ci/qa_dispatch.py scripts/ci/qa_label.py scripts/ci/red_flows.py scripts/ci/release_preflight.py scripts/ci/release_scope.py scripts/ci/qa_label_fixtures/ docs/qa/fix-me.json docs/changes/"
+          READS: "scripts/ci/release_ready.py scripts/ci/test_release_speed.py scripts/ci/test_release_cmd.py scripts/ci/test_nightly.py scripts/ci/test_fix_me.py scripts/ci/test_phone_gate.py scripts/ci/test_qa_label.py scripts/ci/test_part_end_lines.py scripts/ci/qa_shards.py apps/mobile/qa/ scripts/ci/card_check.py scripts/ci/card_fill.py scripts/ci/card_ready.py scripts/ci/ci_scope.py scripts/ci/fix_me.py scripts/ci/flows_to_check.py scripts/ci/nightly.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/precommit_fast.py scripts/ci/qa_dispatch.py scripts/ci/qa_label.py scripts/ci/red_flows.py scripts/ci/release_preflight.py scripts/ci/release_scope.py scripts/ci/qa_label_fixtures/ docs/qa/fix-me.json docs/changes/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           # R-1050: the one release command (scripts/release.py), card readiness and card fill.
@@ -433,6 +435,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-1070: the qa-labels reader the fix-me list stands on (downloads, the strict read).
           python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'
+          # R-1099: every phone-test part writes its own end line and every piece one scan line (the release check reads them).
+          python3 -m unittest discover -s scripts/ci -p 'test_part_end_lines.py'
           # R-929: also on land/ branches, whose commit is the one the robot puts on main (no CI runs on main then).
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${GITHUB_REF#refs/heads/land/}" != "$GITHUB_REF" ]; then
             git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --filter=blob:none --tags origin || true
@@ -482,6 +486,36 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_watch_news.py'
           python3 -m unittest discover -s scripts/ci -p 'test_whats_new_json.py'
           python3 -m unittest discover -s scripts/ci -p 'test_play_scripts.py'
+      # R-1099 (faster-release-check D8, task 3.1): these self-tests ran only inside the release run. It repeats
+      # nothing now, so they run here on every push. One command per line (TF-140). Seconds.
+      - name: Release run self-tests (R-1099)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ scripts/owner_inbox_page.py plugins/owner-inbox/ docs/OWNER-INBOX.md docs/release/ .github/workflows/ .github/actions/ apps/mobile/qa/ apps/mobile/src/lib/appUpdate.ts apps/mobile/app.json apps/mobile/android/app/src/main/AndroidManifest.xml apps/mobile/modules/"
+        run: |
+          python3 -m pip install --quiet pyyaml || true
+          python3 -m unittest discover -s scripts/ci -p 'test_release_checks.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_release_run.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_previous_app.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_asc_beta.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_notif_flags.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_mod.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_owner_inbox_page.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_pairwise.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_test_lab_devices.py'
+          # These four come with other branches of the same change: on a work branch a missing one is skipped with a
+          # line; on land/ and on main (the merged code) a missing one is red.
+          for t in must_pass not_working database_job release_items; do
+            if [ -f "scripts/ci/test_$t.py" ]; then
+              python3 -m unittest discover -s scripts/ci -p "test_$t.py"
+            else
+              case "${GITHUB_REF:-}" in
+                refs/heads/main|refs/heads/land/*) echo "::error::scripts/ci/test_$t.py is missing"; exit 1 ;;
+                *) echo "scripts/ci/test_$t.py is not on this branch yet" ;;
+              esac
+            fi
+          done
+
       # R-339 (5 Nov 2026, docs/ios/RESEARCH.md E6): every Android-only piece (native function,
       # permission, plugin, Gradle library, Android switch in TS, the Wear app) needs its iPhone twin
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.
@@ -505,7 +539,7 @@ jobs:
       - name: Stale-test guards (R-1050)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/changed_words_guard.py scripts/ci/fixed_dates_guard.py scripts/ci/test_changed_words_guard.py scripts/ci/test_fixed_dates_guard.py docs/qa/fixed-dates-allow.json apps/dashboard/ apps/hq/test/ deploy/ packages/"
+          READS: ".github/workflows/ scripts/ supabase/ apps/mobile/android/ apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/changed_words_guard.py scripts/ci/fixed_dates_guard.py scripts/ci/test_changed_words_guard.py scripts/ci/test_fixed_dates_guard.py docs/qa/fixed-dates-allow.json apps/dashboard/ apps/hq/test/ deploy/ packages/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
@@ -886,6 +920,70 @@ jobs:
       - name: Backup restore drill
         run: bash scripts/backup/ci_drill.sh
 
+  # R-1099 (faster-release-check D8, task 3.1): the watch app's tests and the phone's watch-link tests (:forge-rest) ran
+  # only inside the release run (U-W4). They run here now, on the release's own commit too; the release check reads this
+  # workflow's result. The same command and Release variants, after this version's "New on your watch" lines are written.
+  watch-tests:
+    needs: [scope, inherit]
+    if: ${{ !cancelled() && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install JS dependencies
+        run: npm ci
+      - name: The watch's "New on your watch" lines
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("apps/mobile/app.json"))["expo"]["version"])')"
+          python3 scripts/ci/watch_news.py "$VERSION" apps/mobile/src/lib/whatsNew.ts \
+            apps/mobile/android/wear/src/main/res/values/watch_news.xml
+      # TF-253: each run fetched every library again, and Maven Central answered 429 twice in one day. main keeps the
+      # fetched libraries; every branch reads them, so a run asks the server only for what is new.
+      - name: Libraries of the last run
+        id: libs
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: watch-libs-${{ hashFiles('apps/mobile/android/**/*.gradle', 'apps/mobile/android/gradle/wrapper/*.properties', 'apps/mobile/modules/**/*.gradle') }}
+          restore-keys: watch-libs-
+      - name: Watch unit tests (watch app + phone watch link)
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
+      - name: Keep the libraries (main only)
+        if: github.ref == 'refs/heads/main' && steps.libs.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: ${{ steps.libs.outputs.cache-primary-key }}
+      - name: Upload watch unit-test reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wear-unit-tests
+          path: |
+            apps/mobile/android/wear/build/reports/tests
+            apps/mobile/modules/forge-rest/android/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 7
+
   # R-547 (owner, 14 Nov 2026): our real Razorpay code against Razorpay's real TEST API (a Rs 1 link: made, read,
   # cancelled, read; a wrong key is "bad keys"). Push to main or a land/ branch (R-929) and by hand only; refuses anything but an rzp_test_ key;
   # no keys (a fork, a pull request) = it says so and passes. Never prints a key. Cashfree is not checked here yet.
@@ -925,7 +1023,7 @@ jobs:
   # GitHub's own events; a person's run re-run by the workflow key is told too), never for a timer run, and it never
   # turns the run red (continue-on-error on the job; tell keeps inside about 90 s). Its needs list every other job of this file (scripts/ci/test_run_end.py checks it).
   tell-robot:
-    needs: [scope, inherit, check, mobile, mobile-zones, panel, journeys, database, razorpay-test-mode]
+    needs: [scope, inherit, check, mobile, mobile-zones, panel, journeys, database, watch-tests, razorpay-test-mode]
     if: ${{ always() && github.event_name != 'schedule' && (github.actor == 'github-actions[bot]' || github.triggering_actor == 'github-actions[bot]') && contains(github.workflow_ref, '/.github/workflows/ci.yml@') }}
     continue-on-error: true
     runs-on: ubuntu-latest

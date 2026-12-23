@@ -104,6 +104,7 @@ import { errorWords } from '../../shop/logic';
 import { monthOfDay, passCompanyOf, passCompanyOfVisit } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
+import { discountOf } from '../../logic/receiptDoc';
 
 /** R-579: the member page's button that sends the smart app link on WhatsApp (help articles name it). */
 export const SHARE_APP_LINK = 'Share app link'; // member-words
@@ -1402,10 +1403,10 @@ function MembershipRow({
           ) : (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.goodText }}>Paid</span>
           )}
-          {membership.listPriceP > membership.priceP && (
+          {discountOf(membership) > 0 && (
             <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
               {/* R-893: the reason the desk or the owner picked (never on the receipt or a member message). */}
-              {`${formatINR(membership.listPriceP - membership.priceP)} discount`}
+              {`${formatINR(discountOf(membership))} discount`}
               {membership.discountReason ? ` · ${membership.discountReason}` : ''}
             </span>
           )}

@@ -18,7 +18,9 @@ name: Build & Release (APK + AAB)
 # "update". The new app looks for mettleup-<tag>.apk (apps/mobile/src/lib/appUpdate.ts); the self-test
 # scripts/ci/test_release_checks.py keeps the two names in step. No app looks the watch files up by
 # name; release_checks.phone_apk_asset skips any -wear.apk.
-# U-W4 (17 Oct 2026): the watch's JVM tests run first, and a failing one stops the release.
+# R-1099 (23 Dec 2026, faster-release-check D8): this run repeats no green test. The typecheck, the app's unit tests,
+# the release scripts' self-tests and the watch's JVM tests (U-W4) run in ci.yml, and the phone gate stops the release
+# when ci.yml is not green on this commit. The build starts beside the gate; publish needs both.
 # Manual runs (workflow_dispatch) do everything EXCEPT publish: a dry run on main.
 #
 # Signing (docs/RELEASE-SIGNING.md; audit DS-02 / QA-01): Gradle signs with the public React Native
@@ -32,8 +34,8 @@ name: Build & Release (APK + AAB)
 # it never goes backwards even if this workflow is renamed or recreated. Releases up to v0.31.0
 # used the run number (v0.31.0 = 45).
 #
-# Gates, in order (audit QA-03 / H1):
-#  1. phone-gate: the cloud phone test (qa-device.yml) must have PASSED on the tagged commit,
+# Gates (audit QA-03 / H1). 1 runs beside 2 and 3; 4 waits for all of them:
+#  1. phone-gate: the build check (ci.yml) is green, and the cloud phone test (qa-device.yml) must have PASSED on the tagged commit,
 #     or on its parent when the tag commit only bumps the version / edits PROGRESS, CONTEXT or
 #     docs (scripts/ci/phone_gate.py). Tags can never skip it; a manual run can, with the
 #     skip_phone_gate input, and says so loudly.
@@ -41,10 +43,11 @@ name: Build & Release (APK + AAB)
 #     (repo variable or secret ALLOWED_CERT_SHA256), versionCode derived from the version and above
 #     the last release's, versionName above it, permissions equal scripts/ci/approved-permissions.txt,
 #     16 KB alignment (warn), size (warn).
-#  3. update-proof: on an Android 14 emulator, install the PREVIOUS published release, launch it,
-#     then `adb install -r` this build: must update in place with the same firstInstallTime, the
-#     marker in its data intact, and the signature moved to the new key (scripts/ci/update_proof.py).
-#  4. publish: tags only, and only when 1-3 passed.
+#  3. update-proof: on an Android 14 emulator, install the PREVIOUS published release, save a real workout
+#     on its screens, then `adb install -r` this build: must update in place with the same firstInstallTime,
+#     the marker in its data intact, the signature moved to the new key, the app running and the same
+#     workout on its screens (scripts/ci/update_proof.py, R-1099 D12).
+#  4. publish: a pushed tag only (never a run started by hand, not even on a tag), and only when 1-3 passed.
 on:
   push:
     tags:
@@ -115,8 +118,10 @@ jobs:
             python3 scripts/ci/release_notes_check.py "$VERSION" apps/mobile/src/lib/whatsNew.ts
           fi
 
+  # R-1099 (faster-release-check D8): starts beside the phone gate and repeats no test: the
+  # typecheck, the app's unit tests, the scripts' self-tests and the watch's tests are ci.yml's, and the gate needs
+  # ci.yml green on this commit. Nothing leaves this run before the gate is green too (see `publish`).
   build:
-    needs: phone-gate
     runs-on: ubuntu-latest
     # Only a yes/no reaches the job's environment; the keystore secrets themselves are handed to the
     # single signing step below (the `secrets` context is NOT allowed inside an `if:` condition).
@@ -143,23 +148,6 @@ jobs:
 
       - name: Exercise pictures (RepDB, fetched at build time)
         uses: ./.github/actions/exercise-pictures
-
-      # Fail fast on a type error BEFORE the ~10-min Gradle build — the local
-      # ship-gate is manual, so this is CI's guard that a broken tag can't ship.
-      - name: Typecheck (mobile)
-        working-directory: apps/mobile
-        run: npm run typecheck
-
-      # Pure-TS unit tests over the app's core logic (plate/warm-up math, weekly
-      # streak, Hevy classifiers, coach note, overload/strength/e1RM). Runs before
-      # the Gradle build so a logic regression stops the tag from ever shipping.
-      - name: Unit tests (mobile)
-        working-directory: apps/mobile
-        run: npm test
-
-      # The release checks' own logic (signing rules, versionCode formula, update-proof parsers).
-      - name: Self-tests (release checks)
-        run: python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v
 
       # Tag v0.33.0 -> versionName 0.33.0, versionCode 33000. A manual run takes the version from
       # apps/mobile/app.json and marks the name as a dry run (0.33.0-dryrun.<run number>).
@@ -191,32 +179,12 @@ jobs:
 
       # R-723 (owner, 30 Nov 2026): the watch's one-time "New on your watch" card. Its lines (at most 2) are this
       # version's watch lines in apps/mobile/src/lib/whatsNew.ts, the same source as the phone's What's new; none
-      # = no card. Written into the watch app's resources before it is tested and built (scripts/ci/watch_news.py).
+      # = no card. Written into the watch app's resources before it is built (scripts/ci/watch_news.py).
       - name: The watch's "New on your watch" lines
         run: |
           python3 scripts/ci/watch_news.py "${{ steps.version.outputs.name }}" apps/mobile/src/lib/whatsNew.ts \
             apps/mobile/android/wear/src/main/res/values/watch_news.xml
           cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
-
-      # U-W4 (UAT, 17 Oct 2026): the watch app's JVM tests (and the phone's watch-link tests,
-      # :forge-rest) must pass BEFORE the watch APK is built and signed: a failing one stops the
-      # release here. Release variants, so the build below reuses what they compiled.
-      - name: Watch unit tests (watch app + phone watch link)
-        working-directory: apps/mobile/android
-        run: |
-          chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
-
-      - name: Upload watch unit-test reports (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: wear-unit-tests
-          path: |
-            apps/mobile/android/wear/build/reports/tests
-            apps/mobile/modules/forge-rest/android/build/reports/tests
-          if-no-files-found: ignore
-          retention-days: 7
 
       # Always signed with the debug config here (build.gradle); the release key is applied below.
       # -PwithWear=true adds the watch app: assembleRelease builds its APK too. R-167: the watch's own
@@ -394,6 +362,8 @@ jobs:
             mettleup-*.aab
             mettleup-*.js.map
             whats-new.json
+          # Signed before the gate is green, so kept one day only: long enough for "Re-run failed jobs" to publish it.
+          retention-days: 1
 
       # Checks on the built APK itself. A FAIL stops here, before the Release is published
       # (the run artifact above still holds the APK to inspect). ALLOWED_CERT_SHA256 is a public
@@ -438,26 +408,16 @@ jobs:
           done
           python3 scripts/ci/update_proof.py static --old "$RUNNER_TEMP/previous.apk" --new "dist/mettleup-${GITHUB_REF_NAME}.apk"
 
-      - name: Enable KVM
+      # The emulator half (KVM, Maestro, Android 14) is .github/actions/update-proof, shared with its try-out
+      # (update-proof-try.yml). Nothing here may soft-fail: the app not running, or the workout missing, is red.
+      - name: Save a workout, update the previous release in place, read the workout back
         if: steps.prev.outputs.found == 'true'
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      # google_apis (not playstore) so `adb root` can write a marker into the app's data. The
-      # release APK carries ARM libraries only; Android 11+ x86_64 images translate ARM code.
-      - name: Update the previous release in place on an Android 14 emulator
-        if: steps.prev.outputs.found == 'true'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: ./.github/actions/update-proof
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 scripts/ci/update_proof.py device --old "$RUNNER_TEMP/previous.apk" --new "dist/mettleup-${GITHUB_REF_NAME}.apk" --out update-proof-out
+          old: ${{ runner.temp }}/previous.apk
+          old_tag: ${{ steps.prev.outputs.tag }}
+          new: dist/mettleup-${{ github.ref_name }}.apk
+          out: update-proof-out
 
       - name: Upload update-proof evidence
         if: always()
@@ -468,9 +428,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # The one door out: a job starts only when every job it needs is green, so a red or stopped gate, build or update
+  # proof publishes nothing, and play-upload (needs publish) sends nothing (scripts/ci/test_release_run.py). Only a
+  # PUSHED tag: a run started by hand on a tag may skip the phone gate, so it never sends anything out.
   publish:
-    needs: [build, update-proof]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [phone-gate, build, update-proof]
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      && needs.phone-gate.result == 'success' && needs.build.result == 'success'
+      && needs.update-proof.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write # required to create the Release
@@ -495,8 +461,11 @@ jobs:
   # this run (play-upload.yml's own `workflow_run` trigger never fired after a tag). Only after "publish"
   # succeeded, so only a gated, released build ever reaches Play. Never production (play_upload.py).
   play-upload:
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [phone-gate, build, update-proof, publish]
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      && needs.phone-gate.result == 'success' && needs.build.result == 'success'
+      && needs.update-proof.result == 'success' && needs.publish.result == 'success'
     permissions:
       contents: read
       id-token: write # play-upload.yml swaps GitHub's token for Google's (Workload Identity Federation)

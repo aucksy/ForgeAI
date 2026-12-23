@@ -1,5 +1,10 @@
 # ForgeAI — session entrypoint (read me first)
 
+**Testing framework (owner, 23 Dec 2026):** finished on 23 Dec; what was not tested by then is tested with actual work.
+Your first real use of a part writes its result in `docs/qa/framework-status.md`.
+**What is live:** Android = the newest `v*` tag. iPhone = the commit of the newest green `ios-release.yml` run, NOT the tag
+(0.86.0 on iPhone is 9636b01d4). Before you say "this bug is live on iPhone", look in that commit.
+
 Premium Android **demo app for gym owners**: every member gets an AI coach that
 remembers everything (workouts, nutrition, PRs) so leaving the gym means leaving
 your coach behind. Full requirements: `docs/PRD.md`. Module APIs: `docs/CONTRACTS.md`.

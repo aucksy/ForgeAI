@@ -396,6 +396,11 @@ for (const size of ['phone', 'computer']) {
         await see(form.getByLabel('Discount (optional)'));
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
         await form.getByLabel('Received now').fill('2000');
+        // F470: another way of paying empties the box: card digits never become a UPI number.
+        await tap(form.getByTestId('tile-sale-paid-by-card'));
+        await form.getByLabel('Card: last 4 digits (optional)').fill('4411');
+        await tap(form.getByTestId('tile-sale-paid-by-upi'));
+        await expect(form.getByLabel('UPI ref no. (optional)')).toHaveValue('');
         await tap(form.getByTestId('tile-sale-paid-by-cash'));
         // R-995 item 3: cash has no reference box and no online collect box; nit: "Received on: Today".
         await expect(form.getByLabel(/ref no|Payment number|Payment reference|Card: last 4/)).toHaveCount(0);
@@ -450,8 +455,12 @@ for (const size of ['phone', 'computer']) {
       const fromRequest = await sameEnd('Riya Sharma', `r995-${size}-saved-request`);
       await shot(page, `r978-${size}-11-request-done`, false);
 
-      // The same message to the member, whichever way she joined (only the name and the receipt number differ).
-      expect(fromRequest).toBe(byHand);
+      // F455: the message names the plan's days. By hand it starts today; Riya's own request asked for 20 Oct.
+      expect(byHand).toContain('Your plan: Monthly, 17 Oct 2026 to 16 Nov 2026.');
+      expect(fromRequest).toContain('Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026.');
+      // The same message to the member, whichever way she joined (only the name, the receipt number and the days differ).
+      const noDays = (text) => text.replace(/^(Your plan: Monthly), .*$/m, '$1');
+      expect(noDays(fromRequest)).toBe(noDays(byHand));
     });
 
     test(`${size}: Renew uses the same steps (Plan, Payment, Check and save) and the same live bill`, async ({ page }) => {

@@ -102,6 +102,30 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1082 (1b, F425) and R-1103 (F452 + F453): out of ADMIN_NEWS_PENDING once members had app 0.86.0 (public on
+    // Google Play 22 Dec 2026, 20:37 IST). Goes live with the iPhone gym QR switch. Words: member-words.
+    id: '2026-12-23',
+    lines: [
+      {
+        text: 'Members whose number is not on your list can now ask you from the app. Add them or fix their number from “Today”.',
+      },
+      {
+        text: 'Add member: the plan price shows only once you pick a plan, and the photo is on the name step.',
+      },
+      // R-1125 (F470 his pick "Two cards", F455; 22 Dec 2026): the receipt, a later panel deploy of the same day (ids are
+      // one per day; if that deploy is on another day, these 3 lines get their own entry). Words: member-words.
+      {
+        text: 'Payment receipts have a new layout with two cards. The first shows the amount paid and what is still due. The second shows the membership and its dates. Your gym’s logo shows too, if you added one in "Branding".',
+      },
+      {
+        text: 'In "Collect payment", cash has no box for a payment number any more. For a card payment, the box asks for the last 4 digits, and the receipt shows "Card ending 4411".',
+      },
+      {
+        text: 'The WhatsApp receipt now names the member’s plan, its dates, the plan total and what is still due on it.',
+      },
+    ],
+  },
+  {
     // R-1123 (first-day-fixes, owner "Yes, both A", 21 Dec 2026): help questions per person. Moved from
     // ADMIN_NEWS_PENDING for the panel deploy of 22 Dec 2026. Words: member-words.
     id: '2026-12-22',
@@ -922,28 +946,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
-    // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
-    // list" card on Today (after migration 0167 is live). Words: member-words.
-    id: 'pending-desk-asks',
-    lines: [
-      {
-        text: 'Members whose number is not on your list can now ask you from the app. Add them or fix their number from “Today”.',
-      },
-    ],
-  },
-  {
-    // R-1082 1b, R-1103 F452 + F453 (tasks.md 8.11; plan id 'r1103-add-member', named 'pending-add-member' because
-    // waiting ids are /^pending-[a-z-]+$/): moves to the top of ADMIN_NEWS with the same panel deploy as
-    // 'pending-desk-asks'.
-    id: 'pending-add-member',
-    lines: [
-      {
-        text: 'Add member: the plan price shows only once you pick a plan, and the photo is on the name step.',
-      },
-    ],
-  },
   {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.

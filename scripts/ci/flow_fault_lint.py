@@ -764,7 +764,7 @@ COUNTDOWN = re.compile(r"seconds left", re.I)  # the rest bar's spoken countdown
 LOOP_BUDGET_MS = 2000  # optional waits per round: 2 s passed every run; 5 s let a 90 s rest run out (run 49940427270)
 INUSE_STEP = "sub-ios-inuse-close.yaml"
 INUSE_LABEL = re.compile(r"(?:[Ii]|\[Ii\])n use")  # the words, or a flow's "[Ii]n use" regex
-REST_BAR = re.compile(r"Skip rest|seconds left")
+REST_BAR = re.compile(r"Skip rest|seconds left|15 seconds (?:more|less)")
 INUSE_LOOK_MS = 5000
 # inuse-late hits on main on 21 Dec 2026, counted per flow: they may only go down (each is TF-119's case, not yet
 # hit). Fix one by an optional 5 s wait for In use right before the close step, then lower its count here.
@@ -843,6 +843,17 @@ def inuse_late(cmds, lines, file, known=None):
     an optional wait of 5 s for In use must come right before it, or the late screen covers the bar."""
     known = INUSE_KNOWN if known is None else known
     hits = []
+    # TF-252 (51285380212): the same early look as a loop. "While Skip rest is not visible: close In use" ends at its
+    # first look when the bar shows for a moment, and the tap after the loop lands on In use.
+    for c in cmds:
+        w = c.val.get("while") if c.name == "repeat" and isinstance(c.val, dict) else None
+        if not isinstance(w, dict) or not re.search("Skip rest", text_target(w.get("notVisible")) or ""):
+            continue
+        after = next((x for x in cmds if x.line > c.line and not _under(x, c)), None)
+        if after is not None and _rest_bar_target(after) and not waived(lines, c.line, "inuse-ok"):
+            hits.append(f"{file}:{c.line}: inuse-late: this loop ends as soon as 'Skip rest' shows, and In use can open "
+                        f"just after that and take the next tap (TF-252). Use '- runFlow: sub-ios-inuse-wait.yaml', or "
+                        f"say why in '# inuse-ok: <reason>'")
     for i, c in enumerate(cmds):
         if _sub_file(c) != INUSE_STEP or i + 1 >= len(cmds) or not _rest_bar_target(cmds[i + 1]):
             continue

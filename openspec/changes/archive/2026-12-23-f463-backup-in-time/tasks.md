@@ -75,7 +75,11 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   Live read 15:37 UTC of /backup/status: {"setUp":true,"lastRunOk":false,"lastGoodAt":"2026-12-17T21:30:14.511Z","fresh":false}
   (tonight decides). Was: Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
   deploy/hq: `npx wrangler deploy` (the deploy gate tags it). Proof: the version id.
-- [ ] 5.3 FAILED, and SERIOUS: read 21 Dec 2026 ~21:50 UTC (03:20 IST 22 Dec). /backup/status {"lastRunOk":false}; KV status
+- [x] 5.3 GOOD NIGHT (22 Dec 2026 21:30 UTC, 03:00 IST 23 Dec): /backup/status fresh and lastRunOk true; KV status
+  lastGoodAt 2026-12-22T21:30:14.134Z, 4,628,770 bytes, readMs 4,056 of 8,000, store r2, web ok (21 tables, 1,029 rows,
+  370,370 bytes). hq_audit: backup 9,522 rows / 123 tables / 13 accounts; clean-up and keep-rules ran after it, no errors.
+  The live server did not restart. The build alone took 1,824 ms at 181 gyms. The night before:
+  FAILED, and SERIOUS: read 21 Dec 2026 ~21:50 UTC (03:20 IST 22 Dec). /backup/status {"lastRunOk":false}; KV status
   {"at":"2026-12-21T21:30:14.110Z","error":"gym server answered 520 (error code: 520)"}. Supabase edge log: POST
   /rest/v1/rpc/hq_backup_snapshot 520, origin_time 71677 ms (the 55 s limit did not stop it). Metrics (1 min): swap
   50% -> 73% at 21:31, RAM 64-66% of the Nano's 0.5 GB. 21:30:57 PostgREST "Thread killed by timeout manager";
@@ -90,14 +94,27 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   https://hq.mettleup.fit/backup/status after 21:31 UTC: lastRunOk true, lastGoodAt from that run; KV status readMs and
   bytes; R2 meta for the new day; the HQ log line "[hq-cron] keep-for clean-up done". If it still fails, the status
   error now names the reason: back to design with it.
-- [ ] 5.4 Restore drill (docs/BACKUP-RESTORE.md, rules G2): staging mettleup-staging (Mumbai), senders off
+- [x] 5.4 DONE 22 Dec 2026 21:43-21:59 UTC on snap/2026-12-23: staging emptied and brought to migration 0173 (155 files,
+  123 tables, same as the copy); copy md5 c2a8fad6360d038130eed6947f7aa1ff the same after the load; restore.mjs SQL ran in
+  3 s; 123 of 123 tables and 9,522 rows identical, 13 accounts, 13 identities; web copy 20 of 20 tables, 1,020 rows
+  identical in a throw-away D1. Real gap found: the written steps stop at rows the migrations add; docs/BACKUP-RESTORE.md
+  step 4 fixes it. Not tried: a real sign-in on the restored server. Staging wiped, D1 and files deleted. Was: Restore drill (docs/BACKUP-RESTORE.md, rules G2): staging mettleup-staging (Mumbai), senders off
   (`select cron.unschedule(jobid) from cron.job;`), `node scripts/backup/restore.mjs --r2 <day> <private folder>` with
   the four BACKUP_R2_* values in the environment, `node scripts/backup/restore.mjs <parts> -o restore.sql`, run it on
   staging (psql, session pooler string), RESTORE OK with matching counts; wipe staging, delete the files. Fill the drill
   table; from deploy/hq: `npx wrangler kv key put --binding BACKUP --remote drill/last '{"at":"<ISO time>","ok":true}'`.
-- [ ] 5.5 The outage watch closes issue #1 by itself once /backup/status is fresh (scripts/watch/outage.mjs): check it
+- [x] 5.5 DONE: the watch (run 51181152311) closed issue #1 at 03:31 IST 23 Dec 2026; dated comment added. The outage watch closes issue #1 by itself once /backup/status is fresh (scripts/watch/outage.mjs): check it
   closed, and add a comment with the dated reads of 5.3 and 5.4 (close it by hand only if the watch did not).
-- [ ] 5.6 A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
+- [x] 5.7 (found by 5.6, 23 Dec 2026) HQ's backup watch still compared the read time with 55 s after 0170 put the limit
+  back to 8 s, so it would not have warned: DEFAULT_STMT_MS 8000, tests first. DONE: his yes "okay do all that" (23 Dec, about
+  08:00 IST); deployed 08:06 IST from 66fa30674, tag deploy-hq-20261223T023557Z, version 142a7350-31f0-41e1-9a41-2c343765985e.
+  Live read after: /backup/status good, /api/needs 200 with no backupAlert (read time 4.1 s of 8 s).
+- [x] 5.8 (DONE 23 Dec 2026: CI 51230644920 all green, on main as 737285e8a; found by the second 5.6 pass) Row 5 was not proven: no test showed a call's OWN limit stopping it.
+  scripts/backup/ci_timeout_check.sh step 3b: a 3 s call with its own 1 s limit is stopped at 1 s, HTTP 500, 57014. Same push:
+  /backup/status after a failed night (backup.test.mjs) and the backup.js header (the Worker never deletes a copy).
+  Record: KV drill/last read 23 Dec 2026: {"at":"2026-12-22T21:59:34Z","ok":true}.
+- [x] 5.6 DONE 23 Dec 2026, third pass by a fresh agent: 18 of 18 PASS (verify.md). First pass done 23 Dec 2026 (verify.md: 12 PASS, 4 FAIL, 1 NOT PROVEN; the four were spec wording left from 0169
+  plus the 55 s watch). Re-verify after 5.7 is deployed, then archive. A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
   dated reads); then archive.
 
 ## 6. Re-plan after night 1 (22 Dec 2026): the copy took the live server down
@@ -112,7 +129,7 @@ memory at 8 s.
   catalog read (statement_timeout=8s on hq_backup_snapshot), live-db-changes.txt + live-db.json. Effect: the copy keeps
   failing, but the server cannot restart from it. HQ's room warning still divides by 55 s (env BACKUP_STMT_LIMIT_MS
   unset): fine until 6.3.
-- [ ] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
+- [x] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
   accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
   With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
   Plan: design D8 (22 Dec 2026). Steps:
@@ -133,10 +150,10 @@ memory at 8 s.
     Night copy build timed live 3 times under an 8 s limit, as text: 1,169 / 825 / 1,044 ms, 3.2 MB (18 Dec: 15.2 MB).
     The whole job (HQ -> Data API -> R2) is proven only by the 22 Dec 21:30 UTC run. Last night's web copy reached R2.
     Left outside the database: 180 blank D1 pay_gyms rows; pay_link_holds not counted. List of removed gyms: D:/Brain/Projects.
-  - [ ] 6.2e 23 Dec: /backup/status good, then 5.4 drill on that copy. If the night failed: D8 fallback run.
-- [ ] 6.3 F467: why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
+  - [x] 6.2e DONE (5.3 and 5.4 above). 23 Dec: /backup/status good, then 5.4 drill on that copy. If the night failed: D8 fallback run.
+- 6.3 MOVED to its own change, openspec/changes/f467-robot-gyms-go (tracker F467; not part of this change): why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
   mark them where they are made, raise the nightly limit above the daily make rate (438/day now).
-- [ ] 6.4 Later change: a copy that never has to fit in memory in one piece (page by page), so real growth after
+- 6.4 MOVED OUT (later work, named in tracker row F463; not part of this change): a copy that never has to fit in memory in one piece (page by page), so real growth after
   launch cannot repeat this. Plan with a memory test at real size on a Nano-sized server.
 
 ## Open from build

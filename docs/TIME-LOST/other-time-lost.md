@@ -4,6 +4,22 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 23 Dec 2026 (morning): the iPhone test cloud stopped two tests in the landing run, testing chat
+- Run 51226561325 (land/framework-final), TF-248: 122 machine minutes of two red groups; the landing waits about 90 min for a new run of only those two tests (51245768707). The other four groups were green and are not run again.
+- The new run 51245768707 went red too: a slow Mac met the 30 min limit in the last of 4 rest tests (31 machine minutes, about 40 min more wait).
+- The full workout on the small iPhone in that run: Apple's driver did not start again (42 machine minutes). Third run 51253076689: the dropped touch again (19 machine minutes, about 20 min more wait).
+- Fourth run 51253497236: the full workout lost its tap on "Start" the same way (43 machine minutes). No more repeats: the fixes land together with the new release check (land/frc).
+- Causes: the test tool dropped its touch during a tap (5th time in the same test), and Apple's test driver died before the app opened. No app fault.
+- Try-out only, no landing waited: the new iPhone update test did not know the app's sign-in question after an update (TF-249, 25 min).
+- Prevention (de89ba6fe, lands with the new release check): the phone log proves a dropped touch, so that one test runs again by itself in the same job.
+
+## 23 Dec 2026 (night of 22-23 Dec, IST): slow cloud Macs stopped the iPhone tests, testing chat
+- About 100 min of iPhone tests run again at night (red run 51155939165 on land/after-086; new run 51179421660, which was red too, about 95 min: the tool died once more in plus-monthly, and one test looked too early, TF-243). A third run (51200830341) cost about 40 min more: two faulty tests, TF-244. It did not touch the launch. No app bug. The faulty test of the same run is in time-lost-to-faulty-tests.md (TF-242).
+- CLOUD, tool died: Apple's test tool waited about 98 s for one picture and ended itself, in ios-rest-alert, plus-monthly (light) and ios-r951-active. Two more rest-alert flows then had no demo data. Same fault as TF-236 and TF-237.
+- CLOUD, certificate: the new small iPhone could not verify the server's certificate for almost 5 minutes, so the app said "You're offline".
+- The step that let it through: the runner gave a protected test no new run, even when the test tool itself had ended.
+- Stops next time (built, not landed or proven on a cloud iPhone yet: 717d2b11e on fix/framework-final): one new run only when the tool's own log says it died and no step failed; more "Try again" taps while the certificate is not ready.
+
 ## 22 Dec 2026: the first iPhone run of 0.86.0 was refused at once, release chat
 - About 5 min of my time; the run (50977008222) stopped after 1 minute, before any iPhone started. PROCESS, no app bug. The testing chat writes the fault row.
 - Cause: I gave ios.yml the list that flows_to_check.py --json prints. That list puts ios-r950 and ios-r1014 with the other flows, and ios.yml lets those two run only alone. Started again as 3 runs: 50977171002, 50977171271, 50977171340.
@@ -465,3 +481,10 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Also about 25 min of Mac time: iPhone name trials I approved twice, which the TestFlight check never counts for this release.
 - Cause: nobody asked the release check for its whole list before the first run, and it did not name the iPhone tests. Gap type RELEASE-LIST-NOT-READ-FIRST.
 - Fix (built, lands after the 0.86.0 tag): release_preflight.py also names what TestFlight needs; it runs before any release test starts.
+
+## 22 Dec 2026 - "See request" (R-1124): the landing robot hid the "Phones-skip:" line
+- About 45 min later on main, and 6 phone and iPhone runs started for a branch that changes the gym panel only (cancelled by hand: 51081179136, 51081183940, 51081189346, 51081194584, 51081200039, 51081209272).
+- Cause: the branch carried a fault row that names its own commit. After the rebase the robot wrote the new commit ids in a commit of its own (fd5e3046e). That commit became the tip, and land.py reads "Phones-skip:" from the tip only.
+- Way round used: the fault row was taken out of the branch and corrected on main after the landing.
+- Fix (proposed, not built): land.py reads "Phones-skip:" from the newest commit that is not the robot's own. Sent to the testing chat.
+- Also about 5 min: the first deploy try stopped at bundling, because the worktree had no @anthropic-ai/sdk. Install that one package with the versions of package-lock.json before "wrangler deploy".
