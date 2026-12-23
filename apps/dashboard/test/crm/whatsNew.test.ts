@@ -74,19 +74,20 @@ describe('the list itself', () => {
     for (const fact of ['question is free', '1 AI credit', 'uses 3', '20 AI credits, once', '50 on Starter, 100 on Pro', 'Monthly plans get none']) expect(ai).toContain(fact);
   });
 
+  it('R-1180: the "Needs you" line and the join alert are out since 0175 is live, in the words of the plan', () => {
+    const lines = ADMIN_NEWS.find((e) => e.id === '2026-12-24')!.lines;
+    const tap = lines.find((l) => l.text.startsWith('On Today'));
+    const joined = lines.find((l) => l.text.startsWith('When someone joins'));
+    for (const fact of ['On Today', '"Needs you"', "opens that person's request", 'shows their list']) expect(tap!.text, fact).toContain(fact);
+    for (const fact of ['joins your gym in the MettleUp app', 'within about 2 minutes', 'on your member list']) expect(joined!.text, fact).toContain(fact);
+    expect(ADMIN_NEWS_PENDING.flatMap((e) => e.lines).some((l) => l.text === tap!.text || l.text === joined!.text)).toBe(false);
+  });
+
   it('R-1189: the form of a request and the tap on an alert wait for their deploy, in the words of the plan', () => {
     expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-desk-side')?.lines).toEqual([
       { text: 'When you open a request to join, the form now starts at the step that needs you.' },
       { text: "A tap on an alert about a request now opens that request, also when the admin app was open for days." },
     ]);
-  });
-
-  it('R-1180: the "Needs you" line and the join alert wait for 0175, in the words of the plan', () => {
-    const [tap, joined, ...more] = ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-join-answers')!.lines;
-    expect(more).toEqual([]);
-    for (const fact of ['On Today', '"Needs you"', "opens that person's request", 'shows their list']) expect(tap!.text, fact).toContain(fact);
-    for (const fact of ['joins your gym in the MettleUp app', 'within about 2 minutes', 'on your member list']) expect(joined!.text, fact).toContain(fact);
-    expect(ADMIN_NEWS.flatMap((e) => e.lines).some((l) => l.text === tap!.text || l.text === joined!.text)).toBe(false);
   });
 
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
@@ -154,14 +155,12 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
+      'pending-plan-lists',
       // R-1190: the invite button on every page; waits for the panel deploy that ships it.
       'pending-invite-button',
       // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
       'pending-desk-side',
-      // R-1180: "Needs you" opens the person, and the join alert; waits for 0175 and the panel deploy right after it.
-      'pending-join-answers',
-      // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
-      'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -253,10 +252,10 @@ it('the updates stand newest first, one per day', () => {
 });
 
 describe('the 24 Dec 2026 deploy (R-1220, F480: the gym QR works on every phone)', () => {
-  it('is on top: one line with a button to Invite members', () => {
+  it('is on top: the poster line first, with a button to Invite members', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-24');
-    expect(entry.lines).toHaveLength(1);
+    expect(entry.lines).toHaveLength(3);
     for (const fact of ['Invite members', 'QR poster', 'Google Play', 'Android phones', 'computer pages']) expect(entry.lines[0].text, fact).toContain(fact);
     expect(entry.lines[0].go).toEqual({ label: 'Open Invite members', path: '/settings/invite' });
   });
