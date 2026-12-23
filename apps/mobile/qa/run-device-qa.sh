@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1131g u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1131g u580 u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2448,6 +2448,7 @@ part_uat() {
   part_u1023
   part_u1131
   part_u1131g
+  part_u580
   part_u791
   part_u438
   part_u444
@@ -2979,6 +2980,41 @@ part_u1131g() {
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1131G: $(find "$OUT/uat-release" -name 'rel-r1131g*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
+# member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
+# (STEP). JUDGE=0 until the new button is built (task 1.4), then 1. Runs alone with only=u580. Pictures rel-r1134-*.png.
+part_u580() {
+  local rc=0 p1a
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    # Its own made-up number for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
+    p1a=$(printf '9000%06d' $(( ($(date +%s) + 450000) % 1000000 )))
+    log "u580 phone number: $p1a"
+    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=main \
+      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=tap; then
+      # At once, no sleep: the app waits only 15 s before it asks the server.
+      adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+      adb shell svc wifi disable >/dev/null 2>&1 || true
+      adb shell svc data disable >/dev/null 2>&1 || true
+      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=offline || rc=1
+      # Back on, also when the call above failed: the next part needs the internet.
+      adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+      adb shell svc wifi enable >/dev/null 2>&1 || true
+      adb shell svc data enable >/dev/null 2>&1 || true
+      sleep 5
+      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=online || rc=1
+    else
+      rc=1
+    fi
+  else
+    log "u580: no shop gym, flows skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1134*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1134*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT F580: $(find "$OUT/uat-release" -name 'rel-r1134*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -5987,6 +6023,7 @@ qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
+qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }

@@ -19,7 +19,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [x] 2.2 `qa/uat-verify-tap-answers.yaml`, part u580 (Android). Start as `uat-1a-signup.yaml` steps 1 and 4 (its number `P1A`, never a fixed number), then `slow=6000`, scroll to `join-quiet-go`, picture 00, tap with `waitToSettleTimeoutMs: 0` and `retryTapIfNoChange: false` (a retry would hide a dead tap), pictures at once, about 0.5, 1, 2 and 4 s, after the browser (the stand-in for WhatsApp) opened, and after Home plus `launchApp stopApp: false`. No judgement in it. Pictures `rel-r1134-NN-*.png`.
 - [x] 2.3 `qa/ios-verify-tap-answers.yaml`, trial ios-f580: the same on iPhone, start as `ios-r1023-join.yaml`. Pictures `ios-r1134-NN-*.png`. `joinProof` is in every iPhone test build, so no line in TRIAL_SWITCHES and it need not run alone.
 - [x] 2.4 The red check, `qa/sub-verify-tap-judged.yaml`, called only with `JUDGE=1` (set in the part and the trial after group 1): right after the tap `join-quiet-go` is in view, "Opening WhatsApp…" is in view, `wa-check-opening` and `wa-check-waiting-open` are not.
-- [ ] 2.5 Wire both as commit c34813cd9 did (`git show c34813cd9 --stat`): qa-device.yml text, run-device-qa.sh (GATE_PARTS, part_uat, part_u580, qa_runs), qa_shards.py, ios.yml (11 places), flows_to_check.py, test_ios_switches.py, test_r874_test_guards.py, test_tryout_ios.py (24 names become 25), whole-run-allowlist.json. Not land.py and not tryout_plan.py (it need not run alone).
+- [x] 2.5 Wire both as commit c34813cd9 did (`git show c34813cd9 --stat`): qa-device.yml text, run-device-qa.sh (GATE_PARTS, part_uat, part_u580, qa_runs), qa_shards.py, ios.yml (11 places), flows_to_check.py, test_ios_switches.py, test_r874_test_guards.py, test_tryout_ios.py (24 names become 25), whole-run-allowlist.json. Not land.py and not tryout_plan.py (it need not run alone).
 - [ ] 2.6 Try-out round on this code: read the pictures, write the real times into design.md.
 - [ ] 2.7 Old steps that change: `uat-1a-signup.yaml` 161-177 looks for `wa-check-opening` before WhatsApp and is optional, so it would pass and prove nothing: after group 1 it calls `sub-verify-tap-judged.yaml` in that place. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
 - [x] 2.8 The return on Android is part of the pictures of 2.2 (at once after `launchApp stopApp: false`, 0.3 s, 1 s): "Verifying your number…", never the join page or an empty page first.
@@ -28,21 +28,15 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 
 - [ ] 3.1 Fresh review, pictures of every door at his phone settings, `docs/system-map/features.json` row F-phone-934, What's new line, PROGRESS.md.
 
-## State, group 2 written, wiring left
+## State, group 2 wired
 
-Done: 2.1, 2.2, 2.3, 2.4, 2.8 (the flows are written; no cloud run yet). Nothing starts the flows until 2.5 is done.
-Do not push before 2.5: `whole_run_flows.py` refuses a flow that no part runs.
+Done: 2.1 to 2.5 and 2.8. No cloud run yet; the branch is not pushed. Next: 2.6, the try-out round.
 
-Next, 2.5, with `git show c34813cd9` open beside it:
-- Android, `part_u580` in run-device-qa.sh, as `part_u1131g`. Number `P1A` made as in `part_u1023`. Four calls of
-  `uat-verify-tap-answers.yaml`, each with TCODE, TGYM, P1A, JUDGE=0 and one STEP: `main`, `tap`, then airplane mode ON at
-  once (the three adb lines of `part_u1023`, no sleep: the app waits only 15 s), `offline`, airplane mode OFF and `sleep 5`,
-  `online`. Airplane mode goes OFF also when a call failed. Copy `rel-r1134*.png` into uat-release.
-- iPhone, step id `f580` in ios.yml, trial `ios-f580`, group "join", trial only. Take the step of `r1023` but only its SMALL
-  iPhone (made, booted, app installed, opened once for 30 s, wait_trust); `NUM` made as in the `r866` step with the word
-  `f580`; `-e CODE -e NUM -e JUDGE=0`; pictures `ios-r1134-*.png`; log `maestro-f580.log`. No TRIAL_SWITCHES line and no
-  "runs alone" line.
-- The lists and the counts (24 trial names become 25) as 2.5 says; `sub-verify-tap-judged.yaml` is called by both flows.
-Then 2.6. JUDGE stays 0 in both places until group 1 is built.
-
-No picture with no internet on the iPhone: no flow or step here switches a simulator's internet off.
+- Android: `gh workflow run qa-device.yml --ref <branch> -f only=u580 -f profile=owner` (his phone; the default is a
+  bigger screen). Pictures `rel-r1134-*.png` in uat-release.
+- iPhone: `gh workflow run ios.yml --ref <branch> -f only=ios-f580`. Pictures `ios-r1134-*.png`, log `maestro-f580.log`.
+- JUDGE=0 stands in `part_u580` (four calls) and in the step `f580` of ios.yml (one call). Set all five to 1 after group 1.
+- To read in 2.6: the runner rests 10 s before every flow (`free_maestro`), so picture 21 comes more than 10 s after
+  airplane mode went on, near the end of the app's 15 s wait. Pictures 21 to 23 may show only the end of that wait. The
+  6 minutes for `u580` in qa_shards.py are a first guess; write the real minutes there after the first run.
+- No picture with no internet on the iPhone: no flow or step here switches a simulator's internet off.
