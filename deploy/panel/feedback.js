@@ -21,6 +21,7 @@ export const ALL_PER_DAY = 1000; // all messages together in 24 hours (keeps the
 export const BUSY_FROM = 800; // from this many in all, an address may send only its first FIRST_WHEN_BUSY
 export const FIRST_WHEN_BUSY = 3;
 export const DELETE_PER_ADDRESS = 3; // "Delete our gym" requests from one address in 24 hours
+export const DELETE_PER_DAY = 200; // all of them together; they never use up the 1,000
 
 /** The words of a stop (F553). Both apps show them as they are, and the text stays in the box. */
 export const STOP_HERE = 'This message was not sent, because too many came from here today. Try again tomorrow, or email contact@mettleup.fit.';
@@ -146,32 +147,66 @@ export function dayBefore(now) {
 const ipHashOf = (request, env, now) =>
   hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, now.toISOString().slice(0, 10));
 
+const IS_DELETE = "source = 'admin' AND screen = 'settings/delete-request'";
+
+/** All messages and all delete requests of 24 hours, kept in this Worker's memory for a minute: a flood must not read
+ *  thousands of rows for each try. Messages saved here in that minute are added (countSaved). */
+const COUNT_KEEP_MS = 60_000;
+const counted = new WeakMap(); // env.WEB -> { until, all, deletes }
+
+async function dayCounts(env, now) {
+  const kept = counted.get(env.WEB);
+  if (kept && now.getTime() < kept.until && now.getTime() >= kept.until - COUNT_KEEP_MS) return kept;
+  const row = await env.WEB.prepare(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash'`,
+  )
+    .bind(dayBefore(now))
+    .first();
+  const deletes = Number(row?.deletes) || 0;
+  const fresh = { until: now.getTime() + COUNT_KEEP_MS, all: (Number(row?.n) || 0) - deletes, deletes };
+  counted.set(env.WEB, fresh);
+  return fresh;
+}
+
+function countSaved(env, isDelete) {
+  const kept = counted.get(env.WEB);
+  if (kept) kept[isDelete ? 'deletes' : 'all'] += 1;
+}
+
 /**
- * The address's own limit: how many it sent in 24 hours (crash reports, crash.js, have their own limits and never use
- * up these), and whether that is a stop. A delete request counts only its own kind. -> { n, stop: '' | 'here' | 'delete' }.
+ * Which limit stops this message: '' (none) | 'here' (its address) | 'all' (the day) | 'delete' (delete requests of its
+ * address) | 'delete-all' (delete requests of the day). Crash reports (crash.js) have their own limits. The address code
+ * changes at 00:00 UTC, so an address has its limit for each UTC day.
  */
-async function addressCount(env, ipHash, isDelete, now) {
+async function stopFor(env, ipHash, isDelete, now) {
   const row = await env.WEB.prepare(
     `SELECT COUNT(*) AS n FROM (SELECT 1 FROM feedback WHERE ip_hash = ? AND at > ? AND status <> 'crash'${
-      isDelete ? " AND screen = 'settings/delete-request'" : ''
+      isDelete ? ` AND ${IS_DELETE}` : ''
     } LIMIT ${isDelete ? DELETE_PER_ADDRESS : PER_ADDRESS})`,
   )
     .bind(ipHash, dayBefore(now))
     .first();
-  const n = Number(row?.n) || 0;
-  if (isDelete) return { n, stop: n >= DELETE_PER_ADDRESS ? 'delete' : '' };
-  return { n, stop: n >= PER_ADDRESS ? 'here' : '' };
+  const mine = Number(row?.n) || 0;
+  if (isDelete) {
+    if (mine >= DELETE_PER_ADDRESS) return 'delete';
+    return (await dayCounts(env, now)).deletes >= DELETE_PER_DAY ? 'delete-all' : '';
+  }
+  if (mine >= PER_ADDRESS) return 'here';
+  const { all } = await dayCounts(env, now);
+  return all >= ALL_PER_DAY || (all >= BUSY_FROM && mine >= FIRST_WHEN_BUSY) ? 'all' : '';
 }
 
 /** The refusal of a stop; the log gets its name only, never the text or the address. */
 function stopped(name) {
-  console.warn('[feedback] message stopped by the limit:', name);
-  return answer(429, { error: name === 'all' ? STOP_ALL : STOP_HERE });
+  if (name === 'delete-all') console.error('[feedback] delete requests of the day are full: look at HQ, Delete requests');
+  else console.warn('[feedback] message stopped by the limit:', name);
+  return answer(429, { error: name === 'all' || name === 'delete-all' ? STOP_ALL : STOP_HERE });
 }
 
 /**
- * F553: is this address at its limit? Asked BEFORE the once-only id is written, so a refused try writes nothing.
- * -> the refusal, or null = go on. A retry of a message that was saved goes on too, and gets its first answer.
+ * F553: does a limit stop this message? Asked BEFORE the once-only id is written, so a refused try writes nothing.
+ * -> the refusal, or null = go on. A retry of a message whose first try is saved, or still runs, goes on too: withOnce
+ * gives it the first answer or "Still saving", never "not sent".
  */
 export async function stoppedHere(request, env, now) {
   if (request.method !== 'POST' || !env.WEB || !env.FEEDBACK_SALT) return null;
@@ -183,9 +218,9 @@ export async function stoppedHere(request, env, now) {
   }
   let stop;
   try {
-    ({ stop } = await addressCount(env, await ipHashOf(request, env, now), isDeleteRequest(body), now));
+    stop = await stopFor(env, await ipHashOf(request, env, now), isDeleteRequest(body), now);
   } catch (e) {
-    console.warn('[feedback] address count not read before the once-only id', e instanceof Error ? e.message : e);
+    console.warn('[feedback] limits not read before the once-only id', e instanceof Error ? e.message : e);
     return null; // takeMessage counts again and answers when the database is down
   }
   if (!stop) return null;
@@ -194,7 +229,7 @@ export async function stoppedHere(request, env, now) {
     const first = await env.WEB.prepare("SELECT state FROM once_keys WHERE scope = ? AND gym_id = '' AND actor = ? AND key = ?")
       .bind(HELP_ONCE_SCOPE, o.sender, o.once)
       .first();
-    if (first?.state === 'done') return null;
+    if (first) return null;
   } catch (e) {
     console.warn('[feedback] once-only id not read', e instanceof Error ? e.message : e);
   }
@@ -247,20 +282,14 @@ export async function takeMessage(request, env, now = new Date()) {
   let saved;
   try {
     const isDelete = isDeleteRequest(v);
-    const mine = await addressCount(env, ipHash, isDelete, now);
-    if (mine.stop) return { refused: stopped(mine.stop) };
-    if (!isDelete) {
-      const row = await env.WEB.prepare(`SELECT COUNT(*) AS n FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash'`)
-        .bind(dayBefore(now))
-        .first();
-      const all = Number(row?.n) || 0;
-      if (all >= ALL_PER_DAY || (all >= BUSY_FROM && mine.n >= FIRST_WHEN_BUSY)) return { refused: stopped('all') };
-    }
+    const stop = await stopFor(env, ipHash, isDelete, now);
+    if (stop) return { refused: stopped(stop) };
     saved = await env.WEB.prepare(
       'INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, input) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
       .bind(at, v.source, v.text, v.app, v.device, v.screen, v.gym, v.sender, ipHash, v.input)
       .run();
+    countSaved(env, isDelete);
   } catch (e) {
     console.error('[feedback] could not save', e);
     return refused(503, { error: 'Could not save. Try again.' });

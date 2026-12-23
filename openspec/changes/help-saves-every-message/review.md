@@ -12,3 +12,13 @@ database that sign-in codes and payments need. The plan is now smaller.
 7 (a question not given back): no question is taken for saving; a delete request takes none (B4). 8 (HQ number wrong): no rows in ai_usage.
 9 (untrue words): taken, two sentences (A4). 10 (open decisions): A2, A5 and A6 give the order; the free AI counts are 24 hours by rows, not by day.
 11 (many at the same moment): a few more than the limit can pass; harmless at these numbers. 12 (tests and papers): in tasks 1.1 and 1.3.
+
+# Code review, 23 Dec 2026 (fresh eyes, 7 finds)
+
+1. SERIOUS: delete requests had no total, and used up the 1,000 of all: fixed, A8, test "delete requests have a total for the day".
+2. SERIOUS: a refused try on a full day still wrote and read much: fixed, A6 and A7, test "200 tries of one address write nothing".
+3. A saved message could be answered "not sent" while the AI still answers: fixed, A6, test "the retry of message 100".
+4. Answers that gyms pay used up the free ones: fixed, B2, test "a gym paid, use up no free answer".
+5. Many questions at one moment passed the free limit: fixed, B2, test "90 questions at the same moment".
+6. Limits of an address restart at 05:30 India time: written in A9 and in the code.
+7. Tests that could not see 1 to 4: the tests above were added.

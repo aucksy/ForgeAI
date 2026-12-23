@@ -13,16 +13,15 @@ A2. Order in `takeMessage`, after the message is checked:
 A3. A stop is one `console.warn` with its name (here, all, delete), never the text or the address.
 A4. Words, status 429: here: "This message was not sent, because too many came from here today. Try again tomorrow, or email contact@mettleup.fit." all: "This message was not sent, because we got too many messages today. Try again tomorrow, or email contact@mettleup.fit." Both apps show the server's words as they are, and the text stays in the box.
 A5. `takeMessage` also returns `ipHash`.
-A6. A refused try must not write. Before `withOnce`, handleFeedback and handleHelp call `stoppedHere(request, env, now)`: step 1 or 2 alone. When it says stop, one read by primary key looks for this once-only id in once_keys (scope 'help', state 'done'); found: go on as today, so a retry still gets its first answer; not found, or the table does not answer: answer 429. A body that is not JSON goes on as today.
+A6. A refused try must not write. Before `withOnce`, handleFeedback and handleHelp call `stoppedHere(request, env, now)`: all limits, not the address alone. When it says stop, one read by primary key looks for this once-only id in once_keys (scope 'help', any state); found: go on, so a retry gets its first answer or "Still saving"; not found, or the table does not answer: answer 429. A body that is not JSON goes on as today.
+A7. The count of the day (step 3) stays in the Worker's memory for 60 seconds, and each message saved there adds one. So a flood reads the table once a minute in each Worker, not once for each try.
+A8. Delete requests are not part of the 1,000. All of them together have DELETE_PER_DAY = 200; that stop is a `console.error`.
+A9. The address code changes at 00:00 UTC, so the limits of an address are for each UTC day.
 
 ## B. Free AI answers (help.js `answerHelp`)
 
 B1. Only when `credits.state` is 'skip' (no key, a false key, the gym server did not answer, charging held). 'ok' and 'none' stay exactly as today.
-B2. New function `freeAnswerLeft(env, sender, ipHash, now)`, false when one of these is reached (covered is 'yes' or 'no' only when the AI answered):
-- one install id: 5 rows with an AI answer in 24 hours (index feedback_sender, LIMIT 5; only with an install id);
-- one address: 60 rows with an AI answer in 24 hours (index feedback_ip, LIMIT 60);
-- all: 300 rows with an AI answer in 24 hours (the id window of A2 step 3).
-An error in any of them = false, and a warning in the log.
+B2. New function `takeFreeAnswer(env, sender, ipHash, now)`: one row in once_keys for each free answer (scope 'help-free', gym_id = install id, actor = address code, key = random; the nightly clean-up deletes it after 2 days). One INSERT ... SELECT ... WHERE counts and takes in the same step: 5 for one install id, 60 for one address, 300 in all, in 24 hours. So questions at the same moment cannot pass the limit, and an answer that a gym pays uses up nothing. The AI fails: the row is deleted again. An error = no free answer, and a warning in the log.
 B3. False: no AI call. The help pages answer: `pagesAnswer(text, source, '', helpArticlesFor(env))`, trimmed, `ai: false`. The message is saved already.
 B4. A delete request never goes to the AI and takes no question of the gym; its answer is NO_ANSWER. The panel shows its own words as today.
 

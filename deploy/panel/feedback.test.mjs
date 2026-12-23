@@ -144,6 +144,44 @@ test('F553 delete our gym: saved when messages are stopped, with its own limit o
   assert.equal((await send(WEB, { ...DELETE, source: 'member' }, '6.7.8.9')).status, 429);
 });
 
+test('F553 delete requests have a total for the day, and never use up the messages of others', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 1, { screen: DELETE.screen });
+  WEB.sqlite.exec("UPDATE feedback SET source = 'admin'");
+  const add = WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, screen, ip_hash, status) VALUES (?, 'admin', 'x', ?, ?, 'new')");
+  for (let i = 0; i < 198; i++) add.run(NOW.toISOString(), DELETE.screen, `net-${i}`);
+  await fill(WEB, 799);
+  assert.equal((await send(WEB, DELETE)).status, 201, 'the 200th');
+  const errors = [];
+  const orig = console.error;
+  console.error = (...a) => errors.push(a.join(' '));
+  try {
+    const r = await send(WEB, DELETE, '5.6.7.8');
+    assert.deepEqual([r.status, r.body], [429, { error: ALL }]);
+  } finally {
+    console.error = orig;
+  }
+  assert.match(errors.join(), /delete requests of the day are full/);
+  // 799 messages + 200 delete requests: it is not a busy day, and nobody is stopped.
+  await fill(WEB, 3, { ip: '9.9.9.9' });
+  assert.equal((await send(WEB, {}, '9.9.9.9')).status, 201);
+});
+
+test('F553 a full day: 200 tries of one address write nothing and read the table once a minute', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 1000);
+  const real = WEB.prepare;
+  let big = 0;
+  WEB.prepare = (sql) => {
+    if (/MAX\(id\)/.test(sql)) big += 1;
+    return real(sql);
+  };
+  const before = WEB.sqlite.prepare('SELECT total_changes() AS n').get().n;
+  for (let i = 0; i < 200; i++) assert.equal((await send(WEB, { once: `try-number-${i}` })).status, 429);
+  assert.equal(WEB.sqlite.prepare('SELECT total_changes() AS n').get().n, before);
+  assert.equal(big, 1);
+});
+
 test('F553 still works: crash reports use up no message', async () => {
   const WEB = sqliteD1();
   await fill(WEB, 1000, { ip: '1.2.3.4', status: 'crash' });

@@ -10,7 +10,8 @@ Commit subjects: `R-1225 F553: <what>`. Tests first; write the red and the green
   - Green (23 Dec 2026): help.test.mjs 20 pass, helpOnce.test.mjs 7, helpCredits.test.mjs 8, feedback.test.mjs 16; 0 fail. The run with the real AI package is for CI.
 - [x] 1.3 `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, `docs/launch/FEEDBACK.md`, `docs/system-map/features.json`, `docs/changes/R-1225.json`: design C. Proof: card check in CI.
   - Green (23 Dec 2026): card_check.py 322 cards, 0 problems. No row of features.json states an old limit, so that file did not change.
-- [ ] 1.4 Fresh code review of the whole diff, written in `review.md`. Proof: each find answered there.
+- [x] 1.4 Fresh code review of the whole diff, written in `review.md`. Proof: each find answered there.
+  7 finds, all fixed (23 Dec 2026): feedback.test.mjs 18 pass, help.test.mjs 23 pass, 0 fail; 46 of 47 files of deploy/panel green on the laptop.
 
 ## Live (after his yes, one step in each call)
 

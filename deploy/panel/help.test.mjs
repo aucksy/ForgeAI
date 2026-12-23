@@ -229,6 +229,13 @@ async function seed(e, n, { ip = '', sender = '', covered = 'yes', at = DAY.toIS
   const add = e.WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, sender, ip_hash, covered) VALUES (?, 'member', 'x', ?, ?, ?)");
   for (let i = 0; i < n; i++) add.run(at, sender || `install-seeded-${i}`, hash || `other-${i}`, covered);
 }
+/** `n` free AI answers already given, from one address and one install, or each from its own. */
+async function seedFree(e, n, { ip = '', sender = '', at = DAY.toISOString() } = {}) {
+  const hash = ip ? await hashIp(ip, 'salt', DAY.toISOString().slice(0, 10)) : '';
+  const add = e.WEB.sqlite.prepare("INSERT INTO once_keys (scope, gym_id, actor, key, state, at) VALUES ('help-free', ?, ?, ?, 'done', ?)");
+  for (let i = 0; i < n; i++) add.run(sender || `install-seeded-${i}`, hash || `other-${i}`, `seed-${sender}-${ip}-${i}`, at);
+}
+const freeCount = (e) => e.WEB.sqlite.prepare("SELECT COUNT(*) AS n FROM once_keys WHERE scope = 'help-free'").get().n;
 /** A fake gym server that answers `ai_question_take` with this status and text. */
 function fakeGym(status, text) {
   const calls = [];
@@ -265,18 +272,35 @@ test('F553 the sixth question of a stranger in a day: saved, the help pages answ
   assert.equal((await help(e, ai, {}, { now: new Date(DAY.getTime() + 25 * 3_600_000) })).ai, true);
 });
 
-test('F553 questions that no AI answered do not count', async () => {
+test('F553 questions that no AI answered, and answers that a gym paid, use up no free answer', async () => {
   const e = env();
   const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
   await seed(e, 50, { sender: SENDER, ip: '1.2.3.4', covered: 'none' });
+  await seed(e, 40, { sender: SENDER, ip: '1.2.3.4', covered: 'yes' }); // paid ones write no free row
   assert.equal((await help(e, ai)).ai, true);
+  assert.equal(freeCount(e), 1);
+});
+
+test('F553 the AI fails: the free answer goes back', async () => {
+  const e = env();
+  const bad = fakeClaude({ answer: 'x', covered: true });
+  const j = await help(e, { fetchImpl: async () => new Response('busy', { status: 529 }) });
+  assert.deepEqual([j.status, j.ai, freeCount(e)], [201, false, 0]);
+  assert.equal((await help(e, bad)).ai, true);
+});
+
+test('F553 90 questions at the same moment from one install: 5 AI answers, all 90 saved', async () => {
+  const e = env();
+  const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
+  const all = await Promise.all(Array.from({ length: 90 }, () => help(e, ai)));
+  assert.deepEqual([all.filter((j) => j.ai).length, ai.calls.length, rowCount(e)], [5, 5, 90]);
+  assert.ok(all.every((j) => j.status === 201));
 });
 
 test('F553 many made-up install ids: after 60 AI answers one address gets the help pages', async () => {
   const e = env();
   const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
-  await seed(e, 30, { ip: '1.2.3.4' });
-  await seed(e, 29, { ip: '1.2.3.4', covered: 'no' });
+  await seedFree(e, 59, { ip: '1.2.3.4' });
   assert.equal((await help(e, ai, { sender: 'install-made-up-60' })).ai, true);
   for (const sender of ['install-made-up-61', undefined, 'bad']) {
     const j = await help(e, ai, { sender });
@@ -290,7 +314,7 @@ test('F553 many made-up install ids: after 60 AI answers one address gets the he
 test('F553 300 AI answers in a day: the next stranger gets the help pages, a member whose gym pays still gets the AI', async () => {
   const e = env(GYM_ENV);
   const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
-  await seed(e, 299);
+  await seedFree(e, 299);
   assert.equal((await help(e, ai)).ai, true);
   const j = await help(e, ai, { sender: 'install-87654321' }, { ip: '5.6.7.8' });
   assert.equal(j.ai, false);
@@ -299,13 +323,14 @@ test('F553 300 AI answers in a day: the next stranger gets the help pages, a mem
   assert.equal((await help(e, ai, { memberKey: MEMBER_KEY }, { gym })).ai, true);
   assert.deepEqual(gym.calls, ['ai_question_take']);
   assert.equal(ai.calls.length, 2);
+  assert.equal(freeCount(e), 300, 'the answer that the gym paid is not a free one');
 });
 
 test('F553 a false gym key, or a gym server that does not answer: the caller counts as a stranger', async () => {
   for (const gym of [fakeGym(400, 'BAD_KEY'), fakeGym(500, '')]) {
     const e = env(GYM_ENV);
     const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
-    await seed(e, 4, { sender: SENDER });
+    await seedFree(e, 4, { sender: SENDER });
     assert.equal((await help(e, ai, { memberKey: MEMBER_KEY }, { gym })).ai, true);
     const j = await help(e, ai, { memberKey: MEMBER_KEY }, { gym });
     assert.equal(j.ai, false);
@@ -319,7 +344,7 @@ test('F553 the count of AI answers cannot be read: the message is saved and the 
   const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
   const real = e.WEB.prepare;
   e.WEB.prepare = (sql) => {
-    if (/^SELECT COUNT/.test(sql) && /covered/.test(sql)) throw new Error('db busy');
+    if (/^INSERT INTO once_keys/.test(sql) && /COUNT/.test(sql)) throw new Error('db busy');
     return real(sql);
   };
   const j = await help(e, ai);
@@ -361,19 +386,33 @@ test('F553 an address at its limit: a new question writes nothing and asks no AI
   assert.equal(ai.calls.length, 1);
 });
 
-test('F553 the counts of AI answers never read the whole table', async () => {
+test('F553 the count of free answers reads its own rows only', async () => {
   const e = env();
   const seen = [];
   const real = e.WEB.prepare;
   e.WEB.prepare = (sql) => {
-    if (/^SELECT COUNT/.test(sql) && /covered/.test(sql)) seen.push(sql);
+    if (/^INSERT INTO once_keys/.test(sql) && /COUNT/.test(sql)) seen.push(sql);
     return real(sql);
   };
   await help(e, fakeClaude({ answer: 'x', covered: true }));
-  const plans = seen.map((sql) => e.WEB.sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail).join('\n'));
-  assert.equal(plans.length, 3);
-  assert.ok(plans.every((p) => !/SCAN feedback/.test(p)), plans.join('\n'));
-  assert.ok(plans.some((p) => /feedback_sender \(sender=\? AND at>\?\)/.test(p)), plans.join('\n'));
-  assert.ok(plans.some((p) => /feedback_ip \(ip_hash=\? AND at>\?\)/.test(p)), plans.join('\n'));
-  assert.ok(plans.some((p) => /INTEGER PRIMARY KEY \(rowid>\?\)/.test(p)), plans.join('\n'));
+  assert.equal(seen.length, 1);
+  const plan = e.WEB.sqlite.prepare(`EXPLAIN QUERY PLAN ${seen[0]}`).all().map((r) => r.detail).join('\n');
+  assert.match(plan, /SEARCH once_keys USING (COVERING )?INDEX \w+ \((scope=\?|at>\?)/);
+  assert.ok(!/SCAN once_keys/.test(plan), plan);
+});
+
+test('F553 the first try is saved and the AI still answers: the retry of message 100 is never "not sent"', async () => {
+  const e = env();
+  const once = 'Ab3dEf6hIj9kLm2n-0a1b2c3d';
+  await seed(e, 99, { ip: '1.2.3.4', covered: 'none' });
+  let go;
+  const slow = new Promise((ok) => (go = ok));
+  const ai = fakeClaude({ answer: 'Tap Gym.', covered: true });
+  const first = help(e, { fetchImpl: async (...a) => (await slow, ai.fetchImpl(...a)) }, { once });
+  while (rowCount(e) < 100) await new Promise((ok) => setTimeout(ok, 5));
+  const retry = await help(e, ai, { once });
+  assert.notEqual(retry.status, 429);
+  assert.match(retry.error, /Still saving/);
+  go();
+  assert.deepEqual([(await first).status, rowCount(e)], [201, 100]);
 });
