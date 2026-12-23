@@ -194,8 +194,12 @@ export function InviteScreen() {
         return a === 'go' || stayed ? null : a;
       });
     }
-    const asked = await tapQuestions(() => closed.current, asks);
-    setBusy(false);
+    let asked: Awaited<ReturnType<typeof tapQuestions>>;
+    try {
+      asked = await tapQuestions(() => closed.current, asks);
+    } finally {
+      setBusy(false);
+    }
     if (asked.kind === 'closed') return;
     if (asked.kind === 'words') return setError(asked.words);
     if (stayed || standing !== 'other') return;

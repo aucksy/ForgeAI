@@ -96,12 +96,16 @@ describe('R-917 iPhone smallxl (TF-032): "Join gym" opens the verify step at its
     // verify-tap-answers (D3): the page itself, not the join that is held: the tap on the button holds it.
     const at = w.indexOf('const verifyPage = ');
     expect(at).toBeGreaterThan(0);
-    const effect = w.slice(at, at + 800);
+    const effect = w.slice(at, w.indexOf('[verifyPage]', at) + 20);
     expect(effect).toContain('scrollRef.current?.scrollTo({ y: 0, animated: false })');
     // R-1023: a held Quiet list join names its own screen; every other join the verify title.
     expect(effect).toContain('const joinTitle = heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle;');
     // Welcome back with no gym code never went to its title before: its own title is said.
-    expect(effect).toContain('announceForAccessibility(backVerifyShown && back ? backWords(back, true).title : joinTitle)');
+    expect(effect).toContain('const title = backVerifyShown && back ? backWords(back, true).title : joinTitle;');
+    // Said when she is in the app: the page often comes while WhatsApp covers it (review of verify-tap-answers).
+    expect(effect).toContain("if (AppState.currentState === 'active') return say();");
+    expect(effect).toContain("if (s !== 'active') return;");
+    expect(effect).toContain('return () => sub.remove();');
     expect(effect).toContain('[verifyPage]');
     expect(w).not.toContain('[joinedCode]');
   });

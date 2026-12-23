@@ -247,6 +247,19 @@ describe('JoinQuiet: the order of a tap, and where its words stand', () => {
     expect(tap).toMatch(/finally \{\s*working\.current = false;\s*setBusy\(false\);/);
   });
 
+  it('the tap has taken the name and the sharing choices, so none of them can change while the button waits', () => {
+    for (const id of ['join-quiet-first', 'join-quiet-last']) {
+      const at = q.indexOf(`testID="${id}"`);
+      expect(q.slice(q.lastIndexOf('<TextInput', at), at)).toContain('editable={!wait}');
+    }
+    const all = q.indexOf('testID="join-quiet-benefits-all"');
+    expect(q.slice(q.lastIndexOf('<Switch', all), all)).toContain('disabled={wait}');
+    const one = q.indexOf('<FeatureSwitch');
+    expect(q.slice(one, q.indexOf('/>', one))).toContain('disabled={wait}');
+    const row = read('shop/TermsSheetParts.tsx');
+    expect(row).toContain('disabled={disabled}');
+  });
+
   it('only a tap that asks WhatsApp says so: not on the verified look, not with a kept proof, not after the join', () => {
     expect(tap).toContain('setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));');
     expect(tap.indexOf('setOpens(false);')).toBeLessThan(tap.indexOf('nameCheck(first, last)'));
@@ -363,7 +376,7 @@ describe('(e) the jump of the welcome', () => {
     expect(w).not.toContain('[joinedCode]');
     const at = w.indexOf('const verifyPage = ');
     expect(at).toBeGreaterThan(0);
-    const effect = w.slice(at, at + 700);
+    const effect = w.slice(at, w.indexOf('joinBack.current', at));
     expect(effect).toMatch(/if \(!verifyPage\) return;\s*scrollRef\.current\?\.scrollTo\(\{ y: 0, animated: false \}\);/);
     expect(effect).toContain('}, [verifyPage]);');
   });

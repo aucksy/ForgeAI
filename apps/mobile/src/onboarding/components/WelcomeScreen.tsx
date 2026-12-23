@@ -53,6 +53,7 @@ import { anyCountryMobileInput } from '@forgeai/theme';
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  AppState,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -835,7 +836,16 @@ export function WelcomeScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     const heldGym = useGymFirst.getState().held?.gymName;
     const joinTitle = heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle;
-    AccessibilityInfo.announceForAccessibility(backVerifyShown && back ? backWords(back, true).title : joinTitle);
+    const title = backVerifyShown && back ? backWords(back, true).title : joinTitle;
+    const say = () => AccessibilityInfo.announceForAccessibility(title);
+    // The page often comes while WhatsApp covers the app: the title is said when she is back, not over WhatsApp.
+    if (AppState.currentState === 'active') return say();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      sub.remove();
+      say();
+    });
+    return () => sub.remove();
     // The page that comes is the only trigger; the rest is read for its words.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [verifyPage]);

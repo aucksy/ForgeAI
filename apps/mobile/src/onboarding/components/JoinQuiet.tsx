@@ -471,6 +471,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
                 <Text style={small}>{W.firstLabel}</Text>
                 <TextInput
                   ref={firstBox}
+                  editable={!wait}
                   value={first}
                   onChangeText={(t) => {
                     typedFirst.current = true;
@@ -492,6 +493,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
                 <Text style={small}>{W.lastLabel}</Text>
                 <TextInput
                   ref={lastBox}
+                  editable={!wait}
                   value={last}
                   onChangeText={(t) => {
                     typedLast.current = true;
@@ -578,6 +580,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           </View>
           <Switch
             value={anyOn}
+            // The tap has taken the name and the choices: a change now would not reach the gym (verify-tap-answers review).
+            disabled={wait}
             accessibilityLabel={W.allSwitch}
             onValueChange={(v) => {
               tap();
@@ -608,6 +612,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
                 title={f.title}
                 more={f.more}
                 value={choice[f.key]}
+                disabled={wait}
                 onChange={(on) => setChoice((c) => withSwitch(c, f.key, on))}
                 open={more === f.key}
                 onToggle={() => setMore((m) => (m === f.key ? null : f.key))}
