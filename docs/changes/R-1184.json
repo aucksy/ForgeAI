@@ -10,7 +10,9 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "477dec4f1"
+  ],
   "file_boundary": [
     "deploy/panel/phoneCode.js",
     "deploy/panel/phoneCode.test.mjs",
@@ -26,7 +28,7 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "the critic listed every limit of deploy/panel that counts in two steps; the others get their own change"
+      "evidence": "the critic looked at every limit of deploy/panel; smaller notes get their own change"
     },
     "G1_design": {
       "done": true,
@@ -41,16 +43,17 @@
       "evidence": "the 3 first tests were red on the old code, 23 Dec 2026 20:36, run on this laptop (node --test, one file)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "deploy/panel/phoneCode.js and its test, built as commit 54eea0f78: cloud run 51366849971 green (panel, database, check, all three browser parts). On main as 477dec4f1 (tested there by cloud run 51371219482, all jobs green)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review of the built code (54eea0f78) by a new reviewer, 23 Dec 2026: PASS, no serious finding; 1 A, 2 B, 1 C. A: one test is made stricter in the next panel landing (R-1185). B: two small notes about other limits, own change. C: a lost race answers TOO_SOON in place of TOO_MANY; the screens know both. A second look by the plan critic at the built code, same day: clean.",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The new tests were red on the old code and are green now; the reviewer's own script on the built code gives the same answer. Cloud runs 51366849971 and 51371219482: Forgot PIN (r448-uat) and the number check on the join page (r658) green in the browser parts. The live check follows the deploy."
     },
     "G7_delivered": {
       "done": false,
