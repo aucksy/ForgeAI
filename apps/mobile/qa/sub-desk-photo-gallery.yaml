@@ -1,0 +1,40 @@
+# Sub-flow (called with runFlow; not a part of its own), Android: from the page "Add your photo" (R-1135), tap the button
+# FROM, choose the picture number INDEX in Android's photo picker (as uat-rel-r634-g-photos-kept.yaml), and confirm the
+# square on the crop page. Ends on the preview. Pictures ${SHOT}-gallery and ${SHOT}-crop.
+# The crop page: the app asks for a square (allowsEditing), so expo-image-picker 56.0.25 opens it after every picture; its
+# button is "Crop" in the top bar. The step is taken only when that page is there.
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "${FROM}"
+# in-view: Android's own photo picker
+- extendedWaitUntil:
+    visible: "(?i)photo taken on.*|^Albums$"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-gallery
+- tapOn:
+    text: "(?i)photo taken on.*"
+    index: ${INDEX}
+    optional: true
+- runFlow:
+    when:
+      visible: "^Albums$"
+    commands:
+      - tapOn:
+          id: ".*icon_thumbnail"
+          index: ${INDEX}
+          optional: true
+# in-view: the crop page's button in its top bar, or the heading right under the photo
+- extendedWaitUntil:
+    visible: "(?i)^crop$|^Is your face clear[?]$"
+    timeout: 30000
+# in-view: a page in front of the app; its top bar does not scroll
+- runFlow:
+    when:
+      visible: "(?i)^crop$"
+    commands:
+      - takeScreenshot: ${SHOT}-crop
+      # in-view: the button in the top bar of the crop page
+      - tapOn: "(?i)^crop$"
