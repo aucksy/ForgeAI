@@ -1,0 +1,316 @@
+import SwiftUI
+
+// One part draws every text of the watch (design.md section 3). It measures the text itself, so the system never
+// writes "…". Each text and each box also tells where it stands (`Fact`); the picture job checks these facts.
+
+// MARK: - Facts
+
+struct Fact: Equatable, Sendable, Encodable {
+  var tag: String
+  /// "" = a box, a button or a symbol.
+  var text: String
+  var size: Double
+  var room: Double
+  var width: Double
+  /// The text did not fit in its room at its smallest size.
+  var cut: Bool
+  /// x, y, width, height on the whole glass, in points.
+  var frame: [Double]
+  /// The tag of the box that holds this one; "" = none.
+  var inside: String
+}
+
+struct FactsKey: PreferenceKey {
+  static let defaultValue: [Fact] = []
+
+  static func reduce(value: inout [Fact], nextValue: () -> [Fact]) { value.append(contentsOf: nextValue()) }
+}
+
+private struct FactProbe: View {
+  let fact: Fact
+
+  var body: some View {
+    GeometryReader { geo in
+      Color.clear.preference(key: FactsKey.self, value: [placed(geo.frame(in: .global))])
+    }
+  }
+
+  private func placed(_ rect: CGRect) -> Fact {
+    var placed = fact
+    placed.frame = [Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height)]
+    return placed
+  }
+}
+
+extension View {
+  /// For a shape or a symbol with no text of its own inside.
+  func boxFact(_ tag: String, inside: String = "") -> some View {
+    background(
+      FactProbe(fact: Fact(tag: tag, text: "", size: 0, room: 0, width: 0, cut: false, frame: [], inside: inside)))
+  }
+}
+
+// MARK: - Fitting a text into its room
+
+struct Fit: Equatable {
+  var lines: [String]
+  var size: CGFloat
+  var width: CGFloat
+  var cut: Bool
+}
+
+struct Fitter {
+  var text: String
+  var weight: Weight
+  /// Real points: where one line starts, and where more lines start.
+  var size: CGFloat
+  var sizeOfMany: CGFloat
+  /// Real points: the smallest size, and the smallest size for one line.
+  var least: CGFloat
+  var leastOfOne: CGFloat
+  var room: CGFloat
+  var mostLines: Int
+  /// The text after which two lines break; nil = at spaces.
+  var breakAfter: String?
+  var equalWidth: Bool
+
+  func fit() -> Fit {
+    for size in sizes(from: self.size, to: leastOfOne) where fits([text], size) {
+      return result([text], size, cut: false)
+    }
+    if mostLines > 1 {
+      for count in 2...mostLines {
+        for size in sizes(from: sizeOfMany, to: least) {
+          let lines = broken(at: size, most: count)
+          if lines.count <= count && fits(lines, size) { return result(lines, size, cut: false) }
+        }
+      }
+    }
+    return result(shortened(broken(at: least, most: mostLines)), least, cut: true)
+  }
+
+  private func result(_ lines: [String], _ size: CGFloat, cut: Bool) -> Fit {
+    Fit(lines: lines, size: size, width: lines.map { width($0, size) }.max() ?? 0, cut: cut)
+  }
+
+  /// Down in steps of 0.5 points; the smallest size is always tried.
+  private func sizes(from start: CGFloat, to end: CGFloat) -> [CGFloat] {
+    var all: [CGFloat] = []
+    var size = start
+    while size > end {
+      all.append(size)
+      size -= 0.5
+    }
+    all.append(min(start, end) == start ? start : end)
+    return all
+  }
+
+  private func width(_ line: String, _ size: CGFloat) -> CGFloat {
+    Fonts.width(line, weight, size: size, equalWidth: equalWidth)
+  }
+
+  private func fits(_ lines: [String], _ size: CGFloat) -> Bool {
+    lines.allSatisfy { width($0, size) <= room + 0.01 }
+  }
+
+  private func broken(at size: CGFloat, most: Int) -> [String] {
+    if most == 2, let breakAfter, let place = text.range(of: breakAfter) {
+      return [WatchWords.trimmed(String(text[..<place.upperBound])), String(text[place.upperBound...])]
+    }
+    var lines: [String] = []
+    for part in parts() {
+      if let last = lines.last, width("\(last) \(part)", size) <= room + 0.01 {
+        lines[lines.count - 1] = "\(last) \(part)"
+      } else {
+        lines.append(part)
+      }
+    }
+    return lines
+  }
+
+  /// The parts between the spaces. "62.5 kg × 8" and "4 ›" stay whole: a number never stands without its unit.
+  private func parts() -> [String] {
+    var parts: [String] = []
+    var joinNext = false
+    for word in text.split(separator: " ").map(String.init) {
+      let joins = ["kg", "lb", "×", "›"].contains(word)
+      if let last = parts.last, joins || joinNext {
+        parts[parts.count - 1] = "\(last) \(word)"
+      } else {
+        parts.append(word)
+      }
+      joinNext = word == "×"
+    }
+    return parts
+  }
+
+  /// Too many lines: the last one takes the rest and is marked as cut.
+  private func shortened(_ lines: [String]) -> [String] {
+    if mostLines <= 1 { return [text] }
+    if lines.count <= mostLines { return lines }
+    return Array(lines.prefix(mostLines - 1)) + [lines.dropFirst(mostLines - 1).joined(separator: " ")]
+  }
+}
+
+// MARK: - The view
+
+/// A text in its room. All sizes are real points: the pages turn "c" into points. No line starts under its smallest size.
+struct Words: View {
+  let tag: String
+  let text: String
+  let weight: Weight
+  let color: Color
+  let room: CGFloat
+  let line: CGFloat
+  let equalWidth: Bool
+  let inside: String
+  let fit: Fit
+
+  init(
+    _ tag: String, _ text: String, size: CGFloat, weight: Weight, color: Color, room: CGFloat, lines: Int = 1,
+    least: CGFloat = Look.smallest, leastOfOne: CGFloat? = nil, sizeOfMany: CGFloat? = nil,
+    breakAfter: String? = nil, line: CGFloat = Look.loose, equalWidth: Bool = false, inside: String = ""
+  ) {
+    self.tag = tag
+    self.text = text
+    self.weight = weight
+    self.color = color
+    self.room = room
+    self.line = line
+    self.equalWidth = equalWidth
+    self.inside = inside
+    self.fit = Fitter(
+      text: text, weight: weight, size: max(size, least), sizeOfMany: max(sizeOfMany ?? size, least), least: least,
+      leastOfOne: max(leastOfOne ?? least, least), room: room, mostLines: lines, breakAfter: breakAfter,
+      equalWidth: equalWidth
+    ).fit()
+  }
+
+  /// The height of all its lines.
+  var height: CGFloat { fit.size * line * CGFloat(fit.lines.count) }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      ForEach(Array(fit.lines.enumerated()), id: \.offset) { _, words in
+        Text(verbatim: words)
+          .font(Font(Fonts.font(weight, size: fit.size, equalWidth: equalWidth)))
+          .foregroundStyle(color)
+          .fixedSize()
+          .frame(height: fit.size * line)
+      }
+    }
+    .background(
+      FactProbe(
+        fact: Fact(
+          tag: tag, text: text, size: Double(fit.size), room: Double(room), width: Double(fit.width),
+          cut: fit.cut || !Fonts.complete, frame: [], inside: inside)))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: text))
+  }
+}
+
+// MARK: - Small parts that more pages use
+
+/// One of Apple's symbols.
+struct Mark: View {
+  let tag: String
+  let name: String
+  let size: CGFloat
+  let color: Color
+  var weight: Font.Weight = .semibold
+  var inside = ""
+
+  var body: some View {
+    Image(systemName: name)
+      .font(.system(size: size, weight: weight))
+      .foregroundStyle(color)
+      .fixedSize()
+      .boxFact(tag, inside: inside)
+      .accessibilityHidden(true)
+  }
+}
+
+/// The shape of a box, a pill or a button. The words stand over it.
+struct Plate: View {
+  let tag: String
+  let width: CGFloat
+  let height: CGFloat
+  let corner: CGFloat
+  let fill: Color
+  var line: Color = .clear
+  var lineWidth: CGFloat = 1
+
+  var body: some View {
+    RoundedRectangle(cornerRadius: corner, style: .continuous)
+      .fill(fill)
+      .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(line, lineWidth: lineWidth))
+      .frame(width: width, height: height)
+      .boxFact(tag)
+  }
+}
+
+/// A button. On the dim screen a tap only wakes the watch, so nothing happens.
+struct Tap<Label: View>: View {
+  let spoken: String
+  let action: () -> Void
+  let label: Label
+  @Environment(\.isLuminanceReduced) private var dim
+
+  init(_ spoken: String, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+    self.spoken = spoken
+    self.action = action
+    self.label = label()
+  }
+
+  var body: some View {
+    Button {
+      if !dim { action() }
+    } label: {
+      label
+    }
+    .buttonStyle(PressLook())
+    .accessibilityLabel(Text(verbatim: spoken))
+  }
+}
+
+struct PressLook: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .contentShape(Rectangle())
+      .opacity(configuration.isPressed ? 0.6 : 1)
+  }
+}
+
+/// The heart rate on the line of Apple's clock: set page, effort page and "Not saved".
+struct TopHeart: View {
+  let heart: Heart
+  let screen: Screen
+  let paint: Paint
+
+  var body: some View {
+    let row = screen.c(24)
+    HStack(spacing: screen.c(4)) {
+      Mark(tag: "heartMark", name: paint.dim ? "heart" : "heart.fill", size: screen.c(11), color: paint.accent)
+      words
+    }
+    .fixedSize()
+    .frame(height: row)
+    .offset(x: screen.c(22), y: screen.clockMiddle - row / 2)
+  }
+
+  private var words: Words {
+    switch heart {
+    case .bpm(let beats):
+      return Words(
+        "heart", "\(beats)", size: screen.c(15), weight: paint.weight(.bold), color: paint.ink, room: screen.c(60),
+        line: Look.tight, equalWidth: true)
+    case .reading: return state(WatchWords.reading)
+    case .checkStrap: return state(WatchWords.checkStrap)
+    }
+  }
+
+  private func state(_ text: String) -> Words {
+    Words(
+      "heart", text, size: Look.smallest, weight: paint.weight(.semibold), color: paint.grey, room: screen.c(90))
+  }
+}

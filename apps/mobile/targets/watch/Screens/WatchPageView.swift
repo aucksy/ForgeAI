@@ -1,0 +1,35 @@
+import SwiftUI
+
+/// What the buttons of the pages do. Empty in the pictures.
+struct WatchActions {
+  var weight: () -> Void = {}
+  var reps: () -> Void = {}
+  var done: () -> Void = {}
+  var effort: (Double) -> Void = { _ in }
+  var skipEffort: () -> Void = {}
+  var restMinus: () -> Void = {}
+  var restPlus: () -> Void = {}
+  var restEnd: () -> Void = {}
+  var messageOK: () -> Void = {}
+}
+
+/// Shows the page of a `WatchFace`.
+struct WatchPageView: View {
+  let face: WatchFace
+  var actions = WatchActions()
+
+  var body: some View {
+    switch face {
+    case .set(let face):
+      SetPage(face: face, onWeight: actions.weight, onReps: actions.reps, onDone: actions.done)
+    case .effort(let face):
+      EffortPage(face: face, onEffort: actions.effort, onSkip: actions.skipEffort)
+    case .rest(let face):
+      RestPage(face: face, onMinus: actions.restMinus, onPlus: actions.restPlus, onEnd: actions.restEnd)
+    case .restOver(let face):
+      RestOverPage(face: face)
+    case .message(let face):
+      MessagePage(face: face, onOK: actions.messageOK)
+    }
+  }
+}
