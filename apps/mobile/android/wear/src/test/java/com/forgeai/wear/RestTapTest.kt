@@ -1,0 +1,310 @@
+package com.forgeai.wear
+
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.TimeUnit
+
+/**
+ * F378 (23 Dec 2026, R-1173): Skip is gone from the rest screen; a tap on the orange line ends the rest. Real touches on
+ * the real [WatchScreen], on a 456 x 456 px round watch (so a point here is a point of the design): the line ends the
+ * rest one time, and no other part of the screen ends it, not the dim screen and not in the line's first second.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w228dp-h228dp-round-watch-xhdpi")
+class RestTapTest {
+  private val start = 1_761_650_000_000L
+  private val entry = SetEntry(wOn = true, rOn = true, w = 20.0, r = 15, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 120)
+
+  private val resting = WatchState.Snapshot(
+    rest = WatchState.Rest(startedAt = start - 5_000L, endsAt = start + 115_000L, next = ""),
+    workoutActive = true,
+    title = "Bench Press",
+    next = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16"),
+    logFlow = true,
+    entry = entry,
+    row = "{\"exKey\":\"ex-1\",\"setKey\":\"set-3\"}",
+  )
+
+  // What the screen is drawn with.
+  private var snap by mutableStateOf(resting)
+  private var ui by mutableStateOf(LogUi())
+  private var now by mutableStateOf(start)
+  private var dim by mutableStateOf(false)
+  private var heartOn by mutableStateOf(true)
+  private var stepsOn by mutableStateOf(true)
+
+  // What the taps did.
+  private var ended = 0
+  private var minus = 0
+  private var plus = 0
+  private var effortSkipped = 0
+  private var efforts = 0
+  private var others = 0
+
+  /** What an effort number does (a test can let the rest screen come). */
+  private var onEffort: () -> Unit = {}
+
+  private lateinit var controller: ActivityController<ComponentActivity>
+  private lateinit var content: ViewGroup
+  private var root: RootForTest? = null
+
+  @Before
+  fun open() {
+    TextFit.shown.clear()
+    controller = Robolectric.buildActivity(ComponentActivity::class.java).create()
+    val activity = controller.get()
+    activity.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    activity.window.setDecorFitsSystemWindows(false)
+    activity.setContent {
+      root = LocalView.current as RootForTest
+      WatchScreen(
+        snap,
+        132.0,
+        HeartRate.Status.READING,
+        hrAllowed = heartOn,
+        ambient = dim,
+        now = now,
+        log = ui,
+        actions = LogActions(
+          onTapWeight = { others += 1 },
+          onTapReps = { others += 1 },
+          onDone = { others += 1 },
+          onRpe = {
+            efforts += 1
+            onEffort()
+          },
+          onSkipEffort = { effortSkipped += 1 },
+          onMinus15 = { minus += 1 },
+          onPlus15 = { plus += 1 },
+          onSkipRest = { ended += 1 },
+          onOk = { others += 1 },
+          onGo = { others += 1 },
+        ),
+        steps = if (stepsOn) 6420L else null,
+        stepsCan = stepsOn,
+      )
+    }
+    controller.start().postCreate(null).resume().visible()
+    pass(50L)
+    content = activity.findViewById(android.R.id.content)
+    // The points below are px of the design only on a screen of 456 px, with room for the numbers (they end at 370).
+    assertEquals("the width of the screen", 456, content.width)
+    assertTrue("the height of the screen: ${content.height}", content.height >= 380)
+  }
+
+  @After
+  fun close() {
+    controller.pause().stop().destroy()
+  }
+
+  private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+
+  private fun send(action: Int, down: Long, x: Float, y: Float) {
+    val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+    e.source = InputDevice.SOURCE_TOUCHSCREEN
+    content.dispatchTouchEvent(e)
+    e.recycle()
+  }
+
+  /** One finger down and up at ([x], [y]). */
+  private fun tap(x: Float, y: Float) {
+    val down = SystemClock.uptimeMillis()
+    send(MotionEvent.ACTION_DOWN, down, x, y)
+    pass(40L)
+    send(MotionEvent.ACTION_UP, down, x, y)
+    pass(400L)
+  }
+
+  /** The screen is drawn with a new time (the app does so once a second). */
+  private fun at(time: Long) {
+    now = time
+    pass(50L)
+  }
+
+  /** The tap area of the orange line, or null when it is not on the screen. */
+  private fun area(): SemanticsNode? {
+    pass(50L)
+    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+      .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "endRest" }
+  }
+
+  private val onTheLine = listOf(228f to 270f, 72f to 250f, 384f to 300f)
+
+  /** Heart rate, steps, clock, countdown (its digits, just above the line's area), between the numbers. */
+  private val besideTheLine = listOf(152f to 330f, 300f to 330f, 228f to 60f, 228f to 170f, 228f to 230f, 228f to 310f)
+
+  /** Red when the area is missing, too small, or its tap is not wired to the end of the rest. */
+  @Test
+  fun aTapOnTheLineEndsTheRestOneTime() {
+    at(start + 1_100L)
+    for ((i, p) in onTheLine.withIndex()) {
+      tap(p.first, p.second)
+      assertEquals("taps that ended the rest, after $p", i + 1, ended)
+    }
+    assertEquals("other buttons", 0, minus + plus + others)
+    assertEquals(listOf(WatchCopy.END_REST_SPOKEN), area()!!.config.getOrNull(SemanticsProperties.ContentDescription))
+  }
+
+  /** Red when the area grows over its neighbours (Compose makes it 48 dp high by itself) or a number ends the rest. */
+  @Test
+  fun aTapBesideTheLineEndsNothing() {
+    at(start + 1_100L)
+    for (p in besideTheLine) {
+      tap(p.first, p.second)
+      assertEquals("a tap at $p ended the rest", 0, ended)
+    }
+    assertEquals("other buttons", 0, minus + plus + others)
+    // Still works: -15 and +15, also at the edge nearest to the line.
+    tap(96f, 230f)
+    assertEquals("-15", 1, minus)
+    tap(360f, 230f)
+    assertEquals("+15", 1, plus)
+    assertEquals("a tap on -15 or +15 ended the rest", 0, ended)
+    // With no numbers on the screen their space is empty: no part of it ends the rest.
+    heartOn = false
+    stepsOn = false
+    pass(50L)
+    for (p in besideTheLine) tap(p.first, p.second)
+    assertEquals("a tap in the empty space ended the rest", 0, ended)
+    assertNotNull("the line still takes a tap", area())
+  }
+
+  /** Red when any part of the dim screen takes a tap. */
+  @Test
+  fun theDimScreenTakesNoTap() {
+    at(start + 1_100L)
+    dim = true
+    pass(50L)
+    assertNull(area())
+    for (p in onTheLine + besideTheLine + listOf(96f to 230f, 360f to 230f)) tap(p.first, p.second)
+    assertEquals(0, ended + minus + plus + others)
+    // Bright again in the same rest: the line showed long ago, so it works at once.
+    dim = false
+    pass(50L)
+    tap(228f, 270f)
+    assertEquals(1, ended)
+  }
+
+  /** Red when the line takes a tap in its first second. */
+  @Test
+  fun theFirstSecondOfTheLineEndsNothing() {
+    at(start + 300L)
+    assertNull(area())
+    tap(228f, 270f)
+    assertEquals("300 ms after the line first showed", 0, ended)
+    at(start + 1_100L)
+    tap(228f, 270f)
+    assertEquals("1,100 ms after", 1, ended)
+  }
+
+  /** Red when the second of two taps on an effort number ends the rest that came between them. */
+  @Test
+  fun aSecondTapOnAnEffortNumberLetsTheRestGoOn() {
+    snap = resting.copy(rest = null)
+    ui = LogUi(phase = LogPhase.EFFORT, phaseAt = start - 200L)
+    pass(50L)
+    onEffort = {
+      snap = resting.copy(rest = WatchState.Rest(startedAt = start - 200L, endsAt = start + 119_800L, next = ""))
+      ui = LogUi()
+    }
+    tap(183f, 250f)
+    assertEquals("the effort number", 1, efforts)
+    tap(183f, 250f)
+    at(start + 200L)
+    tap(183f, 250f)
+    assertEquals(0, ended)
+    at(start + 1_100L)
+    tap(183f, 250f)
+    assertEquals("the same place, later: the line", 1, ended)
+    assertEquals(1, efforts)
+  }
+
+  /** Red when the wait counts from an old time of the first draw, or a new rest does not wait again. */
+  @Test
+  fun aRestStartedOnThePhoneWaitsItsWholeSecond() {
+    // The screen was last drawn 900 ms before this rest started, and the first draw of the rest still has that time.
+    snap = resting.copy(rest = WatchState.Rest(startedAt = start + 900L, endsAt = start + 120_900L, next = ""))
+    pass(50L)
+    at(start + 1_000L)
+    tap(228f, 270f)
+    assertEquals("100 ms after the rest started", 0, ended)
+    at(start + 2_000L)
+    tap(228f, 270f)
+    assertEquals(1, ended)
+  }
+
+  /** Red when there is something to tap while no line shows, or when a rest the phone left unnamed cannot be ended. */
+  @Test
+  fun noTapAreaWhileTheLineIsNotThere() {
+    ui = LogUi(phase = LogPhase.SENDING, phaseAt = start, sentKey = "set-3", sentAt = start)
+    at(start + 2_000L)
+    assertNull(area())
+    for (p in onTheLine) tap(p.first, p.second)
+    assertEquals(0, ended)
+    // After 3 seconds the line says "End rest"; it waits its own second.
+    at(start + 3_000L)
+    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
+    tap(228f, 270f)
+    assertEquals(0, ended)
+    at(start + 4_100L)
+    tap(228f, 270f)
+    assertEquals(1, ended)
+  }
+
+  /** Red when the rest after the last set has nothing that ends it. */
+  @Test
+  fun endRestAfterTheLastSet() {
+    snap = resting.copy(title = "", text = "All sets done · Finish", next = NextSet.NONE, entry = null, row = "")
+    pass(50L)
+    at(start + 1_100L)
+    assertEquals(WatchCopy.ALL_SETS_DONE, TextFit.shown["status"])
+    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
+    tap(228f, 290f)
+    assertEquals(1, ended)
+  }
+
+  /** Red when the effort screen loses its Skip (it had the same name on the rest screen). */
+  @Test
+  fun theEffortScreenKeepsItsSkip() {
+    snap = resting.copy(rest = null)
+    ui = LogUi(phase = LogPhase.EFFORT, phaseAt = start - 200L)
+    pass(50L)
+    assertNotNull(
+      root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+        .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "skipEffort" },
+    )
+    tap(228f, 355f)
+    assertEquals(1, effortSkipped)
+    assertEquals(0, ended + efforts)
+  }
+}
