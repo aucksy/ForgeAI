@@ -16,7 +16,11 @@
   "status": "active",
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/tracker/draftUnread.test.ts"
+  ],
   "screens": [
     "MettleUp Plus",
     "Settings",

@@ -83,6 +83,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   gym_added_you: '"A gym added you" card: the last check, its gyms and the "Not now" of each gym (F239; asked again on each phone)',
   backup_moved_seen: 'the one-off "Backups now go to your MettleUp account" card was closed (R-320; about the Drive link of this phone)',
   activeWorkoutDraft: 'a workout in progress (a restore waits until it is finished)',
+  activeWorkoutDraftKept: 'an older workout in progress that this phone could not read at the start (R-1132; it opens at the next start with no workout open)',
   phoneReminderSchedule: 'notification schedule of this phone (rebuilt from the reminder settings)',
   link_guessed_exercise_types: 'import bookkeeping (row ids of this phone)',
   hevy_timed_backfill_done: 'one-time repair mark',

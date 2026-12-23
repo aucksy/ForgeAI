@@ -100,6 +100,10 @@ import { dropCard, joinSuperset, moveCard, nextSupersetGroup, swapSplit, tidySup
 import type { DayType, Exercise, MuscleGroup, SessionDetail } from '@/types/models';
 
 const DRAFT_KEY = 'activeWorkoutDraft';
+/** R-1132 (D7): an older running workout no read could reach at the start, kept until a start finds DRAFT_KEY empty. */
+const KEPT_DRAFT_KEY = 'activeWorkoutDraftKept';
+/** R-1132 (D7): the saved workout is read at once, then again after each of these waits (ms). */
+const DRAFT_READ_WAITS_MS: readonly number[] = [300, 1000];
 
 export interface DraftSet {
   key: string;
@@ -708,6 +712,59 @@ function previousFromNow(): PreviousFrom {
   return useTrackerPrefs.getState().previousFrom;
 }
 
+/**
+ * R-1132 (D7): true from the first failed read of the saved workout until a read works. While it is true, DRAFT_KEY
+ * may hold a workout nobody has seen, so nothing is written over it before `keepUnreadDraft` has looked.
+ */
+let draftUnread = false;
+
+interface SavedDraft {
+  raw: string | null;
+  /** The older workout set aside; read only when `raw` is empty. */
+  kept: string | null;
+}
+
+/**
+ * Read the saved workout: at once, after 300 ms, after 1,000 ms. null = it could not be read (never "there is none"),
+ * or a workout was begun during the wait (`busy`).
+ */
+async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | null> {
+  for (let i = 0; ; i += 1) {
+    try {
+      const raw = await getMeta(DRAFT_KEY);
+      return { raw, kept: raw ? null : await getMeta(KEPT_DRAFT_KEY) };
+    } catch (e) {
+      // Set once, at the first failure: a workout begun during the waits then keeps the unread one at its first save.
+      // Never set again later, when DRAFT_KEY may already hold that new workout.
+      if (i === 0 && !busy()) draftUnread = true;
+      if (i >= DRAFT_READ_WAITS_MS.length) {
+        console.warn('[ForgeErr] the running workout could not be read', e);
+        return null;
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, DRAFT_READ_WAITS_MS[i]));
+      if (busy()) return null;
+    }
+  }
+}
+
+/**
+ * R-1132 (D7): the first line of each queued job that writes or clears DRAFT_KEY. An unread workout is moved aside
+ * before anything is written over it. A read that fails again fails the job: nothing is written, and it is tried again
+ * as any failed draft save. Runs inside the job (no enqueueWrite here) and before the job's own transaction, whose
+ * rollback must not undo it. One transaction, so the workout is never in both places (it would open twice).
+ */
+async function keepUnreadDraft(): Promise<void> {
+  if (!draftUnread) return;
+  const raw = await getMeta(DRAFT_KEY);
+  if (raw) {
+    await getDb().withTransactionAsync(async () => {
+      await setMeta(KEPT_DRAFT_KEY, raw);
+      await setMeta(DRAFT_KEY, '');
+    });
+  }
+  draftUnread = false;
+}
+
 async function persistDraft(s: ActiveWorkoutState): Promise<void> {
   if (!s.active || s.startedAt == null || isCorrecting(s)) {
     await setMeta(DRAFT_KEY, '');
@@ -805,6 +862,7 @@ export function flushDraft(): Promise<void> {
     // The workout ended (Finish / Save / Discard) after this write was asked for: that job
     // already cleared the draft. Writing now would bring back a ghost (LW-08).
     if (gen !== draftGen) return;
+    await keepUnreadDraft();
     await persistDraft(read());
   }).then(
     () => clearSaveProblem(),
@@ -2161,6 +2219,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     draftTimer = null;
     try {
       const id = await enqueueWrite(async () => {
+        await keepUnreadDraft();
         let made = '';
         await getDb().withTransactionAsync(async () => {
           const session = await createSession({
@@ -2264,19 +2323,49 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         return;
       }
       // v0.26.1 review: a failed read still ends the restore, or the start-up clean-up (and the
-      // watch card's catch-up) would wait for it for ever. A broken read = no saved workout.
-      const raw = await getMeta(DRAFT_KEY).catch(() => null);
+      // watch card's catch-up) would wait for it for ever. R-1132 (D7): a broken read is tried 3 times and is never
+      // "no saved workout": what could not be read is kept (`keepUnreadDraft`) and opens at a later start.
+      const busy = (): boolean => get().active || get().hydrated;
+      const saved = await readSavedDraft(busy);
       // A workout may have been started (start-tap) during the await — don't clobber it.
-      if (get().active || get().hydrated) {
+      if (busy()) {
         set({ hydrated: true });
         return;
+      }
+      if (saved) draftUnread = false;
+      let raw = saved?.raw ?? null;
+      if (saved?.kept) {
+        // R-1132 (D7): no workout in progress, but an older one was set aside: it is the workout in progress now.
+        try {
+          raw = await enqueueWrite(async () => {
+            if (busy() || (await getMeta(DRAFT_KEY))) return null;
+            const kept = await getMeta(KEPT_DRAFT_KEY);
+            if (!kept) return null;
+            await getDb().withTransactionAsync(async () => {
+              await setMeta(DRAFT_KEY, kept);
+              await setMeta(KEPT_DRAFT_KEY, '');
+            });
+            // Begun during these writes: that workout's first save (queued after this job) sets this one aside again.
+            if (busy()) draftUnread = true;
+            return kept;
+          });
+        } catch (e) {
+          console.warn('[ForgeErr] the older workout could not be opened; it is tried again at the next start', e);
+        }
+        if (busy()) {
+          set({ hydrated: true });
+          return;
+        }
       }
       if (raw) {
         try {
           const snap = JSON.parse(raw) as DraftSnapshot;
           // HI-07: an edit left open by an older version is not a workout in progress — drop it.
           if (snap && snap.editingSessionId) {
-            void enqueueWrite(() => setMeta(DRAFT_KEY, '')).catch(() => undefined);
+            void enqueueWrite(async () => {
+              await keepUnreadDraft();
+              await setMeta(DRAFT_KEY, '');
+            }).catch(() => undefined);
           } else if (snap && typeof snap.startedAt === 'number' && Array.isArray(snap.exercises)) {
             // TG-11 (reopening mid-workout): the Targets are ready before the rows show hints.
             // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
@@ -2295,6 +2384,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
                 return;
               }
             }
+            // R-1132 (D7): this workout IS the saved one: its own saves must never set it aside (it would open twice).
+            draftUnread = false;
             set({
               active: true,
               startedAt: snap.startedAt,
@@ -3214,6 +3305,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         // write queue. No other transaction can interleave, and a draft write asked for
         // during the save (a tick while it spins) runs after it and finds the workout ended.
         const sessionId = await enqueueWrite(async () => {
+        await keepUnreadDraft();
         let id = '';
         await getDb().withTransactionAsync(async () => {
           const session = await createSession({
@@ -3510,6 +3602,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         // One queued job: the edit, the draft-clear (inside the edit's transaction) and the
         // store reset; the same guarantees as finish() (DS-04 / LW-08).
         await enqueueWrite(async () => {
+        await keepUnreadDraft();
         const { reconciled } = await saveSessionEditsUnqueued(
           sessionId,
           {
@@ -3567,6 +3660,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
 
     discard: async () => {
       await enqueueWrite(async () => {
+        await keepUnreadDraft();
         await setMeta(DRAFT_KEY, '');
         endDraftInJob();
       });
