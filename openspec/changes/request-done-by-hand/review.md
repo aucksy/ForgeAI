@@ -20,3 +20,24 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 fi
 | 14 | Scenarios with no test | Added in the spec and in 1.1, 2.1, 3.4 |
 | build | A plan sold up to 7 days BEFORE the request also matched rule D0 | Fixed 23 Dec: it must be sold after the request (server clock; the panel allows 1 hour) |
 | 15 | Other screens that do the same job | Table in the design |
+
+## Code review 23 Dec 20:12
+
+7 findings, all fixed.
+
+| # | Finding | Answer | Commit |
+|---|---|---|---|
+| 1 must | A one-day pass sold by hand closed a request for 3 months, told the member "Approved ... till today" and stranded online money | Fixed. The server closes by itself only for the plan that was asked for, or 15 days or more (D0, the narrow rule), in the sale, the clean-up and the sample gym | HASH1 |
+
+### Who uses which rule (finding 1)
+
+| User | Rule | Why |
+|---|---|---|
+| 0182 sale trigger, also when the answer moves after a cancelled plan | narrow | It closes with no person asked |
+| 0182 clean-up and its count | narrow | The same |
+| Sample gym, `closeDoneByHand` (demoServer.ts) | narrow | It plays the server |
+| 0182 `owner_decide_plan_request` | wide | A person said "Yes, close the request" |
+| `doneByHand` (the question at Approve and at Decline) | wide | It only asks |
+| `sellMembership` in local.ts (`AlreadyRenewedError`) | wide | It only asks, two desks at the same second |
+| `soldSinceJoin` (joined online: Approve, Make member) | wide | It only asks |
+| `NeedsYou.tsx`, read the list again after a hand sale | wide | It only reads, once for each plan; for a day pass the request is still there after it |

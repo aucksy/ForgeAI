@@ -82,7 +82,7 @@ declare
   asked timestamptz := now() - interval '1 hour';
   dq date := ((now() - interval '1 hour') at time zone 'Asia/Kolkata')::date;
   open_gold text := 'pending|pl-gold|Gold 3 months notes=0';
-  fails text := ''; checks int := 0; r jsonb; q uuid; q2 uuid; q3 uuid; q4 uuid; q5 uuid; q6 uuid; f text; how text;
+  fails text := ''; checks int := 0; r jsonb; q uuid; q2 uuid; q3 uuid; q4 uuid; q5 uuid; q6 uuid; q7 uuid; f text; how text;
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T182 Gym', 'T182GA', 1) returning gym_id into gid;
   insert into public.gyms(name, join_code, crm_version) values ('T182 Other', 'T182GB', 1) returning gym_id into gb;
@@ -192,6 +192,36 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t182_is('4same', pg_temp.t182_state(q), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('4later', pg_temp.t182_state(q2), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('4free', split_part(pg_temp.t182_state(q3), '|', 2), 'ms-4free');
+
+  -- 4b. The server closes by itself only with the plan that was asked for, or with 15 days or more. A day pass or 14
+  --     days of another plan: the request for 3 months stays open and she hears nothing; the plan sold next closes it.
+  q := pg_temp.t182_ask(gid, 'm-4day', asked);
+  q2 := pg_temp.t182_ask(gid, 'm-4d14', asked);
+  q3 := pg_temp.t182_ask(gid, 'm-4d15', asked);
+  q4 := pg_temp.t182_ask(gid, 'm-4week', asked);
+  update public.gym_plan_requests set plan_id = 'pl-week', plan_name = 'Week' where request_id = q4;
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4day-saved', pg_temp.t182_push(ko, gid, jsonb_build_array(
+    pg_temp.t182_sale('ms-4day', 'm-4day', 'pl-day', 'Day pass', td, td),
+    pg_temp.t182_sale('ms-4d14', 'm-4d14', 'pl-half', 'Two weeks', td, td + 13),
+    pg_temp.t182_sale('ms-4d15', 'm-4d15', 'pl-half', 'Half month', td, td + 14),
+    pg_temp.t182_sale('ms-4week', 'm-4week', 'pl-week', 'Week', td, td + 6))), 'ok');
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4day', pg_temp.t182_state(q), open_gold);
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4d14', pg_temp.t182_state(q2), open_gold);
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4d15', pg_temp.t182_state(q3),
+    'approved|ms-4d15|pl-half|Half month|' || to_char(td + 14, 'YYYY-MM-DD') || ' notes=1');
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4week', pg_temp.t182_state(q4),
+    'approved|ms-4week|pl-week|Week|' || to_char(td + 6, 'YYYY-MM-DD') || ' notes=1');
+  perform pg_temp.t182_push(ko, gid, jsonb_build_array(pg_temp.t182_sale('ms-4day2', 'm-4day', 'pl-gold', 'Gold 3 months', td + 1, td + 91)));
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4day-then-gold', pg_temp.t182_state(q),
+    'approved|ms-4day2|pl-gold|Gold 3 months|' || to_char(td + 91, 'YYYY-MM-DD') || ' notes=1');
+  -- The desk itself may still say that the 14 days were the answer (D2 keeps the wide rule).
+  how := pg_temp.t182_run(format('select public.owner_decide_plan_request(%L, %L, %L, %L)', ko, q2, 'approved', 'ms-4d14'));
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4d14-yes', how || ' ' || split_part(pg_temp.t182_state(q2), '|', 2), 'ok ms-4d14');
+  -- The plan that closed a request is cancelled and a day pass is sold: the answer does not move to the day pass.
+  perform pg_temp.t182_push(ko, gid, jsonb_build_array(
+    pg_temp.t182_sale('ms-4d15', 'm-4d15', 'pl-half', 'Half month', td, td + 14, '{"cancelled":true}')));
+  perform pg_temp.t182_push(ko, gid, jsonb_build_array(pg_temp.t182_sale('ms-4d15day', 'm-4d15', 'pl-day', 'Day pass', td, td)));
+  checks := checks + 1; fails := fails || pg_temp.t182_is('4d15-kept', split_part(pg_temp.t182_state(q3), '|', 2), 'ms-4d15');
 
   -- 5. Another member, or a member with the same id in another gym.
   q := pg_temp.t182_ask(gid, 'm-5', asked);
@@ -331,7 +361,9 @@ begin
       jsonb_build_object('createdAt', floor(extract(epoch from now() - interval '3 days') * 1000)::bigint)),
     pg_temp.t182_sale('ms-13c', 'm-13c', 'pl-gold', 'Gold', td, td + 60, '{"createdAt":"yesterday"}'),
     pg_temp.t182_sale('ms-13d', 'm-13d', 'pl-gold', 'Gold 3 months', td - 80, td + 10,
-      jsonb_build_object('createdAt', floor(extract(epoch from now() - interval '80 days') * 1000)::bigint))));
+      jsonb_build_object('createdAt', floor(extract(epoch from now() - interval '80 days') * 1000)::bigint)),
+    -- A day pass beside a request for 3 months.
+    pg_temp.t182_sale('ms-13day', 'm-13day', 'pl-day', 'Day pass', td, td)));
   insert into public.crm_records(gym_id, kind, id, data, version)
     values (gs, 'membership', 'ms-13s', pg_temp.t182_sale('ms-13s', 'm-13s', 'pl-gold', 'Gold', td, td + 60)->'d', 1);
   q := pg_temp.t182_ask(gid, 'm-13a', now() - interval '2 days');
@@ -340,6 +372,7 @@ begin
   q4 := pg_temp.t182_ask(gid, 'm-13d', now() - interval '90 days');
   q5 := pg_temp.t182_ask(gs, 'm-13s', now() - interval '2 days');
   q6 := pg_temp.t182_ask(gid, 'm-13none', now() - interval '2 days');
+  q7 := pg_temp.t182_ask(gid, 'm-13day', now() - interval '2 days');
   perform set_config('forgeai.hq', 'on', true);
   update public.gyms set status = 'suspended' where gym_id = gs;
   perform set_config('forgeai.hq', 'off', true);
@@ -349,6 +382,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t182_is('13sold-before', pg_temp.t182_state(q2), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('13no-time', pg_temp.t182_state(q3), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('13no-plan', pg_temp.t182_state(q6), open_gold);
+  checks := checks + 1; fails := fails || pg_temp.t182_is('13day', pg_temp.t182_state(q7), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('13suspended', pg_temp.t182_state(q5), open_gold);
   -- Older than 7 days: closed with the time of the sale, no note, and no line in her app (it is marked as seen).
   checks := checks + 1; fails := fails || pg_temp.t182_is('13old', pg_temp.t182_state(q4),
@@ -376,6 +410,7 @@ begin
 
   -- 15. Nobody outside may call the new helpers; the desk's answer stays open to the panel's key check.
   foreach f in array array['public._plan_answers_request(jsonb,timestamptz)',
+                           'public._plan_closes_request(jsonb,timestamptz,text)',
                            'public._plan_request_sold(public.gym_plan_requests,text,jsonb)',
                            'public._plan_request_done_by_sale()', 'public._plan_requests_clean_up()'] loop
     checks := checks + 1;

@@ -24,13 +24,17 @@ The plan must also be sold AFTER the request (she joined on Monday, asked on Thu
 
 In SQL this is `_plan_answers_request(p_data jsonb, p_asked timestamptz) returns boolean`; in the panel the pure `answersRequest(m, r, today)`. A value that is missing or cannot be read gives false.
 
+This rule is WIDE. It decides who gets the question (D4, D8, D10) and which plan the desk may name with "Yes, close the request" (D2). It does not let anything close by itself.
+
+**The narrow rule (code review, 23 Dec 2026).** A request closes BY ITSELF (D1 the sale, D3 the clean-up, D9 the sample gym) only when the plan answers it AND it is the plan that was asked for (same plan id), or it runs 15 days or more (last day minus first day plus 1). So a one-day "Day pass" sold while she decides leaves her request for 3 months open: she is not told "Approved ... till today", and money that she paid online keeps its request. In SQL `_plan_closes_request(p_data jsonb, p_asked timestamptz, p_plan text)`; in the panel `planClosing(r, memberships, today)`. When a plan is sold again after a cancelled one (D1, step 4), "asked for" is the plan id that is on the request now (the plan sold first); when it does not match and is shorter than 15 days, the answer keeps the cancelled plan.
+
 ### D1 The server closes a renewal when a plan is saved (0182)
 
 `_plan_request_done_by_sale()`: AFTER INSERT trigger on `crm_records`, `when (new.kind = 'membership')`, security definer, search_path public, pattern `_r950_joined` in 0147: every failure is a warning, the sale always goes on. In this order:
 1. FIRST the pending 'renew' request of `new.gym_id` with `roster_id = new.data->>'memberId'`, `for update skip locked` (index gym_plan_requests_one_pending). None: go to 4. So an import of 1,000 plans costs 1,000 small index reads and nothing more.
-2. The plan answers it (D0), and no other gym plan of that member (not deleted, not cancelled, no pack) ends on the same day or later. Else return: the request stays pending.
+2. The plan may close it (D0, the narrow rule), and no other gym plan of that member (not deleted, not cancelled, no pack) ends on the same day or later. Else return: the request stays pending.
 3. Set status 'approved', decided_at now(), decided_by = `(select staff_id from gym_staff where gym_id = new.gym_id and staff_id::text = new.data->>'soldBy')`, decided_by_name = `soldByName` or 'Owner', membership_id, new_starts_on, new_ends_on, and `plan_id` and `plan_name` (first 120 characters) of the SOLD plan, so the member's app and the panel name the plan that was sold. The triggers of 0054 and 0098 tell the member and clear the bell.
-4. No pending request: when the newest approved 'renew' request of that member was not seen yet (`seen_at` is null), points to a plan that is cancelled now, and the new plan answers it, write the new membership_id, days, plan_id and plan_name. The status does not change, so no second note goes out. (A wrong hand sale, cancelled and sold again.)
+4. No pending request: when the newest approved 'renew' request of that member was not seen yet (`seen_at` is null), points to a plan that is cancelled now, and the new plan may close it (D0, the narrow rule), write the new membership_id, days, plan_id and plan_name. The status does not change, so no second note goes out. (A wrong hand sale, cancelled and sold again.)
 
 The plan of a normal Approve fires it too. The later call of `owner_decide_plan_request` then finds 'approved' and gives the same answer as today. A resend of the same push is an update, so it fires once.
 
@@ -40,7 +44,7 @@ The plan of a normal Approve fires it too. The later call of `owner_decide_plan_
 
 ### D3 One clean-up (0182)
 
-Once, in the migration, for each pending 'renew' request of a gym that is NOT suspended (0044's guard would raise SUSPENDED and stop the whole file): when a plan answers it (D0) and was sold after it (`createdAt` in milliseconds is a number and later than created_at), set it approved with the plan that ends last, as D1.
+Once, in the migration, for each pending 'renew' request of a gym that is NOT suspended (0044's guard would raise SUSPENDED and stop the whole file): when a plan may close it (D0, the narrow rule) and was sold after it (`createdAt` in milliseconds is a number and later than created_at), set it approved with the plan that ends last, as D1.
 A request older than 7 days also gets decided_at = the sale's time, `seen_at` = now(), and its unsent row in `member_push_notes` is deleted in the same transaction: a member with an old request hears nothing and sees no old line. The live step runs between 10:00 and 19:00 India time and first counts them (a number only).
 
 ### D4 The question before a second sale (panel)
@@ -86,7 +90,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 
 ### D9 The sample gym
 
-`demo/demoServer.ts`: `owner_plan_requests` first closes each pending renewal with a `newerPlanFor` in the sample gym's records (approved, that plan, its name and days), so the demo shows the same thing.
+`demo/demoServer.ts`: `owner_plan_requests` first closes each pending renewal with a `planClosing` (D0, the narrow rule) in the sample gym's records (approved, that plan, its name and days), so the demo shows the same thing.
 
 ### D10 A sale made offline that meets another plan
 
@@ -97,6 +101,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | To-do | Also done by | What happens |
 | --- | --- | --- |
 | Renewal request | Any sale: member's page, member form, assistant, offline sale | Closes (D1) |
+| Renewal request | A short plan that she did not ask for (day pass, under 15 days) | Stays open; Approve asks (D0) |
 | Renewal request | Import, an old plan typed in | Stays open: it is not a renewal (D0) |
 | Pause request | "Freeze / extra days", the friend reward, the assistant | Asks (D5) |
 | Joined online, paid | Add member and sell by hand | Asks (D8); the row stays on Today until then: known limit |
@@ -152,7 +157,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | State | What must be true |
 | --- | --- |
 | New member, first plan | A request needs a list record; a first sale by hand closes a pending renewal in the same way |
-| Active plan, asked for the same plan, desk sold another plan | Closed; the words name the plan that was sold |
+| Active plan, asked for the same plan, desk sold another plan of 15 days or more | Closed; the words name the plan that was sold |
 | Expired member | Closed by a plan that ends today or later |
 | Plan on pause | A pause request stays open when a renewal closes; each kind on its own |
 | Two desks at the same second | One sale; the second desk sees the question |

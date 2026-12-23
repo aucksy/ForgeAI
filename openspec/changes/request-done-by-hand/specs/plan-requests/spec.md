@@ -3,15 +3,27 @@
 ## ADDED Requirements
 
 ### Requirement: A plan sold by hand answers the open renewal request
-The server SHALL close a member's pending renewal request as approved when a newer gym plan is saved for that member, on every way to sell.
+The server SHALL close a member's pending renewal request as approved when a newer gym plan is saved for that member, on every way to sell, and that plan is the one that was asked for or runs 15 days or more.
 
 #### Scenario: the desk renews on the member's page (the reported case)
 - **WHEN** Asha asked in the app to renew, and the desk then sells her Gold 3 months on her page
 - **THEN** her request is approved with that plan, the member gets "Approved: your plan is renewed till <day>." one time, the bell and "Needs you" no longer show it, and no second plan and no new due exist
 
 #### Scenario: another plan than the one asked for
-- **WHEN** she asked for Gold and the desk sells Silver
+- **WHEN** she asked for Gold and the desk sells Silver for 1 month (15 days or more)
 - **THEN** the request is approved with Silver and its days, and the member's app and the panel both say Silver
+
+#### Scenario: a day pass while a request for 3 months waits
+- **WHEN** she asked for 3 months and the desk sells her a one-day pass, or any other plan of 14 days or less
+- **THEN** her request stays pending and she is told nothing; Approve then asks "Did this answer the request?"; the 3 month plan sold later closes it
+
+#### Scenario: a short plan that was asked for
+- **WHEN** she asked for a 7 day plan and the desk sells that plan on her page
+- **THEN** her request is approved with it
+
+#### Scenario: exactly 15 days
+- **WHEN** the desk sells another plan of 15 days, first and last day counted
+- **THEN** her request is approved with it
 
 #### Scenario: no internet at the desk
 - **WHEN** the desk sells by hand offline, before or after the request, and is online later
@@ -39,7 +51,7 @@ The server SHALL close a member's pending renewal request as approved when a new
 
 #### Scenario: requests that are already done on the day of the change
 - **WHEN** 0182 runs and a pending renewal has a newer gym plan sold after it
-- **THEN** it is approved with that plan; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
+- **THEN** it is approved with that plan when it is the plan asked for or runs 15 days or more; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
 
 #### Scenario: still works: a sale, an import, an offline sale and a backup restore are saved also when the close fails
 - **WHEN** the close raises any error

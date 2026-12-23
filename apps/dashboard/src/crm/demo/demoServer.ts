@@ -17,7 +17,7 @@ import { DEMO_REFUSED, type DemoServer } from '../../lib/demoServerSlot';
 import type { CrmSnapshot } from '../data/adapter';
 import { addDays, type DateISO } from '../logic/dates';
 import { STARTER_DIETS } from '../logic/dietPlans';
-import { newerPlanFor, planRequestRowFrom } from '../logic/planRequests';
+import { planClosing, planRequestRowFrom } from '../logic/planRequests';
 import { reminderPayload, defaultReminderSettings } from '../logic/autoReminders';
 import type { Member } from '../types';
 import { sharedTraining, type SharedTraining, type TrainingStory } from './demoTraining';
@@ -391,14 +391,14 @@ export function makeDemoServer(showcase: DemoShowcase, today: DateISO, now: () =
   if (ending[0] && quarterly) requests.push({ id: 'req-demo-1', kind: 'renew', from: null, to: null, planId: quarterly.id, planName: quarterly.name, status: 'pending', createdAt: Math.min(at(day(0), 6, 50), now() - 600_000), decidedAt: null, rosterId: ending[0].id, memberName: ending[0].fullName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null });
   if (ending[1]) requests.push({ id: 'req-demo-2', kind: 'freeze', from: addDays(today, 3), to: addDays(today, 12), planId: null, planName: null, status: 'pending', createdAt: at(day(1), 21, 30), decidedAt: null, rosterId: ending[1].id, memberName: ending[1].fullName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null });
 
-  /** R-1182 (design D9): a renewal that the visitor did by hand closes the request, as the gym server does (0182). */
+  /** R-1182 (design D9): a renewal that the visitor did by hand closes the request, as the gym server does (0182): the plan asked for, or 15 days or more. */
   async function closeDoneByHand(): Promise<void> {
     const asked = requests.filter((r) => r.kind === 'renew' && r.status === 'pending');
     if (!records || asked.length === 0) return;
     const { memberships } = await records();
     for (const r of asked) {
       const row = planRequestRowFrom(r);
-      const sold = row ? newerPlanFor(row, memberships, today) : null;
+      const sold = row ? planClosing(row, memberships, today) : null;
       if (sold) Object.assign(r, { status: 'approved', decidedAt: now(), decidedBy: sold.soldByName ?? me().name, membershipId: sold.id, planId: sold.planId, planName: sold.planName, startsOn: sold.startsOn, endsOn: sold.endsOn });
     }
   }

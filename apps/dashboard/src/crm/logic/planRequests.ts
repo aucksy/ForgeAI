@@ -163,12 +163,13 @@ export function answersRequest(m: Membership, r: Pick<PlanRequestRow, 'rosterId'
   return m.startsOn >= addDays(asked, -7) && m.endsOn >= today;
 }
 
-/** R-1182 (D4): the plan the desk sold by hand for this renewal request (the one that ends last), or null. PURE. */
-export function newerPlanFor(
-  r: Pick<PlanRequestRow, 'id' | 'rosterId' | 'createdAt'> & { kind?: PlanRequestKind },
-  memberships: readonly Membership[],
-  today: DateISO,
-): Membership | null {
+type AskedRenewal = Pick<PlanRequestRow, 'id' | 'rosterId' | 'createdAt'> & { kind?: PlanRequestKind };
+
+/**
+ * R-1182 (D4): the plan the desk sold by hand for this renewal request (the one that ends last), or null. The WIDE rule:
+ * it only decides if the desk is asked, so a day pass counts too. PURE.
+ */
+export function newerPlanFor(r: AskedRenewal, memberships: readonly Membership[], today: DateISO): Membership | null {
   if (r.kind === 'freeze') return null;
   let best: Membership | null = null;
   for (const m of memberships) {
@@ -176,6 +177,22 @@ export function newerPlanFor(
     if (!best || m.endsOn > best.endsOn) best = m;
   }
   return best;
+}
+
+/** A plan that was not asked for closes a request by itself only when it runs this long (first and last day count). */
+const CLOSES_FROM_DAYS = 15;
+
+/**
+ * R-1182 (D0): the plan that closes this renewal request with no question, or null. The NARROW rule, the same as the
+ * server's _plan_closes_request (0182): it answers the request, and it is the plan that was asked for or runs 15 days or
+ * more. So a day pass sold while she decides never closes a request for 3 months. PURE.
+ */
+export function planClosing(r: AskedRenewal & Pick<PlanRequestRow, 'planId'>, memberships: readonly Membership[], today: DateISO): Membership | null {
+  return newerPlanFor(
+    r,
+    memberships.filter((m) => m.planId === r.planId || (isValidDateISO(m.startsOn) && isValidDateISO(m.endsOn) && diffDays(m.startsOn, m.endsOn) + 1 >= CLOSES_FROM_DAYS)),
+    today,
+  );
 }
 
 /** The line extra days leave in a plan's notes (data/local.ts extendMembership; the server's reward, 0025). */

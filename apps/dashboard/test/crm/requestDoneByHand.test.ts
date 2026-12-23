@@ -22,6 +22,7 @@ import {
   handPauseFor,
   newerPlanFor,
   pauseAskWords,
+  planClosing,
   planFreeze,
   planRenewal,
   PLAN_REQUEST_ASK_WORDS,
@@ -193,6 +194,24 @@ describe('which plan answers a renewal request (D0)', () => {
     expect(newerPlanFor(r, [good({ requestId: 'press-1' })], TODAY)?.id).toBe('hand');
     expect(newerPlanFor(r, [], TODAY)).toBeNull();
     expect(newerPlanFor(pauseRow(), [good()], TODAY)).toBeNull();
+  });
+
+  it('closing by itself is narrow, the question stays wide: a day pass is asked about and closes nothing', () => {
+    // `days` = the first and the last day both count, as in 0182.
+    const lasting = (days: number, over: Partial<Membership> = {}) => good({ id: `d${days}`, planId: 'pl-other', endsOn: addDays(TODAY, days - 1), ...over });
+    const dayPass = lasting(1);
+    expect(planClosing(r, [dayPass], TODAY), 'a day pass for a 3 month request').toBeNull();
+    expect(newerPlanFor(r, [dayPass], TODAY)?.id, 'Approve still asks').toBe('d1');
+    expect(planClosing(r, [lasting(14)], TODAY)).toBeNull();
+    expect(planClosing(r, [lasting(15)], TODAY)?.id).toBe('d15');
+    // A 7 day plan that was asked for and sold.
+    expect(planClosing(renewRow({ planId: 'pl-week' }), [lasting(7, { planId: 'pl-week' })], TODAY)?.id).toBe('d7');
+    // A day pass that ends later never hides the plan that does close it.
+    const pass = lasting(1, { startsOn: '2027-06-01', endsOn: '2027-06-01' });
+    expect(planClosing(r, [pass, lasting(30)], TODAY)?.id).toBe('d30');
+    // The wide rule still holds: a pack, a cancelled one and the plan of the request itself close nothing.
+    expect(planClosing(r, [lasting(30, { ptSessions: 12 }), lasting(30, { cancelled: true }), lasting(30, { requestId: RID })], TODAY)).toBeNull();
+    expect(planClosing(pauseRow(), [lasting(30)], TODAY)).toBeNull();
   });
 });
 
