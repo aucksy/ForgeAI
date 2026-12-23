@@ -5,7 +5,9 @@
  * for the app (taken once; ignored when old or when it no longer fits the workout).
  * Each test fails on the code before this packet (the module did not exist).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Module from 'node:module';
+
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let pending: Record<string, unknown> | null = null;
 const notes: string[][] = [];
@@ -45,6 +47,12 @@ vi.mock('@/db', () => ({
   setMeta: async () => undefined,
 }));
 let appState = 'background';
+/**
+ * What the app does when it comes to the front ('active'). The newest listener wins: the workout store adds its own one
+ * while it loads (so this must exist before the imports: hoisted), then `start()` adds the one of restDoneRun.ts.
+ */
+const front = vi.hoisted(() => ({ listener: null as ((s: string) => void) | null }));
+const frontListener = (s: string): void => front.listener?.(s);
 // react-native and the other native packages share one stub file, so this stands in for all of
 // them (as in phase2RestTimer.test.ts): AppState as set here; anything else throws if called.
 vi.mock('react-native', () => {
@@ -53,9 +61,17 @@ vi.mock('react-native', () => {
       get currentState() {
         return appState;
       },
-      addEventListener: () => ({ remove: () => undefined }),
+      addEventListener: (_event: string, cb: (s: string) => void) => {
+        front.listener = cb;
+        return {
+          remove: () => {
+            front.listener = null;
+          },
+        };
+      },
     },
-    Platform: { OS: 'test' },
+    // An Android phone: only there does restCard.ts load its native part (the stand-in below).
+    Platform: { OS: 'android' },
   };
   const stub: unknown = new Proxy(
     {},
@@ -75,11 +91,26 @@ vi.mock('react-native', () => {
   return stub as Record<string, unknown>;
 });
 
-import { parsePendingDone } from '@/tracker/services/restCard';
+import { parsePendingDone, peekPendingDone } from '@/tracker/services/restCard';
 import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, parseWatchLog, restTarget, WATCH_AT_MAX_MS, watchRestStart } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
 import { fillForSet, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
+
+// The phone's native part, as far as the real `peekPendingDone` needs it: it shows the request that waits and keeps it.
+// restCard.ts loads it with require() inside a function, which vi.mock does not reach (as in firstSetPath.test.ts).
+const native: { peekPendingDone?: () => Record<string, unknown> | null } = { peekPendingDone: () => pending };
+const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
+const realLoad = loader._load;
+loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
+  if (request === 'expo-modules-core') {
+    return { requireOptionalNativeModule: (n: string) => (n === 'ForgeRest' ? native : null) };
+  }
+  return realLoad.call(this, request, ...rest);
+};
+afterAll(() => {
+  loader._load = realLoad;
+});
 
 function row(key: string, p: Partial<DraftSet> = {}): DraftSet {
   return { key, weightKg: null, reps: null, isWarmup: false, done: false, ...p };
@@ -554,6 +585,98 @@ describe('the request kept for the app', () => {
     expect(hintSignature(target(plank, 's2'))).toBe('0|0|65|');
     const w = { active: true, startedAt: 1_000_000, editingSessionId: null, pastLog: false, exercises: [plank] };
     expect(decideRestDone(parsePendingDone(request)!, w, target, 5_000_000)).toMatchObject({ do: 'tick', fill: { durationSec: 65 }, late: true });
+  });
+
+  // R-1164 (openspec watch-first-sets, list D): a watch set that no workout can take yet stays with the phone.
+  it('K9: the workout is not read back yet: the watch set waits with the phone and is saved once when the workout is there', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ active: false });
+    pending = lateSet();
+    start();
+    expect(pending).not.toBeNull();
+    useActiveWorkout.setState({ hydrated: true }); // the read-back failed: no live workout
+    expect(pending).not.toBeNull();
+    nothingShown();
+    useActiveWorkout.setState({ active: true });
+    frontListener('active');
+    expect(pending).toBeNull();
+    expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: LATE_AT });
+    const after = JSON.stringify(sets());
+    frontListener('active');
+    expect(JSON.stringify(sets())).toBe(after);
+    nothingShown();
+  });
+
+  it('K9: it also waits while a past workout or an edit is open, and goes into neither', () => {
+    appState = 'active';
+    const before = JSON.stringify(sets());
+    for (const other of [{ editingSessionId: 'x' }, { pastLog: true }]) {
+      useActiveWorkout.setState({ hydrated: true, editingSessionId: null, pastLog: false, ...other });
+      pending = lateSet();
+      start();
+      frontListener('active');
+      stop();
+      expect(pending).not.toBeNull();
+      expect(JSON.stringify(sets())).toBe(before);
+      nothingShown();
+    }
+  });
+
+  it('K9: a waiting Done without watch numbers is taken at the read-back, as before', () => {
+    useActiveWorkout.setState({ active: false });
+    pending = lateSet({ log: undefined, at: 4_999_000 });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(pending).toBeNull();
+    expect(notes).toEqual([['Open MettleUp to log your set', 'That rest card was out of date, so nothing was saved.']]);
+  });
+
+  it('K10: finished on the phone while a watch Done is on its way: he reads it once, and the next workout is left alone', () => {
+    useActiveWorkout.setState({ hydrated: true, active: false });
+    start();
+    pending = lateSet({ at: 4_999_000 });
+    doneListener?.({ kind: 'done' });
+    const outOfDate = [['Open MettleUp to log your set', 'That rest card was out of date, so nothing was saved.']];
+    expect(notes).toEqual(outOfDate);
+    expect(pending).toBeNull();
+    // A second workout, with the same keys.
+    useActiveWorkout.setState({ startedAt: 2_000_000, active: true, exercises: [card('a', 'Bench Press', [row('s1'), row('s2')])] });
+    appState = 'active';
+    frontListener('active');
+    expect(opens).toEqual([]);
+    expect(notes).toEqual(outOfDate);
+    expect(sets().some((s) => s.done)).toBe(false);
+  });
+
+  it('K10: a watch set still waits when a second workout is open: the phone lets it go, nothing opens, nothing is saved', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ active: false });
+    pending = lateSet({ at: 4_999_000 });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(pending).not.toBeNull();
+    useActiveWorkout.setState({ startedAt: 2_000_000, active: true, exercises: [card('a', 'Bench Press', [row('s1'), row('s2')])] });
+    frontListener('active');
+    expect(pending).toBeNull();
+    nothingShown();
+    expect(sets().some((s) => s.done)).toBe(false);
+  });
+
+  it('a phone app whose native part cannot show the waiting Done: null, and the Done is taken as before', () => {
+    pending = lateSet();
+    expect(peekPendingDone()).toMatchObject({ setKey: 's2', at: LATE_AT, log: { w: 82.5, r: 7, rpe: 8, unit: 'kg' } });
+    expect(pending).not.toBeNull(); // only looked at
+    const peek = native.peekPendingDone;
+    delete native.peekPendingDone;
+    try {
+      expect(peekPendingDone()).toBeNull();
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      expect(pending).toBeNull();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, doneAt: LATE_AT });
+    } finally {
+      native.peekPendingDone = peek;
+    }
   });
 
   it('a stale request in the app on screen just opens the app; nothing is ticked', () => {
