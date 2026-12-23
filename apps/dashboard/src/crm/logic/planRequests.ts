@@ -105,6 +105,11 @@ export function freezeReason(id: string): string {
   return `Freeze - asked in the app (${requestMark(id)})`;
 }
 
+/** The request's mark in a reason that freezeReason wrote ("app #1a2b3c4d"); null for a reason of the desk. PURE. */
+export function markInReason(reason: string): string | null {
+  return /\((app #[^\s)]{8})\)$/.exec(reason.trim())?.[1] ?? null;
+}
+
 /** The days a pause covers (first and last both count). PURE. */
 export function pauseDays(from: DateISO, to: DateISO): number {
   return diffDays(from, to) + 1;
@@ -163,12 +168,13 @@ export function answersRequest(m: Membership, r: Pick<PlanRequestRow, 'rosterId'
   return m.startsOn >= addDays(asked, -7) && m.endsOn >= today;
 }
 
-/** R-1182 (D4): the plan the desk sold by hand for this renewal request (the one that ends last), or null. PURE. */
-export function newerPlanFor(
-  r: Pick<PlanRequestRow, 'id' | 'rosterId' | 'createdAt'> & { kind?: PlanRequestKind },
-  memberships: readonly Membership[],
-  today: DateISO,
-): Membership | null {
+type AskedRenewal = Pick<PlanRequestRow, 'id' | 'rosterId' | 'createdAt'> & { kind?: PlanRequestKind };
+
+/**
+ * R-1182 (D4): the plan the desk sold by hand for this renewal request (the one that ends last), or null. The WIDE rule:
+ * it only decides if the desk is asked, so a day pass counts too. PURE.
+ */
+export function newerPlanFor(r: AskedRenewal, memberships: readonly Membership[], today: DateISO): Membership | null {
   if (r.kind === 'freeze') return null;
   let best: Membership | null = null;
   for (const m of memberships) {
@@ -176,6 +182,22 @@ export function newerPlanFor(
     if (!best || m.endsOn > best.endsOn) best = m;
   }
   return best;
+}
+
+/** A plan that was not asked for closes a request by itself only when it runs this long (first and last day count). */
+const CLOSES_FROM_DAYS = 15;
+
+/**
+ * R-1182 (D0): the plan that closes this renewal request with no question, or null. The NARROW rule, the same as the
+ * server's _plan_closes_request (0182): it answers the request, and it is the plan that was asked for or runs 15 days or
+ * more. So a day pass sold while she decides never closes a request for 3 months. PURE.
+ */
+export function planClosing(r: AskedRenewal & Pick<PlanRequestRow, 'planId'>, memberships: readonly Membership[], today: DateISO): Membership | null {
+  return newerPlanFor(
+    r,
+    memberships.filter((m) => m.planId === r.planId || (isValidDateISO(m.startsOn) && isValidDateISO(m.endsOn) && diffDays(m.startsOn, m.endsOn) + 1 >= CLOSES_FROM_DAYS)),
+    today,
+  );
 }
 
 /** The line extra days leave in a plan's notes (data/local.ts extendMembership; the server's reward, 0025). */
@@ -344,7 +366,7 @@ export const PLAN_REQUEST_DESK_WORDS = {
 
 /**
  * R-1182: the question before a second sale or a second pause (design, table "Words"). The two questions, the button
- * with the number of days and the line for a server without 0182 are the functions below. English only, like the card.
+ * with the number of days are the functions below. English only, like the card.
  */
 export const PLAN_REQUEST_ASK_WORDS = {
   yes: 'Yes, close the request', // member-words
@@ -354,6 +376,8 @@ export const PLAN_REQUEST_ASK_WORDS = {
   pauseStaffGiven: 'The owner gave extra days for this. Only the owner can close it.', // member-words
   /** The request was answered at another desk while this list was old. */
   answered: 'Someone already answered this request. The list is up to date now.', // member-words
+  /** "Yes, close the request" and the server says that this plan is no answer to it (NOT_DONE). */
+  notClosed: 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.', // member-words
 } as const;
 
 /** "Asha already has a newer plan: Gold 3 months, until 22 Mar 2027. Did this answer the request?" PURE. */
@@ -371,19 +395,17 @@ export function addDaysAgainButton(days: number): string {
   return days === 1 ? 'No, add 1 more day' : `No, add ${days} more days`; // member-words
 }
 
-/** "Yes, close the request" at a server that does not know hand sales yet (NOT_DONE, no 0182). PURE. */
-export function closeNotDoneWords(name: string): string {
-  return `${name} already has a newer plan, so do not approve this request. You can leave it open.`; // member-words
-}
-
 /** R-1182 (D10): the note after a sale made with no internet met another plan for the same days. PURE. */
 export function twoPlansNote(name: string, other: Pick<Membership, 'planName' | 'endsOn'>): string {
   return `${name} got two plans for the same days: one from this device without internet, and ${other.planName}, until ${formatDay(other.endsOn)}. Open their page and cancel one if it is a mistake.`; // member-words
 }
 
+/** What an error says: an Error, the gym server's { message }, or a text. */
+const errorText = (err: unknown): string => (isObj(err) ? str(err.message) : typeof err === 'string' ? err : '');
+
 /** Plain words for the server's refusal of a decision. PURE. */
 export function decideErrorWords(err: unknown): string {
-  const text = isObj(err) ? str(err.message) : err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const text = errorText(err);
   if (/\bALREADY_DECIDED\b/.test(text)) return PLAN_REQUEST_ASK_WORDS.answered;
   if (/\bGONE\b/.test(text)) return 'This request is no longer there. The member may have taken it back.'; // member-words
   if (/\bNOT_DONE\b/.test(text)) return 'Not saved yet. Check the internet and press Approve again.'; // member-words
@@ -403,4 +425,12 @@ export function approveErrorWords(err: unknown): string {
   const text = err instanceof Error ? err.message.trim() : '';
   if (/\s/.test(text) && /[.!]$/.test(text) && !/fetch|network|timed out|failed to/i.test(text)) return text;
   return PLAN_REQUEST_DESK_WORDS.failed;
+}
+
+/**
+ * R-1182: words for a failed "Yes, close the request". NOT_DONE for a renewal: the server does not take this plan as the
+ * answer (it has no 0182 yet, or it saved the plan before the request), so "press Approve again" would be wrong. PURE.
+ */
+export function closeErrorWords(kind: PlanRequestKind, err: unknown): string {
+  return kind === 'renew' && /\bNOT_DONE\b/.test(errorText(err)) ? PLAN_REQUEST_ASK_WORDS.notClosed : approveErrorWords(err);
 }

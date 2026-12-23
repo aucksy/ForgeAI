@@ -203,6 +203,19 @@ describe('the sample gym: a request that the desk did by hand', () => {
     expect(after.find((x) => x.kind === 'freeze')!.status).toBe('pending');
   });
 
+  it('a one-day plan closes nothing; the plan that was asked for then does', async () => {
+    const { data, rows } = await gym();
+    const r = (await rows()).find((x) => x.kind === 'renew')!;
+    const day = await data.createPlan({ name: 'Day pass', durationUnit: 'day', durationCount: 1, priceP: 20_000, joiningFeeP: 0, description: null, active: true, sortOrder: 99 });
+    const sale = { memberId: r.rosterId, startsOn: TODAY, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash' as const, reference: null, paidOn: TODAY, soldBy: null };
+    const pass = await data.sellMembership({ ...sale, planId: day.id, priceP: day.priceP, requestId: 'press-day' });
+    expect(pass.membership.endsOn).toBe(TODAY);
+    expect((await rows()).find((x) => x.id === r.id)).toMatchObject({ status: 'pending', membershipId: null });
+    const asked = (await data.load()).plans.find((p) => p.id === r.planId)!;
+    const { membership } = await data.sellMembership({ ...sale, planId: asked.id, priceP: asked.priceP, requestId: 'press-2' });
+    expect((await rows()).find((x) => x.id === r.id)).toMatchObject({ status: 'approved', membershipId: membership.id });
+  });
+
   it('still works: Approve and Decline', async () => {
     const { srv, rows } = await gym();
     const [renew, pause] = await rows();

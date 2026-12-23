@@ -1039,4 +1039,17 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-1182 (request-done-by-hand 4.1), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
+    // 0182 is live (the first line is not true before it). Words: the table in the change's design.md.
+    id: 'pending-request-done-by-hand',
+    lines: [
+      {
+        text: 'When you renew a member on their page, their renewal request from the app now closes by itself.',
+      },
+      {
+        text: 'If you already did what a request asks for, "Approve" asks you before it adds anything a second time.',
+      },
+    ],
+  },
 ];

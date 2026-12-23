@@ -23,19 +23,22 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
 
 ## 4. Words and records
 
-- [ ] 4.1 src/crm/logic/whatsNew.ts ADMIN_NEWS and deploy/panel/helpArticles.js (article of line 24): the words of the design. Proof: test/crm/whatsNew.test.ts; deploy/panel/helpArticles.test.mjs.
+- [x] 4.1 src/crm/logic/whatsNew.ts ADMIN_NEWS and deploy/panel/helpArticles.js (article of line 24): the words of the design. Proof: test/crm/whatsNew.test.ts; deploy/panel/helpArticles.test.mjs.
 - [ ] 4.2 docs/system-map: the rows F-panel-508, F-panel-1112, F-panel-123 and F-server-423 say how it works now. Audit finding FN-B-alerts-panel-logic-2-b-02 closed with the commit in docs/system-map/FIX-QUEUE.md (row R-828's group). Proof: the diff.
 
 ## 5. Check and go live
 
 - [ ] 5.1 Fresh code review and fresh-eyes review of the pictures; land/ branch; CI green; the pictures read.
-- [ ] 5.3 Read whether typing a number on the member's page closes a waiting check-in number (supabase/migrations 0048, 0068; src/crm/ui/PhoneLinksCard.tsx) and write the answer in the design's table "Which other screens do the same job". Proof: the line in the table with file and line.
+- [x] 5.3 Read whether typing a number on the member's page closes a waiting check-in number (supabase/migrations 0048, 0068; src/crm/ui/PhoneLinksCard.tsx) and write the answer in the design's table "Which other screens do the same job". Proof: the line in the table with file and line.
 - [ ] 5.2 One line in READY-FOR-MY-YES.md for 0182 and the panel deploy. After his yes, between 10:00 and 19:00 India time: count, apply, count, read back; then the live proof on Crispy Curves with a made-up test member.
 
 ## Open from build
 
-- 3.4 is written (apps/dashboard/e2e/request-done-by-hand.spec.mjs) and never run yet: its first run is a try-out round in CI, then read the pictures and tick it.
+- 3.4 is written (apps/dashboard/e2e/request-done-by-hand.spec.mjs) and never run yet (nor are the two cases of the code review: a day pass, and a refused "Yes"): its first run is a try-out round in CI, then read the pictures and tick it.
 - 3.2, D8: the Make member question sits in RequestSheet (ui/forms/MemberSheet.tsx), which MakeMemberFlow and the Enquiries page both open, not in Enquiries.tsx; `beforeSave` of the one member form now gets the linked member and the sale.
 - 3.1: "No, sell one more plan", "No, add ... more days" and "No, decline it" also read everything again first (the plan says it only for the first tap), so a request that another desk answered while the question was open is never sold twice.
 - 3.3: the sample gym's renewal request is never later than 10 minutes before the page opened (it was always 6:50 am), so a sale by hand closes it at any hour.
 - "Two desks at the same second" is proven in test/crm/requestDoneByHand.test.ts, not in the browser test.
+- 4.1: proof 23 Dec 2026: whatsNew.test.ts 25 of 25, helpArticles.test.mjs and deploy/hq/english.test.mjs green on the laptop. The news waits in ADMIN_NEWS_PENDING as `pending-request-done-by-hand` (two lines, one for each change) and moves to ADMIN_NEWS at the panel deploy after 0182. The article holds at most 120 words, so its older sentences are shorter now.
+- 4.2 is open for one part. Done: the four rows of docs/system-map/features.json. The audit finding is now named in docs/changes/R-1182.json ("findings"): FIX-QUEUE.md is written by scripts/audit/fix_queue.py from the cards and says "never edit by hand", and that script closes a finding only when the card is done. The finding is in the queue's family D-10 (12 findings, the other 11 stay open), not in R-828's group. Left: run the script when R-1182 is done.
+- 5.3: the answer is in the design's table; no change to the build. Read from the code, not run.

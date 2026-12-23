@@ -62,7 +62,7 @@ import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueO
 import { normalizeBatch } from '../logic/batches';
 import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOf } from '../logic/passMembers';
-import { newerPlanFor, requestMark } from '../logic/planRequests';
+import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
@@ -1026,6 +1026,10 @@ export class LocalCrmData implements CrmData {
           'This plan is cancelled. Undo the cancel first, or add the days to their current plan.',
         );
       }
+      // R-1182: Approve of a pause, and another desk answered the same request a second ago (online this runs again on the
+      // newest records): its mark is in the notes already, so the days are not added a second time.
+      const mark = markInReason(reason);
+      if (mark && (membership.notes ?? '').includes(mark)) return { ...membership };
       // Gym plans and PT packs run side by side (logic/pt.ts), so they never block each other. Only a
       // later GYM plan blocks a gym plan. A PT pack is never blocked: packs may overlap (sessions are
       // counted per pack and used oldest first), and extending an old pack under a new one is exactly

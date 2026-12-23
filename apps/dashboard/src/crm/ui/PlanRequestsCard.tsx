@@ -22,7 +22,7 @@ import { AlreadyRenewedError, type CrmSnapshot } from '../data/adapter';
 import {
   addDaysAgainButton,
   approveErrorWords,
-  closeNotDoneWords,
+  closeErrorWords,
   decidedLine,
   decideErrorWords,
   doneByHand,
@@ -265,10 +265,9 @@ export function PlanRequestsCard() {
       if (r.kind === 'renew' && renewPayFor(r.id, pays).kind === 'paid') sweepSoon(0);
     } catch (e) {
       console.warn('[ForgeErr] plan requests: close, done by hand', e);
-      // A server without 0182 knows only the plans that Approve sold.
-      const older = r.kind === 'renew' && /\bNOT_DONE\b/.test(e instanceof Error ? e.message : String((e as { message?: unknown } | null)?.message ?? ''));
+      // The question goes, so the row has its Approve and Decline again; the words say why the request is still open.
       setQuestion(null);
-      setProblem({ id: r.id, text: older ? closeNotDoneWords(r.memberName) : approveErrorWords(e) });
+      setProblem({ id: r.id, text: closeErrorWords(r.kind, e) });
       await load();
     } finally {
       setBusy(null);

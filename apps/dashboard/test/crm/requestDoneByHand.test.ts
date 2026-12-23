@@ -17,11 +17,13 @@ import {
   addDaysAgainButton,
   answersRequest,
   approveErrorWords,
-  closeNotDoneWords,
+  closeErrorWords,
   doneByHand,
+  freezeReason,
   handPauseFor,
   newerPlanFor,
   pauseAskWords,
+  planClosing,
   planFreeze,
   planRenewal,
   PLAN_REQUEST_ASK_WORDS,
@@ -32,9 +34,9 @@ import {
   twoPlansNote,
   type PlanRequestRow,
 } from '../../src/crm/logic/planRequests';
-import { renewDoneNote, soldPlanOf } from '../../src/crm/logic/renewPay';
+import { renewDoneNote, soldPlanOf, takenBackPays } from '../../src/crm/logic/renewPay';
 import { renewAsFee, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
-import type { PayRequest } from '../../src/crm/pay/payApi';
+import type { PayRequest, RenewPay } from '../../src/crm/pay/payApi';
 import type { MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
 import { makeMembership, makePayment } from './fixtures';
 
@@ -194,6 +196,24 @@ describe('which plan answers a renewal request (D0)', () => {
     expect(newerPlanFor(r, [], TODAY)).toBeNull();
     expect(newerPlanFor(pauseRow(), [good()], TODAY)).toBeNull();
   });
+
+  it('closing by itself is narrow, the question stays wide: a day pass is asked about and closes nothing', () => {
+    // `days` = the first and the last day both count, as in 0182.
+    const lasting = (days: number, over: Partial<Membership> = {}) => good({ id: `d${days}`, planId: 'pl-other', endsOn: addDays(TODAY, days - 1), ...over });
+    const dayPass = lasting(1);
+    expect(planClosing(r, [dayPass], TODAY), 'a day pass for a 3 month request').toBeNull();
+    expect(newerPlanFor(r, [dayPass], TODAY)?.id, 'Approve still asks').toBe('d1');
+    expect(planClosing(r, [lasting(14)], TODAY)).toBeNull();
+    expect(planClosing(r, [lasting(15)], TODAY)?.id).toBe('d15');
+    // A 7 day plan that was asked for and sold.
+    expect(planClosing(renewRow({ planId: 'pl-week' }), [lasting(7, { planId: 'pl-week' })], TODAY)?.id).toBe('d7');
+    // A day pass that ends later never hides the plan that does close it.
+    const pass = lasting(1, { startsOn: '2027-06-01', endsOn: '2027-06-01' });
+    expect(planClosing(r, [pass, lasting(30)], TODAY)?.id).toBe('d30');
+    // The wide rule still holds: a pack, a cancelled one and the plan of the request itself close nothing.
+    expect(planClosing(r, [lasting(30, { ptSessions: 12 }), lasting(30, { cancelled: true }), lasting(30, { requestId: RID })], TODAY)).toBeNull();
+    expect(planClosing(pauseRow(), [lasting(30)], TODAY)).toBeNull();
+  });
 });
 
 describe('two desks and no internet (online records)', () => {
@@ -234,6 +254,48 @@ describe('two desks and no internet (online records)', () => {
     expect((e as AlreadyRenewedError).membership.id).toBe(sold.membership.id);
     expect(server.pushes).toBe(pushes);
     expect((await b.load()).memberships).toHaveLength(1);
+  });
+
+  it('two desks approve one pause in the same second: the days are added once', async () => {
+    const server = new Server();
+    const a = desk(server, ASKED + HOUR);
+    const asha = await a.createMember(draft());
+    const gold = await a.createPlan(goldDraft);
+    const { membership } = await a.sellMembership(byHand(asha.id, gold.id));
+    const b = desk(server, ASKED + HOUR);
+    const row = pauseRow({ rosterId: asha.id });
+    // Both desks looked before either saved: each one plans to add 7 days.
+    const [one, two] = [planFreeze(row, (await a.load()).memberships), planFreeze(row, (await b.load()).memberships)];
+    if (!one.ok || !two.ok) throw new Error('days were expected');
+    expect([one.alreadyDone, two.alreadyDone]).toEqual([false, false]);
+    await a.extendMembership(one.membershipId, one.days, one.reason);
+    const pushes = server.pushes;
+    // The save of the second desk is refused as old, and it runs again on the new records.
+    const second = await b.extendMembership(two.membershipId, two.days, two.reason);
+    expect(second.endsOn).toBe(addDays(membership.endsOn, 7));
+    expect(server.pushes, 'nothing more was saved').toBe(pushes);
+    const saved = (await desk(server, ASKED + 2 * HOUR).load()).memberships[0]!;
+    expect(saved.endsOn).toBe(addDays(membership.endsOn, 7));
+    expect(saved.notes?.split(requestMark(PID))).toHaveLength(2);
+    // Another pause, or days given by hand twice, are added as before.
+    await b.extendMembership(membership.id, 7, freezeReason(RID));
+    await b.extendMembership(membership.id, 2, 'Travel');
+    await b.extendMembership(membership.id, 2, 'Travel');
+    expect((await b.load()).memberships[0]?.endsOn).toBe(addDays(membership.endsOn, 18));
+  });
+
+  it('one desk said "Yes, close the request", the other "add the days": the mark is there, so no day is added', async () => {
+    const server = new Server();
+    const a = desk(server, ASKED + HOUR);
+    const asha = await a.createMember(draft());
+    const gold = await a.createPlan(goldDraft);
+    const { membership } = await a.sellMembership(byHand(asha.id, gold.id));
+    const b = desk(server, ASKED + HOUR);
+    await b.load();
+    await a.markPauseByHand(membership.id, PID);
+    // Then a renewal: the first plan is not the last one any more, and this is still no error.
+    await a.sellMembership(byHand(asha.id, gold.id, { startsOn: addDays(membership.endsOn, 1), requestId: 'press-2' }));
+    expect((await b.extendMembership(membership.id, 7, freezeReason(PID))).endsOn).toBe(membership.endsOn);
   });
 
   it('no internet: Approve sells nothing and keeps nothing to send later; a hand sale is kept, as today', async () => {
@@ -367,6 +429,20 @@ describe('what the card asks about (D4, D5)', () => {
     expect(doneByHand(pauseRow(), [plan(own)], TODAY)).toBeNull();
   });
 
+  it('"Yes, close the request" is refused (NOT_DONE), also with 0182 live: true words, and the request can still be answered', () => {
+    // A plan the server saved 10 minutes before the request: this panel allows a slow clock of 1 hour, the server does not.
+    const early = plan({ id: 'early', createdAt: ASKED - 10 * MIN, updatedAt: ASKED - 10 * MIN });
+    expect(doneByHand(renewRow(), [early], TODAY)?.plan.id).toBe('early');
+    // The gym server's refusal is an object with a message, or an Error.
+    for (const e of [new Error('NOT_DONE'), { message: 'NOT_DONE', code: 'P0001' }]) {
+      expect(closeErrorWords('renew', e)).toBe(PLAN_REQUEST_ASK_WORDS.notClosed);
+      expect(closeErrorWords('freeze', e), 'a pause: its mark was saved, so a second tap closes it').toBe(approveErrorWords(e));
+    }
+    for (const e of [new Error('GONE'), new Error('ALREADY_DECIDED'), new TypeError('Failed to fetch')]) {
+      expect(closeErrorWords('renew', e)).toBe(approveErrorWords(e));
+    }
+  });
+
   it('front desk staff: 3 states of a pause', () => {
     expect(staffPause(pauseRow(), [plan()])).toBe('owner');
     expect(staffPause(pauseRow(), [plan(given)])).toBe('given');
@@ -398,7 +474,24 @@ describe('the money of a request that a hand sale closed (D7)', () => {
     expect(renewAsFee(paid, [hand], [{ id: RID, membershipId: null }])).toBeNull();
     expect(renewAsFee(paid, [hand], [{ id: 'another', membershipId: 'hand' }])).toBeNull();
     // The plan that Approve itself sold comes first, as today.
-    expect(renewAsFee(paid, [hand, { ...hand, id: 'own', requestId: RID }], approved)?.ref).toBe('own');
+    const own = { ...hand, id: 'own', requestId: RID };
+    expect(renewAsFee(paid, [hand, own], approved)?.ref).toBe('own');
+    // It was cancelled, and the desk sold again by hand: the money goes to the plan that is on.
+    const off = { ...own, cancelled: true };
+    expect(renewAsFee(paid, [off, hand], approved)?.ref).toBe('hand');
+    // Cancelled and nothing sold after it: still found by the request row, so the money is listed and never lost.
+    expect(renewAsFee(paid, [off], [{ id: RID, membershipId: 'own' }])?.ref).toBe('own');
+    expect(renewAsFee(paid, [off])).toBeNull();
+  });
+
+  it('the clean-up closed an old request with money waiting: the row is in the list, so nobody is told to give it back', () => {
+    // 0182 gives the row decidedAt = now, so owner_plan_requests still lists it (its SQL test: "13old-in-list").
+    const money = [paid as unknown as RenewPay];
+    const row = renewRow({ createdAt: ASKED - 90 * 24 * HOUR, status: 'approved', decidedAt: ASKED, membershipId: 'hand' });
+    expect(takenBackPays(money, [row])).toEqual([]);
+    expect(renewAsFee(paid, [hand], [row])?.ref).toBe('hand');
+    // Without the row the desk would read "taken back or declined. Give the money back" for a plan that was sold.
+    expect(takenBackPays(money, [])).toHaveLength(1);
   });
 
   it('nothing collected: one receipt; the desk took cash too: listed, never saved', async () => {
@@ -492,7 +585,6 @@ describe('the words (design, table "Words")', () => {
     expect(pauseAskWords('Asha', 1)).toBe("Asha's plan already got 1 extra day after this request. Was that this pause?");
     expect(addDaysAgainButton(7)).toBe('No, add 7 more days');
     expect(addDaysAgainButton(1)).toBe('No, add 1 more day');
-    expect(closeNotDoneWords('Asha')).toBe('Asha already has a newer plan, so do not approve this request. You can leave it open.');
     expect(twoPlansNote('Asha', plan)).toBe(
       'Asha got two plans for the same days: one from this device without internet, and Gold 3 months, until 22 Mar 2027. Open their page and cancel one if it is a mistake.',
     );
@@ -503,6 +595,7 @@ describe('the words (design, table "Words")', () => {
       pauseStaff: 'Only the owner can approve a pause.',
       pauseStaffGiven: 'The owner gave extra days for this. Only the owner can close it.',
       answered: 'Someone already answered this request. The list is up to date now.',
+      notClosed: 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.',
     });
   });
 });

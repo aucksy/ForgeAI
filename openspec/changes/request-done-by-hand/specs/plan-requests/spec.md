@@ -3,15 +3,27 @@
 ## ADDED Requirements
 
 ### Requirement: A plan sold by hand answers the open renewal request
-The server SHALL close a member's pending renewal request as approved when a newer gym plan is saved for that member, on every way to sell.
+The server SHALL close a member's pending renewal request as approved when a newer gym plan is saved for that member, on every way to sell, and that plan is the one that was asked for or runs 15 days or more.
 
 #### Scenario: the desk renews on the member's page (the reported case)
 - **WHEN** Asha asked in the app to renew, and the desk then sells her Gold 3 months on her page
 - **THEN** her request is approved with that plan, the member gets "Approved: your plan is renewed till <day>." one time, the bell and "Needs you" no longer show it, and no second plan and no new due exist
 
 #### Scenario: another plan than the one asked for
-- **WHEN** she asked for Gold and the desk sells Silver
+- **WHEN** she asked for Gold and the desk sells Silver for 1 month (15 days or more)
 - **THEN** the request is approved with Silver and its days, and the member's app and the panel both say Silver
+
+#### Scenario: a day pass while a request for 3 months waits
+- **WHEN** she asked for 3 months and the desk sells her a one-day pass, or any other plan of 14 days or less
+- **THEN** her request stays pending and she is told nothing; Approve then asks "Did this answer the request?"; the 3 month plan sold later closes it
+
+#### Scenario: a short plan that was asked for
+- **WHEN** she asked for a 7 day plan and the desk sells that plan on her page
+- **THEN** her request is approved with it
+
+#### Scenario: exactly 15 days
+- **WHEN** the desk sells another plan of 15 days, first and last day counted
+- **THEN** her request is approved with it
 
 #### Scenario: no internet at the desk
 - **WHEN** the desk sells by hand offline, before or after the request, and is online later
@@ -39,7 +51,11 @@ The server SHALL close a member's pending renewal request as approved when a new
 
 #### Scenario: requests that are already done on the day of the change
 - **WHEN** 0182 runs and a pending renewal has a newer gym plan sold after it
-- **THEN** it is approved with that plan; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
+- **THEN** it is approved with that plan when it is the plan asked for or runs 15 days or more; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
+
+#### Scenario: an old request with money paid online, on the day of the change
+- **WHEN** 0182 closes a request of 90 days ago with a plan sold 80 days ago, and money that was paid online for it has no receipt yet
+- **THEN** the request is in the desk's list as approved with that plan for 14 days, the money becomes the receipt of that plan or is listed under "Paid online, receipt not made", and the desk is never told to give it back
 
 #### Scenario: still works: a sale, an import, an offline sale and a backup restore are saved also when the close fails
 - **WHEN** the close raises any error
@@ -92,9 +108,9 @@ The panel SHALL ask before it sells when the member has a newer gym plan than th
 - **WHEN** one desk sells on the member's page while another taps Approve
 - **THEN** one plan is sold and the second desk sees the question
 
-#### Scenario: the database change is not live
-- **WHEN** the server answers NOT_DONE to "Yes, close the request"
-- **THEN** the row says "<name> already has a newer plan, so do not approve this request. You can leave it open."
+#### Scenario: the server does not take the plan as the answer
+- **WHEN** the server answers NOT_DONE to "Yes, close the request", because the database change is not live or because it saved the plan before the request
+- **THEN** the row says "This plan did not close the request. "Approve" sells one more plan. Or leave the request open.", the request stays open, and the row shows Approve and Decline again
 
 #### Scenario: still works: the sell sheet, the member form and the assistant sell as today
 - **WHEN** the desk sells on the member's page, in the member form, through the assistant, or a second plan on purpose
@@ -110,6 +126,10 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 #### Scenario: yes, for a pause
 - **WHEN** the owner taps "Yes, close the request"
 - **THEN** the last day of the plan does not change, the request is approved, and the member hears that the plan is paused, never "said no"
+
+#### Scenario: two desks approve one pause at the same second
+- **WHEN** two desks tap Approve on the same pause of 7 days before either answer is saved
+- **THEN** the plan gets 7 days, not 14, and both desks see the request as approved
 
 #### Scenario: a hand pause, then a renewal
 - **WHEN** the owner gave 7 days by hand on the old plan and the desk then renewed her
@@ -135,6 +155,10 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 #### Scenario: paid online, then sold by hand
 - **WHEN** ₹4,500 was paid online for the request and the desk sells the plan by hand with nothing collected
 - **THEN** the online payment becomes the receipt of that plan, one time; when the desk also took cash, it is listed under "Paid online, receipt not made"
+
+#### Scenario: the plan of Approve was cancelled, then sold by hand
+- **WHEN** money was paid online for the request, the desk cancelled the plan that Approve sold and sold another one that the request now names
+- **THEN** the money goes to the plan that is on, never to the cancelled one
 
 #### Scenario: all or nothing is paid
 - **WHEN** the plan is fully paid, or nothing is paid

@@ -24,13 +24,17 @@ The plan must also be sold AFTER the request (she joined on Monday, asked on Thu
 
 In SQL this is `_plan_answers_request(p_data jsonb, p_asked timestamptz) returns boolean`; in the panel the pure `answersRequest(m, r, today)`. A value that is missing or cannot be read gives false.
 
+This rule is WIDE. It decides who gets the question (D4, D8, D10) and which plan the desk may name with "Yes, close the request" (D2). It does not let anything close by itself.
+
+**The narrow rule (code review, 23 Dec 2026).** A request closes BY ITSELF (D1 the sale, D3 the clean-up, D9 the sample gym) only when the plan answers it AND it is the plan that was asked for (same plan id), or it runs 15 days or more (last day minus first day plus 1). So a one-day "Day pass" sold while she decides leaves her request for 3 months open: she is not told "Approved ... till today", and money that she paid online keeps its request. In SQL `_plan_closes_request(p_data jsonb, p_asked timestamptz, p_plan text)`; in the panel `planClosing(r, memberships, today)`. When a plan is sold again after a cancelled one (D1, step 4), "asked for" is the plan id that is on the request now (the plan sold first); when it does not match and is shorter than 15 days, the answer keeps the cancelled plan.
+
 ### D1 The server closes a renewal when a plan is saved (0182)
 
 `_plan_request_done_by_sale()`: AFTER INSERT trigger on `crm_records`, `when (new.kind = 'membership')`, security definer, search_path public, pattern `_r950_joined` in 0147: every failure is a warning, the sale always goes on. In this order:
 1. FIRST the pending 'renew' request of `new.gym_id` with `roster_id = new.data->>'memberId'`, `for update skip locked` (index gym_plan_requests_one_pending). None: go to 4. So an import of 1,000 plans costs 1,000 small index reads and nothing more.
-2. The plan answers it (D0), and no other gym plan of that member (not deleted, not cancelled, no pack) ends on the same day or later. Else return: the request stays pending.
+2. The plan may close it (D0, the narrow rule), and no other gym plan of that member (not deleted, not cancelled, no pack) ends on the same day or later. Else return: the request stays pending.
 3. Set status 'approved', decided_at now(), decided_by = `(select staff_id from gym_staff where gym_id = new.gym_id and staff_id::text = new.data->>'soldBy')`, decided_by_name = `soldByName` or 'Owner', membership_id, new_starts_on, new_ends_on, and `plan_id` and `plan_name` (first 120 characters) of the SOLD plan, so the member's app and the panel name the plan that was sold. The triggers of 0054 and 0098 tell the member and clear the bell.
-4. No pending request: when the newest approved 'renew' request of that member was not seen yet (`seen_at` is null), points to a plan that is cancelled now, and the new plan answers it, write the new membership_id, days, plan_id and plan_name. The status does not change, so no second note goes out. (A wrong hand sale, cancelled and sold again.)
+4. No pending request: when the newest approved 'renew' request of that member was not seen yet (`seen_at` is null), points to a plan that is cancelled now, and the new plan may close it (D0, the narrow rule), write the new membership_id, days, plan_id and plan_name. The status does not change, so no second note goes out. (A wrong hand sale, cancelled and sold again.)
 
 The plan of a normal Approve fires it too. The later call of `owner_decide_plan_request` then finds 'approved' and gives the same answer as today. A resend of the same push is an update, so it fires once.
 
@@ -40,8 +44,9 @@ The plan of a normal Approve fires it too. The later call of `owner_decide_plan_
 
 ### D3 One clean-up (0182)
 
-Once, in the migration, for each pending 'renew' request of a gym that is NOT suspended (0044's guard would raise SUSPENDED and stop the whole file): when a plan answers it (D0) and was sold after it (`createdAt` in milliseconds is a number and later than created_at), set it approved with the plan that ends last, as D1.
-A request older than 7 days also gets decided_at = the sale's time, `seen_at` = now(), and its unsent row in `member_push_notes` is deleted in the same transaction: a member with an old request hears nothing and sees no old line. The live step runs between 10:00 and 19:00 India time and first counts them (a number only).
+Once, in the migration, for each pending 'renew' request of a gym that is NOT suspended (0044's guard would raise SUSPENDED and stop the whole file): when a plan may close it (D0, the narrow rule) and was sold after it (`createdAt` in milliseconds is a number and later than created_at), set it approved with the plan that ends last, as D1.
+Every closed request gets decided_at = now(), an old one too (code review, 23 Dec 2026): `owner_plan_requests` hides answers older than 14 days, and `takenBackPays` would then tell the desk "taken back or declined. Give the money back" for a plan that was sold. So the desk sees these lines for 14 days.
+A request older than 7 days also gets `seen_at` = now(), and its unsent row in `member_push_notes` is deleted in the same transaction: a member with an old request hears nothing and sees no old line. The live step runs between 10:00 and 19:00 India time and first counts them (a number only).
 
 ### D4 The question before a second sale (panel)
 
@@ -54,7 +59,7 @@ Pure `newerPlanFor(r, memberships, today)` in planRequests.ts: the plan that ans
 
 `data/local.ts` `sellMembership`, INSIDE `this.update` and after the once-only check: when `forRequest` is given and `sellAnyway` is not, and `newerPlanFor` finds a plan, throw `AlreadyRenewedError(membership)` (exported from data/adapter.ts). `cloud.ts` runs the action again after it pulled another desk's save, so two desks at the same second cannot sell twice. The card catches that error and shows the same question. `forRequest` and `sellAnyway` are never written into the saved plan.
 
-Server without 0182: "Yes, close the request" gets `NOT_DONE`. For this button only, the row then says the words of the table and keeps the request open.
+The server may refuse "Yes, close the request" with `NOT_DONE`: it has no 0182 yet, or, with 0182 live, it saved the plan before the request (this panel allows a slow clock of 1 hour, the server does not). For this button only (`closeErrorWords`), the row then says the words of the table "Words", the request stays open, and the row has its Approve and Decline again (code review, 23 Dec 2026: the old words said that the request must not be approved, as if it was not real). Approve then asks the same question first, and "No, sell one more plan" sells: a sale with no question stays impossible. A pause keeps the words of a failed Approve: its mark is saved, so a second tap closes it.
 
 ### D5 The question before a second pause (panel, no database part)
 
@@ -62,6 +67,8 @@ Server without 0182: "Yes, close the request" gets `NOT_DONE`. For this button o
 Pure `handPauseFor(r, memberships)`: of the member's gym plans that are not cancelled and end on or after the first day of the pause, the newest with `extraDaysAt > r.createdAt` and no mark `app #` in its last "+N days" line. So the days are also found when the desk renewed after it gave them. A plan with no stamp (days given before this change): its LAST note line matches `^\+(\d+) days \(`, has no `app #`, and `updatedAt > r.createdAt`. It gives the plan and the number of days.
 
 The question comes at Approve and at Decline, as D4. "Yes, close the request" runs the new store action `markPauseByHand(membershipId, requestId)` (adapter, local, cloud: one line `Pause given by hand (app #<first 8>)` added with `appendNote`; no change of days and no stamp; the same refusals for a cancelled or missing plan as `extendMembership`), then `decidePlanRequest(..., 'approved', plan.id)`: the server finds the mark. "No, add {n} more days" runs today's Approve.
+
+Two desks on one pause (code review, 23 Dec 2026): `extendMembership`, INSIDE `this.update`, returns the plan unchanged when its notes already hold the mark of the request that the reason names (`markInReason`; the reason of an Approve ends in "(app #<first 8>)"). `cloud.ts` runs the action again after it pulled another desk's save, so the days are added once, also when the other desk tapped "Yes, close the request". This comes before the check for a later plan. Days given by hand have no mark and are always added.
 
 Staff (`useCan()('freeze')` is false), a pending pause:
 - `planFreeze` says `alreadyDone` (the owner added the days, the answer was lost): Approve stays, as it works for them today;
@@ -75,7 +82,7 @@ Staff (`useCan()('freeze')` is false), a pending pause:
 
 ### D7 The money of a request that a hand sale closed
 
-- `pay/PaidOnline.tsx` `renewAsFee`: first the plan with `requestId` = the request (as today), else the plan with the `membershipId` of the approved request row, when it is the same member's plan. The sweep (`pay/paidOnlineJob.tsx`) gets the rows of `needs.planRows` as a new value `approved: readonly { id; membershipId }[]`. So real money that was paid online for the request becomes the receipt of the hand-sold plan, or is listed as "more than due" when the desk took cash too.
+- `pay/PaidOnline.tsx` `renewAsFee`: first the plan with `requestId` = the request that is not cancelled (code review, 23 Dec 2026: a cancelled one took the money), else the plan with the `membershipId` of the approved request row, when it is the same member's plan. The sweep (`pay/paidOnlineJob.tsx`) gets the rows of `needs.planRows` as a new value `approved: readonly { id; membershipId }[]`. So real money that was paid online for the request becomes the receipt of the hand-sold plan, or is listed as "more than due" when the desk took cash too.
 - `SoldPlan` gets `totalP` (price + joining fee). In `renewDoneNote`, last part (no online money): `unpaidP === 0` as today; `0 < unpaidP < totalP` gives "{money} is still due: collect it at the desk."; else null, as today.
 
 ### D8 "Joined online" after a hand sale
@@ -86,7 +93,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 
 ### D9 The sample gym
 
-`demo/demoServer.ts`: `owner_plan_requests` first closes each pending renewal with a `newerPlanFor` in the sample gym's records (approved, that plan, its name and days), so the demo shows the same thing.
+`demo/demoServer.ts`: `owner_plan_requests` first closes each pending renewal with a `planClosing` (D0, the narrow rule) in the sample gym's records (approved, that plan, its name and days), so the demo shows the same thing.
 
 ### D10 A sale made offline that meets another plan
 
@@ -97,12 +104,13 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | To-do | Also done by | What happens |
 | --- | --- | --- |
 | Renewal request | Any sale: member's page, member form, assistant, offline sale | Closes (D1) |
+| Renewal request | A short plan that she did not ask for (day pass, under 15 days) | Stays open; Approve asks (D0) |
 | Renewal request | Import, an old plan typed in | Stays open: it is not a renewal (D0) |
 | Pause request | "Freeze / extra days", the friend reward, the assistant | Asks (D5) |
 | Joined online, paid | Add member and sell by hand | Asks (D8); the row stays on Today until then: known limit |
 | Joined online, not paid | The same | Asks at the save of a plan (D8) |
 | "Ask the desk to add me" | Any first sale | Closes since 0167 |
-| Check-in number to confirm | Typing the number on the member's page | Not read yet: task 5.3 reads it and writes the answer here |
+| Check-in number to confirm | Typing the number on the member's page | Mostly stays open, by code read 23 Dec 2026. No save on the member's page closes `gym_phone_links` directly. One case does: the member also has an open "ask the desk" request and proved that same number in the app; then the save links them and closes both (supabase/migrations/0167_desk_ask.sql 431-486, through `_r950_link`, 0147_r950_front_desk.sql 143-159). Else it closes when the member proves the number in the app (0068_member_find_gym.sql 142-144, 0100_gym_added_you.sql 248-250) or the desk answers it (src/crm/ui/PhoneLinksCard.tsx 53-71; 0048_security_fixes.sql 242-267). A late answer sells nothing and adds no days, so no question is needed here |
 
 ## Words
 
@@ -112,7 +120,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | its buttons | Approve: Yes, close the request / No, sell one more plan. Decline: Yes, close the request / No, decline it |
 | Pause question | {name}'s plan already got {n} extra days after this request. Was that this pause? (1 day: "1 extra day") |
 | its buttons | Approve: Yes, close the request / No, add {n} more days (1 day: "No, add 1 more day"). Decline: Yes, close the request / No, decline it |
-| Server without 0182 | {name} already has a newer plan, so do not approve this request. You can leave it open. |
+| "Yes, close the request" was refused (NOT_DONE, a renewal) | This plan did not close the request. "Approve" sells one more plan. Or leave the request open. |
 | Pause, staff | Only the owner can approve a pause. |
 | Pause, staff, days were given by hand | The owner gave extra days for this. Only the owner can close it. |
 | Offline sale that meets another plan (D10) | {name} got two plans for the same days: one from this device without internet, and {plan}, until {day}. Open their page and cancel one if it is a mistake. |
@@ -152,7 +160,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | State | What must be true |
 | --- | --- |
 | New member, first plan | A request needs a list record; a first sale by hand closes a pending renewal in the same way |
-| Active plan, asked for the same plan, desk sold another plan | Closed; the words name the plan that was sold |
+| Active plan, asked for the same plan, desk sold another plan of 15 days or more | Closed; the words name the plan that was sold |
 | Expired member | Closed by a plan that ends today or later |
 | Plan on pause | A pause request stays open when a renewal closes; each kind on its own |
 | Two desks at the same second | One sale; the second desk sees the question |

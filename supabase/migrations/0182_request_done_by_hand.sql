@@ -9,6 +9,10 @@
 --  D0 _plan_answers_request: the ONE rule for "this plan answers a renewal request" (the panel has the same rule,
 --     answersRequest in planRequests.ts): a gym plan, not cancelled, not imported, that starts at most 7 days before
 --     the India day of the request and ends today or later. A value that is missing or cannot be read: no.
+--     It is wide: it only says that the desk may answer "Yes, close the request" (D2).
+--     _plan_closes_request: the narrow rule for D1 and D3, where the server closes a request BY ITSELF (planClosing in
+--     planRequests.ts): it answers the request, and it is the plan that was asked for (same plan id) or it runs 15 days
+--     or more (first and last day count). So a day pass never closes a request for 3 months.
 --  D1 A trigger on a NEW plan row closes the member's pending renewal as approved, with the plan that was sold. The
 --     triggers of 0054 (the member's note) and 0098 (the desk's bell) do the rest. THE SALE IS ALWAYS SAVED: any
 --     failure in here is only a warning. The pending request is read first; an imported plan of a member with none
@@ -31,6 +35,8 @@
 --                     and coalesce(nullif(x.data->>'ptSessions', ''), '0') in ('0', 'null')
 --                     and public._iso_day(x.data->>'startsOn') >= (q.created_at at time zone 'Asia/Kolkata')::date - 7
 --                     and public._iso_day(x.data->>'endsOn') >= public._ist_today()
+--                     and (x.data->>'planId' = q.plan_id
+--                          or public._iso_day(x.data->>'endsOn') - public._iso_day(x.data->>'startsOn') + 1 >= 15)
 --                     and case when jsonb_typeof(x.data->'createdAt') = 'number' then (x.data->>'createdAt')::numeric end
 --                         > extract(epoch from q.created_at) * 1000);
 --
@@ -38,6 +44,7 @@
 -- drop function public._plan_request_done_by_sale(); run owner_decide_plan_request of 0044 again; then
 -- drop function public._plan_requests_clean_up();
 -- drop function public._plan_request_sold(public.gym_plan_requests, text, jsonb);
+-- drop function public._plan_closes_request(jsonb, timestamptz, text);
 -- drop function public._plan_answers_request(jsonb, timestamptz). Closed requests stay closed.
 
 set lock_timeout = '3s';
@@ -53,6 +60,15 @@ create or replace function public._plan_answers_request(p_data jsonb, p_asked ti
     and coalesce(nullif(p_data->>'ptSessions', ''), '0') in ('0', 'null')
     and public._iso_day(p_data->>'startsOn') >= (p_asked at time zone 'Asia/Kolkata')::date - 7
     and public._iso_day(p_data->>'endsOn') >= public._ist_today(), false)
+$$;
+
+-- D0, narrow. May this plan close a renewal asked at p_asked for the plan p_plan with no question to the desk?
+create or replace function public._plan_closes_request(p_data jsonb, p_asked timestamptz, p_plan text) returns boolean
+  language sql stable set search_path = public as $$
+  select coalesce(
+    public._plan_answers_request(p_data, p_asked)
+    and (p_data->>'planId' = p_plan
+         or public._iso_day(p_data->>'endsOn') - public._iso_day(p_data->>'startsOn') + 1 >= 15), false)
 $$;
 
 -- The request with the plan that was sold written on it (nothing is saved here): its id and days and, for a renewal,
@@ -98,7 +114,7 @@ begin
        for update skip locked;
     if r.request_id is null then return new; end if;
   end if;
-  if not public._plan_answers_request(new.data, r.created_at) then return new; end if;
+  if not public._plan_closes_request(new.data, r.created_at, r.plan_id) then return new; end if;
 
   -- Another gym plan of hers that ends on the same day or later: this one is not her renewal.
   later := exists (select 1 from public.crm_records x
@@ -213,7 +229,7 @@ begin
     begin
       select x.* into ms from public.crm_records x
        where x.gym_id = r.gym_id and x.kind = 'membership' and not x.deleted and x.data->>'memberId' = r.roster_id
-         and public._plan_answers_request(x.data, r.created_at)
+         and public._plan_closes_request(x.data, r.created_at, r.plan_id)
          and case when jsonb_typeof(x.data->'createdAt') = 'number' then (x.data->>'createdAt')::numeric end
              > extract(epoch from r.created_at) * 1000
        order by public._iso_day(x.data->>'endsOn') desc, x.id limit 1;
@@ -222,9 +238,10 @@ begin
       old := r.created_at < now() - interval '7 days';
       update public.gym_plan_requests
          set status = 'approved',
-             -- An old one: the time of the sale (never later than now: a desk's clock can be wrong), and seen already.
-             decided_at = case when old then to_timestamp(least((ms.data->>'createdAt')::numeric,
-                                                                extract(epoch from now()) * 1000) / 1000) else now() end,
+             -- Always now, never the day of the sale: owner_plan_requests (0044) hides answers older than 14 days, and
+             -- the panel then tells the desk to give back money that was paid online for a plan that was sold.
+             decided_at = now(),
+             -- An old one counts as seen: no line in the member's app.
              seen_at = case when old then now() end,
              decided_by = (select st.staff_id from public.gym_staff st
                             where st.gym_id = r.gym_id and st.staff_id::text = ms.data->>'soldBy'),
@@ -247,6 +264,7 @@ end $$;
 
 -- ------------------------------------------------------------------ grants
 revoke all on function public._plan_answers_request(jsonb, timestamptz)                       from public, anon, authenticated;
+revoke all on function public._plan_closes_request(jsonb, timestamptz, text)                  from public, anon, authenticated;
 revoke all on function public._plan_request_sold(public.gym_plan_requests, text, jsonb)       from public, anon, authenticated;
 revoke all on function public._plan_request_done_by_sale()                                    from public, anon, authenticated;
 revoke all on function public._plan_requests_clean_up()                                       from public, anon, authenticated;

@@ -4,7 +4,8 @@
 //     is refused in plain words; with 0182 live "Yes" closes the request, and no second plan is ever sent.
 //  2. The same with 0182: the request is answered by itself, seconds after the sale.
 //  3. "No, sell one more plan"; Decline asks too; "No, decline it"; another desk answered; the list cannot be read.
-//  4. A plan from before the request: no question, Approve sells as before.
+//  4. A plan from before the request: no question, Approve sells as before. A day pass: the request for a month stays
+//     open and Approve asks. "Yes" refused with 0182 live: true words, and the normal buttons again.
 //  5. Another desk answers it: this desk's row follows at the next look, no reload.
 //  6. A pause given by hand, the owner: Yes (no day added), No (the days are added), Decline.
 //  7. A pause at the front desk: the 3 states.
@@ -33,6 +34,8 @@ import {
   secondPhone,
   see,
   sell,
+  sellSave,
+  sellTo,
   sheet,
   signIn,
   startOnlineGym,
@@ -50,6 +53,7 @@ const REQ = '1a2b3c4d-0000-4000-8000-000000000001';
 const REQ2 = '2b3c4d5e-0000-4000-8000-000000000002';
 const REQ3 = '3c4d5e6f-0000-4000-8000-000000000003';
 const RENEW_ASK = 'Asha Verma already has a newer plan: Monthly, until 16 Nov 2026. Did this answer the request?';
+const NOT_CLOSED = 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.';
 
 async function shot(page, name) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -72,6 +76,17 @@ function put(server, k, id, d) {
 
 /** What was saved since `from`, without the computer's own receipt series claim (kept as an enquiry record). */
 const savedSince = (server, from) => server.pushes.slice(from).flat().filter((r) => !String(r.id).startsWith('deskseries-'));
+
+/** `n` days after the day `iso`. */
+const plusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 24 * HOUR).toISOString().slice(0, 10);
+
+/** 0182 _plan_answers_request (the wide rule): a gym plan, on, not imported, from 7 days before the request, that still runs. */
+function answers(d, r) {
+  const askedOn = new Date(r.createdAt + 5.5 * HOUR).toISOString().slice(0, 10);
+  return !d.cancelled && !d.importId && !d.ptSessions && d.startsOn >= plusDays(askedOn, -7) && d.endsOn >= TODAY;
+}
+/** 0182 _plan_closes_request (the narrow rule): it answers, and it is the plan asked for or runs 15 days or more. */
+const closes = (d, r) => answers(d, r) && (d.planId === r.planId || plusDays(d.startsOn, 14) <= d.endsOn);
 
 /** The plan requests of the gym server. `with0182`: a plan sold by hand answers a renewal request (supabase 0182). */
 function planRequests(server, { with0182 }) {
@@ -97,8 +112,10 @@ function planRequests(server, { with0182 }) {
       if (args.p_decision === 'declined') return { ...Object.assign(r, { status: 'declined', decidedAt: NOW.getTime() + 60_000, decidedBy: by }) };
       const sold = server.records.get(`membership:${args.p_membership}`);
       const mine = sold && !sold.d.cancelled && sold.d.memberId === r.rosterId;
-      const done = r.kind === 'freeze' ? (sold?.d.notes ?? '').includes(`app #${r.id.slice(0, 8)}`) : sold?.d.requestId === r.id || state.with0182;
-      if (!mine || !done) throw new Refusal('NOT_DONE');
+      // 0182: a plan sold by hand must have been saved after the request (updatedAt stands for the server's own clock here).
+      const byHand = () => state.with0182 && sold.d.updatedAt > r.createdAt && answers(sold.d, r);
+      const done = mine && (r.kind === 'freeze' ? (sold.d.notes ?? '').includes(`app #${r.id.slice(0, 8)}`) : sold.d.requestId === r.id || byHand());
+      if (!done) throw new Refusal('NOT_DONE');
       return { ...close(r, sold, by) };
     }
     if (fn !== 'crm_push') return base(fn, args);
@@ -107,7 +124,9 @@ function planRequests(server, { with0182 }) {
     if (state.with0182) {
       for (const sold of live(server, 'membership').filter((r) => !before.has(r.id))) {
         const r = state.rows.find((x) => x.kind === 'renew' && x.status === 'pending' && x.rosterId === sold.d.memberId);
-        if (r) close(r, sold, server.who(args.p_key).name);
+        // Another gym plan of hers that ends on the same day or later: this one is not her renewal.
+        const later = plansOf(server, sold.d.memberId).some((x) => x.id !== sold.id && !x.d.cancelled && !x.d.ptSessions && x.d.endsOn >= sold.d.endsOn);
+        if (r && !later && closes(sold.d, r)) close(r, sold, server.who(args.p_key).name);
       }
     }
     return out;
@@ -178,8 +197,10 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
 
       // The server has no 0182 yet: it does not know this plan. The request stays open, and the words say what to do.
       await ask(page, REQ).getByTestId('plan-request-close').click();
-      await expect(r).toContainText('Asha Verma already has a newer plan, so do not approve this request. You can leave it open.', { timeout: 15_000 });
-      await expect(r.getByTestId('plan-request-approve')).toHaveCount(1);
+      await expect(r).toContainText(NOT_CLOSED, { timeout: 15_000 });
+      await expect(ask(page, REQ)).toHaveCount(0);
+      await expect(r.getByTestId('plan-request-approve')).toBeEnabled();
+      await expect(r.getByTestId('plan-request-decline')).toBeEnabled();
       await shot(page, `${size.name}-${theme}-2-server-without-0182`);
 
       // 0182 is live: the same answer closes it with the plan that was sold by hand.
@@ -284,6 +305,70 @@ test('R-1182 phone: a plan from before the request brings no question, and Appro
   await row(page, REQ).getByTestId('plan-request-approve').tap();
   await expect(row(page, REQ)).toContainText('Renewed by Ramesh Sharma: 14 Nov 2026 - 13 Dec 2026.', { timeout: 15_000 });
   await expect(ask(page, REQ)).toHaveCount(0);
+  expect(plansOf(server, asha)).toHaveLength(2);
+});
+
+test('R-1182 phone: a day pass sold while a request for a month waits: it stays open, and Approve asks', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { server, reqs, asha } = await gym(page, { with0182: true });
+  const monthly = live(server, 'plan').find((p) => p.d.name === 'Monthly').d;
+  put(server, 'plan', 'plan-day', { ...monthly, name: 'Day pass', durationUnit: 'day', durationCount: 1, priceP: 20_000, sortOrder: 99 });
+  reqs.rows.push(request(server, REQ, 'Asha Verma'));
+  await freshToday(page);
+  await see(row(page, REQ).getByTestId('plan-request-approve'), { timeout: 15_000 });
+
+  await openMember(page, 'Asha Verma');
+  await page.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
+  const s = sheet(page, 'Sell membership');
+  await see(s.getByTestId('tile-sale-plan-plan-day'));
+  await s.getByTestId('tile-sale-plan-plan-day').tap();
+  await sellTo(s, 'payment');
+  await s.getByLabel('Received now').fill('200');
+  await sellSave(s);
+  await expect(s).toBeHidden();
+  expect(plansOf(server, asha).map((p) => [p.d.planName, p.d.endsOn])).toEqual([['Day pass', TODAY]]);
+  // The server closed nothing, so nobody told her "Approved ... till today".
+  expect(reqs.rows[0]).toMatchObject({ status: 'pending', membershipId: null, planName: 'Monthly' });
+
+  await freshToday(page);
+  const r = row(page, REQ);
+  await see(r.getByTestId('plan-request-approve'), { timeout: 15_000 });
+  await r.getByTestId('plan-request-approve').tap();
+  await expect(ask(page, REQ)).toContainText('Asha Verma already has a newer plan: Day pass, until 17 Oct 2026. Did this answer the request?', { timeout: 15_000 });
+  expect(plansOf(server, asha)).toHaveLength(1);
+  await expectFitsPhone(page, 'on Today with the question after a day pass');
+  await shot(page, 'phone-11-day-pass-question');
+  await ask(page, REQ).getByTestId('plan-request-again').tap();
+  await expect(r).toContainText('Renewed by Ramesh Sharma: 18 Oct 2026 - 17 Nov 2026.', { timeout: 15_000 });
+  expect(plansOf(server, asha).map((p) => p.d.planName).sort()).toEqual(['Day pass', 'Monthly']);
+});
+
+test('R-1182 phone: the server refuses "Yes" with 0182 live: true words, then the normal buttons again', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { server, reqs, asha } = await gym(page, { with0182: true });
+  await sellByHand(page, 'Asha Verma');
+  // Saved 10 minutes before the request: the panel allows a slow clock and asks, the server knows better.
+  const sold = plansOf(server, asha)[0];
+  const at = NOW.getTime() - HOUR - 600_000;
+  put(server, 'membership', sold.id, { ...sold.d, createdAt: at, updatedAt: at });
+  reqs.rows.push(request(server, REQ, 'Asha Verma'));
+  await freshToday(page);
+  const r = row(page, REQ);
+  await see(r.getByTestId('plan-request-approve'), { timeout: 15_000 });
+  await r.getByTestId('plan-request-approve').tap();
+  await expect(ask(page, REQ)).toContainText(RENEW_ASK, { timeout: 15_000 });
+  await ask(page, REQ).getByTestId('plan-request-close').tap();
+  await expect(r).toContainText(NOT_CLOSED, { timeout: 15_000 });
+  await expect(ask(page, REQ)).toHaveCount(0);
+  await expect(r.getByTestId('plan-request-approve')).toBeEnabled();
+  await expect(r.getByTestId('plan-request-decline')).toBeEnabled();
+  expect(reqs.rows[0].status).toBe('pending');
+  await expectFitsPhone(page, 'on Today after a refused Yes');
+  await shot(page, 'phone-12-not-closed');
+  // Approve still asks before it sells, then sells one more plan.
+  await r.getByTestId('plan-request-approve').tap();
+  await ask(page, REQ).getByTestId('plan-request-again').tap();
+  await expect(r).toContainText('Renewed by Ramesh Sharma: 17 Nov 2026 - 16 Dec 2026.', { timeout: 15_000 });
   expect(plansOf(server, asha)).toHaveLength(2);
 });
 
