@@ -56,7 +56,21 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "Fresh code review of 843342a10 by a new reviewer, 23 Dec 2026: NOT PASS with 1 A and 1 B, both repaired in the next commit. A: the PIN answer now also says to write to us when a new PIN does not help. B: the join answer names us, not a front desk that the person may not know. Notes, no change: the short \"send it yourself\" line shows only the code; the number change uses the PIN words. Proven by the reviewer: the code is read in 8 forms of the message, no code uses the removed words, 26 of 26 tests."
+      "evidence": "Fresh code review of 843342a10 by a new reviewer, 23 Dec 2026: NOT PASS with 1 A and 1 B, both repaired in the next commit. A: the PIN answer now also says to write to us when a new PIN does not help. B: the join answer names us, not a front desk that the person may not know. Notes, no change: the short \"send it yourself\" line shows only the code; the number change uses the PIN words. Proven by the reviewer: the code is read in 8 forms of the message, no code uses the removed words, 26 of 26 tests. This was a review of code and words; it did not look at pictures.",
+      "feel_findings": [
+        {
+          "screen": "Verify with WhatsApp (admin panel)",
+          "what": "the PIN answer sends the person to set a new PIN, but does not say what to do when that does not help",
+          "status": "fixed",
+          "fix": "the answer now ends: If that does not work, or you are signed out again, write to us at contact@mettleup.fit."
+        },
+        {
+          "screen": "Become a member page (web)",
+          "what": "the join answer says to tell the gym's front desk, but the person may not know which gym",
+          "status": "fixed",
+          "fix": "the answer now says: write to us at contact@mettleup.fit."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
