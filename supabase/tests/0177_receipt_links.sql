@@ -193,7 +193,9 @@ begin
     (lower(r::text) like '%rahul%' or r::text like '%voidReason%')::text, 'false/true/false');
   perform pg_temp.t177_set(ga, 'payment', 't177-pay', pay);
   -- No plan on the payment, or the plan's row is deleted: the receipt opens with no plan and nothing to pay.
-  x := public.receipt_link_open(public.owner_receipt_link('t177-owner-a', 't177-pay-noplan', '9000117701')->>'ticket')->'receipt';
+  -- Two steps, as the panel and the page do it: a read in the same statement cannot see the link that it makes.
+  r := public.owner_receipt_link('t177-owner-a', 't177-pay-noplan', '9000117701');
+  x := public.receipt_link_open(r->>'ticket')->'receipt';
   checks := checks + 1; fails := fails || pg_temp.t177_is('6noplan', jsonb_typeof(x->'plan') || '/' || (x->>'otherPaidP') || '/' || (x->'gym' ? 'upiId')::text, 'null/0/false');
   update public.crm_records set deleted = true, data = '{}'::jsonb where gym_id = ga and kind = 'membership' and id = 't177-plan';
   x := public.receipt_link_open(t)->'receipt';

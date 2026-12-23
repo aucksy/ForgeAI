@@ -35,7 +35,7 @@ vi.mock('../../src/crm/ui/useReceiptLink', async (real) => ({
 const TICKET = '0123456789abcdef'.repeat(3);
 const link = { url: receiptLinkUrl(TICKET), endsOn: '2027-03-18' };
 const noUpi = { name: 'Iron Temple', upiId: null as string | null };
-const upiGym = { ...noUpi, upiId: 'iron@okhdfc' };
+const upiGym: typeof noUpi = { ...noUpi, upiId: 'iron@okhdfc' };
 
 const plan = (o: Partial<Membership> = {}) =>
   makeMembership({ id: 'ms1', memberId: 'm1', planName: 'Monthly', priceP: 120_000, listPriceP: 120_000, joiningFeeP: 50_000, startsOn: '2026-12-19', endsOn: '2027-01-18', notes: null, ...o });
