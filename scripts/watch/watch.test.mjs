@@ -1,5 +1,6 @@
 // node --test scripts/watch  (CI: ci.yml "Panel Worker tests"). #34 alerts, 28 Oct 2026.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { fenceSafe, issueFor, main as crashMain, newKinds, sigOfTitle } from './crashes.mjs';
@@ -242,4 +243,14 @@ test('only the WhatsApp replies stopped: the issue says that members are not aff
   } finally {
     console.log = log;
   }
+});
+
+// F559 (R-1228): with two different texts every timed run would skip the job, and nobody would know.
+test("GitHub's timer and the job's condition hold the same text, and the issue does not promise 10 minutes", () => {
+  const yml = readFileSync(new URL('../../.github/workflows/watch.yml', import.meta.url), 'utf8');
+  const cron = /- cron: '([^']+)'/.exec(yml)?.[1];
+  const condition = /github\.event\.schedule == '([^']+)'/.exec(yml)?.[1];
+  assert.equal(cron, '7-57/10 * * * *');
+  assert.equal(condition, cron);
+  for (const members of [true, false]) assert.doesNotMatch(reportBody([{ name: 'x', why: 'y', members }], 'now', ''), /every 10 minutes/);
 });

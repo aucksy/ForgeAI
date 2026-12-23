@@ -1,5 +1,6 @@
 // Outage alerts (#34, built 28 Oct 2026; no new accounts: GitHub Actions + GitHub issues).
-// Run every 10 minutes by .github/workflows/watch.yml:  node scripts/watch/outage.mjs
+// Run by .github/workflows/watch.yml:  node scripts/watch/outage.mjs. It asks for every 10 minutes, but GitHub starts it only
+// a few times a day (33 runs in 7 days, December 2026). The fast alarm is HQ's own (deploy/hq/outageAlarm.js, F559).
 //
 // Opens the website, the admin app, HQ, and the gym server (Supabase) through our own /sb address,
 // the way the apps reach it. Each check is tried 3 times, a little apart, so one slow answer is not
@@ -239,8 +240,8 @@ export function reportBody(down, when, runUrl) {
     ...down.map((d) => `- **${d.name}**: ${d.why}`),
     '',
     down.some((d) => d.members !== false)
-      ? 'Members or gyms may not be able to open it now. I check every 10 minutes and close this issue by myself when everything answers again.'
-      : 'Members and gyms are not affected. I check every 10 minutes and close this issue by myself when it works again.',
+      ? 'Members or gyms may not be able to open it now. I check a few times a day and close this issue by myself when everything answers again.'
+      : 'Members and gyms are not affected. I check a few times a day and close this issue by myself when it works again.',
     runUrl ? `\nCheck details: ${runUrl}` : '',
     `\n@${OWNER}`,
   ].join('\n');
