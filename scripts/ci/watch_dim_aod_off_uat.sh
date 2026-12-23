@@ -18,8 +18,9 @@
 # and R-636: D-change, D-change-same, D-change-rehold (a workout that keeps changing on the phone holds the
 # screen; no change for the idle wait lets it go; a change holds it again), D-paused, D-paused-why,
 # D-paused-resume (a paused workout is held until the idle wait, never let go at once), D-dim-heart (the dim
-# rest screen shows the heart rate; INFO only when its screen cannot be read).
-# Written down only (INFO): T-draws (R-1163: how many pictures the bright rest screen draws in 10 s).
+# rest screen shows the heart rate; INFO only when its screen cannot be read), and T-draws (R-1163: the bright
+# rest screen draws 5 to 25 pictures in 10 s, so about one a second, and FAIL above 25; INFO when the watch gave
+# no answer, the bright rest was not on screen, or it drew fewer than 5: the screen may be off).
 #
 # Usage: watch_dim_aod_off_uat.sh <apk> <out-dir>
 set -uo pipefail
@@ -682,8 +683,12 @@ if [ -z "$TD_BEFORE" ] || [ -z "$TD_N" ]; then
   result T-draws INFO "no answer from the watch (frames before the reset: ${TD_BEFORE:-none}, 10 s later: ${TD_N:-none})"
 elif [ "$TD_LEFT" -lt 0 ] || [ "$TD_DIM" != "0" ] || [ "$(rest_saved)" != "1" ] || ! echo "$TD_FRONT" | grep -q "$PKG"; then
   result T-draws INFO "not measured: the bright rest was not on screen for the 10 s (rest left ${TD_LEFT} s, dimmed=$TD_DIM, in front: $TD_FRONT)"
+elif [ "$TD_N" -lt 5 ]; then
+  result T-draws INFO "too few pictures, the screen may be off ($TD_N in 10 s, rest left ${TD_LEFT} s)"
+elif [ "$TD_N" -le 25 ]; then
+  result T-draws PASS "the bright rest screen drew $TD_N pictures in 10 s, about one a second (rest left ${TD_LEFT} s)"
 else
-  result T-draws INFO "the bright rest screen drew $TD_N pictures in 10 s (rest left ${TD_LEFT} s)"
+  result T-draws FAIL "the bright rest screen drew $TD_N pictures in 10 s, more than 25 (rest left ${TD_LEFT} s)"
 fi
 
 # ---- D-dim-heart: the owner's case (28 Nov 2026: "not capturing the heart rate when it's dim"). With the
