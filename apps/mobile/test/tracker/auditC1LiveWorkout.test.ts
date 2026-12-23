@@ -140,6 +140,26 @@ describe('R-1166: a set that comes late from an Apple Watch', () => {
     expect(useRestTimer.getState().endsAt).toBeNull();
     expect(restStarts).toHaveLength(0);
   });
+
+  it('older than 10 minutes: no record and no "on last time" line; a newer one still says it', () => {
+    const now = Date.now();
+    const before = useWorkoutUi.getState();
+    const said = vi.fn();
+    useWorkoutUi.setState({ showRecord: said, showLastTime: said });
+    live({
+      exercises: [
+        card('a', [row('a1', { weightKg: 62.5, reps: 8, done: true, doneAt: now - 11 * MIN }), row('a2')], {
+          previousSets: [{ weightKg: 60, reps: 8 }] as PrevSet[],
+        }),
+      ],
+    });
+    afterTick('a', 'a1', now - 11 * MIN, 'stop');
+    afterTick('a', 'a1', now - 11 * MIN, 'leave');
+    expect(said).not.toHaveBeenCalled();
+    afterTick('a', 'a1', now - 5 * MIN, 'leave');
+    expect(said).toHaveBeenCalledTimes(1);
+    useWorkoutUi.setState({ showRecord: before.showRecord, showLastTime: before.showLastTime });
+  });
 });
 
 describe('C1-2: "Count it" stays counted', () => {

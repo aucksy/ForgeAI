@@ -34,7 +34,7 @@ const row = (key: string, p: Partial<DraftSet> = {}): DraftSet => ({ key, weight
 const card = (key: string, sets: DraftSet[], o: Partial<DraftExercise> = {}): DraftExercise =>
   ({ key, exerciseId: `id-${key}`, name: 'Bench Press', muscleGroup: 'chest', equipment: 'barbell', previousSets: [], sets, ...o }) as DraftExercise;
 const LINE: WorkoutLine = {
-  rows: [{ exKey: 'a', setKey: 'a1', done: true, lt: 'weight_reps', weightKg: 62.5, reps: 8, durationSec: null, distanceM: null }],
+  rows: [{ exKey: 'a', setKey: 'a1', done: true, lt: 'weight_reps', exerciseId: 'id-a', weightKg: 62.5, reps: 8, durationSec: null, distanceM: null }],
   nTicked: 1,
   nAll: 1,
 };
@@ -135,6 +135,8 @@ describe('the handled sets', () => {
   it('after 90 days the saved sets go; a kept set and its workout stay', async () => {
     const old = NOW - 91 * DAY;
     await handled({ id: 'old-saved', workout: 1 }, {}, old);
+    await handled({ id: 'old-gone', workout: 1 }, { a: 'noWorkout' }, old);
+    await handled({ id: 'old-odd', workout: 1 }, { a: 'unreadable' }, old);
     await handled({ id: 'old-kept', workout: 2 }, { a: 'kept' }, old);
     await handled({ id: 'new-saved', workout: 3 }, {}, NOW - 89 * DAY);
     for (const workout of [1, 2]) await repo.noteWorkout({ workout, line: LINE, at: old });
@@ -182,10 +184,10 @@ describe('what the database says about a workout', () => {
   it('a finished workout, with the newest note of its rows, or with none after a restore', async () => {
     setMeta('activeWorkoutDraft', '');
     finish();
-    expect(await repo.readWorkoutState(START)).toEqual({ kind: 'finished', sessionId: 's-1', line: null, savedSets: 0 });
+    expect(await repo.readWorkoutState(START)).toEqual({ kind: 'finished', sessionId: 's-1', line: null, savedSets: [] });
     await repo.noteWorkout({ workout: START, line: { ...LINE, nTicked: 0 }, at: NOW - 1 });
     await repo.noteWorkout({ workout: START, line: LINE, at: NOW });
-    expect(await repo.readWorkoutState(START)).toEqual({ kind: 'finished', sessionId: 's-1', line: LINE, savedSets: 0 });
+    expect(await repo.readWorkoutState(START)).toEqual({ kind: 'finished', sessionId: 's-1', line: LINE, savedSets: [] });
   });
 
   it('the saved workout cannot be read at start: unknown, never "none"', async () => {

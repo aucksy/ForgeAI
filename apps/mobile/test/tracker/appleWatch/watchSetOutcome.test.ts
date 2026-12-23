@@ -42,6 +42,7 @@ import {
   watchSetOutcome,
   type LineRow,
   type LinkWorkoutState,
+  type SavedSet,
   type WatchSetStep,
   type WorkoutLine,
 } from '@/tracker/services/appleWatch/watchSetOutcome';
@@ -79,13 +80,15 @@ const lineRow = (setKey: string, p: Partial<LineRow> = {}): LineRow => ({
   setKey,
   done: false,
   lt: 'weight_reps',
+  exerciseId: 'id-a',
   weightKg: null,
   reps: null,
   durationSec: null,
   distanceM: null,
   ...p,
 });
-const finished = (line: WorkoutLine | null, savedSets: number): LinkWorkoutState => ({ kind: 'finished', sessionId: 's-1', line, savedSets });
+const savedSet = (weightKg: number, reps: number): SavedSet => ({ exerciseId: 'id-a', weightKg, reps, durationSec: null, distanceM: null });
+const finished = (line: WorkoutLine | null, savedSets: SavedSet[]): LinkWorkoutState => ({ kind: 'finished', sessionId: 's-1', line, savedSets });
 const run = (s: WatchSet, state: LinkWorkoutState, handled: SetAnswer | null = null, now = NOW): WatchSetStep => watchSetOutcome(s, state, handled, now);
 /** The answer's kind, or what the step does when it has none. */
 const kind = (step: WatchSetStep): string => (step.do === 'wait' ? 'wait' : step.answer.a);
@@ -152,6 +155,11 @@ describe('the workout is open', () => {
     expect(step).toMatchObject({ do: 'tick', log: null, patch: { durationSec: 60 }, rpe: 9, fill: { durationSec: 60 } });
   });
 
+  it('a time typed on the phone never joins a set that has only metres', () => {
+    const step = run(set({ values: '0|0||500', w: null, r: null }), open([card('a', [row('a1', { durationSec: 300 })], { logType: 'time_distance' })]));
+    expect(step).toMatchObject({ do: 'tick', patch: { durationSec: null }, fill: { distanceM: 500 } });
+  });
+
   it('metres within 1 are the same distance', () => {
     const run5k = (m: number): LinkWorkoutState => open([card('a', [row('a1', { done: true, distanceM: m })], { logType: 'distance' })]);
     const watch = set({ values: '0|0||5000', w: null, r: null });
@@ -202,26 +210,40 @@ describe('the workout is finished', () => {
     nAll: 2,
   };
 
+  const ticked = [savedSet(62.5, 8)];
+  const both = [savedSet(62.5, 8), savedSet(65, 6)];
+
   it('ticked on the phone, finished, then the watch copy arrives', () => {
-    expect(run(set(), finished(line, 1))).toMatchObject({ do: 'answer', sessionId: 's-1', answer: { a: 'already' } });
-    expect(run(set({ r: 9 }), finished(line, 1))).toMatchObject({ answer: { a: 'differs', w: 62.5, r: 8, unit: 'kg' } });
+    expect(run(set(), finished(line, ticked))).toMatchObject({ do: 'answer', sessionId: 's-1', answer: { a: 'already' } });
+    expect(run(set({ r: 9 }), finished(line, ticked))).toMatchObject({ answer: { a: 'differs', w: 62.5, r: 8, unit: 'kg' } });
     // "Save them" at Finish: the row was saved with its numbers.
-    expect(kind(run(set({ setKey: 'a2', w: 65, r: 6 }), finished(line, 2)))).toBe('already');
-    expect(kind(run(set({ setKey: 'a2' }), finished(line, 2)))).toBe('differs');
+    expect(kind(run(set({ setKey: 'a2', w: 65, r: 6 }), finished(line, both)))).toBe('already');
+    expect(kind(run(set({ setKey: 'a2' }), finished(line, both)))).toBe('differs');
     // Not chosen: the row was left out. A row with no numbers is never saved.
-    expect(kind(run(set({ setKey: 'a2', w: 65, r: 6 }), finished(line, 1)))).toBe('kept');
-    expect(kind(run(set({ setKey: 'a3' }), finished(line, 2)))).toBe('kept');
+    expect(kind(run(set({ setKey: 'a2', w: 65, r: 6 }), finished(line, ticked)))).toBe('kept');
+    expect(kind(run(set({ setKey: 'a3' }), finished(line, both)))).toBe('kept');
+  });
+
+  it('left out at Finish, then another set was added by editing: the row still counts as left out', () => {
+    expect(kind(run(set({ setKey: 'a2', w: 65, r: 6 }), finished(line, [savedSet(62.5, 8), savedSet(50, 12)])))).toBe('kept');
+    // A ticked row with the same numbers is no proof for the one that was left out.
+    const twins: WorkoutLine = { ...line, rows: [line.rows[0], lineRow('a2', { weightKg: 62.5, reps: 8 })] };
+    expect(kind(run(set({ setKey: 'a2' }), finished(twins, ticked)))).toBe('kept');
+    expect(kind(run(set({ setKey: 'a2' }), finished(twins, [...ticked, ...ticked])))).toBe('already');
+    // Help on an assisted move is stored as a negative weight.
+    const help: WorkoutLine = { ...line, rows: [lineRow('a1', { lt: 'assisted', weightKg: 20, reps: 8 })] };
+    expect(kind(run(set({ w: 20 }), finished(help, [savedSet(-20, 8)])))).toBe('already');
   });
 
   it('late set, workout already finished', () => {
-    expect(run(set({ setKey: 'a3' }), finished(line, 1))).toEqual({
+    expect(run(set({ setKey: 'a3' }), finished(line, ticked))).toEqual({
       do: 'answer',
       answer: { id: 'id-1', a: 'kept', label: 'Bench Press, set 1' },
       sessionId: 's-1',
       phone: null,
     });
     // A workout this phone has no note of (a restored backup).
-    expect(kind(run(set(), finished(null, 5)))).toBe('kept');
+    expect(kind(run(set(), finished(null, both)))).toBe('kept');
   });
 });
 
@@ -243,6 +265,12 @@ describe('no workout, no answer, or no sense', () => {
     for (const bad of [set({ setKey: '' }), set({ exKey: '' }), set({ workout: 0 }), set({ w: 5000 }), set({ r: 5000 }), set({ w: -1 })]) {
       expect(kind(run(bad, w))).toBe('unreadable');
     }
+    // The same limits for the numbers the row showed.
+    expect(kind(run(set({ w: null, values: '5000|8||' }), w))).toBe('unreadable');
+    const hold = open([card('a', [row('a1')], { logType: 'time' })]);
+    expect(kind(run(set({ w: null, r: null, values: '0|0|400000|' }), hold))).toBe('unreadable');
+    // Good numbers of its own: odd ones behind them do not matter.
+    expect(kind(run(set({ values: '5000|8||' }), w))).toBe('saved');
     // An odd effort is dropped, and the set is saved.
     expect(run(set({ rpe: 55 }), w)).toMatchObject({ do: 'tick', log: { rpe: null } });
   });

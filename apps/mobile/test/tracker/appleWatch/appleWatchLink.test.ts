@@ -95,7 +95,8 @@ class FakeNative {
 
   linkOn = (): boolean => true;
   publish = (json: string): void => void this.published.push(JSON.parse(json) as PhoneState);
-  waitingSets = (): string => JSON.stringify(this.inbox);
+  // One watch: in the order they were logged, as Inbox.swift gives them.
+  waitingSets = (): string => JSON.stringify([...this.inbox].sort((a, b) => a.n - b.n));
   settle = (json: string): void => {
     const a = JSON.parse(json) as SetAnswer;
     const set = this.inbox.find((s) => s.id === a.id);
@@ -157,12 +158,15 @@ const watchSet = (setKey: string, p: Partial<WatchSet> = {}): WatchSet => ({
   ...p,
 });
 
+/** The real clock, also while a test holds the app's timers. */
+const realTimeout = globalThis.setTimeout;
+
 /** Let every waiting job, answer and listener run. */
 async function idle(): Promise<void> {
   const { writeQueueIdle } = await import('@/db/writeQueue');
   for (let i = 0; i < 25; i += 1) {
     await writeQueueIdle();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise<void>((r) => void realTimeout(() => r(), 0));
   }
 }
 
@@ -191,6 +195,11 @@ async function startLink(): Promise<void> {
 /** The app is ended and started again, with its saved workout read back. */
 async function restart(): Promise<void> {
   stop();
+  await idle();
+  // An app that was ended writes no more: its write queue stands still for ever, so its own retry of a failed save
+  // (after 2 seconds) never reaches the database of the new run.
+  const { enqueueWrite } = await import('@/db/writeQueue');
+  void enqueueWrite(() => new Promise<void>(() => undefined));
   vi.restoreAllMocks();
   await boot(db);
   await useWorkout.getState().hydrate();
@@ -230,6 +239,7 @@ const kinds = (): string[] => native.answers.map((a) => a.a);
 
 beforeEach(async () => {
   h.items.clear();
+  h.appListeners.clear();
   h.scheduled.length = 0;
   h.platform.OS = 'ios';
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -243,6 +253,7 @@ afterEach(() => {
   stop();
   stop = () => undefined;
   useTimer.getState().skip();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -498,7 +509,91 @@ describe('a set that must wait', () => {
   });
 });
 
+describe('what wakes a set that waits', () => {
+  it('the app comes to the front', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    // It came while nobody told the app.
+    native.inbox = [watchSet('a1')];
+    await idle();
+    expect(native.answers).toEqual([]);
+    for (const cb of [...h.appListeners]) cb('active');
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+  });
+
+  it('15 seconds after a failed read, and not before', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const real = db.getFirstAsync.bind(db);
+    const spy = vi.spyOn(db, 'getFirstAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
+      if (sql.includes('FROM watch_sets')) throw new Error('disk I/O error');
+      return real(sql, ...params) as never;
+    });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    native.send(watchSet('a1'));
+    await idle();
+    spy.mockRestore();
+    vi.advanceTimersByTime(14_999);
+    await idle();
+    expect(rowNow('a1')?.done).toBe(false);
+    expect(native.answers).toEqual([]);
+    vi.advanceTimersByTime(1);
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+  });
+
+  it('an answer that could not be handed over goes out with the next set', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    const settle = native.settle;
+    native.settle = () => {
+      throw new Error('disk full');
+    };
+    native.send(watchSet('a1', { n: 1 }));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(native.answers).toEqual([]);
+    native.settle = settle;
+    native.send(watchSet('a2', { n: 2, at: Date.now() - 5000 }));
+    await idle();
+    expect(native.answers.map((a) => [a.id, a.a])).toEqual([
+      ['id-a1', 'saved'],
+      ['id-a2', 'saved'],
+    ]);
+    expect(db.count('watch_sets')).toBe(2);
+  });
+});
+
 describe('the rest', () => {
+  it('a rest he started by button after Done stays his, running and over', async () => {
+    await openWorkout([card([row('a1'), row('a2'), row('a3')])]);
+    await startLink();
+    const at = Date.now() - 20_000;
+    useTimer.getState().start(120);
+    const own = useTimer.getState().endsAt;
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(useTimer.getState().endsAt).toBe(own);
+    expect(h.scheduled).toEqual([own]);
+    // The late tick is not linked to the next rest he starts: unticking that set would stop it.
+    useTimer.getState().start(60);
+    expect(useTimer.getState().source).toBeNull();
+    // The same with a rest that is over: its count goes on.
+    useTimer.getState().skip();
+    h.scheduled.length = 0;
+    const over = Date.now() - 1000;
+    useTimer.setState({ endsAt: null, source: null, startedAt: at + 10_000, overFrom: over });
+    native.send(watchSet('a2', { at: at + 1000 }));
+    await idle();
+    expect(rowNow('a2')?.done).toBe(true);
+    expect(useTimer.getState()).toMatchObject({ endsAt: null, overFrom: over });
+    expect(h.scheduled).toEqual([]);
+  });
+
   it('set within 10 minutes starts the rest from Done', async () => {
     await openWorkout([card([row('a1'), row('a2'), row('a3')])]);
     await startLink();
@@ -573,6 +668,68 @@ describe('the set belongs to its own workout', () => {
     native.send(watchSet('a2'));
     await idle();
     expect(kinds()).toEqual(['already']);
+  });
+
+  it('left out at Finish, then one set added by editing: "kept", never "already"', async () => {
+    await openWorkout([card([row('a1', { weightKg: 60, reps: 5, done: true, doneAt: START + MIN }), row('a2', { weightKg: 62.5, reps: 8 })])]);
+    await startLink();
+    const id = await useWorkout.getState().finish(null);
+    const { addSetsWithMeta } = await import('@/tracker/db/trackerSets');
+    await addSetsWithMeta(id!, [{ exerciseId: bench, weightKg: 50, reps: 12, isWarmup: false }]);
+    expect(db.count('set_entries', `session_id = '${id}'`)).toBe(2);
+    native.send(watchSet('a2'));
+    await idle();
+    expect(kinds()).toEqual(['kept']);
+    expect(db.count('set_entries', `session_id = '${id}'`)).toBe(2);
+  });
+
+  it('thrown away between the tick and the answer: "noWorkout"', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const repair = breakSaves();
+    native.send(watchSet('a1'));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(native.answers).toEqual([]);
+    repair();
+    await useWorkout.getState().discard();
+    await idle();
+    expect(kinds()).toEqual(['noWorkout']);
+    expect(useWorkout.getState().active).toBe(false);
+    expect(savedRow('a1')).toBeUndefined();
+    expect(db.count('workout_sessions')).toBe(0);
+  });
+
+  it('a new workout whose first save is on its way: the set waits for that save', async () => {
+    await startLink();
+    useWorkout.setState({ active: true, hydrated: true, committing: false, startedAt: START, exercises: [card([row('a1')])] });
+    native.send(watchSet('a1'));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(false);
+    expect(native.answers).toEqual([]);
+    useWorkout.getState().setExerciseNote('a', '');
+    await saveNow();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+  });
+
+  it('the database is emptied while the app still holds the workout: nothing comes back', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const { eraseAllData } = await import('@/onboarding/db/dataActions');
+    await eraseAllData();
+    expect(useWorkout.getState().active).toBe(true);
+    native.send(watchSet('a1'));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(false);
+    expect(native.answers).toEqual([]);
+    expect(savedRow('a1')).toBeUndefined();
+    expect([db.count('watch_sets'), db.count('watch_workouts')]).toEqual([0, 0]);
+    // As the erase ends: the workout leaves the app too.
+    await useWorkout.getState().discard();
+    await idle();
+    expect(kinds()).toEqual(['noWorkout']);
+    expect(savedRow('a1')).toBeUndefined();
   });
 
   it('Finish between the tick and the answer: "saved", one time', async () => {
