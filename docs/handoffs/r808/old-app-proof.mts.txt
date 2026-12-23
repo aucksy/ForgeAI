@@ -1,0 +1,23 @@
+import { readRequest, nextStep, signedInBody } from './steps.ts';
+const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+const old = readRequest({ proof: 'p', name: 'Asha' })!;   // the body the app in stores (and main) sends
+ok(old.choice === 'open' && old.ask === false, 'old app body = open, no ask');
+// index.ts flow, with the 0143 answers as the server gives them
+function flow(first: any, retry: any) {
+  let s = nextStep(old, first);
+  if (s.kind === 'again-new') s = nextStep(old, retry, true);
+  return s;
+}
+const signIn = { ok: true, email: 'm-x-1@phone.mettleup.fit', create: true, name_key: 'k', fresh: true, linked: false };
+let s: any = flow({ error: 'NAME_CHECK', tries_left: 2 }, signIn);
+ok(s.kind === 'sign-in' && s.create && s.fresh, 'stale number, other name -> new empty backup (0099 behaviour), never NAME_CHECK');
+s = flow({ error: 'TOO_MANY' }, signIn);
+ok(s.kind === 'sign-in', '3 wrong names today -> still a new backup for the old app (0143 returns new before the try count)');
+s = flow({ ok: true, email: 'm-x@phone.mettleup.fit', create: false, name_key: 'k', fresh: false, linked: false }, null);
+ok(s.kind === 'sign-in' && !s.create && !s.fresh, 'used within 90 days -> opens the same backup');
+s = flow({ error: 'BAD_PROOF' }, null);
+ok(s.kind === 'reply' && s.body.error === 'BAD_PROOF', 'bad proof passes through (old app shows "verify again")');
+s = flow({ error: 'NAME_CHECK' }, { error: 'NAME_CHECK' });
+ok(s.kind === 'reply' && s.body.error === 'SERVER', 'a second refusal -> SERVER (cannot happen: 0143 choice new on a stale number always makes a backup)');
+const body = signedInBody('h', true, true);
+ok(body.ok === true && body.token_hash === 'h' && body.fresh === true, 'answer keeps 0099 shape; old app ignores the extra "linked"');
