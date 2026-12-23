@@ -7,6 +7,25 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Watch Apps lane (sub-manager chat local_302b035d): state, 23 Dec 2026, 18:32 IST
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Setup and his orders: as in the Mobile Apps section. Full state of this lane: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only). Read it first after a compact, with COMMON-RULES.md, AISD-CARD.md, OWNERS.md and ANSWERS.md there. The AISD test PASSED: this lane may build. Limit: 2 helpers at once.
+- His words, 23 Dec 2026, 17:23 IST: "Watch Apps (and we start building apple watch app now after a change I want to make in android: I never used skip button. Remove skip button and use that to show heart rate on left and steps on right. time at the top can get larger. designs to be approved)". Skip goes from the REST screen only. Each new or changed watch screen needs his yes on real pictures. He has not seen or approved a picture yet.
+- F378 (card R-1173): the pictures come from branch lab/f378-design (never merged). Its push was refused 2 times (no card in the commit name; a new tap name with no test), both fixed; the third push runs since 18:28 and then starts watch-feel.yml. No run id yet. Then: read the pictures, show him options A and B (pick A) in this chat. The plan f378-watch-rest-screen is written: steps come from the phone, a tap on the orange "Next" line ends the rest.
+- Batch 1, plan watch-and-phone-agree (audit items 57, 58, 59, 220, 271): written, 39 tasks, critic runs. First task: "Done" keeps the set. SERIOUS, read in the code, not reproduced: with effort rating on, a set ticked on the phone while the watch asks "How hard was it?" (up to 4 s) makes the watch save the NEXT set as done. Also in it: a watch set with no numbers on the phone is thrown away when the phone app opens more than 10 minutes later.
+- Apple Watch (F318), plan apple-watch-foundation: written, critic round 1 found 14 points, 3 of them blockers; being repaired. Slice 0 (a throwaway test on a cloud Mac, about 118 minutes) may run tonight when no other iPhone run waits.
+- The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
+- Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
+
+## Mobile Apps lane: state, 23 Dec 2026, 18:30 IST
+
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- join-one-journey: 19 critic findings fixed, on main (fa454e372). Part A builds: helper ab86dff284f888b04, worktree wt-mobile-join-a, branch build/join-start, high effort. Then a fresh review, the try-out round on lab/join-start through scripts/ci/qa_dispatch.py, a slot in CLOUD-SLOTS.md, land/join-start. Then part B (wt-mobile-join-b), C, D.
+- R-1112 "Previous": built (build/previous-words, 01e4f66b5 + ac04de4f7), reviewed now by helper ac7993143b790e150. Blocker: scripts/ci/flow_syntax.py (Websites chat) does not know "addMedia"; asked the main manager. With no answer: take the 2 F443 flows out, land the words alone. Phone parts: Android d, u728, u878, n, r, i, l; iPhone ios-store-a2.
+- saved-data-safe (F462 money, R-947 app part, C-46, C-67, D-87, D-68): plan written, critic NOT run yet (goldfish-critic, extra high, when a place is free). Then build, Full lane, high effort. Payments must stay off until F462 is on main (the main manager holds that).
+- F420 "Save routine" + F472 (iPhone numbers in KG/REPS boxes): facts in D:/Brain/Handoffs/2026-12-23-new-setup/mobile-small-batch.md. Next plan: join them with C-50 and B-43 (batch 7 of mobile-audit-triage.md). F420 has a plan and a yes in first-day-fixes; its patch needs a set of failed saves. F471 items 1 and 3 go into group C of join-one-journey (same cards). F443: 15 full runs with 0 errors, so the row can close. F473: no app fault found (24 of 61 runs read).
+- At most 2 helpers at once (ANSWERS.md in the handoff folder).
+
 ## Mobile Apps lane: state, 23 Dec 2026, 18:20 IST (newest; full state in D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Building is OPEN: the main manager said "passed". F480 belongs to the Websites chat.
@@ -1087,12 +1106,14 @@ Still only-him: passwords, captchas, 2FA codes, payments.
   - NEXT: his Refresh result (if it fails, stop other work and fix it); push these notes to main after r1124 lands (now only on origin notes/managing-chat); check the 03:00 IST 23 Dec backup (F463); report Google and Apple approval of 0.86.0; usage guard cron 3fa7ebe4 at 21:04 IST (stop at 99% weekly).
   "Welcome back" on his mother's phone (Sita Pahuja): F474, next version, his words. Live read (his test gym): Start as a new member ran 22 Dec 20:09 and 20:15 IST, each deleted 1 account and 1 gym record; no account left for Sita or Sunil Pahuja. Father (Sunil Pahuja) same: a new install on his phone can show it too; Clear data before the first open avoids it. "Sunita Mehrolia" (joined 13 Dec) is NOT his mother: do not reset. These notes are local until land/r1124-see-request is on main, then push.
 
-## Lane 3, Admin Panel and HQ: state 23 Dec 2026, about 19:30 IST
+## Lane 3, Admin Panel and HQ: state 23 Dec 2026, 18:36 IST
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
-Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON-RULES.md, parts 1 to 7, same folder).
-- Newest instructions (main manager, for his order of 23 Dec): the F482 answer passed; the instant "someone joined" alert goes into database change 0175 with F476, F478, F479; at most 4 helpers (laptop overloaded); group A first, then F484 and the audit batches beside it. A live panel deploy and a live database change need his own yes; nobody waits for them.
-- Done: plan join-answer-fixes on main (01f918a43). The join alert part (design D8, tasks 1.5, 1.6, 3.7) is commit bf8a25344 on local branch land/join-group-a, not pushed.
-- Running (helpers, no cloud runs): critic of D8 af318059430e7fde0; builder of group A a7bf8da45b110f6ac (D:\Apps\ForgeAI\wt-admin-joina); F484 plan a033d0d092cb3c19d (notes/f484-receipt-link); R-829 and D-14 plan aac11ba90c4fbecec (notes/r829-d14).
-- On hold: audit checks ae122f1d337482fb2, a80c0939ea78c814a, a1880cd6273e2ee21; results in the handoff folder, admin-audit.
-- Serious find, read in code, not run: planRenewal (apps/dashboard/src/crm/logic/planRequests.ts) can sell a renewal twice when the desk renewed by hand and then taps "Approve". First money batch.
-- Next: critic findings into the plan, tasks 1.5, 1.6 and 3.7 to the builder, fresh review, push land/join-group-a, read the runs, one line for his yes (0175 and the panel deploy).
+Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON-RULES.md; answers of the main manager: ANSWERS.md, same folder).
+- Newest instructions (main manager): at most 2 helpers at once; group A first; a pause has the same fault as the double renewal, same batch; a live panel deploy and a live database change need his own yes, and nobody waits for them; read the result of every push.
+- Group A of join-answer-fixes with the instant join alert (0175): plan final after a second critic, on local branch land/join-group-a (not pushed); builder a50fc1bb948bc21a7 works in D:\Apps\ForgeAI\wt-admin-joina.
+- F484 receipt link (0177): plan on notes/f484-receipt-link; critic a15d1e3b6a8b5a075 runs; then the promises critic. The build starts on a lab/ branch, because he must see real pictures first.
+- R-829 (0181) and R-947 panel: plans on notes/r829-d14; critics not started.
+- First money batch: brief in admin-audit/money-batch-1-brief.md of the handoff folder (renewal sold twice, pause added twice, offline desk money).
+- Audit part 1 stands at 16 of 42 rows; parts 2 and 3 are on hold. Results in admin-audit.
+- Top-up 19:10 IST: away mode is on until 04:32. Group A is split in 3 parts: database a35a4ee17abce43ae and reset pop-ups a43d3285fc917e90b run now, the bell part comes after. F484 plan passed its critic (042063038 on notes/f484-receipt-link); goldfish-promises is next, then the build on lab/f484-design only.
+- Next: review and land group A, F484, critic of R-829, plan of the money batch, critic of R-947, the audit, then the sign-in words and the HQ button (SIGNIN-CONTRACT-for-admin.md).
