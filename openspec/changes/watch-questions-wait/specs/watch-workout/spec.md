@@ -2,12 +2,12 @@
 
 ## ADDED Requirements
 
-### Requirement: The first questions of the watch app (today)
-Today the watch app MUST ask up to three things on pages of its own, each with "Allow" (or "Open settings") and "Not now": heart rate, rest alerts, and
-"Alarms & reminders" on a watch where they are off. Each is asked one time. This is the baseline; the next requirements change the moment and the number.
+### Requirement: The first questions of the watch app
+The watch app MUST ask up to three things on pages of its own, each with "Allow" (or "Open settings") and "Not now": heart rate, rest alerts, and
+"Alarms & reminders" on a watch where they are off. Each is asked one time, and only with no workout open.
 
-#### Scenario: Baseline
-- **WHEN** a member opens the watch app for the first time
+#### Scenario: First opening with no workout
+- **WHEN** a member opens the watch app for the first time and no workout is open
 - **THEN** the pages come in this order, and an answered page does not come back
 
 ### Requirement: No question while a workout is open
@@ -32,6 +32,10 @@ The watch app MUST NOT show a question about heart rate, rest alerts or "Alarms 
 #### Scenario: The phone's link and no workout
 - **WHEN** the phone opens the watch app and no workout arrives in 15 seconds
 - **THEN** the first question shows after these 15 seconds
+
+#### Scenario: The watch opens itself for a workout
+- **WHEN** the phone's message about a new workout makes the watch app open itself, and the workout's data arrives some seconds later
+- **THEN** no question shows in between
 
 #### Scenario: The watch app is installed or opened in the middle of a workout
 - **WHEN** a member opens the watch app by himself for the first time while a workout is open on his phone
@@ -58,6 +62,11 @@ With no workout open the watch app MUST ask what is left, in the order heart rat
 - **THEN** the set shows at once, and a tap in the first half second does not press Done
 - **AND** after the workout "Rest alerts" comes back
 
+#### Scenario: MettleUp is still in front at Finish
+- **WHEN** alerts were never allowed, the arm was down in the workout, and the member taps Finish on his phone
+- **THEN** MettleUp is in front, "Workout saved" shows, and then the first question that is left
+- **AND** when he raises the arm the page is bright
+
 #### Scenario: He does not look at the watch after the workout
 - **WHEN** a question showed after a workout and the member did not answer it
 - **THEN** it comes again when he opens the watch app, and after the next workout
@@ -68,6 +77,7 @@ The number MUST count only the questions that this watch shows in this round, an
 #### Scenario: Three questions
 - **WHEN** a new member has a watch where "Alarms & reminders" are off
 - **THEN** the pages say "1 of 3", "2 of 3" and "3 of 3"
+- **AND** no fourth question follows in the same opening
 
 #### Scenario: Two questions
 - **WHEN** "Alarms & reminders" are on already
@@ -105,25 +115,81 @@ Each question MUST be asked one time. "Not now" and any answer in the watch's ow
 - **WHEN** the watch's own box is open after "Allow" and the phone opens MettleUp for a workout
 - **THEN** the set shows, nothing is saved as answered, and the same question comes back after the workout with the same number
 
+#### Scenario: A workout closes the watch's own box, without the phone's link
+- **WHEN** the watch's own box is open, "Open MettleUp on my watch" is off (or the link was lost), and the workout's data arrives
+- **THEN** the box closes, the set shows, nothing is saved as answered, and the question comes back after the workout
+
+#### Scenario: He swipes the watch's own box away
+- **WHEN** the member closes the watch's own box with a swipe
+- **THEN** it counts as "Not now", and that question does not come back
+
+#### Scenario: A workout starts while he is in the watch's settings
+- **WHEN** he tapped "Open settings" on "Alarms & reminders" and a workout brings MettleUp to the front before he changed anything
+- **THEN** nothing is saved as answered, and the question comes back after the workout
+
+#### Scenario: Back from the watch's settings
+- **WHEN** he comes back from the watch's settings with no workout open, with or without a change there
+- **THEN** that question counts as answered
+
 #### Scenario: Two taps on Allow
 - **WHEN** a member taps "Allow" two times quickly
 - **THEN** one box opens, and only what he taps there counts
 
-### Requirement: A rest ends with a buzz also in the first workout
-Without any permission the member MUST feel the end of his rest: from the watch, or from the phone's alert that the watch copies. The heart rate stays away.
+### Requirement: A rest ends with a buzz also without permissions
+Without any permission the member MUST feel the end of his rest while his phone is near or MettleUp is in front. The heart rate stays away.
 
 #### Scenario: MettleUp in front
 - **WHEN** no permission is given, a rest ends, and MettleUp is on the watch's screen, bright or dim
-- **THEN** the watch buzzes within 2 seconds after the end
+- **THEN** the watch buzzes one time within 2 seconds after the end, and the phone's alert is not copied
 
-#### Scenario: MettleUp closed
+#### Scenario: MettleUp closed, phone near
 - **WHEN** no permission is given, a rest ends, and MettleUp is closed on a watch with Wear OS 5 or newer
-- **THEN** the watch lets the phone's "Rest is over" through
-- **AND** when the phone is out of reach, the watch buzzes by itself, some seconds or more after the end
+- **THEN** the watch buzzes when the phone's message about the end comes
+- **AND** the phone's "Rest is over" is copied too, so two buzzes are normal here
+
+#### Scenario: MettleUp closed, phone away
+- **WHEN** no permission is given, a rest ends, MettleUp is closed on a watch with Wear OS 5 or newer, and the phone is out of reach
+- **THEN** the watch buzzes late by itself, up to 5 minutes after the end
+- **AND** an alarm that comes later than that is silent
+
+#### Scenario: The alerts question is still left
+- **WHEN** a rest starts and the member has not answered the alerts question
+- **THEN** the phone's rest countdown is not copied to the watch, so nothing buzzes at the start of a rest
+
+#### Scenario: Not now to alerts, a rest starts
+- **WHEN** a member said "Not now" to alerts and a rest starts
+- **THEN** the phone's rest countdown is copied to the watch, as today
 
 #### Scenario: No heart rate
 - **WHEN** heart rate was not asked yet and a rest runs
 - **THEN** no heart rate shows and nothing marks its place, as F378 has it for "not allowed"
+
+### Requirement: MettleUp stays in front in a workout without the alerts permission
+While a workout is open, MettleUp is in front and the alerts permission is not given, MettleUp MUST keep the screen on and dim it itself, with any "Always-on screen" setting.
+
+#### Scenario: Arm down with Always-on on
+- **WHEN** alerts are not allowed, "Always-on screen" is on, a workout is open and the arm is down for 3 minutes
+- **THEN** MettleUp is in front, dimmed, and not the watch face
+
+#### Scenario: Not now to alerts
+- **WHEN** a member said "Not now" to alerts and a workout is open
+- **THEN** MettleUp stays in front in the same way, in every workout
+
+#### Scenario: Alerts are allowed in a workout
+- **WHEN** the alerts permission is given while a workout is open
+- **THEN** the hold ends within 5 seconds, and the watch dims as today
+
+#### Scenario: Sets logged on the phone before the heart rate question
+- **WHEN** the heart rate question is not answered yet and the member logs his sets on the phone only
+- **THEN** each change counts as use, and MettleUp is still in front after 12 minutes
+
+#### Scenario: No use for 12 minutes, or Battery Saver
+- **WHEN** nothing changes and nobody uses the watch for 12 minutes, or Battery Saver is on
+- **THEN** MettleUp lets the screen go, as today
+
+#### Scenario: The workout ends
+- **WHEN** the workout is finished or discarded
+- **THEN** the hold ends, and the watch turns its screen off or dims it by its own rule
 
 ### Requirement: The neighbours stay the same
 Everything that shares a page, a message or a check with the questions MUST work as before.
@@ -131,6 +197,7 @@ Everything that shares a page, a message or a check with the questions MUST work
 #### Scenario: still works: the lock screen
 - **WHEN** a member without MettleUp Plus on the watch has questions left
 - **THEN** the MettleUp Plus page shows first, as today
+- **AND** after that workout nothing is asked, also not when he opens the app himself, until a workout opens without the lock
 
 #### Scenario: still works: the other pages with no workout
 - **WHEN** no question is left and no workout is open
@@ -138,7 +205,7 @@ Everything that shares a page, a message or a check with the questions MUST work
 
 #### Scenario: still works: the steps question
 - **WHEN** heart rate, rest alerts and "Alarms & reminders" have their answers and the steps question is left
-- **THEN** it shows at its own moment as F378 built it, without a number, and never before one of these
+- **THEN** it shows at the next opening with no workout, without a number, and never before or directly after one of these
 
 #### Scenario: still works: the first tap on Done after a question
 - **WHEN** a workout takes the place of a question and the member taps Done after half a second
@@ -155,6 +222,22 @@ Everything that shares a page, a message or a check with the questions MUST work
 #### Scenario: still works: one buzz with permissions
 - **WHEN** rest alerts and "Alarms & reminders" are allowed and a rest ends
 - **THEN** the watch buzzes one time, on time, and the phone's alert is not copied
+
+#### Scenario: still works: the watch's own dim state with alerts allowed
+- **WHEN** alerts are allowed, "Always-on screen" is on, and the arm goes down in a workout
+- **THEN** the watch dims MettleUp by itself, and MettleUp does not hold the screen
+
+#### Scenario: still works: the app's own dim screen with Always-on off
+- **WHEN** "Always-on screen" is off and a workout is open
+- **THEN** MettleUp dims, wakes and lets the screen go as before
+
+#### Scenario: still works: a rest after a restart
+- **WHEN** the watch starts again while a rest runs, or up to 5 seconds after its end
+- **THEN** the rest comes back, or buzzes one time; an older one is quiet
+
+#### Scenario: still works: one opening for each workout
+- **WHEN** a workout starts on the phone and no box is open on the watch
+- **THEN** the watch app opens one time, and not at all with "Open MettleUp on my watch" off
 
 #### Scenario: still works: the look of the three pages
 - **WHEN** a question shows on a small or a large watch, bright or dim

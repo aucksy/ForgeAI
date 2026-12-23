@@ -1,7 +1,7 @@
 {
  "id": "R-1171",
  "framework": 3,
- "title": "The watch asks its questions when no workout is open: never over a set, never in place of Workout saved, with a true number",
+ "title": "The watch asks its questions when no workout is open: never over a set, never in place of Workout saved, with a true number; and MettleUp stays in front while alerts are not allowed",
  "lane": "full",
  "family": "A question of the watch app that stands over the workout, or that counts as answered although the member gave no answer",
  "findings": [
@@ -26,7 +26,7 @@
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
- "case": "A member installs MettleUp on his watch and does not open it. He starts his first workout on the phone, the watch opens, and \"Rest alerts, 2 of 2\" covers his first set. After Finish another question takes the place of \"Workout saved\". With the change he sees his first set at once, then \"Workout saved\", and then question 1 of 3.",
+ "case": "A member installs MettleUp on his watch and does not open it. He starts his first workout on the phone, the watch opens, and \"Rest alerts, 2 of 2\" covers his first set. After Finish another question takes the place of \"Workout saved\". With the change he sees his first set at once, then \"Workout saved\", and then question 1 of 3. While alerts are not allowed MettleUp holds its own screen in a workout, so the watch face does not come over it and the questions can show after Finish.",
  "screens": [
   "Watch: Heart rate question",
   "Watch: Rest alerts question",
@@ -48,14 +48,23 @@
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutStarted.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchAsksTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchScreensRenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SelfDimTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/BridgingTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt",
+  "apps/mobile/test/tracker/watchBridge.test.ts",
   "scripts/ci/watch_feel.sh",
   ".github/workflows/watch-feel.yml",
   "openspec/changes/watch-questions-wait/",
   "openspec/changes/f353-watch-start-journey/proposal.md",
+  "openspec/changes/f378-watch-rest-screen/specs/watch-rest-screen/spec.md",
   "docs/system-map/features.json",
   "docs/system-map/impact.json",
   "PROGRESS.md",
@@ -68,11 +77,11 @@
   },
   "G1_design": {
    "done": true,
-   "evidence": "openspec/changes/watch-questions-wait/design.md; no new design: the same three pages, only the moment and the number change"
+   "evidence": "openspec/changes/watch-questions-wait/design.md; no new design: the same three pages, only the moment and the number change; the held screen uses the dim pages of today"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-questions-wait/review.md: goldfish-critic, 24 Dec 2026, 2 P1, 5 P2, 6 P3, 1 P4, all answered"
   },
   "G3_tests_first": {
    "done": false,
