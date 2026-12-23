@@ -175,6 +175,15 @@ object LogMath {
     }
   }
 
+  /**
+   * R-1164: the line over a grey Done for a set that the watch has no box for (a hold with no time, a distance with no
+   * number): the phone names no row for it, so it is logged there. True with every phone app; null for any other set. PURE.
+   */
+  fun onPhone(snap: WatchState.Snapshot): String? {
+    val e = snap.entry ?: return null
+    return if (snap.row.isBlank() && !e.wOn && !e.rOn) WatchCopy.TICK_IT_ON_YOUR_PHONE else null
+  }
+
   /** R-674 item 11: the "Warm-up" chip, unless the set line already says it ("Warm-up 1 of 2"). PURE. */
   fun showsWarmChip(e: SetEntry, setLabel: String): Boolean =
     e.warm && !setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)

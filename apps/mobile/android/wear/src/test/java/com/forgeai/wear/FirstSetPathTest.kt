@@ -18,6 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowAlarmManager
 
 /**
  * R-1164 (openspec watch-first-sets): the watch's side of the path of a set with no numbers on the phone. The items and
@@ -183,5 +184,104 @@ class FirstSetPathTest {
     val message = LogMath.withLog(held!!.row, held.entry, held.weight, held.reps, 8.0, at = held.at)
     assertSteps(mapOf("message1" to message))
     assertFalse("no \"Saved\" while the phone names the same set", LogMath.confirmed("b1", snap().row, snap().workoutActive))
+  }
+
+  // ---- the other states of a first-time set (design.md section 8, list H); the phone is [FakePhone]
+
+  private val sent = mutableListOf<String>()
+
+  private fun sender(): SetSender = SetSender(
+    snapshot = { snap() },
+    ui = { ui },
+    setUi = { ui = it },
+    now = { done1 },
+    startRest = { _, _ -> },
+    transmit = { row, onSent ->
+      sent.add(row)
+      onSent(true)
+    },
+    notSaved = { why -> throw AssertionError("not saved: $why") },
+    awake = { },
+  )
+
+  /** As MainActivity: a new item reaches the boxes, and another set (or none) is the phone's yes to the set sent. */
+  private fun phoneSpoke() {
+    val s = snap()
+    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
+    val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
+    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, done1)
+  }
+
+  private fun firstTime(n: Int) = FakePhone.PhoneSet("bench-$n", "Bench Press", "Set $n of 3", null, null)
+
+  /** A new exercise is the next one; its three sets have no numbers. */
+  private fun newExercise(old: Boolean = false): FakePhone {
+    val phone = FakePhone(ctx, old = old)
+    phone.sets = listOf(firstTime(1), firstTime(2), firstTime(3))
+    phone.name()
+    return phone
+  }
+
+  private fun assertBoxes(w: Double, r: Int) {
+    assertNotNull("a weight", weightShown())
+    assertEquals(w, weightShown()!!, 1e-9)
+    assertEquals(r, repsShown())
+  }
+
+  /** N19, a guard: "Rest over" stays when he types the numbers of the same set on the phone, and goes with another set. */
+  @Test
+  fun typedNumbersKeepRestOver() {
+    ShadowAlarmManager.setCanScheduleExactAlarms(true) // off, a late rest asks for the phone before it buzzes
+    val phone = newExercise()
+    val ends = System.currentTimeMillis() - 2_000L
+    phone.rest(startedAt = ends - 60_000L, endsAt = ends)
+    assertEquals("\"Rest over\" shows", ends, snap().overAt)
+    phone.set("bench-1").w = 60.0
+    phone.set("bench-1").r = 8
+    phone.name()
+    assertBoxes(60.0, 8)
+    assertEquals("the same set: it stays", ends, snap().overAt)
+    phone.tick("bench-1")
+    assertEquals("bench-2", key())
+    assertEquals("another set: it goes", 0L, snap().overAt)
+  }
+
+  /** L28: the workout is sent again (a switch changed on the phone) while he sets the numbers, and while the set is on its way. */
+  @Test
+  fun aSwitchChangesWhileAFirstTimeSetShows() {
+    val phone = newExercise()
+    dial(weightSteps = 24, repsSteps = 8)
+    phone.ringThroughDnd = true
+    phone.name()
+    phoneSpoke()
+    assertBoxes(60.0, 8)
+    assertTrue("Done stays lit", canLog())
+
+    val sender = sender()
+    sender.doneTapped()
+    sender.send(8.0)
+    assertEquals(1, sent.size)
+    assertEquals(LogPhase.SENDING, ui.phase)
+    phone.ringThroughDnd = false
+    phone.name()
+    phoneSpoke()
+    assertEquals("the same set again is no yes", LogPhase.SENDING, ui.phase)
+    assertEquals("no \"Saved\"", 0L, ui.savedAt)
+    phone.tick("bench-1")
+    phoneSpoke()
+    assertEquals("another set is the yes", done1, ui.savedAt)
+  }
+
+  /** L26: a phone app from before this change names no row for the set: Done stays grey and nothing is sent. */
+  @Test
+  fun anOldPhoneAppStaysAsToday() {
+    newExercise(old = true)
+    dial(weightSteps = 24, repsSteps = 8)
+    assertBoxes(60.0, 8)
+    assertFalse(canLog())
+    assertNull("no new words for a set with boxes", LogMath.onPhone(snap()))
+    sender().doneTapped()
+    assertTrue("nothing is sent", sent.isEmpty())
+    assertEquals(LogPhase.IDLE, ui.phase)
   }
 }

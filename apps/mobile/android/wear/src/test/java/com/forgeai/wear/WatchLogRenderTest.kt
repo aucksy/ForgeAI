@@ -1,13 +1,24 @@
 package com.forgeai.wear
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -377,6 +388,100 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun dialTipGivesWayToTheDial() = both("L26-dial-tip-reps-selected", Shot(nextSet(n = firstSet), editing.copy(reps = 16, adjust = Adjust.REPS), tip = true, absent = listOf("dialTip")))
 
   @Test fun dialTipNotOnSetTwo() = both("L27-dial-tip-set-2", Shot(nextSet(), tip = true, clear = true, absent = listOf("dialTip")))
+
+  // R-1164 (openspec watch-first-sets, list H): a set with no numbers on the phone, and what the grey Done says.
+
+  /** What stands over Done ("" = no such line), and what a tap on Done does (null = Done is no button now). */
+  private class Seen(val line: String, val tapDone: (() -> Boolean)?)
+
+  private fun seen(name: String, snap: WatchState.Snapshot, ui: LogUi = LogUi(), onDone: () -> Unit = {}): Seen {
+    TextFit.cut.clear()
+    TextFit.shown.clear()
+    var drawn = false
+    var tap: (() -> Boolean)? = null
+    captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
+      val root = LocalView.current as RootForTest
+      Box(
+        Modifier.onGloballyPositioned {
+          val done = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+            .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "done" }
+          drawn = done != null
+          tap = done?.config?.getOrNull(SemanticsActions.OnClick)?.action
+        },
+      ) {
+        WatchScreen(snap, 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = false, now = now, log = ui, actions = LogActions(onDone = onDone))
+      }
+    }
+    assertTrue("${size.name}-$name: the Done button is on the screen", drawn)
+    val line = TextFit.shown["missing"].orEmpty()
+    if (line.isNotEmpty()) assertEquals("${size.name}-$name: \"$line\" is whole", false, TextFit.cut["missing"])
+    return Seen(line, tap)
+  }
+
+  private val empty = entry.copy(w = null, r = null, wNeed = true)
+  private val firstTime = NextSet("Set 1 of 3", "", "")
+  private val openRow = "{\"exKey\":\"ex-1\",\"setKey\":\"set-2\",\"open\":true,\"values\":null}"
+
+  /** F7, L26: a hold with no time has no row; with a time it is logged as before. */
+  @Test
+  fun aHoldWithNoTimeIsLoggedOnThePhone() {
+    val hold = entry.copy(wOn = false, rOn = false, w = null, r = null)
+    val noTime = seen("L43-hold-no-time", nextSet("Plank", hold, firstTime).copy(row = ""))
+    assertEquals("Log this set on your phone", noTime.line)
+    assertNull("Done is grey", noTime.tapDone)
+    var taps = 0
+    val withTime = seen("L43-hold-with-time", nextSet("Plank", hold, NextSet("Set 1 of 3", "", "1:00")), onDone = { taps += 1 })
+    assertEquals("", withTime.line)
+    withTime.tapDone!!.invoke()
+    assertEquals(1, taps)
+  }
+
+  /** F2, N16: the line names the empty box, with the phone's row and without one (an older phone app). */
+  @Test
+  fun emptyBoxesSayWhatIsMissing() {
+    for (row in listOf(openRow, "")) {
+      val both = seen("L44-first-time-empty", nextSet(e = empty, n = firstTime).copy(row = row))
+      assertEquals("Set weight and reps first", both.line)
+      assertNull("Done is grey", both.tapDone)
+    }
+    val noWeight = seen("L44-first-time-no-weight", nextSet(e = empty.copy(r = 8), n = firstTime).copy(row = openRow))
+    assertEquals("Set weight first", noWeight.line)
+    assertNull(noWeight.tapDone)
+    val noReps = seen("L44-first-time-no-reps", nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow))
+    assertEquals("Set reps first", noReps.line)
+    assertNull(noReps.tapDone)
+  }
+
+  /** F1, F5: with his numbers in the boxes there is no line, and Done is a button. */
+  @Test
+  fun aFirstTimeSetWithNumbersCanBeLogged() {
+    var taps = 0
+    val dialled = LogUi(rowKey = "set-2", weight = 60.0, reps = 8, edited = true)
+    val full = seen("L45-first-time-dialled", nextSet(e = empty, n = firstTime).copy(row = openRow), dialled, onDone = { taps += 1 })
+    assertEquals("", full.line)
+    full.tapDone!!.invoke()
+    assertEquals(1, taps)
+    // Reps only.
+    val pushUp = nextSet("Push-up", empty.copy(wOn = false, wNeed = false), firstTime).copy(row = openRow)
+    val reps = seen("L45-first-time-reps-only", pushUp, dialled.copy(weight = null), onDone = { taps += 1 })
+    assertEquals("", reps.line)
+    reps.tapDone!!.invoke()
+    assertEquals(2, taps)
+    // Added weight: an empty weight counts as none.
+    val pullUp = nextSet("Weighted Pull-up", empty.copy(wNeed = false), firstTime).copy(row = openRow)
+    val added = seen("L45-first-time-added-weight", pullUp, dialled.copy(weight = null), onDone = { taps += 1 })
+    assertEquals("", added.line)
+    added.tapDone!!.invoke()
+    assertEquals(3, taps)
+  }
+
+  /** still works: a set with its own numbers has no such line. */
+  @Test
+  fun aSetWithNumbersHasNoLine() {
+    val s = seen("L46-set-with-numbers", nextSet())
+    assertEquals("", s.line)
+    assertNotNull(s.tapDone)
+  }
 
   @Test fun longNameExerciseDone() = both(
     "L22-long-name-exercise-done",

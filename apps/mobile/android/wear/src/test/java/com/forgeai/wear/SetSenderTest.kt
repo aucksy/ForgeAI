@@ -364,21 +364,25 @@ class SetSenderTest {
     assertSentOnce("bench-2", 60.0, 9, null)
   }
 
-  /** D13: a box emptied on the phone changes nothing (the phone then names no row at all). */
+  /** D13: a box emptied on the phone changes nothing. R-1164: the phone still names the row then; an older one names none. */
   @Test
   fun aBoxEmptiedOnThePhoneChangesNothing() {
-    askedOnSetTwo()
-    val held = ui.held!!
-    val same = snap()
-    assertEquals("the same row with empty reps", 8, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(r = null))).reps)
-    assertEquals("the same row with no weight", 60.0, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(w = null))).weight!!, 1e-9)
-    after(2_000L)
-    phone.set("bench-2").r = null
-    phone.name()
-    assertEquals("", snap().row)
-    after(4_000L)
-    sender.send(null)
-    assertSentOnce("bench-2", 60.0, 8, null)
+    for (old in listOf(false, true)) {
+      startOver()
+      phone = FakePhone(ctx, old = old)
+      askedOnSetTwo()
+      val held = ui.held!!
+      val same = snap()
+      assertEquals("the same row with empty reps", 8, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(r = null))).reps)
+      assertEquals("the same row with no weight", 60.0, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(w = null))).weight!!, 1e-9)
+      after(2_000L)
+      phone.set("bench-2").r = null
+      phone.name()
+      assertEquals("old=$old", if (old) "" else "bench-2", LogMath.setKeyOf(snap().row))
+      after(4_000L)
+      sender.send(null)
+      assertSentOnce("bench-2", 60.0, 8, null)
+    }
   }
 
   @Test
