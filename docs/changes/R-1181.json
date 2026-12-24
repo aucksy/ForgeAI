@@ -200,8 +200,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/verify.md (a fresh helper, 24 Dec 2026, run 51588253610, commit cf1f6dc8d): 49 of 62 scenarios proven. The code goes out switched off: without database file 0177 the panel sends the old message and names no link, and that state is proven. The open rows are about the link itself; they are listed in verify.md and must be closed before 0177 goes live, which needs the owner's own yes"
     },
     "G7_delivered": {
       "done": false,

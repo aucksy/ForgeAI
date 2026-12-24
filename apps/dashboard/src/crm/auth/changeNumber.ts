@@ -15,10 +15,11 @@ export const CHANGE_NUMBER_WORDS = {
   titleOther: 'Change {name}’s number',
   titleMe: 'Change your number',
   label: 'New mobile number',
+  /** R-1188: a login with no PIN gets in again with a sign-in code first. */
   lineOther:
-    'When you save, {name} is signed out on every phone and computer, and their PIN stops working. To sign in again, they tap “Forgot your PIN?” on the sign-in page and use the new number. Or tap “Make sign-in code” and give them the code.',
+    'When you save, {name} is signed out on every phone and computer, and their PIN stops working. To let them in again, tap “Make sign-in code” and give them the code. Then they choose a new PIN.',
   lineMe:
-    'Keep using your current number until you confirm the new one. To confirm it, sign out, tap “Forgot your PIN?” on the sign-in page, and type the new number. You verify the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
+    'Keep using your current number until you confirm the new one. To confirm it, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page, and type the new number. You verify the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
   next: 'Next',
   /** Feel review 29 Nov: the confirm step names whose number it is and says what saving does. */
   confirmTitleOther: 'Is this {name}’s new number?',
@@ -28,11 +29,11 @@ export const CHANGE_NUMBER_WORDS = {
   confirmLineMe: 'Saving does not switch it yet. Your current number keeps working until you verify the new one on WhatsApp.',
   back: 'Back',
   save: 'Yes, save it',
-  doneOther: '{name}’s number is changed. {name} is now signed out.',
+  doneOther: '{name}’s number is changed. {name} is now signed out. Tap “Make sign-in code” to let them in again.',
   /** Feel review 29 Nov: the same day as the line on the row, not "within 7 days". */
-  doneMe: 'Saved, but not active yet. To make it active, sign out, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}.',
+  doneMe: 'Saved, but not active yet. To make it active, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}.',
   waiting:
-    'Your new number +91 {phone} is not active yet. To make it active, tap “Forgot your PIN?” on the sign-in page by {day}. Until then, sign in with your current number.',
+    'Your new number +91 {phone} is not active yet. To make it active, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}. Until then, sign in with your current number.',
   cancel: 'Cancel new number',
   cancelled: 'The new number is cancelled. You keep your current number.',
   taken: '{name} already uses this number.',

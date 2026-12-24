@@ -19,6 +19,7 @@ import { RefreshButton } from './RefreshButton';
 import { DisplayMenu } from './DisplayMenu';
 import { groupLabelText } from './GroupLabel';
 import { NewsBell, NewsSidebarLink } from './WhatsNew';
+import { NewPinAsks } from '../auth/NewPinAsks';
 import { NewDot, color, font, radius, space, useIsCompact, useMediaQuery } from './kit';
 import { useNewFeatures } from './NewDots';
 import { barLit, linkLit, reachable } from '../logic/newDots';
@@ -124,6 +125,8 @@ export function AppShell({
             <LangToggle compact />
           </div>
         )}
+        {/* R-1188: an open question about a new PIN, on every page, above the page. */}
+        <NewPinAsks />
         {children}
       </main>
 

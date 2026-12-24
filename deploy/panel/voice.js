@@ -14,6 +14,8 @@
 // Groq's free limits (Oct 2026): 20 clips a minute, 2,000 a day, 7,200 s of sound an hour. Ours stay
 // under them: PER_INSTALL_PER_DAY each, ALL_PER_DAY together, MAX_BYTES a clip (~2 min at 32 kbps).
 
+import { limitNet } from './oneStep.js';
+
 export const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 // whisper-large-v3 (not -turbo): the better one for Hindi and mixed Hindi-English. Override: var GROQ_MODEL.
 export const GROQ_MODEL = 'whisper-large-v3';
@@ -110,7 +112,7 @@ export async function handleVoice(request, env, { now = new Date(), fetchImpl = 
 
   const day = indiaDay(now);
   const sender = String(form.get('sender') ?? '');
-  const ipWho = `v:ip:${await hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, day)}`;
+  const ipWho = `v:ip:${await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, day)}`;
   const who = /^[A-Za-z0-9-]{8,64}$/.test(sender) ? `v:${sender}` : ipWho;
   let used;
   try {

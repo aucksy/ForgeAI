@@ -19,7 +19,7 @@ import {
 } from './support.mjs';
 
 const SIGNED_OUT_WORDS =
-  'You were signed out of this gym. Ask the gym owner for a new code. If you are the owner, make one on a device where you are signed in.';
+  'You were signed out of this gym. Sign in again with your PIN. If it does not work, tap “Forgot your PIN?”, or ask a gym owner for a sign-in code.';
 // U-A14: a removed person can't come back with a code, so the words say so.
 const REMOVED_WORDS = 'You no longer have access to this gym. Talk to the gym owner.';
 

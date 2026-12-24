@@ -102,6 +102,15 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1188: the id is the day of its own panel deploy (after the evening one of that day). No button: the question comes by itself.
+    id: '2026-12-24d',
+    lines: [
+      {
+        text: 'Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.',
+      },
+    ],
+  },
+  {
     // The evening deploy of 24 Dec 2026: needs 0189 live and HQ deployed first (EVENING-DEPLOY). If it goes out on a later day, this id
     // becomes that day. Words: member-words.
     id: '2026-12-24c',
@@ -117,6 +126,11 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       // R-1194 (call-me-to-sign-in)
       {
         text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
+      },
+      // R-1241 (id-numbers-stay-out)
+      {
+        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
       },
     ],
   },
@@ -1108,7 +1122,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Joined in the app', path: '/members/app' },
       },
       {
-        text: 'Staff & sign-in: you can now change a person’s mobile number. They sign in with the new number and set a new PIN with “Forgot your PIN?”. For your own number, confirm it the same way within 7 days.',
+        text: 'Staff & sign-in: you can now change a person’s mobile number. They sign in with the new number and a sign-in code you make for them. For your own number, confirm it within 7 days on the same phone or computer.',
         go: { label: 'Open Staff & sign-in', path: '/settings/people' },
       },
       {
@@ -1161,16 +1175,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-1241 (id-numbers-stay-out): moves to ADMIN_NEWS at the first admin panel deploy that ships it. Words: member-words.
-    id: 'pending-import-id-numbers',
-    lines: [
-      {
-        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
-        go: { label: 'Open Import from Excel', path: '/members/import' },
       },
     ],
   },

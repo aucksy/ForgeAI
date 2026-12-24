@@ -39,6 +39,7 @@ const OWNER = 'owner@example.com';
 const HQ_KEY = 'sb_secret_test_hq_key_never_shown';
 const NOW = 1_800_000_000; // seconds
 const GYM = '11111111-2222-4333-8444-555555555555';
+const STAFF = '22222222-3333-4444-8555-666666666666';
 
 const env = (extra = {}) => ({
   SUPABASE_URL: 'https://db.example',
@@ -396,6 +397,50 @@ test('a new owner code and a gym delete also need a sign-in from the last 15 min
   }
   assert.equal(net.rpcCalls('hq_reset_owner_signin').length, 1);
   assert.equal(net.rpcCalls('hq_delete_gym').length, 1);
+});
+
+// ------------------------------------------------------------------ R-1188: an owner who lost their sign-in
+test('a new owner code says how HQ made sure; an open older page, which sends no choice, means the call', async () => {
+  const net = fakeNet({ db: { hq_reset_owner_signin: { name: 'Asha', phone: '9800000001', code: '123456' } } });
+  const send = (body) => api('POST', '/api/gym/reset-signin', { gymId: GYM, staffId: STAFF, called: true, ...body }, env(), net);
+  for (const extra of [{}, { how: 'call' }, { how: 'video' }]) assert.equal((await send(extra)).status, 200);
+  assert.deepEqual(net.rpcCalls('hq_reset_owner_signin').map((c) => JSON.parse(c.init.body)), ['call', 'call', 'video'].map((how) => (
+    { p_actor: OWNER, p_gym: GYM, p_staff: STAFF, p_called: true, p_how: how })));
+  for (const how of ['email', '', null, 1, ['call']]) {
+    const res = await send({ how });
+    assert.equal(res.status, 400, String(how));
+    assert.deepEqual(await res.json(), { error: 'BAD_REQUEST' });
+  }
+  assert.equal(net.rpcCalls('hq_reset_owner_signin').length, 3, 'an unknown choice never reaches the gym server');
+});
+
+test('bring a removed owner back: a sign-in of the last 15 minutes, real ids and a choice of proof', async () => {
+  const back = { name: 'Asha', phone: '9800000001', branches: 2, othersOut: 1 };
+  const net = fakeNet({ db: { hq_restore_owner: back } });
+  const body = { gymId: GYM, staffId: STAFF, how: 'video' };
+  const stale = await quiet(() => handleApi(new Request(`${ORIGIN}/api/gym/restore-owner`, { method: 'POST', body: JSON.stringify(body) }), env(), { email: OWNER, authAt: NOW - FRESH_SECONDS - 5 }, { fetchImpl: net.fetchImpl, now: new Date(NOW * 1000) }));
+  assert.equal(stale.status, 401);
+  assert.deepEqual(await stale.json(), { error: 'FRESH' });
+  for (const [wrong, code] of [[{ gymId: 'x' }, 'BAD_REQUEST'], [{ staffId: 'x' }, 'BAD_REQUEST'], [{ staffId: null }, 'BAD_REQUEST'], [{ how: undefined }, 'CONFIRM_CALL'], [{ how: '' }, 'CONFIRM_CALL'], [{ how: 'email' }, 'CONFIRM_CALL']]) {
+    const res = await api('POST', '/api/gym/restore-owner', { ...body, ...wrong }, env(), net);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: code }, JSON.stringify(wrong));
+  }
+  assert.equal(net.calls.length, 0, 'nothing reached the gym server');
+  const ok = await api('POST', '/api/gym/restore-owner', body, env(), net);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), back);
+  assert.deepEqual(JSON.parse(net.rpcCalls('hq_restore_owner')[0].init.body), { p_actor: OWNER, p_gym: GYM, p_staff: STAFF, p_how: 'video' });
+  const twice = await api('POST', '/api/gym/restore-owner', body, env(), fakeNet({ db: { hq_restore_owner: { error: 'ALREADY' } } }));
+  assert.deepEqual(await twice.json(), { error: 'ALREADY' }, 'back already: the page says so');
+});
+
+test('the gym page passes on the requests for a new PIN and the removed owners', async () => {
+  const newPins = [{ name: 'Asha', device: 'Android phone', state: 'waiting', askedAt: '2027-01-14T08:30:00Z', startsAt: '2027-01-15T08:30:00Z', endsAt: '2027-01-17T08:30:00Z', startedAt: null, how: null, newNumber: false }];
+  const removedOwners = [{ staffId: STAFF, name: 'Ravi', phone: '9800000002', removedAt: '2027-01-12T08:30:00Z' }];
+  const net = fakeNet({ db: { hq_gym: { gymId: GYM, name: 'Iron', owners: [], recentHq: [], newPins, removedOwners } } });
+  const { gym } = await (await api('GET', `/api/gym?id=${GYM}`, null, env(), net)).json();
+  assert.deepEqual([gym.newPins, gym.removedOwners], [newPins, removedOwners]);
 });
 
 test('a refused gym delete is written to the audit log in its own call', async () => {

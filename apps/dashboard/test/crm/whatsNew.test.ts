@@ -178,8 +178,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
-      // R-1241: ID numbers and the member import; waits only for its own panel deploy.
-      'pending-import-id-numbers',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
@@ -263,11 +261,13 @@ it('the updates stand newest first, one per deploy', () => {
 });
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
-  it('is on top, one line for each change, and no word of it still waits', () => {
-    const entry = ADMIN_NEWS[0];
+  it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
+    expect(ADMIN_NEWS[0].id).toBe('2026-12-24d');
+    expect(ADMIN_NEWS[0].lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
+    const entry = ADMIN_NEWS[1];
     expect(entry.id).toBe('2026-12-24c');
-    expect(entry.lines).toHaveLength(3);
-    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines).toHaveLength(4);
+    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
     expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
   });
@@ -291,8 +291,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24c', '2026-12-24b']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24c']);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c', '2026-12-24b']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24d', '2026-12-24c']);
   });
 });
 

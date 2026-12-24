@@ -5,6 +5,7 @@
 
 do $$
 declare
+  mk text;
   sec text := 'test-secret-r653-0122-0123456789abcdef0123456789';
   own_ph text := '9000122001'; own_new text := '9000122002'; own2_ph text := '9000122003';
   desk_ph text := '9000122004'; desk_new text := '9000122005'; taken_ph text := '9000122006';
@@ -90,7 +91,8 @@ begin
   -- 5. Forgot PIN on the new number: the WhatsApp code switches it on both branches; the old number is gone.
   body := 'v1.pin.' || own_new || '.' || (now_s + 900) || '.' || repeat('e', 32);
   p := body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex');
-  r := public.staff_reset_pin_with_proof(p, '730812');
+  mk := public.staff_remember_browser(k_own)->>'mark';  -- 0193: from his known browser, at once
+  r := public.staff_ask_new_pin(p, '730812', mk);
   checks := checks + 1; if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 2 then fails := fails || ' 5reset:' || coalesce(r::text, 'null'); end if;
   select count(*) into n from public.gym_staff where staff_id in (s_own, s_ownb) and phone = own_new and phone_waiting is null;
   checks := checks + 1; if n <> 2 then fails := fails || ' 5rows:' || n; end if;
@@ -104,7 +106,7 @@ begin
   perform public.owner_change_person_phone(k_own, s_own, '9000122007');
   update public.gym_staff set phone_waiting_until = now() - interval '1 minute' where staff_id in (s_own, s_ownb);
   body := 'v1.pin.9000122007.' || (now_s + 900) || '.' || repeat('f', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730813');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730813', mk);
   checks := checks + 1; if r->>'error' is distinct from 'NO_PERSON' then fails := fails || ' 6expired:' || coalesce(r::text, 'null'); end if;
   checks := checks + 1; if (select phone from public.gym_staff where staff_id = s_own) is distinct from own_new then fails := fails || ' 6kept'; end if;
 
@@ -135,7 +137,8 @@ begin
   r := public.owner_change_person_phone(k9, s9, '9000122013');
   checks := checks + 1; if r->>'waiting' is distinct from 'true' then fails := fails || ' 9wait:' || coalesce(r::text, 'null'); end if;
   body := 'v1.pin.9000122013.' || (now_s + 900) || '.' || repeat('9', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730814');
+  mk := public.staff_remember_browser(public._new_session(s9desk, 'r653c-g'))->>'mark';
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730814', mk);
   checks := checks + 1; if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 1 then fails := fails || ' 9reset:' || coalesce(r::text, 'null'); end if;
   checks := checks + 1; if (select phone from public.gym_staff where staff_id = s9) is distinct from '9000122012' then fails := fails || ' 9taken'; end if;
   checks := checks + 1; if exists (select 1 from public.gym_staff_pins where staff_id = s9) then fails := fails || ' 9pin'; end if;

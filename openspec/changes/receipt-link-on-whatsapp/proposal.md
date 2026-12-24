@@ -155,6 +155,6 @@ senders, the logo part, sw.js, vite.config.ts, hinglish.ts, whatsNew.ts. docs/le
 - Critic review: goldfish-critic, 23 Dec 2026, 17 findings (2 serious for privacy, 8 that block the build): all answered in review.md. The privacy and promises critic (goldfish-promises), 23 Dec 2026: 12 findings, all answered in review.md
 - Preview: no: it changes the admin panel and a web page, not the Android app
 - No new design: the receipt is the approved two-card receipt with the same part of the code. New around it, not yet approved: the pay-by-UPI part, Print or save as PDF, and the dead-link messages. He sees real pictures of them from lab/ first; nothing goes to land/ before his yes. (Text decided by the main manager, 23 Dec 2026, 18:31 IST; this is not his approval of the new parts)
-- Pictures seen and his words: not yet (task 5.3)
+- Pictures seen and his words: "4A" = build the receipt link as in the last picture (24 Dec 2026, 09:19 IST, through the main manager)
 - Removed message lines: his words, date, time: not yet (line of the Admin lane in READY-FOR-MY-YES.md). Code of task 3.4 is written only on lab/ for the pictures; nothing goes to land/ before his words stand here
 - Needs his own yes later: the live database step 0177; the panel deploy; the new "Other side" line in openspec/config.yaml

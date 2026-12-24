@@ -89,4 +89,4 @@ When there is no link, the button SHALL send the plain message of F455, word for
 
 #### Scenario: still works: the panel in Hinglish shows the desk's new lines
 - WHEN the panel is in Hinglish
-- THEN the 6 new desk lines are in Hinglish
+- THEN the 7 new desk lines are in Hinglish

@@ -110,6 +110,10 @@ describe('Aadhaar and PAN', () => {
     ['a space that does not break', '2345\u00a06789\u00a00124'],
     ['Urdu digits', '۲۳۴۵ ۶۷۸۹ ۰۱۲۴'],
     ['full-width digits', '２３４５６７８９０１２４'],
+    ['slashes with spaces', '2345 / 6789 / 0124'],
+    ['commas', '2345,6789,0124'],
+    ['low lines', '2345_6789_0124'],
+    ['slashes and a last group like a year', '2345/6789/1904'],
   ])('R-1241 an Aadhaar number written with %s is an ID number too', (_how, id) => {
     expect(isAadhaar(id)).toBe(true);
     expect(idColumnKind([id])).toBe('aadhaar');
@@ -121,16 +125,24 @@ describe('Aadhaar and PAN', () => {
     expect(scrubIds(`${AADHAAR} 3 months`).text).toBe('[ID number removed] 3 months');
     for (const keep of ['फ़ोन ९८२९० १२३४५', 'Paid 1500.00 on 15/08/2026', '01/08/2026 - 31/10/2026', '15.08.2026', 'Rs. 1,500/-', '+91 98290 12345 / 94140 54321',
       // A receipt number, a landline and fees: each of these has a right check digit by chance, and stays.
-      '2025/2026/0124', '2345-6789 / 0124', 'BATCH 2024 B', 'batch 2026 a'])
+      '2025/2026/0124', '2345-6789 / 0124', 'BATCH 2024 B', 'batch 2026 a',
+      '2500/3000/2500', '1000 2000 1000 1000', '2025 - 2026 - 0124', '2025-2026-0124', 'STEPS 8000 A DAY', '3000,1750,1250', '3500/1250/2250', 'DEEPA/1500/M', 'ROOPA.1500.F', 'CORPO/2024/A'])
       expect(scrubIds(keep)).toEqual({ text: keep, removed: false });
   });
 
   it('R-1241 a PAN with spaces, a dash or Hindi digits is cut out too, and the AI never sees it', () => {
-    for (const pan of ['ABCPE1234F', 'ABCPE 1234 F', 'ABCPE-1234-F', 'ABCDE१२३४F', 'abcde1234f']) {
+    for (const pan of ['ABCPE1234F', 'ABCPE 1234 F', 'ABCPE-1234-F', 'ABCDE१२३४F', 'abcde1234f', 'ABCPE\u20131234\u2013F', 'ABCPE.1234.F', 'ABCPE/1234/F']) {
       expect(scrubIds(`PAN ${pan} given`).text, pan).toBe('PAN [ID number removed] given');
       expect(idColumnKind([pan]), pan).toBe('pan');
       expect(maskCell(pan), pan).toBe('[PAN]');
     }
+  });
+
+  it('R-1241 the AI never sees an ID number with long dashes, commas or low lines; dates with a long dash stay', () => {
+    for (const id of ['2345\u20136789\u20130124', '2345 \u2014 6789 \u2014 0124', '2345,6789,0124', '2345_6789_0124', '2345/6789/0124', '2345\u20136789\u20140124'])
+      expect(maskCell(`UID ${id} given`), id).toBe('UID 23XXXXXXXX24 given');
+    for (const keep of ['01/08/2026 \u2013 31/10/2026', '01/08/2026\u201331/10/2026', 'Rs. 1,50,000', '6\u20138 am',
+      '01\u201304\u20132024', '2024\u201304\u201301', '1500\u20132500', '6000 \u2013 3500', '2024\u20132025', '4500,1500,3000', 'DEEPA/1500/M', 'STEPS 8000 A DAY']) expect(maskCell(keep), keep).toBe(keep);
   });
 
   it('R-1241 our own words in a file that is imported again: the column is still left out', () => {
