@@ -219,3 +219,77 @@ describe('measurements and diet plans of the gym', () => {
     expect(h.store.has(M)).toBe(false);
   });
 });
+
+describe('the workout of the day', () => {
+  const read = async (link = LINK, now = 1) => (await import('@/tracker/services/gymWodSync')).readGymWod(link, { now });
+  const start = async (): Promise<'started' | 'stopped'> => {
+    const { startGymWod } = await import('@/tracker/services/gymWodSync');
+    const a = await wodAnswer();
+    if (!a.data?.ok || !a.data.wod) throw new Error('no workout in the fixture');
+    return startGymWod({} as never, { gymId: 'g1', gymName: 'Gym' }, a.data.wod).then(() => 'started' as const, () => 'stopped' as const);
+  };
+
+  it('nothing happens: it is shown, its video links are kept, and it is not asked again at once', async () => {
+    expect((await during(read, null))?.wod?.name).toBe('Leg day');
+    expect(h.store.has(V)).toBe(true);
+    await read(LINK, 2);
+    expect(h.asked).toHaveLength(1);
+  });
+
+  for (const [what, end] of ENDS) {
+    it(`${what} while the gym answers: no card, no links, and the next look asks again`, async () => {
+      expect(await during(read, end)).toBeNull();
+      expect(h.store.has(V)).toBe(false);
+      (await shop()).getState().setLink(LINK);
+      expect((await read(LINK, 2))?.wod?.name).toBe('Leg day');
+      expect(h.asked).toHaveLength(2);
+    });
+  }
+
+  it('a read that still runs for the old gym is never the answer for the new one', async () => {
+    h.answers['wod key-2'] = await wodAnswer('g2', 'Push day');
+    const g = hold();
+    const old = read();
+    await g.reached;
+    (await shop()).getState().setLink(OTHER);
+    const next = read(OTHER);
+    const same = read(OTHER);
+    await new Promise((r) => setTimeout(r, 5));
+    g.open();
+    expect([(await old)?.wod?.name, (await next)?.wod?.name, (await same)?.wod?.name]).toEqual([undefined, 'Push day', 'Push day']);
+    expect(h.asked).toEqual(['wod key-1', 'wod key-2']);
+    expect((await read(OTHER, 2))?.wod?.name).toBe('Push day');
+    expect(h.asked).toHaveLength(2);
+  });
+
+  it('Start, nothing happens: the folder, its exercises and the started workout', async () => {
+    expect(await start()).toBe('started');
+    expect([count('exercises', SLED), count('plan_days'), h.started.length]).toEqual([2, 1, 1]);
+  });
+
+  // `folders`: what was already saved when it stopped (an erase empties it).
+  for (const [what, end] of ENDS) {
+    const erased = end === erase;
+    it(`Start, and ${what} before the exercises are made: nothing is written or started`, async () => {
+      h.after.folders = end;
+      expect(await start()).toBe('stopped');
+      expect([count('exercises', SLED), count('plan_days'), h.started.length]).toEqual([0, 0, 0]);
+    });
+    it(`Start, and ${what} before the save: no folder, nothing started`, async () => {
+      h.after.resolved = end;
+      expect(await start()).toBe('stopped');
+      expect([count('exercises', SLED), count('plan_days'), h.started.length]).toEqual([erased ? 0 : 2, 0, 0]);
+    });
+    it(`Start, and ${what} before the workout opens: nothing started`, async () => {
+      h.after.saved = end;
+      expect(await start()).toBe('stopped');
+      expect([count('plan_days'), h.started.length]).toEqual([erased ? 0 : 1, 0]);
+    });
+  }
+
+  it('Start on a card of the gym from before: nothing is written', async () => {
+    (await shop()).getState().setLink(OTHER);
+    expect(await start()).toBe('stopped');
+    expect([count('exercises', SLED), count('plan_days')]).toEqual([0, 0]);
+  });
+});

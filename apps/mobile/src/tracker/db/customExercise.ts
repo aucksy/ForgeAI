@@ -7,6 +7,7 @@
  * keep their name, muscles and type; only the member's photo/video can be set on them.
  */
 import { getDb } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { createExercise } from '@/db/repos/exerciseRepo';
 import type { Exercise } from '@/types/models';
@@ -54,11 +55,14 @@ export function bwShareOf(input: Pick<CustomExerciseInput, 'logType' | 'countsBo
 export async function createCustomExercise(
   input: CustomExerciseInput,
   media: { uri: string | null; type: 'image' | 'video' | null },
+  /** R-1132: the erase mark (db/eraseMark.ts) of the slow job that makes it: after an erase nothing is written. */
+  mark: number = eraseMark(),
 ): Promise<string> {
   let id = '';
   // The one app-wide write queue (DS-04): never nest inside another module's transaction.
   await enqueueWrite(() =>
     getDb().withTransactionAsync(async () => {
+      stopIfErased(mark);
       const created = await createExercise(baseRowOf(input));
       id = created.id;
       await getDb().runAsync(

@@ -2,6 +2,7 @@
  * Folders from a ready program, the plan builder or a shared file — Phase 4. Each becomes a
  * routine folder in one transaction; "follow" makes it the plan "Today" comes from.
  */
+import { eraseMark } from '@/db/eraseMark';
 import type { PlanDayFull } from '@/db/repos/planRepo';
 import { getProfile } from '@/db/repos/userRepo';
 import { todayISO } from '@/lib/date';
@@ -268,6 +269,7 @@ export async function resolveSharedRoutines(
   file: Pick<RoutineFile, 'routines'>,
   opts: { max?: number } = {},
 ): Promise<{ routines: NewRoutine[]; added: string[]; skipped: string[]; overLimit: string[] }> {
+  const mark = eraseMark(); // R-1132: an erase from here on: no exercise is made after it
   const found = await sharedLookup(file.routines.flatMap((r) => r.exercises));
   const added: string[] = [];
   const skipped: string[] = [];
@@ -302,6 +304,7 @@ export async function resolveSharedRoutines(
         countsBodyweight: false,
       },
       { uri: null, type: null },
+      mark,
     );
     made.set(norm, id);
     added.push(e.name);
