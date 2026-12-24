@@ -14,7 +14,7 @@
 
 **My view:** build it. The first part is a hole in the training record, so it is worth its care. The other two parts are a few lines each.
 
-**Cost:** 7 build tasks, 1 watch run, 1 phone run and 2 test runs in the cloud. No database, no money. No new screen, word or setting.
+**Cost:** 8 build tasks, 1 watch run, 1 phone run and 2 test runs in the cloud. No database, no money. No new screen, word or setting.
 
 ### Who sees what
 | Who | What they see | What they can do |
@@ -35,6 +35,7 @@
 - **Simpler way?** We looked at three. (1) Let the one waiting place of the phone keep its set until the save: then the next set of the watch finds that place full and is lost. (2) A second list only for sets on their way: two lists that can say different things. (3) The list that exists already, and a set leaves it after the save. We take the third.
 - **What we do not build:** a message about it, a rest for a set that is saved at the next start, a battery meter.
 - **Risk:** a set could come back after they unticked it. So the phone forgets a set at the moment of the untick, before the untick itself is saved. This has its own tests.
+- **Risk 2 (found by the critic):** a set that stays in the list could stop the second Done after "Not saved", or stop each start of the app when it goes wrong. So a new Done takes its place and starts the rest as today, and one bad set never stops the others.
 - **The heart line** saves little, and we do not know how much. It is 15 lines and closes the last watch loop of row 57 that draws for nothing.
 
 ## Root cause
@@ -56,6 +57,7 @@ Proof that the repaired stage works: the table "moment by moment" in design.md n
 | L5 | The dim screen shows the real countdown, second by second | His words, 5 Nov 2026 (R-341) | still works: the rest screen and its buzz |
 | L6 | The heart number also shows on the dim screen | His words, 28 Nov 2026 (R-636) | H1, still works: the heart line |
 | L7 | A question never stands over a workout, and each one is asked once | `watch-questions-wait` | Q1, still works: the questions on a new watch |
+| L8 | After "Not saved" on the watch they tap Done again: the set is saved, the rest starts, the next set shows | How the app works today (R-1164) | S7, still works: a second Done for a set that waits already |
 
 ## Who and what
 - **Roles:** member only. **Surfaces:** the Android phone app (part 1) and the Wear OS watch app (parts 2 and 4). Gym, staff, trainer and HQ see nothing.
@@ -74,7 +76,7 @@ Proof that the repaired stage works: the table "moment by moment" in design.md n
 - Lane: Full
 - Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
 - Source: new work (audit row 57, card R-824) and my find (F515; the reviews of `watch-numbers-carry` and `watch-questions-wait`)
-- Critic review: not yet
+- Critic review: goldfish-critic, 24 Dec 2026, 2 P2, 5 P3 and 1 P4, all answered in the plan (review.md)
 - Preview: no: the preview build has no watch app, and nothing looks different on the phone
 - No new design: no screen, word or button changes
 Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

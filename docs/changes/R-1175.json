@@ -43,6 +43,7 @@
   "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
   "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
   "apps/mobile/src/tracker/services/restCard.ts",
+  "apps/mobile/src/tracker/services/restDone.ts",
   "apps/mobile/src/tracker/services/restDoneRun.ts",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
@@ -55,6 +56,7 @@
   "apps/mobile/test/tracker/firstSetNative.test.ts",
   "apps/mobile/test/tracker/watchContract.test.ts",
   "apps/mobile/qa/run-device-qa.sh",
+  "scripts/ci/watch_feel.sh",
   "openspec/changes/watch-kept-sets/",
   "docs/system-map/features.json",
   "docs/system-map/FIX-QUEUE.md",
@@ -73,8 +75,8 @@
    "evidence": "openspec/changes/watch-kept-sets/design.md; no new design: no screen, word or button changes"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": "The critic comes after this commit"
+   "done": true,
+   "evidence": "openspec/changes/watch-kept-sets/review.md: goldfish-critic, 24 Dec 2026, 2 P2, 5 P3 and 1 P4, all answered in the plan"
   },
   "G3_tests_first": {
    "done": false,
