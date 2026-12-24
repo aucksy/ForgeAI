@@ -60,6 +60,7 @@ import {
   heldMoneyOf,
   refusedMembersOf,
   isDeskClaim,
+  isImportSave,
   isMoneyPush,
   isRemovedRefusal,
   memberMissingWords,
@@ -544,6 +545,8 @@ function clone<T>(v: T): T {
 /** Money records with the taker left for the server to keep as written (an owner sends another's). */
 function asWrittenBy(records: CrmRecord[], takenBy: TakenBy): CrmRecord[] {
   return records.map((r) => {
+    // R-1261: the cancel of a receipt: who took that money does not change.
+    if (r.k === 'payment' && (r.d as Payment | null)?.voided) return r;
     if (r.k === 'payment' && r.d && typeof r.d === 'object') return { ...r, d: { ...(r.d as object), collectedBy: null, collectedByName: takenBy.name } };
     if (r.k === 'membership' && r.d && typeof r.d === 'object') return { ...r, d: { ...(r.d as object), soldBy: null, soldByName: takenBy.name } };
     return r;
@@ -1224,7 +1227,9 @@ export class CloudCrmData implements CrmData {
         throw new Error(STUCK_WORDS);
       }
     }
-    this.pending = { base, changes, pushId };
+    // R-1261: a stopped import is undone and done again by hand (its page says so), so it never sends itself later, and it
+    // never stands in front of the desk's next payment.
+    if (!isImportSave(changes)) this.pending = { base, changes, pushId };
     throw plainError(last);
   }
 

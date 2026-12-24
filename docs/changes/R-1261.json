@@ -1,0 +1,73 @@
+{
+  "id": "R-1261",
+  "title": "A stopped import is finished in one way only; a cancelled receipt waits for the internet and arrives",
+  "lane": "full",
+  "family": "Code for one thing meets a list of things",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/ui/offline.tsx",
+    "apps/dashboard/test/crm/importNotSentLater.test.ts",
+    "docs/changes/R-1261.json",
+    "openspec/changes/import-never-sends-itself-later"
+  ],
+  "screens": [
+    "Import members",
+    "Money"
+  ],
+  "neighbour_screens": [
+    "Member page",
+    "Today"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/import-never-sends-itself-later/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/import-never-sends-itself-later/review.md: 10 finds on the first version; the plan was turned round, 1 find has its own row; second round: 6 finds, 3 repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/importNotSentLater.test.ts: 8 of its 12 tests are red on the code before this change"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
