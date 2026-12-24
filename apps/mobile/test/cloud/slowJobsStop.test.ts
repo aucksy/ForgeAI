@@ -144,8 +144,9 @@ beforeEach(() => {
 
 const BENCH = 'Barbell Bench Press';
 const count = (table: string): number => db.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`)[0].n;
-const pending = (on: boolean): void =>
+const pending = (on: boolean): void => {
   db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [on ? '1' : '']);
+};
 const erase = async (): Promise<unknown> => (await import('@/onboarding/db/dataActions')).eraseAllData();
 const setUp = async (): Promise<void> => (await import('@/onboarding/db/dataActions')).completeOnboarding({ ...MEMBER, bodyWeightKg: null });
 
@@ -329,7 +330,9 @@ describe('other slow jobs stop when the phone is erased', () => {
 });
 
 describe('a phone with someone\u2019s own data asks before another account is used', () => {
-  const run = (q: string): void => db.raw.run(q);
+  const run = (q: string): void => {
+    db.raw.run(q);
+  };
   /** Signs `first` in and out, then tries `user-2` (or the same account): 'in' or the refusal's words. */
   const next = async (userId = 'user-2'): Promise<string> => {
     const { adoptSignIn, signOutAccount } = await import('@/cloud/account');
@@ -535,7 +538,9 @@ describe('a phone with someone\u2019s own data asks before another account is us
     it(`a workout in progress (${key}): refused with one exercise, let in with none or when it is over`, async () => {
       await phone();
       await first();
-      const draft = (value: string): void => db.raw.run('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+      const draft = (value: string): void => {
+        db.raw.run('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+      };
       const { ACCOUNT_KEY, LAST_USER_KEY } = await import('@/cloud/accountMeta');
       const again = async (): Promise<string> => {
         db.raw.run('UPDATE meta SET value = ? WHERE key = ?', [ACCOUNT.userId, LAST_USER_KEY]);

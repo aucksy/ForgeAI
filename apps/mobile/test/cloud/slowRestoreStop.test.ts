@@ -40,17 +40,6 @@ vi.mock('@/backup/backupIo', () => ({
     },
   ),
 }));
-vi.mock('@/backup/backupSave', async (orig) => {
-  const real = (await orig()) as typeof import('@/backup/backupSave');
-  return {
-    ...real,
-    saveBackupZip: async (...a: Parameters<typeof real.saveBackupZip>) => {
-      const r = await real.saveBackupZip(...a);
-      await h.onSaved?.();
-      return r;
-    },
-  };
-});
 vi.mock('@/cloud/drive', () => ({
   DriveError: class extends Error {},
   isDriveConfigured: () => true,
@@ -114,15 +103,32 @@ const T = Date.UTC(2026, 8, 1, 1, 30);
 
 let db: RealDb;
 
+/** Around the real module of THIS start of the app: a vi.mock factory runs one time, so it would keep the first test's database. */
+function wrapSave(): void {
+  vi.doMock('@/backup/backupSave', async (orig) => {
+    const real = (await orig()) as typeof import('@/backup/backupSave');
+    return {
+      ...real,
+      saveBackupZip: async (...a: Parameters<typeof real.saveBackupZip>) => {
+        const r = await real.saveBackupZip(...a);
+        await h.onSaved?.();
+        return r;
+      },
+    };
+  });
+}
+
 async function phone(name: string | null): Promise<void> {
   h.store.clear();
   h.docs.clear();
   h.io = new MemIo();
+  wrapSave();
   db = await bootRealApp();
   if (name) await (await import('@/onboarding/db/dataActions')).completeOnboarding({ ...MEMBER, name });
 }
-const workout = (id: string): void =>
+const workout = (id: string): void => {
   db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES ('${id}', '2026-09-01', ${T}, ${T + 3600_000}, 'push', 'manual')`);
+};
 /** With a set, so the restore works its record out again (a queued job of its own). */
 const withSet = (id: string): void => {
   workout(id);

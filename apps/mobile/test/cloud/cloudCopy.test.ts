@@ -640,7 +640,9 @@ describe('the copy never drops what this version cannot read', () => {
 describe('the one bring-back after an app update loses nothing and returns nothing deleted', () => {
   const BENCH = 'Barbell Bench Press';
   /** This phone's app was just updated to one that knows more set details. */
-  const updated = (): void => db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  const updated = (): void => {
+    db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  };
   const deleteHere = async (id: string): Promise<void> => {
     await (await import('@/db/queuedWrites')).deleteSession(id);
   };
@@ -1025,7 +1027,9 @@ describe('review fixes: nothing is lost', () => {
 
 describe('two phones with one account', () => {
   const BENCH = 'Barbell Bench Press';
-  const updated = (): void => db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  const updated = (): void => {
+    db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  };
   const online = (server: FakeServer, on: boolean): void => {
     server.fail = on ? null : 'offline';
     server.getFail = server.fail;
@@ -1119,7 +1123,9 @@ describe('two phones with one account', () => {
 
   it('an older edit waits here, the other phone edited later: that one stays and the old one is never sent', async () => {
     const { server, sync, ids } = await copied(2);
-    const note = (text: string): void => db.raw.run('UPDATE workout_sessions SET notes = ? WHERE id = ?', [text, ids[0]]);
+    const note = (text: string): void => {
+      db.raw.run('UPDATE workout_sessions SET notes = ? WHERE id = ?', [text, ids[0]]);
+    };
     const first = server.rows.get(`w:${ids[0]}`)!;
     online(server, false);
     note('here');
