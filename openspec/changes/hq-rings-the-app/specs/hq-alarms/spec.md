@@ -89,7 +89,7 @@ HQ MUST ring the next device when an address is dead.
 - THEN the next alarm still reaches the laptop, and the old addresses leave the list
 
 #### Scenario: a browser with a new address
-- WHEN a browser got a new address and HQ opens there
+- WHEN a browser makes a new address in the place of one that it still holds, and HQ opens there
 - THEN its old address leaves the list
 
 ### Requirement: An alert has its own short words

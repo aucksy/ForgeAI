@@ -27,8 +27,8 @@ B5. Calls: one alarm may use 8 outside calls now (3 browsers, 3 more after dead 
 
 ## C. The list of browsers
 
-C1. A browser that gets a new address tells HQ its old one (kept in the page's own storage); HQ takes the old one off. HQ keeps up to 6 addresses and rings the 3 used last. When some of them are dead, it rings the next ones in the same alarm. So old addresses of one phone never push the laptop off.
-C2. Each row keeps `tookAt`: when the push company last took an alert for it. `POST /api/alarm-phone` gives it back. The card says "Alerts are on for this device" only when that was in the last 7 days, and adds the time. Else: "HQ does not know if alerts still reach this device. Tap "Send me a test"."
+C1. A browser that still holds an old address (made with another key) tells HQ, and HQ takes it off. HQ keeps nothing in the browser (an old rule, with a test), so other old addresses leave the list at the next alarm, when the push company calls them dead. HQ keeps up to 6 addresses and rings the 3 used last. When some of them are dead, it rings the next ones in the same alarm. So old addresses of one phone never push the laptop off.
+C2. `alarm/took/<hash>`, a key of its own, kept 8 days: when the push company last took an alert for this browser. `POST /api/alarm-phone` gives it back. The card says "Alerts are on for this device" only when that was in the last 7 days, and adds the time. Else: "HQ does not know if alerts still reach this device. Tap "Send me a test"."
 C3. "Send me a test" gives the address of this browser; HQ rings it first, then the others.
 C4. No word "rang" where we only know "taken": the log line says "took".
 
@@ -37,14 +37,15 @@ C4. No word "rang" where we only know "taken": the log line says "took".
 D1. The email keeps all its words. Each alarm gives a second, short text `alert`; the title is always "MettleUp HQ".
 | Alarm | Alert |
 |---|---|
-| a part stops | The gym panel does not answer since 24 Dec, 12:38 pm. |
+| a part stops | The gym panel has not answered since 24 Dec, 12:38 pm. |
 | still stopped (a day later) | The gym panel still does not answer. It stopped on 24 Dec, 12:38 pm. |
 | works again | The gym panel works again. It was down for about 12 minutes. |
 | one works again, another is down | The gym panel works again. Still down: the website. |
-| more than 2 parts | 4 parts of MettleUp do not answer since 24 Dec, 12:38 pm. |
+| more than 2 parts | 4 parts of MettleUp have not answered since 24 Dec, 12:38 pm. |
 | WhatsApp stopped (setup, database, number) | WhatsApp does not work, so new members cannot join. |
 | WhatsApp, no message came | No WhatsApp message has reached MettleUp since 24 Dec, 10:54 am. New members may not be able to join. (or: in the last 2 days) |
-| the WhatsApp reminder | the same words with "still" |
+| the WhatsApp reminder | the same words with "still" (or "Still no WhatsApp message ...") |
+| a test by hand of one alarm (the mark in the store) | the words of "a test" |
 | WhatsApp replies stopped | MettleUp cannot answer members in WhatsApp. |
 | WhatsApp works again | WhatsApp works again. It was broken for about 12 minutes. (replies still broken: "Members can join again, but MettleUp cannot answer them yet.") |
 | Needs you | the short words of the new lines (`subject ?? words`), 2 at most, then "and 3 more" |
@@ -98,7 +99,7 @@ Heading of the part: "Your phone, through the MettleUp app"
 | State | Words | Buttons |
 |---|---|---|
 | no phone | HQ can alert your phone through the MettleUp app. This way does not need Chrome. | Add my phone |
-| send | On your phone, open MettleUp, then "Help and feedback". Send any message, for example: HQ. | I sent it |
+| send | On your phone, open MettleUp. Go to Profile > Settings > Help and feedback. Send any message, for example: HQ. | I sent it / Cancel (in each step) |
 | pick | Which message is yours? (time and first words of each) | This is my phone |
 | nothing there | No message came in the last 10 minutes. Wait a few seconds, then look again. | Look again |
 | no address | This phone sent no address for alerts. It must be an Android phone that is in a gym, with "Messages from your gym" on. Open the Gym tab there one time, then send a new message. | Look again |
@@ -106,10 +107,11 @@ Heading of the part: "Your phone, through the MettleUp app"
 | dead | This phone cannot be reached. Open MettleUp on it, then send a new message. | Look again |
 | not sent | The test did not go out. Try again in a minute. | Send the test again |
 | nothing came | Your phone is not added yet. On your phone, open Settings > Apps > MettleUp > Notifications, and turn on "Messages from your gym". | Send the test again |
-| on | This phone gets the alerts of HQ. The last one went out on 24 Dec, 1:40 pm. | Send me a test / Take this phone off |
+| on | This phone gets the alerts of HQ. The last one went out on 24 Dec, 1:40 pm. | Take this phone off |
 | not reached | This phone is not reached any more. MettleUp was deleted there, or the phone is new. | Add my phone |
 | cannot read | HQ cannot read this right now. Try again in a minute. | Try again |
 
 If Chrome shows alerts on the same phone too, both can ring; the card says so in the state "on".
-This browser: on "Alerts are on for this device. The last one went out on 24 Dec, 1:09 pm." / not known "HQ does not know if alerts still reach this device." + "Send me a test".
+"Send me a test" stands one time, under both parts, when a device can get it.
+This browser: on "Alerts are on for this device, even when HQ is closed. The last one went out on 24 Dec, 1:09 pm." / not known "HQ does not know if alerts still reach this device." + "Send me a test".
 Result of the test: "The test went out to your phone app and to 2 of 2 browsers. If a device shows nothing, look at its notification settings."

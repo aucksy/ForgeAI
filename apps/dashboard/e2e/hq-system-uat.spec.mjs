@@ -26,7 +26,7 @@ const WEB = { aiThisMonth: { calls: 120, failed: 2, rupees: 18.4 }, feedback: { 
 const AI_COST = { columns: WEB.aiThisMonth, assist: { calls: 640, rupees: 41.2 }, help: { calls: 12, rupees: 3.05 }, english: { calls: 4, rupees: 0.6 } };
 const NEEDS = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null };
 
-async function serve(page, web, signOut = () => [200, { ok: true }], alarmPhone = () => [404, { error: 'NOT_FOUND' }]) {
+async function serve(page, web, signOut = () => [200, { ok: true }], alarmPhone = () => [404, { error: 'NOT_FOUND' }], app = () => [200, { state: 'none' }]) {
   await page.route(`${HQ}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith('/api/')) {
@@ -36,6 +36,7 @@ async function serve(page, web, signOut = () => [200, { ok: true }], alarmPhone 
             : url.pathname === '/api/gyms' ? [200, { gyms: [], groups: [] }]
               : url.pathname === '/api/sign-out-all' && route.request().method() === 'POST' ? signOut()
                 : url.pathname === '/api/alarm-phone' && route.request().method() === 'POST' ? alarmPhone(route.request().postDataJSON())
+                  : ['/api/app-phone', '/api/alarm-test'].includes(url.pathname) ? app(url.pathname, route.request().postDataJSON())
                   : [404, { error: 'NOT_FOUND' }];
       await route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify(answer[1]) });
       return;
@@ -172,7 +173,7 @@ test('R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is c
   await fixClock(page, NOW);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${HQ}/#needs`);
-  const words = page.getByText('When HQ is closed, you get an email, and the 3 devices that you used last show an alert, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.');
+  const words = page.getByText('When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.');
   await words.scrollIntoViewIfNeeded();
   await see(words);
   await shot(page, '6-needs-alerts');
@@ -249,14 +250,14 @@ test('R-1238: one tap turns alerts on, also for a closed HQ; HQ opened again add
   await fixClock(page, NOW);
   await alertsBrowser(page, 'default');
   const saved = [];
-  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, took: true, lastAt: NOW.getTime() }]);
   await page.goto(`${HQ}/#needs`);
   const card = alertsCard(page);
   await expect(card).toContainText('HQ can alert you on this device when something new needs you, even when HQ is closed.');
   expect(saved, 'nothing is asked before the tap').toEqual([]);
   await shot(page, 'r1238-1-offer');
   await card.getByRole('button', { name: 'Turn on alerts' }).click();
-  await expect(card).toContainText('Alerts are on for this device, even when HQ is closed. HQ is sending the first alert now.');
+  await expect(card).toContainText('Alerts are on for this device, even when HQ is closed. The last one went out on 10 Dec 2026, 10:30.');
   expect(saved).toEqual([{ endpoint: ADDRESS, p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) }]);
   expect(await page.evaluate(() => window.__keyLength)).toBe(65);
   await expect(card.getByRole('button', { name: 'Turn on alerts' }), 'the offer goes when alerts are on').toHaveCount(0);
@@ -269,14 +270,13 @@ test('R-1238: one tap turns alerts on, also for a closed HQ; HQ opened again add
   await expect(page.locator('.card').filter({ hasText: 'Errors and outages' })).toContainText('Every 10 minutes, HQ tries our website');
   await page.goto(`${HQ}/#needs`);
   await expect(alertsCard(page)).toContainText('Alerts are on for this device, even when HQ is closed.');
-  await expect(alertsCard(page)).not.toContainText('the first alert');
   await expect(alertsCard(page).getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
   await shot(page, 'r1238-3-on-before');
 });
 
 for (const [what, setup, answer] of [
-  ['the push company refuses', { refuse: true }, [200, { ok: true, isNew: true, rang: true }]],
-  ['the first alert did not go', {}, [200, { ok: true, isNew: true, rang: false }]],
+  ['the push company refuses', { refuse: true }, [200, { ok: true, isNew: true, took: true, lastAt: NOW.getTime() }]],
+  ['the first alert did not go', {}, [200, { ok: true, isNew: true, took: false, lastAt: null }]],
   ['our server does not answer', {}, [503, { error: 'NOT_SET_UP' }]],
 ]) {
   test(`R-1238: ${what}: the card says that alerts work only while HQ is open`, async ({ page }) => {
@@ -299,7 +299,7 @@ test('R-1243: a browser that can never show alerts for a closed HQ says so, with
   await alertsBrowser(page, 'granted');
   await page.addInitScript(() => { void navigator.serviceWorker.ready.then((reg) => { delete reg.pushManager; }); });
   const saved = [];
-  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, took: true, lastAt: NOW.getTime() }]);
   await page.goto(`${HQ}/#needs`);
   await expect(alertsCard(page)).toContainText('Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.');
   await expect(alertsCard(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
@@ -310,17 +310,195 @@ test('R-1238: alerts blocked in the browser: how to allow them, and nothing is s
   await fixClock(page, NOW);
   await alertsBrowser(page, 'denied');
   const saved = [];
-  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, took: true, lastAt: NOW.getTime() }]);
   await page.goto(`${HQ}/#needs`);
   await expect(alertsCard(page)).toContainText('Alerts are blocked in this browser. To get them, tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer. Then open HQ again.');
   expect(saved).toEqual([]);
   await shot(page, 'r1238-5-blocked');
 });
 
+// ------------------------------------------------------------------ R-1245: alerts through the MettleUp app
+
+/** HQ's server for the phone app: `now` is the state, `rows` the messages, `sent` what Google says to a test. */
+function appServer({ now = { state: 'none' }, rows = [], sent = 'sent', yes = null, test: tested = null } = {}) {
+  const w = { now, rows, sent, asked: [] };
+  w.answer = (path, body) => {
+    if (!body) return w.now === null ? [503, { error: 'NOT_SET_UP' }] : [200, w.now];
+    w.asked.push(path === '/api/alarm-test' ? { test: body.endpoint } : body);
+    if (path === '/api/alarm-test') return [200, tested];
+    if (body.what === 'list') return [200, { rows: w.rows }];
+    if (body.what === 'test') return [200, { sent: w.sent }];
+    if (body.what === 'yes') return yes ?? [200, { state: 'on', lastAt: NOW.getTime() }];
+    return [200, { state: 'none' }];
+  };
+  return w;
+}
+const MINE = { id: 7, at: '2026-12-10T04:58:30.000Z', words: 'HQ', canPush: true };
+const THEIRS = { id: 6, at: '2026-12-10T04:54:00.000Z', words: 'My plan shows the wrong end date. I paid at the desk on Monday, and the app still says that it ends…', canPush: true };
+const openCard = async (page, server, alarmPhone = () => [200, { ok: true, isNew: false, took: true, lastAt: NOW.getTime() }]) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'granted');
+  await serve(page, WEB, undefined, alarmPhone, server.answer);
+  await page.goto(`${HQ}/#needs`);
+  return alertsCard(page);
+};
+/** No text and no button of the card leaves the screen at 360 wide. */
+const fits = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nothing is wider than the phone').toBe(true);
+
+for (const scheme of ['light', 'dark']) {
+  test(`R-1245 (${scheme}): he adds his phone: a message, the test, his yes; then a test of all ways, and off again`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const server = appServer({ test: { browsers: { asked: 2, took: 2 }, app: { asked: 1, took: 1 }, here: true } });
+    const card = await openCard(page, server);
+    page.on('dialog', (d) => d.accept());
+    await expect(card).toContainText('HQ can alert your phone through the MettleUp app. This way does not need Chrome.');
+    await shot(page, `r1245-1-none-${scheme}`);
+
+    await card.getByRole('button', { name: 'Add my phone' }).click();
+    await expect(card).toContainText('On your phone, open MettleUp. Go to Profile > Settings > Help and feedback. Send any message, for example: HQ.');
+    await shot(page, `r1245-2-send-${scheme}`);
+    await card.getByRole('button', { name: 'I sent it' }).click();
+    await expect(card).toContainText('No message came in the last 10 minutes. Wait a few seconds, then look again.');
+    await shot(page, `r1245-3-nothing-${scheme}`);
+
+    server.rows = [MINE, THEIRS];
+    await card.getByRole('button', { name: 'Look again' }).click();
+    await expect(card).toContainText('Which message is yours?');
+    await expect(card.getByRole('heading', { name: 'Your phone, through the MettleUp app' }), 'the keyboard stays in the card').toBeFocused();
+    await expect(card.getByRole('button', { name: 'This is my phone' })).toHaveCount(2);
+    // The look for news each minute draws the page again: the question stays open.
+    await runClock(page, 61_000);
+    await expect(card).toContainText('Which message is yours?');
+    await fits(page);
+    await shot(page, `r1245-4-pick-${scheme}`);
+
+    await card.getByRole('button', { name: 'This is my phone' }).first().click();
+    await expect(card).toContainText('The test alert went out. Did your phone show it?');
+    await shot(page, `r1245-5-showed-${scheme}`);
+    await card.getByRole('button', { name: 'Yes, it showed' }).click();
+    await expect(card).toContainText('This phone gets the alerts of HQ. The last one went out on 10 Dec 2026, 10:30.');
+    await expect(card.getByRole('button', { name: 'Add my phone' })).toHaveCount(0);
+    expect(server.asked).toEqual([{ what: 'list' }, { what: 'list' }, { what: 'test', id: 7 }, { what: 'yes', id: 7 }]);
+
+    await card.getByRole('button', { name: 'Send me a test' }).click();
+    await expect(card).toContainText('The test went out to your phone app and to 2 of 2 browsers. If a device shows nothing, look at its notification settings.');
+    expect(server.asked.at(-1)).toEqual({ test: ADDRESS });
+    await expect(card).not.toContainText(/rang/i);
+    await fits(page);
+    await shot(page, `r1245-6-on-${scheme}`);
+
+    await card.getByRole('button', { name: 'Take this phone off' }).click();
+    await expect(card.getByRole('button', { name: 'Add my phone' })).toBeVisible();
+    expect(server.asked.at(-1)).toEqual({ what: 'off' });
+  });
+}
+
+test('R-1245: the test did not show: nothing is saved, the phone setting is named, and the test can go again', async ({ page }) => {
+  const server = appServer({ rows: [MINE] });
+  const card = await openCard(page, server);
+  page.on('dialog', (d) => d.accept());
+  for (const name of ['Add my phone', 'I sent it', 'This is my phone', 'No, nothing came']) await card.getByRole('button', { name }).click();
+  await expect(card).toContainText('Your phone is not added yet. On your phone, open Settings > Apps > MettleUp > Notifications, and turn on "Messages from your gym".');
+  expect(server.asked.some((a) => a.what === 'yes')).toBe(false);
+  await shot(page, 'r1245-7-not-shown');
+  await card.getByRole('button', { name: 'Send the test again' }).click();
+  await expect(card).toContainText('Did your phone show it?');
+});
+
+for (const [what, row, sent, words, button] of [
+  ['the phone sent no address', { ...MINE, canPush: false }, 'sent', 'This phone sent no address for alerts. It must be an Android phone that is in a gym, with "Messages from your gym" on.', 'Look again'],
+  ['the phone cannot be reached', MINE, 'dead', 'This phone cannot be reached. Open MettleUp on it, then send a new message.', 'Look again'],
+  ['Google does not take the test', MINE, 'retry', 'The test did not go out. Try again in a minute.', 'Send the test again'],
+]) {
+  test(`R-1245: ${what}: the card says so and does not ask if it showed`, async ({ page }) => {
+    const server = appServer({ rows: [row], sent });
+    const card = await openCard(page, server);
+    page.on('dialog', (d) => d.accept());
+    for (const name of ['Add my phone', 'I sent it', 'This is my phone']) await card.getByRole('button', { name }).click();
+    await expect(card).toContainText(words);
+    await expect(card.getByRole('button', { name: button })).toBeVisible();
+    await expect(card).not.toContainText('Did your phone show it?');
+    if (!row.canPush) {
+      expect(server.asked, 'no test to a phone without an address').toEqual([{ what: 'list' }]);
+      await shot(page, 'r1245-8-no-address');
+    }
+    await card.getByRole('button', { name: 'Cancel' }).click();
+    await expect(card.getByRole('button', { name: 'Add my phone' })).toBeVisible();
+  });
+}
+
+test('R-1245: the message is gone at his yes: he sends a new one', async ({ page }) => {
+  const card = await openCard(page, appServer({ rows: [MINE], yes: [404, { error: 'GONE' }] }));
+  page.on('dialog', (d) => d.accept());
+  for (const name of ['Add my phone', 'I sent it', 'This is my phone', 'Yes, it showed']) await card.getByRole('button', { name }).click();
+  await expect(card).toContainText('This message is too old, or it is not there any more. Send a new message.');
+});
+
+test('R-1245: the app was deleted, and nobody knows if this browser is reached: the card says both, and a test clears it', async ({ page }) => {
+  const server = appServer({ now: { state: 'dead' }, test: { browsers: { asked: 1, took: 1 }, app: { asked: 0, took: 0, outcome: 'dead' }, here: true } });
+  const card = await openCard(page, server, () => [200, { ok: true, isNew: false, took: true, lastAt: null }]);
+  await expect(card).toContainText('This phone is not reached any more. MettleUp was deleted there, or the phone is new.');
+  await expect(card).toContainText('HQ does not know if alerts still reach this device. Tap "Send me a test" below.');
+  await expect(card).not.toContainText('Alerts are on');
+  await shot(page, 'r1245-9-not-reached');
+  await card.getByRole('button', { name: 'Send me a test' }).click();
+  await expect(card).toContainText('The test went out to 1 of 1 browser.');
+  await expect(card).toContainText('Alerts are on for this device, even when HQ is closed.');
+  await expect(card).toContainText('This phone is not reached any more.');
+});
+
+test('R-1245: the test did not go out to this browser: the card does not say "Alerts are on" any more', async ({ page }) => {
+  const server = appServer({ now: { state: 'on', lastAt: NOW.getTime() }, test: { browsers: { asked: 0, took: 0 }, app: { asked: 1, took: 1 }, here: false } });
+  const card = await openCard(page, server);
+  await expect(card).toContainText('Alerts are on for this device');
+  await card.getByRole('button', { name: 'Send me a test' }).click();
+  await expect(card).toContainText('The test went out to your phone app.');
+  await expect(card).not.toContainText('Alerts are on for this device');
+  await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('R-1245: his "Yes" was saved but the answer was lost: the second tap shows that the phone is on', async ({ page }) => {
+  const server = appServer({ rows: [MINE], yes: [404, { error: 'GONE' }] });
+  const card = await openCard(page, server);
+  page.on('dialog', (d) => d.accept());
+  for (const name of ['Add my phone', 'I sent it', 'This is my phone']) await card.getByRole('button', { name }).click();
+  await expect(card).toContainText('Did your phone show it?');
+  server.now = { state: 'on', lastAt: NOW.getTime() };
+  await card.getByRole('button', { name: 'Yes, it showed' }).click();
+  await expect(card).toContainText('This phone gets the alerts of HQ.');
+});
+
+test('R-1245: the server does not answer about the phone: the card says so, and "Try again" reads it', async ({ page }) => {
+  const server = appServer({ now: null });
+  const card = await openCard(page, server);
+  await expect(card).toContainText('HQ cannot read this right now. Try again in a minute.');
+  server.now = { state: 'on', lastAt: NOW.getTime() - 60_000 };
+  await card.getByRole('button', { name: 'Try again' }).click();
+  await expect(card).toContainText('This phone gets the alerts of HQ. The last one went out on 10 Dec 2026, 10:29.');
+});
+
+test('R-1245: a browser with a new address tells HQ its old one', async ({ page }) => {
+  const saved = [];
+  // The browser holds an address that was made with another key: it must be taken away before a new one can be made.
+  await page.addInitScript(() => {
+    void navigator.serviceWorker.ready.then((reg) => {
+      const { getSubscription, subscribe } = reg.pushManager;
+      let old = { endpoint: 'https://fcm.googleapis.com/fcm/send/old', unsubscribe: async () => { old = null; } };
+      reg.pushManager.getSubscription = async () => old ?? getSubscription();
+      reg.pushManager.subscribe = async (o) => {
+        if (old) throw new DOMException('another key', 'InvalidStateError');
+        return subscribe(o);
+      };
+    });
+  });
+  await openCard(page, appServer(), (b) => [200, { ok: true, isNew: saved.push(b) === 1, took: true, lastAt: NOW.getTime() }]);
+  await expect.poll(() => saved[0]?.was).toBe('https://fcm.googleapis.com/fcm/send/old');
+});
+
 test('R-1238: our website is down: a red line on every page and in Needs you, and an open HQ shows the alert', async ({ page }) => {
   await fixClock(page, NOW);
   await alertsBrowser(page, 'granted');
-  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, took: true, lastAt: NOW.getTime() }]);
   let outage;
   await page.route(`${HQ}/api/needs`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...NEEDS, outage }) }));
   await page.goto(`${HQ}/#system`);
@@ -340,7 +518,7 @@ test('R-1238: our website is down: a red line on every page and in Needs you, an
 test('R-1238: a tap on an alert opens Needs you in the open HQ, but words that are half typed stay', async ({ page }) => {
   await fixClock(page, NOW);
   await alertsBrowser(page, 'granted');
-  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, took: true, lastAt: NOW.getTime() }]);
   await page.goto(`${HQ}/#system`);
   await see(page.getByRole('heading', { name: 'System', exact: true }));
   const tap = () => page.evaluate(() => navigator.serviceWorker.dispatchEvent(Object.assign(new Event('message'), { data: { open: '#needs' } })));
@@ -359,7 +537,7 @@ test('R-1238: a tap on an alert opens Needs you in the open HQ, but words that a
 test('R-1238: the normal "Sign out" ends the alerts of this device', async ({ page }) => {
   await fixClock(page, NOW);
   await alertsBrowser(page, 'granted');
-  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, took: true, lastAt: NOW.getTime() }]);
   await page.route(`${HQ}/auth/logout`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>signed out</p>' }));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${HQ}/#system`);
