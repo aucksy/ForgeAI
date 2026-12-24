@@ -2,7 +2,7 @@
  * Gym messages, Phase 1 (14 Oct 2026): the owner's checks before a message goes, the server's rows
  * read for the Sent list, and the words for the caps (0008_gym_messages.sql).
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DAY_MAX,
@@ -15,8 +15,21 @@ import {
   messageErrorWords,
   seenText,
   sentFromRows,
+  standsApart,
+  whatsAppLeft,
+  whatsAppOpen,
   type SentMessage,
 } from '../../src/crm/shop/messages';
+import { waitingKey } from '../../src/crm/logic/sendQueue';
+import type { MemberView } from '../../src/crm/types';
+
+// The remembered lists read the clock. Only the date is set, so timers and promises run as always (TF-097).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-22T10:00:00+05:30') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('a draft', () => {
   it('needs a title, fits the limits, and has no [blanks] left', () => {
@@ -166,6 +179,48 @@ describe('the calm line before sending (R-195)', () => {
   });
 });
 
+describe('R-1251: praise and prize messages stand outside the 10 of the day (D-75)', () => {
+  const NOW = Date.parse('2026-10-22T10:00:00+05:30');
+  const rows = (n: number, more: Record<string, unknown>) =>
+    sentFromRows(
+      Array.from({ length: n }, (_, i) => ({
+        id: `r-${JSON.stringify(more)}-${i}`, kind: 'announcement', title: 'x', createdAt: '2026-10-22T03:00:00Z', recipients: 1, toGroup: true, quiet: false, ...more,
+      })),
+    );
+
+  it('after 10 "Well done" and 4 winners, "The gym is closed today" goes, with a pop-up', () => {
+    const sent = [...rows(10, { apart: 'person' }), ...rows(4, { apart: 'prize' })];
+    expect(sent).toHaveLength(14);
+    expect(capProblem('closed', sent, NOW)).toBeNull();
+    expect(calmNudge(sent, NOW)).toBeNull();
+  });
+
+  it('the 10 to everyone stay 10, and an older server without the mark counts as before', () => {
+    expect(capProblem('closed', [...rows(9, {}), ...rows(5, { apart: 'person' })], NOW)).toBeNull();
+    expect(capProblem('closed', [...rows(10, {}), ...rows(5, { apart: 'person' })], NOW)).toMatch(/^You sent 10 messages today/);
+    expect(calmNudge([...rows(2, {}), ...rows(5, { apart: 'prize' })], NOW)).toMatch(/^This is your 3rd message today, /);
+  });
+
+  it('reads the two marks; null = an ordinary message; no key = a server before 0198', () => {
+    expect(rows(1, { apart: 'person' })[0].apart).toBe('person');
+    expect(rows(1, { apart: 'prize' })[0].apart).toBe('prize');
+    for (const apart of [null, 'other', true]) expect(rows(1, { apart })[0].apart).toBeNull();
+    expect('apart' in rows(1, {})[0]).toBe(false);
+  });
+
+  it('stands apart = an announcement, now, to exactly one app member, once the server marks messages', () => {
+    const marked = rows(1, { apart: null });
+    expect(standsApart('announcement', ['a'], false, marked)).toBe(true);
+    expect(standsApart('announcement', ['a', 'a'], false, marked)).toBe(true);
+    for (const to of [['a', 'b'], [], null]) expect(standsApart('announcement', to, false, marked)).toBe(false);
+    expect(standsApart('announcement', ['a'], true, marked)).toBe(false);
+    for (const k of ['offer', 'event', 'closed', 'timing', 'reminder'] as const) expect(standsApart(k, ['a'], false, marked)).toBe(false);
+    // A server before 0198: the old limits and the old line.
+    expect(standsApart('announcement', ['a'], false, rows(3, {}))).toBe(false);
+    expect(standsApart('announcement', ['a'], false, null)).toBe(false);
+  });
+});
+
 describe('the Sent list', () => {
   it('reads the rows and says how many saw each', () => {
     const list = sentFromRows([
@@ -184,5 +239,55 @@ describe('the Sent list', () => {
     expect(messageErrorWords(new Error('TOO_MANY'))).toBe('You sent 10 messages today. That is the most for one day. Send it tomorrow.');
     expect(messageErrorWords(new Error('deadlock detected'))).toBe('Something went wrong. Please try again. Check the Sent list below before sending it again.');
     expect(draftProblem({ kind: 'announcement', title: 'Closed [', body: '' })).toMatch(/brackets/);
+  });
+});
+
+describe('R-1253: WhatsApp from the Sent list', () => {
+  const NOW = Date.parse('2026-10-17T10:00:00+05:30');
+  const DAY = 24 * 60 * 60_000;
+  const m = (over: Partial<SentMessage> = {}): SentMessage => ({
+    id: 'msg-1', kind: 'closed', title: 'Gym closed', body: 'Closed on Sunday.', createdAt: NOW, recipients: 5, seen: 0, withdrawn: false, sendAt: null, toGroup: false, ...over,
+  });
+  const view = (id: string) => ({ member: { id, fullName: id, phone: null } }) as unknown as MemberView;
+  const noApp = [view('asha'), view('ravi'), view('new')];
+  const views = [...noApp, view('has-the-app-now')];
+  const ids = (x: ReturnType<typeof whatsAppLeft>) => (Array.isArray(x) ? x.map((v: MemberView) => v.member.id) : x);
+  const notes = (members: string[], id = 'msg-1', at = NOW) => ({ [id]: { members, at } });
+
+  it('is there while a message waits, on the next day, and for 7 days after it went out; never after a take-back', () => {
+    expect(whatsAppOpen(m({ sendAt: NOW + DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 20 * DAY, sendAt: NOW - DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 7 * DAY }), NOW)).toBe(true);
+    expect(whatsAppOpen(m({ createdAt: NOW - 7 * DAY - 1 }), NOW)).toBe(false);
+    expect(whatsAppLeft(m({ withdrawn: true, sendAt: NOW + DAY }), noApp, views, {}, NOW)).toBeNull();
+  });
+
+  it('to everyone: every member without the app now, also one who joined since', () => {
+    expect(whatsAppLeft(m(), noApp, views, {}, NOW)).toBe(noApp);
+  });
+
+  it('to a group: its own members only; also one who got the app since (the server never shows it to them); not one who left the gym or joined since', () => {
+    expect(ids(whatsAppLeft(m({ toGroup: true }), noApp, views, notes(['ravi', 'left-the-gym', 'has-the-app-now']), NOW))).toEqual(['ravi', 'has-the-app-now']);
+    expect(ids(whatsAppLeft(m({ toGroup: true }), noApp, views, notes([]), NOW))).toEqual([]);
+  });
+
+  it('a group with one app member keeps its button, although the server marks it "person" (0198)', () => {
+    const one = m({ toGroup: true, kind: 'announcement', recipients: 1, apart: 'person' });
+    expect(ids(whatsAppLeft(one, noApp, views, notes(['ravi']), NOW))).toEqual(['ravi']);
+  });
+
+  it('a group this browser does not know says so, also with 1 receiver; praise and a prize say nothing', () => {
+    expect(whatsAppLeft(m({ toGroup: true }), noApp, views, {}, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1 }), noApp, views, {}, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, kind: 'announcement', apart: 'person' }), noApp, views, {}, NOW)).toBeNull();
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, kind: 'announcement' }), noApp, views, {}, NOW)).toBeNull();
+    expect(whatsAppLeft(m({ toGroup: true, recipients: 1, apart: 'prize' }), noApp, views, {}, NOW)).toBeNull();
+  });
+
+  it('after a lost answer the group is found by the same words and time, near that moment only', () => {
+    const lost = notes(['ravi'], waitingKey(m()));
+    expect(ids(whatsAppLeft(m({ toGroup: true, createdAt: NOW + 5000 }), noApp, views, lost, NOW))).toEqual(['ravi']);
+    expect(whatsAppLeft(m({ toGroup: true, title: 'Other words' }), noApp, views, lost, NOW)).toBe('unknown');
+    expect(whatsAppLeft(m({ toGroup: true, createdAt: NOW - DAY }), noApp, views, lost, NOW)).toBe('unknown');
   });
 });

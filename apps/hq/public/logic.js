@@ -179,6 +179,7 @@ const ERRORS = {
   MSG_NOT_READY: 'Messages need the database update (waiting for your yes).',
   BAD_TITLE: 'Write a title (at least 3 letters).',
   BAD_BODY: 'Write the message (at least 3 letters).',
+  REPLY_BUSY: 'Another reply was saved at the same moment, and yours was not saved. Copy your words, reload the page to read the other reply, then send yours if it is still needed.',
   REPLY_NOT_READY: 'Replies need the database update (waiting for your yes).',
   NOT_PENDING: 'That payment is already confirmed or not confirmed. The page was refreshed.',
   LIFETIME: 'This gym has a lifetime plan: nothing more to pay.',
@@ -211,11 +212,26 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
+/** R-1249: what HQ says after "Send reply". `pushed`: deploy/hq/api.js, POST /api/feedback/reply. PURE. */
+export function replyWords(pushed) {
+  if (pushed === 'sent') return { words: 'Sent. We sent a pop-up to their phone.', tone: 'good' };
+  if (pushed === 'dead') return { words: 'Your reply is saved. No pop-up went out: they probably removed the app from that phone.', tone: 'warn' };
+  if (pushed === 'retry') return { words: 'Your reply is saved, but the pop-up did not go out. Press \u201cSend reply\u201d to try the pop-up again.', tone: 'warn' };
+  return { words: 'Sent. They see it the next time they open the app.', tone: 'good' };
+}
+
+/** The card's question after a reply was saved: the reply in its list, done, and whether a pop-up can still go. PURE. */
+export function afterReply(r, text, res, at) {
+  const old = Array.isArray(r.replyList) && r.replyList.length ? r.replyList : r.reply ? [{ text: r.reply, at: r.reply_at || '' }] : [];
+  const replyList = res.again ? old : r.replyListKept === true ? [...old, { text, at }] : [{ text, at }];
+  return { ...r, reply: text, reply_at: res.again ? r.reply_at : at, replyList, status: 'done', needsReply: false, can_push: res.pushed === 'retry' ? 1 : 0 };
+}
+
 /** The audit log's action names, in plain words. */
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
   sign_out_all: 'Signed out of HQ on all devices',
-  alarm_phone_on: 'Added a phone for the alerts of HQ',
+  alarm_phone_on: 'Added a device for the alerts of HQ',
   alarm_phone_off: 'Took the phone app off the alerts of HQ',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
@@ -242,6 +258,8 @@ const ACTIONS = {
   delete_gym_refused: 'A gym delete was refused (nothing deleted)',
   feedback_status: 'Changed a feedback status',
   feedback_reply: 'Replied to a help question',
+  help_pop_up_again: 'Only the pop-up was tried again',
+  help_same_reply: 'The same reply was already saved, nothing was sent',
   english_rewrite: 'Used the English helper on a reply',
   lead_status: 'Changed a lead status',
   ai_limit_set: 'Changed a gym’s AI limit',
@@ -271,6 +289,9 @@ const ACTIONS = {
 };
 
 export function actionWords(action) {
+  // R-1249: the line above this one named a change; the server could not save it.
+  const tried = /^(.+)_not_saved$/.exec(String(action || ''));
+  if (tried) return `Not saved: ${ACTIONS[tried[1]] || tried[1]}`;
   return ACTIONS[action] || action;
 }
 

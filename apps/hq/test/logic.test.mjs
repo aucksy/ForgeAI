@@ -100,6 +100,7 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
   assert.equal(actionWords('support_view'), 'Looked at a gym’s records (support access)');
   assert.equal(actionWords('remove_robot_gyms'), 'Deleted fake gyms made by our test robots');
   assert.equal(actionWords('something_new'), 'something_new');
+  assert.equal(actionWords('lead_status_not_saved'), 'Not saved: Changed a lead status'); // R-1249
 });
 
 test('every action the server logs has words on the Log page', () => {
@@ -110,7 +111,7 @@ test('every action the server logs has words on the Log page', () => {
   const names = new Set();
   // ('delete_request_' || p_step is one name per step: added below.)
   for (const m of sql.matchAll(/_hq_log\([^,]+,\s*'([a-z_]*[a-z])'(?!\s*\|\|)/g)) names.add(m[1]);
-  for (const m of worker.matchAll(/(?:log\(|p_action: )'([a-z_]+)'/g)) names.add(m[1]);
+  for (const m of worker.matchAll(/(?:log\(|loggedChange\(|secondLine\(|p_action: )'([a-z_]+)'/g)) names.add(m[1]);
   for (const step of ['called', 'reminded', 'cancel', 'member_done']) names.add(`delete_request_${step}`);
   assert.ok(names.size >= 25, `found ${names.size}`);
   for (const n of names) assert.notEqual(actionWords(n), n, `no words for ${n}`);

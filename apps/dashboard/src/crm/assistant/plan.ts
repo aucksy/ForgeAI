@@ -16,7 +16,7 @@ import { saleDefaults, validateSale } from '../logic/selling';
 import { workoutPlanProblem } from '../logic/workoutPlans';
 import type { DietDraft } from '../logic/dietPlans';
 import { appIdsOf, appPhones, withoutApp } from '../logic/audience';
-import { calmNudge, capProblem, draftProblem, sendAtFromLocal, type MessageKind, type SentMessage } from '../shop/messages';
+import { calmNudge, capProblem, draftProblem, standsApart, sendAtFromLocal, type MessageKind, type SentMessage } from '../shop/messages';
 import type { ExpenseCategory, MemberView, Membership, PaymentMethod, Plan, WorkoutPlanDraft } from '../types';
 import { membersInGroup, pickMember, type AnswerData, type AnswerRow, type FollowUp } from './answer';
 import { bestMatch, matchMember } from './match';
@@ -589,7 +589,8 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       if (!reach) problems.push(problem('group', 'This group could not be found. Pick another.'));
       else if (reach.group.length === 0 && !reach.everyone) problems.push(problem('group', 'Nobody is in this group right now.'));
       const goesInApp = reach ? reach.everyone || (reach.appIds?.length ?? 0) > 0 : false;
-      if (goesInApp) {
+      // R-1251: a personal message to one member is not in the gym's 10; the server has the last word (0198).
+      if (goesInApp && !standsApart(dr.kind, reach?.everyone ? null : reach?.appIds, !!dr.sendAt, d.sent)) {
         const cap = capProblem(dr.kind, d.sent, d.now, at);
         if (cap) problems.push(problem('kind', cap));
         const calm = calmNudge(d.sent, d.now, at);

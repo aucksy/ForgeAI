@@ -1,6 +1,6 @@
 /**
  * More → Send feedback (launch H7): write to MettleUp; the words are in logic/feedback.ts.
- * R-449: the owner's "MettleUp access" card (let MettleUp support look, and every look) lives here, under
+ * R-449: the owner's "MettleUp access" card (let MettleUp support look, and what they looked at) lives here, under
  * the questions, where an owner goes when support needs to see his records (it was under Settings → Sign-in & data).
  * F209: a question sent here is paid from the gym's AI credits (the sign-in key goes with it). With no credit left the
  * answer comes from the help pages; the owner then gets a button to the AI Assistant, where the credits are.

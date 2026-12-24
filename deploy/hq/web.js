@@ -142,12 +142,14 @@ export function replyListOf(raw, reply = '', replyAt = '') {
 
 /**
  * Save the team's reply to one message; the message is marked done. -> { pushTo } (the phone's push
- * address, '' when none; cleared here so it is used once) or null when there is no such message.
+ * address, '' when none) or null when there is no such message, or when another reply was saved at the same moment twice.
+ * R-1249 (C-93): the address stays here; api.js takes it with claimPushTo right before the pop-up. The same text as the
+ * newest reply is not added again (`again: true`): "Send reply" pressed twice tries only the pop-up.
  * R-452: with panel migration 0014 a new reply is ADDED under the earlier ones (a correction or a top-up
  * after the AI's answer or an earlier reply); `reply` / `reply_at` always hold the newest, for older apps.
  * Before 0014 the new reply replaces the old one, as before.
  */
-export async function saveReply(db, id, reply, now) {
+export async function saveReply(db, id, reply, now, tries = 2) {
   if (!Number.isInteger(id) || id < 1 || !reply) return null;
   const at = now.toISOString();
   let row;
@@ -159,18 +161,38 @@ export async function saveReply(db, id, reply, now) {
     const old = await db.prepare('SELECT id, push_to FROM feedback WHERE id = ?').bind(id).first();
     if (!old) return null;
     await db
-      .prepare("UPDATE feedback SET reply = ?, reply_at = ?, push_to = '', status = 'done', sorted_at = ? WHERE id = ?")
+      .prepare("UPDATE feedback SET reply = ?, reply_at = ?, status = 'done', sorted_at = ? WHERE id = ?")
       .bind(reply, at, at, id)
       .run();
     return { pushTo: String(old.push_to || '') };
   }
   if (!row) return null;
-  const list = [...replyListOf(row.replies, row.reply, row.reply_at), { text: reply, at }].slice(-MAX_TEAM_REPLIES);
-  await db
-    .prepare("UPDATE feedback SET reply = ?, reply_at = ?, replies = ?, push_to = '', status = 'done', sorted_at = ? WHERE id = ?")
-    .bind(reply, at, JSON.stringify(list), at, id)
+  const pushTo = String(row.push_to || '');
+  const before = replyListOf(row.replies, row.reply, row.reply_at);
+  if (before.at(-1)?.text === reply) {
+    await db.prepare("UPDATE feedback SET status = 'done', sorted_at = ? WHERE id = ?").bind(at, id).run();
+    return { pushTo, again: true };
+  }
+  const list = [...before, { text: reply, at }].slice(-MAX_TEAM_REPLIES);
+  // Only on top of the list that was read: a reply that another tab saved in between is never lost. Then once more.
+  const r = await db
+    .prepare("UPDATE feedback SET reply = ?, reply_at = ?, replies = ?, status = 'done', sorted_at = ? WHERE id = ? AND replies = ?")
+    .bind(reply, at, JSON.stringify(list), at, id, row.replies)
     .run();
-  return { pushTo: String(row.push_to || '') };
+  if (r?.meta?.changes) return { pushTo };
+  return tries > 1 ? saveReply(db, id, reply, now, tries - 1) : null;
+}
+
+/** R-1249 (C-93): take the phone's address of one message for one pop-up. False = another request has it. */
+export async function claimPushTo(db, id, pushTo) {
+  const r = await db.prepare("UPDATE feedback SET push_to = '' WHERE id = ? AND push_to = ?").bind(id, pushTo).run();
+  return Boolean(r?.meta?.changes);
+}
+
+/** The pop-up did not leave (a passing fault): the address goes back for the next try. */
+export async function putBackPushTo(db, id, pushTo) {
+  const r = await db.prepare("UPDATE feedback SET push_to = ? WHERE id = ? AND push_to = ''").bind(pushTo, id).run();
+  return Boolean(r?.meta?.changes);
 }
 
 /**

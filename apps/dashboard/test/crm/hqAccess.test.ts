@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
+  accessEntries,
   actionLine,
+  clock,
+  dayTime,
   grantLine,
   hqAccessFromRow,
+  listIsFull,
   lookedWords,
   notLiveYet,
   openGrant,
@@ -11,6 +15,10 @@ import {
 } from '../../src/crm/auth/hqAccess';
 import { authErrorCode, authErrorWords, SUSPENDED_WORDS } from '../../src/crm/auth/signin';
 import { errorWords } from '../../src/crm/shop/logic';
+
+// The lines leave out the year only when it is this year.
+beforeAll(() => { vi.useFakeTimers({ now: new Date('2026-12-24T10:00:00Z'), toFake: ['Date'] }); });
+afterAll(() => { vi.useRealTimers(); });
 
 // 23 Oct 2026, 14:05 India time = 08:35 UTC.
 const at = (hhmm: string) => {
@@ -70,6 +78,40 @@ describe('MettleUp access list (#51)', () => {
     expect(openGrant({ status: 'active', grants: [grant()], actions: [], trial: null })).toBeNull();
     expect(notLiveYet({ code: 'PGRST202', message: 'Could not find the function public.owner_hq_access' })).toBe(true);
     expect(notLiveYet(new Error('OWNER_ONLY'))).toBe(false);
+  });
+});
+
+describe('one list, newest first (R-1250)', () => {
+  const none = hqAccessFromRow(null);
+
+  it('support access and other actions stand in one list by time', () => {
+    const a = {
+      ...none,
+      grants: [grant({ startsAt: at('10:00'), endsAt: at('11:00') }), grant({ grantId: 'g2', startsAt: at('07:00'), endsAt: at('08:00') })],
+      actions: [{ at: at('11:30'), action: 'set_plan', reason: null }, { at: at('09:00'), action: 'create_gym', reason: null }],
+    };
+    expect(accessEntries(a).map((e) => e.at)).toEqual([at('11:30'), at('10:00'), at('09:00'), at('07:00')]);
+    expect(new Set(accessEntries(a).map((e) => e.key)).size).toBe(4);
+  });
+
+  it('direct reads that a server sends make no line: the card says that they are not in this list', () => {
+    const a = hqAccessFromRow({ status: 'active', grants: [], actions: [], direct: [{ at: at('14:05'), kind: 'read', tables: ['crm_records'], allGyms: true }], directSince: at('09:00') });
+    expect(a).toEqual({ ...none, status: 'active' });
+    expect(accessEntries(a)).toEqual([]);
+  });
+
+  it('older entries can exist only when the server sent as many as it can', () => {
+    const grants = (n: number) => Array.from({ length: n }, () => grant());
+    const actions = (n: number) => Array.from({ length: n }, () => ({ at: at('09:00'), action: 'set_plan', reason: null }));
+    expect([listIsFull(none), listIsFull({ ...none, grants: grants(99), actions: actions(49) })]).toEqual([false, false]);
+    expect([listIsFull({ ...none, grants: grants(100) }), listIsFull({ ...none, actions: actions(50) })]).toEqual([true, true]);
+  });
+
+  it('midnight reads 00:05, and another year is named', () => {
+    expect(clock('2026-10-22T18:35:00Z')).toBe('00:05');
+    expect(dayTime('2026-10-22T18:35:00Z')).toBe('23 Oct, 00:05');
+    expect(dayTime('2025-10-22T08:35:00Z')).toBe('22 Oct 2025, 14:05');
+    expect(dayTime('no date')).toBe('');
   });
 });
 

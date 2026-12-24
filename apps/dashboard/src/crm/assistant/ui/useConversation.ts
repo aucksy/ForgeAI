@@ -13,6 +13,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { getLang, t } from '../../lang/lang';
 import * as shopApi from '../../shop/api';
+import { sendNoted } from '../../shop/sendNoted';
 import { saveDiet } from '../../shop/bodyApi';
 import { useCrm } from '../../store';
 import { isDayLimit, noteFull, noteLeft } from '../allowance';
@@ -87,6 +88,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       saveDiet,
       // The card itself offers the WhatsApp list after sending (Cards.tsx DoneView): nothing pops up by itself.
       queueWhatsApp: () => undefined,
+      withNote: (note, run) => sendNoted(store.snapshot.gym.gymId, note, run),
       key,
       taker: takerOf(session),
     }),

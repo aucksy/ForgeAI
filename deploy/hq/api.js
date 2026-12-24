@@ -2,7 +2,7 @@
 // sign-in check in worker.js (a verified email on the allow-list), and every POST came from HQ's own
 // page (same-origin check in worker.js). Every gym server call goes through the hq_* functions, which
 // write the audit log themselves; anything done in Cloudflare's database (feedback, leads, AI limits)
-// is written to the same audit log first, with hq_log.
+// is written to the same audit log first, with hq_log; when the change is then not saved, a second line says so (R-1249).
 // Answers: 200 JSON, or { error: CODE } with 400 (refused), 401 (FRESH: sign in again), 404, 503.
 
 import { addPhone, forgetPhones, readPhone, sendTest } from './alarmPhones.js';
@@ -34,17 +34,21 @@ import {
   assistNormal,
   ASSIST_LIMIT_MAX,
   checkMessage,
+  claimPushTo,
   cleanReply,
   deleteRequestsInFeedback,
+  FEEDBACK_STATUS,
   getHelpQuestion,
   helpTotal,
   getLead,
   indiaDay,
+  LEAD_STATUS,
   listFeedback,
   listLeads,
   listMessages,
   monthStart,
   newFeedbackByGym,
+  putBackPushTo,
   removeMessage,
   saveReply,
   setAiLimit,
@@ -57,6 +61,12 @@ import {
 
 export const NORMAL_AI_LIMIT = 20; // deploy/panel/aiMatch.js PER_GYM_PER_DAY
 const MAX_BODY = 20_000;
+/** R-1249: the reason on a "Not saved" line of the Log, as the owner reads it. */
+const NOT_SAVED_WHY = Object.freeze({
+  gone: 'It is not there any more, or it changed at the same moment',
+  refused: 'The push service did not take the phone',
+  fault: 'The database gave no good answer',
+});
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function json(status, body) {
@@ -207,6 +217,29 @@ export async function handleApi(request, env, who, deps = {}) {
   const db = (fn, args) => rpc(env, fn, { p_actor: who.email, ...args }, ctx);
   const log = (action, gym = null, reason = null, detail = {}) =>
     rpc(env, 'hq_log', { p_actor: who.email, p_action: action, p_gym: gym, p_reason: reason, p_detail: detail }, ctx);
+  const secondLine = async (action, gym, reason, detail) => {
+    try {
+      await log(action, gym, reason, detail);
+    } catch (e) {
+      console.error(`[hq-api] the Log has no line "${action}" (id ${detail?.id ?? 'none'})`, e instanceof Error ? e.message : 'error');
+    }
+  };
+  // R-1249 (C-75): a change in Cloudflare's database. The line first, so no change is ever made without one (the log down =
+  // nothing changes); when the change is then not saved, a second line "<action>_not_saved" says so. `save` answers false
+  // or null when nothing was saved.
+  const loggedChange = async (action, gym, reason, detail, save, no = NOT_SAVED_WHY.gone) => {
+    await log(action, gym, reason, detail);
+    const notSaved = (why) => secondLine(`${action}_not_saved`, gym, why, detail);
+    let done;
+    try {
+      done = await save();
+    } catch (e) {
+      await notSaved(NOT_SAVED_WHY.fault);
+      throw e;
+    }
+    if (done === false || done === null) await notSaved(no);
+    return done;
+  };
   const route = `${request.method} ${url.pathname}`;
   const q = url.searchParams;
 
@@ -436,7 +469,15 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!phone) return refuse('BAD_REQUEST');
       if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
       const was = readPhone({ ...phone, endpoint: b.was })?.endpoint ?? null; // the address that this browser had before
-      return json(200, { ok: true, ...(await addPhone(env, phone, { signedAt: who.madeAt, was, fetchImpl, now: now.getTime() })) });
+      const logged = async (change) => {
+        let out;
+        await loggedChange('alarm_phone_on', null, null, { browser: true }, async () => {
+          out = await change();
+          return out.took;
+        }, NOT_SAVED_WHY.refused);
+        return out;
+      };
+      return json(200, { ok: true, ...(await addPhone(env, phone, { signedAt: who.madeAt, was, fetchImpl, now: now.getTime(), logged })) });
     }
 
     // R-1245: "Send me a test": the phone app and the browsers, the one in his hand first.
@@ -450,8 +491,7 @@ export async function handleApi(request, env, who, deps = {}) {
     if (route === 'POST /api/app-phone') {
       if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
       if (b.what === 'off') {
-        await log('alarm_phone_off');
-        await forgetAppPhone(env);
+        await loggedChange('alarm_phone_off', null, null, {}, () => forgetAppPhone(env));
         return json(200, { state: 'none' });
       }
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
@@ -462,8 +502,8 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!Number.isInteger(b.id) || b.id < 1) return refuse('BAD_REQUEST');
       if (b.what === 'test') return json(200, { sent: await testAppPhone(env, b.id, { fetchImpl, now: now.getTime() }) });
       if (b.what === 'yes') {
-        await log('alarm_phone_on', null, null, { id: b.id });
-        return (await addAppPhone(env, b.id, { signedAt: who.madeAt, now: now.getTime() })) ? json(200, { state: 'on', lastAt: now.getTime() }) : refuse('GONE');
+        const added = await loggedChange('alarm_phone_on', null, null, { id: b.id }, async () => Boolean(await addAppPhone(env, b.id, { signedAt: who.madeAt, now: now.getTime() })));
+        return added ? json(200, { state: 'on', lastAt: now.getTime() }) : refuse('GONE');
       }
       return refuse('BAD_REQUEST');
     }
@@ -499,30 +539,54 @@ export async function handleApi(request, env, who, deps = {}) {
 
     if (route === 'POST /api/feedback/status') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
-      if (!Number.isInteger(b.id) || typeof b.status !== 'string') return refuse('BAD_REQUEST');
-      await log('feedback_status', null, null, { id: b.id, status: b.status });
-      return (await setFeedbackStatus(env.WEB, b.id, b.status, text(b.note, 500), now)) ? json(200, { ok: true }) : refuse('GONE');
+      if (!Number.isInteger(b.id) || !FEEDBACK_STATUS.includes(b.status)) return refuse('BAD_REQUEST');
+      const done = await loggedChange('feedback_status', null, null, { id: b.id, status: b.status }, () => setFeedbackStatus(env.WEB, b.id, b.status, text(b.note, 500), now));
+      return done ? json(200, { ok: true }) : refuse('GONE');
     }
 
     // R-319 item 10: the owner's reply to a help question. Saved beside the question (the app reads it
     // with its own secret, deploy/panel/help.js /api/help/replies); the message is marked done; a phone
-    // that left a push address gets "The MettleUp team replied" once.
+    // that left a push address gets "The MettleUp team replied" once. R-1249 (C-93): this request
+    // takes the address first, so two requests never send two pop-ups; after a passing fault it tries once more, and when
+    // that fails too the address goes back and the page keeps the words: "Send reply" then tries only the pop-up.
+    // pushed: 'sent' | 'dead' (the address is not valid any more) | 'retry' | 'no-phone'.
     if (route === 'POST /api/feedback/reply') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       const reply = cleanReply(b.reply);
       if (!Number.isInteger(b.id) || b.id < 1) return refuse('BAD_REQUEST');
       if (reply.length < 2) return refuse('EMPTY');
-      await log('feedback_reply', null, null, { id: b.id, length: reply.length });
+      const line = { id: b.id, length: reply.length };
       let saved;
       try {
-        saved = await saveReply(env.WEB, b.id, reply, now);
+        saved = await loggedChange('feedback_reply', null, null, line, () => saveReply(env.WEB, b.id, reply, now));
       } catch (e) {
+        if (e instanceof DbError) throw e; // the log itself is down: nothing was saved
         console.error('[hq-api] reply not saved', e instanceof Error ? e.message : 'error');
         return refuse('REPLY_NOT_READY', 503);
       }
-      if (!saved) return refuse('GONE');
-      const pushed = saved.pushTo ? await sendOne(env, fcmHelpReplyMessage(b.id, saved.pushTo), { fetchImpl, now: now.getTime() }) : 'no-phone';
-      return json(200, { ok: true, pushed });
+      if (!saved) return refuse((await getHelpQuestion(env.WEB, b.id)) ? 'REPLY_BUSY' : 'GONE');
+      let pushed = 'no-phone';
+      let mine = false;
+      if (saved.pushTo) {
+        try {
+          mine = await claimPushTo(env.WEB, b.id, saved.pushTo);
+        } catch (e) {
+          console.error('[hq-api] the phone address could not be taken', e instanceof Error ? e.message : 'error');
+          pushed = 'retry';
+        }
+      }
+      if (mine) {
+        const over = (o) => o === 'sent' || o === 'dead';
+        let noKey = false; // no key for pop-ups in this HQ: a next try cannot work either
+        const send = () => sendOne(env, fcmHelpReplyMessage(b.id, saved.pushTo), { fetchImpl, now: now.getTime() }); // waits 5 s at most
+        pushed = await send();
+        if (pushed === 'no-secret') noKey = true;
+        else if (!over(pushed)) pushed = await send();
+        // Not put back = no next try, so the page must not promise one.
+        if (!over(pushed)) pushed = (await webPart('phone address after a pop-up that did not leave', () => putBackPushTo(env.WEB, b.id, saved.pushTo))) && !noKey ? 'retry' : 'no-phone';
+      }
+      if (saved.again) await secondLine(mine ? 'help_pop_up_again' : 'help_same_reply', null, null, { id: b.id });
+      return json(200, { ok: true, pushed, again: saved.again === true });
     }
 
     // The English helper (owner, 12 Nov 2026): Gemini rewrites the owner's draft reply. The question is
@@ -547,24 +611,24 @@ export async function handleApi(request, env, who, deps = {}) {
 
     if (route === 'POST /api/leads/status') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
-      if (!Number.isInteger(b.id) || typeof b.status !== 'string') return refuse('BAD_REQUEST');
-      await log('lead_status', null, null, { id: b.id, status: b.status });
-      return (await setLeadStatus(env.WEB, b.id, b.status, text(b.note, 500))) ? json(200, { ok: true }) : refuse('GONE');
+      if (!Number.isInteger(b.id) || !LEAD_STATUS.includes(b.status)) return refuse('BAD_REQUEST');
+      const done = await loggedChange('lead_status', null, null, { id: b.id, status: b.status }, () => setLeadStatus(env.WEB, b.id, b.status, text(b.note, 500)));
+      return done ? json(200, { ok: true }) : refuse('GONE');
     }
 
     if (route === 'POST /api/messages/send') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       const checked = checkMessage(b);
       if (checked.error) return refuse(checked.error);
-      await log('hq_message_sent', null, null, { title: checked.value.title });
-      return json(200, { ok: true, id: await addMessage(env.WEB, checked.value, now) });
+      const made = await loggedChange('hq_message_sent', null, null, { title: checked.value.title }, async () => ({ id: await addMessage(env.WEB, checked.value, now) }));
+      return json(200, { ok: true, id: made.id });
     }
 
     if (route === 'POST /api/messages/remove') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       if (!Number.isInteger(b.id)) return refuse('BAD_REQUEST');
-      await log('hq_message_removed', null, null, { id: b.id });
-      return (await removeMessage(env.WEB, b.id, now)) ? json(200, { ok: true }) : refuse('GONE');
+      const done = await loggedChange('hq_message_removed', null, null, { id: b.id }, () => removeMessage(env.WEB, b.id, now));
+      return done ? json(200, { ok: true }) : refuse('GONE');
     }
 
     if (route === 'POST /api/gym/status') {
@@ -628,7 +692,7 @@ export async function handleApi(request, env, who, deps = {}) {
         await webPart('lead after gym made', async () => {
           const lead = await getLead(env.WEB, leadId);
           if (lead && (lead.status === 'new' || lead.status === 'called')) {
-            await setLeadStatus(env.WEB, leadId, 'demo', `${lead.note ? `${lead.note} | ` : ''}Gym made in HQ: ${made.joinCode}`);
+            await loggedChange('lead_status', null, null, { id: leadId, status: 'demo' }, () => setLeadStatus(env.WEB, leadId, 'demo', `${lead.note ? `${lead.note} | ` : ''}Gym made in HQ: ${made.joinCode}`));
           }
         });
       }
@@ -688,7 +752,7 @@ export async function handleApi(request, env, who, deps = {}) {
       });
       const fb = /^fb-(\d{1,12})$/.exec(text(b.sourceRef, 40));
       if (fb && b.source === 'admin_app' && env.WEB) {
-        await webPart('feedback after request written', () => setFeedbackStatus(env.WEB, Number(fb[1]), 'done', 'Delete request written in HQ', now));
+        await webPart('feedback after request written', () => loggedChange('feedback_status', null, null, { id: Number(fb[1]), status: 'done' }, () => setFeedbackStatus(env.WEB, Number(fb[1]), 'done', 'Delete request written in HQ', now)));
       }
       return json(200, made);
     }
@@ -753,10 +817,10 @@ export async function handleApi(request, env, who, deps = {}) {
       const perDay = n(b.perDay, ASSIST_LIMIT_MAX.perDay);
       const voiceMinutes = n(b.voiceMinutes, ASSIST_LIMIT_MAX.voiceMinutes);
       if (!isUuid(b.gymId) || Number.isNaN(perDay) || Number.isNaN(voiceMinutes)) return refuse('BAD_REQUEST');
-      await log('assist_limit_set', b.gymId, text(b.reason, 500) || null, { perDay, voiceMinutes });
       try {
-        await setAssistLimit(env.WEB, b.gymId, perDay, voiceMinutes, now);
+        await loggedChange('assist_limit_set', b.gymId, text(b.reason, 500) || null, { perDay, voiceMinutes }, () => setAssistLimit(env.WEB, b.gymId, perDay, voiceMinutes, now));
       } catch (e) {
+        if (e instanceof DbError) throw e; // the log itself is down: nothing was saved
         console.warn('[hq] assist_limits not writable (panel D1 0015 not applied?)', e instanceof Error ? e.message : 'error');
         return refuse('AI_NOT_READY', 503);
       }
@@ -767,8 +831,7 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       const perDay = b.perDay === null ? null : Number(b.perDay);
       if (!isUuid(b.gymId) || (perDay !== null && (!Number.isInteger(perDay) || perDay < 0 || perDay > AI_LIMIT_MAX))) return refuse('BAD_REQUEST');
-      await log('ai_limit_set', b.gymId, text(b.reason, 500) || null, { perDay });
-      await setAiLimit(env.WEB, b.gymId, perDay, now);
+      await loggedChange('ai_limit_set', b.gymId, text(b.reason, 500) || null, { perDay }, () => setAiLimit(env.WEB, b.gymId, perDay, now));
       return json(200, { ok: true, aiLimit: perDay ?? NORMAL_AI_LIMIT });
     }
 

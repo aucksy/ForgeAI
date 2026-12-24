@@ -156,3 +156,10 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1243: the "AI credits" sheet says that work without the AI is free, that one message is 1 credit for any
   number of members, and the day of each use. A broken answer of the help AI is logged with no letter of it. No new data goes
   to any AI.
+- 24 Dec 2026, R-1249: speaking to the AI Assistant is refused before the recording goes to Groq when the gym is paused,
+  the owner's questions or the gym's requests of the day are used, or the monthly limit is reached. The server log keeps
+  the status and a short code of a refused call. No new data goes to any AI.
+- 24 Dec 2026, R-1253: after a planned message, the assistant's card says where its WhatsApp button is on the day, and the WhatsApp
+  text has the bold title and the gym's name, as on the Messages page. No new data goes to any AI.
+- 24 Dec 2026, R-1255: the shared filter also hides ID numbers, card numbers and mobiles written with long dashes, wide gaps,
+  slashes, commas or Hindi digits. Less goes to an AI than before; nothing new does.

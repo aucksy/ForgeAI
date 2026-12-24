@@ -28,9 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, claimPushTo, putBackPushTo, listFeedback, MAX_TEAM_REPLIES } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { aiCostRows, callRequest, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
+import { actionWords, afterReply, replyWords, aiCostRows, callRequest, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -1021,17 +1021,188 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
   assert.equal((await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: ' ' }, e, n2)).status, 400);
   const sent = await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Yes, up to 30 days. Ask at the desk.' }, e, n2);
   assert.equal(sent.status, 200);
-  assert.deepEqual(await sent.json(), { ok: true, pushed: 'sent' });
+  assert.deepEqual(await sent.json(), { ok: true, pushed: 'sent', again: false });
   assert.equal(fcmSent.length, 1);
   assert.equal(fcmSent[0].message.token, 'fcm-token-abcdefghijklmnopqrstuvwxyz');
   assert.equal(fcmSent[0].message.data.tag, `help-reply-${rows[0].id}`);
   const row = web.raw.prepare('SELECT reply, status, push_to FROM feedback WHERE id = ?').get(rows[0].id);
   assert.deepEqual([row.reply, row.status, row.push_to], ['Yes, up to 30 days. Ask at the desk.', 'done', '']);
   // A second reply (a correction) is saved, with no second pop-up: the address was used once.
-  assert.deepEqual(await (await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Correction: 45 days.' }, e, n2)).json(), { ok: true, pushed: 'no-phone' });
+  assert.deepEqual(await (await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Correction: 45 days.' }, e, n2)).json(), { ok: true, pushed: 'no-phone', again: false });
   assert.equal(fcmSent.length, 1);
   assert.equal((await (await api('GET', '/api/needs', null, e, n2)).json()).helpNeedsReply, 1);
   assert.equal((await api('POST', '/api/feedback/reply', { id: 999, reply: 'Hello there' }, e, n2)).status, 400);
+});
+
+// R-1249 (C-93): a pop-up that failed can be tried again, and nobody gets the same reply two times.
+test('C-93: a pop-up that fails two times puts the phone address back; the same reply again tries only the pop-up; a dead address is forgotten', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1([...ALL_PANEL_MIGRATIONS, '0014_help_reply_list.sql']);
+  const pem = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const e = env({ WEB: web, FCM_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'c93@forgeai-d7eea.iam.gserviceaccount.com', private_key: pem, project_id: 'forgeai-d7eea', token_uri: 'https://oauth2.googleapis.com/token' }) });
+  const net = fakeNet({ db: { hq_log: null } });
+  let fcm = () => jsonRes(503, { error: { status: 'UNAVAILABLE' } });
+  const tags = [];
+  const fetchImpl = async (url, init) => {
+    const u = String(url);
+    if (u.startsWith('https://oauth2.googleapis.com/')) return jsonRes(200, { access_token: 'at-c93', expires_in: 3599 });
+    if (u.startsWith('https://fcm.googleapis.com/')) {
+      tags.push(JSON.parse(init.body).message.data.tag);
+      return fcm();
+    }
+    return net.fetchImpl(url, init);
+  };
+  const add = (key) => Number(web.raw.prepare("INSERT INTO feedback (at, source, text, covered, push_to, sender, reply_key) VALUES ('2026-12-24T10:00:00Z', 'member', 'Q', 'no', 'phone-address', 'install-1', ?)").run(key).lastInsertRowid);
+  const row = (id) => web.raw.prepare('SELECT push_to, replies FROM feedback WHERE id = ?').get(id);
+  const reply = (id, words) => quiet(async () => (await api('POST', '/api/feedback/reply', { id, reply: words }, e, { fetchImpl })).json());
+
+  const id = add('k1');
+  assert.deepEqual(await reply(id, 'Yes, 30 days.'), { ok: true, pushed: 'retry', again: false });
+  assert.equal(tags.length, 2, 'tried once more in the same request');
+  assert.equal(row(id).push_to, 'phone-address', 'back for the next try');
+  fcm = () => jsonRes(200, { name: 'm1' });
+  assert.deepEqual(await reply(id, 'Yes, 30 days.'), { ok: true, pushed: 'sent', again: true });
+  assert.deepEqual(net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body).p_action), ['feedback_reply', 'feedback_reply', 'help_pop_up_again']);
+  assert.equal(row(id).push_to, '');
+  assert.deepEqual(JSON.parse(row(id).replies).map((x) => x.text), ['Yes, 30 days.'], 'the member reads the reply once');
+  assert.deepEqual([...new Set(tags)], [`help-reply-${id}`], 'one tag: a second pop-up takes the place of the first');
+  assert.deepEqual(await reply(id, 'Yes, 30 days.'), { ok: true, pushed: 'no-phone', again: true });
+  assert.equal(tags.length, 3);
+  assert.equal(JSON.parse(net.rpcCalls('hq_log').at(-1).init.body).p_action, 'help_same_reply');
+
+  // The first send fails, the second one in the same request leaves.
+  const slow = add('k3');
+  const answers = [503, 200];
+  fcm = () => { const s = answers.shift(); return jsonRes(s, s === 200 ? { name: 'm' } : { error: { status: 'UNAVAILABLE' } }); };
+  assert.deepEqual(await reply(slow, 'Hello.'), { ok: true, pushed: 'sent', again: false });
+  assert.equal(row(slow).push_to, '');
+
+  // Two requests at the same moment: one takes the address, the other sends nothing.
+  const twice = add('k4');
+  assert.equal(await claimPushTo(web, twice, 'phone-address'), true);
+  assert.equal(await claimPushTo(web, twice, 'phone-address'), false);
+  assert.equal(await putBackPushTo(web, twice, 'phone-address'), true);
+  assert.equal(row(twice).push_to, 'phone-address');
+  fcm = () => jsonRes(200, { name: 'm2' });
+  const sentBefore = tags.length;
+  const both = await quiet(() => Promise.all([1, 2].map(async () => (await api('POST', '/api/feedback/reply', { id: twice, reply: 'Same words.' }, e, { fetchImpl })).json())));
+  assert.equal(tags.length, sentBefore + 1, 'two presses at once ring the phone once');
+  assert.deepEqual(both.map((x) => x.pushed ?? x.error).sort(), ['no-phone', 'sent']);
+
+  const gone = add('k2');
+  fcm = () => jsonRes(404, { error: { status: 'NOT_FOUND' } });
+  assert.deepEqual(await reply(gone, 'Hello there.'), { ok: true, pushed: 'dead', again: false });
+  assert.equal(row(gone).push_to, '');
+});
+
+test('C-93: another reply saved at the same moment is never lost; when it happens two times, nothing is saved and the Log says so', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1([...ALL_PANEL_MIGRATIONS, '0014_help_reply_list.sql']);
+  const id = Number(web.raw.prepare("INSERT INTO feedback (at, source, text, covered, sender, reply_key) VALUES ('2026-12-24T10:00:00Z', 'member', 'Q', 'no', 'install-1', 'k')").run().lastInsertRowid);
+  const words = () => replyListOf(web.raw.prepare('SELECT replies FROM feedback WHERE id = ?').get(id).replies).map((x) => x.text);
+  // Between the read and the save, the other tab saves its own reply `left` times.
+  let left = 1;
+  let n = 0;
+  const busy = {
+    prepare: (sql) => ({
+      bind: (...args) => {
+        const s = web.prepare(sql).bind(...args);
+        return { ...s, run: async () => {
+          if (/AND replies = \?/.test(sql) && left > 0) {
+            left -= 1;
+            n += 1;
+            web.raw.prepare('UPDATE feedback SET replies = ? WHERE id = ?').run(JSON.stringify([...replyListOf(web.raw.prepare('SELECT replies FROM feedback WHERE id = ?').get(id).replies), { text: `Other ${n}`, at: `2026-12-24T10:0${n}:00.000Z` }]), id);
+          }
+          return s.run();
+        } };
+      },
+    }),
+  };
+  assert.deepEqual(await saveReply(busy, id, 'Mine', new Date('2026-12-24T11:00:00Z')), { pushTo: '' });
+  assert.deepEqual(words(), ['Other 1', 'Mine']);
+  left = 2;
+  const net = fakeNet({ db: { hq_log: null } });
+  const res = await quiet(() => api('POST', '/api/feedback/reply', { id, reply: 'Mine again' }, env({ WEB: busy }), net));
+  assert.deepEqual([res.status, await res.json()], [400, { error: 'REPLY_BUSY' }], 'the question is still there, so not "gone"');
+  assert.ok(!words().includes('Mine again'));
+  assert.deepEqual(net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body).p_action), ['feedback_reply', 'feedback_reply_not_saved']);
+});
+
+test('C-93 page: the words stay in the box only when the pop-up can be tried again; the card shows the reply once', () => {
+  const r = { id: 1, reply: '', replyList: [], replyListKept: true, needsReply: true, status: 'new', can_push: 1 };
+  const failed = afterReply(r, 'Yes.', { pushed: 'retry', again: false }, 't1');
+  assert.deepEqual([failed.replyList, failed.can_push, failed.needsReply, failed.status], [[{ text: 'Yes.', at: 't1' }], 1, false, 'done']);
+  const sent = afterReply(failed, 'Yes.', { pushed: 'sent', again: true }, 't2');
+  assert.deepEqual([sent.replyList, sent.can_push], [[{ text: 'Yes.', at: 't1' }], 0]);
+  assert.match(replyWords('retry').words, /is saved, but the pop-up did not go out\. Press .Send reply. to try the pop-up again\./);
+  assert.match(replyWords('dead').words, /probably removed the app/);
+  assert.equal(replyWords('no-phone').words, 'Sent. They see it the next time they open the app.');
+  assert.match(readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8'), /text: res\.pushed === 'retry' \? text : ''/);
+});
+
+// R-1249 (C-75): the Log says what really happened.
+test('C-75: a change that is not saved gets a second line that says so; a saved one gets one line; with the log down nothing changes', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1([...ALL_PANEL_MIGRATIONS, '0014_help_reply_list.sql', '0015_assist_usage.sql']);
+  const e = env({ WEB: web });
+  const actions = async (path, body, dbFail = null) => {
+    const net = fakeNet({ db: { hq_log: null }, dbFail });
+    const res = await quiet(() => api('POST', path, body, e, net));
+    const lines = net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body));
+    // The second line has the reason in words: the row is gone (400), or the database gave no good answer (503).
+    for (const l of lines.filter((x) => x.p_action.endsWith('_not_saved'))) assert.equal(l.p_reason, res.status === 400 ? 'It is not there any more, or it changed at the same moment' : 'The database gave no good answer');
+    return [res.status, ...lines.map((l) => l.p_action)];
+  };
+  assert.deepEqual(await actions('/api/ai/limit', { gymId: GYM, perDay: 5 }), [200, 'ai_limit_set']);
+  assert.notEqual((await actions('/api/ai/limit', { gymId: GYM, perDay: 9 }, { hq_log: 'boom' }))[0], 200);
+  assert.deepEqual(await aiLimits(web), { [GYM]: 5 }, 'no line, no change');
+  for (const [path, body, action] of [
+    ['/api/feedback/status', { id: 999, status: 'done' }, 'feedback_status'],
+    ['/api/feedback/reply', { id: 999, reply: 'Hello there' }, 'feedback_reply'],
+    ['/api/leads/status', { id: 999, status: 'called' }, 'lead_status'],
+    ['/api/messages/remove', { id: 999 }, 'hq_message_removed'],
+  ]) assert.deepEqual(await actions(path, body), [400, action, `${action}_not_saved`], path);
+  web.raw.exec('DROP TABLE ai_limits; DROP TABLE assist_limits; DROP TABLE hq_messages; DROP TABLE feedback');
+  for (const [path, body, action] of [
+    ['/api/ai/limit', { gymId: GYM, perDay: 5 }, 'ai_limit_set'],
+    ['/api/gym/assist-limit', { gymId: GYM, perDay: 60 }, 'assist_limit_set'],
+    ['/api/messages/send', { title: 'New timings', body: 'Set your hours.' }, 'hq_message_sent'],
+    ['/api/feedback/reply', { id: 1, reply: 'Hello there' }, 'feedback_reply'],
+  ]) assert.deepEqual(await actions(path, body), [503, action, `${action}_not_saved`], path);
+  // A word that is no status never reaches the Log.
+  for (const path of ['/api/feedback/status', '/api/leads/status']) assert.deepEqual(await actions(path, { id: 1, status: 'x' }), [400], path);
+  // The second line cannot be written: the same answer to the page, and the server log names the line and the id.
+  let lines = 0;
+  const said = [];
+  const was = console.error;
+  console.error = (...a) => said.push(a.join(' '));
+  try {
+    const down = fakeNet({ db: { hq_log: null } });
+    const fetchImpl = async (url, init) => (String(url).endsWith('/rpc/hq_log') && (lines += 1) > 1 ? jsonRes(500, {}) : down.fetchImpl(url, init));
+    const ask = new Request(`${ORIGIN}/api/leads/status`, { method: 'POST', body: JSON.stringify({ id: 999, status: 'called' }) });
+    assert.equal((await handleApi(ask, e, who, { fetchImpl, now: new Date(NOW * 1000), clientIp: '198.51.100.7' })).status, 400);
+  } finally {
+    console.error = was;
+  }
+  assert.equal(lines, 2);
+  assert.ok(said.some((s) => s.includes('no line "lead_status_not_saved" (id 999)')), said.join('\n'));
+  assert.equal(actionWords('ai_limit_set_not_saved'), 'Not saved: Changed a gym\u2019s AI limit');
+});
+
+test('C-75: the lead of a new gym and the message of a delete request have their Log line too', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(ALL_PANEL_MIGRATIONS);
+  web.raw.exec("INSERT INTO leads (at, phone, gym, city, status) VALUES ('2026-12-24T08:00:00Z', '9800000001', 'A', '', 'new'); INSERT INTO feedback (at, source, text) VALUES ('2026-12-24T08:00:00Z', 'admin', 'Q')");
+  const net = fakeNet({ db: { hq_log: null, hq_create_gym: { joinCode: 'ABC123' }, hq_delete_request_add: { id: 1 } } });
+  const e = env({ WEB: web });
+  await api('POST', '/api/gym/create', { gymName: 'A', ownerName: 'B', phone: '9800000001', leadId: 1 }, e, net);
+  await api('POST', '/api/delete-requests/add', { gymId: GYM, kind: 'gym', source: 'admin_app', sourceRef: 'fb-1' }, e, net);
+  assert.deepEqual(net.rpcCalls('hq_log').map((c) => JSON.parse(c.init.body)).map((l) => [l.p_action, l.p_detail]), [['lead_status', { id: 1, status: 'demo' }], ['feedback_status', { id: 1, status: 'done' }]]);
+  assert.equal(web.raw.prepare('SELECT status FROM leads').get().status, 'demo');
+  assert.equal(web.raw.prepare('SELECT status FROM feedback').get().status, 'done');
+});
+
+// R-1249 (D-43): HQ knows that the pop-up left, not that the phone showed it.
+test('D-43: HQ says that it sent a pop-up, never that the phone got one', () => {
+  const page = readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8');
+  assert.equal(replyWords('sent').words, 'Sent. We sent a pop-up to their phone.');
+  assert.doesNotMatch(page, /phone (also )?(got|gets) a pop-up/);
 });
 
 // R-452 (owner, 12 Nov 2026: "I had to probably correct it or send a top-up on it manually. So they should be

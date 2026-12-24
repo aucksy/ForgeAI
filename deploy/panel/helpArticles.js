@@ -230,12 +230,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Send a message or offer to members',
     text:
-      '1. Open "Messages & offers" (on a phone it is under More). Only the owner can send messages. ' +
+      '1. Open "Messages & offers" (on a phone, under More). Only the owner can send messages. ' +
       '2. Under "Pick a message", choose a ready message or a kind of message, and change the words if you want. ' +
       '3. Under "Who gets it", pick the group. ' +
       '4. To send in the MettleUp app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
       '5. For members without the app, tap "WhatsApp one by one". It opens your own WhatsApp with the words typed in. ' +
-      'Sent messages show under "Sent in the app". The Reminders tab shows the automatic reminders.',
+      'Sent and planned messages show under "Sent in the app", until 7 days after they go out with a WhatsApp button for members without the app. Automatic reminders are under Reminders.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
   },
   {
@@ -392,14 +392,14 @@ export const ALL_HELP_ARTICLES = [
   {
     id: 'my-members-trainers',
     who: 'owner',
-    title: 'See your members\' workout progress (My members)',
+    title: 'See your members\' workout progress (Training progress)',
     text:
-      'My members shows the workouts of members who share them, and their trainer. Only trainers and the owner see it. ' +
-      '1. Open "My members" (on a phone, under More). ' +
-      '2. "Your members: who to talk to today" comes first. ' +
-      '3. Each member shows their workouts each week for the last 12 weeks, and their best sets. ' +
-      '4. Tap "WhatsApp: How’s it going?" or "WhatsApp: Well done" to message them. ' +
-      'A member shows here only after they switch on "Share my workouts with my trainers" in their app.',
+      'Training progress shows every member who shares their workouts, and their trainer. ' +
+      '1. Open "Training progress" (on a phone, under More). ' +
+      '2. Members who may need you come first: "Asked for help", then "No workout for" some days. ' +
+      '3. Each card shows their workouts per week for the last 12 weeks. Tap "See full progress" for more. ' +
+      '4. Tap "Send: Well done" or "Send: How’s it going?" to write to that member in their MettleUp app. ' +
+      'Workouts show only while the member has "Share my workouts with my trainers" on in their app.',
     screens: ['apps/dashboard/src/crm/ui/screens/MyMembers.tsx'],
   },
   {
@@ -516,7 +516,7 @@ export const ALL_HELP_ARTICLES = [
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
+      '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {

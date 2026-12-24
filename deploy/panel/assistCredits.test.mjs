@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { NO_CREDIT_WORDS, PAUSED_WORDS, Q_LIMIT_WORDS, handleAssist, handleAssistRewrite } from './assist.js';
+import { NO_CREDIT_WORDS, PAUSED_WORDS, Q_LIMIT_WORDS, handleAssist, handleAssistRewrite, handleAssistVoice } from './assist.js';
 import { hmacHex } from './phoneCode.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 
@@ -19,13 +19,13 @@ const DRAFT = {
 };
 
 /** take: the ai_question_take answer (object, or { status, text }); claudeFails: Claude answers 500. */
-function fakeNet({ take, claudeFails = false } = {}) {
+function fakeNet({ take, claudeFails = false, paid = true, backFails = false } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const u = String(url);
     const name = u.split('/rpc/')[1];
     if (name === 'staff_me') return Response.json({ gymId: 'gym-a', person: { role: 'owner' }, hasPeople: true });
-    if (name === 'owner_ai_status') return Response.json({ ok: true, paid: true, trial: false });
+    if (name === 'owner_ai_status') return paid === 'unsure' ? new Response('down', { status: 503 }) :  Response.json({ ok: true, paid, trial: !paid });
     if (name === 'ai_question_take') {
       calls.push({ to: 'take', body: JSON.parse(init.body) });
       if (!take || take.status) return new Response(take?.text ?? '{"code":"PGRST202"}', { status: take?.status ?? 404 });
@@ -33,7 +33,12 @@ function fakeNet({ take, claudeFails = false } = {}) {
     }
     if (name === 'ai_question_back') {
       calls.push({ to: 'back', body: JSON.parse(init.body) });
+      if (backFails) throw new Error('no answer');
       return Response.json({ ok: true });
+    }
+    if (u.startsWith('https://api.groq.com')) {
+      calls.push({ to: 'groq' });
+      return Response.json({ text: 'Rahul ko add karo' });
     }
     if (u.startsWith('https://api.anthropic.com')) {
       calls.push({ to: 'claude' });
@@ -100,6 +105,80 @@ test("the gym's daily allowance is used up: the question taken is given back", a
   assert.equal(res.status, 429);
   assert.equal((await res.json()).reason, 'limit');
   assert.deepEqual(net.to('back').map((c) => c.body), [{ p_id: 'q-8' }]);
+});
+
+// R-1249 (D-31): a refusal comes before the speech is paid for, with the words of the text route.
+const speak = () => {
+  const f = new FormData();
+  f.append('audio', new File([new Uint8Array(4000)], 'ask.webm', { type: 'audio/webm' }));
+  f.append('seconds', '5');
+  return new Request('https://app.mettleup.fit/api/assist/voice', { method: 'POST', body: f, headers: { 'X-Forge-Key': OWNER } });
+};
+const spokenRows = (e) => e.WEB.sqlite.prepare("SELECT COUNT(*) AS n FROM ai_usage WHERE kind = 'assist-voice'").get().n;
+
+test('D-31 voice: a paused gym, or the questions of the day used: the same answer as the text route, no speech paid for, no seconds counted', async () => {
+  for (const take of [{ ok: false, reason: 'paused', who: 'owner' }, { ok: false, reason: 'day_limit', who: 'owner', per_day: 60 }]) {
+    const e = env({ GROQ_API_KEY: 'gsk-test-key-123456' });
+    const net = fakeNet({ take });
+    const spoken = await handleAssistVoice(speak(), e, { now: NOW, fetchImpl: net.fetchImpl });
+    const typed = await handleAssist(ask(ASK), e, { now: NOW, fetchImpl: net.fetchImpl });
+    assert.equal(spoken.status, typed.status);
+    assert.deepEqual(await spoken.json(), await typed.json());
+    assert.equal(net.to('groq').length, 0);
+    assert.equal(spokenRows(e), 0);
+  }
+});
+
+test('D-31 voice: the monthly money limit of trial gyms: the same answer as the text route, no speech paid for; a paying gym speaks', async () => {
+  const e = env({ GROQ_API_KEY: 'gsk-test-key-123456' });
+  e.WEB.sqlite.prepare("INSERT INTO assist_usage (month, calls, tokens_in, tokens_out) VALUES ('2026-11:trial', 9, 0, 31000000)").run();
+  const take = { ok: true, id: 'q-9', who: 'owner' };
+  const trial = fakeNet({ take, paid: false });
+  const spoken = await handleAssistVoice(speak(), e, { now: NOW, fetchImpl: trial.fetchImpl });
+  const typed = await handleAssist(ask(ASK), e, { now: NOW, fetchImpl: trial.fetchImpl });
+  assert.equal(spoken.status, 503);
+  const words = await spoken.json();
+  assert.equal(words.reason, 'cap');
+  assert.deepEqual(words, await typed.json());
+  assert.equal(trial.to('groq').length + trial.to('take').length, 0);
+  assert.equal(spokenRows(e), 0);
+  const paid = fakeNet({ take });
+  assert.equal((await handleAssistVoice(speak(), e, { now: NOW, fetchImpl: paid.fetchImpl })).status, 200);
+  assert.equal(paid.to('groq').length, 1);
+  assert.deepEqual(paid.to('back').map((c) => c.body), [{ p_id: 'q-9' }], 'the look costs no question');
+});
+
+test('D-31 voice: the requests of the day used up: the same "limit" answer as the text route, no speech paid for, no seconds counted', async () => {
+  for (const [paid, cap] of [[true, 50], [false, 20]]) {
+    const e = env({ GROQ_API_KEY: 'gsk-test-key-123456' });
+    e.WEB.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES ('2026-11-14', 'gym-a', 'assist', ?)").run(cap);
+    const net = fakeNet({ take: { ok: true, id: 'q-1', who: 'owner' }, paid });
+    const spoken = await handleAssistVoice(speak(), e, { now: NOW, fetchImpl: net.fetchImpl });
+    const typed = await handleAssist(ask(ASK), e, { now: NOW, fetchImpl: net.fetchImpl });
+    assert.equal(spoken.status, 429);
+    const words = await spoken.json();
+    assert.deepEqual([words.reason, words.perDay], ['limit', cap]);
+    assert.deepEqual(words, await typed.json());
+    assert.equal(net.to('groq').length, 0);
+    assert.equal(net.to('back').length, 2, 'both questions go back');
+    assert.equal(spokenRows(e), 0);
+  }
+});
+
+test('D-31 voice: the question cannot be given back: the owner still gets the words', async () => {
+  const net = fakeNet({ take: { ok: true, id: 'q-2', who: 'owner' }, backFails: true });
+  const res = await handleAssistVoice(speak(), env({ GROQ_API_KEY: 'gsk-test-key-123456' }), { now: NOW, fetchImpl: net.fetchImpl });
+  assert.deepEqual([res.status, (await res.json()).text], [200, 'Rahul ko add karo']);
+  assert.equal(net.to('back').length, 1);
+});
+
+test('R-1249: the gym server cannot say if the gym paid: no monthly refusal, spoken or typed; the day has 20 requests', async () => {
+  const e = env({ GROQ_API_KEY: 'gsk-test-key-123456' });
+  e.WEB.sqlite.prepare("INSERT INTO assist_usage (month, calls, tokens_in, tokens_out) VALUES ('2026-11:trial', 9, 0, 31000000)").run();
+  const net = fakeNet({ take: { ok: true, id: 'q-3', who: 'owner' }, paid: 'unsure' });
+  assert.equal((await handleAssistVoice(speak(), e, { now: NOW, fetchImpl: net.fetchImpl })).status, 200);
+  const typed = await handleAssist(ask(ASK), e, { now: NOW, fetchImpl: net.fetchImpl });
+  assert.deepEqual([typed.status, (await typed.json()).left], [200, 19]);
 });
 
 test('before 0078 is live, or with no secret: asks work exactly as before', async () => {

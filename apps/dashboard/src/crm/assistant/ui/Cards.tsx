@@ -20,6 +20,7 @@ import { categoryLabel, EXPENSE_CATEGORIES } from '../../logic/expenses';
 import { formatINR, paiseToRupees, rupeesToPaise } from '../../logic/money';
 import { methodLabel, methodOptions } from '../../logic/payments';
 import { endDateForPlan } from '../../logic/membership';
+import { queueList } from '../../logic/sendQueue';
 import type { MessageKind } from '../../shop/messages';
 import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../types';
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
@@ -52,7 +53,7 @@ export interface CardControls {
   rewrite: (turnId: string, card: DraftCard, how: string, want?: { lang: 'hi' | 'both'; words: MessageWords }) => void;
   openCredits: () => void;
   /** The WhatsApp one-by-one list for members without the app. */
-  openQueue: (people: readonly MemberView[], text: string) => void;
+  openQueue: (people: readonly MemberView[], words: Pick<MessageDraftA, 'title' | 'body'>, messageId?: string) => void;
   /** The AI writes the workout plan (free). */
   writePlan: (turnId: string, card: WorkoutWriterCard) => void;
   /** Save the written plan from the builder (3 credits). Null = saved; else the words to show in the builder. */
@@ -462,6 +463,13 @@ function DoneView({ card, dr, data, title, ctl }: { card: DraftCard; dr: Draft; 
   const step = card.steps[0];
   // A message went to the app: the members without it are one tap from WhatsApp, as on the Messages page.
   const reach = card.status === 'done' && dr.tool === 'draft_message' ? messageReach(dr, data) : null;
+  // R-1253: a sent group message goes to those without the app when it was sent, also one who got the app since: the
+  // server never shows it to them. The same people as in the Sent list (shop/messages.ts whatsAppLeft).
+  const ids = step?.messageId ? step.withoutApp : undefined;
+  const people = ids ? data.views.filter((v) => ids.includes(v.member.id)) : (reach?.whatsapp ?? []);
+  const wa = reach ? queueList(people).people.length : 0;
+  // R-1253: cancelled or taken back on the Messages page since: nothing on this card is true any more.
+  const gone = step?.messageId !== undefined && (data.sent ?? []).some((m) => m.id === step.messageId && m.withdrawn);
   return (
     <CardFrame label={title}>
       <CardHead title={title} />
@@ -470,17 +478,19 @@ function DoneView({ card, dr, data, title, ctl }: { card: DraftCard; dr: Draft; 
           <p style={quiet}>{t('Cancelled. Nothing was sent or saved, and no credit was used.')}</p>
         ) : (
           <>
-            <p style={{ ...body, color: color.goodText, fontWeight: 700 }}>{card.outcome ? say(card.outcome) : t('Done.')}</p>
+            {gone ? (
+              <p style={body}>{t('This message was cancelled or taken back, so there is no WhatsApp button any more.')}</p>
+            ) : (
+              <p style={{ ...body, color: color.goodText, fontWeight: 700 }}>{card.outcome ? say(card.outcome) : t('Done.')}</p>
+            )}
             {step?.path ? (
               <Button variant="ghost" onClick={() => ctl.go(step.path!)}>
                 {t('Open {page}', { page: t(pageName(step.path)) })}
               </Button>
             ) : null}
-            {reach && reach.whatsapp.length > 0 && dr.tool === 'draft_message' ? (
-              <Button variant="ghost" full wrap onClick={() => ctl.openQueue(reach.whatsapp, `${dr.title}
-
-${dr.body}`)}>
-                {t('{n} without the app: send on WhatsApp', { n: reach.whatsapp.length })}
+            {reach && wa > 0 && !gone && dr.tool === 'draft_message' ? (
+              <Button variant="ghost" full wrap data-testid="ai-sent-whatsapp" onClick={() => ctl.openQueue(people, dr, step?.messageId)}>
+                {t('{n} without the app: send on WhatsApp', { n: wa })}
               </Button>
             ) : null}
           </>
@@ -593,6 +603,7 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
   const [editing, setEditing] = useState(false);
   const msg = card.message;
   const reach = messageReach(dr, data);
+  const wa = reach ? queueList(reach.whatsapp).people.length : 0;
   // In the app: everyone = every app member of the gym (the server sends to all of them); a group = its app members.
   const inApp = reach && data.appMembers ? (reach.everyone ? data.appMembers.length : (reach.appIds?.length ?? 0)) : null;
   const setMsg = (next: MessageState) => updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? withMessage(c, next, data) : c));
@@ -640,7 +651,6 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
     updateCard(turnId, card.id, (c) => (c.kind === 'draft' && c.result.kind === 'draft' && c.result.draft.tool === 'draft_message'
       ? { ...withDraft(c, { ...c.result.draft, title, body: bodyText }), message: c.message ? { ...c.message, edited: true } : null }
       : c));
-  const text = `${dr.title}\n\n${dr.body}`;
   const gymName = data.snapshot.gym.name;
   return (
     <CardFrame label={t('Message to your members')}>
@@ -739,15 +749,19 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
         <Checks dr={dr} data={data} card={card} />
         <div ref={sendRow}>
           {inApp === 0 ? (
-            <p style={{ ...quiet, color: color.ink }}>{t('None of these members has the MettleUp app yet, so the message cannot go in the app. Send it on WhatsApp below.')}</p>
+            <p style={{ ...quiet, color: color.ink }}>
+              {wa > 0
+                ? t('None of these members has the MettleUp app yet, so the message cannot go in the app. Send it on WhatsApp below.')
+                : t('None of these members has the MettleUp app or a full mobile number, so this message cannot reach them.')}
+            </p>
           ) : (
             <ConfirmButton turnId={turnId} card={card} dr={dr} data={data} ctl={ctl} appCount={inApp} />
           )}
         </div>
-        {reach && reach.whatsapp.length > 0 ? (
+        {reach && wa > 0 ? (
           // R-501: WhatsApp waits too while the Hindi is written, so it never goes out in the old words.
-          <Button variant="ghost" full wrap disabled={card.status === 'saving'} onClick={() => ctl.openQueue(reach.whatsapp, text)}>
-            {t('{n} without the app: send on WhatsApp', { n: reach.whatsapp.length })}
+          <Button variant="ghost" full wrap data-testid="ai-draft-whatsapp" disabled={card.status === 'saving'} onClick={() => ctl.openQueue(reach.whatsapp, dr)}>
+            {t('{n} without the app: send on WhatsApp', { n: wa })}
           </Button>
         ) : null}
         <CancelButton turnId={turnId} card={card} />

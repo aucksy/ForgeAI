@@ -49,6 +49,7 @@ import { withOnce } from './once.js';
 import { HELP_ARTICLES, helpArticlesFor } from './helpArticles.js';
 import { pagesAnswer, whyLine } from './helpPages.js';
 import { giveBack, keyOf, takeQuestion } from './questionCredits.js';
+import { aiFault } from './voice.js';
 
 /** Claude Haiku 5.5: $0.10 in / $0.50 out per million tokens (aiMatch.js, owner R-82). */
 export const HELP_MODEL = 'claude-haiku-5-5';
@@ -213,10 +214,8 @@ export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TI
   try {
     r = await askClaude(env, v, fetchImpl, timeoutMs);
   } catch (e) {
-    // R-1243 (D-92): the reader of a broken answer quotes its first letters, so its message never goes to the log.
-    let msg = 'SyntaxError: the answer was not JSON';
-    if (!(e instanceof SyntaxError)) msg = String(e?.message ?? e).split(env.CLAUDE_HELP_KEY).join('***');
-    console.error('[help] Claude call failed', msg);
+    // R-1243 (D-92), R-1249: the kind of error, the status and a short code; never the words of the answer.
+    console.error('[help] Claude call failed', aiFault(e));
     r = { reply: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
   }
   if (!r.reply) console.error('[help] no usable answer:', r.why);

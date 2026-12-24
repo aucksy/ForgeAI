@@ -4,7 +4,7 @@
 // app. On a 360px phone, the narrowest a front desk is likely to use.
 import { expect, test } from '@playwright/test';
 
-import { expectFitsPhone, open, openApp, sheet, startDemo } from './support.mjs';
+import { expectFitsPhone, open, openApp, see, sheet, startDemo } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -191,4 +191,48 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   expect(sent[0].args.p_body).toContain('सुबह 7 बजे से फिर खुलेगा।');
   await expect(page.getByRole('button', { name: 'Take back Gym closed on Sunday 8 Nov / रविवार 8 नवंबर को जिम बंद रहेगा' })).toBeVisible();
   await expectFitsPhone(page, 'after sending');
+});
+
+test('J35d R-1253: a message to a group keeps its WhatsApp button after a reload, for that group only', async ({ page }) => {
+  const server = await openApp(page);
+  server.offerServer = true;
+  await startDemo(page);
+  await open(page, 'Messages & offers');
+  const write = async () => {
+    await page.getByRole('group', { name: 'Kind of message' }).getByRole('button', { name: 'Write my own' }).tap();
+    await page.getByLabel('Title', { exact: true }).fill('Morning batch starts at 7');
+    await page.getByLabel('Group', { exact: true }).selectOption('active');
+  };
+  await write();
+  // Nobody has the app yet: the whole group is on the WhatsApp list. Its first member gets the app.
+  const waButton = page.getByRole('button', { name: /^WhatsApp one by one \(\d+\)$/ });
+  await expect(waButton).toBeEnabled();
+  const total = Number(/\((\d+)\)/.exec((await waButton.textContent()) ?? '')?.[1]);
+  expect(total).toBeGreaterThan(3);
+  await waButton.tap();
+  const queue = sheet(page, 'WhatsApp one by one');
+  const href = (await queue.getByRole('link', { name: /^Open WhatsApp for / }).getAttribute('href')) ?? '';
+  const phone = /wa\.me\/(91\d{10})/.exec(href)?.[1];
+  expect(phone).toBeTruthy();
+  server.appMembers = [{ member_id: 'app-1', name: 'App One', phone: `+${phone}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
+  await page.reload();
+  await open(page, 'Messages & offers');
+  await write();
+  await expect(page.getByRole('main')).toContainText('In the app: 1 member of this group.');
+  await page.getByRole('button', { name: 'Send in the app' }).tap();
+  await page.getByRole('button', { name: 'Yes, send' }).tap();
+  await see(page.getByText('Sent to 1 member in the app.'));
+  // The live server marks an announcement to one app member "person" (0198), also when a group was picked.
+  server.messages[0].apart = 'person';
+  expect(server.messages[0].toGroup).toBe(true);
+
+  await page.reload();
+  await open(page, 'Messages & offers');
+  const left = page.getByRole('button', { name: `${total - 1} without the app: send on WhatsApp: Morning batch starts at 7`, exact: true });
+  await see(left);
+  await expect(left).toHaveAttribute('data-testid', 'sent-whatsapp');
+  await see(page.getByText(`0 of ${total - 1} done on WhatsApp. This counts only what was sent from this phone or computer.`));
+  await expectFitsPhone(page, 'R-1253 a group message in the Sent list');
+  await left.tap();
+  await see(queue.getByText(new RegExp(`^1 of ${total - 1}: `)));
 });

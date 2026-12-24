@@ -12,6 +12,7 @@ import {
   SORTS,
   STATUS_WORDS,
   actionWords,
+  afterReply,
   ago,
   aiCostRows,
   assistMonthWords,
@@ -67,6 +68,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  replyWords,
   ringWords,
   testWords,
   leadFrom,
@@ -935,12 +937,14 @@ function callCard(r, gyms) {
     out);
 }
 
-function feedbackCard(r) {
+// `after`: { words, tone, text } right after a reply (R-1249): what happened, and the words that stay in the box.
+function feedbackCard(r, after = null) {
   const st = select(FB_STATUS, r.status);
   const nt = h('input', { value: r.note || '', maxlength: '500', placeholder: 'Note (only you see it)' });
   const out = h('div');
-  const replyOut = h('div');
+  const replyOut = h('div', {}, after ? note(after.words, after.tone) : null);
   const box = h('textarea', { rows: '3', maxlength: '1500', placeholder: 'Your reply. The person reads it in the app’s Help and feedback.' });
+  box.value = after?.text || '';
   const ai = aiLine(r);
   // R-452: every reply sent, oldest first (a correction or a top-up shows under the first one).
   const sentList = Array.isArray(r.replyList) && r.replyList.length ? r.replyList : r.reply ? [{ text: r.reply, at: r.reply_at || '' }] : [];
@@ -950,7 +954,7 @@ function feedbackCard(r) {
     : null;
   // Panel migration 0014 applied: a new reply is added under the others; before it, it replaces the one shown.
   const addsUnder = r.replyListKept === true;
-  return h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
+  const card = h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
     h('p', { class: 'muted' },
       r.needsReply ? h('span', { class: 'flag bad' }, 'Needs reply') : null, r.needsReply ? ' ' : null,
       `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
@@ -962,13 +966,15 @@ function feedbackCard(r) {
     r.covered ? h('div', { class: 'stack' },
       field(r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
-          ? 'Their phone also gets a pop-up: “The MettleUp team replied”.'
+          ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
           : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
       englishTools(r, box, replyOut),
       action('Send reply', async () => {
-        const res = await api('/api/feedback/reply', { id: r.id, reply: box.value });
-        replyOut.replaceChildren(note(res.pushed === 'sent' ? 'Sent. Their phone got a pop-up.' : 'Sent. They see it the next time they open the app.', 'good'));
-        box.value = '';
+        const text = box.value;
+        const res = await api('/api/feedback/reply', { id: r.id, reply: text });
+        // The words stay only when the pop-up can be tried again; the note he was typing stays too.
+        const next = afterReply({ ...r, note: nt.value }, text.trim(), res, new Date().toISOString());
+        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed), text: res.pushed === 'retry' ? text : '' }));
         void refreshNeeds();
       }, { out: replyOut, tone: 'primary' }),
       replyOut) : null,
@@ -978,6 +984,7 @@ function feedbackCard(r) {
       void refreshNeeds();
     }, { out })),
     out);
+  return card;
 }
 
 /** This month's English helper cost, in small words. */

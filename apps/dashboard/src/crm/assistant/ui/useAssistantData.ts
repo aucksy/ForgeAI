@@ -10,7 +10,7 @@ import { appPhones } from '../../logic/audience';
 import * as shopApi from '../../shop/api';
 import { useAutoWish } from '../../shop/birthdayAuto';
 import type { AppMember } from '../../shop/logic';
-import type { SentMessage } from '../../shop/messages';
+import { MESSAGES_CHANGED, type SentMessage } from '../../shop/messages';
 import { useShop } from '../../shop/ShopProvider';
 import { useCrm } from '../../store';
 import { useMessageLang } from '../../ui/MessageLanguage';
@@ -46,6 +46,10 @@ export function useAssistantData(key: string | null): AssistantData {
 
   useEffect(() => {
     void reload();
+    // R-1253: a message cancelled on the Messages page beside the side panel: its card must know.
+    const again = () => void reload();
+    window.addEventListener(MESSAGES_CHANGED, again);
+    return () => window.removeEventListener(MESSAGES_CHANGED, again);
   }, [reload]);
 
   const data = useMemo<PlanData>(

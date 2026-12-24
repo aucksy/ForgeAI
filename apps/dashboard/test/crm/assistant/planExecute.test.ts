@@ -142,6 +142,16 @@ describe('message drafts and the server limits', () => {
     expect(third.warnings[0].text).toMatch(/3rd message today/);
   });
 
+  it('R-1251: after 10 messages, an announcement to one app member has no problem and no warning; before 0198 it has', () => {
+    const dr = draftOf(message({ kind: 'announcement', audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti'] } })) as MessageDraftA;
+    expect(messageReach(dr, d)!.appIds).toEqual(['app_preeti']);
+    const ten = Array.from({ length: 10 }, (_, i) => sentAt(NOW - (i + 1) * 60_000));
+    const marked = checkDraft(dr, { ...d, sent: ten.map((m) => ({ ...m, apart: null })) });
+    expect(marked.problems).toEqual([]);
+    expect(marked.warnings).toEqual([]);
+    expect(fields(dr, { ...d, sent: ten })).toEqual(['kind']);
+  });
+
   it('a group with nobody in it is refused', () => {
     const dr = draftOf(message({ audience: { group: 'birthday_week', days: 0, plan: '', batch: '', trainer: '', names: [] } }), { ...d, today: '2026-06-01' });
     expect(fields(dr, { ...d, today: '2026-06-01' })).toContain('group');
@@ -173,6 +183,7 @@ function fakeDeps(over: Partial<ExecuteDeps> = {}) {
     }),
     saveDiet: vi.fn(async () => { calls.push('saveDiet'); return { id: 'diet_new' }; }),
     queueWhatsApp: vi.fn(() => { calls.push('queueWhatsApp'); }),
+    withNote: vi.fn((_note, run) => run()),
     key: 'owner-key-123456789',
     taker: { id: 'u1', name: 'Owner' },
     ...over,
@@ -222,15 +233,39 @@ describe('doing a confirmed task', () => {
     expect((deps.queueWhatsApp as ReturnType<typeof vi.fn>).mock.calls[0][0].map((v: { member: { id: string } }) => v.member.id)).toEqual(['m_pooja']);
   });
 
+  it('R-1253: a group message is sent with its members without the app; a message to everyone without them', async () => {
+    const { deps } = fakeDeps();
+    const id = sentAt(NOW, 'reminder').id;
+    const withNote = deps.withNote as unknown as { mock: { calls: [{ members: string[] | null; sendAt: number | null }][] } };
+    const group = draftOf(message({ audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti', 'Pooja'] } }));
+    const r = await executeTask({ id: 't-keep', drafts: [group] }, d, deps);
+    expect(r.steps[0]).toMatchObject({ messageId: id, withoutApp: ['m_pooja'] });
+    expect(withNote.mock.calls[0][0]).toEqual({ title: 'Your plan ends soon', body: 'Renew this week and keep your streak going.', sendAt: null, members: ['m_pooja'] });
+    const all = { ...(draftOf(message({ audience: { group: 'everyone', days: 0, plan: '', batch: '', trainer: '', names: [] } })) as MessageDraftA), requestId: 'r-keep-all', sendAt: '2026-11-13T08:00' };
+    const e = await executeTask({ id: 't-keep-all', drafts: [all] }, d, deps);
+    expect(withNote.mock.calls[1][0]).toMatchObject({ members: null, sendAt: Date.parse('2026-11-13T08:00:00+05:30') });
+    expect(e.steps[0].withoutApp).toBeUndefined();
+    // Everyone: any phone shows the button, so the card says nothing about this phone.
+    expect(e.steps[0].words.text).toMatch(/under “Sent in the app”\.$/);
+  });
+
+  it('R-1253: a member without a full mobile number is not promised a WhatsApp button', async () => {
+    const { deps } = fakeDeps();
+    const noNumber = { ...d, views: d.views.map((v) => (v.member.id === 'm_pooja' ? { ...v, member: { ...v.member, phone: '98' } } : v)) };
+    const dr = { ...(draftOf(message({ audience: { group: 'members', days: 0, plan: '', batch: '', trainer: '', names: ['Preeti', 'Pooja'] } })) as MessageDraftA), requestId: 'r-no-number', sendAt: '2026-11-13T08:00' };
+    const r = await executeTask({ id: 't-no-number', drafts: [dr] }, noNumber, deps);
+    expect(r.steps[0].words.text).toBe('Goes out {when} to {app} in the app.');
+  });
+
   it('R-1235 D: a message for later says when it goes out, never "Sent"', async () => {
     const { deps } = fakeDeps();
     const audience = (names: string[]) => ({ group: 'members' as const, days: 0, plan: '', batch: '', trainer: '', names });
     const later = (id: string, names: string[]) => ({ ...(draftOf(message({ audience: audience(names) })) as MessageDraftA), requestId: id, sendAt: '2026-11-13T08:00' });
     const both = await executeTask({ id: 't-later', drafts: [later('r-later', ['Preeti', 'Pooja'])] }, d, deps);
-    expect(both.steps[0].words.text).toBe('Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.');
+    expect(both.steps[0].words.text).toBe('Goes out {when} to {app} in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.');
     expect(both.steps[0].words.vars).toMatchObject({ when: whenWords(Date.parse('2026-11-13T08:00:00+05:30')) });
     const three = await executeTask({ id: 't-later-3', drafts: [later('r-later-3', ['Preeti', 'Pooja', 'Vikas'])] }, d, deps);
-    expect(three.steps[0].words.text).toBe('Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.');
+    expect(three.steps[0].words.text).toBe('Goes out {when} to {app} in the app. {wa} members without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.');
     expect(three.steps[0].words.vars).toMatchObject({ wa: 2 });
     const one = await executeTask({ id: 't-later-1', drafts: [later('r-later-1', ['Preeti'])] }, d, deps);
     expect(one.steps[0].words.text).toBe('Goes out {when} to {app} in the app.');
