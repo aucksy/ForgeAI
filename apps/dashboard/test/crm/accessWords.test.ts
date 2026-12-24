@@ -70,8 +70,7 @@ describe('R-1237: the two websites say what is true today', () => {
     expect(memberSite).not.toMatch(/Google Drive|type your name and start/);
   });
 
-  it('the member page: an iPhone visitor is shown the way that the button really opens (F480: TestFlight)', () => {
-    expect(memberSite.split('it opens TestFlight, a free app from Apple, and you install MettleUp there.').length).toBe(3);
-    expect(memberSite).not.toContain('open this page on an Android phone');
+  it('the member page: an iPhone visitor reads "coming soon" until the App Store version is out (order of 24 Dec 2026)', () => {
+    expect(memberSite.split('The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.').length).toBe(3);
   });
 });
