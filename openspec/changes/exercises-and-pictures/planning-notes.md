@@ -1,5 +1,13 @@
 # Input for the helper that writes this change (24 Dec 2026)
 
+Older than `review-2.md`: where they differ, design and tasks win. New since: place 12 is Smith Machine Front Squat (picture seen at commit
+d5e0934), 5 new Smith exercises, 10 sore-area entries, 17 in busy machines, 86 missing in all (66 left).
+**Corrected on 24 Dec 2026, 16:30:** the T-bar machine that the owner uses is the chest-supported one (24 Dec 2026, about 15:30, through the main
+manager). Every line below that gives "t bar row machine", "t bar machine" or "plate loaded" to Plate-Loaded T-Bar Row, or takes "t bar row
+machine" away from chest_supported_t_bar_row, is out of date: see design D4. So are the picture numbers (30, 64, 53, 24): see design D5 and D9.
+**Renamed on 24 Dec 2026, after review 3:** the new row `plate_loaded_t_bar_row` is now "Standing T-Bar Row Machine". Below it still has its old name, Plate-Loaded T-Bar Row.
+"plate loaded t bar row" now opens Chest-Supported T-Bar Row, and `lower_back` is no helping muscle of the new row.
+
 The change files (proposal, design, specs, tasks) are NOT written yet. `picture-sources.csv` is finished: 161 rows,
 every RepDB picture named in it was looked at. Do not judge them again.
 

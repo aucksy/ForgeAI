@@ -21,7 +21,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,in library,weighted_back_extension,Weighted Back Extension,other,steps only,b share,back_extension (back-extension),"same movement, arms crossed on the chest; the plate is not drawn"
 1,in library,weighted_push_up,Weighted Push-Up,bodyweight,steps only,b share,push_up (push-up),same movement; the vest or plate is not drawn
 1,in library,burpee,Burpee,bodyweight,steps only,c own render,,RepDB draws only the push-up part: reads as a push-up
-1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,
+1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,the machine at the owner's gym. another helper draws it for part 1 (design D9)
 1,in library,decline_machine_chest_press,Decline Machine Chest Press,machine,steps + old line drawing,c own render,,
 1,in library,glute_kickback_machine,Glute Kickback Machine,machine,steps only,c own render,,
 1,in library,incline_machine_chest_press,Incline Machine Chest Press,machine,steps only,c own render,,
@@ -40,14 +40,15 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,missing,smith_machine_bulgarian_split_squat,Smith Machine Bulgarian Split Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-bulgarian-split,rank 8. 
 1,missing,smith_machine_reverse_lunge,Smith Machine Reverse Lunge,Smith machine,nothing (not in the app),a RepDB,smith-machine-reverse-lunge,rank 7. 
 1,missing,smith_machine_romanian_deadlift,Smith Machine Romanian Deadlift,Smith machine,nothing (not in the app),a RepDB,smith-machine-rdl,rank 6. swap (RepDB draws the bent position first)
-1,missing,high_to_low_cable_fly,High-to-Low Cable Fly,cable,nothing (not in the app),b share,cable_fly (cable-fly),"rank 12. pulleys high, hands meet low: exactly this"
+1,missing,smith_machine_front_squat,Smith Machine Front Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-front-squat,rank 12. takes the place of High-to-Low Cable Fly
+-,dropped,high_to_low_cable_fly,High-to-Low Cable Fly,cable,Cable Fly with its pictures,none,,"dropped 24 Dec 2026: the same exercise as cable_fly"
 1,missing,cable_side_bend,Cable Side Bend,cable,nothing (not in the app),c own render,,rank 15. cable column and handle are ready
 1,missing,neutral_grip_lat_pulldown,Neutral-Grip Lat Pulldown,cable,nothing (not in the app),c own render,,rank 19. nearest picture has a narrow V handle
 1,missing,pendulum_squat,Pendulum Squat,plate-loaded machine,nothing (not in the app),c own render,,rank 17. 
 1,missing,plate_loaded_decline_chest_press,Plate-Loaded Decline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 20. 
 1,missing,plate_loaded_incline_chest_press,Plate-Loaded Incline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 3. 
 1,missing,plate_loaded_shoulder_press,Plate-Loaded Shoulder Press,plate-loaded machine,nothing (not in the app),c own render,,rank 2. nearest picture is a weight-stack machine
-1,missing,plate_loaded_t_bar_row,Plate-Loaded T-Bar Row,plate-loaded machine,nothing (not in the app),c own render,,rank 1. the other helper makes it (wt-tbar-clip)
+1,missing,plate_loaded_t_bar_row,Standing T-Bar Row Machine,plate-loaded machine,nothing (not in the app),c own render,,standing machine without a chest pad. the other helper makes it (wt-tbar-clip); part 1 (design D9)
 1,missing,single_arm_machine_row,Single-Arm Machine Row,machine,nothing (not in the app),c own render,,rank 5. nearest picture pulls both arms; start from the iso_lateral_row recipe
 1,missing,single_arm_rope_pushdown,Single-Arm Rope Pushdown,cable,nothing (not in the app),c own render,,"rank 13. nearest picture has a handle, not a rope; start from the rope_triceps_pushdown recipe"
 1,missing,single_leg_seated_leg_curl,Single-Leg Seated Leg Curl,machine,nothing (not in the app),c own render,,rank 10. nearest picture moves both legs
@@ -107,7 +108,6 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 3,missing,renegade_row,Renegade Row,dumbbell,nothing (not in the app),a RepDB,renegade-row,
 3,missing,seal_row,Seal Row,barbell,nothing (not in the app),a RepDB,bench-pull,
 3,missing,seated_overhead_ez_bar_extension,Seated Overhead EZ-Bar Extension,barbell (EZ),nothing (not in the app),a RepDB,ez-bar-overhead-extension,
-3,missing,smith_machine_front_squat,Smith Machine Front Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-front-squat,
 3,missing,wide_stance_leg_press,Wide-Stance Leg Press,plate-loaded machine,nothing (not in the app),a RepDB,wide-stance-leg-press,
 3,missing,zercher_squat,Zercher Squat,barbell,nothing (not in the app),a RepDB,zercher-squat,
 3,missing,plate_loaded_lateral_raise,Plate-Loaded Lateral Raise,plate-loaded machine,nothing (not in the app),b share,machine_lateral_raise (plate-loaded-lateral-raise),that picture is already a plate-loaded machine

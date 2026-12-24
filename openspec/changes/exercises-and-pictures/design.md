@@ -6,8 +6,17 @@ Frozen and untouched: `src/engine/*`, `src/db/schema.ts`. No schema change, no m
 
 ## D1. Rows and library version
 - The rows go in `docs/exercise-library/part_A..E.json`, in the part named in `new-rows.json`, copied without a change.
-- `apps/mobile/scripts/build-exercise-catalog.py` writes `apps/mobile/src/tracker/catalog/catalogData.ts`. Never edit it by hand.
+- From the repo root, `python apps/mobile/scripts/build-exercise-catalog.py docs/exercise-library` writes
+  `apps/mobile/src/tracker/catalog/catalogData.ts` (the folder is a must: the script reads it as its first argument). Never edit the output by hand.
+- R-1146 (`safe-exercise-steps`) must be on main first. It changed the steps of 97 old exercises, so the part files come from the newest main. Its
+  test `r1146SafeSteps.test.ts` reads every row, also the 20 new ones.
 - `CATALOG_VERSION` in `apps/mobile/src/tracker/catalog/exerciseCatalog.ts`: 2 -> 3. Without it, updated phones get no new row.
+- Which T-bar row is which. `chest_supported_t_bar_row`: the member lies on a pad; in the app today with steps only; the machine at the
+  owner's gym (24 Dec 2026, about 15:30). `plate_loaded_t_bar_row`: the member stands, no pad; new; its name
+  is "Standing T-Bar Row Machine" (the key stays), because the owner's machine is plate-loaded too. `t_bar_row`: the barbell one; no change.
+- The steps in `new-rows.json` come from the 20 movement cards in `D:/Brain/Projects/mettleup-exercise-clips/cards/`. Helping muscles of
+  `plate_loaded_t_bar_row`: lats, biceps, rear delts, like the two other T-bar rows. `SPEC.md` allows three at most, so the lower back is not one of
+  them. The sore-area entry in D3 stays.
 
 ## D2. Name repair in `catalogSync.ts`
 - Cause: `resolve` in `src/cloud/copyLocal.ts` names an exercise it does not know after its key, with group "core", equipment
@@ -17,7 +26,7 @@ Frozen and untouched: `src/engine/*`, `src/db/schema.ts`. No schema change, no m
   `entry.key` contains `_`. The last test leaves one-word names such as "plank" to the restyle that exists today.
 - Name: `entry.name`. Taken = `normName` of every OTHER row's name, plus the names given in this run. When taken, try
   `${entry.name} 2`, then 3, and so on.
-- A repaired row gets `name: null` in `refresh`, so it is never renamed twice.
+- A repaired row gets `name: null` in `refresh`, so it is never renamed twice. An imported row also counts as taken (D8).
 - One UPDATE for each repair, after `links` and before `insertCatalogEntries`, values made as in `catalogRow`:
   `UPDATE exercises SET name = ?, aliases = ?, muscle_group = ?, secondary_muscles = ?, equipment = ?, is_compound = ?,
   increment_kg = ?, log_type = COALESCE(log_type, ?) WHERE id = ? AND muscles IS NULL`. `logType` = `linkLogType(entry, r.sets)`.
@@ -40,35 +49,88 @@ Frozen and untouched: `src/engine/*`, `src/db/schema.ts`. No schema change, no m
   exactly `entry.name`, else the first row with `normName(name) === normName(entry.name)`. Only keys without such a row are inserted.
   The found row is not changed: it gets no `catalog_key` and stays the member's own.
 - All callers get it: swap in a workout, swap in a routine, plan builder, ready programs, quick workout, gym plans and routine files.
+- The swap list must then not offer what is already there. New PURE export in `src/tracker/plans/builder.ts`:
+  `keysInUse(rows: readonly { catalogKey?: string | null; name: string }[]): string[]`. A row gives its `catalogKey`; without one, the key of
+  `catalogEntryByName(name)`, only when `normName(entry.name) === normName(name)`. It makes `exclude` in `src/app/routines/[id].tsx` (`onSwap`)
+  and in `src/tracker/components/ExerciseLogCard.tsx` (`onOpenSwap`). The plan builder holds library keys only: no change.
+
+## D2c. The 7 free own exercises
+`ownExerciseCount` in `src/plan/exerciseLimit.ts` leaves out an own exercise with a library name: `AND LOWER(TRIM(e.name)) NOT IN (?, ...)`, bound
+to `CATALOG.map((e) => normName(e.name))` before the ids of `mine`. The form, its line and a routine file all read this count.
 
 ## D3. Sore areas and "never suggested" in `src/tracker/plans/fit.ts`
 | Sore area | Keys added to `SORE` |
 |---|---|
 | shoulder | `plate_loaded_shoulder_press`, `single_arm_machine_shoulder_press`, `ez_bar_upright_row`, `behind_the_neck_lat_pulldown` |
 | elbow | `smith_machine_close_grip_bench_press` |
+| wrist | `smith_machine_front_squat` |
 | lower_back | `plate_loaded_t_bar_row`, `smith_machine_romanian_deadlift` |
 | knee | `smith_machine_reverse_lunge`, `smith_machine_bulgarian_split_squat` |
 
 - New export: `NEVER_SUGGESTED: ReadonlySet<string> = new Set(['behind_the_neck_lat_pulldown'])`.
 - Used in `SWAP_POOL` (`src/tracker/plans/builder.ts`) and in the CATALOG loop of `bestFor` (`src/tracker/engine/balanceBlock.ts`,
   which is not the frozen engine folder). Other suggestion lists name their keys by hand, so they need no change.
+- Chat coach: `findExerciseByName` takes the first A to Z row that holds the words, so "lat pull" would be Behind-the-Neck. New function
+  `findForChat(words)` in `src/ai/tools.ts`, used in place of its three calls (`logWorkoutCore`, `get_exercise_stats`, `add_exercise_to_routine`): when
+  the found row's `catalogKey` (`getTrackerExercise`) is in `NEVER_SUGGESTED` and `/neck|behind/i` is not in the words, it gives the row of
+  `exerciseIdsForKeys(['lat_pulldown'])` (by key: an import can name that row "Lat Pulldown (Cable)"), or the found row when there is none.
 
 ## D4. Search words and their first result
 Changes to existing rows (only `aliases`):
 | Row | Remove | Add |
 |---|---|---|
-| `chest_supported_t_bar_row` | "t bar row machine" | |
+| `chest_supported_t_bar_row` | | "plate loaded", "chest supported", "t bar machine", "plate loaded t bar row", "t-bar row machine" (it keeps "t bar row machine") |
 | `close_grip_lat_pulldown` | "neutral grip pulldown" | |
 | `hack_squat` | | "plate loaded hack squat" |
 | `leg_press` | | "plate loaded leg press" |
 | `iso_lateral_high_row` | | "plate loaded high row" |
 | `iso_lateral_low_row` | | "plate loaded low row" |
+| `cable_fly` | | "high to low cable fly", "high to low fly", "high to low cable crossover", "decline cable fly", "lower chest cable fly" |
 
+**How the order is made** (`filterExercises` in `src/tracker/services/exerciseSearch.ts`): first the rows where the typed words ARE a name or a
+search word, then the band (0 = the name starts with the words, 3 = a search word), then A to Z. So a search word may stand on ONE row only:
+- "plate loaded" on the chest-supported row is exactly the typed text, so it goes before the three names that start with "Plate-Loaded".
+- "plate loaded t bar" is only a part of a search word. A name that starts with it would win, so the standing row is not named "Plate-Loaded ..."
+  and has no word with "plate loaded". `new-rows.json` gives it only "standing t bar row".
+- "t bar row machine" is exactly a search word of the chest-supported row. It goes before the standing row, whose name only holds these words.
+- "plate load" is not a whole word yet. The three names that start with "Plate-Loaded" (decline chest press, incline chest press, shoulder press)
+  are first. That is right while the member types; two letters later the chest-supported row is first. In the same way "t bar row m" shows
+  the standing row first until "machine" is complete.
+- "t-bar row machine", with the hyphen, is for the chat coach. The search reads a hyphen as a space, but `findExerciseByName` does not: without this
+  word it would take the standing row, because its name holds "t-bar row machine".
+- Not solved with words: "tbar row machine" and "tbar machine" show the standing row first, the chest-supported one second. As a search word on the
+  chest-supported row they would also put it before T-Bar Row for "tbar". Known limit in `proposal.md`.
+
+**On an updated phone** the search reads two lists: the words in the app (always new) and the words stored on the phone when the row was
+added. Read in the code: `applyCatalogSync` writes `aliases` only for rows it inserts, so on a phone with version 2
+- the new words are found at once by the search, but the chat coach reads the stored list only (`findExerciseByName`) and misses them;
+- the removed word stays and wins: "neutral grip pulldown" still opens Close-Grip Lat Pulldown.
+
+So `catalogSync.ts` gets two lists, both from the table above: `RETIRED_WORDS` = `close_grip_lat_pulldown` "neutral grip pulldown", and
+`ADDED_WORDS` = the column "Add" for its six rows. `applyCatalogSync`, after the links: read `id, catalog_key, aliases` of the rows with one of
+these seven keys and `muscles IS NULL`, take out the retired word, put the missing new words at the end, and write the list back only when it
+changed. Never overwrite the list: a merge keeps the old name there. A restore can bring the old list back; the forced sync after it
+(`src/cloud/copySync.ts`, `src/store/backupStore.ts`) repairs it in the same way.
+
+**The first two answers for the T-bar words**
+| Member types | First | Second |
+|---|---|---|
+| plate load | Plate-Loaded Decline Chest Press | Plate-Loaded Incline Chest Press |
+| plate loaded | Chest-Supported T-Bar Row | Plate-Loaded Decline Chest Press |
+| plate loaded t bar | Chest-Supported T-Bar Row | no other result |
+| t bar | T-Bar Row | Chest-Supported T-Bar Row |
+| t bar row | T-Bar Row | Chest-Supported T-Bar Row |
+| t bar row machine | Chest-Supported T-Bar Row | Standing T-Bar Row Machine |
+| standing t bar | Standing T-Bar Row Machine | no other result |
+
+**The first answer for each search word**
 | Member types | First result |
 |---|---|
-| t bar row machine; t bar machine; plate loaded; plate loaded t bar row | Plate-Loaded T-Bar Row |
+| t bar row machine; t bar machine; plate loaded; plate loaded t bar row | Chest-Supported T-Bar Row |
+| chest supported; chest supported t bar row; chest supported row machine | Chest-Supported T-Bar Row |
+| chest supported row | Chest-Supported Dumbbell Row |
+| standing t bar row machine; standing t bar row | Standing T-Bar Row Machine |
 | t bar row | T-Bar Row |
-| chest supported t bar row | Chest-Supported T-Bar Row |
 | neutral grip pulldown | Neutral-Grip Lat Pulldown |
 | close grip pulldown | Close-Grip Lat Pulldown |
 | plate loaded hack squat | Hack Squat |
@@ -78,8 +140,16 @@ Changes to existing rows (only `aliases`):
 | plate loaded row | Iso-Lateral Row |
 | behind the neck pulldown | Behind-the-Neck Lat Pulldown |
 | smith rdl | Smith Machine Romanian Deadlift |
+| smith front squat | Smith Machine Front Squat |
+| high to low cable fly; decline cable fly | Cable Fly |
 
-"lat pulldown" shows Behind-the-Neck Lat Pulldown second. Accepted: a member who searches may see it. The search code is not changed.
+**Proof (24 Dec 2026, after review 3):** read in `exerciseSearch.ts` (`bandOf`, `score` and the sort in `filterExercises`). As a second check, a
+small copy of these rules, written by hand in Python, ran on the 402 rows of the R-1146 branch, the 20 new rows and the first table. Every line of both tables came
+out as written. All 422 names, and all 74 names and search words of the 20 rows, put their own row first. The app's own search file ran only before the
+new name (16:30); with the new name it runs first in the tests of task 1.3. No phone and no unit test has run.
+
+"lat pulldown" shows Behind-the-Neck Lat Pulldown second. Accepted: a member who searches may see it, and
+its first step is the warning. The search code is not changed.
 
 ## D5. The pictures
 In `docs/exercise-library/repdb-match.json`. All ids exist at the pinned commit d5e0934. The RepDB files stay out of git (licence term
@@ -115,10 +185,22 @@ In `docs/exercise-library/repdb-match.json`. All ids exist at the pinned commit 
 | `behind_the_neck_lat_pulldown` | `behind-the-neck-lat-pulldown` | |
 | `single_arm_machine_shoulder_press` | `single-arm-machine-shoulder-press` | |
 | `ez_bar_upright_row` | `ez-bar-upright-row` | |
-| `high_to_low_cable_fly` | `cable-fly` | |
+| `smith_machine_front_squat` | `smith-machine-front-squat` | |
 
-That is 21 older and 8 new = 29. Number 30 is our own picture of `plate_loaded_t_bar_row`: three files in
-`apps/mobile/assets/exercise-pictures-own/` (`__start`, `__end`, `__thumb`, all `.webp`) and its key in `tools/exercise-anim/qa.json`.
+That is 21 older and 8 new = 29. Numbers 30 and 31 are our own pictures of `chest_supported_t_bar_row` (older) and `plate_loaded_t_bar_row`
+(new): three files each in `apps/mobile/assets/exercise-pictures-own/` (`__start`, `__end`, `__thumb`, all `.webp`) and the key in
+`tools/exercise-anim/qa.json`. 18 of the 31 have a start and an end picture, 13 are single.
+
+**The sum, counted from the code on 24 Dec 2026** (`pictures.ts` 247 + `ownPictures.ts` 81 = 328 of 402):
+| | Exercises | With the current pictures | Without | Old grey line drawing | Steps only |
+|---|---|---|---|---|---|
+| Today | 402 | 328 | 74 | 26 | 48 |
+| Older ones that get a picture (21 + 1) | | +22 | -22 | -1 | -21 |
+| New ones with a picture (8 + 1) | +9 | +9 | | | |
+| New ones without | +11 | | +11 | | +11 |
+| After this part | 422 | 359 | 63 | 25 | 38 |
+
+The 63 = 52 older + 11 new. Part 2 draws 23 of them (12 older + 11 new), part 3 the other 40. The numbers when a T-bar picture is late: D9.
 
 ## D6. Captions
 - `"moving": true` beside `"single": true` for the 10 rows marked above. `build-exercise-pictures.py` writes `moving: true` into the entry
@@ -133,9 +215,13 @@ That is 21 older and 8 new = 29. Number 30 is our own picture of `plate_loaded_t
 | "Moving demo of the exercise" (spoken) for one still picture | "Picture of the exercise" |
 
 ## D7. Words outside the library
-- `apps/dashboard/public/member-site/index.html` line 391: 402 -> 422, in the visible English and in `data-hi`. Live only after the release.
+- `apps/dashboard/public/member-site/index.html` line 391: 402 -> 422, in the visible English and in `data-hi`. Every panel deploy
+  publishes this file, so it is its own commit after the release is live (task 9.2). **Live** = public on Play and out on iPhone.
+- Store text (`branding/mettleup/store/listing-draft.txt`, `docs/ios/APP-STORE-LISTING.md`): "with steps and drawings" becomes "with steps, most of them with
+  pictures" (359 + 25 = 384 of 422; 328 + 26 = 354 of 402 today).
+- Credits (`src/lib/credits.ts`): "Exercise pictures" and "Resized and recoloured for the app."
 - Help article `exercises-and-your-own`: one sentence replaced (tasks 5.2). It stays under the 120-word cap (106 words today, 115 after).
-- What's new draft: "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones now have pictures." No button: a line can open only
+- What's new draft: the line of task 5.3. No button: a line can open only
   a tab or a settings page, and the exercise list is neither.
 
 ## D8. Known limits kept on purpose
@@ -145,42 +231,85 @@ That is 21 older and 8 new = 29. Number 30 is our own picture of `plate_loaded_t
   as your own exercise" (`WorkoutPlans.tsx`). Both lists follow in one small change when at least 80% of active phones have the new
   version; the main manager decides from the version count.
 - The counting of a repaired per-side row (D2). Rare: one account on two phones.
+- Longer Hevy names, an imported row beside a raw row, and free places on an old app: Known limits in `proposal.md`. The repo holds no real
+  Hevy title of the 20, so `linkNames` stays empty.
 - One account on two phones, after the own "Pendulum Squat" joined the library one on the new phone: the old phone can move its 12 sets to
   the raw name, and after its update show "Pendulum Squat" with 0 sets and "Pendulum Squat 2" with 12. Suspected, not run. No set is lost.
 - An exercise the chat coach made (`src/ai/tools.ts`) stores no muscles, so the sync treats it like an imported one and links it.
 - An old-style backup file (`src/cloud/snapshot.ts`) replaces the whole exercise table, so an own exercise stays own after it. The cloud
   copy and the new backup file (`src/cloud/copyLocal.ts`) join an exact name.
-- Pictures after this part: 64 without = 53 older + 11 new. 25 of the older ones show the old grey line drawing; the other 28 older and
-  the 11 new show steps only (39). Part 2 draws 13 older + 11 new. Part 3 = the other 40 older.
+- Pictures after this part: 63 without = 52 older + 11 new. 25 of the older ones show the old grey line drawing; the other 27 older and
+  the 11 new show steps only (38). Part 2 draws 12 older + 11 new. Part 3 = the other 40 older.
+- The End picture of Behind-the-Neck Lat Pulldown (seen at commit d5e0934) shows the bar at the top of the neck, a little under ear level. The
+  step says "stop at ear level", as the movement card does. Kept: the words are the safer of the two.
+- The chest-supported picture has the same dark style as the others (A), unless the owner picks B, the new colour style on white. Only with B it
+  looks different in the list, and that is then his choice.
 
-## D9. When the T-bar picture is not ready
-**Ready** (checked once, in task 1.1) = both are true:
-- The start and the end picture exist, on the branch `lab/tbar-machine` or in the folder
-  `D:/Brain/Projects/mettleup-exercise-clips/tbar-machine/`. That work uses the key `standing_t_bar_row_machine`, so a file name may start
-  with it or with `plate_loaded_t_bar_row`. `.png` stills and `.webp` pictures both count.
-- They are approved: a line that starts with "Approved pictures:" stands in `README.md` in that folder, or in
-  `openspec/changes/tbar-machine-picture/tasks.md` on that branch.
+## D9. When a T-bar picture is not ready
+**The rule.** A late picture never holds up the exercises.
+- (a) `chest_supported_t_bar_row` is in the app already. Picture late = it ships without it, with steps only as today, and with its new search
+  words. The picture comes in the next part.
+- (b) `plate_loaded_t_bar_row` is new. Picture late = the exercise waits for the next part and comes with its picture.
+- The 11 new exercises marked "none in part 1" in `new-rows.json` ship with steps only, as planned. This rule does not touch them.
 
-Never look for them on origin/main: `exercisePictures.test.ts` allows a picture there only for an exercise that is in the library, so the
-pictures and the library row must land in one commit (task 2.8).
+**Ready** (checked once for each picture, in task 1.1) = every point below is true in its folder under `D:/Brain/Projects/mettleup-exercise-clips/`:
+| Exercise | Folder |
+|---|---|
+| `chest_supported_t_bar_row` | `tbar-chest-supported/` |
+| `plate_loaded_t_bar_row` | `tbar-machine/` |
 
-**Not ready** = the T-bar row waits for the next part. Pictures: 357 with, 64 without. Then each task changes like this:
+- the three finished files are there: `<key>__start.webp` and `<key>__end.webp` (384 x 384) and `<key>__thumb.webp` (144 x 144);
+- its `README.md` has a line in this form: `Approved pictures: "<the owner's words>" (<date, time>), look <name>, run <run id>, tries <number>`;
+- only for `chest_supported_t_bar_row`: the End picture shows the muscles as the library row has them: main = upper back, helping = lats. Lats in the main
+  colour = late. The movement card in the folder also calls the lats a main muscle; for the picture this line wins.
 
-| Task or file | With the T-bar | Without the T-bar |
-|---|---|---|
-| specs, proposal | 422, 20, 30, 358; "the other 19"; 421 after an old-style backup file | 421, 19, 29, 357; "the other 18"; 420. The scenario "the owner's case" goes out. The two raw name scenarios use Pendulum Squat |
-| 1.2, 1.5 | key `plate_loaded_t_bar_row`; "the other 19 added"; 422; 421 | key `pendulum_squat`, name "Pendulum Squat 2"; "the other 18 added"; 421; 420 |
-| 1.3 | 422 and 20 keys; T-bar steps test; nine sore areas; whole D4 table; T-bar in the In use test | 421 and 19 keys; no T-bar steps test; eight sore areas; D4 table without its first row; Pendulum Squat = "Machine" in the In use test |
-| 1.4 | 358 of 422, 64 none | 357 of 421, 64 none |
-| 2.1, 2.2, 2.6 | all rows of `new-rows.json`, D4 and D3 | leave out the row and its `SORE` key; keep "t bar row machine" on `chest_supported_t_bar_row` |
-| 2.4, 2.5, 5.1, 5.4 | 422 | 421 |
-| 2.8, 4.3 | done | skipped; write "T-bar waits" |
-| 5.3 | "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones now have pictures." | "There are 19 new exercises, like the Pendulum Squat, and 21 older ones now have pictures." |
-| 5.5 | rows as written | also a new tracker row: "Add the Plate-Loaded T-Bar Row with its picture" |
-| 6.1 step 1 | search "plate loaded", T-bar row first, Start and End visible | search "pendulum squat": "View Pendulum Squat" is first. Open it: "Start position of Pendulum Squat" not visible |
-| 6.3 | Plate-Loaded T-Bar Row, picture `ios-r985-newex-tbar` | search "smith rdl", open Smith Machine Romanian Deadlift, see Start and End, picture `ios-r985-newex-smith-rdl` |
-| 7.2 items 1 and 2 | T-bar row first; pictures like the machine at his gym | 1. Search "smith rdl". Smith Machine Romanian Deadlift is first. 2. Open it. Do the two pictures show the exercise correctly? |
-| 9.2, 9.4 | 422, 358, 64, part 2 next | 421, 357, 64, the T-bar row and part 2 next |
+Anything less = late. The builder never draws, exports or renames a picture. The helper that draws it makes the three files after the owner's
+yes. For the standing machine: `export_pictures.py --look D` from the clear stills of run 51554884869, not from `round3-start.png` and
+`round3-end.png`, which already have the dark card in them. For the chest-supported one: `--look D` too, when
+the owner says A or does not answer; the colour look only when he says B (the script has no white look yet).
+On 24 Dec 2026, 16:30 both are late: the standing one has passed pictures but no approval line and no finished files; the other is not drawn yet.
+
+Never look for the files on origin/main: `exercisePictures.test.ts` allows a picture there only for an exercise that is in the library, so
+the pictures and the library rows land in one commit (task 2.8).
+
+**The numbers.** Every file of this change is written for "both ready".
+| | Both ready | Only chest-supported ready | Only standing ready | None ready |
+|---|---|---|---|---|
+| Exercises in the library | 422 | 421 | 422 | 421 |
+| New exercises | 20 | 19 | 20 | 19 |
+| New pictures (older + new) | 22 + 9 = 31 | 22 + 8 = 30 | 21 + 9 = 30 | 21 + 8 = 29 |
+| Of these start and end / single | 18 / 13 | 17 / 13 | 17 / 13 | 16 / 13 |
+| With the current pictures (328 + new) | 359 | 358 | 358 | 357 |
+| Without | 63 | 63 | 64 | 64 |
+| Old grey line drawing / steps only | 25 / 38 | 25 / 38 | 25 / 39 | 25 / 39 |
+| Part 2 draws (older + new) | 12 + 11 = 23 | 23 and the standing T-bar row | 13 + 11 = 24 | 24 and the standing T-bar row |
+
+**(a) The chest-supported picture is late: what changes**
+| Task or file | Change |
+|---|---|
+| specs, proposal, 1.4, 5.5, 9.4 | the numbers of the table above |
+| specs, "the owner's case" | "and its page shows a "Start" and an "End" picture" becomes "and its page shows no picture frame" |
+| 2.8, 4.3 | without its three files, its key in `EXPECTED` and its entry in `qa.json` |
+| 5.3 | "22 more exercises now have new pictures, like the Chest-Supported T-Bar Row." becomes "21 more exercises now have new pictures." |
+| 5.5 | one more tracker row: "Picture of Chest-Supported T-Bar Row, the machine at the owner's gym" |
+| 6.1 step 1, 6.3 | "Lie face down on the angled pad with your feet on the platform." visible under "How to"; "Start position of Chest-Supported T-Bar Row" not visible |
+| 7.2 item 2 | "Open it and tap How to. Are the steps right for your machine? Its picture comes in the next part." |
+
+**(b) The standing picture is late: what changes**
+| Task or file | Change |
+|---|---|
+| specs, proposal | the numbers of the table above; "the other 19" becomes "the other 18"; 421 after an old-style backup file becomes 420. The scenario "the standing T-bar row machine has its own row and no chest pad" goes out, and so do the lines with Standing T-Bar Row Machine in "the first two answers". The two raw name scenarios and the In use scenario use Pendulum Squat |
+| 1.2, 1.5 | key `pendulum_squat`, name "Pendulum Squat 2"; "the other 18 added"; 422 becomes 421, 421 becomes 420 |
+| 1.3 | 421 and 19 keys; no test of the standing T-bar steps; nine sore areas; the D4 tables without the standing row: "t bar row machine" then has no second result, and the lines "standing t bar" and "standing t bar row machine" go out; Pendulum Squat = "Machine" in the In use test |
+| 1.4, 9.4 | the numbers of the table above |
+| 2.1, 2.6 | leave out the row and its `SORE` key |
+| 2.4, 2.5, 5.4, 9.2 | 422 becomes 421 |
+| 2.8, 4.3 | without its three files, its key in `EXPECTED` and its entry in `qa.json` |
+| 5.3 | "20 new exercises" becomes "19 new exercises" |
+| 5.5 | 16 exercises in place of 17, without the T-bar row; one more tracker row: "Add the Standing T-Bar Row Machine with its picture" |
+| 6.1 step 1b | goes out |
+
+Both late = do both tables. Then 2.8 and 4.3 have nothing to bring in: write "both pictures late" there.
 
 ## Impact map
 
@@ -190,10 +319,16 @@ pictures and the library row must land in one commit (task 2.8).
 | Exercise names | workout, history, share | still works: workout; still works: workout history; still works: workout share | `uat-rel-new-exercises.yaml` |
 | Exercise names | routines, Android watch | still works: routines; still works: Android watch | `uat-rel-new-exercises.yaml`; `wear-build.yml` run |
 | Search words | exercise search, body area search | still works: search | `test/tracker/newExercises.test.ts`, `exerciseSearchEveryday.test.ts`, `exerciseSearchBodyAreas.test.ts`, `uat-rel-r788-search.yaml` |
-| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts) | update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 422 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
+| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts), search on an updated phone | an updated phone finds the right machine first; the chat coach knows the new words on an updated phone; update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 422 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
 | catalogSync.ts after a restore (copySync.ts, backupStore.ts) | cloud copy restore, backup file restore, folder backup | restore from an old cloud copy on a new phone; restore from the cloud copy or a new backup file joins an own exercise; restore from an old-style backup file keeps an own exercise; folder restore tests | `test/cloud/cloudCopy.test.ts`, `test/tracker/catalogUpdateV3.test.ts`, `test/cloud/backupSafety.test.ts` |
+| Picture and search words of `chest_supported_t_bar_row` | plan builder (back rows, middle and advanced level), ready programs, swap lists, "busy machines" (it is on that list already) | still works: plan builder, quick workout and focus block; still works: swap lists; the owner's case; the picture of the chest-supported machine is late. Its key, name and muscles do not change | `test/tracker/newExercises.test.ts`, `exercisePictures.test.ts`, the present tests of programs and plans |
+| Main and helping muscles of the 20 rows, read by `volume.ts` (`muscleSets`) and `bodyMap.ts` (F-phone-906, 1103, 1314, 604) | body map, muscle totals | still works: body map; still works: muscle totals | `test/tracker/newExercises.test.ts`, `bodyMapRanges.test.ts`, `phase2Types.test.ts` |
 | fit.ts, builder.ts (F-phone-924, 925, 929, 903) | plan builder, quick workout, swaps | still works: plan builder, quick workout and focus block; negative: five swap lists without it | `test/tracker/newExercises.test.ts` and the present plan tests |
 | folderRepo.ts `exerciseIdsForKeys` | swap in a workout, swap in a routine, plan builder, ready programs, quick workout, gym plans | swap to a name the member already has (workout, routine, plan builder); still works: plan builder, quick workout and focus block; an older app gets a gym plan with a new exercise | `test/tracker/catalogUpdateV3.test.ts` and the present tests of programs and plans |
+| builder.ts `keysInUse` | swap list in a workout and in a routine | negative: a swap list never offers what is already there | `test/tracker/newExercises.test.ts` |
+| exerciseLimit.ts | New exercise form, its line, opening a routine file | an own exercise that the library now has frees a place (New exercise form and its line); still works: opening a routine file | `test/plan/r729ExerciseLimit.test.ts` |
+| tools.ts `findForChat` | chat coach, offline coach (`localCoach.ts`) | the chat coach takes "lat pull" as Lat Pulldown | `test/ai/auditC3Coach.test.ts` |
+| credits.ts | Credits screen | the credits say what we changed | `test/tracker/newExercises.test.ts` |
 | pictures.ts read by liveCardImage.ts | live workout card picture | still works: live workout card picture | `test/tracker/newExercises.test.ts`, `onePictureLook.test.ts` |
 | Exercise names read by inUse.ts | In use screen | still works: In use screen | `test/tracker/newExercises.test.ts`, `machineInUse.test.ts` |
 | Exercise names read by importMatch.ts | Hevy import, Strong import, "Same as?" step | still works: import with "Same as?" (Hevy and Strong file) | `test/tracker/newExercises.test.ts`, `phase4ImportsC.test.ts`, `strongImport.test.ts` |
@@ -210,11 +345,11 @@ pictures and the library row must land in one commit (task 2.8).
 
 | Who | What they see | What they can do |
 |---|---|---|
-| New member | 422 exercises: 358 with the current pictures, 25 with the old grey line drawing, 39 with steps only | Log and plan any of them |
+| New member | 422 exercises: 359 with the current pictures, 25 with the old grey line drawing, 38 with steps only | Log and plan any of them |
 | Member who updates | The same, with all their own data | The same |
 | Member with an own exercise of the same name | Their own exercise as before, without our picture, also after a swap to that name | Keep using it |
 | Member on an older version | The app as before; a new exercise from a plan shows by name | Update from the store |
-| Member with a sore area | The nine exercises are not suggested for that area | Still find them by search |
+| Member with a sore area | The ten exercises are not suggested for that area | Still find them by search |
 | Signed-out or offline member | The same as others; the library is in the app | The same |
 | Trainer, owner, staff | The same list as today, without the 20 | Type a new name and add it to a plan as an own exercise, as today. A member on an old version then gets an own exercise without our picture |
 | HQ | No change | No change |

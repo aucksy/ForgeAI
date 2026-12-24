@@ -2,10 +2,10 @@
  {
   "part": "B",
   "rank": 1,
-  "picture": "own picture from wt-tbar-clip; the row waits for it",
+  "picture": "own picture of the standing machine; the row waits for it (design D9)",
   "row": {
    "key": "plate_loaded_t_bar_row",
-   "name": "Plate-Loaded T-Bar Row",
+   "name": "Standing T-Bar Row Machine",
    "ek": null,
    "equipment": "machine",
    "type": "weight_reps",
@@ -27,17 +27,14 @@
    "holdCapSec": null,
    "distUnit": null,
    "aliases": [
-    "plate loaded",
-    "t bar row machine",
-    "t bar machine",
-    "plate loaded t bar row",
-    "standing t bar row machine"
+    "standing t bar row"
    ],
    "linkNames": [],
    "steps": [
-    "Load the plates, stand on the foot plate and bend your knees a little.",
+    "Load the plates, stand on the platform and bend your knees a little.",
     "Lean forward with a flat back and hold the handles with straight arms.",
-    "Pull the handles to your lower chest, then lower them slowly."
+    "Pull the handles to your lower chest, then lower them slowly. Keep your back flat and still.",
+    "Set the bar down before you step off."
    ]
   }
  },
@@ -74,8 +71,8 @@
    ],
    "linkNames": [],
    "steps": [
-    "Load both sides and set the seat so the handles are at shoulder height.",
-    "Keep your back on the pad and press the handles up.",
+    "Load equal plates on each side and set the seat so the handles are at shoulder height.",
+    "Keep your back on the pad and press the handles up until your arms are almost straight.",
     "Lower them slowly until your hands are level with your shoulders."
    ]
   }
@@ -113,8 +110,8 @@
    ],
    "linkNames": [],
    "steps": [
-    "Load both sides and set the seat so the handles are at your upper chest.",
-    "Keep your back on the pad and press the handles up and away.",
+    "Load equal plates on each side and set the seat so the handles are at your upper chest.",
+    "Keep your back on the pad and press the handles up and away. Do not lock your elbows.",
     "Bend your elbows slowly to bring the handles back to your chest."
    ]
   }
@@ -152,9 +149,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand on the foot plate with your back and shoulders against the pads.",
-    "Release the safety handles and bend your knees to go down slowly.",
-    "Push through your whole foot to stand up, and lock the safety when you finish."
+    "Load equal plates on each side and set the safety stops.",
+    "Stand on the platform with your back and shoulders against the pads.",
+    "Stand up tall, then release the safety handles. Bend your knees to go down slowly.",
+    "Push through your whole foot to stand up. Lock the safety before you step off."
    ]
   }
  },
@@ -193,7 +191,7 @@
    "linkNames": [],
    "steps": [
     "Sit with your chest on the pad and hold one handle with a straight arm.",
-    "Pull the handle to your side and keep your chest on the pad.",
+    "Pull the handle to your side. Keep your chest on the pad and do not turn your body.",
     "Return slowly. Finish all the reps, then change arms."
    ]
   }
@@ -231,9 +229,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand tall with the bar at your thighs and your knees a little bent.",
+    "Set the safety stops just below the lowest point the bar will reach.",
+    "Turn the bar to unhook it. Stand tall with the bar at your thighs and your knees a little bent.",
     "Push your hips back and lower the bar close to your legs, with a flat back.",
-    "Stop when you feel a stretch behind your thighs, then stand up."
+    "Stop when you feel a stretch behind your thighs, then stand up. Hook the bar back when you finish."
    ]
   }
  },
@@ -270,9 +269,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand with the bar on your upper back and your feet under your hips.",
-    "Step one foot back and bend both knees until the back knee is near the floor.",
-    "Push through the front foot to stand up. Finish the reps, then change legs."
+    "Set the safety stops just below the lowest point the bar will reach.",
+    "Stand with the bar on your upper back, not your neck. Turn the bar to unhook it.",
+    "Step one foot back and lower that knee until it is near the floor. Push through the front foot to stand up.",
+    "Finish the reps, then change legs. Hook the bar back when you finish."
    ]
   }
  },
@@ -291,7 +291,7 @@
    ],
    "secondary": [
     "glutes",
-    "hamstrings"
+    "adductors"
    ],
    "compound": true,
    "incrementKg": 2.5,
@@ -309,9 +309,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand with the bar on your upper back and put one foot on a bench behind you.",
-    "Bend the front knee and go down slowly.",
-    "Push through the front foot to stand up. Finish the reps, then change legs."
+    "Put the bench behind you. Set the safety stops just below the lowest point the bar will reach.",
+    "Rest the bar on your upper back, not your neck. Unhook it, then put one foot on the bench, front heel flat.",
+    "Bend the front knee and go down slowly. Push through the front foot to stand up.",
+    "Finish the reps and hook the bar back. Then change legs."
    ]
   }
  },
@@ -347,8 +348,8 @@
    ],
    "linkNames": [],
    "steps": [
-    "Lie face down with the pad just above one heel.",
-    "Bend that knee to bring the pad toward your hips.",
+    "Lie face down with your knee in line with the machine's pivot and the pad just above one heel.",
+    "Keep your hips down and bend that knee to bring the pad toward your hips.",
     "Lower it slowly. Finish all the reps, then change legs."
    ]
   }
@@ -384,9 +385,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Sit with your back on the pad and one lower leg on top of the roller.",
+    "Sit with your back on the pad and your knee in line with the machine's pivot.",
+    "Put one lower leg on top of the roller, then lock the thigh pad.",
     "Bend that knee to pull the roller down and back.",
-    "Straighten the leg slowly. Finish all the reps, then change legs."
+    "Straighten the leg slowly. Finish all the reps, lift the thigh pad, then change legs."
    ]
   }
  },
@@ -425,30 +427,31 @@
    ],
    "linkNames": [],
    "steps": [
-    "Sit with your thighs under the pads and hold the bar with a wide grip.",
-    "Bend your head a little forward and pull the bar down behind your head.",
-    "Stop near the level of your ears, then let the bar up slowly.",
-    "Use a light weight. Stop if your shoulders or neck hurt."
+    "Choose a light weight. If your shoulders or neck are stiff or sore, do Lat Pulldown instead.",
+    "Sit with your thighs under the pads. Hold the bar with a wide grip and lean a little forward from your hips.",
+    "Do not push your head forward. Pull the bar down behind your head and stop at ear level.",
+    "Let the bar up slowly. Stop if anything hurts."
    ]
   }
  },
  {
-  "part": "A",
+  "part": "D",
   "rank": 12,
-  "picture": "share RepDB cable-fly",
+  "picture": "RepDB smith-machine-front-squat",
   "row": {
-   "key": "high_to_low_cable_fly",
-   "name": "High-to-Low Cable Fly",
+   "key": "smith_machine_front_squat",
+   "name": "Smith Machine Front Squat",
    "ek": null,
-   "equipment": "cable",
+   "equipment": "machine",
    "type": "weight_reps",
    "primary": [
-    "chest"
+    "quads"
    ],
    "secondary": [
-    "front_delts"
+    "glutes",
+    "adductors"
    ],
-   "compound": false,
+   "compound": true,
    "incrementKg": 2.5,
    "loadMode": "one",
    "bwShare": 0,
@@ -458,16 +461,16 @@
    "holdCapSec": null,
    "distUnit": null,
    "aliases": [
-    "high to low fly",
-    "high to low cable crossover",
-    "decline cable fly",
-    "lower chest cable fly"
+    "smith front squat",
+    "front squat smith machine",
+    "smith machine front squats"
    ],
    "linkNames": [],
    "steps": [
-    "Set both pulleys high and stand between them with a handle in each hand.",
-    "Bend your elbows a little and bring your hands down until they meet at your hips.",
-    "Open your arms slowly until you feel a stretch in your chest."
+    "Set the bar a little below your shoulders. Set the safety stops just below the lowest point it will reach.",
+    "Rest the bar on the front of your shoulders. Keep your elbows high and turn the bar to unhook it.",
+    "Bend your knees and go down slowly, with your chest up.",
+    "Push through your whole foot to stand up. Hook the bar back when you finish."
    ]
   }
  },
@@ -502,7 +505,7 @@
    "linkNames": [],
    "steps": [
     "Stand at a high pulley and hold one end of the rope with one hand.",
-    "Keep your elbow at your side and push the rope down until your arm is straight.",
+    "Keep your elbow at your side and your body still. Push the rope down until your arm is straight.",
     "Let it up slowly. Finish all the reps, then change arms."
    ]
   }
@@ -539,9 +542,10 @@
    ],
    "linkNames": [],
    "steps": [
-    "Lie on a flat bench and hold the bar with your hands shoulder-width apart.",
-    "Turn the bar to unlock it and lower it slowly to your lower chest.",
-    "Keep your elbows close to your body and press the bar up."
+    "Place a flat bench so the bar is above your lower chest when you lie down.",
+    "Set the safety stops just below the height of your chest on the bench.",
+    "Lie down and hold the bar with your hands shoulder-width apart. Turn the bar to unhook it.",
+    "Lower it slowly to your lower chest, elbows close to you. Press it up. Hook the bar back when you finish."
    ]
   }
  },
@@ -578,7 +582,7 @@
    "steps": [
     "Stand sideways to a low pulley and hold the handle in the near hand.",
     "Bend slowly toward the pulley, without turning your body.",
-    "Pull yourself back up with your waist. Finish the reps, then change sides."
+    "Pull yourself back up with your waist and bend a little to the other side. Finish the reps, then change sides."
    ]
   }
  },
@@ -652,9 +656,9 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand on the foot plate with your back and shoulders against the pads.",
-    "Release the safety and bend your knees to swing down slowly.",
-    "Push through your whole foot to come up, and lock the safety when you finish."
+    "Load the plates. Stand on the platform with your back and shoulders against the pads.",
+    "Stand up tall, then release the safety. Bend your knees to go down slowly and keep your heels flat.",
+    "Push through your whole foot to come up. Lock the safety before you step off."
    ]
   }
  },
@@ -691,9 +695,9 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand and hold the EZ bar in front of your thighs with your palms facing you.",
+    "Stand and hold the EZ bar at your thighs with your palms facing you and your hands shoulder-width apart.",
     "Pull the bar up close to your body, with your elbows leading.",
-    "Stop when your elbows reach shoulder height, then lower it slowly."
+    "Stop when your elbows reach shoulder height, then lower it slowly. End the set if your shoulder hurts."
    ]
   }
  },
@@ -730,8 +734,8 @@
    ],
    "linkNames": [],
    "steps": [
-    "Sit with your thighs under the pads and hold the handles with your palms facing.",
-    "Pull the handles down to your upper chest and keep your chest up.",
+    "Sit with your thighs under the pads and hold the handles with your palms facing each other.",
+    "Pull the handles down to your upper chest. Keep your chest up and do not swing back.",
     "Let them up slowly until your arms are straight."
    ]
   }
@@ -769,8 +773,8 @@
    ],
    "linkNames": [],
    "steps": [
-    "Load both sides and set the seat so the handles are at your lower chest.",
-    "Keep your back on the pad and press the handles forward and down.",
+    "Load equal plates on each side and set the seat so the handles are at your lower chest.",
+    "Fasten the seat belt if there is one. Keep your back on the pad and press the handles forward and down.",
     "Bend your elbows slowly to bring the handles back."
    ]
   }

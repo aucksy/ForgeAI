@@ -1,6 +1,8 @@
 # Tasks: exercises-and-pictures
 
-Read first: `proposal.md`, `specs/exercise-library/spec.md`, `design.md` (D1 to D9), `new-rows.json`. Build in a fresh worktree of origin/main,
+Read first: `proposal.md`, `specs/exercise-library/spec.md`, `design.md` (D1 to D9), `new-rows.json`, and `docs/exercise-library/SPEC.md` with its eight safety rules for steps (from
+R-1146). Start only when R-1146 (`safe-exercise-steps`) is on main: `git grep -l "R-1146" origin/main -- apps/mobile/test/tracker/r1146SafeSteps.test.ts` prints the file. R-1146 also
+changed old steps, so take the part files from the newest main. Build in a fresh worktree of origin/main,
 after the Saturday 26 December release. Paths starting with `src/`, `test/`, `qa/`, `scripts/build-` are under `apps/mobile/`. Nothing runs on
 the laptop except the generator and picture scripts named below (seconds each) and at most one small test file. Each group is well under 2 hours of
 work for a build chat (all groups together: about an hour, an estimate); cloud runs and the owner's try come on top. Never edit `src/engine/*` or `src/db/schema.ts`.
@@ -8,28 +10,36 @@ work for a build chat (all groups together: about an hour, an estimate); cloud r
 Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh workflow run ci.yml --ref lab/exercises-and-pictures`
 (a lab push starts no check by itself). Write each run id beside its task.
 
-## 1. Start: T-bar picture and the failing tests (apps/mobile)
+## 1. Start: T-bar pictures and the failing tests (apps/mobile)
 
-- [ ] 1.1 Is the T-bar picture ready? Rule: design D9. `git fetch`; the branch is `origin/lab/tbar-machine`, or the local `lab/tbar-machine` when origin has none.
-  Run `git ls-tree -r <branch> --name-only | grep -E "(plate_loaded_t_bar_row|standing_t_bar_row_machine)__(start|end)"` and
-  `ls D:/Brain/Projects/mettleup-exercise-clips/tbar-machine/`; then look for the line "Approved pictures:" in the two files D9 names. A start and an end
-  picture plus that line = "T-bar: ready". Anything less = "T-bar: waits": follow the D9 table in every task below, and first change the numbers in
-  `proposal.md` and `specs/exercise-library/spec.md` as its first row says. Write the result here with the date. Proof: the output of the commands.
+- [ ] 1.1 Which T-bar pictures are ready? Rule: design D9. Run `ls` and `grep -n "^Approved pictures:" README.md` in
+  `D:/Brain/Projects/mettleup-exercise-clips/tbar-chest-supported/` and in `D:/Brain/Projects/mettleup-exercise-clips/tbar-machine/`. The three files with the exact names of D9
+  plus that line = "ready"; for the chest-supported one also open its End picture: main muscle = upper back, helping = lats (D9). Anything less = "late". Write here with the date: "Chest-supported picture: ready" or "late", and "Standing picture: ready" or "late". Late = follow
+  table (a) or (b) of D9 in every task below, and first change `proposal.md` and `specs/exercise-library/spec.md` as its first lines say. Do not wait for a picture and do
+  not make one. Proof: the output of the commands.
 - [ ] 1.2 New file `test/tracker/catalogUpdateV3.test.ts`, real SQLite. Each test starts with these steps:
   (1) `const db = await bootRealApp()` (`test/helpers/realDb.ts`), then `completeOnboarding(MEMBER)` from `@/onboarding/db/dataActions` (copy `MEMBER` from
      `test/cloud/cloudCopy.test.ts`). Without a profile the sync is skipped.
-  (2) `phoneAtV2(db)`, a helper in this file: delete the 20 new keys from `exercises`, set the meta key `exercise_catalog_version` to '2'.
+  (2) `phoneAtV2(db)`, a helper in this file: delete the 20 new keys from `exercises`; in the stored `aliases` take out the words of the column "Add" of the first D4 table from
+     its six rows, and put "neutral grip pulldown" back on `close_grip_lat_pulldown` when missing; set the meta key `exercise_catalog_version` to '2'.
   (3) Put in the rows of the test. An own exercise = `createCustomExercise`. A raw row = an INSERT with name = key, `catalog_key` = key, group 'core', equipment
      'other', 2.5 kg, `muscles` NULL. An imported row = an INSERT with the library name, `catalog_key` NULL and `muscles` NULL.
   (4) Restart with `bootRealApp({ db })`. Import app modules only after it.
 
   Tests of the new behaviour (red before the build), exact names:
   - `repairs a raw name: 3 sets kept, name and facts from the library`
-  - `name taken by an own exercise: "Plate-Loaded T-Bar Row 2", 3 and 5 sets kept, version 3, the other 19 added`
+  - `name taken by an own exercise: "Standing T-Bar Row Machine 2", 3 and 5 sets kept, version 3, the other 19 added`
   - `repairs a per-side raw name: load_mode stays empty and 20 kg x 10 counts as 400 kg` (`single_arm_machine_row`; volume read as the app reads it, with
     `src/tracker/engine/volume.ts`)
   - `an imported "Pendulum Squat" becomes the library exercise with its history`
   - `new install: 422 library exercises, each once, version 3` (steps 1 only)
+  - `search on an updated phone: "t bar row machine" and "plate loaded" open Chest-Supported T-Bar Row, "neutral grip pulldown" the new pulldown` (search the rows of
+    `getAllTrackerExercises()` after the update; before it, add the word "my old row" to the stored lists of `chest_supported_t_bar_row` and `close_grip_lat_pulldown`: it is still there after it)
+  - `the update adds the new words to the stored list and takes out the retired one`: after the update the stored `aliases` of the six rows hold every word of the column "Add" of D4 once,
+    `chest_supported_t_bar_row` still holds "t bar row machine", `close_grip_lat_pulldown` does not hold "neutral grip pulldown", and `findExerciseByName`
+    (`src/db/repos/exerciseRepo.ts`, the lookup of the chat coach) gives Chest-Supported T-Bar Row for 'plate loaded', 'plate loaded t bar row', 't bar row machine' and 't-bar row machine'
+  - `an import named "Pendulum Squat (Machine)" stays beside the library one, and mergeExercise joins them` (3 sets, `src/tracker/db/exerciseManage.ts`)
+  - `an imported "Pendulum Squat" beside a raw row: the import stays, the raw one becomes "Pendulum Squat 2"`
   - `swap in a workout uses the own exercise: same spelling` and `swap in a workout uses the own exercise: small letters`
   - `swap in a routine uses the own exercise: same spelling` and `swap in a routine uses the own exercise: small letters`
   - `the plan builder saves the own exercise: same spelling` and `the plan builder saves the own exercise: small letters`
@@ -59,69 +69,109 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   Proof: the run of 1.4.
 - [ ] 1.3 New file `test/tracker/newExercises.test.ts`. Tests, exact names:
   - `has 422 exercises and the 20 new keys` (the 20 keys written out)
-  - `the T-bar row steps say to stand and never name a chest pad`
+  - `Standing T-Bar Row Machine: the steps say to stand and never name a chest pad` (key `plate_loaded_t_bar_row`)
   - `Single-Arm Machine Row: weight and reps, 5 kg step, upper back`
   - `each new exercise is first for its name and every alias`
-  - `machine words open the right exercise` (every row of the D4 second table)
-  - `unchanged first results` (back, chest, legs, core, squat, row, lat pulldown, leg curl, hack squat, rdl, shoulder press; expected values read by
+  - `machine words open the right exercise` (every row of the D4 table "The first answer for each search word")
+  - `the first two answers for the T-bar words`, exactly, with the whole library of 422 as the list:
+    "plate load" = Plate-Loaded Decline Chest Press, Plate-Loaded Incline Chest Press;
+    "plate loaded" = Chest-Supported T-Bar Row, Plate-Loaded Decline Chest Press;
+    "plate loaded t bar" = Chest-Supported T-Bar Row and no other;
+    "t bar" = T-Bar Row, Chest-Supported T-Bar Row;
+    "t bar row" = T-Bar Row, Chest-Supported T-Bar Row;
+    "t bar row machine" = Chest-Supported T-Bar Row, Standing T-Bar Row Machine;
+    "standing t bar" = Standing T-Bar Row Machine and no other
+  - `muscle totals: one set of Single-Arm Machine Row is 1 for the upper back and 0.5 for lats, biceps and rear delts` (`muscleSets` of `src/tracker/engine/volume.ts` with the
+    muscles and `loadMode` of the row; one set of Barbell Bench Press still gives chest 1, triceps 0.5, front delts 0.5)
+  - `body map: that one set lights the upper back, lats, biceps and rear delts at level 1 and nothing else` (`muscleLevels` of `src/tracker/engine/bodyMap.ts`)
+  - `no new exercise has more than 3 helping muscles` (the 20 keys)
+  - `the five new Smith machine rows name the safety stops, then "unhook", and hook the bar back` ("unhook" in small or capital letters; four end with "Hook the bar back when you finish."; the last step of Smith Machine
+    Bulgarian Split Squat is "Finish the reps and hook the bar back. Then change legs.")
+  - `V-Squat Machine and Pendulum Squat: "Stand up tall, then release" and at the end "Lock the safety before you step off."`
+  - `Plate-Loaded Decline Chest Press: step 2 starts with "Fasten the seat belt if there is one."`
+  - `Behind-the-Neck Lat Pulldown: the first step is the warning` (starts with "Choose a light weight.")
+  - `unchanged first results` (back, chest, legs, core, squat, row, lat pulldown, leg curl, hack squat, rdl, shoulder press, front squat, cable fly; expected values read by
     running the search on the unchanged code in task 1.4, then written as fixed names)
-  - `soreAreasOf: the nine new entries` (one check for each pair of D3)
+  - `soreAreasOf: the ten new entries` (one check for each pair of D3)
   - `five swap lists of 4 without Behind-the-Neck Lat Pulldown` (`close_grip_lat_pulldown`, `kneeling_cable_pulldown`,
     `reverse_grip_lat_pulldown`, `single_arm_cable_row`, `single_arm_lat_pulldown`)
+  - `swap list of T-Bar Row still has 4 exercises` (`alternativesFor('t_bar_row', ...)`, same input as the five lists)
   - `bestFor lats never gives Behind-the-Neck Lat Pulldown` (max 500)
   - `live workout card: a picture for smith_machine_romanian_deadlift, none for pendulum_squat` (`thumbChoice`, and `demoFrames` gives no error)
-  - `In use names the new machines: Machine, Cable, EZ bar` (`inUseKit` for Plate-Loaded T-Bar Row, Neutral-Grip Lat Pulldown, EZ Bar Upright Row)
+  - `In use names the new machines: Machine, Cable, EZ bar` (`inUseKit` for Standing T-Bar Row Machine, Neutral-Grip Lat Pulldown, EZ Bar Upright Row)
   - `import suggests Pendulum Squat for "Pendulum Squat (Machine)" and still Seated Cable Row for "Seated Cable Row - V Grip (Cable)"` (`suggestFor` with the whole
     library as the list)
   - `the New exercise form guesses quads and machine for "pendulum squat", and abs and time for "Wall Plank Hold"` (`guessFromName`)
+  - `swap list in a routine: an own "Pendulum Squat" that is there is not offered again` and `swap list in a workout: ...` the same (`keysInUse` gives `pendulum_squat`,
+    `alternativesFor('hack_squat', ..., 500)` with it as `exclude` has none; source check: the screen file holds `keysInUse(`)
+  - `the credits say "Exercise pictures" and "Resized and recoloured for the app."` (`CREDITS`, id `repdb`)
   - `a failed library update is logged` (source check: `src/onboarding/store/onboardingStore.ts` holds "[ForgeErr] library update failed")
 - [ ] 1.4 In `test/tracker/exercisePictures.test.ts` add:
-  - `358 of 422 exercises have a picture and 64 have none` (a RepDB or an own picture counts)
+  - `359 of 422 exercises have a picture and 63 have none` (a RepDB or an own picture counts)
   - `exactly 10 single pictures are moving: "During the exercise"` (the 10 keys of D6)
   - `dead_hang, copenhagen_plank, rkc_plank, plank and our own holds say "Hold"`
   - `one frame is "Picture of the exercise", two frames "Moving demo of the exercise"` (source check, as the screen tests in this file do)
-  Do 1.5 first, then push to lab and run ci.yml. Proof: every new behaviour test is red for the missing feature; every guard is red only at its line for version 3 or
+  Do 1.5 and 1.6 first, then push to lab and run ci.yml. Proof: every new behaviour test is red for the missing feature; every guard is red only at its line for version 3 or
   `v_squat_machine`; `unchanged first results` prints today's names. Label this run "expected red: tests before the build". Note the id.
 - [ ] 1.5 `test/cloud/cloudCopy.test.ts`: a new `describe('library version 3')` at the end, with the helpers of that file (`phone`, `workout`, `signIn`, `FakeServer`). The first
   phone is set to version 2 with the same steps as `phoneAtV2`; then `scanCopy` and `drainCopy`; then a new phone and `bringBackCopy`. Tests, exact names:
   - `restore of a version 2 copy: all workouts back, routines back, 422 library exercises once each`
   - `restore joins an own "Pendulum Squat" to the library one and keeps 12 sets` (one "Pendulum Squat" row, with its `catalog_key`)
   Proof: red in the run of 1.4 (no library "Pendulum Squat", 402 rows), green in the run of 4.5.
+- [ ] 1.6 `test/ai/auditC3Coach.test.ts` and `test/plan/r729ExerciseLimit.test.ts` get a new `describe` at the end. Proof: red in the run of 1.4, green in the run of 4.5.
+  - `test/ai/auditC3Coach.test.ts`: `"lat pull" means Lat Pulldown in log_workout, get_exercise_stats and add_exercise_to_routine` (40 kg x 12) and
+    `"behind the neck pulldown" means Behind-the-Neck Lat Pulldown`
+  - `test/plan/r729ExerciseLimit.test.ts`: `an own exercise with a library name takes no free place`: delete the library row `pendulum_squat`, make an own "Pendulum
+    Squat" and an own "My Row": `ownExerciseCount()` is 1. The same with "pendulum squat".
+    And `a routine file with one new exercise is not asked at 7 own, one of them "Pendulum Squat"` (copy the file and the call of "at 7 (none fit)" in that file): no question, the exercise is made
 
 ## 2. The 20 exercises and search words (docs, apps/mobile)
 
 - [ ] 2.1 (proof: the diff) Copy the `row` object of each entry of `new-rows.json` to the end of the list in `docs/exercise-library/part_<part>.json`, written like the
   rows there: 2 spaces for each level, one list item on a line, keys in the same order, letters such as "é" not escaped, the line ends the file has. Do not
   rewrite the file with a script that changes other rows. Proof: `git diff --stat` shows only added lines, apart from the comma after the last old row.
-- [ ] 2.2 (`docs/exercise-library/part_*.json`; proof: `machine words` test of 1.3) Change the aliases of the 6 existing rows as in the first table of D4.
+- [ ] 2.2 (`docs/exercise-library/part_*.json`; proof: `machine words` test of 1.3) Change the aliases of the 7 existing rows as in the first table of D4. New words go at the end of the
+  list, in the order of the table. "t bar row machine" stays on `chest_supported_t_bar_row`.
 - [ ] 2.3 (`docs/exercise-library/part_*.json`; proof: picture of step 6 in 6.1) `weighted_russian_twist`, step 2, becomes exactly: "Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest."
-- [ ] 2.4 `CATALOG_VERSION` 2 -> 3 in `src/tracker/catalog/exerciseCatalog.ts`. Run `python apps/mobile/scripts/build-exercise-catalog.py`. Proof: it says OK
+- [ ] 2.4 (proof: the OK line and the diff) `CATALOG_VERSION` 2 -> 3 in `src/tracker/catalog/exerciseCatalog.ts`. Run from the repo root:
+  `python apps/mobile/scripts/build-exercise-catalog.py docs/exercise-library`. Proof: it says OK
   with 422 entries, and the git diff of `catalogData.ts` shows only the rows of 2.1 to 2.3.
-- [ ] 2.5 In `docs/exercise-library/LICENSES.md` line 21, "176 of 402" becomes "176 of 422". Leave the 402 in `test/onboarding/fillEmptyLibrary.test.ts`:
+- [ ] 2.5 (proof: the diff; the credits test of 1.3) `docs/exercise-library/LICENSES.md`: in "Coverage", "176 of 402" becomes "176 of 422", and "The rest show their steps and say on screen that
+  there is no moving demo yet." becomes "An exercise with a newer picture shows that one; the rest show their steps." Before "## Rejected" add two sections:
+  "## Pictures: RepDB free edition" (source `https://github.com/RepDB/exercise-dataset`, commit d5e0934; terms `LICENSE-DATA.md`, free tier; credit "Exercise data by RepDB (repdb.co)" in
+  the app; resized, cropped, recoloured; files never in git) and "## Pictures: our own" (`apps/mobile/assets/exercise-pictures-own/`, made with `tools/exercise-anim`).
+  `src/lib/credits.ts`, id `repdb`: `what` 'Exercise pictures', `changes` 'Resized and recoloured for the app.' Leave the 402 in `test/onboarding/fillEmptyLibrary.test.ts`:
   it is a made-up row count of a full library, not the library size.
-- [ ] 2.6 (proof: tests of 1.3) `src/tracker/plans/fit.ts`: the nine keys of D3 in `SORE`, and the export `NEVER_SUGGESTED` with the comment "Found by search, never offered: hard on the
+- [ ] 2.6 (proof: tests of 1.3) `src/tracker/plans/fit.ts`: the ten keys of D3 in `SORE`, and the export `NEVER_SUGGESTED` with the comment "Found by search, never offered: hard on the
   shoulder." `src/tracker/plans/builder.ts`: `SWAP_POOL` also needs `!NEVER_SUGGESTED.has(e.key)`. `src/tracker/engine/balanceBlock.ts`: the CATALOG loop in
-  `bestFor` skips those keys. Proof: tests of 1.3 green in the run of 4.5.
+  `bestFor` skips those keys.
 - [ ] 2.7 (proof: the six swap tests) `src/tracker/db/folderRepo.ts`, `exerciseIdsForKeys`: a missing key uses the row that already has its name (design D2b: exact name first, then the oldest row with the
   same `normName`). Only the rest is inserted. Commit it on its own, AFTER the first run of 3.3. Proof: the six swap tests of 1.2 are red in the first run of 3.3 and
   green in the second.
-- [ ] 2.8 T-bar ready only. Bring the pictures in: `plate_loaded_t_bar_row__start.webp`, `__end.webp` and `__thumb.webp` in `apps/mobile/assets/exercise-pictures-own/`. From
-  `.png` stills: copy them to a scratch folder as `plate_loaded_t_bar_row__start.png` and `__end.png`, then `python tools/exercise-anim/export_pictures.py <stills> <the app folder>
-  --look D --keys plate_loaded_t_bar_row`. From `.webp`: copy the three under these names. Then `python tools/exercise-anim/export_pictures.py --index`, the key in
-  `EXPECTED` in `test/tracker/exercisePictures.test.ts`, and an entry in `tools/exercise-anim/qa.json` like `alternating_dumbbell_curl` (date, run id, look "D", qa "pass", tries).
-  Commit 2.1 to 2.6 and 2.8 as ONE commit: the test needs the library row and the files together. Proof: 4.3.
+- [ ] 2.8 (`apps/mobile/assets/exercise-pictures-own/`; proof: 4.3) For each T-bar picture that is "ready" in 1.1 (none ready: write "both pictures late" here and commit 2.1 to 2.6): copy its three files from the folder in D9 to
+  `apps/mobile/assets/exercise-pictures-own/`, with the same names: `chest_supported_t_bar_row__start.webp`, `__end.webp`, `__thumb.webp`, and the same three for `plate_loaded_t_bar_row`. Then
+  `python tools/exercise-anim/export_pictures.py --index`, the key in `EXPECTED` in `test/tracker/exercisePictures.test.ts`, and an entry in `tools/exercise-anim/qa.json` like
+  `alternating_dumbbell_curl`: `rendered`, `run`, `look` and `tries` from the "Approved pictures:" line, `qa` "pass". When the look of the chest-supported one is not D, add this line to the head
+  comment in `write_index()` of `export_pictures.py`, before " */": " * chest_supported_t_bar_row has its own look (openspec exercises-and-pictures, design D9)."
+  Commit 2.1 to 2.6 and 2.8 as ONE commit: the test needs the library rows and the files together. Proof: 4.3.
+- [ ] 2.9 (proof: the chat tests of 1.6) `src/ai/tools.ts`: `findForChat` as in D3, in place of the three calls. Same commit: in `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, end of
+  section 5: "- <date>, F597: the chat coach takes "lat pull" as Lat Pulldown; it takes Behind-the-Neck Lat Pulldown only when the words say neck or behind. No new data
+  goes to any AI."
+- [ ] 2.10 (proof: the test of 1.6) `src/plan/exerciseLimit.ts`: the count of D2c, and its head comment says so.
+- [ ] 2.11 (proof: the two swap list tests of 1.3) `keysInUse` in `src/tracker/plans/builder.ts` and its two uses (D2b).
 
 ## 3. The library update and the name repair (apps/mobile)
 
 - [ ] 3.1 (proof: tests of 1.2) `src/tracker/catalog/catalogSync.ts`: `repairs` in `SyncPlan`, filled in `planCatalogSync` by the rule and the name order of D2.
-- [ ] 3.2 (`src/tracker/catalog/catalogSync.ts`; proof: tests of 1.2) Same file, `applyCatalogSync`: the UPDATE of D2 for each repair, after the links and before the inserts, in the same transaction.
+- [ ] 3.2 (`src/tracker/catalog/catalogSync.ts`; proof: tests of 1.2) Same file, `applyCatalogSync`: the UPDATE of D2 for each repair, then
+  `RETIRED_WORDS` and `ADDED_WORDS` of D4 in one write for each row, all after the links and before the inserts, in the same transaction.
 - [ ] 3.3 Two lab runs of ci.yml. First run: the simple repair (only `entry.name`) and without 2.7. Proof: `test/tracker/catalogUpdateV3.test.ts` has these reds and no other: "name
-  taken" with a UNIQUE error, "repairs a raw name" on the facts, and the six swap tests. All guards are green. Label it "expected red: simple repair". Second run: the full repair, 2.7
+  taken" and "beside a raw row" with a UNIQUE error, "repairs a raw name" on the facts, and the six swap tests. All guards are green. Label it "expected red: simple repair". Second run: the full repair, 2.7
   and 3.5: all green. The second run may be the run of 4.5. Note both run ids.
 - [ ] 3.4 Update any test in `test/onboarding/catalog.test.ts`, `test/tracker/phase4Exercises.test.ts` and other files that fixes version 2 or 402 as the library
   size. Change only that number. Any other red test is a question under "Open from build".
 - [ ] 3.5 (proof: test of 1.3) `src/onboarding/store/onboardingStore.ts`: `syncExerciseCatalog().catch(() => false)` becomes `syncExerciseCatalog().catch((e: unknown) => console.warn('[ForgeErr] library update failed
-  (tries again next launch)', e))`, the string on one line. Proof: the test `a failed library update is logged` of 1.3.
+  (tries again next launch)', e))`, the string on one line.
 
 ## 4. Pictures and captions (docs, apps/mobile)
 
@@ -129,35 +179,38 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 4.2 `scripts/build-exercise-pictures.py`: carry `moving` into `pictures.ts` and the type `ExercisePictures` (`moving?: true`); stop with "moving needs single: <key>" when
   `single` is missing. Regenerate `src/tracker/catalog/pictures.ts` in the way the head of the script describes. Never commit a RepDB picture file: check
   `git status` for `assets/exercise-pictures/`.
-- [ ] 4.3 T-bar ready only: check 2.8 with `git show --stat <commit>`. Proof: one commit has `docs/exercise-library/part_B.json`, `catalogData.ts`, the three `.webp` files, `ownPictures.ts`,
-  `qa.json` and `test/tracker/exercisePictures.test.ts`.
+- [ ] 4.3 At least one T-bar picture ready: check 2.8 with `git show --stat <commit>`. Proof: one commit has `docs/exercise-library/part_B.json`, `catalogData.ts`, the three `.webp` files of
+  each ready picture (six for both), `ownPictures.ts`, `qa.json` and `test/tracker/exercisePictures.test.ts`.
 - [ ] 4.4 (proof: tests of 1.4) `src/tracker/components/ExercisePictures.tsx`: the two captions and spoken texts of D6. `ExerciseDemoSheet.tsx`: the two spoken texts of `FrameLoop`. Fix the head
   comments that say every single picture is a hold.
-- [ ] 4.5 Push to lab, run ci.yml. Proof: all tests of group 1 green, type check green, no other test changed. Note the id.
+- [ ] 4.5 Push to lab, run ci.yml. Proof: all tests of group 1 green, `test/tracker/r1146SafeSteps.test.ts` green with all 422 rows, type check green, no other test changed. Note the id.
 
-## 5. Words outside the library (deploy/panel, apps/dashboard, docs)
+## 5. Words outside the library (deploy/panel, branding, docs)
 
-- [ ] 5.1 (proof: `git diff`, then the live read of 9.2 in `verify.md`) `apps/dashboard/public/member-site/index.html` line 391: 402 -> 422 in the visible text and in `data-hi`. Search the same file for another "402" about
-  exercises and change it too.
-- [ ] 5.2 (proof: the help article test) `deploy/panel/helpArticles.js`, article `exercises-and-your-own`: 'Search, or filter by equipment and muscle.' becomes
-  'Search by exercise or machine name, like "smith" or "plate loaded", or filter by equipment and muscle.' Proof: the help article test (120 words) is green.
-- [ ] 5.3 (proof: the line is in the file) `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones
-  now have pictures."
+- [ ] 5.1 (proof: `git diff`) `branding/mettleup/store/listing-draft.txt` line 5 and `docs/ios/APP-STORE-LISTING.md` line 38: "for more than 400 exercises with steps and drawings, or add
+  your own." becomes "for more than 400 exercises with steps, most of them with pictures, or add your own." The website number waits for 9.2.
+- [ ] 5.2 (proof: the help article test, 120 words) `deploy/panel/helpArticles.js`, article `exercises-and-your-own`: 'Search, or filter by equipment and muscle.' becomes
+  'Search by name, like "smith" or "plate loaded". You can also filter by equipment and muscle.'
+- [ ] 5.3 (proof: the line is in the file) `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "The app has 20 new exercises, like the Smith Machine Romanian Deadlift.
+  22 more exercises now have new pictures, like the Chest-Supported T-Bar Row. To see them, open Profile and tap Exercises."
   Do not add it to `WHATS_NEW_LOG`: that happens at the release.
 - [ ] 5.4 (proof: a green `system-map.yml` run) `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
   with ", captions Start, End, Hold, During the exercise". Add `file#apps/mobile/scripts/build-exercise-pictures.py` to the sources of
   F-phone-711 (the scan does not know it). Add `file#apps/mobile/src/tracker/plans/fit.ts` to the sources of F-phone-924 when it is missing.
-- [ ] 5.5 (`docs/OWNER-INBOX.md`; proof: the rows) Tracker: rows F597 and F603 get "part 1 built", the 64 without a current picture (25 with the old grey line drawing, 39 with steps only), and parts 2 and 3 by number. Add one new row: "Add the 20 new exercises to the trainers' list and
-  the 4 Smith machine ones to busy machines, when at least 80% of active phones have the new version."
+- [ ] 5.5 (`docs/OWNER-INBOX.md`; proof: the rows. F597 was not in that file on main on 24 Dec 2026: when a row is not there, send its text below to the main manager and write "sent" here as the proof) Tracker: rows F597 and F603 get "part 1 built", the 63 without a current picture (25 with the old grey line drawing, 38 with steps only), and parts 2 (23 drawings) and 3 (40) by number. In F597 add: "The T-bar machine that the owner uses is the chest-supported one (24 Dec 2026, about 15:30, through the main manager). The standing one is one of the 20, not number 1 for his gym." Add one new row: "Add the 20 new exercises to the trainers' list and
+  17 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine ones. T-bar row: Standing T-Bar Row Machine. Shoulder press machine: Plate-Loaded and Single-Arm Machine Shoulder Press. Chest press machine:
+  Plate-Loaded Incline and Decline Chest Press. Row machine: Single-Arm Machine Row. Lying and seated leg curl: the two Single-Leg ones. Lat pulldown: Behind-the-Neck and Neutral-Grip. Cable station: Single-Arm Rope Pushdown, Cable Side Bend. In the trainers' list also give Chest-Supported T-Bar Row its new search words: plate loaded, chest supported, t bar machine, plate loaded t bar row, t-bar row machine."
 
 ## 6. Phone tests written and tried out (apps/mobile/qa, scripts/ci)
 
 - [ ] 6.1 New flow `qa/uat-rel-new-exercises.yaml`; start it like `uat-rel-pics-own.yaml` (demo data, Profile, "Exercises"). Steps, with a picture `rel-newex-NN-<word>.png` at each:
-  (1) Search "plate loaded": "View Plate-Loaded T-Bar Row" is first. Open it: "Start position of Plate-Loaded T-Bar Row" and "End position of ..." visible.
+  (1) Search "plate loaded": "View Chest-Supported T-Bar Row" is first. Open it: "Start position of Chest-Supported T-Bar Row" and "End position of Chest-Supported T-Bar Row" visible.
+  Go back and search "plate loaded t bar row": "View Chest-Supported T-Bar Row" is first.
+  (1b) Search "standing t bar row": "View Standing T-Bar Row Machine" is first. Open it: "Start position of Standing T-Bar Row Machine" and "End position of Standing T-Bar Row Machine" visible.
   (2) Search "smith rdl": open Smith Machine Romanian Deadlift: Start and End visible.
   (3) Open Treadmill Run: "During the exercise" visible, "^Hold$" not visible.
   (4) Open Dead Hang: "^Hold$" visible, "During the exercise" not visible.
-  (5) Open V-Squat Machine, "How to": "Stand on the foot plate with your back and shoulders against the pads." visible; "Start position of V-Squat Machine" not visible.
+  (5) Open V-Squat Machine, "How to": "Stand on the platform with your back and shoulders against the pads." visible; "Start position of V-Squat Machine" not visible.
   (6) Open Weighted Russian Twist, "How to": the text of task 2.3 visible.
   (7) Open Barbell Bench Press: Start and End visible.
   (8) A workout with Barbell Bench Press and Pendulum Squat, one set each: copy the logging and finish lines of `update-proof-save.yaml` and the picker lines of
@@ -167,7 +220,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 6.2 `qa/run-device-qa.sh`, `part_upic`: a second line `uat_flow uatnewex uat-rel-new-exercises.yaml || rc=1`, a third line
   `uat_flow uatnewexlib update-proof-library.yaml || rc=1` (so the flow of 6.4 is tried out before a release needs it), and `rel-newex-*.png` in its picture copy.
   `scripts/ci/qa_shards.py`: `upic` 4.4 -> 9.5 (9.0 for the two UAT flows, 0.5 for the third; an estimate). Its shard is then about 138.5, under the 145 limit.
-- [ ] 6.3 iPhone, `qa/ios-r985-whole-words.yaml`: after its present steps, search "plate loaded", open Plate-Loaded T-Bar Row, see Start and End, picture
+- [ ] 6.3 iPhone, `qa/ios-r985-whole-words.yaml`: after its present steps, search "plate loaded", open Chest-Supported T-Bar Row, see Start and End, picture
   `ios-r985-newex-tbar`; open Treadmill Run, see "During the exercise", picture `ios-r985-newex-moving`.
 - [ ] 6.4 (`scripts/ci/update_proof.py`; proof: four tests) Update over the previous version, Android. This check is for ONE release: the first one with library version 3.
   - New flow `qa/update-proof-library.yaml`: `launchApp` without clearing the app, then Profile, "Exercises", search "pendulum squat", see "View Pendulum Squat". Its head comment
@@ -188,9 +241,10 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 ## 7. Preview for the owner (then his try)
 
 - [ ] 7.1 Fresh-eyes review of the pictures of 6.6 (fresh-eyes-screens helper): right man, right machine, nothing cut off, caption true. Fix every real finding.
+  Known and accepted, not a finding: the bar in the End picture of Behind-the-Neck Lat Pulldown is a little under ear level (D8), and, only when the owner picked B, the chest-supported picture has its own style (D8).
 - [ ] 7.2 Push the work to `preview/exercises-and-pictures` (`preview.yml`). Send him the link with this list:
-  (1) Open Profile, then "Exercises". Search "plate loaded". Your T-bar row machine is first.
-  (2) Open it. Do the pictures look like the machine at your gym?
+  (1) Open Profile, then "Exercises". Search "plate loaded". The machine at your gym, Chest-Supported T-Bar Row, is first.
+  (2) Open it. Do the Start and End pictures look like the machine at your gym, and is the movement right?
   (3) Search "treadmill" and open Treadmill Run. Under the picture it says "During the exercise".
   (4) Add Pendulum Squat to a workout, log one set and finish.
 - [ ] 7.3 (proof: its output) Run `python D:/Brain/tools/openspec/impact_scan.py` again on the files really changed, one file for each call. A new neighbour goes into `design.md` and the specs first.
@@ -210,10 +264,11 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 ## 9. With the release (only after the owner says "release")
 
 - [ ] 9.1 (`release-apk.yml` run; proof: run id) The release run's update proof shows "library: PASS". The What's new line of 5.3 goes to the owner's top 5 list.
-- [ ] 9.2 (`verify.md`; proof: the live read) After the release is live: deploy the website and the help article (`forgeai-panel`). Live read of the member page and of the help article: the URL, the date and time, and
+- [ ] 9.2 (`verify.md`; proof: the live read) After the release is live (public on Play AND out on iPhone): one own commit through a `land/` branch, `apps/dashboard/public/member-site/index.html`
+  line 391, 402 -> 422 in the visible text and in `data-hi` (and any other "402" about exercises in that file). Then deploy `forgeai-panel` with the website and the help article. Live read of the member page and of the help article: the URL, the date and time, and
   the words "422 exercises" in English and Hindi. Quote it in `verify.md`.
 - [ ] 9.3 Remove the check of 6.4 in one small commit: `qa/update-proof-library.yaml`, its line in `part_upic`, `judge_library` and `library_version` with their four tests, the extra
   file in `action.yml`, and `upic` 9.5 -> 9.0. From the next release on both versions hold the new exercises, so it proves nothing. Proof: ci.yml green; run id.
-- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: 422 exercises; 358 with the current pictures; 64 without (25 show the old grey line drawing, 39 show steps only); part 2 next.
+- [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: 422 exercises; 359 with the current pictures; 63 without (25 show the old grey line drawing, 38 show steps only); part 2 next.
 
 ## Open from build

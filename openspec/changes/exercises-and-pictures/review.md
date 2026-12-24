@@ -124,3 +124,20 @@ CLOSED: design D2 (counting is not frozen, and why) and D8; proposal Known limit
 18. The picture action's cache key includes the match list and the script, so new pictures are fetched.
 19. `ios-r985` and `ios-update` exist as trials. Iso-Lateral Chest Press rightly stays the "no picture" example.
 20. None of the four new Smith exercises is in the busy machines list.
+
+# Review 3: ten finds on the changes of 24 Dec, 16:00, and the answers (24 Dec 2026)
+
+All ten taken, by decision of the main manager. Papers only; nothing has run in the app.
+
+| No | Find | Answer |
+|---|---|---|
+| 1 | "plate loaded t bar" showed the standing machine first, not the owner's machine | The new row is named "Standing T-Bar Row Machine" (key stays), search word "standing t bar row". "plate loaded t bar row" goes to Chest-Supported T-Bar Row. The first two answers of 7 searches are in D4, the spec and task 1.3. Added while repairing: the word "t-bar row machine", because the chat coach would otherwise take the standing row |
+| 2 | Smith Machine Bulgarian Split Squat, step 2: nothing about the neck | "Rest the bar on your upper back, not your neck. Unhook it, then put one foot on the bench, front heel flat." |
+| 3 | The owner summary did not say that neither T-bar picture is ready | Said in plain words with the numbers of that case: 421 exercises, 29 new pictures, 357 with, 64 without |
+| 4 | The style of the chest-supported picture was not a clear question | A or B in the summary: A = the dark style of the others (our pick, and used when he does not answer), B = the new colour style on this one only |
+| 5 | The muscles in that picture were not fixed | D9 "Ready": main = upper back, helping = lats |
+| 6 | The standing row had 4 helping muscles; SPEC.md allows 3 | `lower_back` is out of `new-rows.json`, D1 and task 1.3. The sore-area entry in D3 stays |
+| 7 | The generator command had no folder and would stop with an error | From the repo root: `python apps/mobile/scripts/build-exercise-catalog.py docs/exercise-library` (D1, task 2.4) |
+| 8 | The plan did not know R-1146 | "Read first" names SPEC.md and its eight safety rules; start only when R-1146 is on main; task 4.5 wants `r1146SafeSteps.test.ts` green |
+| 9 | Body map and muscle totals were missing in the impact map | Impact map row, two "still works" scenarios, two tests in 1.3 with one set of Single-Arm Machine Row |
+| 10 | Single-Leg Seated Leg Curl: change legs with the thigh pad still locked | Step 4: "Straighten the leg slowly. Finish all the reps, lift the thigh pad, then change legs." |

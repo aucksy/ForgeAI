@@ -6,7 +6,8 @@ The built-in list of exercises in the member app: its rows, names, search words,
 first set-up, at an app update and at a restore, and what the other surfaces show of it.
 
 User states that do not apply: unverified, verified, paused, request pending, plan expired. The library is the same for every
-member, with or without a gym. Counts below assume the T-bar picture is ready; without it read the table in design D9.
+member, with or without a gym. Counts below assume that both T-bar pictures are ready (chest-supported and
+standing); when one is late, read the tables in design D9.
 An "own exercise" is one the member made in the "New exercise" form, or one that a plan or routine file made for them. A row from an
 import or from the chat coach has no muscles saved, so it is not an own exercise.
 
@@ -57,10 +58,10 @@ The library SHALL have 422 exercises: the 402 of today with unchanged keys and n
 - **WHEN** a new member installs the app and finishes the first set-up, online or offline
 - **THEN** the phone holds 422 library exercises, each once, and library version 3
 
-#### Scenario: the owner's case: the T-bar row machine is first and has no chest pad
-- **WHEN** a member searches "t bar row machine" or "plate loaded"
-- **THEN** the first result is "Plate-Loaded T-Bar Row"
-- **AND** its steps say to stand on the foot plate and never name a chest pad
+#### Scenario: the standing T-bar row machine has its own row and no chest pad
+- **WHEN** a member searches "standing t bar", "standing t bar row" or "standing t bar row machine"
+- **THEN** the first result is "Standing T-Bar Row Machine"
+- **AND** its steps say to stand on the platform and never name a chest pad
 
 #### Scenario: a new exercise is logged like its neighbours
 - **WHEN** a member adds Single-Arm Machine Row to a workout
@@ -91,8 +92,25 @@ exercise, or any rest time, records start date, hidden exercise or "never give m
 - **THEN** their own exercise is used, no second one is added, no "Could not swap" message shows, and the saved plan has the exercise
 
 #### Scenario: an imported exercise with a new library name
-- **WHEN** a "Pendulum Squat" came from a Hevy import or from the chat coach, not from the member's own form, and the member updates
+- **WHEN** a "Pendulum Squat" came from a Hevy import or from the chat coach, not from the member's own form, no other row holds the
+  key `pendulum_squat`, and the member updates
 - **THEN** it becomes the library exercise and keeps its history
+
+#### Scenario: an imported exercise with a longer name
+- **WHEN** an older Hevy import made "Pendulum Squat (Machine)" and the member updates
+- **THEN** both exercises are in the list, and "Merge into…" in the menu of the imported one joins them with its history
+
+#### Scenario: an own exercise that the library now has frees a place
+- **WHEN** a member on Basic has 7 own exercises, one of them named "Pendulum Squat", and updates
+- **THEN** 6 of the 7 free places are used, and the member can make one more
+
+#### Scenario: still works: opening a routine file
+- **WHEN** that member opens a routine file that holds one exercise the app does not know
+- **THEN** the app adds it without the question about the 7 free places, because one place is free
+
+#### Scenario: negative: a swap list never offers what is already there
+- **WHEN** an own "Pendulum Squat" is in a routine or workout and the member opens the swap list of Hack Squat there
+- **THEN** Pendulum Squat is not in the list
 
 ### Requirement: The name repair never undoes the library update
 When an older app saved a library exercise under its raw key, the update SHALL give that row the library name and facts. When
@@ -100,12 +118,12 @@ the name is taken, the row SHALL get "<name> 2", then "<name> 3". The library up
 
 #### Scenario: a raw name is repaired
 - **WHEN** a phone holds a linked row named "plate_loaded_t_bar_row" with 3 sets, and the app updates
-- **THEN** the row is named "Plate-Loaded T-Bar Row", has the library's muscles, equipment, weight step and way of logging,
+- **THEN** the row is named "Standing T-Bar Row Machine", has the library's muscles, equipment, weight step and way of logging,
   and keeps its 3 sets
 
 #### Scenario: the name is already taken by an own exercise
-- **WHEN** the same phone also has an own "Plate-Loaded T-Bar Row" with 5 sets
-- **THEN** the own exercise is unchanged with 5 sets, the repaired row is "Plate-Loaded T-Bar Row 2" with 3 sets, the other 19
+- **WHEN** the same phone also has an own "Standing T-Bar Row Machine" with 5 sets
+- **THEN** the own exercise is unchanged with 5 sets, the repaired row is "Standing T-Bar Row Machine 2" with 3 sets, the other 19
   new exercises are added, and the stored version is 3
 
 #### Scenario: a repaired exercise that counts for both sides
@@ -142,13 +160,25 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
   without our picture
 
 ### Requirement: Exercises show how to do them with start and end pictures
-30 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the Plate-Loaded T-Bar Row. 358 of
-422 exercises then have a picture. Of the other 64, the 25 older ones with the old grey line drawing SHALL keep it,
-and 39 SHALL show their written steps and no empty picture frame.
+31 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, the Chest-Supported T-Bar Row and the
+Standing T-Bar Row Machine. 359 of 422 exercises then have a picture. Of the other 63, the 25 older ones with the old grey line
+drawing SHALL keep it, and 38 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
 
 #### Scenario: a new picture pair
 - **WHEN** a member opens Smith Machine Romanian Deadlift
 - **THEN** the first picture shows the man standing tall with the label "Start", and the second shows him bent with "End"
+
+#### Scenario: the picture of the chest-supported machine is late
+- **WHEN** the release is built and the picture of Chest-Supported T-Bar Row is not ready (design D9)
+- **THEN** its page shows the written steps and no picture frame, as today, and it is still first for "t bar row machine" and "plate loaded"
+
+#### Scenario: the muscles in the picture of the chest-supported machine
+- **WHEN** a member opens Chest-Supported T-Bar Row and its own picture is there
+- **THEN** the picture shows the upper back as the main muscle and the lats as a helping muscle, like the muscles on its page
+
+#### Scenario: the picture of the standing machine is late
+- **WHEN** the release is built and the picture of Standing T-Bar Row Machine is not ready (design D9)
+- **THEN** that exercise is not in the library yet, and the other 19 new exercises are
 
 #### Scenario: negative: an exercise without pictures
 - **WHEN** a member opens Iso-Lateral Chest Press or V-Squat Machine
@@ -157,6 +187,20 @@ and 39 SHALL show their written steps and no empty picture frame.
 #### Scenario: the weight in the picture is in the steps
 - **WHEN** a member opens Weighted Russian Twist, whose picture shows a kettlebell
 - **THEN** step 2 reads "Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest."
+
+#### Scenario: a Smith machine exercise says how to set the stops, unhook and hook the bar
+- **WHEN** a member opens "How to" of one of the five new Smith machine exercises
+- **THEN** the steps say to set the safety stops first and then to unhook the bar, and the last step says to hook the bar back
+- **AND** the last step of Smith Machine Bulgarian Split Squat reads "Finish the reps and hook the bar back. Then change legs."
+
+#### Scenario: a machine with a safety lock or a belt says when to use it
+- **WHEN** a member opens "How to" of V-Squat Machine, Pendulum Squat or Plate-Loaded Decline Chest Press
+- **THEN** the first two say to stand up tall before releasing the safety and end with "Lock the safety before you step off."
+- **AND** the third says "Fasten the seat belt if there is one." before the press
+
+#### Scenario: the credits say what we changed
+- **WHEN** a member opens Credits
+- **THEN** the RepDB entry says "Exercise pictures" and "Resized and recoloured for the app."
 
 ### Requirement: The caption under a single picture says what it is
 A single picture of a moving exercise SHALL say "During the exercise". A single picture of a real hold SHALL say "Hold".
@@ -174,7 +218,37 @@ A single picture of a moving exercise SHALL say "During the exercise". A single 
 - **THEN** a screen reader says "Picture of the exercise"; with two frames it still says "Moving demo of the exercise"
 
 ### Requirement: Search finds the new exercises by everyday words
-Search SHALL put the exercise in design D4 first for each search word listed there.
+Search SHALL put the exercise in design D4 first for each search word listed there, on a new phone and on an updated one.
+
+#### Scenario: the owner's case: the T-bar machine at his gym is first
+- **WHEN** a member searches "t bar row machine", "t bar machine", "plate loaded", "plate loaded t bar" or "plate loaded t bar row"
+- **THEN** the first result is "Chest-Supported T-Bar Row"
+- **AND** its steps say to lie face down on the angled pad, and its page shows a "Start" and an "End" picture; "t bar row" still opens
+  T-Bar Row
+
+#### Scenario: the first two answers: plate load
+- **WHEN** a member has typed "plate load"
+- **THEN** the first two results are Plate-Loaded Decline Chest Press and Plate-Loaded Incline Chest Press
+
+#### Scenario: the first two answers: plate loaded
+- **WHEN** a member types "plate loaded"
+- **THEN** the first two results are Chest-Supported T-Bar Row and Plate-Loaded Decline Chest Press
+
+#### Scenario: the first two answers: plate loaded t bar
+- **WHEN** a member types "plate loaded t bar"
+- **THEN** Chest-Supported T-Bar Row is the first and the only result
+
+#### Scenario: the first two answers: t bar
+- **WHEN** a member types "t bar" or "t bar row"
+- **THEN** the first two results are T-Bar Row and Chest-Supported T-Bar Row
+
+#### Scenario: the first two answers: t bar row machine
+- **WHEN** a member types "t bar row machine"
+- **THEN** the first two results are Chest-Supported T-Bar Row and Standing T-Bar Row Machine
+
+#### Scenario: the first two answers: standing t bar
+- **WHEN** a member types "standing t bar"
+- **THEN** Standing T-Bar Row Machine is the first and the only result
 
 #### Scenario: each new exercise is found by its name and other names
 - **WHEN** a member types the name or any other name of one of the 20
@@ -184,17 +258,34 @@ Search SHALL put the exercise in design D4 first for each search word listed the
 - **WHEN** a member types a word from the table in design D4, such as "plate loaded hack squat" or "smith rdl"
 - **THEN** the first result is the exercise in that table
 
+#### Scenario: an updated phone finds the right machine first
+- **WHEN** a phone that had library version 2 is updated and the member types "t bar row machine", "plate loaded" or "neutral grip pulldown"
+- **THEN** Chest-Supported T-Bar Row is first for the first two, and Neutral-Grip Lat Pulldown for the third
+- **AND** the update has added the new words of design D4 to the words stored on the phone and has taken out the retired one, and words that
+  a merge added are still found
+
+#### Scenario: the chat coach knows the new words on an updated phone
+- **WHEN** a phone that had library version 2 is updated and the member writes "plate loaded 40 kg x 10" to the chat coach
+- **THEN** the set is saved on Chest-Supported T-Bar Row, as on a new phone
+- **AND** the same is true for "t bar row machine 40 kg x 10" and "t-bar row machine 40 kg x 10"
+
 #### Scenario: still works: search
-- **WHEN** a member types back, chest, legs, core, squat, row, lat pulldown, leg curl, hack squat, rdl or shoulder press
+- **WHEN** a member types back, chest, legs, core, squat, row, lat pulldown, leg curl, hack squat, rdl, shoulder press, front squat or
+  cable fly
 - **THEN** the first result is the same as before this change
 
 ### Requirement: Behind-the-Neck Lat Pulldown is found by search and never suggested
 The app SHALL list Behind-the-Neck Lat Pulldown in search and in the exercise list, and SHALL NOT offer it in a swap list or
-a focus suggestion.
+a focus suggestion. The chat coach SHALL pick it only when the words say neck or behind. Its first step SHALL be the warning.
 
 #### Scenario: found by search
 - **WHEN** a member types "behind the neck pulldown"
 - **THEN** it is the first result; for "lat pulldown" it may be the second
+- **AND** its first step reads "Choose a light weight. If your shoulders or neck are stiff or sore, do Lat Pulldown instead."
+
+#### Scenario: the chat coach takes "lat pull" as Lat Pulldown
+- **WHEN** a member writes "lat pull 40 kg x 12" to the chat coach
+- **THEN** the set is saved on Lat Pulldown; with "behind the neck pulldown" it is saved on Behind-the-Neck Lat Pulldown
 
 #### Scenario: negative: five swap lists without it
 - **WHEN** a member opens the swap list of Close-Grip Lat Pulldown, Kneeling Cable Pulldown, Reverse-Grip Lat Pulldown,
@@ -206,10 +297,10 @@ a focus suggestion.
 - **THEN** Behind-the-Neck Lat Pulldown is never one of them, however many are asked for
 
 ### Requirement: "Go easy on" leaves out new exercises that load the sore area
-The nine sore-area entries in design D3 SHALL be applied everywhere the app suggests exercises.
+The ten sore-area entries in design D3 SHALL be applied everywhere the app suggests exercises.
 
-#### Scenario: nine new exercises and their sore areas
-- **WHEN** a member picked a sore shoulder, elbow, lower back or knee
+#### Scenario: ten new exercises and their sore areas
+- **WHEN** a member picked a sore shoulder, elbow, wrist, lower back or knee
 - **THEN** the new exercises listed for that area in design D3 are not suggested to them
 
 #### Scenario: still works: plan builder, quick workout and focus block
@@ -235,6 +326,10 @@ The other screens and surfaces SHALL show a new exercise by its name, and SHALL 
 - **WHEN** a member opens a routine made before the update, and adds a new exercise to it
 - **THEN** the old exercises are unchanged and the new one is saved in the routine
 
+#### Scenario: still works: swap lists
+- **WHEN** a member opens the swap list of T-Bar Row in a workout or a routine
+- **THEN** the list shows 4 exercises, and one tap swaps the exercise
+
 #### Scenario: still works: live workout card picture
 - **WHEN** a workout is open and the member looks at the live workout card on the lock screen
 - **THEN** Smith Machine Romanian Deadlift shows its small picture, Pendulum Squat shows the card without a picture and without an
@@ -242,8 +337,17 @@ The other screens and surfaces SHALL show a new exercise by its name, and SHALL 
 
 #### Scenario: still works: In use screen
 - **WHEN** a member opens the In use screen during a rest
-- **THEN** it says "Machine" for Plate-Loaded T-Bar Row, "Cable" for Neutral-Grip Lat Pulldown and "EZ bar" for EZ Bar Upright Row,
+- **THEN** it says "Machine" for Standing T-Bar Row Machine, "Cable" for Neutral-Grip Lat Pulldown and "EZ bar" for EZ Bar Upright Row,
   and the same words as before for old exercises
+
+#### Scenario: still works: body map
+- **WHEN** a member logs one working set of Single-Arm Machine Row and nothing else in 7 days, and opens the body map
+- **THEN** the upper back, lats, biceps and rear shoulders have the lightest shade, and no other muscle is lit
+
+#### Scenario: still works: muscle totals
+- **WHEN** a member logs one working set of Single-Arm Machine Row, with weight and reps for one side
+- **THEN** the muscle totals count 1 set for the upper back and half a set each for the lats, biceps and rear shoulders
+- **AND** one set of Barbell Bench Press counts the same as before this change
 
 #### Scenario: still works: import with "Same as?"
 - **WHEN** a member imports a Hevy or Strong file that has "Pendulum Squat (Machine)" and "Seated Cable Row - V Grip (Cable)"
@@ -263,5 +367,5 @@ The other screens and surfaces SHALL show a new exercise by its name, and SHALL 
 - **THEN** it shows the same exercises as before this change, and none of the 20 is offered yet
 
 #### Scenario: website count
-- **WHEN** a visitor opens the member page of the website after the release, in English or Hindi
+- **WHEN** a visitor opens the member page of the website after the release is public on Play and out on iPhone, in English or Hindi
 - **THEN** it says 422 exercises
