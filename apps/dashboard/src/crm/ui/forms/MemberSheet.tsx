@@ -14,9 +14,9 @@ import { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { t } from '../../lang/lang';
-import { formatDay } from '../../logic/dates';
+import { formatDay, type DateISO } from '../../logic/dates';
 import { DECLINE_REASONS, DECLINE_WORDS, declineMessage, declinePatch, firstName, isAlreadyDone } from '../../logic/decline';
-import { isRealMoney, openJoinPays, paidWhileClosing } from '../../logic/joinPay';
+import { isRealMoney, joinSince, openJoinPays, paidWhileClosing, SOLD_SINCE_JOIN_ASK, soldSinceJoin } from '../../logic/joinPay';
 import { formatINR } from '../../logic/money';
 import { methodLabel } from '../../logic/payments';
 import { ONE_FORM_WORDS } from '../../logic/oneForm';
@@ -24,7 +24,7 @@ import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logi
 import { cancelRequest, type JoinPay } from '../../pay/payApi';
 import { whatsAppHref } from '../../shop/invite';
 import { useCrm } from '../../store';
-import type { Enquiry, EnquirySelfJoin, Member } from '../../types';
+import type { Enquiry, EnquirySelfJoin, Member, Membership } from '../../types';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, Sheet, TextField, color, font, space } from '../kit';
 import { gradients } from '../../../theme';
 import { MemberFormSheet, type OneFormOptions } from './MemberFormSheet';
@@ -265,6 +265,16 @@ export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay
 }
 
 /**
+ * R-1182 (design D8): the desk may have added this person and sold them a plan by hand after they joined online
+ * (`since`). Then the desk is asked before one more plan is sold. False: Cancel was tapped, so nothing may be saved.
+ */
+export function sellAlsoAfterDesk(o: { member: Member | null | undefined; since: number; memberships: readonly Membership[]; today: DateISO; ownRequestId: string | null }): boolean {
+  const sold = o.member ? soldSinceJoin(o.member.id, o.since, o.memberships, o.today, o.ownRequestId) : null;
+  if (!o.member || !sold) return true;
+  return window.confirm(t(SOLD_SINCE_JOIN_ASK, { name: o.member.fullName, plan: sold.planName, day: formatDay(sold.endsOn) }));
+}
+
+/**
  * A membership request (app or web page) in the one member form, with Decline. `locked`: paid online (Approve
  * keeps the server's money path). Not paid: the person, the plan they picked and the payment are saved together.
  */
@@ -325,7 +335,12 @@ export function RequestSheet({
         footerLeft: <DeclineButton onClick={() => setDeclining(true)} data-testid="r978-decline" />,
         closeWords: 'Not now',
         // Two desks on one request: refused before anything is saved when another desk already handled it.
-        beforeSave: () => updateEnquiry(enquiry.id, { onlyIfOpen: true }),
+        // R-1182: first the question when the desk sold them a plan by hand already (paid online: asked at Approve).
+        beforeSave: async ({ linked, sale }) => {
+          const go = !sale || sellAlsoAfterDesk({ member: linked, since: joinSince(null, enquiry.createdAt), memberships: snapshot.memberships, today, ownRequestId: sale.requestId ?? null });
+          if (!go) throw new Error(t('Nothing was saved.'));
+          await updateEnquiry(enquiry.id, { onlyIfOpen: true });
+        },
       }}
       onClose={onClose}
       onSaved={onSaved}

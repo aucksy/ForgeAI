@@ -19,12 +19,14 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Use the Today page',
     text:
-      'Today is the first page of the admin app. It shows what needs doing now. ' +
-      'At the top, "Quick actions" holds your most-used buttons. Tap "Change buttons" to pick them. ' +
-      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approving a renewal adds the fee to what they owe; they pay at the desk. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
-      'Under "Latest from your members", tap the X to remove a news line. ' +
-      '"Last week at your gym" can be sent to yourself or a partner with "Share on WhatsApp".',
+      'Today shows what needs doing now. ' +
+      'At the top, tap "Change buttons" to pick your "Quick actions". ' +
+      // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
+      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
+      'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
+      'Cards below show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'Tap the X to remove a line of "Latest from your members". ' +
+      '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {
@@ -109,8 +111,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the amount in "Received now", pick "Paid by", then tap "Confirm". ' +
       'A member with no plan shows "Sell membership" instead of "Renew". ' +
-      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows only when money is due). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
-      'To see who still owes money, open Money, then Dues. Never enter a payment twice to test it.',
+      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
+      'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
+      // R-1183 (offline-money-said 3.1): there is no article of its own on work without internet; this is where the desk looks.
+      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money.',
   },
   {
     id: 'online-payments',
@@ -143,11 +147,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See payments, dues and receipts (Money)',
     text:
-      'Open Money. It has two tabs. ' +
-      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
-      '"Dues" shows "Who has dues" and how long each amount has been due. Tap "Collect" to take a payment. ' +
+      'Open Money. ' +
+      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
+      '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
-      'A wrong payment can be undone with "Cancel receipt". The amount goes back into the member\'s dues. "Show cancelled receipts" lists them.',
+      '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',
     screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx', 'apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
   },
   {
@@ -158,7 +162,7 @@ export const ALL_HELP_ARTICLES = [
       'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
       'You can also open the member\'s page and tap "Check in". ' +
       'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
-      'A member scans it with the MettleUp app. The app finds them by their mobile number, so that number must be in your Members list. ' +
+      'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
       'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
       'The "Losing the habit" tab lists members who stopped coming.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],

@@ -4,6 +4,27 @@
 --   "RESULT FAIL: ..."        - the checks that failed.
 -- CI only, never on the live database: it runs the real clean-up command before it undoes itself.
 -- Before 0174 this test fails (no mettleup-robot-gyms job).
+begin;
+
+-- 0. The file run a second time leaves one robot job and every other timed job as it was. Undone before the checks below,
+--    so they always test the newest rules.
+create temp table t174_jobs on commit drop as
+  select jobname, schedule, command, active, case when jobname <> 'mettleup-robot-gyms' then jobid end as id from cron.job;
+savepoint before_second_run;
+\ir ../migrations/0174_robot_gyms_go.sql
+do $again$
+declare j text;
+begin
+  select string_agg(distinct x.jobname, ',') into j from (
+    (select * from t174_jobs except all
+     select jobname, schedule, command, active, case when jobname <> 'mettleup-robot-gyms' then jobid end from cron.job)
+    union all
+    (select jobname, schedule, command, active, case when jobname <> 'mettleup-robot-gyms' then jobid end from cron.job
+     except all select * from t174_jobs)) x;
+  if j is not null then raise exception 'RESULT FAIL: 0:second run changed %', j; end if;
+end $again$;
+rollback to savepoint before_second_run;
+
 do $$
 declare
   fails  text := '';
@@ -13,6 +34,7 @@ declare
   cmd    text;
   base   int;
   r      jsonb;
+  r_old  jsonb;
   row_   jsonb;
   ok     boolean;
   age    interval;
@@ -97,6 +119,23 @@ begin
   if (select count(*) from jsonb_array_elements(r) e where (e->>'gymId')::uuid = any(shown) and not (e->>'isTest')::boolean and not (e->>'isDemo')::boolean) <> 4 then fails := fails || ' 5b:hidden by mistake'; end if;
   if not exists (select 1 from jsonb_array_elements(r) e where (e->>'gymId')::uuid = demo_g and (e->>'isDemo')::boolean and not (e->>'isTest')::boolean) then fails := fails || ' 5c:demo'; end if;
   if jsonb_array_length(r) <> (select count(*) from public.gyms) then fails := fails || ' 5d:a gym is missing'; end if;
+  -- The same list by the text before 0174: every field but isTest is equal, and isTest differs for the 3 young robot gyms only.
+  select replace(replace(pg_get_functiondef('public.hq_gyms(text)'::regprocedure),
+      '(g.is_test or (g.created_at > now() - interval ''14 hours'' and g.gym_id = any((select public._robot_gym_ids(interval ''0''))::uuid[])))',
+      'g.is_test'), 'FUNCTION public.hq_gyms(', 'FUNCTION public.t174_hq_gyms_before(') into d;
+  checks := checks + 2;
+  if position('_robot_gym_ids' in d) > 0 or position('t174_hq_gyms_before' in d) = 0 then fails := fails || ' 5e:text before 0174';
+  else
+    execute d;
+    execute 'select public.t174_hq_gyms_before($1)' into r_old using 't174-test@example.com';
+    if (select jsonb_agg(e - 'isTest' order by e->>'gymId') from jsonb_array_elements(r) e)
+       is distinct from (select jsonb_agg(e - 'isTest' order by e->>'gymId') from jsonb_array_elements(r_old) e) then
+      fails := fails || ' 5e:another field changed'; end if;
+    select string_agg(b.join_code, ',' order by b.join_code) into names from jsonb_array_elements(r) e
+      join jsonb_array_elements(r_old) o on o->>'gymId' = e->>'gymId' join public.gyms b on b.gym_id = (e->>'gymId')::uuid
+     where e->'isTest' is distinct from o->'isTest';
+    if names is distinct from 'T174H1,T174R2,T174R5' then fails := fails || ' 5f:' || coalesce(names, 'none'); end if;
+  end if;
 
   -- 6. The rules run once for the whole list.
   select pg_get_functiondef('public.hq_gyms(text)'::regprocedure) into d;
@@ -163,9 +202,31 @@ begin
   insert into public.crm_records(gym_id, kind, id, data, version, updated_at) values (g, 'member', 't174', '{"fullName": "QA Row", "phone": "9000000293"}'::jsonb, 1, old_at);
   checks := checks + 2;
   if not g = any(public._robot_gym_ids()) then fails := fails || ' 9c:made-up range'; end if;
+  -- An end date without a plan has no neighbour of its own: the table refuses it.
+  ok := false;
+  perform set_config('forgeai.hq', 'on', true);
+  begin update public.gyms set paid_until = now() + interval '30 days' where gym_id = g; exception when check_violation then ok := true; end;
+  perform set_config('forgeai.hq', 'off', true);
+  checks := checks + 1; if not ok then fails := fails || ' 9e:end date without a plan'; end if;
   execute cmd;
   if (select count(*) from public.gyms where gym_id = any(keep)) <> cardinality(keep) or cardinality(keep) <> 10
      or exists (select 1 from public.gyms where gym_id = g) then fails := fails || ' 9d:after the run'; end if;
+  -- HQ shows all ten, also while they are one minute old: only the broken rule keeps them on the list then.
+  update public.gyms set created_at = now() - interval '1 minute' where gym_id = any(keep);
+  checks := checks + 1;
+  if (select count(*) from jsonb_array_elements(public.hq_gyms('t174-test@example.com')) e where (e->>'gymId')::uuid = any(keep)
+        and not (e->>'isTest')::boolean and not (e->>'isDemo')::boolean) <> 10 then fails := fails || ' 9f:HQ hides a kept gym'; end if;
+
+  -- 10. The store pictures' gym (run-store-shots.sh): never a robot gym under its picture name; renamed with its own key, it goes.
+  r := public.demo_start_gym('Iron Temple Fitness');
+  g := (r->>'gymId')::uuid;
+  update public.gyms set created_at = now() - interval '8 hours' where gym_id = g;
+  execute cmd;
+  checks := checks + 2;
+  if not exists (select 1 from public.gyms where gym_id = g) then fails := fails || ' 10a:gone under its picture name'; end if;
+  perform public.owner_rename_gym(r->>'ownerKey', 'QA Test Gym');
+  execute cmd;
+  if exists (select 1 from public.gyms where gym_id = g) then fails := fails || ' 10b:renamed gym stayed'; end if;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;

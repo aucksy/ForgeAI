@@ -563,7 +563,7 @@ function SearchResult({
                 waving somebody through — but neither blocks the check-in. Whether
                 a member trains today is the owner's call, not the software's. */}
             <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>
-            {view.outstandingP > 0 && <Pill tone="warn">{`${formatINR(view.outstandingP)} due`}</Pill>}
+            {view.dueNowP > 0 && <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>}
           </Row>
           <div style={{ fontFamily: font.mono, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>
             {formatPhone(member.phone)}
@@ -624,8 +624,8 @@ function RegisterRowView({
       </span>
       {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
       {pass && <Pill tone="good">{t('{company} visit', { company: pass })}</Pill>}
-      {view !== null && view.outstandingP > 0 && (
-        <Pill tone="warn">{`${formatINR(view.outstandingP)} due`}</Pill>
+      {view !== null && view.dueNowP > 0 && (
+        <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
       )}
       {visit.atGymId && visit.atGymId !== visit.gymId && <Pill tone="muted">{`At ${visit.atGymName || 'another branch'}`}</Pill>}
       {visitSourceTag(visit.source) && (

@@ -17,7 +17,7 @@
 
 import type { Member, Membership, Payment, PaymentMethod } from '../types';
 import { addDays, diffDays, endOfMonth, startOfMonth, toISO, partsOf, type DateISO } from './dates';
-import { isChased, unpaidForMembership } from './membership';
+import { bookedP, isChased, owedSince, unpaidForMembership } from './membership';
 import { phoneDigits, phoneForExport } from './members';
 import { paiseToRupees, sumPaise, type Paise } from './money';
 import { methodLabel, PAYMENT_METHODS } from './payments';
@@ -308,7 +308,8 @@ export function filterLedger(rows: readonly LedgerRow[], filter: LedgerFilter): 
 export type AgingBucket = 'upcoming' | 'd0_30' | 'd31_60' | 'd60plus';
 
 export const AGING_LABEL: Record<AgingBucket, string> = {
-  upcoming: 'Not started yet',
+  // R-1186: the owner's words (R-852 Q2), the same on every page.
+  upcoming: 'Booked, not started',
   d0_30: 'Up to 30 days',
   d31_60: '31–60 days',
   d60plus: 'Over 60 days',
@@ -334,7 +335,7 @@ export interface DueRow {
   member: Member;
   membership: Membership;
   unpaidP: Paise;
-  /** Days since the term started — how long the gym has been owed this money. */
+  /** Days since the money is due (`owedSince`): the term's start, or its pay-by day when that came first. */
   ageDays: number;
   bucket: AgingBucket;
 }
@@ -371,7 +372,7 @@ export function duesLedger(
     const unpaidP = unpaidForMembership(membership, paymentsByMember.get(membership.memberId) ?? []);
     if (unpaidP <= 0) continue;
 
-    const ageDays = diffDays(membership.startsOn, today);
+    const ageDays = diffDays(owedSince(membership, today), today);
     rows.push({ member, membership, unpaidP, ageDays, bucket: bucketFor(ageDays) });
   }
 
@@ -402,10 +403,18 @@ export function agingTotals(rows: readonly DueRow[]): AgingTotal[] {
 export interface MemberDueRow {
   member: Member;
   totalP: Paise;
+  /** R-1186: the part of `totalP` that is due now, and the part for plans that have not started. */
+  dueNowP: Paise;
+  bookedP: Paise;
   /** Age of their OLDEST unpaid term — what decides how hard this call is. */
   oldestAgeDays: number;
   bucket: AgingBucket;
   terms: DueRow[];
+}
+
+/** Due now: every group except "Booked, not started". */
+function isDueRow(r: DueRow): boolean {
+  return r.bucket !== 'upcoming';
 }
 
 export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
@@ -424,11 +433,18 @@ export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
       byMember.set(row.member.id, {
         member: row.member,
         totalP: row.unpaidP,
+        dueNowP: 0,
+        bookedP: 0,
         oldestAgeDays: row.ageDays,
         bucket: row.bucket,
         terms: [row],
       });
     }
+  }
+
+  for (const p of byMember.values()) {
+    p.dueNowP = sumPaise(p.terms.filter(isDueRow).map((r) => r.unpaidP));
+    p.bookedP = bookedP({ outstandingP: p.totalP, dueNowP: p.dueNowP });
   }
 
   return [...byMember.values()].sort(
@@ -438,6 +454,61 @@ export function duesByMember(rows: readonly DueRow[]): MemberDueRow[] {
       a.member.fullName.localeCompare(b.member.fullName),
   );
 }
+
+/** One line of the Dues page: a member with what is due now, or with what is booked. */
+export interface DuesLine {
+  member: Member;
+  /** Every unpaid plan this line speaks of. */
+  terms: DueRow[];
+  /** The plans whose pay-by day the line shows. */
+  payTerms: DueRow[];
+  amountP: Paise;
+  /** On a due line: their money for plans that have not started, said under the amount. */
+  alsoBookedP: Paise;
+  /** The amount is for plans that have not started: not due yet. */
+  booked: boolean;
+  ageDays: number;
+  bucket: AgingBucket;
+}
+
+/**
+ * R-1186: the lines of the Dues page for one filter. "Booked, not started" lists every member with booked money, also
+ * one who owes on a started plan, each with the booked amount. Any other filter shows what is due now, with the
+ * booked money beside it; a member with booked money only is a booked line. PURE.
+ */
+export function duesLines(people: readonly MemberDueRow[], pick: AgingBucket | 'all'): DuesLine[] {
+  const bookedLine = (p: MemberDueRow): DuesLine => {
+    const terms = p.terms.filter((t) => !isDueRow(t));
+    return {
+      member: p.member,
+      terms,
+      payTerms: terms,
+      amountP: p.bookedP,
+      alsoBookedP: 0,
+      booked: true,
+      ageDays: Math.max(...terms.map((t) => t.ageDays)),
+      bucket: 'upcoming',
+    };
+  };
+  if (pick === 'upcoming') return people.filter((p) => p.bookedP > 0).map(bookedLine);
+  return people
+    .filter((p) => pick === 'all' || p.bucket === pick)
+    .map((p) =>
+      p.dueNowP > 0
+        ? {
+            member: p.member,
+            terms: p.terms,
+            payTerms: p.terms.filter(isDueRow),
+            amountP: p.dueNowP,
+            alsoBookedP: p.bookedP,
+            booked: false,
+            ageDays: p.oldestAgeDays,
+            bucket: p.bucket,
+          }
+        : bookedLine(p),
+    );
+}
+
 /**
  * R-692 (F267, O-22): the members who are LATE to pay, one row per person. A plan that has not started yet is a
  * sale, not a debt, so it does not count; an archived member who still owes does (archiving does not cancel a
@@ -451,7 +522,7 @@ export function lateMembers(
   payments: readonly Payment[],
   today: DateISO,
 ): MemberDueRow[] {
-  return duesByMember(duesLedger(members, memberships, payments, today).filter((d) => d.bucket !== 'upcoming'));
+  return duesByMember(duesLedger(members, memberships, payments, today).filter(isDueRow));
 }
 
 /**

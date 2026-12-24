@@ -55,7 +55,10 @@ begin
   if dab is null then
     insert into public.gyms(name, join_code) values ('QA Client', 'DAB8DE') returning gym_id into dab;
   end if;
-  update public.gyms set created_at = now() - interval '3 days' where gym_id = dab;
+  -- Marked too, so only its own code keeps it.
+  perform set_config('mettleup.gym_mark', 'on', true);
+  update public.gyms set is_test = true, created_at = now() - interval '3 days' where gym_id = dab;
+  perform set_config('mettleup.gym_mark', 'off', true);
   -- A marked gym with a payment to MettleUp is never deleted (the payment would go with it).
   insert into public.gyms(name, join_code) values ('Marked Paying', 'R653A7') returning gym_id into paid;
   perform public.qa_mark_test_gym('R653A7', key);
@@ -69,6 +72,15 @@ begin
   checks := checks + 1; if not exists (select 1 from public.gyms where gym_id = marked_new) then fails := fails || ' 4young'; end if;
   checks := checks + 1; if not exists (select 1 from public.gyms where gym_id = dab) then fails := fails || ' 4dab'; end if;
   checks := checks + 1; if not (r->'gyms') @> jsonb_build_array(jsonb_build_object('code', c_old)) then fails := fails || ' 4answer:' || r::text; end if;
+  -- At most 100 a night: of 101, one waits for the next night.
+  perform set_config('mettleup.gym_mark', 'on', true);
+  insert into public.gyms(name, join_code, is_test, created_at)
+    select 'Many Marked', 'N' || lpad(i::text, 5, '0'), true, now() - interval '3 days' from generate_series(1, 101) i;
+  perform set_config('mettleup.gym_mark', 'off', true);
+  r := public.hq_purge_qa_gyms();
+  checks := checks + 1;
+  if (r->>'deleted')::int is distinct from 100 or (select count(*) from public.gyms where name = 'Many Marked') <> 1 then
+    fails := fails || ' 4hundred:' || (r->>'deleted'); end if;
 
   -- 5. HQ can take a wrong mark off (service role only), with an audit row.
   r := public.hq_unmark_test_gym('r653-test@example.com', marked_new);
