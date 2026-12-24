@@ -59,6 +59,12 @@ Never edit: src/engine/*, src/db/schema.ts, src/**/restDone.ts, src/**/restDoneR
 - 3.1 (step 3 of D15): the plan waits for an Undo bar after a folder is deleted. The app has none there: it asks "Delete 'QA Plan' folder?" first, then the folder is gone. Answer: the flow answers that question and waits until the folder's row is gone.
 - 3.1 (step 1): the page of an old routine saves each change by itself, with no "Save routine" button; the trainer's version 2 has 4 sets. Answer: the member goes from 3 to 5 sets, so the number is their own, and goes back.
 - 3.1 (step 6): "gone" could pass by luck when the phone's list did not open. Answer: both pop-ups are read in the list before the member reads anything, and each later look has one pop-up that must be there (at the end step=4 once more, which changes no plan).
+- Review of part 1 (24 Dec 2026), a routine open in the editor: a new version wrote each exercise with a new id, so the editor saved to rows that were gone. Answer: `mergeRows` carries the row's id and the save keeps it; only a new exercise gets a new id. A routine keeps its id as before. `updateRoutineExercise`, `replaceRoutineExercise` and `updateRoutine` throw `RoutineGoneError` (src/tracker/lib/routineGone.ts) when nothing was there to write, and the editor tells the member in the app's own sheet. "Update routine?" and the set and rest editors: the first finds its rows by exercise when the member says yes, the others save through the same three functions.
+- Review of part 1, the words of that sheet had NO check by Gemini (its credits are used up, error 402). They follow the member-words rules; run the check before the release.
+- Review of part 1, the kept line: `keptIn` holds routine ids, not names (this replaces the answer to 1.6 above and D6's text on names); `keptLine(keptIn, routines)` makes the names.
+- Review of part 1, the Diet plan page: src/shop/dietRound.ts is one look at the gym; `syncGymDiets` says `failed` when the ask had no answer, also when the Gym tab asked just before.
+- Review of part 1, `overtaken` in gymBodySync.ts: compares with the newest GOOD read, not the newest that started.
+- Review of part 1, the phone flows: "Delete folder" has no test id (TrackerSheet.tsx gives a row with no value to the shared Sheet.tsx), so it is tapped by its words; the iPhone flow waits for iOS's late question (TF-191).
 
 ## Notes for the next builder
 - Done and committed: 1.1 to 1.8, 2.1, 2.2, and the phone flows of 3.1 and 3.2 (written and wired, never run). Next: 3.3.

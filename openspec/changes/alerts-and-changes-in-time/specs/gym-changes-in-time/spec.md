@@ -59,6 +59,14 @@ The gym's server sends one pop-up when a workout plan, a diet plan or a measurem
 - **WHEN** the phone reads the measurements two times at once, and the older answer comes after the newer one
 - **THEN** the newer measurements stay, on the page and in the kept copy
 
+#### Scenario: a good answer, and a later read that failed
+- **WHEN** the phone reads the measurements or the diet plans two times at once, the newer read finds no internet or a server error, and then the older answer comes
+- **THEN** the older answer is kept and shows
+
+#### Scenario: the Diet plan page with nothing kept
+- **WHEN** a member with no kept diet plan opens the Diet plan page
+- **THEN** "Loading…" stays until the ask ends, and then the plan, the line of the desk or "No diet plan yet" shows; with no internet or a server error it is "Couldn't load your diet plan" with "Try again"
+
 ### Requirement: A changed plan that was deleted comes back after the tap
 
 #### Scenario: deleted, then changed, then tapped
@@ -110,6 +118,22 @@ The gym's server sends one pop-up when a workout plan, a diet plan or a measurem
 #### Scenario: nothing was kept
 - **WHEN** a new version comes and the member changed nothing
 - **THEN** no such line shows, and an older line goes
+
+#### Scenario: a routine of the line is renamed or deleted
+- **WHEN** the line names "Push 1" and "Legs", and the member renames "Push 1" to "My push" and then deletes "Legs"
+- **THEN** the line says "Your own changes in My push are kept.", and it goes when that routine is deleted too
+
+#### Scenario: a routine is open in the editor while the new version comes
+- **WHEN** the member has "Push 1" of the gym's plan open, a new version of the plan is saved, and the member then changes the sets of an exercise that is still in it
+- **THEN** the change is saved in the new version, and the next version keeps it as the member's own change
+
+#### Scenario: the exercise in the open editor is no longer in the plan
+- **WHEN** the new version has no "Barbell Squat", and the member changes, swaps or writes a note on it in the editor that was open
+- **THEN** a sheet says "Your last change was not saved" and "This routine changed while you had it open, and Barbell Squat is no longer in it. You now see the newest version. To put the exercise back, tap "Add exercise"."; the page shows the newest version, and no "Try again" stays that can never work
+
+#### Scenario: the routine in the open editor is no longer in the plan
+- **WHEN** the new version has no such routine, and the member changes something in the editor that was open
+- **THEN** a sheet says "Your last change was not saved" and "This routine was removed while you had it open.", and the page says "Routine not found"
 
 #### Scenario: Follow during the read
 - **WHEN** the member taps Follow on a gym plan while its new version is being saved
