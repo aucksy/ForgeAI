@@ -19,7 +19,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
-import { noteErased } from '@/db/eraseMark';
+import { eraseMark, noteErased, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { PLAN_NAME } from '@/db/seed/plan';
 import { SEED_PROFILE } from '@/db/seed/profile';
@@ -33,7 +33,7 @@ import { deleteAllWorkoutPhotoFiles } from '@/tracker/services/workoutPhotos';
 
 import { catalogRows, EXERCISE_COLUMNS, insertExerciseCatalog } from './catalog';
 import { computeTargets, normalizeName, type OnboardingInput } from '../form';
-import { eraseDeviceData, eraseExerciseMedia } from '../eraseDevice';
+import { eraseDeviceData, eraseExerciseMedia, eraseRestoreCopy } from '../eraseDevice';
 
 type TxLike = Pick<SQLiteDatabase, 'runAsync' | 'getFirstAsync'>;
 
@@ -367,8 +367,10 @@ async function wipe(tx: TxLike, keep: readonly string[] = KEPT_META_KEYS): Promi
  * Phase 1 (DS-06): "Remove demo data" keeps the member's own workouts and returns to this
  * screen, so a database with workouts but NO profile is a real state. Then nothing is
  * deleted: the profile is added, and the library topped up, around the kept workouts.
+ *
+ * R-1132: `mark` = the erase mark of the restore that makes this profile; after an erase nothing is written.
  */
-export async function completeOnboarding(input: OnboardingInput): Promise<void> {
+export async function completeOnboarding(input: OnboardingInput, mark: number = eraseMark()): Promise<void> {
   const today = todayISO();
   const profileId = uuid();
   const bodyWeightRow =
@@ -376,6 +378,7 @@ export async function completeOnboarding(input: OnboardingInput): Promise<void> 
 
   await enqueueWrite(() =>
     getDb().withExclusiveTransactionAsync(async (tx) => {
+      stopIfErased(mark);
       // Onboarding is only ever reached when the boot check found no profile, but
       // that check runs outside this transaction and a failed READ must never be
       // able to authorise a wipe. Re-verify against the live rows: a profile here
@@ -430,7 +433,7 @@ export async function completeOnboarding(input: OnboardingInput): Promise<void> 
     }),
   );
   // The whole bundled library went in above; nothing to link or top up on next launch.
-  await markCatalogSynced().catch(() => undefined);
+  if (mark === eraseMark()) await markCatalogSynced().catch(() => undefined);
 }
 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */
@@ -471,6 +474,8 @@ export async function loadDemoData(): Promise<void> {
   // R-632: the member's own exercise photos and videos go too, as the demo's warning says (their rows went
   // in the wipe). A folder that stays is logged; the demo still loads.
   await eraseExerciseMedia().catch((e: unknown) => console.warn('[ForgeErr] demo: exercise photos and videos not deleted', e));
+  // R-1132: the copy from before the last restore goes too: Undo never puts it over the sample data.
+  await eraseRestoreCopy().catch((e: unknown) => console.warn('[ForgeErr] demo: the undo copy of a restore not deleted', e));
   // Flag BEFORE seeding: if the app dies mid-seed, "flagged but empty" is a
   // harmless state, whereas "seeded but unflagged" would present Arjun's 13 weeks
   // as the member's own training with no demo badge — the exact W1 failure.

@@ -6,6 +6,8 @@
  * app starts. Shared by MettleUp and ForgeAI 0.55.2 (same store names).
  */
 import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
+import { enqueueWrite } from '@/db/writeQueue';
 import { useSettings } from '@/store/settingsStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
@@ -23,8 +25,9 @@ export interface SettingsIo {
    * Put choices back. `fromBackup`: a backup never switches Health Connect on by itself (Android
    * asks for the permission on each phone); the answer says whether the backup had it on, so the
    * screen can say "turn it on again". An Undo puts this phone's own choice back as it was.
+   * `mark` (R-1132): the erase mark the restore or the undo began with; after an erase nothing more is put back.
    */
-  apply(blob: SettingsBlob, opts?: { fromBackup?: boolean }): Promise<{ healthConnectWasOn: boolean }>;
+  apply(blob: SettingsBlob, opts?: { fromBackup?: boolean; mark?: number }): Promise<{ healthConnectWasOn: boolean }>;
 }
 
 /** The choices to put back, and whether the backup had Health Connect on. PURE. */
@@ -74,6 +77,9 @@ export const deviceSettingsIo: SettingsIo = {
     return pickSettings(states);
   },
   async apply(given, opts) {
+    const mark = opts?.mark ?? eraseMark();
+    const erased = (): boolean => mark !== eraseMark();
+    if (erased()) return { healthConnectWasOn: false };
     const { blob, healthConnectWasOn } = settingsToApply(given, opts?.fromBackup === true);
     const trainersBefore = usePhonePrefs.getState().shareWithTrainers;
     for (const [name, picked] of Object.entries(blob)) {
@@ -90,14 +96,18 @@ export const deviceSettingsIo: SettingsIo = {
     }
     const rest = blob.meta?.restTimerDefaultSec;
     if (blob.meta && 'restTimerDefaultSec' in blob.meta) {
-      if (typeof rest === 'number' && Number.isFinite(rest) && rest >= 0) await setMeta(REST_KEY, String(Math.round(rest)));
-      else if (rest === null) await getDb().runAsync('DELETE FROM meta WHERE key = ?', [REST_KEY]);
+      await enqueueWrite(async () => {
+        stopIfErased(mark);
+        if (typeof rest === 'number' && Number.isFinite(rest) && rest >= 0) await setMeta(REST_KEY, String(Math.round(rest)));
+        else if (rest === null) await getDb().runAsync('DELETE FROM meta WHERE key = ?', [REST_KEY]);
+      });
       useRestTimer.setState({ loaded: false });
       await useRestTimer
         .getState()
         .loadDefault()
         .catch((e: unknown) => console.warn('[backup] the rest timer did not reload its default (it does on the next start)', e));
     }
+    if (erased()) return { healthConnectWasOn };
     // "Include photos in my backup" (Android's own backup of this phone).
     const photos = blob.meta?.photo_backup_on;
     if (blob.meta && 'photo_backup_on' in blob.meta && (photos === null || typeof photos === 'string' || typeof photos === 'boolean')) {
@@ -109,6 +119,7 @@ export const deviceSettingsIo: SettingsIo = {
         })
         .catch((e: unknown) => console.warn('[backup] "Include photos in my backup" not put back', e));
     }
+    if (erased()) return { healthConnectWasOn };
     // F109 (release review, 3 Nov): a restore that flips "Share my workouts with my trainers" tells the gym at once,
     // like the switch itself: off deletes the gym's copy, on sends it. Kept pending (sent again) with no signal.
     if (usePhonePrefs.getState().shareWithTrainers !== trainersBefore) {
@@ -117,6 +128,7 @@ export const deviceSettingsIo: SettingsIo = {
         .then((m) => m.shareWithTrainers('setting'))
         .catch((e: unknown) => console.warn('[backup] the trainer share switch was not sent (sent again on the next start)', e));
     }
+    if (erased()) return { healthConnectWasOn };
     // Reminders follow their switch and days at once (scheduled by the phone).
     await import('@/tracker/phone/reminders')
       .then((m) => m.refreshReminders({ force: true }))

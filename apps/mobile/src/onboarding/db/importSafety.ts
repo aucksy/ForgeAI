@@ -202,7 +202,7 @@ export async function restoreSafetyCopy(
       keptNewer = carried.sessions.length;
     }),
   );
-  if (keptNewer > 0 && touched.length > 0) {
+  if (keptNewer > 0 && touched.length > 0 && (copy.mark === undefined || copy.mark === eraseMark())) {
     // Their records were not in the copy: worked out again. R-764: a failed rebuild waits in the outbox.
     await rebuildRecordsSoon(touched);
   }

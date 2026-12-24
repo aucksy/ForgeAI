@@ -30,9 +30,10 @@ import {
   type BackupInfo,
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
-import { eraseMark, stopIfErased } from '@/db/eraseMark';
+import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { clearDemoFlag } from '@/onboarding/db/dataActions';
+import { RESTORE_COPY_FILE } from '@/onboarding/eraseList';
 import { readDemoMeta, writeDemoMeta } from '@/onboarding/db/importSafety';
 import { forgetCatalogSync, resyncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { clearMissingExerciseMedia } from '@/tracker/services/exerciseMedia';
@@ -66,10 +67,9 @@ export async function driveUsedOnThisPhone(): Promise<boolean> {
  * and the old copy would only take newer training away. Until then the confirm says how many
  * workouts saved since the restore an undo would take away.
  */
-const SAFETY_FILE = 'forgeai-before-restore.json';
 function safetyUri(): string | null {
   const dir = FileSystem.documentDirectory;
-  return dir ? `${dir}${SAFETY_FILE}` : null;
+  return dir ? `${dir}${RESTORE_COPY_FILE}` : null;
 }
 
 /** How long "Undo the last restore" stays offered. */
@@ -123,6 +123,18 @@ async function readSafetyFile(): Promise<SafetyFile | null> {
     return null;
   }
   return file;
+}
+
+/** R-1132: write the safety file for the restore that began at `mark`. After an erase none is written, and none stays. */
+async function writeSafetyFile(uri: string, file: SafetyFile, mark: number): Promise<void> {
+  stopIfErased(mark);
+  try {
+    await FileSystem.writeAsStringAsync(uri, JSON.stringify(file));
+  } finally {
+    // Erased while it was written: the erase may have looked for the file before it was there.
+    if (mark !== eraseMark()) await FileSystem.deleteAsync(uri, { idempotent: true }).catch((e: unknown) => console.warn('[ForgeErr] restore: its undo copy stayed after an erase', e));
+  }
+  stopIfErased(mark);
 }
 
 /** Workouts on the phone now that the restore did not bring in. */
@@ -187,17 +199,26 @@ async function rerunRepairs(): Promise<void> {
     .catch((e: unknown) => console.warn('[ForgeErr] restore: the folder repair failed (tries again next start)', e));
 }
 
-/** After a restore: take the demo badge off, run the repairs, re-link the library, clear media paths that aren't here. */
-async function afterReplace(): Promise<void> {
-  await clearDemoFlag();
+/**
+ * After a restore: take the demo badge off, run the repairs, re-link the library, clear media paths that aren't here.
+ * R-1132: `mark` = the restore's; after an erase the steps left are not for this phone.
+ */
+async function afterReplace(mark: number): Promise<void> {
+  await enqueueWrite(async () => {
+    stopIfErased(mark);
+    await clearDemoFlag();
+  });
   // Review fix (IM-07): a backup from before Phase 4 brings workouts imported the old way; the
   // restore cleared the repair's mark, so they are put right now, not at the next start. Before the
   // record fixes: those order workouts by their start.
   await import('@/tracker/services/importClockRepair')
     .then((m) => m.repairImportedClockTimes())
     .catch(() => 0); // quiet: the mark stays clear, so the next start repairs them
+  stopIfErased(mark);
   await rerunRepairs();
+  stopIfErased(mark);
   await resyncExerciseCatalog(false).catch(() => undefined);
+  stopIfErased(mark);
   await clearMissingExerciseMedia().catch(() => undefined);
 }
 
@@ -210,14 +231,15 @@ async function afterReplace(): Promise<void> {
 let untidyRestore = false;
 
 /** R-123: take away what a backup FILE's restore added beside the database (photo rows and files, settings). */
-async function undoAdded(added: NonNullable<SafetyFile['added']>): Promise<void> {
+async function undoAdded(added: NonNullable<SafetyFile['added']>, mark: number): Promise<void> {
   await enqueueWrite(async () => {
+    stopIfErased(mark);
     const db = getDb();
     for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
     for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
   });
   for (const f of added.files) deviceBackupIo.remove(f);
-  if (added.settings) await deviceSettingsIo.apply(added.settings).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));
+  if (added.settings) await deviceSettingsIo.apply(added.settings, { mark }).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));
 }
 
 export const useBackup = create<BackupState>()((set, get) => ({
@@ -267,9 +289,11 @@ export const useBackup = create<BackupState>()((set, get) => ({
   unlinkGoogle: async () => {
     set({ busy: true });
     try {
+      get().clearFound(); // R-1132: the downloaded file goes too, not only its place in memory
       await signOutDrive();
       await setMeta(LINKED_KEY, '0');
-      set({ googleEmail: null, found: null });
+      // An erase deletes the undo copy before it comes here: Undo is not offered any more.
+      set({ googleEmail: null, canUndoRestore: (await readSafetyFile().catch(() => null)) !== null });
     } finally {
       set({ busy: false });
     }
@@ -277,6 +301,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
 
   backupNow: async () => {
     set({ busy: true });
+    const mark = eraseMark();
     try {
       // DS-10: an empty phone (a fresh install) must never push out a real backup.
       const workouts = await countWorkouts();
@@ -304,8 +329,11 @@ export const useBackup = create<BackupState>()((set, get) => ({
       if (saved.kind === 'too-big') throw new PlainError(noSpaceText(saved.needBytes, 0));
       try {
         const at = await uploadBackupFile(saved.uri, saved.bytes, workouts);
-        await setMeta(LAST_BACKUP_KEY, at);
-        set({ lastBackupAt: at });
+        // R-1132: erased meanwhile: the time is not the empty phone's.
+        if (mark === eraseMark()) {
+          await setMeta(LAST_BACKUP_KEY, at);
+          set({ lastBackupAt: at });
+        }
       } finally {
         deviceBackupIo.remove(saved.uri);
       }
@@ -316,23 +344,33 @@ export const useBackup = create<BackupState>()((set, get) => ({
 
   checkForBackup: async () => {
     set({ busy: true });
+    const mark = eraseMark();
     try {
       const prev = get().found?.file?.uri;
       if (prev) deviceBackupIo.remove(prev);
       const got = await downloadNewestBackup(deviceBackupIo.cacheDir);
-      if (!got) {
+      // R-1132: erased while it came in: the backup is not for the empty phone.
+      const late = (): boolean => {
+        if (mark === eraseMark()) return false;
+        if (got) deviceBackupIo.remove(got.uri);
+        set({ found: null });
+        return true;
+      };
+      if (!got || late()) {
         set({ found: null });
         return { found: false };
       }
       if (got.old) {
         // A backup an older version wrote: the database only, restored the old way.
         const json = await FileSystem.readAsStringAsync(got.uri);
+        if (late()) return { found: false };
         deviceBackupIo.remove(got.uri);
         const env = parseSnapshot(json); // throws on a corrupt / foreign backup
         set({ found: { ...describeSnapshot(env), json } });
         return { found: true };
       }
       const opened = await openBackup(deviceBackupIo, got.uri);
+      if (late()) return { found: false };
       if (!opened.ok) {
         deviceBackupIo.remove(got.uri);
         throw new PlainError(opened.why);
@@ -397,8 +435,9 @@ export const useBackup = create<BackupState>()((set, get) => ({
                 meta: await readDemoMeta(),
                 restoredSessionIds,
               };
-        await FileSystem.writeAsStringAsync(uri, JSON.stringify(copy));
+        await writeSafetyFile(uri, copy, mark);
       } catch (e) {
+        if (e instanceof PhoneErasedError) throw e;
         console.warn('[ForgeErr] restore: the safety copy could not be written', e);
         throw new PlainError('Could not save a copy of this phone’s data first (is the phone full?), so nothing was changed.');
       }
@@ -414,14 +453,15 @@ export const useBackup = create<BackupState>()((set, get) => ({
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
         // records too). What it adds beside the database goes into the safety copy, for Undo.
-        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo });
+        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo, mark });
         if (r.kind === 'no-space') throw new PlainError(noSpaceText(r.needBytes, r.freeBytes));
         const kept = await readSafetyFile();
         if (kept) {
           const withAdded: SafetyFile = { ...kept, added: { photoRows: r.undo.photoRows, files: r.undo.files, settings: r.undo.settings } };
-          await FileSystem.writeAsStringAsync(uri, JSON.stringify(withAdded)).catch((e: unknown) =>
-            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy', e),
-          );
+          await writeSafetyFile(uri, withAdded, mark).catch((e: unknown) => {
+            if (e instanceof PhoneErasedError) throw e;
+            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy', e);
+          });
         }
         deviceBackupIo.remove(found.file.uri);
       }
@@ -432,8 +472,9 @@ export const useBackup = create<BackupState>()((set, get) => ({
       // one. The backup has each exercise's own photo/video PATH, not the file: clear the ones
       // that aren't on this phone so the library drawing shows instead of a blank square.
       try {
-        await afterReplace();
+        await afterReplace(mark);
       } catch (e) {
+        if (e instanceof PhoneErasedError) throw e; // R-1132: that data went with the erase
         // 16 Oct 2026 review: the data WAS replaced — never "nothing was changed".
         console.warn('[ForgeErr] restore: a step after the data swap failed', e);
         untidyRestore = true;
@@ -478,8 +519,9 @@ export const useBackup = create<BackupState>()((set, get) => ({
       );
       if (file.added) {
         // R-123: the photos and settings a backup file brought in go too.
-        await undoAdded(file.added);
+        await undoAdded(file.added, mark);
       }
+      stopIfErased(mark);
       const demo = (file.meta?.demo_data ?? null) === '1';
       await resyncExerciseCatalog(demo).catch(() => undefined);
       await clearMissingExerciseMedia().catch(() => undefined);

@@ -395,7 +395,7 @@ function destFor(io: BackupIo, p: BackupPhoto): string {
  * A new phone on the welcome screen has no profile yet: make it from the backup's (the welcome's
  * own path: the profile row and the exercise library), so the restore has a member to restore into.
  */
-export async function ensureProfileFor(file: BackupFile): Promise<void> {
+export async function ensureProfileFor(file: BackupFile, mark: number = eraseMark()): Promise<void> {
   if (await hasMemberProfile()) return;
   const u = file.items.find((i) => i[0] === 'u');
   const p = u ? unpackProfile(itemData(u)) : null;
@@ -411,30 +411,34 @@ export async function ensureProfileFor(file: BackupFile): Promise<void> {
     gymName: '',
     bodyWeightKg: null,
     targets: { calorieTarget: p?.calorie_target ?? 0, proteinTargetG: p?.protein_target_g ?? 0, carbsTargetG: p?.carbs_target_g ?? 0, fatTargetG: p?.fat_target_g ?? 0 },
-  });
+  }, mark);
 }
 
+/** `mark` = the erase mark at the member's tap (R-1132); without it, the mark now. Throws PhoneErasedError after an erase. */
 export async function restoreBackup(
   io: BackupIo,
   opened: OpenedBackup,
   mode: RestoreMode,
-  o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void },
+  o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void; mark?: number },
 ): Promise<RestoreResult> {
   const { file } = opened;
-  const mark = eraseMark();
+  const mark = o.mark ?? eraseMark();
   // Room first: nothing is written (not even a new phone's profile) when the photos would not fit.
   const bring = await photosToBring(file, mode);
   const needBytes = bring.reduce((s, p) => s + (opened.entries.get(p.file)?.size ?? 0), 0);
   const free = io.freeBytes();
   if (free != null && needBytes + RESTORE_SPARE_BYTES > free) return { kind: 'no-space', needBytes: needBytes + RESTORE_SPARE_BYTES, freeBytes: free };
   const madeProfile = !(await hasMemberProfile());
-  await ensureProfileFor(file);
+  await ensureProfileFor(file, mark);
   try {
     return await restoreWithProfile(io, opened, mode, o, bring, mark);
   } catch (e) {
     // A new phone's restore that failed: back to the welcome screen as it was (no "Member" left behind).
     if (madeProfile && mark === eraseMark()) {
-      await enqueueWrite(() => getDb().runAsync('DELETE FROM user_profile').then(() => undefined)).catch((err: unknown) =>
+      await enqueueWrite(async () => {
+        stopIfErased(mark);
+        await getDb().runAsync('DELETE FROM user_profile');
+      }).catch((err: unknown) =>
         console.warn('[backup] the profile made for a failed restore could not be removed', err),
       );
     }
@@ -471,6 +475,7 @@ async function restoreWithProfile(
     try {
       const src: ZipSource = { size: h.size, readAt: (off, n) => h.readAt(off, n) };
       for (const [i, p] of bring.entries()) {
+        if (mark !== eraseMark()) break; // R-1132: no more files; the database step below stops and removes these
         o.onProgress?.({ step: 'photos', done: i, total: bring.length });
         const entry = opened.entries.get(p.file);
         if (!entry) {
@@ -525,24 +530,28 @@ async function restoreWithProfile(
 
   // 3. Records from the sets (Replace: every exercise, as all records went).
   o.onProgress?.({ step: 'records', done: 0, total: 1 });
+  stopIfErased(mark);
   let ids = outcome.exerciseIds;
   if (mode === 'replace') {
     const all = await getDb().getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries');
     ids = [...new Set([...ids, ...all.map((r) => r.exercise_id)])];
   }
   // R-764: a failed rebuild waits in the outbox and is tried again (logged); never throws.
+  stopIfErased(mark);
   if (ids.length > 0) await rebuildRecordsSoon(ids);
+  stopIfErased(mark);
 
   // 4. Settings (Replace only: Add keeps the phone's own).
   let healthConnectWasOn = false;
   if (mode === 'replace') {
     healthConnectWasOn = await o.settings
-      .apply(file.settings, { fromBackup: true })
+      .apply(file.settings, { fromBackup: true, mark })
       .then((r) => r.healthConnectWasOn)
       .catch((e: unknown) => {
         console.warn('[backup] settings not all put back', e);
         return false;
       });
+    stopIfErased(mark);
   }
 
   return {
@@ -557,14 +566,16 @@ async function restoreWithProfile(
 
 /** Put the phone back as it was before the restore (while the member is still on the screen). */
 export async function undoRestore(io: BackupIo, t: UndoToken, settings: SettingsIo): Promise<{ keptNewer: number }> {
+  const mark = t.copy.mark ?? eraseMark(); // R-1132: erased since the restore: nothing is put back
   const r = await restoreSafetyCopy(t.copy, { importedSessionIds: t.sessionIds });
   await enqueueWrite(async () => {
+    stopIfErased(mark);
     const db = getDb();
     for (const id of t.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
     for (const id of t.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
     // Exercise pictures: the safety copy put each exercise row back with its own picture already.
   });
   for (const f of t.files) io.remove(f);
-  if (t.settings) await settings.apply(t.settings).catch((e: unknown) => console.warn('[backup] settings not all put back on undo', e));
+  if (t.settings) await settings.apply(t.settings, { mark }).catch((e: unknown) => console.warn('[backup] settings not all put back on undo', e));
   return r;
 }
