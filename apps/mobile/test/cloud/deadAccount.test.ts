@@ -220,6 +220,11 @@ describe('forgetAccountHere: the phone half of "Delete my account"', () => {
     expect(acc.match(/await forgetAccountHere\(\)/g)).toHaveLength(2);
     const clear = read('cloud/copyLocal.ts');
     const tables = clear.slice(clear.indexOf('export async function clearCopyTables'), clear.indexOf('// ----', clear.indexOf('export async function clearCopyTables')));
-    expect(tables.match(/DELETE FROM (\w+)/g)).toEqual(['DELETE FROM cloud_copy_queue', 'DELETE FROM cloud_copy_state']);
+    expect(tables.match(/DELETE FROM (\w+)/g)).toEqual(['DELETE FROM cloud_copy_queue', 'DELETE FROM cloud_copy_state', 'DELETE FROM meta']);
+    // R-1132: of `meta` only what the copy noted for that account (what was too long, how much detail it brought back).
+    expect(tables).toContain("runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);");
+    const meta = read('cloud/accountMeta.ts');
+    expect(meta).toContain("export const COPY_TOO_LONG_KEY = 'cloud_copy_too_long';");
+    expect(meta).toContain("export const COPY_DETAIL_KEY = 'cloud_copy_detail';");
   });
 });
