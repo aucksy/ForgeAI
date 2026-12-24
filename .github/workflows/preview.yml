@@ -123,7 +123,7 @@ jobs:
           CODE: ${{ steps.names.outputs.code }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PmettleupPreview=true -PappVersionName="$VNAME" -PappVersionCode="$CODE" \
+          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease -PmettleupPreview=true -PappVersionName="$VNAME" -PappVersionCode="$CODE" \
             --no-daemon --stacktrace
 
       - name: Keep the Gradle cache (main only)

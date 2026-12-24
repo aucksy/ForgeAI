@@ -19,9 +19,9 @@ Commit subjects: `R-1228 F559: <what>`. Tests first; write the red line under th
 
 Waits only for step 2.1 of whatsapp-stop-is-told (the free email set-up in Cloudflare).
 
-- [ ] 2.1 HQ deploy. Proof: the log of two minutes that end in 8 shows `[outage-alarm] site ok, panel ok, data ok, signin ok, join ok`, and there is no KV entry `alarm/outage`.
-- [ ] 2.2 The KV entry `alarm/outage` is set by hand to `{"test":true}`. Proof: at the next minute that ends in 8 both TEST emails are in his Inbox, not in spam, and the entry is gone.
-- [ ] 2.3 `.github/workflows/watch.yml` (no change, read only): a run of "Watch" that GitHub's own timer started after the landing. Proof: its log holds `[outage] OK`, and the job was not skipped.
+- [x] 2.1 HQ deploy. Proof: the log of two minutes that end in 8 shows `[outage-alarm] site ok, panel ok, data ok, signin ok, join ok`, and there is no KV entry `alarm/outage`.
+- [x] 2.2 The KV entry `alarm/outage` is set by hand to `{"test":true}`. Proof: at the next minute that ends in 8 both TEST emails are in his Inbox, not in spam, and the entry is gone.
+- [x] 2.3 `.github/workflows/watch.yml` (no change, read only): a run of "Watch" that GitHub's own timer started after the landing. Proof: its log holds `[outage] OK`, and the job was not skipped.
 
 ## Open from build
 

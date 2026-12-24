@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import vm from 'node:vm';
 
-import { addPhone, forgetPhones, MAIL_WAITS_KEY, PHONE_KEYS, PHONES_MAX, popUp, readPhone, sendWaitingMail, tellOwner } from './alarmPhones.js';
+import { addPhone, forgetPhones, MAIL_WAITS_KEY, PHONE_KEYS, PHONES_KEPT, PHONES_MAX, popUp, readPhone, sendWaitingMail, tellOwner, TOOK_KEYS } from './alarmPhones.js';
 import { forgetSignedOutAt, SIGNED_OUT_KEY } from './auth.js';
 import { b64u } from './webpush.js';
 
@@ -27,7 +27,7 @@ function world({ list, mail = async () => {}, answer = () => 201, key = VAPID } 
     BACKUP: {
       get: async (k) => (kv.has(k) ? JSON.parse(kv.get(k)) : null),
       list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name })) }),
-      put: async (k, v) => { w.puts += 1; kv.set(k, v); },
+      put: async (k, v) => { if (k.startsWith(PHONE_KEYS)) w.puts += 1; kv.set(k, v); },
       delete: async (k) => void kv.delete(k),
     },
   };
@@ -45,7 +45,7 @@ async function quiet(fn) {
     [console.log, console.warn, console.error] = keep;
   }
 }
-const WORDS = { subject: 'MettleUp is down: the website', text: 'Since 8 am this does not answer.\n\nOpen HQ' };
+const WORDS = { subject: 'MettleUp is down: the website', text: 'Since 8 am this does not answer.\n\nOpen HQ', alert: 'The website has not answered since 24 Dec, 8:00 am.' };
 
 test('an alarm goes to the email and to each saved device', async () => {
   const w = world({ list: [await phone('a'), await phone('b')] });
@@ -53,7 +53,7 @@ test('an alarm goes to the email and to each saved device', async () => {
   assert.equal(out, true);
   assert.equal(w.mails.length, 1);
   assert.deepEqual(w.rings.map((u) => u.slice(-1)).sort(), ['a', 'b']);
-  assert.equal(w.puts, 0, 'nothing is written on a normal alarm');
+  assert.deepEqual([w.puts, w.kv.get(`${TOOK_KEYS}a`), w.kv.get(`${TOOK_KEYS}b`)], [0, String(NOW), String(NOW)], 'an alarm writes no device, only when an alert was taken');
   assert.deepEqual(w.ttl, ['86400', '86400'], 'a phone that is off for the night still gets it');
 });
 
@@ -119,25 +119,64 @@ test('a device that removed HQ (410) leaves the list; the other one stays', asyn
   assert.deepEqual(w.saved(), ['b']);
 });
 
-test('a new device is saved and rings at once; the same one again writes and rings nothing; the newest 3 stay', async () => {
+test('3 old addresses of one phone are newer than the laptop: the alarm still reaches the laptop, and the old ones go', async () => {
+  const w = world({ list: await Promise.all(['old1', 'old2', 'old3', 'laptop'].map(phone)), answer: (u) => (u.includes('old') ? 410 : 201) });
+  const { lines } = await quiet(() => tellOwner(w.env, WORDS, w.deps));
+  assert.equal(w.rings.at(-1).split('/').pop(), 'laptop');
+  assert.deepEqual(w.saved(), ['laptop']);
+  assert.ok(lines.some((l) => l.includes('browsers: 1 of 1 took it')));
+});
+
+test('an alarm rings the 3 used last, and more only when an address of them is dead', async () => {
+  const w = world({ list: await Promise.all(['a', 'b', 'c', 'd', 'e'].map(phone)) });
+  await quiet(() => tellOwner(w.env, WORDS, w.deps));
+  assert.deepEqual(w.rings.map((u) => u.slice(-1)).sort(), ['a', 'b', 'c']);
+});
+
+test('a browser with a new address: its old one leaves the list, but only when the new one works', async () => {
+  let status = 500;
+  const [old, other, fresh] = await Promise.all(['old', 'other', 'fresh'].map(phone));
+  const w = world({ answer: () => status });
+  status = 201;
+  for (const p of [old, other]) await quiet(() => addPhone(w.env, p, w.deps));
+  status = 500;
+  await quiet(() => addPhone(w.env, fresh, { ...w.deps, was: old.endpoint }));
+  assert.deepEqual(w.saved(), ['old', 'other']);
+  status = 201;
+  await quiet(() => addPhone(w.env, fresh, { ...w.deps, was: old.endpoint }));
+  assert.deepEqual(w.saved(), ['fresh', 'other']);
+});
+
+test('a device says when an alert was last taken for it; a row from before does not know', async () => {
+  const a = await phone('a');
+  const w = world();
+  await quiet(() => addPhone(w.env, a, w.deps));
+  await quiet(() => tellOwner(w.env, WORDS, { ...w.deps, now: NOW + 60_000 }));
+  assert.equal((await addPhone(w.env, a, { ...w.deps, now: NOW + 48 * 60 * 60_000 })).lastAt, NOW + 60_000);
+  assert.equal((await addPhone(w.env, a, { ...w.deps, now: NOW + 48 * 60 * 60_000 })).lastAt, NOW + 60_000, 'the next visit too');
+  w.kv.delete([...w.kv.keys()].find((k) => k.startsWith(TOOK_KEYS)));
+  assert.equal((await addPhone(w.env, a, w.deps)).lastAt, null);
+});
+
+test('a new device is saved and rings at once; the same one again writes and rings nothing; the newest 6 stay', async () => {
   const w = world();
   const a = await phone('a');
-  assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, rang: true });
+  assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, took: true, lastAt: NOW });
   assert.equal(w.rings.length, 1);
-  assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: false, rang: true });
+  assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: false, took: true, lastAt: NOW });
   assert.deepEqual([w.rings.length, w.puts], [1, 1]);
-  // The devices used last stay: 'a' was opened again after 'b' joined, so 'b' makes room for 'd'.
+  // The devices used last stay: 'a' was opened again after 'b' joined, so 'b' makes room for 'g'.
   const DAY = 24 * 60 * 60_000;
   const later = (days) => ({ ...w.deps, now: w.deps.now + days * DAY });
   await quiet(async () => addPhone(w.env, await phone('b'), later(1)));
   await quiet(() => addPhone(w.env, a, later(2)));
   assert.equal(w.puts, 3, 'one write a day to say that it is in use');
-  for (const [n, day] of [['c', 3], ['d', 4]]) await quiet(async () => addPhone(w.env, await phone(n), later(day)));
-  assert.equal(PHONES_MAX, 3);
-  assert.deepEqual(w.saved(), ['a', 'c', 'd']);
+  for (const [i, n] of ['c', 'd', 'e', 'f', 'g'].entries()) await quiet(async () => addPhone(w.env, await phone(n), later(3 + i)));
+  assert.deepEqual([PHONES_MAX, PHONES_KEPT], [3, 6]);
+  assert.deepEqual(w.saved(), ['a', 'c', 'd', 'e', 'f', 'g']);
   // The browser made new keys for the same address: the row is replaced, not doubled.
-  await quiet(async () => addPhone(w.env, await phone('c'), later(5)));
-  assert.deepEqual(w.saved(), ['a', 'c', 'd']);
+  await quiet(async () => addPhone(w.env, await phone('c'), later(9)));
+  assert.deepEqual(w.saved(), ['a', 'c', 'd', 'e', 'f', 'g']);
 });
 
 test('a new device that cannot ring is told so and is not saved: the next try rings again', async () => {
@@ -145,10 +184,10 @@ test('a new device that cannot ring is told so and is not saved: the next try ri
     let now = status;
     const w = world({ answer: () => now });
     const a = await phone('a');
-    assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, rang: false });
+    assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, took: false, lastAt: null });
     assert.deepEqual(w.saved(), []);
     now = 201;
-    assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, rang: true });
+    assert.deepEqual((await quiet(() => addPhone(w.env, a, w.deps))).out, { isNew: true, took: true, lastAt: NOW });
     assert.deepEqual([w.saved(), w.rings.length], [['a'], 2]);
   }
 });
@@ -174,7 +213,7 @@ test('a lost phone that is on the list again with its old sign-in never rings; a
   w.rings.length = 0;
   await quiet(() => tellOwner(w.env, WORDS, w.deps));
   assert.equal(w.rings.length, 0);
-  assert.deepEqual((await quiet(() => addPhone(w.env, a, { ...w.deps, signedAt: SIGNED + 100 }))).out, { isNew: true, rang: true });
+  assert.deepEqual((await quiet(() => addPhone(w.env, a, { ...w.deps, signedAt: SIGNED + 100 }))).out, { isNew: true, took: true, lastAt: NOW });
   await quiet(() => tellOwner(w.env, WORDS, w.deps));
   assert.equal(w.rings.length, 2);
 });
@@ -187,9 +226,8 @@ test('only a real browser subscription is taken: a push company of the list, key
   }
 });
 
-test('the pop-up: the subject, the first part of the email, never too long; "needs you" has the tag of the open page', () => {
-  assert.deepEqual(popUp(WORDS), { title: WORDS.subject, body: 'Since 8 am this does not answer.', tag: 'hq-MettleUp is down: the website' });
-  assert.equal(popUp({ subject: 'S', text: 'x'.repeat(500) }).body.length, 240);
+test('the alert: always the same title, its own short words; "needs you" has the tag of the open page', () => {
+  assert.deepEqual(popUp(WORDS), { title: 'MettleUp HQ', body: WORDS.alert, tag: 'hq-MettleUp is down: the website' });
   assert.equal(popUp(WORDS, 'hq-needs').tag, 'hq-needs');
   assert.ok(readFileSync(new URL('../../apps/hq/public/app.js', import.meta.url), 'utf8').includes("tag: 'hq-needs'"));
 });
