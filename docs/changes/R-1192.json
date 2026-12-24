@@ -66,8 +66,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026; the rows in verify.md"
     },
     "G7_delivered": {
       "done": false,
@@ -75,5 +75,7 @@
     }
   },
   "escapes": [],
-  "commits": []
+  "commits": [
+    "6d5ab1c87"
+  ]
 }

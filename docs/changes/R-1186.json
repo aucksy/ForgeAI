@@ -12,7 +12,9 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "6d5ab1c87"
+  ],
   "file_boundary": [
     "apps/dashboard/e2e/collections.spec.mjs",
     "apps/dashboard/e2e/desk-money-true.spec.mjs",
@@ -119,16 +121,16 @@
       "evidence": "test/crm/deskMoneyTrue.test.ts run on the old code, 23 Dec 2026: 44 of 46 red, 2 green (the 0 day and 8 day cases)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main as 6d5ab1c87, 24 Dec 2026, 07:11 IST"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/desk-money-true/review.md: critic 23 Dec 2026, second look, and fresh eyes on 49 pictures of run 51428461687, 24 Dec 2026; real finds fixed"
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026: 35 scenarios PASS in verify.md, 15 only in part (written there); the live look after the panel deploy closes them"
     },
     "G7_delivered": {
       "done": false,
