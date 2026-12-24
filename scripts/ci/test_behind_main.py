@@ -157,6 +157,17 @@ class BehindSource(unittest.TestCase):
         self.r.push("lab/other")
         self.assertEqual(self.gaps("lab/other"), [])
 
+    def test_a_check_copy_is_never_a_source(self):
+        """F614: the newest commit went to check/ and was red; the lab/ branch must not be told to join it."""
+        self.r.git("checkout", "-q", "main")
+        self.r.git("checkout", "-q", "-b", "lab/quick")
+        self.r.commit("apps/mobile/qa/uat-quick.yaml", "v1")
+        self.r.push("lab/quick")
+        self.r.git("checkout", "-q", "-b", "check/lab/quick")
+        self.r.commit("apps/mobile/qa/uat-quick.yaml", "red")
+        self.r.push("check/lab/quick")
+        self.assertEqual(self.gaps("lab/quick"), [])
+
     def test_dispatch_refusal_text(self):
         text = bm.refusal("lab/pick-proof", [], [("preview/pick", 1)])
         self.assertIn("preview/pick", text)
