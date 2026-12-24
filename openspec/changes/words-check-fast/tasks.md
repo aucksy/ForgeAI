@@ -1,0 +1,14 @@
+# Tasks (scripts/ci, .github/workflows)
+
+- [ ] 1.1 `scripts/ci/test_selector_check.py`: new class `FastSameAnswer`: the fast and the slow reader give the same `flow_ids` on `scripts/ci/fixtures/selector/uat-rel-f438a-pick.yaml`; a stand-in fast reader that raises gives the slow reader's answer; a yaml stand-in with no `CSafeLoader` gives the same ids. In `test_all_on_the_build_branch_exits_0`: a spy on `_read` counts one call (no third full run). `scripts/ci/test_stale_flow_words.py`: "one two three four" against " four x three x two x one " is refused; "one two three" against " three x two x one " passes; the second look-up of a phrase comes from the memory (`present.cache_info()`). Proof: red on the old files, output here.
+- [ ] 1.2 `scripts/ci/selector_check.py`, `scripts/ci/stale_flow_words.py`: D1. Proof: both test files green.
+- [ ] 1.3 Old and new check on 3 trees (two green commits, one red commit) with `--all`: same text, same exit code. On one tree also `--uses "Up next"`, `--variants <file>`, `--files apps/mobile/qa/uat-h.yaml`, and the full run of `scripts/ci/stale_flow_words.py`. Proof: the table here, from scratch files; nothing of it goes into the repo.
+- [ ] 1.4 The node trees of the fast and the slow reader of `scripts/ci/selector_check.py` (type, value, tag, start line) on every flow of the 3 trees. Proof: number of flows and differences here.
+- [ ] 2.1 `scripts/ci/test_tryout_results.py`: D2. Proof: 27 tests, green, and the time before and after.
+- [ ] 3.1 `scripts/ci/test_prepush_fast.py`: a test for `near_limit` (301 of 600 gives the line, 299 gives none, a step without its own limit gives none); one that `run_steps` prints it (`MUST_RUN` patched to 2 seconds, a step of 1.3 seconds: the line is there, no problem, nothing skipped); one that the new step name is in `MUST_RUN`. `scripts/ci/test_step_reads.py`: the two steps have equal `READS` and `if:`, `--all` stands in exactly one step, no `unittest` line stands in both. Proof: red on the old files, output here.
+- [ ] 3.2 `.github/workflows/ci.yml`, `scripts/ci/prepush_fast.py`: D3 and D4. Proof: a comparison of the raw lines of the old step with the lines of both new steps (none lost, none twice); test_step_reads, test_prepush_fast and test_cloud_checks_guard_main green.
+- [ ] 4.1 The time on the laptop: the step times printed by the push of this change, next to the table in `openspec/changes/words-check-fast/design.md`. Pass mark: each of the two steps under 300 seconds. Proof: the numbers here.
+- [ ] 4.2 `docs/TIME-LOST/other-time-lost.md`: one entry for the 3 refused pushes; one row in `D:/Brain/Dev-Framework/gap-register.md` that names words-check-fast. Proof: the lines.
+- [ ] 4.3 A fresh review of the code change. Proof: its finds and the answers in this file.
+
+## Open from build
