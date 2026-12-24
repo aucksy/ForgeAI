@@ -13,11 +13,11 @@ Short names for the proof:
 
 | # | Scenario | Proof | Result |
 |---|---|---|---|
-| 1 | Where the data is kept | words: both full sentences, English and Hindi, and the privacy notice says "in many countries, for 7 days"; G5 owner-data in both languages; the Hindi picture shows the tile | PASS |
-| 2 | A member reads about the saved workouts | words: phone and MettleUp account, no "Google Drive" in the page; G5 member-tick and member-saved | PASS |
+| 1 | Where the data is kept | words: both full sentences, English and Hindi, and the privacy notice says "in many countries, for 7 days"; G5 owner-data in both languages; the Hindi picture shows the tile. In full: apps/dashboard/test/crm/accessWords.test.ts, apps/dashboard/e2e/gyms-site-uat.spec.mjs; green in run 51501110120 | PASS |
+| 2 | A member reads about the saved workouts | words: phone and MettleUp account, no "Google Drive" in the page; G5 member-tick and member-saved. In full: apps/dashboard/test/crm/accessWords.test.ts, apps/dashboard/e2e/gyms-site-uat.spec.mjs; green in run 51501110120 | PASS |
 | 3 | A visitor on an iPhone | The words stand in the file two times (words), and `/app` sends an iPhone to TestFlight (appLink.test "R-1080 F398 /app on an iPhone", green). But the note is hidden in the page, and `member.js:60` shows it only on an iPhone. No test and no picture opens the page as an iPhone. Missing: one look with an iPhone's name, the note is visible, and its button goes to `/app` | NOT PROVEN |
-| 4 | A new phone | words: "Sign in again on a new phone, and they come back."; G5 member-saved, English and Hindi; picture | PASS |
-| 5 | Still works: the website in both languages | G5: Hindi after the tap and no sideways scroll at 360, on both pages, at the three changed places | PASS |
+| 4 | A new phone | words: "Sign in again on a new phone, and they come back."; G5 member-saved, English and Hindi; picture. In full: apps/dashboard/test/crm/accessWords.test.ts, apps/dashboard/e2e/gyms-site-uat.spec.mjs; green in run 51501110120 | PASS |
+| 5 | Still works: the website in both languages | G5: Hindi after the tap and no sideways scroll at 360, on both pages, at the three changed places. In full: apps/dashboard/e2e/gyms-site-uat.spec.mjs; green in run 51501110120 | PASS |
 | 6 | Still works: the demo form | apps/dashboard/e2e/landing-lead.spec.mjs, L1 to L5 green: top form and Start form, thanks on screen, the row in HQ, the errors | PASS |
 
 5 PASS, 1 NOT PROVEN, 0 LIVE LATER.
@@ -38,3 +38,7 @@ Short names for the proof:
 
 - mettleup.fit, mettleup.in and gyms.mettleup.fit read at 11:52 and 12:24 IST: they open, with the new words ("coming soon" for the iPhone app stands on the page read with an iPhone name).
 - gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff
+
+## Full test names (24 Dec 2026, Websites chat)
+
+- "In full" in a row writes out the short name of the list at the top; the judgement of the fresh verifier is not changed. Run 51501110120 is the full green run of 3358059ff, the build that is live. In its log I found each of these test files, or for deploy/hq and scripts the titles of their tests.
