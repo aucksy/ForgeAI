@@ -131,14 +131,14 @@ export function findAnswerFrom(raw: unknown): FindAnswer {
   return { ok: true, gyms, nameCheck: gyms.length === 0 && raw.nameCheck === true };
 }
 
-export type ClaimAnswer = { ok: true; gymName: string } | { ok: false; problem: 'BAD_PROOF' | 'NOT_ON_ROSTER' | 'NAME_MISMATCH' | 'OTHER' };
+export type ClaimAnswer = { ok: true; gymName: string } | { ok: false; problem: 'BAD_PROOF' | 'NOT_ON_ROSTER' | 'NAME_MISMATCH' | 'UNKNOWN' | 'OTHER' };
 
-/** member_claim_phone's answer, checked. PURE. */
+/** member_claim_phone's answer, checked. UNKNOWN (R-1140) = a refusal that this app does not know: never tried again. PURE. */
 export function claimAnswerFrom(raw: unknown): ClaimAnswer {
   if (!isObj(raw)) return { ok: false, problem: 'OTHER' };
   if (raw.ok === true) return { ok: true, gymName: typeof raw.gymName === 'string' ? raw.gymName : '' };
   if (raw.error === 'BAD_PROOF' || raw.error === 'NOT_ON_ROSTER' || raw.error === 'NAME_MISMATCH') return { ok: false, problem: raw.error };
-  return { ok: false, problem: 'OTHER' };
+  return { ok: false, problem: typeof raw.error === 'string' && raw.error !== 'OTHER' ? 'UNKNOWN' : 'OTHER' };
 }
 
 /** The 10-digit Indian mobile, or null. "+91 98765 43210", "098765 43210". PURE. */
