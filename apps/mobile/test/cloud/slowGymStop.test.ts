@@ -48,7 +48,10 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
       await step(`read ${k}`);
       return v;
     },
-    setItem: async (k: string, v: string) => void h.store.set(k, v),
+    setItem: async (k: string, v: string) => {
+      h.store.set(k, v);
+      await step(`kept ${k}`);
+    },
     removeItem: async (k: string) => void h.store.delete(k),
     getAllKeys: async () => [...h.store.keys()],
     multiRemove: async (keys: string[]) => keys.forEach((k) => h.store.delete(k)),
@@ -74,6 +77,7 @@ vi.mock('@/shop/gymApi', () => {
     apiProducts: ask('products'),
     apiAutoReminders: ask('reminders'),
     apiMembership: ask('membership'),
+    apiGymTimings: ask('hours'),
     apiLeaveQuietly: async (key: string) => {
       h.left.push(key);
       return true;
@@ -406,6 +410,31 @@ describe('the plans of the gym', () => {
       open();
       await erasing;
       expect([await job, count('plan_days'), count('workout_plans', "name = 'Shared'")]).toEqual(erased ? ['stopped', 0, 0] : ['done', 1, 1]);
+    });
+  }
+});
+
+describe('the opening hours of the gym', () => {
+  const HOURS = 'forgeai-gym-hours';
+  const read = async (now = 1) => {
+    h.answers['hours key-1'] = { ok: true, data: { gymId: 'g1', gymName: 'Iron Temple', hours: null } };
+    return (await import('@/shop/gymTimingsSync')).syncGymHours(LINK, { now });
+  };
+
+  it('nothing happens: they are kept, and not asked again at once', async () => {
+    expect((await during(read, null))?.gymId).toBe('g1');
+    expect(h.store.has(HOURS)).toBe(true);
+    expect(await read(2)).toBeNull();
+    expect(h.asked).toHaveLength(1);
+  });
+
+  for (const [what, end] of ENDS) {
+    it(`${what} while the gym answers: nothing is kept, and the next look asks again`, async () => {
+      expect(await during(read, end)).toBeNull();
+      expect(h.store.has(HOURS)).toBe(false);
+      (await shop()).getState().setLink(LINK);
+      expect((await read(2))?.gymId).toBe('g1');
+      expect(h.asked).toHaveLength(2);
     });
   }
 });
