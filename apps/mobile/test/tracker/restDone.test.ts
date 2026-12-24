@@ -695,7 +695,7 @@ describe('the request kept for the app', () => {
     useActiveWorkout.setState({ pausedAt: 4_999_500 });
     useActiveWorkout.setState({ pausedAt: null });
     expect(pending).not.toBeNull();
-    expect(sets().some((s) => s.done)).toBe(false);
+    expect(sets().map((s) => s.done)).toEqual([true, false, false]); // only s1, done from the start
   });
 
   it('a phone app whose native part cannot show the waiting Done: null, and the Done is taken as before', () => {

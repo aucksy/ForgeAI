@@ -48,7 +48,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   private fun resting(title: String = "Bench Press", n: NextSet = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")) =
     nextSet(title, entry, n).copy(rest = WatchState.Rest(startedAt = now - 37_000L, endsAt = now + 83_000L, next = ""))
 
-  private class Shot(
+  private data class Shot(
     val snap: WatchState.Snapshot,
     val ui: LogUi = LogUi(),
     val ring: Boolean = false,
