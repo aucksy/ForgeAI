@@ -101,6 +101,7 @@ Critic review: goldfish-critic, 24 Dec 2026: 8 blockers, 11 fixes, 1 note, all a
 Preview: no: iPhone and Apple Watch work, the Preview app is Android only
 **The look has NO owner yes yet.** He must approve real pictures of the built screens first ("designs to be approved", 23 Dec 2026, 17:23 IST). When he does, his exact words with date and time go here.
 His words to start the Apple Watch app, which are not a yes to this look: "we start building apple watch app now after a change I want to make in android" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217).
-Pictures only: "5A" (24 Dec 2026 09:19, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). 5A = a chat may build a new screen on a picture-only branch (lab/ or try/, never land/ or build/) before his yes, for pictures only. This is a new design. Part A gives nothing to a member and nothing to main. Part B cannot start without his "Owner yes" line here.
+Pictures only: "1A 2wait 3A 4A 5A" (24 Dec 2026 09:19, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217).
+What it means: 5A = a chat may build a new screen on a picture-only branch (lab/ or try/, never land/ or build/) before his yes, for pictures only. This is a new design. Part A gives nothing to a member and nothing to main. Part B cannot start without his "Owner yes" line here.
 The night rule for part A: "The first Apple Watch screens may be built on a lab branch; take real pictures and keep them for the morning." (main manager, 23 Dec 2026, 22:20 IST; not his words).
 Part B starts after his yes on the pictures.
