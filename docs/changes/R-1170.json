@@ -75,15 +75,15 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": "613d74ded (K-done-killed in the watch check) and e06fc2091 (T1, T3, T7): red on the old code by reading; the cloud runs are still to do"
+   "evidence": "613d74ded (K-done-killed in the watch check) and e06fc2091 (T1, T3, T7): red on the old code by reading; the green cloud run is still to do"
   },
   "G4_build": {
    "done": false,
-   "evidence": "Built on build/watch-small-faults, tasks 2.1 to 3.1; no cloud run yet"
+   "evidence": "Built, tasks 2.1 to 3.1, and X8 (no effort question for a timed or distance set) in 23c23f7d0; joined in build/watch-questions-wait. The green cloud run is still to do"
   },
   "G5_review": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/watch-small-faults/code-review.md: the code was reviewed, each find is answered. The review of the pictures is still to do"
   },
   "G6_proven": {
    "done": false,

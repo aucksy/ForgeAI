@@ -33,7 +33,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "The watch now has 9.5 for how hard a set was."
   (The release task runs these words through the member-words skill before a member reads them.)
   Also in it, with no line for members: one buzz after -15s near the end of a rest; a set outlives the watch app for 10 minutes;
-  a new workout takes away the note of an older watch set.
+  a new workout takes away the note of an older watch set; no effort question for a timed or distance set (the answer was lost).
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."
