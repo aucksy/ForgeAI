@@ -159,16 +159,16 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
   `takePendingPick('desk-photo')`, a file that Android left behind. It runs when the page goes away, at each start of the app's
   main screens, and first in `signOutAccount`.
 
-## Screen states (`DeskPhotoScreen`, title "Add your photo"; there is no S14)
+## Screen states (`DeskPhotoScreen`, title "Add your photo"; with a photo already on the request "Change your photo"; after the send "Photo added"; after a remove "Photo removed"; there is no S14)
 
 | # | State | Words (draft) | Controls |
 | --- | --- | --- | --- |
-| S1 | Ask | Small line on top: "Your request is with the {gym} desk." Heading: "Help the desk know it is you". Text: "You can add a clear, recent photo of your face. If {gym} adds you, they keep it in your member record, so the front desk can recognise you." Hints: "Make sure that only you are in the photo.", "Make sure that the light on your face is good.", "Show your whole face." Small: "Only the staff at {gym} can see this photo. Other members never see it. If {gym} does not add you, we delete it." | "Take a photo" (main), "Choose from gallery", "Skip for now" |
+| S1 | Ask | Small line on top: "Your request is with the {gym} desk." Heading: "Help the desk know it is you". Text: "Add a clear, recent photo of your face. This is optional. Your request is already sent." Then, above the hints, so it is never under the buttons: "Only the staff at {gym} can see this photo. Other members never see it. If {gym} adds you, they keep it in your member record. If not, we delete it." Hints: "Be alone in the photo.", "Stand in good light.", "Show your whole face." | "Take a photo" (main), "Choose from gallery", "Skip for now" |
 | S2 | Getting ready | "Getting your photo ready…" | none; over 10 s: S7 |
 | S3 | Preview | The square photo, large. Heading: "Is your face clear?" Text: "When you tap “Use this photo”, we send it to the {gym} front desk with your request." | "Use this photo" (main), "Take another" (from the gallery: "Choose another"), "Skip for now" |
 | S4 | Sending | "Sending your photo…" The photo stays | "Sending…" (off); Back closes |
 | S5 | Sent | "Your photo is added. The staff at {gym} can see it with your request." | "Done" |
-| S6 | Not sent (no internet, slow, server error) | The photo stays. "We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab." When a photo is already with the request: "We could not send your new photo. Please try again, or keep the photo that is with your request." | "Try again" (main), "Continue without a photo"; with a photo already there "Keep my photo" (closes the page, sends nothing) |
+| S6 | Not sent (no internet, slow, server error) | The photo stays. "We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab." When a photo is already with the request: "We could not send your new photo. Please try again, or keep the photo that is with your request." | "Try again" (main), "Continue without a photo"; with a photo already there "Keep my old photo" (closes the page, sends nothing) |
 | S7 | Cannot be used | "We could not use this photo. Please take or choose another one." | S1 buttons |
 | S8 | Camera refused | "MettleUp cannot use your camera. Allow the camera in your phone's settings, or choose a photo from your gallery." | "Choose from gallery" (main), "Open settings", "Skip for now" |
 | S9 | No camera | "This phone has no camera. Choose a photo from your gallery." | "Choose from gallery", "Skip for now" |
@@ -177,8 +177,8 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
 | S12 | `JOINED` | "{gym} added you to their member list. To add or change your photo, please ask the front desk." | "Done" |
 | S13 | `DECLINED` | The page closes; the page below shows its closed card | - |
 | S15 | `TOO_MANY`, `NO_PHOTO`, `NO_REQUEST`, `GYM_CLOSED`, `NO_GYM`, `BAD_PHOTO` | "We cannot add a photo to your request now. Please ask the front desk." | "Done" |
-| S16 | "Change photo" | S1 with the small line "Your photo is with your request." (no picture) | "Take a photo", "Choose from gallery", "Remove my photo", Back |
-| S17 | Remove | Question: "Remove your photo? The front desk will not see it any more. Your request stays with them." While it runs, the button says "Removing…" (off). After: "Your photo is removed. Your request is still with the desk." Failed: "We could not remove your photo. Please try again." `JOINED`: S12 | "Remove photo", "Keep photo"; then "Done", or "Try again" |
+| S16 | "Change photo" | S1 with the small line "Your photo is with your request." and the text "Your new photo replaces the photo that is with your request." (no picture) | "Take a photo", "Choose from gallery", "Remove my photo", Back |
+| S17 | Remove | Question: "Remove your photo? The front desk will not see it any more. Your request stays with them." While it runs, the button says "Removing…" (off). After: "Your photo is removed. Your request is still with the desk." Failed: "We could not remove your photo. The desk may still see it. Please try again." `JOINED`: S12 | "Remove photo", "Keep photo"; then "Done", or "Try again" and "Keep photo" |
 
 Gym tab waiting card, under its line and above "Refresh", only for adults: `photo: false` -> "Add a photo of your face, so the desk
 knows it is you." with the link "Add your photo"; `photo: true` -> "Your photo is with your request." with "Change photo"; no `photo`

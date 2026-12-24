@@ -23,7 +23,7 @@ stop a join. This page only reaches members who are not on the gym's list (quest
 | Desk (owner and every signed-in staff member) | Name and number of the person who asks | Also the photo, beside the name. A tap makes it big |
 | Desk, after "Add as member" | They take a photo themselves | The photo of the member is already on the form. The desk can keep it, change it or remove it |
 
-**What the page says (draft):** "Help the desk know it is you. You can add a clear, recent photo of your face. If {gym} adds you, they keep it in your member record, so the front desk can recognise you." Near the buttons: "Only the staff at {gym} can see this photo. Other members never see it. If {gym} does not add you, we delete it."
+**What the page says (draft):** "Help the desk know it is you. Add a clear, recent photo of your face. This is optional. Your request is already sent." Near the buttons: "Only the staff at {gym} can see this photo. Other members never see it. If {gym} adds you, they keep it in your member record. If not, we delete it."
 
 **Who is told:** the desk gets the alert of today, one time. The photo then shows on the open request within 70 seconds.
 The member gets the messages of today.

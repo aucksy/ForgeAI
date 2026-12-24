@@ -11,11 +11,15 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /** The words of the page (final, member-words 24 Dec 2026: openspec desk-ask-photo, design.md "Screen states"). */
 export const DESK_PHOTO_WORDS = {
   title: 'Add your photo',
+  titleChange: 'Change your photo',
+  titleSent: 'Photo added',
+  titleRemoved: 'Photo removed',
   requestWith: (gym: string) => `Your request is with the ${gym} desk.`,
   heading: 'Help the desk know it is you',
-  body: (gym: string) => `You can add a clear, recent photo of your face. If ${gym} adds you, they keep it in your member record, so the front desk can recognise you.`,
-  hints: ['Make sure that only you are in the photo.', 'Make sure that the light on your face is good.', 'Show your whole face.'],
-  whoSees: (gym: string) => `Only the staff at ${gym} can see this photo. Other members never see it. If ${gym} does not add you, we delete it.`,
+  body: 'Add a clear, recent photo of your face. This is optional. Your request is already sent.',
+  bodyChange: 'Your new photo replaces the photo that is with your request.',
+  hints: ['Be alone in the photo.', 'Stand in good light.', 'Show your whole face.'],
+  whoSees: (gym: string) => `Only the staff at ${gym} can see this photo. Other members never see it. If ${gym} adds you, they keep it in your member record. If not, we delete it.`,
   take: 'Take a photo',
   gallery: 'Choose from gallery',
   skip: 'Skip for now',
@@ -34,7 +38,7 @@ export const DESK_PHOTO_WORDS = {
   tryAgain: 'Try again',
   without: 'Continue without a photo',
   notSentNew: 'We could not send your new photo. Please try again, or keep the photo that is with your request.',
-  keepMine: 'Keep my photo',
+  keepMine: 'Keep my old photo',
   cannotUse: 'We could not use this photo. Please take or choose another one.',
   cameraRefused: "MettleUp cannot use your camera. Allow the camera in your phone's settings, or choose a photo from your gallery.",
   openSettings: 'Open settings',
@@ -50,7 +54,7 @@ export const DESK_PHOTO_WORDS = {
   removeNo: 'Keep photo',
   removing: 'Removing…',
   removed: 'Your photo is removed. Your request is still with the desk.',
-  removeFailed: 'We could not remove your photo. Please try again.',
+  removeFailed: 'We could not remove your photo. The desk may still see it. Please try again.',
   cardAdd: 'Add a photo of your face, so the desk knows it is you.',
   cardAddLink: 'Add your photo',
   cardChangeLink: 'Change photo',
@@ -136,6 +140,13 @@ export function deskPhotoState(a: DeskPhotoAnswer): 'sent' | 'notSent' | 'joined
 /** S6, "not sent": a request that has a photo already ("Change photo") keeps that one, so its words never say "without". PURE. */
 export function deskPhotoNotSent(home: 'ask' | 'change'): { line: string; leave: string } {
   return home === 'change' ? { line: DESK_PHOTO_WORDS.notSentNew, leave: DESK_PHOTO_WORDS.keepMine } : { line: DESK_PHOTO_WORDS.notSent, leave: DESK_PHOTO_WORDS.without };
+}
+
+/** The title says what the page is for now: add, change, added or removed. PURE. */
+export function deskPhotoTitle(step: DeskPhotoStep, home: 'ask' | 'change'): string {
+  if (step === 'sent') return DESK_PHOTO_WORDS.titleSent;
+  if (step === 'removed') return DESK_PHOTO_WORDS.titleRemoved;
+  return home === 'change' ? DESK_PHOTO_WORDS.titleChange : DESK_PHOTO_WORDS.title;
 }
 
 /** What the page shows after "Remove photo". PURE. */

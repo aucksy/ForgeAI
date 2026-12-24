@@ -25,6 +25,7 @@ import {
   deskPhotoKey,
   deskPhotoLine,
   deskPhotoNotSent,
+  deskPhotoTitle,
   deskPhotoPage,
   deskPhotoRemoveState,
   deskPhotoState,
@@ -145,9 +146,9 @@ describe('the words are final (design.md "Screen states")', () => {
     expect(W.title).toBe('Add your photo');
     expect(W.requestWith(GYM)).toBe('Your request is with the Crispy Curves desk.');
     expect(W.heading).toBe('Help the desk know it is you');
-    expect(W.body(GYM)).toBe('You can add a clear, recent photo of your face. If Crispy Curves adds you, they keep it in your member record, so the front desk can recognise you.');
-    expect(W.hints).toEqual(['Make sure that only you are in the photo.', 'Make sure that the light on your face is good.', 'Show your whole face.']);
-    expect(W.whoSees(GYM)).toBe('Only the staff at Crispy Curves can see this photo. Other members never see it. If Crispy Curves does not add you, we delete it.');
+    expect(W.body).toBe('Add a clear, recent photo of your face. This is optional. Your request is already sent.');
+    expect(W.hints).toEqual(['Be alone in the photo.', 'Stand in good light.', 'Show your whole face.']);
+    expect(W.whoSees(GYM)).toBe('Only the staff at Crispy Curves can see this photo. Other members never see it. If Crispy Curves adds you, they keep it in your member record. If not, we delete it.');
     expect([W.take, W.gallery, W.skip]).toEqual(['Take a photo', 'Choose from gallery', 'Skip for now']);
   });
 
@@ -165,7 +166,7 @@ describe('the words are final (design.md "Screen states")', () => {
   it('S6 with an earlier photo on the request: it stays, so nothing says "without a photo"', () => {
     expect(deskPhotoNotSent('change')).toEqual({
       line: 'We could not send your new photo. Please try again, or keep the photo that is with your request.',
-      leave: 'Keep my photo',
+      leave: 'Keep my old photo',
     });
     expect(deskPhotoNotSent('ask')).toEqual({ line: W.notSent, leave: 'Continue without a photo' });
   });
@@ -180,12 +181,19 @@ describe('the words are final (design.md "Screen states")', () => {
     expect(W.cannotAdd).toBe('We cannot add a photo to your request now. Please ask the front desk.');
   });
 
+  it('the title says what the page is for now', () => {
+    expect([deskPhotoTitle('ask', 'ask'), deskPhotoTitle('preview', 'ask'), deskPhotoTitle('notSent', 'ask')]).toEqual(['Add your photo', 'Add your photo', 'Add your photo']);
+    expect([deskPhotoTitle('change', 'change'), deskPhotoTitle('removeFailed', 'change')]).toEqual(['Change your photo', 'Change your photo']);
+    expect([deskPhotoTitle('sent', 'ask'), deskPhotoTitle('sent', 'change'), deskPhotoTitle('removed', 'change')]).toEqual(['Photo added', 'Photo added', 'Photo removed']);
+  });
+
   it('S16, S17: change and remove', () => {
+    expect(W.bodyChange).toBe('Your new photo replaces the photo that is with your request.');
     expect([W.withRequest, W.remove]).toEqual(['Your photo is with your request.', 'Remove my photo']);
     expect(`${W.removeTitle} ${W.removeBody}`).toBe('Remove your photo? The front desk will not see it any more. Your request stays with them.');
     expect([W.removeYes, W.removeNo]).toEqual(['Remove photo', 'Keep photo']);
     expect(W.removed).toBe('Your photo is removed. Your request is still with the desk.');
-    expect(W.removeFailed).toBe('We could not remove your photo. Please try again.');
+    expect(W.removeFailed).toBe('We could not remove your photo. The desk may still see it. Please try again.');
   });
 });
 

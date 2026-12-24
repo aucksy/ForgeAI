@@ -97,7 +97,7 @@ photo". The app SHALL not send a photo by itself later. After the page is closed
 #### Scenario: a new photo cannot be sent and the request has a photo already
 - **WHEN** she opened the page with "Change photo" and the send of the new photo has no good answer
 - **THEN** the page says "We could not send your new photo. Please try again, or keep the photo that is with your request."
-- **AND** "Keep my photo" closes the page and sends nothing, so the photo that was with the request stays
+- **AND** "Keep my old photo" closes the page and sends nothing, so the photo that was with the request stays
 
 #### Scenario: the answer got lost
 - **WHEN** the server stored the photo but the answer did not arrive, or the app was closed while it was sending
@@ -119,7 +119,7 @@ The Gym tab card SHALL say if a photo is with the request and SHALL let her add,
 - **WHEN** she taps "Remove my photo" and confirms, also when the gym's MettleUp plan has ended
 - **THEN** the server deletes it, the page says "Your photo is removed. Your request is still with the desk.", and the desk's row
   and an open form show no photo within 70 seconds
-- **AND** with no internet the page says "We could not remove your photo. Please try again."
+- **AND** with no internet the page says "We could not remove your photo. The desk may still see it. Please try again."
 
 ### Requirement: Only that gym's team can see the photo
 The photo SHALL be stored in a private table with no web address. The owner and every signed-in staff member of that gym

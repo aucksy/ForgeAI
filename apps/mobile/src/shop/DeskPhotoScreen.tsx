@@ -20,7 +20,7 @@ import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { adultHere, askWhenDrawn } from '@/onboarding/gymFirstApi';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { DESK_PHOTO_WORDS as W, deskPhotoNotSent, deskPhotoPage, deskPhotoRemoveState, deskPhotoState, type DeskPhotoFrom, type DeskPhotoStep } from './deskPhoto';
+import { DESK_PHOTO_WORDS as W, deskPhotoNotSent, deskPhotoPage, deskPhotoRemoveState, deskPhotoState, deskPhotoTitle, type DeskPhotoFrom, type DeskPhotoStep } from './deskPhoto';
 import { clearDeskPhoto, pickDeskPhoto, removeDeskPhoto, sendDeskPhoto, type DeskPhotoHow } from './deskPhotoSend';
 import { useGymShop } from './gymStore';
 
@@ -28,7 +28,7 @@ import { useGymShop } from './gymStore';
 const WITH_PHOTO: readonly DeskPhotoStep[] = ['preview', 'sending', 'sent', 'notSent'];
 
 /** The steps that show one line under a round icon: what happened, in the member's words. */
-function plainLine(step: DeskPhotoStep, gym: string): { icon: IconName; line: string; good?: boolean } | null {
+function plainLine(step: DeskPhotoStep, gym: string): { icon: IconName; line: string; good?: boolean; bad?: boolean } | null {
   if (step === 'cannotUse') return { icon: 'camera', line: W.cannotUse };
   if (step === 'cameraRefused') return { icon: 'camera', line: W.cameraRefused };
   if (step === 'noCamera') return { icon: 'camera', line: W.noCamera };
@@ -36,7 +36,7 @@ function plainLine(step: DeskPhotoStep, gym: string): { icon: IconName; line: st
   if (step === 'joined') return { icon: 'check', line: W.joined(gym), good: true };
   if (step === 'cannotAdd') return { icon: 'person', line: W.cannotAdd };
   if (step === 'removed') return { icon: 'check', line: W.removed, good: true };
-  if (step === 'removeFailed') return { icon: 'person', line: W.removeFailed };
+  if (step === 'removeFailed') return { icon: 'trash', line: W.removeFailed, bad: true };
   return null;
 }
 
@@ -167,7 +167,10 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
     <Card style={{ gap: space.md }}>
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 18, color: color.accentBright }}>{home === 'change' ? W.withRequest : W.requestWith(name)}</Text>
       {heading(W.heading)}
-      <Text style={body}>{W.body(name)}</Text>
+      <Text style={body}>{home === 'change' ? W.bodyChange : W.body}</Text>
+      {/* Who sees the photo, and for how long, stands above the hints: at large text the hints may go under the buttons,
+          this may not (pictures of 25 Dec 2026). */}
+      <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 18, color: color.inkSecondary }}>{W.whoSees(name)}</Text>
       <View style={{ gap: space.sm }}>
         {W.hints.map((hint) => (
           <View key={hint} style={{ flexDirection: 'row', gap: space.sm }}>
@@ -178,7 +181,6 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
           </View>
         ))}
       </View>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.caption, lineHeight: 16, color: color.inkMuted }}>{W.whoSees(name)}</Text>
     </Card>
   );
 
@@ -213,7 +215,7 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
       ) : (
         <View style={{ flexDirection: 'row', gap: space.md }}>
           {step === 'sent' ? <Icon name="check" size={22} color={color.goodText} /> : null}
-          <Text style={[body, { color: color.ink, flex: 1 }]} testID="desk-photo-note">
+          <Text style={[body, { color: step === 'sent' ? color.ink : color.criticalText, flex: 1 }]} testID="desk-photo-note">
             {step === 'sent' ? W.sent(name) : notSent.line}
           </Text>
         </View>
@@ -233,7 +235,7 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
   ) : plain ? (
     <Card style={{ alignItems: 'center', gap: space.lg, paddingVertical: space.xxl }}>
       <View style={{ width: 72, height: 72, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: color.accentSoft }}>
-        <Icon name={plain.icon} size={32} color={plain.good ? color.goodText : color.accent} />
+        <Icon name={plain.icon} size={32} color={plain.good ? color.goodText : plain.bad ? color.criticalText : color.accent} />
       </View>
       <Text style={[body, { color: color.ink, textAlign: 'center' }]} testID="desk-photo-note">
         {plain.line}
@@ -294,7 +296,12 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
           </>
         );
       case 'removeFailed':
-        return <PrimaryButton label={W.tryAgain} onPress={() => void remove()} testID="desk-photo-try-again" />;
+        return (
+          <>
+            <PrimaryButton label={W.tryAgain} onPress={() => void remove()} testID="desk-photo-try-again" />
+            <TextLink label={W.removeNo} onPress={close} testID="desk-photo-keep" />
+          </>
+        );
       case 'sent':
       case 'joined':
       case 'cannotAdd':
@@ -318,7 +325,7 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
   };
 
   return (
-    <Screen scroll={false} title={W.title} onBack={close}>
+    <Screen scroll={false} title={deskPhotoTitle(step, home)} onBack={close}>
       <View style={{ flex: 1 }} testID="desk-photo-screen" collapsable={false}>
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.lg }}>
           {shown}

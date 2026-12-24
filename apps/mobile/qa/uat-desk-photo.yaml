@@ -6,7 +6,7 @@
 #  3. The page; Android's Back = skip; a photo from the gallery, another one, "Use this photo", "Your photo is added",
 #     and the card says "Your photo is with your request."
 #  4. "Change photo": the question "Remove your photo?", keep, then remove; the card says "Add your photo" again.
-#  5. A slow network: "Sending...". 6. No internet with a photo already there: "Keep my photo"; a remove that fails.
+#  5. A slow network: "Sending...". 6. No internet with a photo already there: "Keep my old photo"; a remove that fails.
 #  7. No internet with no photo yet: "Continue without a photo". 8. The camera is refused.
 #  9. The states that a cloud phone cannot reach by itself, one picture each (a link that only test builds answer).
 # 10. A new member asks on the welcome: Android's question about notifications comes there, as before; "Skip for now"; the
@@ -576,7 +576,7 @@ appId: com.mettleup.app
 # in-view: the buttons of this page are pinned at its bottom
 - assertVisible: "^Try again$"
 # in-view: the buttons of this page are pinned at its bottom
-- assertVisible: "^Keep my photo$"
+- assertVisible: "^Keep my old photo$"
 - assertNotVisible: "^Continue without a photo$"
 - runFlow:
     file: sub-see-id.yaml
@@ -632,7 +632,7 @@ appId: com.mettleup.app
 - tapOn: "^Remove photo$"
 # in-view: the one line of this page is at its top
 - extendedWaitUntil:
-    visible: "^We could not remove your photo[.] Please try again[.]$"
+    visible: "^We could not remove your photo[.] The desk may still see it[.] Please try again[.]$"
     timeout: 20000
 # in-view: the buttons of this page are pinned at its bottom
 - assertVisible: "^Try again$"
@@ -641,7 +641,7 @@ appId: com.mettleup.app
 - openLink: "mettleup://qa-plan?desk=sent&deskphoto=slow"
 # in-view: the one line of this page is at its top
 - extendedWaitUntil:
-    visible: "^We could not remove your photo[.] Please try again[.]$"
+    visible: "^We could not remove your photo[.] The desk may still see it[.] Please try again[.]$"
     timeout: 20000
 # in-view: the buttons of this page are pinned at its bottom
 - tapOn:
@@ -714,7 +714,7 @@ appId: com.mettleup.app
 - assertVisible: "^Try again$"
 # in-view: the buttons of this page are pinned at its bottom
 - assertVisible: "^Continue without a photo$"
-- assertNotVisible: "^Keep my photo$"
+- assertNotVisible: "^Keep my old photo$"
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -757,6 +757,21 @@ appId: com.mettleup.app
 - tapOn:
     text: "Wait"
     optional: true
+# The made-up Google answer ends with the app, so this phone has no stored account and gets the once-only sign-in ask
+# (as uat-join-answer.yaml; runs 51677673280 and 51677702788 stopped here). A real member stays signed in.
+# in-view: the once-only sign-in ask, or the tab bar pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Not now$|^Gym$"
+    timeout: 60000
+# in-view: the ask fills the screen after the start, and its "Not now" shows without scrolling
+- runFlow:
+    when:
+      visible: "^Not now$"
+    commands:
+      # in-view: the ask's "Not now" shows without scrolling
+      - tapOn:
+          text: "^Not now$"
+          index: 0
 # in-view: the tab bar is pinned at the bottom of every tab
 - extendedWaitUntil:
     visible: "^Gym$"
