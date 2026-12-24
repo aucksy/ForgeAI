@@ -18,11 +18,22 @@ not protected.
   licence, CC BY-SA 4.0. The app's code is not affected.
 - Attribution in the app: every demo sheet showing a library drawing says
   "Drawing: Everkinetic, CC BY-SA 4.0, recoloured" and links to the licence.
-- Coverage: only the exercises whose `ek` field is set have a drawing — 176 of 402 (each one
-  checked by eye against its name; several Everkinetic titles are wrong). The rest show their
-  steps and say on screen that there is no moving demo yet. Size: 528 files, 4.3 MB.
+- Coverage: only the exercises whose `ek` field is set have a drawing — 176 of 421 (each one
+  checked by eye against its name; several Everkinetic titles are wrong). An exercise with
+  a newer picture shows that one; the rest show their steps. Size: 528 files, 4.3 MB.
 - Rebuild: `python scripts/build-exercise-catalog.py ../../docs/exercise-library` (text) and
   `python scripts/build-exercise-media.py <merged.json from --out-json>` (pictures), from `apps/mobile`.
+
+## Pictures: RepDB free edition
+
+- Source: `https://github.com/RepDB/exercise-dataset`, commit d5e0934. Terms: its `LICENSE-DATA.md`, free tier.
+- Credit in the app: "Exercise data by RepDB (repdb.co)" (Settings, About and Credits).
+- Changes: resized, cropped and recoloured by `apps/mobile/scripts/build-exercise-pictures.py`; matches in `repdb-match.json`.
+- The picture files are never in git: each build fetches them.
+
+## Pictures: our own
+
+- `apps/mobile/assets/exercise-pictures-own/`, made with `tools/exercise-anim`.
 
 ## Rejected: free-exercise-db (yuhonas) and wrkout/exercises.json
 Labelled "public domain", but the photos and the instruction text were copied from

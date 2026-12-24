@@ -815,7 +815,7 @@
     ],
     "steps": [
       "Sit with knees bent, lean back slightly and keep your back straight.",
-      "Hold a plate, dumbbell or medicine ball in front of your chest.",
+      "Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest.",
       "Turn your shoulders to bring the weight beside each hip in turn."
     ]
   },
@@ -2508,6 +2508,38 @@
       "Stand with feet shoulder-width apart, holding a slam ball at your chest.",
       "Lift it overhead, rising onto your toes.",
       "Slam it hard into the floor, then squat to pick it up."
+    ]
+  },
+  {
+    "key": "cable_side_bend",
+    "name": "Cable Side Bend",
+    "ek": null,
+    "equipment": "cable",
+    "type": "weight_reps",
+    "primary": [
+      "obliques"
+    ],
+    "secondary": [
+      "lower_back"
+    ],
+    "compound": false,
+    "incrementKg": 2.5,
+    "loadMode": "side",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "cable oblique bend",
+      "standing cable side bend"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Stand sideways to a low pulley and hold the handle in the near hand.",
+      "Bend slowly toward the pulley, without turning your body.",
+      "Pull yourself back up with your waist and bend a little to the other side. Finish the reps, then change sides."
     ]
   }
 ]

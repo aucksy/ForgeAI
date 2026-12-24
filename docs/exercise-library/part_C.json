@@ -3188,5 +3188,70 @@
       "Squeeze until the handles touch, then let them open slowly.",
       "Switch hands after your reps; log the gripper's rated kg as weight."
     ]
+  },
+  {
+    "key": "single_arm_rope_pushdown",
+    "name": "Single-Arm Rope Pushdown",
+    "ek": null,
+    "equipment": "cable",
+    "type": "weight_reps",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [],
+    "compound": false,
+    "incrementKg": 2.5,
+    "loadMode": "side",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "one arm rope pushdown",
+      "single arm tricep rope pushdown",
+      "single rope pushdown"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Stand at a high pulley and hold one end of the rope with one hand.",
+      "Keep your elbow at your side and your body still. Push the rope down until your arm is straight.",
+      "Let it up slowly. Finish all the reps, then change arms."
+    ]
+  },
+  {
+    "key": "smith_machine_close_grip_bench_press",
+    "name": "Smith Machine Close-Grip Bench Press",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "triceps"
+    ],
+    "secondary": [
+      "chest",
+      "front_delts"
+    ],
+    "compound": true,
+    "incrementKg": 2.5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "smith close grip bench",
+      "smith close grip press"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Place a flat bench so the bar is above your lower chest when you lie down.",
+      "Set the safety stops just below the height of your chest on the bench.",
+      "Lie down and hold the bar with your hands shoulder-width apart. Turn the bar to unhook it.",
+      "Lower it slowly to your lower chest, elbows close to you. Press it up. Hook the bar back when you finish."
+    ]
   }
 ]

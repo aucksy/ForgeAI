@@ -44,7 +44,7 @@ import { fmtInt, fmtWeight, kgToDisplay, weightUnit } from '@/lib/format';
 import { exerciseIdsForKeys } from '../db/folderRepo';
 import { supersetLabel } from '../lib/superset';
 import { restButtonLook, restSavedLine, supersetRestOf } from '../lib/restButton';
-import { alternativesFor, type Alternative } from '../plans/builder';
+import { alternativesFor, keysInUse, type Alternative } from '../plans/builder';
 import { swapContextFor } from '../services/plansService';
 import { earlierCards, liveRecordFlags } from '../services/liveRecords';
 import { currentExerciseKey } from '../services/liveCard';
@@ -518,7 +518,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     }
     const st = useActiveWorkout.getState();
     const ctx = await swapContextFor(st.planDayId).catch(() => null);
-    const exclude = st.exercises.flatMap((e) => (e.catalogKey ? [e.catalogKey] : []));
+    const exclude = keysInUse(st.exercises);
     const alts = alternativesFor(key, {
       level: ctx?.level ?? 'intermediate',
       exclude,

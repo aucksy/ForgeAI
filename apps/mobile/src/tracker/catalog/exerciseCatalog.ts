@@ -11,8 +11,9 @@ export { CATALOG };
  * Bump when entries are added or their names, aliases, muscles or gear change: installs re-sync
  * once, and library rows the member has not made their own take the new facts (EX-15).
  * 2 = audit Phase 4: one name style ("Pull-Up", "Close-Grip Bench Press"), Hindi-script aliases.
+ * 3 = F597: 19 new exercises and new search words.
  */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 const BY_KEY = new Map<string, CatalogEntry>(CATALOG.map((e) => [e.key, e]));
 

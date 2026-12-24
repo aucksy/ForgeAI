@@ -1,5 +1,5 @@
 {
-  "_about": "MettleUp exercise key -> RepDB free-tier exercise id (github.com/RepDB/exercise-dataset). Matched by script and checked by eye: same movement, same equipment, same body position only. \"swap\": RepDB draws the end position first, so its two pictures are swapped. \"doubt\": a close but not perfect match, kept on purpose. Build: apps/mobile/scripts/build-exercise-pictures.py. \"single\": RepDB has one picture (a hold); the page shows it once (R-280).",
+  "_about": "MettleUp exercise key -> RepDB free-tier exercise id (github.com/RepDB/exercise-dataset). Matched by script and checked by eye: same movement, same equipment, same body position only. \"swap\": RepDB draws the end position first, so its two pictures are swapped. \"doubt\": a close but not perfect match, kept on purpose. Build: apps/mobile/scripts/build-exercise-pictures.py. \"single\": RepDB has one picture (a hold); the page shows it once (R-280). \"moving\": the one picture shows a moving exercise, not a hold (F597).",
   "dropped": {
     "smith_machine_incline_press": "RepDB picture looks like an upright seated press, not an incline bench.",
     "handstand_push_up": "RepDB uses parallettes with no wall; ours is against a wall.",
@@ -15,6 +15,11 @@
     },
     "ab_wheel_rollout": {
       "repdb": "ab-wheel-rollout"
+    },
+    "air_bike": {
+      "repdb": "air-bike",
+      "single": true,
+      "moving": true
     },
     "air_squat": {
       "repdb": "bodyweight-squat"
@@ -39,6 +44,9 @@
     },
     "banded_lateral_walk": {
       "repdb": "banded-lateral-walk"
+    },
+    "barbell_21s": {
+      "repdb": "barbell-curl"
     },
     "barbell_back_squat": {
       "repdb": "squat"
@@ -100,6 +108,14 @@
     },
     "barbell_wrist_curl": {
       "repdb": "barbell-wrist-curl"
+    },
+    "battle_ropes": {
+      "repdb": "battle-ropes",
+      "single": true,
+      "moving": true
+    },
+    "behind_the_neck_lat_pulldown": {
+      "repdb": "behind-the-neck-lat-pulldown"
     },
     "bench_dip": {
       "repdb": "bench-dips"
@@ -200,6 +216,10 @@
     "concentration_curl": {
       "repdb": "concentration-curl"
     },
+    "copenhagen_plank": {
+      "repdb": "copenhagen-plank",
+      "single": true
+    },
     "cross_body_crunch": {
       "repdb": "cross-body-crunch"
     },
@@ -211,6 +231,10 @@
     },
     "dead_bug": {
       "repdb": "dead-bug"
+    },
+    "dead_hang": {
+      "repdb": "dead-hang",
+      "single": true
     },
     "deadlift": {
       "repdb": "deadlift"
@@ -323,6 +347,11 @@
     "dumbbell_wrist_curl": {
       "repdb": "wrist-curl"
     },
+    "elliptical": {
+      "repdb": "elliptical-trainer",
+      "single": true,
+      "moving": true
+    },
     "ez_bar_curl": {
       "repdb": "ez-bar-curl"
     },
@@ -337,6 +366,9 @@
     },
     "ez_bar_spider_curl": {
       "repdb": "ez-bar-spider-curl"
+    },
+    "ez_bar_upright_row": {
+      "repdb": "ez-bar-upright-row"
     },
     "face_pull": {
       "repdb": "face-pull",
@@ -372,6 +404,19 @@
     "heel_touch": {
       "repdb": "heel-touches"
     },
+    "high_knees": {
+      "repdb": "high-knees",
+      "single": true,
+      "moving": true
+    },
+    "hiking": {
+      "repdb": "walking",
+      "single": true,
+      "moving": true
+    },
+    "hindu_push_up": {
+      "repdb": "downward-dog-to-upward-dog"
+    },
     "hip_abduction_machine": {
       "repdb": "hip-abduction"
     },
@@ -402,6 +447,11 @@
     },
     "inverted_row": {
       "repdb": "inverted-row"
+    },
+    "jump_rope": {
+      "repdb": "jump-rope",
+      "single": true,
+      "moving": true
     },
     "jump_squat": {
       "repdb": "jump-squat"
@@ -477,6 +527,10 @@
     "negative_pull_up": {
       "repdb": "negative-pull-ups"
     },
+    "neutral_grip_dumbbell_press": {
+      "repdb": "close-grip-db-bench-press",
+      "swap": true
+    },
     "neutral_grip_pull_up": {
       "repdb": "neutral-grip-pull-ups"
     },
@@ -485,6 +539,16 @@
     },
     "one_arm_dumbbell_row": {
       "repdb": "single-arm-db-row"
+    },
+    "outdoor_cycling": {
+      "repdb": "cycling",
+      "single": true,
+      "moving": true
+    },
+    "outdoor_run": {
+      "repdb": "running",
+      "single": true,
+      "moving": true
     },
     "overhead_press": {
       "repdb": "ohp"
@@ -560,6 +624,10 @@
     "reverse_pec_deck": {
       "repdb": "machine-reverse-fly"
     },
+    "rkc_plank": {
+      "repdb": "plank",
+      "single": true
+    },
     "romanian_deadlift": {
       "repdb": "romanian-deadlift"
     },
@@ -571,6 +639,9 @@
     },
     "russian_twist": {
       "repdb": "russian-twist"
+    },
+    "seated_barbell_overhead_extension": {
+      "repdb": "barbell-overhead-extension"
     },
     "seated_barbell_shoulder_press": {
       "repdb": "seated-barbell-overhead-press"
@@ -586,6 +657,9 @@
     },
     "seated_dumbbell_curl": {
       "repdb": "seated-dumbbell-curl"
+    },
+    "seated_knee_tuck": {
+      "repdb": "bench-leg-pull-in"
     },
     "seated_lateral_raise": {
       "repdb": "seated-dumbbell-lateral-raise"
@@ -633,6 +707,9 @@
     "single_arm_lat_pulldown": {
       "repdb": "one-arm-lat-pulldown"
     },
+    "single_arm_machine_shoulder_press": {
+      "repdb": "single-arm-machine-shoulder-press"
+    },
     "single_arm_overhead_dumbbell_extension": {
       "repdb": "single-arm-dumbbell-overhead-tricep-extension"
     },
@@ -648,6 +725,9 @@
     "single_leg_hip_thrust": {
       "repdb": "single-leg-hip-thrust"
     },
+    "single_leg_lying_leg_curl": {
+      "repdb": "single-leg-lying-leg-curl"
+    },
     "single_leg_press": {
       "repdb": "single-leg-press"
     },
@@ -661,15 +741,28 @@
     "smith_machine_bench_press": {
       "repdb": "smith-machine-bench-press"
     },
+    "smith_machine_bulgarian_split_squat": {
+      "repdb": "smith-machine-bulgarian-split"
+    },
     "smith_machine_calf_raise": {
       "repdb": "smith-machine-calf-raise"
     },
     "smith_machine_decline_press": {
       "repdb": "smith-machine-decline-bench-press"
     },
+    "smith_machine_front_squat": {
+      "repdb": "smith-machine-front-squat"
+    },
     "smith_machine_hip_thrust": {
       "repdb": "smith-machine-hip-thrust",
       "doubt": "The start and end pictures look very alike."
+    },
+    "smith_machine_reverse_lunge": {
+      "repdb": "smith-machine-reverse-lunge"
+    },
+    "smith_machine_romanian_deadlift": {
+      "repdb": "smith-machine-rdl",
+      "swap": true
     },
     "smith_machine_row": {
       "repdb": "smith-machine-bent-over-row"
@@ -728,6 +821,11 @@
     "trap_bar_deadlift": {
       "repdb": "hex-bar-deadlift"
     },
+    "treadmill_run": {
+      "repdb": "treadmill-running",
+      "single": true,
+      "moving": true
+    },
     "triceps_dip": {
       "repdb": "dips"
     },
@@ -743,14 +841,28 @@
     "v_up": {
       "repdb": "v-ups"
     },
+    "walking": {
+      "repdb": "walking",
+      "single": true,
+      "moving": true
+    },
     "walking_lunge": {
       "repdb": "walking-lunge"
+    },
+    "weighted_back_extension": {
+      "repdb": "back-extension"
     },
     "weighted_dip": {
       "repdb": "weighted-dips"
     },
     "weighted_pull_up": {
       "repdb": "weighted-pull-up"
+    },
+    "weighted_push_up": {
+      "repdb": "push-up"
+    },
+    "weighted_russian_twist": {
+      "repdb": "kettlebell-russian-twist"
     },
     "wide_grip_bench_press": {
       "repdb": "wide-grip-bench-press"

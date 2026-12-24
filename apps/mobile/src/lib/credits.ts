@@ -36,13 +36,13 @@ export const REPDB_URL = 'https://repdb.co';
 export const CREDITS: readonly Credit[] = [
   {
     id: 'repdb',
-    what: 'Exercise start and end pictures', // member-words
+    what: 'Exercise pictures', // member-words
     author: 'RepDB', // member-words
     source: REPDB_CREDIT,
     sourceUrl: REPDB_URL,
     licenceName: 'RepDB Free Tier licence', // member-words
     licenceUrl: 'https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md',
-    changes: 'Resized for the phone screen.', // member-words
+    changes: 'Resized and recoloured for the app.', // member-words
   },
   {
     id: 'everkinetic',

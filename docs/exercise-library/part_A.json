@@ -1002,7 +1002,12 @@
       "flys",
       "chest fly",
       "cable crossovers",
-      "high cable fly"
+      "high cable fly",
+      "high to low cable fly",
+      "high to low fly",
+      "high to low cable crossover",
+      "decline cable fly",
+      "lower chest cable fly"
     ],
     "linkNames": [
       "Cable Fly Crossovers"
@@ -3218,6 +3223,175 @@
       "Hold each handle in the opposite hand, cables crossing in front of your legs.",
       "Raise your arms out to the sides up to shoulder height.",
       "Lower them slowly back down."
+    ]
+  },
+  {
+    "key": "plate_loaded_shoulder_press",
+    "name": "Plate-Loaded Shoulder Press",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "front_delts"
+    ],
+    "secondary": [
+      "side_delts",
+      "triceps"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "plate loaded overhead press",
+      "hammer strength shoulder press",
+      "iso lateral shoulder press"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Load equal plates on each side and set the seat so the handles are at shoulder height.",
+      "Keep your back on the pad and press the handles up until your arms are almost straight.",
+      "Lower them slowly until your hands are level with your shoulders."
+    ]
+  },
+  {
+    "key": "plate_loaded_incline_chest_press",
+    "name": "Plate-Loaded Incline Chest Press",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "front_delts",
+      "triceps"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "plate loaded incline press",
+      "hammer strength incline press",
+      "iso lateral incline press"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Load equal plates on each side and set the seat so the handles are at your upper chest.",
+      "Keep your back on the pad and press the handles up and away. Do not lock your elbows.",
+      "Bend your elbows slowly to bring the handles back to your chest."
+    ]
+  },
+  {
+    "key": "single_arm_machine_shoulder_press",
+    "name": "Single-Arm Machine Shoulder Press",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "front_delts"
+    ],
+    "secondary": [
+      "side_delts",
+      "triceps"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "side",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "one arm machine shoulder press",
+      "one arm shoulder press machine"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Sit with your back on the pad and hold one handle at shoulder height.",
+      "Press the handle up without leaning to the side.",
+      "Lower it slowly. Finish all the reps, then change arms."
+    ]
+  },
+  {
+    "key": "ez_bar_upright_row",
+    "name": "EZ Bar Upright Row",
+    "ek": null,
+    "equipment": "barbell",
+    "type": "weight_reps",
+    "primary": [
+      "side_delts"
+    ],
+    "secondary": [
+      "traps",
+      "biceps"
+    ],
+    "compound": true,
+    "incrementKg": 2.5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "ez upright row",
+      "ez bar upright rows",
+      "curl bar upright row"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Stand and hold the EZ bar at your thighs with your palms facing you and your hands shoulder-width apart.",
+      "Pull the bar up close to your body, with your elbows leading.",
+      "Stop when your elbows reach shoulder height, then lower it slowly. End the set if your shoulder hurts."
+    ]
+  },
+  {
+    "key": "plate_loaded_decline_chest_press",
+    "name": "Plate-Loaded Decline Chest Press",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "front_delts"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "plate loaded decline press",
+      "hammer strength decline press",
+      "iso lateral decline press"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Load equal plates on each side and set the seat so the handles are at your lower chest.",
+      "Fasten the seat belt if there is one. Keep your back on the pad and press the handles forward and down.",
+      "Bend your elbows slowly to bring the handles back."
     ]
   }
 ]

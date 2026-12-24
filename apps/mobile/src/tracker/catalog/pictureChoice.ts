@@ -25,7 +25,7 @@ export function thumbChoice(catalogKey: string | null | undefined): { source: Im
   return drawn ? { source: drawn.thumb, drawing: true } : null;
 }
 
-/** R-491: the demo sheet's two frames: the orange-tank start and end (end null for a hold), else the line drawing. */
+/** R-491: the demo sheet's two frames: the orange-tank start and end (end null for one picture), else the line drawing. */
 export function demoFrames(
   catalogKey: string | null | undefined,
 ): { frames: readonly [ImageSourcePropType, ImageSourcePropType | null]; drawing: boolean } | null {

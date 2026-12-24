@@ -11,6 +11,7 @@ import * as workoutRepo from '@/db/repos/workoutRepo';
 import { todayISO } from '@/lib/date';
 import { fmtInt } from '@/lib/format';
 import { getTrackerExercise, getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
+import { exerciseIdsForKeys } from '@/tracker/db/folderRepo';
 import { fmtSetCompact, fmtDuration, storedWeight, type LogType } from '@/tracker/engine/logTypes';
 import { targetLine } from '@/tracker/engine/progression';
 import { getTodaysWorkoutWithTargets } from '@/tracker/services/coachTargets';
@@ -24,6 +25,7 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { cvol, cwTight } from '@/ai/unitText';
 import * as routineRepo from '@/tracker/db/routineRepo';
+import { NEVER_SUGGESTED } from '@/tracker/plans/fit';
 import { isRoutineLimitError } from '@/plan/routineLimit';
 import { FREE_OWN_ROUTINES } from '@forgeai/theme';
 import { getRecentSessionDetailsBatched } from '@/tracker/db/sessionDetails';
@@ -45,6 +47,19 @@ import type {
 import type { CoachTool, ToolRunResult } from '@/ai/types';
 
 // ------------------------------------------------------------------ helpers
+
+/**
+ * F597: the exercise the member's words mean. `findExerciseByName` takes the first A to Z name that holds the words, so
+ * "lat pull" would be Behind-the-Neck Lat Pulldown. That one is hard on the shoulder: only when the words say neck or behind.
+ */
+async function findForChat(words: string): Promise<Exercise | null> {
+  const found = await exerciseRepo.findExerciseByName(words);
+  if (!found || /neck|behind/i.test(words)) return found;
+  const key = (await getTrackerExercise(found.id))?.catalogKey;
+  if (!key || !NEVER_SUGGESTED.has(key)) return found;
+  const id = (await exerciseIdsForKeys(['lat_pulldown'])).get('lat_pulldown');
+  return (id ? await exerciseRepo.getExerciseById(id) : null) ?? found;
+}
 
 const DAY_TYPES: DayType[] = ['push', 'pull', 'legs', 'upper', 'lower', 'full', 'rest'];
 
@@ -169,7 +184,7 @@ export async function logWorkoutCore(
       (s) => s.weightKg >= 0 && s.weightKg <= 500 && s.reps >= 1 && s.reps <= 100,
     );
     if (!sets.length) continue;
-    let exercise = await exerciseRepo.findExerciseByName(input.name);
+    let exercise = await findForChat(input.name);
     if (!exercise) {
       exercise = await exerciseRepo.createExercise({
         name: titleCase(input.name.trim()),
@@ -791,7 +806,7 @@ export const COACH_TOOLS: CoachTool[] = [
     async execute(args) {
       const name = asString(args.name);
       if (!name) return { resultForModel: { error: 'get_exercise_stats needs a name.' } };
-      const exercise = await exerciseRepo.findExerciseByName(name);
+      const exercise = await findForChat(name);
       if (!exercise) {
         return { resultForModel: { error: `No exercise found matching "${name}".` } };
       }
@@ -1111,7 +1126,7 @@ export const COACH_TOOLS: CoachTool[] = [
           },
         };
       }
-      let exercise = await exerciseRepo.findExerciseByName(exerciseName);
+      let exercise = await findForChat(exerciseName);
       if (!exercise) {
         exercise = await exerciseRepo.createExercise({
           name: titleCase(exerciseName.trim()),

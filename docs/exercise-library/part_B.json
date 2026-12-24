@@ -567,8 +567,7 @@
       "v bar pulldown",
       "v grip pulldown",
       "v handle pulldown",
-      "narrow grip pulldown",
-      "neutral grip pulldown"
+      "narrow grip pulldown"
     ],
     "linkNames": [
       "Lat Pulldown - Close Grip (Cable)"
@@ -987,7 +986,12 @@
       "lying t bar row",
       "incline t bar row",
       "t bar row machine",
-      "chest supported row machine"
+      "chest supported row machine",
+      "plate loaded",
+      "chest supported",
+      "t bar machine",
+      "plate loaded t bar row",
+      "t-bar row machine"
     ],
     "linkNames": [],
     "steps": [
@@ -1418,7 +1422,8 @@
       "high row machine",
       "machine high row",
       "hammer strength high row",
-      "iso lateral high row"
+      "iso lateral high row",
+      "plate loaded high row"
     ],
     "linkNames": [
       "Iso-Lateral High Row (Machine)"
@@ -1456,7 +1461,8 @@
       "low row machine",
       "machine low row",
       "hammer strength low row",
-      "iso lateral low row"
+      "iso lateral low row",
+      "plate loaded low row"
     ],
     "linkNames": [],
     "steps": [
@@ -2308,6 +2314,112 @@
       "Lie on your stomach on a high bench, hips right at its end.",
       "Hold the bench and let your legs hang toward the floor.",
       "Lift your legs until they line up with your body, then lower slowly."
+    ]
+  },
+  {
+    "key": "single_arm_machine_row",
+    "name": "Single-Arm Machine Row",
+    "ek": null,
+    "equipment": "machine",
+    "type": "weight_reps",
+    "primary": [
+      "upper_back"
+    ],
+    "secondary": [
+      "lats",
+      "biceps",
+      "rear_delts"
+    ],
+    "compound": true,
+    "incrementKg": 5,
+    "loadMode": "side",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "one arm machine row",
+      "single arm row machine",
+      "one arm plate loaded row"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Sit with your chest on the pad and hold one handle with a straight arm.",
+      "Pull the handle to your side. Keep your chest on the pad and do not turn your body.",
+      "Return slowly. Finish all the reps, then change arms."
+    ]
+  },
+  {
+    "key": "behind_the_neck_lat_pulldown",
+    "name": "Behind-the-Neck Lat Pulldown",
+    "ek": null,
+    "equipment": "cable",
+    "type": "weight_reps",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "upper_back",
+      "biceps",
+      "rear_delts"
+    ],
+    "compound": true,
+    "incrementKg": 2.5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "behind neck pulldown",
+      "behind the neck pulldown",
+      "rear lat pulldown",
+      "back lat pulldown"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Choose a light weight. If your shoulders or neck are stiff or sore, do Lat Pulldown instead.",
+      "Sit with your thighs under the pads. Hold the bar with a wide grip and lean a little forward from your hips.",
+      "Do not push your head forward. Pull the bar down behind your head and stop at ear level.",
+      "Let the bar up slowly. Stop if anything hurts."
+    ]
+  },
+  {
+    "key": "neutral_grip_lat_pulldown",
+    "name": "Neutral-Grip Lat Pulldown",
+    "ek": null,
+    "equipment": "cable",
+    "type": "weight_reps",
+    "primary": [
+      "lats"
+    ],
+    "secondary": [
+      "biceps",
+      "upper_back"
+    ],
+    "compound": true,
+    "incrementKg": 2.5,
+    "loadMode": "one",
+    "bwShare": 0,
+    "easier": null,
+    "harder": null,
+    "repCap": null,
+    "holdCapSec": null,
+    "distUnit": null,
+    "aliases": [
+      "neutral grip pulldown",
+      "parallel grip pulldown",
+      "palms facing pulldown"
+    ],
+    "linkNames": [],
+    "steps": [
+      "Sit with your thighs under the pads and hold the handles with your palms facing each other.",
+      "Pull the handles down to your upper chest. Keep your chest up and do not swing back.",
+      "Let them up slowly until your arms are straight."
     ]
   }
 ]

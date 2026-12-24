@@ -141,6 +141,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     'overhead_triceps_extension', 'cable_overhead_triceps_extension', 'seated_overhead_dumbbell_extension',
     'single_arm_overhead_dumbbell_extension', 'single_arm_overhead_cable_extension', 'seated_barbell_overhead_extension',
     'standing_barbell_overhead_extension',
+    'plate_loaded_shoulder_press', 'single_arm_machine_shoulder_press', 'ez_bar_upright_row', 'behind_the_neck_lat_pulldown',
   ]),
   elbow: new Set([
     'barbell_skull_crusher', 'ez_bar_skull_crusher', 'dumbbell_skull_crusher', 'incline_barbell_skull_crusher', 'incline_dumbbell_skull_crusher',
@@ -148,6 +149,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     'cable_skull_crusher', 'jm_press', 'close_grip_bench_press', 'tate_press', 'triceps_dip', 'chest_dip', 'weighted_dip', 'bench_dip',
     'diamond_push_up', 'close_grip_push_up', 'bodyweight_triceps_extension', 'barbell_curl', 'close_grip_barbell_curl', 'barbell_21s',
     'barbell_drag_curl', 'reverse_barbell_curl', 'barbell_preacher_curl', 'preacher_curl', 'wrist_roller',
+    'smith_machine_close_grip_bench_press',
   ]),
   wrist: new Set([
     'push_up', 'knee_push_up', 'incline_push_up', 'decline_push_up', 'archer_push_up', 'clap_push_up', 'close_grip_push_up',
@@ -156,6 +158,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     'barbell_curl', 'close_grip_barbell_curl', 'wide_grip_barbell_curl', 'barbell_21s', 'barbell_drag_curl', 'reverse_barbell_curl',
     'barbell_wrist_curl', 'dumbbell_wrist_curl', 'reverse_barbell_wrist_curl', 'reverse_dumbbell_wrist_curl',
     'single_arm_dumbbell_wrist_curl', 'behind_the_back_wrist_curl', 'wrist_roller',
+    'smith_machine_front_squat',
   ]),
   lower_back: new Set([
     'deadlift', 'sumo_deadlift', 'trap_bar_deadlift', 'romanian_deadlift', 'stiff_leg_deadlift', 'good_morning',
@@ -163,6 +166,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     't_bar_row', 'meadows_row', 'dumbbell_bent_over_row', 'barbell_back_squat', 'pause_squat', 'overhead_squat',
     'dumbbell_deadlift', 'dumbbell_romanian_deadlift', 'single_leg_romanian_deadlift', 'kettlebell_swing',
     'back_extension', 'weighted_back_extension', 'machine_back_extension', 'reverse_hyperextension', 'superman',
+    'smith_machine_romanian_deadlift',
   ]),
   hip: new Set([
     'sumo_squat', 'barbell_sumo_squat', 'sumo_deadlift', 'lateral_lunge', 'curtsy_lunge', 'pistol_squat', 'jumping_lunge',
@@ -173,6 +177,7 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     'leg_extension', 'single_leg_extension', 'walking_lunge', 'dumbbell_lunge', 'barbell_lunge', 'bodyweight_lunge',
     'dumbbell_reverse_lunge', 'barbell_reverse_lunge', 'lateral_lunge', 'curtsy_lunge', 'bulgarian_split_squat',
     'barbell_bulgarian_split_squat', 'dumbbell_split_squat', 'smith_machine_split_squat', 'dumbbell_step_up', 'barbell_step_up',
+    'smith_machine_reverse_lunge', 'smith_machine_bulgarian_split_squat',
   ]),
   ankle: new Set([
     'jump_squat', 'jumping_lunge', 'box_jump', 'burpee', 'high_knees', 'jump_rope', 'jumping_jack', 'pistol_squat',
@@ -180,6 +185,9 @@ const SORE: Record<SoreArea, ReadonlySet<string>> = {
     'smith_machine_calf_raise', 'donkey_calf_raise', 'walking_lunge',
   ]),
 };
+
+/** Found by search, never offered: hard on the shoulder. */
+export const NEVER_SUGGESTED: ReadonlySet<string> = new Set(['behind_the_neck_lat_pulldown']);
 
 /** The sore areas this exercise is left out for (empty = fine for all). */
 export function soreAreasOf(key: string): SoreArea[] {

@@ -29,7 +29,8 @@ import type { ThumbMedia } from './ExerciseThumb';
 /** Two-frame loop: hold the start, fade to the end, hold, fade back. */
 /**
  * Two frames that fade into each other. `drawing`: the old white line drawings (tinted in ink on the light look);
- * R-491: the orange-tank pictures are full colour and never tinted. A hold has no second frame: one still picture.
+ * R-491: the orange-tank pictures are full colour and never tinted. A hold or a moving exercise with
+ * one picture (F597) has no second frame: one still picture, spoken as "Picture of the exercise".
  */
 export function FrameLoop({
   frames,
@@ -63,7 +64,7 @@ export function FrameLoop({
         borderColor: color.border,
       }}
       accessibilityRole="image"
-      accessibilityLabel="Moving demo of the exercise"
+      accessibilityLabel={frames[1] ? 'Moving demo of the exercise' /* member-words */ : 'Picture of the exercise' /* member-words */}
     >
       {/* Light mode: the white line drawings are drawn in ink on the light look. */}
       <Image source={frames[0]} style={box} contentFit="contain" tintColor={ink} />

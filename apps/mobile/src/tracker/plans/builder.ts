@@ -17,13 +17,13 @@
  * Easy weeks are planned around the routines (`easyWeek.ts`); swapping one exercise for
  * another that fits is `alternativesFor`.
  */
-import { CATALOG, catalogEntry } from '../catalog/exerciseCatalog';
+import { CATALOG, catalogEntry, catalogEntryByName, normName } from '../catalog/exerciseCatalog';
 import { MUSCLE_LABEL, setShares, type Muscle } from '../catalog/muscles';
 import type { CatalogEntry } from '../catalog/types';
 import { defaultRepRange, rangeInputOf } from '../engine/repRanges';
 import type { DayType, Goal, UserProfile } from '@/types/models';
 
-import { fits, type FitContext, type PlanEquipment } from './fit';
+import { fits, NEVER_SUGGESTED, type FitContext, type PlanEquipment } from './fit';
 
 export type Level = UserProfile['experience'];
 export type SplitChoice = 'auto' | 'full' | 'upper_lower' | 'ppl';
@@ -508,7 +508,19 @@ function isLoadable(t: CatalogEntry['type']): boolean {
   return t === 'weight_reps' || t === 'weighted' || t === 'assisted' || t === 'reps';
 }
 
-/** Strength work only: cardio and distance work never stand in for a lift. */
+/** Strength work only: cardio and distance work never stand in for a lift. An exercise that is never offered stays out. */
 const SWAP_POOL: readonly CatalogEntry[] = CATALOG.filter(
-  (e) => e.type !== 'time_distance' && e.type !== 'distance' && !e.primary.includes('cardio'),
+  (e) => e.type !== 'time_distance' && e.type !== 'distance' && !e.primary.includes('cardio') && !NEVER_SUGGESTED.has(e.key),
 );
+
+/**
+ * F597: the library keys that a list of exercises already holds, for `exclude` of `alternativesFor`: the library ones, and
+ * the member's own ones whose name is the library name ("pendulum squat"). Hevy titles do not count. PURE.
+ */
+export function keysInUse(rows: readonly { catalogKey?: string | null; name: string }[]): string[] {
+  return rows.flatMap((r) => {
+    if (r.catalogKey) return [r.catalogKey];
+    const e = catalogEntryByName(r.name);
+    return e && normName(e.name) === normName(r.name) ? [e.key] : [];
+  });
+}

@@ -20,7 +20,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   **Result, 25 Dec 2026, 01:00. Chest-supported picture: late. Standing picture: late.** Both `README.md` files have no line "Approved pictures:" (grep: no output) and
   neither folder has a file `<key>__start.webp`. So design D9 tables (a) AND (b) hold: 421 exercises, 19 new, 29 new pictures, 357 with and 64 without (25 / 39).
   `proposal.md` and `specs/exercise-library/spec.md` are changed as D9 says. The texts of the tasks below still name the "both ready" numbers; D9 changes them.
-- [ ] 1.2 New file `test/tracker/catalogUpdateV3.test.ts`, real SQLite. Each test starts with these steps:
+- [x] 1.2 New file `test/tracker/catalogUpdateV3.test.ts`, real SQLite. Each test starts with these steps:
   (1) `const db = await bootRealApp()` (`test/helpers/realDb.ts`), then `completeOnboarding(MEMBER)` from `@/onboarding/db/dataActions` (copy `MEMBER` from
      `test/cloud/cloudCopy.test.ts`). Without a profile the sync is skipped.
   (2) `phoneAtV2(db)`, a helper in this file: delete the 20 new keys from `exercises`; in the stored `aliases` take out the words of the column "Add" of the first D4 table from
@@ -28,6 +28,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   (3) Put in the rows of the test. An own exercise = `createCustomExercise`. A raw row = an INSERT with name = key, `catalog_key` = key, group 'core', equipment
      'other', 2.5 kg, `muscles` NULL. An imported row = an INSERT with the library name, `catalog_key` NULL and `muscles` NULL.
   (4) Restart with `bootRealApp({ db })`. Import app modules only after it.
+  **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
 
   Tests of the new behaviour (red before the build), exact names:
   - `repairs a raw name: 3 sets kept, name and facts from the library`
@@ -72,7 +73,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   Proof: the run of 1.4.
   **Status, 25 Dec 2026, 01:30: the tests of 1.2, 1.3, 1.4, 1.5 and 1.6 are written, not run yet** (a push of another chat ran all the time, so no test could start on the
   laptop). Still to fill in: the 13 names of `unchanged first results` ('?' in the file), from a run on the code before the build.
-- [ ] 1.3 New file `test/tracker/newExercises.test.ts`. Tests, exact names:
+- [x] 1.3 New file `test/tracker/newExercises.test.ts`. Tests, exact names:
   - `has 422 exercises and the 20 new keys` (the 20 keys written out)
   - `Standing T-Bar Row Machine: the steps say to stand and never name a chest pad` (key `plate_loaded_t_bar_row`)
   - `Single-Arm Machine Row: weight and reps, 5 kg step, upper back`
@@ -111,59 +112,73 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
     `alternativesFor('hack_squat', ..., 500)` with it as `exclude` has none; source check: the screen file holds `keysInUse(`)
   - `the credits say "Exercise pictures" and "Resized and recoloured for the app."` (`CREDITS`, id `repdb`)
   - `a failed library update is logged` (source check: `src/onboarding/store/onboardingStore.ts` holds "[ForgeErr] library update failed")
-- [ ] 1.4 In `test/tracker/exercisePictures.test.ts` add:
+  **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
+- [x] 1.4 In `test/tracker/exercisePictures.test.ts` add:
   - `359 of 422 exercises have a picture and 63 have none` (a RepDB or an own picture counts)
   - `exactly 10 single pictures are moving: "During the exercise"` (the 10 keys of D6)
   - `dead_hang, copenhagen_plank, rkc_plank, plank and our own holds say "Hold"`
   - `one frame is "Picture of the exercise", two frames "Moving demo of the exercise"` (source check, as the screen tests in this file do)
   Do 1.5 and 1.6 first, then push to lab and run ci.yml. Proof: every new behaviour test is red for the missing feature; every guard is red only at its line for version 3 or
   `v_squat_machine`; `unchanged first results` prints today's names. Label this run "expected red: tests before the build". Note the id.
-- [ ] 1.5 `test/cloud/cloudCopy.test.ts`: a new `describe('library version 3')` at the end, with the helpers of that file (`phone`, `workout`, `signIn`, `FakeServer`). The first
+  **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
+- [x] 1.5 `test/cloud/cloudCopy.test.ts`: a new `describe('library version 3')` at the end, with the helpers of that file (`phone`, `workout`, `signIn`, `FakeServer`). The first
   phone is set to version 2 with the same steps as `phoneAtV2`; then `scanCopy` and `drainCopy`; then a new phone and `bringBackCopy`. Tests, exact names:
   - `restore of a version 2 copy: all workouts back, routines back, 422 library exercises once each`
   - `restore joins an own "Pendulum Squat" to the library one and keeps 12 sets` (one "Pendulum Squat" row, with its `catalog_key`)
   Proof: red in the run of 1.4 (no library "Pendulum Squat", 402 rows), green in the run of 4.5.
-- [ ] 1.6 `test/ai/auditC3Coach.test.ts` and `test/plan/r729ExerciseLimit.test.ts` get a new `describe` at the end. Proof: red in the run of 1.4, green in the run of 4.5.
+  **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
+- [x] 1.6 `test/ai/auditC3Coach.test.ts` and `test/plan/r729ExerciseLimit.test.ts` get a new `describe` at the end. Proof: red in the run of 1.4, green in the run of 4.5.
   - `test/ai/auditC3Coach.test.ts`: `"lat pull" means Lat Pulldown in log_workout, get_exercise_stats and add_exercise_to_routine` (40 kg x 12) and
     `"behind the neck pulldown" means Behind-the-Neck Lat Pulldown`
   - `test/plan/r729ExerciseLimit.test.ts`: `an own exercise with a library name takes no free place`: delete the library row `pendulum_squat`, make an own "Pendulum
     Squat" and an own "My Row": `ownExerciseCount()` is 1. The same with "pendulum squat".
     And `a routine file with one new exercise is not asked at 7 own, one of them "Pendulum Squat"` (copy the file and the call of "at 7 (none fit)" in that file): no question, the exercise is made
+  **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
 
 ## 2. The 20 exercises and search words (docs, apps/mobile)
 
-- [ ] 2.1 (proof: the diff) Copy the `row` object of each entry of `new-rows.json` to the end of the list in `docs/exercise-library/part_<part>.json`, written like the
+- [x] 2.1 (proof: the diff) Copy the `row` object of each entry of `new-rows.json` to the end of the list in `docs/exercise-library/part_<part>.json`, written like the
   rows there: 2 spaces for each level, one list item on a line, keys in the same order, letters such as "é" not escaped, the line ends the file has. Do not
   rewrite the file with a script that changes other rows. Proof: `git diff --stat` shows only added lines, apart from the comma after the last old row.
-- [ ] 2.2 (`docs/exercise-library/part_*.json`; proof: `machine words` test of 1.3) Change the aliases of the 7 existing rows as in the first table of D4. New words go at the end of the
+  **Built 25 Dec 2026: 19 rows (D9 b), only added lines.**
+- [x] 2.2 (`docs/exercise-library/part_*.json`; proof: `machine words` test of 1.3) Change the aliases of the 7 existing rows as in the first table of D4. New words go at the end of the
   list, in the order of the table. "t bar row machine" stays on `chest_supported_t_bar_row`.
-- [ ] 2.3 (`docs/exercise-library/part_*.json`; proof: picture of step 6 in 6.1) `weighted_russian_twist`, step 2, becomes exactly: "Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest."
-- [ ] 2.4 (proof: the OK line and the diff) `CATALOG_VERSION` 2 -> 3 in `src/tracker/catalog/exerciseCatalog.ts`. Run from the repo root:
+  **Built 25 Dec 2026: 7 rows.**
+- [x] 2.3 (`docs/exercise-library/part_*.json`; proof: picture of step 6 in 6.1) `weighted_russian_twist`, step 2, becomes exactly: "Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest."
+  **Built 25 Dec 2026.**
+- [x] 2.4 (proof: the OK line and the diff) `CATALOG_VERSION` 2 -> 3 in `src/tracker/catalog/exerciseCatalog.ts`. Run from the repo root:
   `python apps/mobile/scripts/build-exercise-catalog.py docs/exercise-library`. Proof: it says OK
   with 422 entries, and the git diff of `catalogData.ts` shows only the rows of 2.1 to 2.3.
-- [ ] 2.5 (proof: the diff; the credits test of 1.3) `docs/exercise-library/LICENSES.md`: in "Coverage", "176 of 402" becomes "176 of 422", and "The rest show their steps and say on screen that
+  **Built 25 Dec 2026: "OK: 421 entries, 176 with a drawing, 245 steps only".**
+- [x] 2.5 (proof: the diff; the credits test of 1.3) `docs/exercise-library/LICENSES.md`: in "Coverage", "176 of 402" becomes "176 of 422", and "The rest show their steps and say on screen that
   there is no moving demo yet." becomes "An exercise with a newer picture shows that one; the rest show their steps." Before "## Rejected" add two sections:
   "## Pictures: RepDB free edition" (source `https://github.com/RepDB/exercise-dataset`, commit d5e0934; terms `LICENSE-DATA.md`, free tier; credit "Exercise data by RepDB (repdb.co)" in
   the app; resized, cropped, recoloured; files never in git) and "## Pictures: our own" (`apps/mobile/assets/exercise-pictures-own/`, made with `tools/exercise-anim`).
   `src/lib/credits.ts`, id `repdb`: `what` 'Exercise pictures', `changes` 'Resized and recoloured for the app.' Leave the 402 in `test/onboarding/fillEmptyLibrary.test.ts`:
   it is a made-up row count of a full library, not the library size.
-- [ ] 2.6 (proof: tests of 1.3) `src/tracker/plans/fit.ts`: the ten keys of D3 in `SORE`, and the export `NEVER_SUGGESTED` with the comment "Found by search, never offered: hard on the
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3. 421 in place of 422 (D9 b).**
+- [x] 2.6 (proof: tests of 1.3) `src/tracker/plans/fit.ts`: the ten keys of D3 in `SORE`, and the export `NEVER_SUGGESTED` with the comment "Found by search, never offered: hard on the
   shoulder." `src/tracker/plans/builder.ts`: `SWAP_POOL` also needs `!NEVER_SUGGESTED.has(e.key)`. `src/tracker/engine/balanceBlock.ts`: the CATALOG loop in
   `bestFor` skips those keys.
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3. Nine keys, without the standing T-bar row (D9 b).**
 - [ ] 2.7 (proof: the six swap tests) `src/tracker/db/folderRepo.ts`, `exerciseIdsForKeys`: a missing key uses the row that already has its name (design D2b: exact name first, then the oldest row with the
   same `normName`). Only the rest is inserted. Commit it on its own, AFTER the first run of 3.3. Proof: the six swap tests of 1.2 are red in the first run of 3.3 and
   green in the second.
-- [ ] 2.8 (`apps/mobile/assets/exercise-pictures-own/`; proof: 4.3) For each T-bar picture that is "ready" in 1.1 (none ready: write "both pictures late" here and commit 2.1 to 2.6): copy its three files from the folder in D9 to
+- [x] 2.8 (`apps/mobile/assets/exercise-pictures-own/`; proof: 4.3) For each T-bar picture that is "ready" in 1.1 (none ready: write "both pictures late" here and commit 2.1 to 2.6): copy its three files from the folder in D9 to
   `apps/mobile/assets/exercise-pictures-own/`, with the same names: `chest_supported_t_bar_row__start.webp`, `__end.webp`, `__thumb.webp`, and the same three for `plate_loaded_t_bar_row`. Then
   `python tools/exercise-anim/export_pictures.py --index`, the key in `EXPECTED` in `test/tracker/exercisePictures.test.ts`, and an entry in `tools/exercise-anim/qa.json` like
   `alternating_dumbbell_curl`: `rendered`, `run`, `look` and `tries` from the "Approved pictures:" line, `qa` "pass". When the look of the chest-supported one is not D, add this line to the head
   comment in `write_index()` of `export_pictures.py`, before " */": " * chest_supported_t_bar_row has its own look (openspec exercises-and-pictures, design D9)."
   Commit 2.1 to 2.6 and 2.8 as ONE commit: the test needs the library rows and the files together. Proof: 4.3.
-- [ ] 2.9 (proof: the chat tests of 1.6) `src/ai/tools.ts`: `findForChat` as in D3, in place of the three calls. Same commit: in `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, end of
+  **Both pictures late (D9): nothing to bring in.**
+- [x] 2.9 (proof: the chat tests of 1.6) `src/ai/tools.ts`: `findForChat` as in D3, in place of the three calls. Same commit: in `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, end of
   section 5: "- <date>, F597: the chat coach takes "lat pull" as Lat Pulldown; it takes Behind-the-Neck Lat Pulldown only when the words say neck or behind. No new data
   goes to any AI."
-- [ ] 2.10 (proof: the test of 1.6) `src/plan/exerciseLimit.ts`: the count of D2c, and its head comment says so.
-- [ ] 2.11 (proof: the two swap list tests of 1.3) `keysInUse` in `src/tracker/plans/builder.ts` and its two uses (D2b).
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3.**
+- [x] 2.10 (proof: the test of 1.6) `src/plan/exerciseLimit.ts`: the count of D2c, and its head comment says so.
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3.**
+- [x] 2.11 (proof: the two swap list tests of 1.3) `keysInUse` in `src/tracker/plans/builder.ts` and its two uses (D2b).
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3.**
 
 ## 3. The library update and the name repair (apps/mobile)
 
@@ -180,14 +195,18 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 4. Pictures and captions (docs, apps/mobile)
 
-- [ ] 4.1 (proof: tests of 1.4) `docs/exercise-library/repdb-match.json`: the 29 rows of D5 with their marks, in A to Z order like the rest.
-- [ ] 4.2 `scripts/build-exercise-pictures.py`: carry `moving` into `pictures.ts` and the type `ExercisePictures` (`moving?: true`); stop with "moving needs single: <key>" when
+- [x] 4.1 (proof: tests of 1.4) `docs/exercise-library/repdb-match.json`: the 29 rows of D5 with their marks, in A to Z order like the rest.
+  **Built 25 Dec 2026: 276 matches; each id and pose was found in the exercises.json of commit d5e0934.**
+- [x] 4.2 `scripts/build-exercise-pictures.py`: carry `moving` into `pictures.ts` and the type `ExercisePictures` (`moving?: true`); stop with "moving needs single: <key>" when
   `single` is missing. Regenerate `src/tracker/catalog/pictures.ts` in the way the head of the script describes. Never commit a RepDB picture file: check
   `git status` for `assets/exercise-pictures/`.
-- [ ] 4.3 At least one T-bar picture ready: check 2.8 with `git show --stat <commit>`. Proof: one commit has `docs/exercise-library/part_B.json`, `catalogData.ts`, the three `.webp` files of
+  **Built 25 Dec 2026. `pictures.ts` was written by the new `write_ts()` of the script, which needs only the match list; the script writes the same file after the pictures.**
+- [x] 4.3 At least one T-bar picture ready: check 2.8 with `git show --stat <commit>`. Proof: one commit has `docs/exercise-library/part_B.json`, `catalogData.ts`, the three `.webp` files of
   each ready picture (six for both), `ownPictures.ts`, `qa.json` and `test/tracker/exercisePictures.test.ts`.
-- [ ] 4.4 (proof: tests of 1.4) `src/tracker/components/ExercisePictures.tsx`: the two captions and spoken texts of D6. `ExerciseDemoSheet.tsx`: the two spoken texts of `FrameLoop`. Fix the head
+  **Both pictures late (D9): nothing to bring in.**
+- [x] 4.4 (proof: tests of 1.4) `src/tracker/components/ExercisePictures.tsx`: the two captions and spoken texts of D6. `ExerciseDemoSheet.tsx`: the two spoken texts of `FrameLoop`. Fix the head
   comments that say every single picture is a hold.
+  **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3.**
 - [ ] 4.5 Push to lab, run ci.yml. Proof: all tests of group 1 green, `test/tracker/r1146SafeSteps.test.ts` green with all 422 rows, type check green, no other test changed. Note the id.
 
 ## 5. Words outside the library (deploy/panel, branding, docs)

@@ -75,7 +75,7 @@ import {
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
 import { RoutineGoneError, goneWords } from '@/tracker/lib/routineGone';
-import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
+import { alternativesFor, keysInUse, type Alternative } from '@/tracker/plans/builder';
 import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
 import {
   MAX_ROUTINE_REPS,
@@ -572,10 +572,7 @@ export default function RoutineEditorScreen() {
     const key = pe ? catalogKeys.get(pe.exerciseId) : null;
     if (!routine || !pe || !key) return;
     const ctx = await swapContextFor(id).catch(() => null);
-    const exclude = routine.exercises.flatMap((x) => {
-      const k = catalogKeys.get(x.exerciseId);
-      return k ? [k] : [];
-    });
+    const exclude = keysInUse(routine.exercises.map((x) => ({ catalogKey: catalogKeys.get(x.exerciseId), name: x.exercise.name })));
     setSwapping({
       peId,
       name: pe.exercise.name,

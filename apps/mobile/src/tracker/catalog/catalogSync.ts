@@ -52,6 +52,30 @@ export interface SyncRow {
   own?: boolean;
 }
 
+/**
+ * F597: search words of library version 3 (openspec exercises-and-pictures, design D4). The search reads the words of the
+ * bundle, but the chat coach reads the stored list only, and a stored word that moved to another row would still win.
+ */
+const RETIRED_WORDS: Readonly<Record<string, readonly string[]>> = {
+  close_grip_lat_pulldown: ['neutral grip pulldown'],
+};
+const ADDED_WORDS: Readonly<Record<string, readonly string[]>> = {
+  chest_supported_t_bar_row: ['plate loaded', 'chest supported', 't bar machine', 'plate loaded t bar row', 't-bar row machine'],
+  hack_squat: ['plate loaded hack squat'],
+  leg_press: ['plate loaded leg press'],
+  iso_lateral_high_row: ['plate loaded high row'],
+  iso_lateral_low_row: ['plate loaded low row'],
+  cable_fly: ['high to low cable fly', 'high to low fly', 'high to low cable crossover', 'decline cable fly', 'lower chest cable fly'],
+};
+
+/** A stored word list without the retired words and with the new ones at the end; null = no change. PURE. */
+export function mergedWords(key: string, stored: readonly string[]): string[] | null {
+  const retired = RETIRED_WORDS[key] ?? [];
+  const kept = stored.filter((w) => !retired.includes(w));
+  const added = (ADDED_WORDS[key] ?? []).filter((w) => !kept.includes(w));
+  return added.length === 0 && kept.length === stored.length ? null : [...kept, ...added];
+}
+
 export interface SyncPlan {
   links: { id: string; key: string; logType: LogType | null; freezeLoadMode: boolean }[];
   inserts: CatalogEntry[];
@@ -139,7 +163,9 @@ export function planCatalogSync(rows: readonly SyncRow[], opts: { demo: boolean 
     const olderSpelling = normName(r.name) === normName(entry.name) || FORMER_LIBRARY_NAMES.has(r.name);
     const restyle =
       r.name !== entry.name && olderSpelling && nameShape(r.name) === nameShape(entry.name) && shapes.get(nameShape(r.name)) === 1;
-    refresh.push({ id: r.id, key: entry.key, name: restyle ? entry.name : null });
+    // F597: a raw name ("pendulum_squat") from an older app that did not know this exercise yet.
+    const raw = r.catalogKey === entry.key && r.name === entry.key && entry.key.includes('_');
+    refresh.push({ id: r.id, key: entry.key, name: restyle || raw ? entry.name : null });
   }
   return { links, inserts, refresh };
 }
@@ -223,6 +249,26 @@ async function readRows(tx: Tx): Promise<SyncRow[]> {
   }));
 }
 
+/** The stored search words of the library rows that version 3 changed: a merge, never an overwrite. */
+async function updateStoredWords(tx: Tx): Promise<void> {
+  const keys = [...new Set([...Object.keys(RETIRED_WORDS), ...Object.keys(ADDED_WORDS)])];
+  const rows = await tx.getAllAsync<{ id: string; catalog_key: string; aliases: string }>(
+    `SELECT id, catalog_key, aliases FROM exercises WHERE muscles IS NULL AND catalog_key IN (${keys.map(() => '?').join(', ')})`,
+    keys,
+  );
+  for (const r of rows) {
+    let stored: unknown;
+    try {
+      stored = JSON.parse(r.aliases);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(stored)) continue;
+    const words = mergedWords(r.catalog_key, stored.filter((w): w is string => typeof w === 'string'));
+    if (words) await tx.runAsync('UPDATE exercises SET aliases = ? WHERE id = ?', [JSON.stringify(words), r.id]);
+  }
+}
+
 /** Apply a plan inside the caller's transaction. */
 export async function applyCatalogSync(tx: Tx, opts: { demo: boolean }): Promise<SyncPlan> {
   const plan = planCatalogSync(await readRows(tx), opts);
@@ -240,6 +286,7 @@ export async function applyCatalogSync(tx: Tx, opts: { demo: boolean }): Promise
     if (f.name == null) continue;
     await tx.runAsync('UPDATE exercises SET name = ? WHERE id = ? AND muscles IS NULL', [f.name, f.id]);
   }
+  await updateStoredWords(tx);
   await insertCatalogEntries(tx, plan.inserts);
   return plan;
 }

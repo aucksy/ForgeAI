@@ -24,7 +24,7 @@ import type { DayType } from '@/types/models';
 import { CATALOG } from '../catalog/exerciseCatalog';
 import { MUSCLE_LABEL, setShares, type Muscle } from '../catalog/muscles';
 import type { CatalogEntry } from '../catalog/types';
-import { fits, type FitContext } from '../plans/fit';
+import { fits, NEVER_SUGGESTED, type FitContext } from '../plans/fit';
 import { slotChoices, type Level, type SlotId } from '../plans/builder';
 
 /** Weeks of workouts judged. */
@@ -255,6 +255,7 @@ export function bestFor(muscle: Muscle, level: Level, ctx: FitContext, exclude: 
   };
   for (const slot of MUSCLE_SLOTS[muscle]) for (const e of slotChoices(slot, level, ctx)) take(e);
   for (const e of CATALOG) {
+    if (NEVER_SUGGESTED.has(e.key)) continue;
     if (e.primary[0] === muscle && e.type !== 'distance' && e.type !== 'time_distance' && fits(e, ctx)) take(e);
   }
   return out.map((e) => ({ key: e.key, name: e.name, equipment: e.equipment }));

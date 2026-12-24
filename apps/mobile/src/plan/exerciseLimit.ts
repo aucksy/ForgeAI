@@ -3,7 +3,8 @@
  *
  * The count: exercises the member made with their own muscles (never a library row, R-702), except those a routine
  * of a gym folder uses (R-721 `isGymFolder`: its settings carry "fromGym", also after the gym removed it). A routine
- * the member put into a gym folder (R-721 OWN_IN_GYM_KEY) does not free its exercises. "The gym's" is worked out
+ * the member put into a gym folder (R-721 OWN_IN_GYM_KEY) does not free its exercises. F597: one with the name of a
+ * library exercise does not count either: a library update can bring a name that the member had made before. "The gym's" is worked out
  * here, never stored, so it holds after a restore or after the member left the gym.
  *
  * The New exercise form (limitsFlag.reachedLimit), its line at the top (ownLimitNote) and a routine file the member
@@ -13,6 +14,7 @@
 import { FREE_OWN_EXERCISES, type MemberAccess } from '@forgeai/theme';
 
 import { getDb } from '@/db';
+import { CATALOG, normName } from '@/tracker/catalog/exerciseCatalog';
 
 import { memberAccessNow } from './memberPlanStore';
 import { OWN_IN_GYM_KEY, readOwnInGym } from './routineLimit';
@@ -31,12 +33,14 @@ async function ownInGym(): Promise<string[]> {
 export async function ownExerciseCount(): Promise<number> {
   const mine = await ownInGym();
   const keep = mine.length > 0 ? ` AND pd.id NOT IN (${mine.map(() => '?').join(', ')})` : '';
+  const library = CATALOG.map((e) => normName(e.name));
   const r = await getDb().getFirstAsync<{ n: number }>(
     `SELECT COUNT(*) AS n FROM exercises e WHERE e.catalog_key IS NULL AND e.muscles IS NOT NULL
+       AND LOWER(TRIM(e.name)) NOT IN (${library.map(() => '?').join(', ')})
        AND NOT EXISTS (SELECT 1 FROM plan_exercises pe JOIN plan_days pd ON pd.id = pe.plan_day_id
          JOIN workout_plans wp ON wp.id = pd.plan_id
          WHERE pe.exercise_id = e.id AND wp.settings LIKE '%"fromGym"%'${keep})`,
-    mine,
+    [...library, ...mine],
   );
   return typeof r?.n === 'number' ? r.n : 0;
 }
