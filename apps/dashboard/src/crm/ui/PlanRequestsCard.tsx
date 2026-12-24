@@ -13,6 +13,8 @@
  * R-1203 (F384): a renewal also says what the member still owes on an old plan, as the renew form does.
  * R-1182: the desk may have done the request by hand on the member's page already. Approve and Decline first send and
  * read everything again; then the row asks before a second sale or a second pause ("Yes, close the request").
+ * F402: a row says what the request is and who asks. A request that the member took back while the desk answered has no
+ * row any more, so the card says it, with what was already saved for them.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -34,7 +36,11 @@ import {
   PLAN_REQUEST_ASK_WORDS as ASK,
   PLAN_REQUEST_DESK_WORDS as W,
   renewAskWords,
+  requestIsGone,
+  requestKindWords,
+  requestName,
   requestWhat,
+  savedFromRequest,
   sortRequests,
   staffPause,
   type DoneByHand,
@@ -74,6 +80,12 @@ import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from
 // R-950: how often the renewal payments are read while the panel is in view (as Today's "Joined online").
 const PAYS_EVERY_MS = 2 * 60_000;
 
+/** F402: a request that the member took back, and what this desk had already saved for it. */
+interface GoneRequest {
+  name: string;
+  saved: 'days' | 'plan' | null;
+}
+
 /** R-1182: the question a row shows in place of its buttons: what was done by hand, and which button was tapped. */
 interface Question extends DoneByHand {
   id: string;
@@ -86,12 +98,14 @@ export function PlanRequestsCard() {
   const role = useRole();
   const taker = takerOf(session);
   const canFreeze = useCan()('freeze');
+  const canCancel = useCan()('cancelMembership');
   const { snapshot, today, freshSnapshot, extendMembership, markPauseByHand, sellMembership, setMemberArchived, recordPayment } = useCrm();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   // desk-day-fixes: the plan is saved from the request, but this member could not be brought back to the Members list.
   const [stillArchived, setStillArchived] = useState<{ id: string; name: string } | null>(null);
+  const [gone, setGone] = useState<GoneRequest | null>(null);
   // The question takes the place of the button that was tapped, so the focus goes to its first button, once.
   const askBox = useRef<HTMLDivElement | null>(null);
   const focused = useRef<Question | null>(null);
@@ -170,7 +184,7 @@ export function PlanRequestsCard() {
     }
   };
 
-  if (!key || ((!rows || rows.length === 0) && left.length === 0 && stillArchived === null)) return null;
+  if (!key || ((!rows || rows.length === 0) && left.length === 0 && stillArchived === null && gone === null)) return null;
 
   // R-950 B4: what the plan Approve would sell costs now (price + joining fee), for the note before Approve.
   const dueNow = (r: PlanRequestRow): number | null => {
@@ -197,7 +211,12 @@ export function PlanRequestsCard() {
       return null;
     }
     const row = list.find((x) => x.id === r.id);
-    if (!row || row.status !== 'pending') {
+    if (!row) {
+      // An answered request stays in the server's list for 14 days; one that was taken back is deleted.
+      setGone({ name: requestName(r), saved: savedFromRequest(r, now.memberships) });
+      return null;
+    }
+    if (row.status !== 'pending') {
       setProblem({ id: r.id, text: ASK.answered });
       return null;
     }
@@ -237,18 +256,21 @@ export function PlanRequestsCard() {
       // R-1182: another desk sold a plan in this same moment; nothing was sold here.
       if (e instanceof AlreadyRenewedError) return setQuestion({ id: r.id, how: 'approve', plan: e.membership, days: null });
       console.warn('[ForgeErr] plan requests: approve', e);
-      setProblem({ id: r.id, text: approveErrorWords(e) });
+      // The days or the plan are saved before the server is told, so the card says that too.
+      if (requestIsGone(e)) setGone({ name: requestName(r), saved: r.kind === 'freeze' ? 'days' : 'plan' });
+      else setProblem({ id: r.id, text: approveErrorWords(e) });
       await load();
     }
   };
 
-  const decline = async (r: PlanRequestRow): Promise<void> => {
+  const decline = async (r: PlanRequestRow, now: CrmSnapshot): Promise<void> => {
     try {
       await decidePlanRequest(key, r.id, 'declined', null);
       await load();
     } catch (e) {
       console.warn('[ForgeErr] plan requests: decline', e);
-      setProblem({ id: r.id, text: decideErrorWords(e) });
+      if (requestIsGone(e)) setGone({ name: requestName(r), saved: savedFromRequest(r, now.memberships) });
+      else setProblem({ id: r.id, text: decideErrorWords(e) });
       await load();
     }
   };
@@ -258,6 +280,7 @@ export function PlanRequestsCard() {
     setBusy(r.id);
     setProblem(null);
     setStillArchived(null);
+    setGone(null);
     try {
       const read = await readAgain(r);
       if (!read) return setQuestion(null);
@@ -268,7 +291,7 @@ export function PlanRequestsCard() {
         return setQuestion(done.days !== null && !canFreeze ? null : { ...done, id: row.id, how });
       }
       setQuestion(null);
-      await (how === 'approve' ? approve(row, now, asked) : decline(row));
+      await (how === 'approve' ? approve(row, now, asked) : decline(row, now));
     } finally {
       setBusy(null);
     }
@@ -279,6 +302,7 @@ export function PlanRequestsCard() {
     setBusy(r.id);
     setProblem(null);
     setStillArchived(null);
+    setGone(null);
     try {
       if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id, r.from && r.to ? { from: r.from, to: r.to } : undefined);
       await decidePlanRequest(key, r.id, 'approved', q.plan.id);
@@ -292,7 +316,8 @@ export function PlanRequestsCard() {
       console.warn('[ForgeErr] plan requests: close, done by hand', e);
       // The question goes, so the row has its Approve and Decline again; the words say why the request is still open.
       setQuestion(null);
-      setProblem({ id: r.id, text: closeErrorWords(r.kind, e) });
+      if (requestIsGone(e)) setGone({ name: requestName(r), saved: null });
+      else setProblem({ id: r.id, text: closeErrorWords(r.kind, e) });
       await load();
     } finally {
       setBusy(null);
@@ -311,6 +336,19 @@ export function PlanRequestsCard() {
                 {t('Open member')}
               </Button>
             </div>
+          </div>
+        )}
+        {gone !== null && (
+          <div role="status" data-testid="plan-request-gone" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+            {t('The request from {name} is no longer there. They may have taken it back.', { name: gone.name })}
+            {gone.saved === 'days' ? ` ${t('Their plan is changed already. Open their page and look at the last day.')}` : null}
+            {gone.saved === 'plan'
+              ? ` ${
+                  canCancel
+                    ? t('A new plan is already saved for them, and its fee is due. If they do not want it, open their page and cancel that plan.')
+                    : t('A new plan is already saved for them, and its fee is due. If they do not want it, ask the owner to cancel that plan.')
+                }`
+              : null}
           </div>
         )}
         {(rows ?? []).map((r) => {
@@ -332,7 +370,9 @@ export function PlanRequestsCard() {
           <div key={r.id} data-request-row={r.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Row gap={space.md}>
               <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{r.memberName}</div>
+                <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+                  {requestKindWords(r.kind)} from <span data-testid="plan-request-name">{requestName(r)}</span>
+                </div>
                 <div style={{ fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{requestWhat(r)}</div>
                 {moneyLine ? (
                   <div style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: moneyLine.tone === 'good' ? color.goodText : color.inkSecondary }}>{moneyLine.text}</div>

@@ -264,25 +264,110 @@ test('Firebase refuses our token: the run stops and the token is fetched fresh n
   assert.equal(calls.google, 2);
 });
 
-test('POST /push/run answers at once and runs at most once every 3 seconds', async () => {
+/**
+ * POST /push/run with a clock and timers of our own. `at(ms)` moves the clock there and ends the waits that are due.
+ * The access token is fetched first: signing takes real time, and a run must not still be signing when the clock moves.
+ */
+async function kickClock(net, fetchImpl) {
+  let now = 10_000;
+  await accessToken(readServiceAccount(JSON.stringify(SA)), { fetchImpl: net.fetchImpl, now });
   const waits = [];
-  const ctx = { waitUntil: (p) => waits.push(p) };
-  const env = { ...ENV, FCM_SERVICE_ACCOUNT: '' };
-  const warn = console.warn;
-  console.warn = () => undefined;
-  try {
-    let now = 10_000;
-    assert.equal(handlePushKick(new Request('https://hq.test/push/run', { method: 'POST' }), env, ctx, { now: () => now }).status, 202);
-    now = 11_000;
-    assert.equal(handlePushKick(new Request('https://hq.test/push/run', { method: 'POST' }), env, ctx, { now: () => now }).status, 202);
-    now = 13_500;
-    handlePushKick(new Request('https://hq.test/push/run', { method: 'POST' }), env, ctx, { now: () => now });
-    assert.equal(handlePushKick(new Request('https://hq.test/push/run'), env, ctx).status, 404);
-    await Promise.all(waits);
-  } finally {
-    console.warn = warn;
-  }
-  assert.equal(waits.length, 2);
+  const timers = [];
+  const deps = { now: () => now, fetchImpl, wait: (ms) => new Promise((done) => timers.push({ due: now + ms, done })) };
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await new Promise((done) => setImmediate(done));
+  };
+  return {
+    waits,
+    timers,
+    settle,
+    now: () => now,
+    kick: async () => {
+      const { status } = handlePushKick(new Request('https://hq.test/push/run', { method: 'POST' }), ENV, { waitUntil: (p) => waits.push(p) }, deps);
+      await settle();
+      return status;
+    },
+    at: async (ms) => {
+      now = ms;
+      for (const t of timers.filter((x) => x.due <= now)) {
+        timers.splice(timers.indexOf(t), 1);
+        t.done();
+      }
+      await settle();
+    },
+  };
+}
+
+test('POST /push/run answers at once and runs at most once every 3 seconds; a call in between runs when they are over', async () => {
+  const runs = [];
+  const net = fakeNet({ pages: [] });
+  const c = await kickClock(net, (url, init) => {
+    if (String(url).endsWith('/hq_push_next')) runs.push(c.now());
+    return net.fetchImpl(url, init);
+  });
+  assert.equal(await c.kick(), 202);
+  await c.at(11_000);
+  assert.equal(await c.kick(), 202);
+  await c.at(12_500);
+  assert.equal(await c.kick(), 202);
+  // Three calls in 3 seconds: one run at once, one that waits, and nothing for the third.
+  assert.equal(c.waits.length, 2);
+  assert.deepEqual(runs, [10_000]);
+  await c.at(12_999);
+  assert.deepEqual(runs, [10_000]);
+  await c.at(13_000);
+  assert.deepEqual(runs, [10_000, 13_000]);
+  // The late run counts as a run: the next call waits for ITS 3 seconds.
+  await c.at(14_000);
+  assert.equal(await c.kick(), 202);
+  assert.deepEqual(runs, [10_000, 13_000]);
+  await c.at(16_000);
+  assert.deepEqual(runs, [10_000, 13_000, 16_000]);
+  await Promise.all(c.waits);
+  assert.equal(c.timers.length, 0);
+  assert.equal(handlePushKick(new Request('https://hq.test/push/run'), ENV, undefined).status, 404);
+});
+
+test('POST /push/run: a call while a run is still going tries once more after 3 seconds and sends the note', async () => {
+  const net = fakeNet({ pages: [] });
+  const waiting = []; // the notes in the database
+  let hold = null; // while set, a run stands still after it has read the notes
+  const c = await kickClock(net, async (url, init) => {
+    if (!String(url).endsWith('/hq_push_direct_next')) return net.fetchImpl(url, init);
+    const notes = waiting.splice(0);
+    if (hold) await hold;
+    return new Response(JSON.stringify({ notes }), { status: 200 });
+  });
+  let release;
+  hold = new Promise((done) => { release = done; });
+  await c.kick();
+  await c.at(13_500);
+  // The desk answers now; the first run has read the notes already.
+  waiting.push(NOTE);
+  await c.kick();
+  assert.equal(net.calls.fcm.length, 0);
+  assert.deepEqual(c.timers.map((x) => x.due), [16_500]);
+  release();
+  hold = null;
+  await c.settle();
+  assert.equal(net.calls.fcm.length, 0);
+  await c.at(16_500);
+  assert.equal(net.calls.fcm.length, 1);
+  await Promise.all(c.waits);
+
+  // Still busy at the second try: no third one. The note stays for the run of the next minute.
+  hold = new Promise((done) => { release = done; });
+  await c.at(20_000);
+  await c.kick();
+  await c.at(23_500);
+  waiting.push({ ...NOTE, noteId: '44444444-4444-4444-4444-444444444444' });
+  await c.kick();
+  await c.at(26_500);
+  assert.equal(c.timers.length, 0);
+  release();
+  await Promise.all(c.waits);
+  assert.equal(net.calls.fcm.length, 1);
+  assert.equal(waiting.length, 1);
 });
 
 // ------------------------------------------------------------------ R-319 item 8: member notes (0054)
