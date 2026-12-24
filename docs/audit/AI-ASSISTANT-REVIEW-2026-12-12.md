@@ -167,3 +167,5 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1201, part B: "no visit in 10 days" and "stopped coming" follow the panel's one rule: a member on a freeze is
   not named while it runs, and a member with a new plan after a gap is counted from its first day. The line still says the
   true days since the last visit. No new data goes to any AI.
+- 24 Dec 2026, R-1202: when the assistant gives an answer that the page cannot show, the panel asks our own site if a new
+  version is live, and the line at the top then says so. The words of the assistant, the credits and what goes to the AI are the same.

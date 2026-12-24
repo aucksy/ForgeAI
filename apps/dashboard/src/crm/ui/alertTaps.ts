@@ -41,9 +41,14 @@ function wordsWait(): boolean {
   return typedIn !== null && typedIn.isConnected && typedIn.value.trim() !== '';
 }
 
+/** A form is open, or words of the desk stand in a box: loading the page new would lose them (ui/UpdateLine.tsx). */
+export function formHasWork(): boolean {
+  return formIsOpen() || wordsWait();
+}
+
 /** Opening `route` would close a form of the desk. On Today, Today itself and a request leave the form where it is. */
 function closesAForm(route: string): boolean {
-  if (pinPromptIsOpen() || !(formIsOpen() || wordsWait())) return false;
+  if (pinPromptIsOpen() || !formHasWork()) return false;
   const here = pathFromHash(window.location.hash);
   if (route === here) return false; // the page of the alert is open already: nothing closes
   const onToday = here === '/';

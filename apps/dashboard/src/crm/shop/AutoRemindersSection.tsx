@@ -25,6 +25,7 @@ import {
 } from '../logic/autoReminders';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { useCrm } from '../store';
+import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, EmptyState, ErrorBanner, SectionTitle, TextField, Toast, color, font, space } from '../ui/kit';
 import * as api from './api';
 import { noteAutoReminders } from './birthdayAuto';
@@ -103,7 +104,7 @@ export function AutoRemindersSection() {
       <Card>
         <EmptyState
           title="Automatic reminders need your gym online"
-          body="Members' phones read your choices from the server. Put your gym's records online first (Settings → Staff & sign-in)."
+          body="Members' phones read your choices from the server. Put your gym's records online first (Settings → Sign-in & data)."
         />
       </Card>
     );
@@ -171,6 +172,7 @@ export function AutoRemindersSection() {
           Members with the MettleUp app get these on their phone at 9:30 am, never more than one a day. Their phone sets them, so they cost
           nothing. Members can turn them off in the app.
         </p>
+        <AppReachLine get />
         <p style={{ ...quiet, marginTop: space.sm }}>
           {onCount(draft)} of {REMINDER_CASES.length} on
           {answer.updatedByName && answer.updatedAt ? ` · last changed by ${answer.updatedByName}` : ' · the usual ones'}

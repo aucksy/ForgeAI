@@ -230,7 +230,7 @@ export interface BranchMemberRow {
 
 export type AcrossList = 'ending' | 'expired' | 'owing';
 
-/** Who to call across every branch: plans ending in 7 days, expired in the last 30, or owing. PURE. */
+/** Who to call across every branch: plans ending in 7 days (soonest first), expired in the last 30 (newest first), or owing. PURE. */
 export function acrossBranches(
   branches: readonly { gymId: string; name: string; snap: CrmSnapshot }[],
   list: AcrossList,
@@ -273,7 +273,9 @@ export function acrossBranches(
   return out.sort((a, b) =>
     list === 'owing'
       ? b.dueP - a.dueP || a.view.member.fullName.localeCompare(b.view.member.fullName)
-      : (a.view.daysRemaining ?? 0) - (b.view.daysRemaining ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
+      : list === 'expired'
+        ? (b.view.current?.endsOn ?? '').localeCompare(a.view.current?.endsOn ?? '') || a.view.member.fullName.localeCompare(b.view.member.fullName)
+        : (a.view.daysRemaining ?? 0) - (b.view.daysRemaining ?? 0) || a.view.member.fullName.localeCompare(b.view.member.fullName),
   );
 }
 

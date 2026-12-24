@@ -2271,4 +2271,36 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{name} purane number se MettleUp app use karte hain. Save karne ke baad app mein unka plan aur uske alerts band ho jaayenge, jab tak woh app mein naya number verify nahi karte.',
   'Not saved. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
   yesterday: 'kal',
+  // R-1202: an update while the tab stands open, how many joined in the app, AI credits on Help.
+  'MettleUp was updated. Save what you are doing, then reload this page.':
+    'MettleUp ka naya version aa gaya hai. Pehle apna kaam save karo, phir yeh page reload karo.',
+  Reload: 'Reload karo',
+  'Something on this page is not saved. Reload now? It will be lost.':
+    'Is page par kuch save nahi hua hai. Abhi reload karein? Woh chala jayega.',
+  'The page could not be reloaded. Check the internet and try again.':
+    'Page reload nahi ho paya. Internet check karke phir try karo.',
+  'The file was not made, because a part of this page did not load. Check the internet, reload this page, then try again.':
+    'File nahi bani, kyunki is page ka ek hissa load nahi hua. Internet check karo, page reload karo, phir try karo.',
+  'This is not about your file. A part of this page did not load. Check the internet, reload this page, then pick the file again.':
+    'Aapki file ki wajah se nahi hua. Is page ka ek hissa load nahi hua. Internet check karo, page reload karo, phir file dobara chuno.',
+  'Showing the first 50. Type more of the name or number.':
+    'Pehle 50 dikh rahe hain. Naam ya number thoda aur likho.',
+  'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).':
+    'Abhi tak koi MettleUp app mein aapke gym se nahi juda, isliye yeh kisi ko nahi dikhta. “Invite members” kholo (phone par More mein).',
+  '1 member has joined your gym in the MettleUp app.':
+    '1 member MettleUp app mein aapke gym se juda hai.',
+  '{n} members have joined your gym in the MettleUp app.':
+    '{n} members MettleUp app mein aapke gym se jude hain.',
+  '1,000 or more':
+    '1,000 ya zyada',
+  'They can see this.':
+    'Unhe yeh dikh sakta hai.',
+  'They get these if reminders are on in their app.':
+    'Agar unki app mein reminders on hain, toh unhe yeh milte hain.',
+  'Ask for credits':
+    'Credits maango',
+  'Please add AI credits to our gym. How many we want: ':
+    'Hamare gym mein AI credits jod do. Kitne chahiye: ',
+  'We have your message about AI credits.':
+    'AI credits ke baare mein aapka message mil gaya hai.',
 };

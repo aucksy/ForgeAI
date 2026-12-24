@@ -71,10 +71,13 @@ import { previewImportMoney } from '../../data/importPreview';
 import { pastImports, planUndo } from '../../logic/undoImport';
 import { bestSheet, readSheets, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
+import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
 import { t } from '../../lang/lang';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
+import { ReloadButton } from '../UpdateLine';
+import { useUnsavedWork } from '../unsavedWork';
 
 /** Bigger than any gym's member list; stops a wrong file (a video) from freezing the tab. */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -153,6 +156,8 @@ export function ImportMembersScreen() {
   );
   const [stage, setStage] = useState<Stage>('pick');
   const [error, setError] = useState<string | null>(null);
+  /** R-1202: the part that reads files did not load, so the banner also has "Reload". */
+  const [partFailed, setPartFailed] = useState(false);
   const [file, setFile] = useState<Loaded | null>(null);
   const [headerRow, setHeaderRow] = useState(0);
   const [map, setMap] = useState<ColumnMap>(emptyColumnMap);
@@ -160,6 +165,9 @@ export function ImportMembersScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [result, setResult] = useState<Result | null>(null);
+  // R-1202: a file under review, a save that runs, and rows that wait for "Try again" are lost with a reload.
+  const rowsWait = stage === 'done' && result !== null && result.skipped.some((row) => row.waiting);
+  useUnsavedWork(stage === 'reading' || stage === 'review' || stage === 'running' || rowsWait, stage === 'running');
   const input = useRef<HTMLInputElement>(null);
   // #47 AI import: the owner's extra details, the fields the AI filled in, and the AI card.
   const { session } = useAuth();
@@ -322,6 +330,7 @@ export function ImportMembersScreen() {
   };
 
   const readFile = async (f: File) => {
+    setPartFailed(false);
     setError(null);
     setResult(null);
     if (f.size > MAX_FILE_BYTES) {
@@ -338,6 +347,11 @@ export function ImportMembersScreen() {
       }
       all = read;
     } catch (e) {
+      if (e instanceof PartNotLoadedError) {
+        setPartFailed(true);
+        void checkForUpdate(true);
+        return fail(t(UPDATE_WORDS.fileNotRead), e);
+      }
       return fail('We couldn’t read that file. Open it in Excel, save it again as .xlsx or CSV, and try once more.', e);
     }
     const sheets = usableSheets(all);
@@ -556,7 +570,16 @@ export function ImportMembersScreen() {
         }
       />
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && (
+        <ErrorBanner>
+          {error}
+          {partFailed && (
+            <div style={{ marginTop: space.sm }}>
+              <ReloadButton />
+            </div>
+          )}
+        </ErrorBanner>
+      )}
 
       <input
         ref={input}
