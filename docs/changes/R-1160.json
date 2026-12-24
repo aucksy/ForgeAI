@@ -6,6 +6,8 @@
  "findings": [
   "openspec/changes/watch-and-phone-agree",
   "OWNER-INBOX item 59",
+  "A-58 (FIX-QUEUE item 59; the rest of it is in R-1161)",
+  "FN-B-truth-watch-app-a-01",
   "R-674"
  ],
  "touches": [

@@ -86,6 +86,12 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
      * The ink near the round edge is checked by [checkRoundCapture].
      */
     val onGlass: List<String> = emptyList(),
+    /** F378: the one-time question about steps is still to ask. */
+    val askSteps: Boolean = false,
+    /** F378: tagged lines and the exact words they must show. */
+    val words: Map<String, String> = emptyMap(),
+    /** R-1171: the number on a question; null = no number. */
+    val askStep: String? = null,
   )
 
   /** Each screen in its active and its ambient form. */
@@ -114,11 +120,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           askHeartRate = s.askHeartRate,
           askAlerts = s.askAlerts,
           alertsAlarmOnly = s.alertsAlarmOnly,
+          askStep = s.askStep,
           phoneConnected = s.phoneConnected,
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
           bpmAgeMs = s.bpmAgeMs,
           news = s.news,
+          askSteps = s.askSteps,
         )
       } }
     }
@@ -132,6 +140,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
     for (tag in s.onGlass) checkOnGlass(file.name, tag, size.px.toFloat())
+    for ((tag, words) in s.words) assertEquals("${file.name}: the words of \"$tag\"", words, TextFit.shown[tag])
   }
 
   /** R-730: [tag]'s line is where the member can read it on a round screen [w] px wide ([Shot.onGlass]). */
@@ -210,9 +219,29 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun nothingOpen() = both("07-nothing-open", Shot(idle, ring = false, bpm = null))
 
-  @Test fun permissionHeartRate() = both("08-permission-heart-rate", Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true))
+  // R-1171: the three pages with the numbers of a new watch where "Alarms & reminders" are off.
+  @Test fun permissionHeartRate() = both(
+    "08-permission-heart-rate",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3", words = mapOf("step" to "1 of 3", "title" to "Heart rate")),
+  )
 
-  @Test fun permissionAlerts() = both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true))
+  /** R-1171: one question only has no number. */
+  @Test fun permissionHeartRateAlone() = both(
+    "08b-permission-heart-rate-alone",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, present = listOf("title", "reason"), absent = listOf("step")),
+  )
+
+  /** R-1171: both questions are left and a set is open: the set, and nothing of a question ("step", "title", "reason"). */
+  @Test fun questionsLeftInAWorkout() = both(
+    "08c-questions-left-in-a-workout",
+    Shot(
+      workout("Bench Press", betweenSet), ring = true, bpm = null, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3",
+      present = listOf("exercise"), absent = listOf("step", "title", "reason"),
+    ),
+  )
+
+  @Test fun permissionAlerts() =
+    both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true, askStep = "2 of 3", words = mapOf("step" to "2 of 3", "title" to "Rest alerts")))
 
   @Test fun heartRateDeclined() = both("10-heart-rate-declined", Shot(resting(), ring = true, bpm = null, hrAllowed = false))
 
@@ -237,7 +266,10 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // R-269: right after Finish on the phone (saved 1 s ago).
   @Test fun workoutSaved() = both("14-workout-saved", Shot(idle.copy(savedAt = now - 1_000L), ring = false, bpm = null))
 
-  @Test fun permissionAlarmsOnly() = both("09b-permission-alarms", Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true))
+  @Test fun permissionAlarmsOnly() = both(
+    "09b-permission-alarms",
+    Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", words = mapOf("step" to "3 of 3")),
+  )
 
   @Test fun allSetsDoneResting() = both(
     "x10-all-sets-done-resting",
@@ -325,6 +357,21 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // Never during a workout: the rest timer stays, the card waits.
   @Test fun newOnYourWatchWaitsForTheWorkout() =
     shot("17d-new-on-your-watch-not-during-rest", Shot(resting(), ring = true, news = news90, absent = newsTags), ambient = false)
+
+  // F378: the one-time question about steps, bright and dim: its words whole, and no "1 of 2" line (it stands alone).
+  private val stepsTags = listOf("title", "reason")
+
+  @Test fun permissionSteps() = both(
+    "21-permission-steps",
+    Shot(
+      idle, ring = false, askSteps = true, present = stepsTags, whole = stepsTags, onGlass = stepsTags, absent = listOf("step", "heart"),
+      words = mapOf("title" to "Steps", "reason" to "See your daily steps while you rest."),
+    ),
+  )
+
+  // Never during a workout: the rest timer stays, the question waits.
+  @Test fun permissionStepsWaitsForTheWorkout() =
+    shot("21b-permission-steps-not-during-rest", Shot(resting(), ring = true, askSteps = true, absent = stepsTags), ambient = false)
 
   @Test fun longOvertime() = both("x9-long-overtime", Shot(workout("Bench Press", restSet).copy(overAt = now - 3_725_000L), ring = false))
 }

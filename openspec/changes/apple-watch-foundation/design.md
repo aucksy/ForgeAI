@@ -97,16 +97,18 @@ after Done starts no rest; within 10 minutes the rest runs from the Done time, o
 A late set never touches a newer rest: when any set, from the phone or the watch, was ticked with a later time, or the running rest began after this set's Done time,
 the rest that runs stays as it is, with its alert and its "over" count. (Today's `afterTickRest(null)` would stop it [CODE restTimerStore.ts:190-196].)
 
+The words in the last two columns are the first draft. The final words stand in `apple-watch-screens` (design.md 4 and 8, 24 Dec 2026) for the watch, and in `watch-set-needs-answer` (R-1169) for the phone's card.
+
 | Case | What the phone does | Answer | Watch will say (step 3) | Phone will show (step 3) |
 |---|---|---|---|---|
 | Workout open, row not ticked, any age | Ticks the row with the frozen numbers, at the Done time | `saved` | "Saved" | The ticked row, as today |
 | Workout open, row already ticked, same numbers (weight, reps, seconds and metres) | Nothing | `already` | "Saved" | Nothing new |
-| Workout open, row already ticked, other numbers | The phone's numbers stay; the watch's are kept beside them | `differs` | "Your phone already saved this set: 60 kg × 8" | Under the row: "Your watch logged 62.5 kg × 8." with "Use 62.5 kg × 8" and "Keep 60 kg × 8" |
+| Workout open, row already ticked, other numbers | The phone's numbers stay; the watch's are kept beside them | `differs` | "Your phone already saved this set: 60 kg × 8" | Nothing: the phone's numbers stay, and the watch says so (page W24, "Already logged") |
 | Workout open, the row was removed or its exercise swapped | Keeps the set; adds nothing by itself | `kept` | "This set was removed on your phone. Your phone kept your numbers." | Card "1 set from your watch": "Bench Press, set 3: 62.5 kg × 8", "Add it", "Leave it out" |
 | Workout finished, and this row was saved in it (ticked on the phone, or saved with "Save them") | Nothing; the phone's numbers stay | `already` or `differs` | As in the two rows above | As in the two rows above, on the finished workout |
 | Workout finished, and this row is not in it | Keeps the set; never changes a finished workout by itself | `kept` | "This workout is finished. Bench Press, set 3 is waiting on your phone." | The same card on that workout and on the Workout tab. It shows the saved sets of that exercise beside "Add it" |
 | The row needs a number the set does not have | Keeps the set | `kept` | "Add the weight on your phone." | The same card, opening that row |
-| The phone read its database and found neither an open nor a finished workout with this start time | Saves nothing | `noWorkout` | "This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8" | Nothing |
+| The phone read its database and found neither an open nor a finished workout with this start time | Saves nothing | `noWorkout` | "This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8" | Nothing (it stores only the id, the answer and the time) |
 | This id was handled before | Nothing | The first answer again | The same words again | Nothing |
 | The phone is correcting an old workout, is still starting, is saving a finish, or could not read its saved workout | Waits, no answer yet | none | "Saved on your watch. It goes to your phone when it is near." | Nothing |
 | Newer version than the phone knows | Waits in the outbox | `update` | "Update MettleUp on your iPhone to save these sets." | Nothing |
@@ -117,7 +119,8 @@ the copy already sent to Health apps. Why the phone's numbers win: the first tic
 The words in the last two columns are the plan for step 3; they go through the member-words skill there. In this change only
 the answers exist.
 
-Today's Android rule is untouched: `decideRestDone` still ignores a watch set older than 10 minutes [CODE restDone.ts:321].
+Today's Android rule is untouched: `decideRestDone` saves a watch set up to 3 hours after the tap, at its own time, and ignores an
+older one (R-1164) [CODE restDone.ts, `LATE_MAX_AGE_MS`].
 The Apple side never calls it; it uses `decideQueuedTick`, which has no age limit [CODE restDone.ts:274-301].
 
 **Known edge, accepted:** a workout is found by its start time. If the member finishes it, changes its start time by hand, and only
@@ -135,8 +138,8 @@ it again. Logging it again on the watch makes a new id and ticks it.
 |---|---|---|
 | The open workout, the finished workouts | The phone's local database | The app's own stores, as today |
 | Sets not yet answered | The watch's outbox file | Sent on Done, on launch, when the phone becomes reachable, on each new `PhoneState` |
-| Which ids were handled, and how | Table `watch_sets` on the phone | Read for every arriving set; `saved` and `already` rows are deleted after 90 days, others stay until the member acts |
-| Which rows a workout had, and their numbers | Table `watch_workouts` on the phone, one line per workout | Written with each saved draft while the link is on; kept after Finish for 90 days |
+| Which ids were handled, and how | Table `watch_sets` on the phone | Read for every arriving set; `saved`, `already`, `noWorkout` and `unreadable` rows are deleted after 90 days, others stay until the member acts |
+| Which rows a workout had, and their numbers | Table `watch_workouts` on the phone, one line per workout | Written with each saved draft while the link is on and a watch app may be there; deleted for the open workout when Apple says that there is none; kept after Finish for 90 days |
 | What the watch shows | The newest `PhoneState`, minus the rows in the outbox | On each message, and read again at launch |
 
 Both tables stay on the phone. They are listed in `TABLES_LEFT_OUT`, so the backup file and the cloud copy leave them out on purpose. An erase and loading the demo
@@ -148,7 +151,7 @@ both delete the key `watch_link_schema_version` with the other keys [CODE dataAc
 |---|---|---|
 | Shared package `WatchLink` | `apps/mobile/modules/forge-rest/ios/Link/` | Foundation only, no Apple-only import, so its tests run on Linux with the Swift 6.4.3 of GitHub's ubuntu-24.04 image [SRC 9] |
 | iPhone side | `apps/mobile/modules/forge-rest/ios/` | A new Expo module named `ForgeAppleWatch`. NOT `ForgeRest`: `gymAlertRing.ts` looks that name up [CODE], and an iPhone must go on finding nothing there |
-| Asleep unless wanted | Info.plist key `MettleUpWatchLink` | Written only when the switch is on. Without it the module never touches WatchConnectivity |
+| Asleep unless wanted | Info.plist key `MettleUpWatchLink` | Written only when the switch is on. Without it the module never touches WatchConnectivity. With it the link is still off where Apple has no watch link (iPad), and it sends and notes nothing while Apple says that the watch app is not installed; it wakes when that changes |
 | Rules in TypeScript | `apps/mobile/src/tracker/services/appleWatch/` | Reuses `liveCardContent`, `afterSetCompleted`, `decideQueuedTick`, `tickFromWatch` |
 | Watch app | `apps/mobile/targets/watch/` | In this change one plain test page |
 | Target maker | `apps/mobile/plugins/apple-watch/withAppleWatch.js` | Returns the config unchanged when the switch is off. The package `@bacons/apple-targets` is never in `package.json`: it has an iPhone part that Expo would link into every build |

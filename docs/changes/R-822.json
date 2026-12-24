@@ -27,6 +27,7 @@
   ],
   "approved_by": "",
   "status": "waiting",
+  "waiting_for": "Replaced by card R-1170 (openspec/changes/watch-small-faults, 24 Dec 2026): it repairs what is left of this card (effort 9.5) and names what is left out, with the reasons. Build nothing from docs/designs/R-822.md. Close this card when R-1170 is done.",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "dark": false,

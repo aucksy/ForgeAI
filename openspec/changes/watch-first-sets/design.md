@@ -320,7 +320,7 @@ date, so nothing was saved.", as today, and the Done is gone, so nothing old can
    the phone. What the watch shows, read in `MainActivity` (the effect on `snap.row`) and `LogFlow.confirmed`: "Saved", as soon as the item with the next set is there, and then the next set. The saved number stands in that item only when the
    next set takes the numbers of the set above (`fillForSet` rule 1): for a new exercise the "Next" line and both boxes say 60 kg × 8, so he sees that 62.5 kg was not taken (F17). It does not stand there after the final set of an exercise,
    before a drop set, or before a set with a weight of its own. There only the phone shows the saved number. The same is true for a second Done that comes more than 45 seconds later while the phone app is closed.
-2. **Two sets with no rest between them inside 45 seconds** (a superset, a drop set), when the phone cannot name the next set: the second Done counts as a correction. The watch still shows the first set then, with "Not saved" before it.
+2. **Two sets with no rest between them inside 45 seconds** (a superset, a drop set), when the phone cannot name the next set, or when its next set has not reached the watch yet (weak link): the second Done counts as a correction. The watch still shows the first set then, with "Not saved" before it.
 3. **A plank with a Target that the phone reads within 10 minutes after a cold start** opens its set and is not ticked, as today: this path compares with the hint of now. He sees the set open on the phone.
 
 ## 4. The rest screen draws once a second (R-1163)
@@ -473,7 +473,7 @@ The tasks name these lists. "Old code" = the result that the first run must say,
 | Who | What he sees | What he can do |
 |---|---|---|
 | Member, both apps updated | Done lights up for a first-time set; the next set has the numbers of the set above; "Not saved" keeps his numbers | Log a first-time set on the watch, phone app open or closed |
-| Member, new phone app and old watch app | Done lights up for a first-time set too, and the late set is saved | The same, but "Not saved" empties the boxes, and a timed set with no time has no line, as today |
+| Member, new phone app and old watch app | Done lights up for a first-time set too, and the late set is saved | The same, but "Not saved" empties the boxes, and a timed set with no time has no line, as today. A watch app from before R-674 lets him press Done with reps and no weight: the phone keeps that Done, saves nothing, and opens the set with "Add the weight first" |
 | Member, old phone app and new watch app | The same as today, plus the line for a timed set, his numbers after "Not saved", and the drawing | The same as today |
 | Locked member | The same lock screen | The same as today |
 | Member without a watch, iPhone member, gym, HQ | Nothing new | The same as today |

@@ -1,0 +1,12 @@
+{
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device: not saved, not sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "notices": [
+    {
+      "notice": "2026-12-27",
+      "tick": "2026-12-21",
+      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch.",
+      "en": "2322011873bcdf8ca053c5675adf027381dfe4b4bdeec8a5e873a3c3e870d4c6",
+      "hi": "4e6eeac261c43f1ca8005ac84610e9762608f5902299fd27563c3472a3f4e215"
+    }
+  ]
+}

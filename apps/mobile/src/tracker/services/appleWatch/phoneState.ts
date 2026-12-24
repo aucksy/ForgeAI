@@ -1,0 +1,87 @@
+/**
+ * R-1166: the one message from the iPhone to the Apple Watch (design.md 2.1), built from the workout, the rest timer, the
+ * settings and the lock. PURE. The native engine adds the sender, the counter, the time and the answers.
+ */
+import { weightUnitOf, type UnitSystem } from '@/lib/units';
+
+import type { DraftExercise } from '../../store/activeWorkoutStore';
+import { liveCardContent } from '../liveCard';
+import type { RowFill } from '../restDone';
+import { LINK_VERSION, type LinkEnded, type LinkLock, type LinkRow, type LinkSettings, type PhoneState } from './linkTypes';
+import { rowsAhead, type AheadRow } from './rowsAhead';
+
+export interface PhoneStateInput {
+  settings: Omit<LinkSettings, 'unit'>;
+  units: UnitSystem;
+  /** The member needs MettleUp Plus: these words, no rows and no rest. */
+  lock: LinkLock | null;
+  /** The live workout; null = none open (also while an old workout is corrected). */
+  workout: { startedAt: number; exercises: readonly DraftExercise[]; workoutName?: string | null; pausedAt?: number | null } | null;
+  /** "2 of 6 sets done" (`ongoingText`). */
+  text: string;
+  /** The workout that closed last; sent only while none is open. */
+  ended: LinkEnded | null;
+  rest: { endsAt: number | null; startedAt: number | null; durationSec: number; nextLabel: string | null };
+  defaultRestSec: number;
+  fillFor: RowFill;
+}
+
+function linkRow(row: AheadRow): LinkRow | null {
+  const entry = row.watch?.entry;
+  if (!row.watch || !entry) return null;
+  return {
+    exKey: row.exKey,
+    setKey: row.setKey,
+    label: row.label ?? '',
+    title: row.title,
+    set: row.watch.set,
+    last: row.watch.last,
+    goal: row.watch.goal,
+    ...(row.values != null ? { values: row.values } : {}),
+    open: row.open,
+    wOn: entry.wOn,
+    rOn: entry.rOn,
+    ...(entry.w != null ? { w: entry.w } : {}),
+    ...(entry.r != null ? { r: entry.r } : {}),
+    step: entry.step,
+    warm: entry.warm,
+    wNeed: entry.wNeed,
+    // False for a warm-up: no effort question after it, as on Wear OS.
+    askEffort: entry.rpe,
+    rest: Math.round(row.rest),
+  };
+}
+
+export function phoneState(p: PhoneStateInput): PhoneState {
+  const state: PhoneState = {
+    v: LINK_VERSION,
+    link: '',
+    seq: 0,
+    at: 0,
+    settings: { ...p.settings, unit: weightUnitOf(p.units) },
+    answers: [],
+  };
+  if (p.lock) state.lock = { title: p.lock.title, text: p.lock.text };
+  const w = p.workout;
+  if (!w) {
+    if (p.ended) state.ended = p.ended;
+    return state;
+  }
+  const rows = p.lock ? [] : rowsAhead(w, p.fillFor, p.units, p.defaultRestSec, { rpe: p.settings.askEffort });
+  state.workout = {
+    id: w.startedAt,
+    // The workout's own name, else the card's words for a workout with none.
+    title: liveCardContent({ startedAt: w.startedAt, exercises: [], workoutName: w.workoutName }, p.fillFor, p.units).title,
+    text: p.text,
+    paused: w.pausedAt != null,
+    rows: rows.map(linkRow).filter((r): r is LinkRow => r != null),
+  };
+  if (!p.lock && p.rest.endsAt != null) {
+    state.rest = {
+      startedAt: Math.round(p.rest.startedAt ?? p.rest.endsAt - p.rest.durationSec * 1000),
+      endsAt: Math.round(p.rest.endsAt),
+      next: p.rest.nextLabel ?? '',
+    };
+  }
+  return state;
+}

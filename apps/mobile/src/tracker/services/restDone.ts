@@ -17,8 +17,10 @@
  *  - `decideRestDone`: what a Done tap does once the app reads it (at once, or when it next
  *    starts): tick exactly what the row shows (`setTick.tickValues` with the row's own hint),
  *    open the app on the set ("Add reps first", or its numbers changed since the card), never tick
- *    a tap older than 10 minutes (R-764: up to 3 hours it opens the set saying so, 'late'), stay quiet when that row is already ticked (a second tap, or
- *    ticked in the app), or — the workout ended or changed, the set is gone — save nothing.
+ *    a tap older than 10 minutes that carries no numbers (R-764: up to 3 hours it opens the set saying
+ *    so, 'late'; R-1164: a watch set is saved up to 3 hours, at its own time, with the numbers the watch
+ *    showed), stay quiet when that row is already ticked (a second tap, or ticked in the app), or —
+ *    the workout ended or changed, the set is gone — save nothing.
  */
 import { hasReps, hasWeight, type LogType } from '../engine/logTypes';
 import type { DraftExercise, DraftSet, SetFill } from '../store/activeWorkoutStore';
@@ -96,11 +98,15 @@ function watchFill(log: WatchLog, lt: LogType, fill: SetFill | null): SetFill | 
   return { ...(fill ?? { weightKg: 0, reps: 0 }), weightKg: p.weightKg ?? fill?.weightKg ?? 0, reps: p.reps ?? fill?.reps ?? 0 };
 }
 
-/** A Done tap older than this is never ticked (the member has moved on; the numbers may be wrong by now). */
+/**
+ * A Done tap older than this is late: the row's hint of now is never saved for it (the numbers may be wrong by
+ * now). R-1164: a watch set is still saved up to LATE_MAX_AGE_MS, only with the numbers the watch showed.
+ */
 export const DONE_MAX_AGE_MS = 10 * 60_000;
 /**
- * R-764 (D-46): a phone Done tap older than DONE_MAX_AGE_MS but younger than this opens its set with a short
- * "not saved" note ('late') instead of vanishing without a word; older than this it is dropped quietly.
+ * A Done tap older than DONE_MAX_AGE_MS and at most this old: a watch set is saved with its own numbers and its
+ * own time, and starts no rest (R-1164); a tap that carries no numbers opens its set with a short "not saved"
+ * note ('late') instead of vanishing without a word (R-764, D-46). Older than this it is dropped quietly.
  */
 export const LATE_MAX_AGE_MS = 3 * 60 * 60_000;
 
@@ -151,9 +157,10 @@ export type DoneStep =
   | { do: 'stale' }
   /** That row is already ticked (a second tap, or ticked in the app): nothing to do or say. */
   | { do: 'already' }
-  /** R-764: a phone tap read too late to tick: open the set saying it was not saved (never ticked). */
+  /** R-764: a tap read too late to tick, with no numbers of its own: open the set saying it was not saved (never ticked). */
   | { do: 'late'; exKey: string; setKey: string }
-  | { do: 'tick'; exKey: string; setKey: string; fill: SetFill | null; log?: WatchLog | null }
+  /** `late` (R-1164): a watch set read more than 10 minutes later: saved at its own time, and no rest starts. */
+  | { do: 'tick'; exKey: string; setKey: string; fill: SetFill | null; log?: WatchLog | null; late?: true }
   | { do: 'open'; exKey: string; setKey: string; missing: TickMissing | null; text: string | null };
 
 /**
@@ -317,8 +324,6 @@ export function decideRestDone(
   const age = now - req.at;
   if (age > LATE_MAX_AGE_MS || req.at - now > 60_000) return { do: 'ignore' };
   const late = age > DONE_MAX_AGE_MS;
-  // A late watch-logged set is its own later card: quiet, as before R-764.
-  if (late && req.log) return { do: 'ignore' };
   // A late tap whose workout ended, changed or lost the set stays quiet, as before R-764 (no "out of date" word).
   if (!w.active || w.editingSessionId != null || w.pastLog || w.startedAt !== req.workout) return late ? { do: 'ignore' } : { do: 'stale' };
   const ex = w.exercises.find((e) => e.key === req.exKey);
@@ -327,15 +332,24 @@ export function decideRestDone(
   // Already ticked (in the app, or a second tap — a watch can lag behind the newer card): the
   // set IS saved, so nothing is said. Done never moves on to another row by itself.
   if (s.done) return { do: 'already' };
-  if (late) return { do: 'late', exKey: ex.key, setKey: s.key };
+  if (late && !req.log) {
+    // R-1164: only the numbers that the watch showed, as for a queued tick: after a cold start the Targets are not back yet.
+    const fill = fillFromSignature(req.values);
+    if (!req.open && req.values != null && tickValues(ex.logType ?? 'weight_reps', s, fill).ok) {
+      return { do: 'tick', exKey: ex.key, setKey: s.key, fill, late: true };
+    }
+    return { do: 'late', exKey: ex.key, setKey: s.key };
+  }
   if (req.log) {
     // Watch logging: the member saw and chose these numbers on the watch, so they are saved as
     // chosen (the row's own hint is not compared): exactly as typing them and ticking on the phone.
     const lt = ex.logType ?? 'weight_reps';
-    const fill = watchFill(req.log, lt, fillFor(ex, s.key));
+    // Late: only the numbers that the watch showed, as for a queued tick; the hint of now can be another one.
+    const hint = late ? fillFromSignature(req.values) : fillFor(ex, s.key);
+    const fill = watchFill(req.log, lt, hint);
     const out = tickValues(lt, { ...s, ...watchPatch(req.log, lt) }, fill);
     if (!out.ok) return { do: 'open', exKey: ex.key, setKey: s.key, missing: out.missing, text: missingText(out.missing) };
-    return { do: 'tick', exKey: ex.key, setKey: s.key, fill, log: req.log };
+    return { do: 'tick', exKey: ex.key, setKey: s.key, fill, log: req.log, ...(late ? { late: true as const } : {}) };
   }
   const c = checkRow(ex, s, fillFor);
   if (!c.ok) return { do: 'open', exKey: ex.key, setKey: s.key, missing: c.missing, text: missingText(c.missing) };

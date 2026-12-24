@@ -17,7 +17,7 @@ import { isCorrecting, prevForSet, useActiveWorkout } from '../store/activeWorko
 import { useRestTimer } from '../store/restTimerStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
 import { recordLabel, recordLines, toastHit } from './liveRecords';
-import { watchRestStart } from './restDone';
+import { WATCH_AT_MAX_MS, watchRestStart } from './restDone';
 import { nextForCard } from './restDoneRun';
 import { afterSetCompleted, nextUpLabel } from './restRules';
 import { typoCheck, typoText } from './setTick';
@@ -27,17 +27,22 @@ import { playWorkoutSound } from './workoutSounds';
 /**
  * After a tick lands in the store: record alert + rest timer + superset hand-off. R-674: [watchAt] = the watch's
  * Done time; the rest starts then (one clock on both), or not at all when it already ran out on the watch.
+ * R-1166: [rest], for a set that came late from an Apple Watch: 'leave' = a newer set was ticked meanwhile, so the
+ * timer, its alert and the scroll stay as they are; 'stop' = this is the newest set, but too old to start a rest.
+ * Such a set older than WATCH_AT_MAX_MS also makes no sound and shows no pop-up, as a late Wear OS set (restDoneRun).
  */
-export function afterTick(exKey: string, setKey: string, watchAt?: number): void {
+export function afterTick(exKey: string, setKey: string, watchAt?: number, rest?: 'leave' | 'stop'): void {
   const st = useActiveWorkout.getState();
   const ex = st.exercises.find((e) => e.key === exKey);
   const done = ex?.sets.find((s) => s.key === setKey);
   if (!ex || !done?.done) return; // a blank set with nothing to fill stays unticked
 
+  const quiet = rest !== undefined && watchAt !== undefined && Date.now() - watchAt > WATCH_AT_MAX_MS;
+
   // D7 — C1-14 (16 Oct 2026 audit): a number far above the member's best gets one question,
   // whichever way the set was ticked (✓, RPE sheet, rest card). It is already saved. Asked while
   // correcting too, as the ✓ always did.
-  if (!done.isWarmup) {
+  if (!quiet && !done.isWarmup) {
     const typo = typoCheck(ex.logType ?? 'weight_reps', done, ex.bests);
     if (typo) {
       const text = typoText(typo, done, displayUnits());
@@ -52,7 +57,7 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number): void
   // Phase 3 review: the pop-up counts the same lift on other cards, and stays quiet for a set
   // already beaten by another ticked set (the medal still follows set order).
   // Phase 4: an easy week stays out of records, so it never claims one.
-  const hit = st.easyWeek ? null : toastHit(st.exercises, exKey, setKey);
+  const hit = quiet || st.easyWeek ? null : toastHit(st.exercises, exKey, setKey);
   if (hit) {
     success();
     playWorkoutSound('record');
@@ -60,7 +65,7 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number): void
     useWorkoutUi.getState().showRecord(ex.name, recordLabel(hit, ctx), recordLines(hit, ctx));
     // R-362: the exercise's one record pop-up of this workout; later records keep only the medal.
     st.markRecordToasted(ex.exerciseId);
-  } else if (!st.easyWeek && !done.isWarmup && done.setType !== 'drop') {
+  } else if (!quiet && !st.easyWeek && !done.isWarmup && done.setType !== 'drop') {
     // Review fix: a drop set is lighter on purpose, so drop sets are never compared.
     // Not a record, but better than the same set last time (the PREVIOUS the row shows): one
     // quiet line in the record toast's place. No sound; the tick's own haptic is enough. Equal
@@ -79,6 +84,7 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number): void
     }
   }
 
+  if (rest === 'leave') return;
   const timer = useRestTimer.getState();
   const d = afterSetCompleted(st.exercises, exKey, setKey, timer.defaultSec);
   // v0.26.1: "Bench Press, set 3" for the watch card and "Rest is over". Phase 6: the card's
@@ -88,7 +94,9 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number): void
   // Ticked during an older rest, and this set means "no rest" (drop set next,
   // mid-superset, rest off) → the old bell must not ring mid-set; v0.37.1 (C2): and an old
   // "Rest is over" goes, the live workout card back on the next set.
-  if (watchAt === undefined) {
+  if (rest === 'stop') {
+    timer.afterTickRest(null, nextName, card.done);
+  } else if (watchAt === undefined) {
     timer.afterTickRest(d.restSec, nextName, card.done);
   } else {
     const from = watchRestStart(watchAt, Date.now(), d.restSec);

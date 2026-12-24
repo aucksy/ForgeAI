@@ -45,6 +45,7 @@ import { APP_KEY_PREFIX, KEPT_STORAGE_KEYS, PUSH_FORGET_KEY } from '@/onboarding
 import { useGymShop } from '@/shop/gymStore';
 import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
+import { setAppleWatchNativeForTest } from '@/tracker/services/appleWatch/appleWatchNative';
 import { usePlateSetup } from '@/tracker/store/plateSetupStore';
 import { useRestAlertPrefs } from '@/tracker/store/restAlertPrefsStore';
 
@@ -93,6 +94,34 @@ describe('the gym', () => {
     await eraseDeviceData();
     expect(gym.left).toEqual(['mk-1']);
     expect(useGymShop.getState().link).toBeNull();
+  });
+});
+
+describe('R-1166: the Apple Watch link', () => {
+  it('still works: erase or start over (no native part, no table: the step ends with no error)', async () => {
+    setAppleWatchNativeForTest(null);
+    expect(await eraseDeviceData()).not.toContain('apple-watch');
+  });
+
+  it('erase, then a late set of the old member: the inbox is emptied while the saved keys are still there', async () => {
+    const seen: boolean[] = [];
+    mem.set('forgeai-probe', '1');
+    setAppleWatchNativeForTest({ clearAll: () => void seen.push(mem.has('forgeai-probe')) });
+    const failed = await eraseDeviceData();
+    setAppleWatchNativeForTest(null);
+    expect(failed).not.toContain('apple-watch');
+    expect(seen).toEqual([true]);
+  });
+
+  it('an inbox that could not be emptied is named, so the next start tries again', async () => {
+    setAppleWatchNativeForTest({
+      clearAll: () => {
+        throw new Error('disk full');
+      },
+    });
+    const failed = await eraseDeviceData();
+    setAppleWatchNativeForTest(null);
+    expect(failed).toContain('apple-watch');
   });
 });
 

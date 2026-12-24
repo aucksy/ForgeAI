@@ -1,0 +1,231 @@
+/**
+ * R-1166 (openspec apple-watch-foundation, task 4.4): the message from the iPhone to the Apple Watch. It is held to
+ * contract-v1.json, the file the Swift tests read, so the two sides cannot drift apart.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/tracker/services/workoutAlerts', () => ({ scheduleRestEnd: async () => undefined, cancelRestEnd: async () => undefined }));
+vi.mock('@/tracker/services/workoutSounds', () => ({ playWorkoutSound: () => undefined }));
+vi.mock('@/lib/haptics', () => ({ success: () => undefined }));
+vi.mock('@/db', () => ({
+  getDb: () => {
+    throw new Error('no db in unit tests');
+  },
+  getMeta: async () => null,
+  setMeta: async () => undefined,
+}));
+vi.mock('react-native', () => {
+  const fixed: Record<string, unknown> = {
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    Platform: { OS: 'test' },
+  };
+  const stub: unknown = new Proxy(
+    {},
+    {
+      has: () => true,
+      get(_t, k) {
+        if (k === 'default') return stub;
+        if (k === '__esModule') return true;
+        if (k === 'then' || typeof k === 'symbol') return undefined;
+        if (k in fixed) return fixed[k];
+        return () => {
+          throw new Error(`native ${String(k)} in a unit test`);
+        };
+      },
+    },
+  );
+  return stub as Record<string, unknown>;
+});
+
+import { parseWaitingSets, type LinkRow, type PhoneState } from '@/tracker/services/appleWatch/linkTypes';
+import { phoneState, type PhoneStateInput } from '@/tracker/services/appleWatch/phoneState';
+import { MAX_ROWS, rowsAhead } from '@/tracker/services/appleWatch/rowsAhead';
+import { livePlan } from '@/tracker/services/livePlan';
+import type { RowFill } from '@/tracker/services/restDone';
+import { fillForSet, type DraftExercise, type DraftSet } from '@/tracker/store/activeWorkoutStore';
+
+const FIXTURE = path.join(__dirname, '../../../modules/forge-rest/ios/Link/Tests/WatchLinkTests/Fixtures/contract-v1.json');
+const contract = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as { phone: PhoneState; phoneLocked: PhoneState; watch: { sets: unknown[] } };
+
+const START = 1_766_499_000_000;
+const row = (key: string, p: Partial<DraftSet> = {}): DraftSet => ({ key, weightKg: null, reps: null, isWarmup: false, done: false, ...p });
+const card = (key: string, name: string, sets: DraftSet[], o: Partial<DraftExercise> = {}): DraftExercise =>
+  ({ key, exerciseId: `id-${key}`, name, muscleGroup: 'chest', equipment: 'barbell', previousSets: [], sets, ...o }) as DraftExercise;
+/** The app's own grey hint, with no Target. */
+const realFill: RowFill = (ex, setKey) => fillForSet(ex, setKey, null);
+const hint: RowFill = () => ({ weightKg: 62.5, reps: 12 });
+
+const input = (p: Partial<PhoneStateInput> = {}): PhoneStateInput => ({
+  settings: { ringThroughDnd: false, openOnWatch: true, accent: '', askEffort: true },
+  units: 'metric',
+  lock: null,
+  workout: null,
+  text: '',
+  ended: null,
+  rest: { endsAt: null, startedAt: null, durationSec: 90, nextLabel: null },
+  defaultRestSec: 90,
+  fillFor: realFill,
+  ...p,
+});
+const keys = (o: object): string[] => Object.keys(o).sort();
+const rowsOf = (s: PhoneState): LinkRow[] => s.workout?.rows ?? [];
+
+describe('the contract with the Swift side', () => {
+  it('a full message has exactly the fields of contract-v1.json', () => {
+    const s = phoneState(
+      input({
+        workout: {
+          startedAt: START,
+          workoutName: 'Push day',
+          pausedAt: START + 1,
+          exercises: [card('ex-1', 'Bench Press', [row('set-3', { weightKg: 62.5, reps: 8 })]), card('ex-2', 'Pull Up', [row('set-4')], { logType: 'reps' })],
+        },
+        text: '2 of 6 sets done',
+        rest: { endsAt: START + 90_000, startedAt: START, durationSec: 90, nextLabel: 'Bench Press' },
+      }),
+    );
+    const want = contract.phone;
+    expect(keys(s)).toEqual(keys(want));
+    expect(keys(s.settings)).toEqual(keys(want.settings));
+    expect(keys(s.workout ?? {})).toEqual(keys(want.workout ?? {}));
+    expect(keys(s.rest ?? {})).toEqual(keys(want.rest ?? {}));
+    // A row with numbers, and an empty one: no `values`, `w` or `r` at all.
+    expect(rowsOf(s).map(keys)).toEqual(rowsOf(want).map(keys));
+    expect(s.workout).toMatchObject({ id: START, title: 'Push day', text: '2 of 6 sets done', paused: true });
+    expect(rowsOf(s)[0]).toMatchObject({ exKey: 'ex-1', setKey: 'set-3', label: 'Bench Press, set 1', values: '62.5|8||', w: 62.5, r: 8, wNeed: true, rest: 90 });
+    expect(rowsOf(s)[1]).toMatchObject({ exKey: 'ex-2', open: true, wOn: false, rOn: true, wNeed: false });
+    expect(s.rest).toEqual({ startedAt: START, endsAt: START + 90_000, next: 'Bench Press' });
+  });
+
+  it('a set of the watch is read with all its fields, and an empty field as null', () => {
+    expect(parseWaitingSets(JSON.stringify(contract.watch.sets))).toEqual([
+      { id: 'id-3', n: 3, workout: START, exKey: 'ex-1', setKey: 'set-3', label: 'Bench Press, set 3', values: '62.5|8||', w: 62.5, r: 8, rpe: 8.5, unit: 'kg', at: 1_766_500_000_190 },
+      { id: 'id-4', n: 4, workout: START, exKey: 'ex-2', setKey: 'set-4', label: 'Pull Up, set 1', values: null, w: null, r: null, rpe: null, unit: 'lb', at: 1_766_500_000_195 },
+    ]);
+  });
+
+  it('a broken text gives no sets and does not throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(parseWaitingSets('{')).toEqual([]);
+    expect(parseWaitingSets(null)).toEqual([]);
+    expect(parseWaitingSets([null, { n: 1 }, { id: 'x' }]).map((s) => s.id)).toEqual(['x']);
+    warn.mockRestore();
+  });
+});
+
+describe('settings, lock and end', () => {
+  it('a setting changes with no rest running', () => {
+    const on = { ringThroughDnd: true, openOnWatch: true, accent: '#FF5A1F', askEffort: false };
+    expect(phoneState(input({ settings: on, units: 'imperial' })).settings).toEqual({ ...on, unit: 'lb' });
+    // The end of a rest never clears it.
+    const resting = { endsAt: START + 1, startedAt: START, durationSec: 90, nextLabel: null };
+    const workout = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1')])] };
+    expect(phoneState(input({ settings: on, workout, rest: resting })).settings.ringThroughDnd).toBe(true);
+    expect(phoneState(input({ settings: on, workout })).settings.ringThroughDnd).toBe(true);
+  });
+
+  it('member without MettleUp Plus', () => {
+    const lock = { title: 'MettleUp Plus', text: 'Your watch needs MettleUp Plus.' };
+    const s = phoneState(
+      input({
+        lock,
+        workout: { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1')])] },
+        rest: { endsAt: START + 1, startedAt: START, durationSec: 90, nextLabel: null },
+      }),
+    );
+    expect(s.lock).toEqual(lock);
+    expect(rowsOf(s)).toEqual([]);
+    expect(s.rest).toBeUndefined();
+    const closed = phoneState(input({ lock, ended: { id: START, how: 'saved' } }));
+    expect(keys(closed)).toEqual(keys(contract.phoneLocked));
+  });
+
+  it('the end of the last workout goes when a new one is open', () => {
+    const ended = { id: START - 1, how: 'discarded' } as const;
+    expect(phoneState(input({ ended })).ended).toEqual(ended);
+    expect(phoneState(input({ ended, workout: { startedAt: START, exercises: [] } })).ended).toBeUndefined();
+  });
+});
+
+describe('the rows ahead', () => {
+  it('new member with no earlier numbers: no history, three exercises of three sets: nine rows', () => {
+    const exercises = ['a', 'b', 'c'].map((k) => card(k, `Lift ${k}`, [row(`${k}1`), row(`${k}2`), row(`${k}3`)]));
+    const rows = rowsOf(phoneState(input({ workout: { startedAt: START, exercises } })));
+    expect(rows.map((r) => r.setKey)).toEqual(['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'c1', 'c2', 'c3']);
+    for (const r of rows) {
+      expect(r.open).toBe(true);
+      expect(r).not.toHaveProperty('w');
+      expect(r).not.toHaveProperty('r');
+      expect(r).not.toHaveProperty('values');
+    }
+  });
+
+  it('a hold and a run with no numbers stay in the list, and it goes on behind them', () => {
+    const exercises = [
+      card('p', 'Plank', [row('p1'), row('p2')], { logType: 'time' }),
+      card('d', 'Run', [row('d1')], { logType: 'distance' }),
+      card('b', 'Bench Press', [row('b1')]),
+    ];
+    const rows = rowsAhead({ startedAt: START, exercises }, realFill, 'metric', 90);
+    expect(rows.map((r) => [r.setKey, r.open, r.values, r.rest])).toEqual([
+      ['p1', true, null, 90],
+      ['p2', true, null, 90],
+      ['d1', true, null, 90],
+      ['b1', true, null, 90],
+    ]);
+  });
+
+  it('a workout with numbers in every row: the same rows as `livePlan`', () => {
+    const w = {
+      startedAt: START,
+      workoutName: 'Push 1',
+      exercises: [
+        card('a', 'Bench Press', [row('w1', { isWarmup: true }), row('a1', { done: true, doneAt: 5, weightKg: 40, reps: 8 }), row('a2'), row('a3', { setType: 'drop' })], { supersetGroup: 1 }),
+        card('b', 'Row', [row('b1'), row('b2')], { supersetGroup: 1, restSec: 60 }),
+        card('c', 'Squat', [row('c0', { isWarmup: true }), row('c1')]),
+      ],
+    };
+    const plan = livePlan(w, hint, 'metric', 90, undefined, { rpe: true });
+    const same = (plan?.steps ?? []).filter((s) => s.exKey != null);
+    expect(same.length).toBeGreaterThan(4);
+    expect(rowsAhead(w, hint, 'metric', 90, { rpe: true })).toEqual(same);
+    // Empty rows with a reps box: the same too, with the row above that their numbers come from.
+    const bare = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')])] };
+    expect(rowsAhead(bare, realFill, 'metric', 90)).toEqual((livePlan(bare, realFill, 'metric', 90)?.steps ?? []).filter((s) => s.exKey != null));
+  });
+
+  it('a number typed in the row goes to the watch, never the grey hint behind it', () => {
+    const exercises = [card('p', 'Plank', [row('p1', { durationSec: 45 })], { logType: 'time' }), card('b', 'Bench Press', [row('b1', { weightKg: 70 })])];
+    const fill: RowFill = (ex) => (ex.key === 'p' ? { weightKg: 0, reps: 0, durationSec: 60 } : { weightKg: 60, reps: 8 });
+    expect(rowsAhead({ startedAt: START, exercises }, fill, 'metric', 90).map((r) => r.values)).toEqual(['0|0|45|', '70|8||']);
+  });
+
+  it('no effort question after a warm-up, and none when "Track RPE" is off', () => {
+    const workout = { startedAt: START, exercises: [card('a', 'Bench Press', [row('w1', { isWarmup: true }), row('a1')])] };
+    const ask = (askEffort: boolean): [boolean, boolean][] =>
+      rowsOf(phoneState(input({ workout, settings: { ringThroughDnd: false, openOnWatch: true, accent: '', askEffort } }))).map((r) => [r.warm, r.askEffort]);
+    expect(ask(true)).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    expect(ask(false)).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+  });
+
+  it('40 rows with long names stay under 30,000 bytes', () => {
+    const long = 'Single Arm Half Kneeling Cable Overhead Triceps Extension Rope';
+    const uuid = (n: number): string => `3f2504e0-4f89-41d3-9a0c-${String(n).padStart(12, '0')}`;
+    const exercises = [0, 1, 2, 3].map((e) =>
+      card(uuid(e), long, Array.from({ length: 15 }, (_, i) => row(uuid(1000 + e * 100 + i))), { previousSets: Array.from({ length: 15 }, () => ({ weightKg: 62.5, reps: 12 })) }),
+    );
+    const s = phoneState(input({ workout: { startedAt: START, exercises }, fillFor: hint }));
+    expect(rowsOf(s)).toHaveLength(MAX_ROWS);
+    expect(MAX_ROWS).toBe(40);
+    expect(Buffer.byteLength(JSON.stringify(s), 'utf8')).toBeLessThan(30_000);
+  });
+});

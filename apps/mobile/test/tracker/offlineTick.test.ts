@@ -78,8 +78,8 @@ vi.mock('react-native', () => {
 import { parseQueuedTicks } from '@/tracker/services/restCard';
 import { decideQueuedTick, fillFromSignature, hintSignature, type RowFill } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
-import { livePlan } from '@/tracker/services/livePlan';
-import { useActiveWorkout, type DraftExercise, type DraftSet, type SetFill } from '@/tracker/store/activeWorkoutStore';
+import { livePlan, PLAN_MAX_ROWS } from '@/tracker/services/livePlan';
+import { fillForSet, useActiveWorkout, type DraftExercise, type DraftSet, type SetFill } from '@/tracker/store/activeWorkoutStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 
 const row = (key: string, p: Partial<DraftSet> = {}): DraftSet => ({ key, weightKg: null, reps: null, isWarmup: false, done: false, ...p });
@@ -97,6 +97,8 @@ const hints =
     }
     return { weightKg: 35, reps: 11 };
   };
+/** The app's own rule for the grey hint, with no Target: nothing for a first-time set. */
+const realFill: RowFill = (ex, setKey) => fillForSet(ex, setKey, null);
 const START = 1_760_000_000_000;
 
 describe('the plan the native card is handed (livePlan)', () => {
@@ -134,16 +136,107 @@ describe('the plan the native card is handed (livePlan)', () => {
     ]);
   });
 
-  it('stops at a row with nothing to save (the app must be opened there)', () => {
+  // R-1164 (openspec watch-first-sets): the watch logs a set with no numbers, also with the phone app closed, so the
+  // plan goes on behind it. Before, it stopped at the first set that had nothing to save.
+  it('goes on behind a set that the watch can fill', () => {
     const w = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2')])] };
     const p = livePlan(w, hints({ a1: { weightKg: 50, reps: 5 }, a2: null }), 'metric', 90);
-    // a1 can be ticked from the shade; a2 has nothing to save: the plan ends there, no button.
-    expect(p?.steps.map((s) => [s.setKey, s.open, s.values])).toEqual([
-      ['a1', false, '50|5||'],
-      ['a2', true, null],
+    // a1 can be ticked from the shade; a2 has nothing to save by itself: no button, and the watch can fill it.
+    expect(p?.steps.map((s) => [s.setKey, s.open, s.values, s.rest])).toEqual([
+      ['a1', false, '50|5||', 90],
+      ['a2', true, null, 90],
+      [null, false, null, 0],
     ]);
+    expect(p?.steps[1].from).toBeNull(); // the set above has its numbers already
+    expect(p?.steps[2].text).toBe('All sets done · Finish');
     const bare = livePlan({ startedAt: START, exercises: [card('a', 'Pull-up', [row('p1')], { logType: 'reps' })] }, () => null, 'metric', 90);
-    expect(bare?.steps).toEqual([expect.objectContaining({ exKey: 'a', setKey: 'p1', open: true, values: null, rest: 0 })]);
+    expect(bare?.steps).toHaveLength(2);
+    expect(bare?.steps[0]).toMatchObject({ exKey: 'a', setKey: 'p1', open: true, values: null, rest: 90, from: null });
+    expect(bare?.steps[0].watch?.entry?.rest).toBe(90); // the watch starts this rest itself when it is cut off
+    expect(bare?.steps[1].exKey).toBeNull();
+  });
+
+  it('stops at a hold with no time (the app must be opened there), and at a distance with no numbers', () => {
+    for (const logType of ['time', 'distance', 'time_distance'] as const) {
+      const p = livePlan({ startedAt: START, exercises: [card('a', 'Plank', [row('h1'), row('h2')], { logType })] }, () => null, 'metric', 90);
+      expect(p?.steps).toHaveLength(1);
+      expect(p?.steps[0]).toMatchObject({ exKey: 'a', setKey: 'h1', open: true, values: null, rest: 0, from: null });
+    }
+  });
+
+  it('three empty sets: three open steps, each one after the first takes the numbers of the set above', () => {
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')])] }, realFill, 'metric', 90);
+    expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null])).toEqual([
+      ['a1', true, null],
+      ['a2', true, 'a1'],
+      ['a3', true, 'a2'],
+      [null, false, null],
+    ]);
+    // Nobody knows the numbers here: the boxes of the watch stay empty in the plan.
+    for (const s of p?.steps.slice(0, 3) ?? []) expect(s.watch).toMatchObject({ goal: '', entry: { w: null, r: null } });
+  });
+
+  it('a warm-up gives its numbers to no working set', () => {
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('w1', { isWarmup: true }), row('a1'), row('a2')])] }, realFill, 'metric', 90);
+    expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null])).toEqual([
+      ['w1', true, null],
+      ['a1', true, null],
+      ['a2', true, 'a1'],
+      [null, false, null],
+    ]);
+  });
+
+  it('a drop set takes no numbers from above, gives none, and has no rest before it', () => {
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('d1', { setType: 'drop' }), row('a2')])] }, realFill, 'metric', 90);
+    expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null, s.rest])).toEqual([
+      ['a1', true, null, 0],
+      ['d1', true, null, 90],
+      ['a2', true, 'a1', 90],
+      [null, false, null, 0],
+    ]);
+  });
+
+  it('a set with a typed weight and no reps is open too, and keeps its own weight', () => {
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2', { weightKg: 50 }), row('a3')])] }, realFill, 'metric', 90);
+    expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null])).toEqual([
+      ['a1', true, null],
+      ['a2', true, null],
+      ['a3', true, 'a2'],
+      [null, false, null],
+    ]);
+    expect(p?.steps[1].watch?.entry).toMatchObject({ w: 50, r: null });
+  });
+
+  it('a superset of two new exercises: in turns, a rest only at the end of each round, numbers from the same exercise', () => {
+    const w = {
+      startedAt: START,
+      exercises: [card('a', 'Bench Press', [row('a1'), row('a2')], { supersetGroup: 1 }), card('b', 'Row', [row('b1'), row('b2')], { supersetGroup: 1 })],
+    };
+    const p = livePlan(w, realFill, 'metric', 60);
+    expect(p?.steps.map((s) => [s.setKey, s.rest, s.from?.setKey ?? null])).toEqual([
+      ['a1', 0, null],
+      ['b1', 60, null],
+      ['a2', 0, 'a1'],
+      ['b2', 60, 'b1'],
+      [null, 0, null],
+    ]);
+  });
+
+  it('the words for the numbers follow the type, the unit and "each" of the exercise', () => {
+    const two = [row('s1'), row('s2')];
+    const formOf = (o: Partial<DraftExercise>, units: 'metric' | 'imperial') => livePlan({ startedAt: START, exercises: [card('a', 'Move', two, o)] }, realFill, units, 90)?.steps[1].from;
+    expect(formOf({ loadMode: 'both' }, 'metric')).toEqual({ setKey: 's1', w: '{w} kg each × {r}', bare: null });
+    expect(formOf({ logType: 'weighted' }, 'metric')).toEqual({ setKey: 's1', w: '+{w} kg × {r}', bare: '{reps}' });
+    expect(formOf({ logType: 'assisted' }, 'imperial')).toEqual({ setKey: 's1', w: '{reps} with {w} lb assistance', bare: '{reps}' });
+    expect(formOf({ logType: 'reps' }, 'imperial')).toEqual({ setKey: 's1', w: null, bare: '{reps}' });
+  });
+
+  it('never more than 40 rows, also when no set has numbers', () => {
+    const many = Array.from({ length: PLAN_MAX_ROWS + 5 }, (_, i) => row(`a${i + 1}`));
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', many)] }, realFill, 'metric', 90);
+    expect(PLAN_MAX_ROWS).toBe(40);
+    expect(p?.steps).toHaveLength(40);
+    expect(p?.steps[39]).toMatchObject({ setKey: 'a40', open: true, from: { setKey: 'a39' } });
   });
 
   // N3 (watch-and-phone-agree): OfflineTick needs a step AFTER the tapped row, so the last set needs this second step.

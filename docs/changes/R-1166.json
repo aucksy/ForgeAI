@@ -51,6 +51,23 @@
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkTypesTests.swift",
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/OutboxTests.swift",
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/RowsAheadTests.swift",
+    "apps/mobile/src/tracker/services/appleWatch/linkTypes.ts",
+    "apps/mobile/src/tracker/services/appleWatch/phoneState.ts",
+    "apps/mobile/src/tracker/services/appleWatch/rowsAhead.ts",
+    "apps/mobile/src/tracker/services/appleWatch/watchSetOutcome.ts",
+    "apps/mobile/test/tracker/appleWatch/phoneState.test.ts",
+    "apps/mobile/test/tracker/appleWatch/watchSetOutcome.test.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/tracker/services/appleWatch/watchSetsRepo.ts",
+    "apps/mobile/test/tracker/appleWatch/watchSetsRepo.test.ts",
+    "apps/mobile/src/tracker/services/tickFollowUp.ts",
+    "apps/mobile/test/tracker/auditC1LiveWorkout.test.ts",
+    "apps/mobile/src/tracker/services/appleWatch/appleWatchNative.ts",
+    "apps/mobile/src/onboarding/eraseDevice.ts",
+    "apps/mobile/test/onboarding/eraseCoverage.test.ts",
+    "apps/mobile/src/tracker/services/appleWatch/appleWatchLink.ts",
+    "apps/mobile/src/tracker/components/WorkoutPresenceHost.tsx",
+    "apps/mobile/test/tracker/appleWatch/appleWatchLink.test.ts",
     "docs/changes/R-1166.json",
     "openspec/changes/apple-watch-foundation/tasks.md"
   ],
@@ -88,6 +105,7 @@
       "evidence": ""
     }
   },
+  "commits": ["90404d154", "c888f8519", "56b79ad2a"],
   "escapes": [],
   "gate_log": []
 }

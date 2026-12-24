@@ -85,7 +85,8 @@ New in `WEAR/WatchLayout.kt`, `WatchCopy.restLine(card: SetCard, warm: Boolean, 
 | The phone has not named the next set, less than 3 seconds | null: no line, no tap area (as today) |
 | The phone has not named the next set, 3 seconds or more | "End rest" |
 
-The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. When the words "All sets done..." show (tag "status"), they stand 8 px
+The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. After the final set (picture review, 24 Dec 2026, 00:52): the place of the exercise name says "All sets done" and one line
+"Tap Finish on your phone" (tag "status") stands where "Previous" stands; "End rest" keeps its normal place. The phone's other words without a set ("Add an exercise on your phone.") stand 8 px
 higher (`Centered(px, 212f + REST_SHIFT)`, line height 1.15; in this case both lines keep the size of text size 1.0) and "End rest" stands at `260f + REST_SHIFT`; in all other cases the line stands where "Next" stands today.
 
 ### The steps
@@ -131,7 +132,7 @@ The two tables in proposal.md are the source. Source of truth for each fact:
 | RestScreen | The countdown with -15 and +15 | still works: countdown, -15 and +15 | WatchLogRenderTest pictures, all watch sizes; RestTapTest (task 1.7) |
 | RestScreen | The exercise name and the "Saved" chip | still works: the exercise name and the "Saved" chip | WatchLogRenderTest pictures |
 | TopBar | Effort screen | still works: effort screen | WatchLogRenderTest: the effort pictures do not change by one pixel; "skipEffort" is still there |
-| TopBar | Next set screen; exercise done screen; not saved screen | still works: next set, exercise done and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
+| TopBar | Next set screen; not saved screen | still works: next set and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
 | onSkipRest | Rest card in the watch's notification list (it has its own Skip) | still works: rest card in the notification list | RestOnTimeTest (runs again) |
 | onSkipRest | The phone's rest timer and rest card | still works: the phone's rest ends with the watch | restDone.test.ts (runs again); cloud watch check of task 3.3 (the "skip" line in the log) |
 | WatchState.rest | "Rest is over" screen and its one buzz | still works: Rest is over | RestOnTimeTest, WatchLinkTest, WatchLogRenderTest |
@@ -155,7 +156,7 @@ right, a tap on the orange line ends the rest; steps from the watch itself, aske
 
 1. `watch-and-phone-agree` is on main. 2. `watch-first-sets` is on main. 3. This change on main. 4. The privacy words live (his yes for the panel deploy).
 5. The release he picks. Going back: the watch app before this change works with every phone app, so it can be put back alone.
-`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from main after it and keeps both parts.
+`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from its finished watch part and keeps both parts; it lands after it.
 
 ## 9. Not known
 

@@ -145,7 +145,7 @@ as submitted. Make Play match this list (the main session does it in Play Consol
 | Personal info → Phone number | Yes | Yes (your gym) | Yes | App functionality | Typed at QR check-in; sent to the gym's payment company for an online payment |
 | Personal info → Other info | Yes | No | Yes | App functionality | Age, height, goal, bio, link in the saved profile |
 | Health and fitness → Fitness info | Yes | **Yes** (your gym: trainer summary ON by default, leaderboard numbers, busy-machine starts, reports on request; gym mates if switched on) | Yes | App functionality | Saved workouts, body weight (incl. Health Connect weigh-ins), measurements |
-| Health and fitness → Health info | No | - | - | - | Sleep and steps read on the phone only; heart rate shown on the watch only |
+| Health and fitness → Health info | No | - | - | - | Sleep and steps read on the phone only; steps also shown on the watch, from its own count, never saved or sent; heart rate shown on the watch only |
 | Photos and videos → Photos | No | - | - | - | Progress photos never leave the phone (desk photos are taken in the web admin app, not this app) |
 | Messages → Other in-app messages | Yes | No (they go to the user's own gym, user-started) | Yes | App functionality | Desk messages, Ask a trainer |
 | Financial info → Purchase history | Yes | No | Yes | App functionality | Shop orders; payment requests from the gym |
@@ -160,6 +160,12 @@ as submitted. Make Play match this list (the main session does it in Play Consol
 Also: encrypted in transit = Yes; deletion = both ways, URL https://mettleup.fit/delete-account; Health apps declaration:
 phone READ_WEIGHT, READ_STEPS, READ_SLEEP, WRITE_EXERCISE, WRITE_ACTIVE_CALORIES_BURNED; **the watch app's
 READ_HEART_RATE / BODY_SENSORS must be declared too if the watch bundle uploads it (check the Health apps form lists it).**
+ACTIVITY_RECOGNITION (watch app only, F378, 23 Dec 2026): the steps of the day on the rest screen.
+**Read live in Play Console on 23 Dec 2026, 23:27 IST (nothing changed):** "Health apps" (last edited 13 Nov 2026) names WRITE_EXERCISE,
+WRITE_ACTIVE_CALORIES_BURNED, READ_WEIGHT, READ_STEPS, READ_SLEEP, READ_HEART_RATE and BODY_SENSORS, with "Activity and fitness" and "Nutrition
+and weight management" ticked, and a text for each permission; the two heart rate texts name the watch app. ACTIVITY_RECOGNITION is not there:
+no uploaded build asks for it yet. "Data safety" (last edited 25 Nov 2026): 8 data types, encrypted in transit, deletion link given; the store page
+names "Health info and Fitness info" as collected. The steps on the watch stay on the watch, so "Data safety" needs no new line.
 Service providers (Supabase, Cloudflare, Google, Groq, Anthropic, Meta) are not "sharing" in Play's terms.
 
 ## 5. Decisions only the owner can make

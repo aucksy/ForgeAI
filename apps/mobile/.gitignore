@@ -38,3 +38,6 @@ qa/test-assets/
 
 # F20: RepDB pictures are fetched at build time (licence: no republishing; this repo is public)
 /assets/exercise-pictures/
+
+# R-1166: plugins/apple-watch copies the shared Swift files here for a build with the Apple Watch app
+/targets/watch/WatchLink/

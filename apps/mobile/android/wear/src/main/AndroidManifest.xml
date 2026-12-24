@@ -17,6 +17,8 @@
        health.READ_HEART_RATE; earlier versions use BODY_SENSORS. Both are asked for. -->
   <uses-permission android:name="android.permission.BODY_SENSORS" />
   <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+  <!-- The steps of the day on the rest screen (Health Services STEPS_DAILY). Asked one time, only with no workout open (F378). -->
+  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
   <!-- The rest's end alarm. R-167 (28 Oct 2026, the watch app goes to Google Play): NO
        USE_EXACT_ALARM, as the phone since 0.56.1. Play allows it only for alarm-clock and calendar
        apps. SCHEDULE_EXACT_ALARM is the watch's "Alarms & reminders" switch (off by default on a new

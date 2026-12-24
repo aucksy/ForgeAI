@@ -36,53 +36,23 @@ object OfflineTick {
   /** At most this many ticks wait for the app (more than any workout has). */
   private const val MAX_QUEUED = 100
   private const val LOG_TAG = "ForgeRest"
-  /** C5-11: a live card (words or plan) older than this belongs to a forgotten workout. */
+  /**
+   * C5-11: after a phone restart a live card (words or plan) older than this is not put back ([RestCard.recover]): it
+   * belongs to a forgotten workout. R-1164: only for that card; a Done may use the plan for [OfflinePlan.PLAN_MAX_MS].
+   */
   const val STALE_MS = 60L * 60_000L
 
-  private fun str(o: JSONObject, k: String): String? =
-    if (o.isNull(k)) null else o.optString(k, "").ifEmpty { null }
+  private fun str(o: JSONObject, k: String): String? = OfflinePlan.str(o, k)
 
-  /** What the plan says about the tapped row and the one after it. */
-  private class Step(
-    val workout: Long,
-    val exKey: String,
-    val setKey: String,
-    val values: String?,
-    val label: String?,
-    val restSec: Int,
-    val next: JSONObject,
-    /** Watch logging: the numbers logged on the watch (JSON); null = the card's numbers. */
-    val log: String? = null,
-  )
-
-  /** The tapped row in the kept plan, or null when the plan cannot place it. */
-  private fun find(ctx: Context, intent: Intent): Step? {
+  /** The tapped row in the kept plan ([OfflinePlan.find]), or null when the plan cannot place it. */
+  private fun find(ctx: Context, intent: Intent): OfflinePlan.Step? {
     return try {
       val workout = intent.getLongExtra(RestCard.EXTRA_DONE_WORKOUT, 0L)
       val exKey = intent.getStringExtra(RestCard.EXTRA_DONE_EX) ?: return null
       val setKey = intent.getStringExtra(RestCard.EXTRA_DONE_SET) ?: return null
-      if (workout <= 0L) return null
       val plan = WorkoutCard.plan(ctx) ?: return null
-      if (plan.optLong("workout", 0L) != workout) return null
-      val steps = plan.optJSONArray("steps") ?: return null
-      var at = -1
-      for (k in 0 until steps.length()) {
-        val s = steps.optJSONObject(k) ?: continue
-        if (str(s, "exKey") == exKey && str(s, "setKey") == setKey) {
-          at = k
-          break
-        }
-      }
-      if (at < 0 || at + 1 >= steps.length()) return null
-      val step = steps.optJSONObject(at) ?: return null
-      val next = steps.optJSONObject(at + 1) ?: return null
-      if (step.optBoolean("open", false)) return null
-      val values = str(step, "values")
-      // The button carries the hint it was posted with: a card older than the plan never ticks
-      // other numbers than the ones it showed.
       val tapped = intent.getStringExtra(RestCard.EXTRA_DONE_VALUES)
-      if (tapped != null && tapped != values) return null
-      Step(workout, exKey, setKey, values, str(step, "label"), step.optInt("rest", 0), next, intent.getStringExtra(RestCard.EXTRA_DONE_LOG))
+      OfflinePlan.find(plan, workout, exKey, setKey, tapped, intent.getStringExtra(RestCard.EXTRA_DONE_LOG))
     } catch (_: Exception) {
       null
     }
@@ -90,23 +60,27 @@ object OfflineTick {
 
   /**
    * The tap with the app closed. True when it was handled here (ticked and moved on, or already
-   * waiting: a second tap, or a watch's lagging copy of the card); false = not placed by the plan.
+   * waiting: a second tap, or a watch's lagging copy of the card; R-1164: a second tap soon after the
+   * first corrects its numbers); false = not placed by the plan.
    */
   @Synchronized
   fun run(ctx: Context, intent: Intent): Boolean {
     // C5-11 (16 Oct 2026): a workout left open and forgotten kept its card, and a stray tap days
-    // later logged a set and started a rest that rang. A card whose words and plan are over
-    // [STALE_MS] old is not acted on here: the tap waits for the app with the "Open ForgeAI" note.
-    if (!WorkoutCard.keptWithin(ctx, STALE_MS)) {
-      android.util.Log.i(LOG_TAG, "tap with the app closed on a card over ${STALE_MS / 60_000L} min old: left for the app")
+    // later logged a set and started a rest that rang. A card whose words and plan are over 3 hours
+    // old ([OfflinePlan.PLAN_MAX_MS]; 60 minutes until R-1164) is not acted on here: the tap waits for
+    // the app with the "Open ForgeAI" note. An idle hour before it is paused first ([WorkoutCard.settled]).
+    // [STALE_MS], 60 minutes, is only for the card after a phone restart.
+    if (!WorkoutCard.keptWithin(ctx, OfflinePlan.PLAN_MAX_MS)) {
+      android.util.Log.i(LOG_TAG, "tap with the app closed on a card over ${OfflinePlan.PLAN_MAX_MS / 60_000L} min old: left for the app")
       return false
     }
     val s = find(ctx, intent) ?: return false
     val now = System.currentTimeMillis()
-    when (enqueue(ctx, s, now)) {
+    val queued = enqueue(ctx, s, now)
+    when (queued) {
       Queued.ALREADY -> return true
       Queued.FULL -> return false
-      Queued.ADDED -> Unit
+      Queued.ADDED, Queued.FIXED -> Unit
     }
     val nextEx = str(s.next, "exKey")
     val nextSet = str(s.next, "setKey")
@@ -115,24 +89,17 @@ object OfflineTick {
     val nextLabel = str(s.next, "label")
     val target = if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, nextOpen, nextValues) else null
     val allDone = target == null
-    // The live card's words move on to the next row (shown now, or when the rest is over).
-    val doneJson = if (target == null) {
-      null
-    } else {
-      try {
-        JSONObject()
-          .put("workout", s.workout)
-          .put("exKey", target.exKey)
-          .put("setKey", target.setKey)
-          .put("open", target.open)
-          .put("values", target.values ?: JSONObject.NULL)
-          .put("label", nextLabel ?: JSONObject.NULL)
-          // R-166: the next row's lines for the watch app (livePlan.ts step.watch), as the app sends.
-          .apply { s.next.optJSONObject("watch")?.let { put("watch", it) } }
-          .toString()
-      } catch (_: Exception) {
-        null
-      }
+    // The live card's words move on to the next row (shown now, or when the rest is over). R-1164: this Done waits
+    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it.
+    val next = OfflinePlan.nextRow(s, waiting(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
+    if (queued == Queued.FIXED) {
+      // The first Done started the rest and moved the clock already: only the numbers change, and the watch hears the
+      // next set again.
+      WearSync.sendNextAgain()
+      WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", next.text, str(s.next, "image"), next.doneJson)
+      WorkoutCard.restore(ctx)
+      android.util.Log.i(LOG_TAG, "second tap with the app closed: ${s.exKey}/${s.setKey} corrected for the app")
+      return true
     }
     // R-55 (review): a tick while the workout was paused resumes it at the tick (the app's own rule,
     // activeWorkoutStore), so a paused clock starts running again from the time it showed.
@@ -151,7 +118,7 @@ object OfflineTick {
       android.util.Log.w(LOG_TAG, "workout clock not resumed after an offline tick", e)
       null
     }
-    WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", str(s.next, "text") ?: "", str(s.next, "image"), doneJson, clockJson)
+    WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", next.text, str(s.next, "image"), next.doneJson, clockJson)
     // R-674: a watch Done carries when he pressed it ("at"); the rest starts then, as the open app does
     // (restDone.ts watchRestStart), or not at all when it already ran out on the watch.
     val restFrom = if (s.restSec > 0) WearWire.restStart(watchAt(s.log), now, s.restSec.toLong()) else null
@@ -188,36 +155,34 @@ object OfflineTick {
     }
   }
 
-  private enum class Queued { ADDED, ALREADY, FULL }
+  /** What [enqueue] did; FIXED (R-1164) = the set waits already and its numbers were corrected. */
+  private enum class Queued { ADDED, FIXED, ALREADY, FULL }
 
-  /** Keeps the tick for the app, in order, once per row. Written at once (commit). */
-  private fun enqueue(ctx: Context, s: Step, at: Long): Queued {
-    val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val arr = try {
+  /** The ticks that wait for the app, oldest first; empty when there are none or they do not read back. */
+  private fun waiting(p: android.content.SharedPreferences): JSONArray =
+    try {
       JSONArray(p.getString("ticks", null) ?: "[]")
     } catch (_: Exception) {
       JSONArray()
     }
-    for (k in 0 until arr.length()) {
-      val o = arr.optJSONObject(k) ?: continue
-      if (o.optLong("workout", 0L) == s.workout && str(o, "exKey") == s.exKey && str(o, "setKey") == s.setKey) return Queued.ALREADY
+
+  /** Keeps the tick for the app, in order, once per row. Written at once (commit). */
+  private fun enqueue(ctx: Context, s: OfflinePlan.Step, at: Long): Queued {
+    val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val arr = waiting(p)
+    // R-1164: a second Done for the newest set, soon after the first, with other numbers: he corrected them.
+    val fixed = OfflinePlan.corrected(arr, s, at)
+    if (fixed != null) {
+      p.edit().putString("ticks", fixed.toString()).commit()
+      return Queued.FIXED
     }
+    if (OfflinePlan.alreadyWaiting(arr, s)) return Queued.ALREADY
     // Review fix: a row the app already took (a watch's late copy of the card, tapped after the
     // app read the queue but before it posted a new plan) is not ticked or rested a second time.
     if (keyOf(s.workout, s.exKey, s.setKey) in takenKeys(p)) return Queued.ALREADY
     if (arr.length() >= MAX_QUEUED) return Queued.FULL
     return try {
-      arr.put(
-        JSONObject()
-          .put("workout", s.workout)
-          .put("exKey", s.exKey)
-          .put("setKey", s.setKey)
-          .put("values", s.values ?: JSONObject.NULL)
-          .put("label", s.label ?: JSONObject.NULL)
-          .put("at", at)
-          // Watch logging: the app saves the numbers chosen on the watch (restDone.ts decideQueuedTick).
-          .apply { s.log?.let { put("log", it) } },
-      )
+      arr.put(OfflinePlan.queueEntry(s, at))
       p.edit().putString("ticks", arr.toString()).commit()
       Queued.ADDED
     } catch (_: Exception) {
@@ -249,9 +214,30 @@ object OfflineTick {
     return raw
   }
 
+  /**
+   * R-1164: the app gave a new [plan] (JSON; null = none came with this post). A set in it that the app took before was
+   * unticked, so a Done for it counts again ([OfflinePlan.forgetTaken]).
+   *
+   * Call it with no lock of [WorkoutCard] held: [run] holds the lock of this object and then takes that one, so the
+   * other order could freeze the app. That is why ForgeRestModule calls it and not the card.
+   */
+  @Synchronized
+  fun forgetTaken(ctx: Context, plan: String?) {
+    if (plan == null) return
+    try {
+      val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      val taken = takenKeys(p)
+      if (taken.isEmpty()) return
+      val left = OfflinePlan.forgetTaken(taken, JSONObject(plan))
+      if (left.size != taken.size) p.edit().putString("taken", JSONArray(left).toString()).commit()
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "taken sets not compared with the new plan", e)
+    }
+  }
+
   private const val MAX_TAKEN = 100
 
-  private fun keyOf(workout: Long, exKey: String, setKey: String): String = "$workout|$exKey|$setKey"
+  internal fun keyOf(workout: Long, exKey: String, setKey: String): String = "$workout|$exKey|$setKey"
 
   private fun takenKeys(p: android.content.SharedPreferences): List<String> =
     try {

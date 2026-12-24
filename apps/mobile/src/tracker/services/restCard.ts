@@ -68,6 +68,8 @@ interface Native {
    */
   setDoneTarget?(workout: number, exKey: string | null, setKey: string | null, open: boolean, values: string | null): boolean;
   takePendingDone?(): Record<string, unknown> | null;
+  /** R-1164: the same map, and the phone keeps the tap. Older native pieces lack it. */
+  peekPendingDone?(): Record<string, unknown> | null;
   postDoneNote?(title: string, text: string): boolean;
   /** Review fix: the app has acted on a Done tap (its broadcast may end; else it ends after ~2 s). */
   doneSettled?(): boolean;
@@ -423,6 +425,19 @@ export function takePendingDone(): DoneRequest | null {
   try {
     return parsePendingDone(N()?.takePendingDone?.() ?? null);
   } catch {
+    return null;
+  }
+}
+
+/**
+ * R-1164: the Done tap that waits with the phone, only looked at: the phone keeps it, and `takePendingDone`
+ * still gives it. Null when none waits, or when the native piece is older and lacks the function.
+ */
+export function peekPendingDone(): DoneRequest | null {
+  try {
+    return parsePendingDone(N()?.peekPendingDone?.() ?? null);
+  } catch {
+    // quiet: a phone part that cannot answer counts as "nothing waits"; the tap is then taken at once, as before.
     return null;
   }
 }

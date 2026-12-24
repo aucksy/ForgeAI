@@ -1,6 +1,10 @@
 {
-  "platforms": ["android"],
+  "platforms": ["android", "ios"],
   "android": {
     "modules": ["com.forgeai.rest.ForgeRestModule"]
+  },
+  "ios": {
+    "modules": ["ForgeAppleWatchModule"],
+    "appDelegateSubscribers": ["ForgeAppleWatchDelegate"]
   }
 }

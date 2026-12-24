@@ -161,6 +161,23 @@ export function setInWords(p: PrevSet, lt: LogType, units: UnitSystem, mode: Loa
   }
 }
 
+/** `setInWords` with {w} (weight), {r} (reps) and {reps} ("8 reps") in place of the numbers, for the phone's native part. PURE. */
+export function setWordsForm(lt: LogType, units: UnitSystem, mode: LoadMode = 'one'): { w: string | null; bare: string | null } {
+  const unit = weightUnitOf(units);
+  switch (lt) {
+    case 'reps':
+      return { w: null, bare: '{reps}' };
+    case 'weighted':
+      return { w: `+{w} ${unit} × {r}`, bare: '{reps}' };
+    case 'assisted':
+      return { w: `{reps} with {w} ${unit} assistance`, bare: '{reps}' };
+    case 'weight_reps':
+      return { w: `{w} ${unit}${weightIsEach(mode) ? ' each' : ''} × {r}`, bare: null };
+    default:
+      return { w: null, bare: null };
+  }
+}
+
 /**
  * Idea 2 (R-637): done only in another workout — the same words as idea 1, naming that workout
  * ("Previous: 3 Oct · Legs B"; no name → "Previous: 3 Oct"). null when there is nothing to say. PURE.
