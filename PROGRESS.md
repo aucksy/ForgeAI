@@ -49,6 +49,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   (The release task runs these words through the member-words skill before a member reads them.)
 - R-1166 apple-watch-foundation (openspec/changes/apple-watch-foundation; iPhone and Apple Watch, NOT on main yet, switched off
   with METTLEUP_WATCH): a set goes from an Apple Watch to the iPhone. No member sees it, so it has no line in What's new.
+- R-1167 apple-watch-screens (openspec/changes/apple-watch-screens; iPhone and Apple Watch, NOT on main yet, the same switch): the
+  workout pages of the Apple Watch in the look of his yes of 24 Dec 2026. No member sees them, so no line in What's new.
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

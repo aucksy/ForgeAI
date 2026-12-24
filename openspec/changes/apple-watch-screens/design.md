@@ -355,7 +355,7 @@ The screen is dim when `@Environment(\.isLuminanceReduced)` is true. SE 2 has no
 | 11 | Else | W27 | When a workout starts |
 
 **Phone away during a workout:** no page is in the way. The boxes, Done and the rest go on. That is the job of the link.
-**A set that only the phone can log** (a hold with no time, a distance with no number; find 3): while `phoneNear` is false, the watch passes over it when a set that it can log stands behind it. When none stands behind it, or when the phone is near, it shows with "Log this set on your phone". The phone keeps the set open, so nothing is lost.
+**A set that only the phone can log** (a hold with no time, a distance with no number; find 3): while `phoneNear` is false, the watch passes over it when a set that it can log stands behind it. When none stands behind it, or when the phone is near, it shows with "Log this set on your phone". The phone keeps the set open, so nothing is lost. When the phone comes near while he changes numbers on a set behind it, the passed set shows again and the numbers that he did not save go; no logged set is touched.
 **No exercise in the workout** (find 9): the phone says it with one optional field, `workout.empty` = true. The watch does not read it out of a sentence.
 There is no "exercise done" page: row 7 opens the first set of the next exercise, with "New exercise" by the rule of `LogFlow.named` / `newExercise` [CODE].
 
@@ -402,7 +402,8 @@ No phone app without these fields was ever given out: the link and these pages l
 | The rest is known: it ran out here a moment ago, or its set came when its time was already over, or the iPhone app was started again | Starts the same rest again: from `startedAt` to the wanted end | Yes |
 | Else | Waits. Looks again at the next message and when a rest starts | No |
 
-After each line with "Yes" the phone sends its state again, also when nothing changed.
+"He wants no rest" counts as "the wanted end has passed" in each line below the third one. With no open workout (he finished) no rest starts again: nothing, "Yes".
+After each line with "Yes" the phone sends its state again, also when nothing changed. One button = one message: while it changes the timer, no state goes out, so the watch never reads "heard, and that rest is over" before the rest runs again.
 - **A rest started again** (`restartRest` in `tickFollowUp.ts`) has the same label and the same Done on its card as after the tick of its set, and it belongs to that set: when he unticks the set, the rest goes.
 
 **When the app stops being active** (wrist down, another app): `scenePhase` is not `.active` -> `WatchPages.leaveScreen(now:)` calls `setEffort(id:rpe: nil)` for the open question. Reason: watchOS may pause the app, and the 4-second timer pauses with it; the set would leave late. It is safe on the disk in every case.
