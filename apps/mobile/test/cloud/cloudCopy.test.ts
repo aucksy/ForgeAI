@@ -1071,4 +1071,48 @@ describe('two phones with one account', () => {
     expect(server.live('w')).toHaveLength(3);
     expect(await line()).toBe(ACCOUNT_WORDS.allCopied('now'));
   });
+
+  it('an own exercise deleted here stays deleted when the other phone changes a rest time; the other rest times come', async () => {
+    await phone();
+    for (const [id, name] of [['own-1', 'My cable thing'], ['own-2', 'My other thing']]) {
+      db.raw.run("INSERT INTO exercises (id, name, muscle_group, equipment, is_compound) VALUES (?, ?, 'back', 'cable', 0)", [id, name]);
+      db.raw.run('INSERT INTO exercise_prefs (exercise_id, rest_sec) VALUES (?, 100)', [id]);
+    }
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('first', { force: true });
+    const old = server.rows.get('p:all')!;
+    online(server, false);
+    db.raw.run("DELETE FROM exercise_prefs WHERE exercise_id = 'own-1'");
+    db.raw.run("DELETE FROM exercises WHERE id = 'own-1'");
+    await sync.copyNow('no internet', { force: true });
+    // The other phone, later: both rest times to 120.
+    server.rows.set('p:all', { ...old, data: old.data!.replaceAll('100', '120'), editedAt: Date.now() + 1000 });
+    online(server, true);
+    updated();
+    for (const why of ['1', '2', '3']) await sync.copyNow(why, { force: true });
+    expect(db.all('SELECT id FROM exercises WHERE catalog_key IS NULL')).toEqual([{ id: 'own-2' }]);
+    expect(db.all('SELECT exercise_id, rest_sec FROM exercise_prefs')).toEqual([{ exercise_id: 'own-2', rest_sec: 120 }]);
+    expect(server.live('x').map((x) => x.id)).toEqual(['own-2']);
+  });
+
+  it('still works: a workout of the other phone that uses the deleted exercise brings it, with its name', async () => {
+    await phone();
+    db.raw.run("INSERT INTO exercises (id, name, muscle_group, equipment, is_compound) VALUES ('own-1', 'My cable thing', 'back', 'cable', 0)");
+    const w = await workout(T, [['My cable thing', 40, 10]]);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('first', { force: true });
+    online(server, false);
+    await (await import('@/db/queuedWrites')).deleteSession(w);
+    db.raw.run("DELETE FROM exercises WHERE id = 'own-1'");
+    await sync.copyNow('no internet', { force: true });
+    const item = server.rows.get(`w:${w}`)!;
+    server.rows.set('w:other', { ...item, id: 'other', data: item.data!.replace('40', '45'), editedAt: Date.now() + 1000 });
+    online(server, true);
+    updated();
+    for (const why of ['1', '2']) await sync.copyNow(why, { force: true });
+    expect(db.all("SELECT name FROM exercises WHERE id = 'own-1'")).toEqual([{ name: 'My cable thing' }]);
+    expect(workouts().map((x) => x.id)).toEqual(['other']);
+  });
 });

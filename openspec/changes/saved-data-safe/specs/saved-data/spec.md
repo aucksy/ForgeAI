@@ -87,6 +87,10 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a backup was restored or a member signed in, the saved copy could not be read yet, and the member opens Settings
 - **THEN** the line does not say that the workouts are saved; it says that there is no internet, and after the bring-back it says saved again
 
+#### Scenario: an own exercise is gone here and another phone changes a rest time
+- **WHEN** a member deleted or merged an own exercise on this phone, and the rest times of another phone come in
+- **THEN** the exercise stays gone and the other rest times are used; a workout of the other phone that uses the exercise still brings it with its name
+
 #### Scenario: a workout that grew too long
 - **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
 - **THEN** the phone keeps its long version

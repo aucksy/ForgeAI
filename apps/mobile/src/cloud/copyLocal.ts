@@ -610,6 +610,13 @@ async function applyOne(
       const rows = unpackPrefs(a.data);
       if (!rows) return 'skip';
       for (const p of rows) {
+        // R-1132: the rest time of an own exercise that is not on this phone (deleted, or merged into another) is left
+        // out: resolve() would make a row for it, "Exercise from your copy".
+        const own = parseRef(p.ref);
+        if (own && !own.library) {
+          const here = await tx.getFirstAsync<{ id: string }>('SELECT id FROM exercises WHERE id = ?', [sameAs.get(own.id) ?? own.id]);
+          if (!here) continue;
+        }
         const id = await resolve(p.ref);
         await tx.runAsync(
           `INSERT INTO exercise_prefs (exercise_id, rest_sec, records_from) VALUES (?, ?, ?)

@@ -262,9 +262,10 @@ export function planBringBack(
   const plan = planMerge(kept, local, state, hashOf, now);
   // The member's own exercise, deleted here, but a workout of another phone that comes in now uses it: it comes too,
   // else those sets would lose its name. Not remembered, so the next scan sends it over the waiting delete.
+  // Not for rest times and lists ('p'): they need no exercise that is gone (copyLocal leaves such a row out).
   const coming = [...plan.apply];
   for (const s of dropped) {
-    if (s.kind !== 'x' || s.data == null || !coming.some((a) => a.data.includes(`x:${s.id}`))) continue;
+    if (s.kind !== 'x' || s.data == null || !coming.some((a) => a.kind !== 'p' && a.data.includes(`x:${s.id}`))) continue;
     plan.apply.push({ kind: s.kind, id: s.id, data: s.data, editedAt: s.editedAt });
   }
   return plan;
