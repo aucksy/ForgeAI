@@ -20,7 +20,7 @@
 //     the key (`keyOk`).
 // Never throws. No person, no number, no key anywhere in here.
 
-import { sendAlarmMail } from './alarmMail.js';
+import { howLong, mailTime, sendAlarmMail } from './alarmMail.js';
 
 export const DOWN_KEY = 'alarm/whatsapp-down';
 export const REPLIES_KEY = 'alarm/whatsapp-replies';
@@ -36,9 +36,12 @@ export function whatsappAlarmDue(nowMs) {
   return new Date(nowMs).getUTCMinutes() % 10 === 5;
 }
 
-/** Can this run ask at all? worker.js takes the one call off the pop-ups' budget. PURE. */
+/**
+ * Can this run ask at all? worker.js takes the one call off the pop-ups' budget. The var WHATSAPP_ALARM "off" holds this
+ * alarm alone back (R-1228): HQ can then go live before the live count of whatsapp-stop-is-told, task 2.5. PURE.
+ */
 export function whatsappAlarmOn(env) {
-  return Boolean(env && env.BACKUP && /^https:\/\/[a-z0-9.-]+$/.test(String(env.PANEL_ORIGIN ?? '')));
+  return Boolean(env && env.WHATSAPP_ALARM !== 'off' && env.BACKUP && /^https:\/\/[a-z0-9.-]+$/.test(String(env.PANEL_ORIGIN ?? '')));
 }
 
 // ------------------------------------------------------------------ the words
@@ -55,9 +58,7 @@ const STILL_NO_REPLIES = 'Members can verify again, but MettleUp still cannot an
 
 /** "since 23 Dec 2026, 10:54 am (India time)". Our rows live 2 days, so no time at all means longer than that. */
 function heardWords(heardAt) {
-  if (!heardAt) return 'in the last 2 days';
-  const at = new Date(heardAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
-  return `since ${at} (India time)`;
+  return heardAt ? `since ${mailTime(heardAt)}` : 'in the last 2 days';
 }
 
 /** The email for a fault, or null for a word we do not know. PURE. */
@@ -68,8 +69,7 @@ export function stoppedMail(why, heardAt) {
 
 /** The "works again" email. `repliesBroken`: people can verify, but we still cannot answer them. PURE. */
 export function backMail(brokenMs, repliesBroken = false) {
-  const minutes = Math.max(1, Math.round(brokenMs / MIN));
-  const text = `It was broken for about ${minutes < 90 ? `${minutes} minutes` : `${Math.round(minutes / 60)} hours`}.`;
+  const text = `It was broken for about ${howLong(brokenMs)}.`;
   return { subject: 'WhatsApp works again', text: repliesBroken ? `${text} ${STILL_NO_REPLIES}` : text };
 }
 
