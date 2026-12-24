@@ -29,7 +29,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   in the CI database job; every older supabase test still passes.
 - [x] 1.3 supabase/tests/0172_remove_robot_gyms.sql: check 6 signatures become `(int, boolean, interval)` and `(interval)`; check 4
   detail becomes `{deleted: 2, accessLogDeleted: 2, codes: 'T172R1,T172R2'}`; before check 1 every gym of this test without a staff row
-  (T172 codes, DAB8DE, 3A9DE2) gets a gym_owner_keys row, so each neighbour still breaks only its own rule. The header of
+  (T172 codes, the real gym, 3A9DE2) gets a gym_owner_keys row, so each neighbour still breaks only its own rule. The header of
   supabase/migrations/0172_remove_robot_gyms.sql gets the "REPLACED BY 0174" line. Proof: RESULT PASS in the CI database job.
 
 ## 2. The code check (scripts, .github)
@@ -75,7 +75,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   reads the diff for a way to delete a real gym; every real finding is fixed. No Android or iPhone UAT with pictures: no app screen, word or phone test step changes; the journeys
   job of this run proves the tests still make their gyms. Proof: run id and review in review.md.
 - [x] 4.3 Ask the owner for his yes naming the live database change 0174. Then, in the Supabase SQL editor (personal Chrome,
-  project hdxzqbdiokjklnypfisq in the address): read the gym count and that 3A9DE2 and DAB8DE exist; count the "QA ..." gyms over 1 hour old
+  project hdxzqbdiokjklnypfisq in the address): read the gym count and that 3A9DE2 and the real gym exist; count the "QA ..." gyms over 1 hour old
   that the new rules refuse (0 wanted, each one explained); read that the web database holds no connected payment company for a "QA ..." gym; run
   the file, time one hq_gyms call before and after, record it in
   docs/release/live-db.json and docs/qa/live-db-changes.txt. Proof: a dated live read of the job row, the two function

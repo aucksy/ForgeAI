@@ -102,7 +102,7 @@ the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member
 **His yes:** "done - and yes to 0171" (22 Dec 2026, about 10:16 IST; "done" = he clicked Run on 0170). The tool was
 called 0171 in the plan he read; another chat's file took that number the same morning, so it is 0172 here. Same tool.
 
-**Which gyms he wants kept:** "Only keep CripyCurves and RAM Fitness Club" (22 Dec 2026): 3A9DE2 and DAB8DE. He let
+**Which gyms he wants kept:** "Only keep CripyCurves and [the real gym]" (22 Dec 2026): 3A9DE2 and the real gym. He let
 Claude click Run for these deletes: "I give you permission to click it yourself" (22 Dec 2026).
 
 **Result (22-23 Dec 2026):** the robot gyms were removed; both his gyms are untouched. The 03:00 IST copy on 23 Dec worked
@@ -131,7 +131,7 @@ The 18 Dec copy is not kept longer; it deletes itself about 03:00 IST on 24 Dec.
 
 **Which gyms go (every condition must hold, checked again inside the delete; critic review 22 Dec folded in):**
 1. name is one of the 12 robot names (list in 0172); no paid_until; no row in mettleup_payments, gym_checkouts or gym_payment_ledger; not is_demo; not owner_test_gym; join code not
-   DAB8DE and not 3A9DE2; made on or after 3 Dec 2026 and more than 1 hour before the Run started.
+   the real gym and not 3A9DE2; made on or after 3 Dec 2026 and more than 1 hour before the Run started.
 2. Phones compared as digits only: `right(regexp_replace(phone, '\D', '', 'g'), 10)`. Robot staff numbers: 9876500001,
    9876500011, 9876500021, 9876500044, 9876500586, 9876500587. Every staff phone is one of them. Every member phone is
    empty or starts 987650 (last 10 digits).
@@ -190,7 +190,7 @@ kept longer (the privacy page promises copies go within 7 days).
 
 | Neighbour | Still works | Proof |
 |---|---|---|
-| Crispy Curves, DAB8DE, Iron Temple, every non-"QA" gym | untouched | 0172 test cases; counts after step 4 |
+| Crispy Curves, the real gym, Iron Temple, every non-"QA" gym | untouched | 0172 test cases; counts after step 4 |
 | A real gym named "QA ..." (real owner phone) | stays | 0172 test case "QA Fitness" |
 | A "QA" gym with a MettleUp payment, a demo gym, an owner test gym | stay | 0172 test cases |
 | A robot gym made in the last hour, or during the Run | stays; the Run does not fail | 0172 test cases |
