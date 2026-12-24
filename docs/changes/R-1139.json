@@ -1,0 +1,106 @@
+{
+  "id": "R-1139",
+  "title": "MettleUp hears about every crash: the phone part, a freeze, and a crash with no internet",
+  "lane": "full",
+  "family": "D-67 (crash reports miss the phone part and a phone with no internet; the alert ignores a known kind)",
+  "findings": [
+    "openspec/changes/crashes-that-we-miss",
+    "D-67",
+    "FN-B-run-phone-lib-core-a-04",
+    "FN-B-run-phone-lib-core-a-05",
+    "FN-B-run-phone-native-a-01"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/index.js",
+    "apps/mobile/src/lib/crashReport.ts",
+    "apps/mobile/src/lib/crashOutbox.ts",
+    "apps/mobile/src/lib/crashNative.ts",
+    "apps/mobile/src/lib/crashStart.ts",
+    "apps/mobile/src/lib/qaCrash.ts",
+    "apps/mobile/src/app/qa-crash.tsx",
+    "apps/mobile/modules/forge-crash/**",
+    "apps/mobile/android/app/proguard-rules.pro",
+    "apps/mobile/test/lib/crashReport.test.ts",
+    "apps/mobile/test/lib/crashOutbox.test.ts",
+    "apps/mobile/test/lib/crashNative.test.ts",
+    "apps/mobile/test/lib/crashStart.test.ts",
+    "apps/mobile/test/lib/qaCrash.test.ts",
+    "apps/mobile/test/fixtures/apple-crash.json",
+    "apps/mobile/test/onboarding/eraseLeftBehind.test.ts",
+    "apps/mobile/qa/uat-r1139-crash.yaml",
+    "apps/mobile/qa/ios-r1139-crash.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/qa_report.py",
+    "scripts/watch/crashes.mjs",
+    "scripts/watch/github.mjs",
+    "scripts/watch/watch.test.mjs",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_release_run.py",
+    ".github/workflows/wear-build.yml",
+    ".github/workflows/release-apk.yml",
+    ".github/workflows/ios-release.yml",
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-device.yml",
+    "docs/legal/privacy.body.html",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/data-flows.json",
+    "apps/dashboard/public/privacy.html",
+    "docs/ios/APP-STORE-LISTING.md",
+    "docs/ios/PARITY.yaml",
+    "docs/system-map/features.json",
+    "docs/system-map/FIX-QUEUE.json",
+    "PROGRESS.md",
+    "openspec/changes/crashes-that-we-miss/tasks.md",
+    "openspec/changes/crashes-that-we-miss/verify.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "check",
+    "why": "the iPhone half is its own native code (Apple's crash reports); the cloud iPhone proves the reading of the format, not the delivery by Apple",
+    "parity": "crash-reports-phone-part",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/crashes-that-we-miss/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/crashes-that-we-miss/design.md"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
