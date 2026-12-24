@@ -1,5 +1,6 @@
 // node --test deploy/panel  (CI: ci.yml "Panel Worker tests"). The AI help answers read only these articles.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { coverageProblems, screensOnDisk } from '../../scripts/ci/help_coverage.mjs';
@@ -41,7 +42,6 @@ test('12 to 80 articles, each with an id, who, title and text (and optional scre
 // library before its release (F56: prices, Find my gym, the owner's switch).
 test('an unreleased article stays out of the live help and the AI help prompt; the rest are all there', () => {
   const hidden = ALL_HELP_ARTICLES.filter((a) => a.unreleased);
-  assert.ok(hidden.length >= 1, 'no unreleased article to check');
   const prompt = helpSystem();
   for (const a of hidden) {
     assert.ok(!HELP_ARTICLES.includes(a), `${a.id} is in the live help`);
@@ -50,6 +50,52 @@ test('an unreleased article stays out of the live help and the AI help prompt; t
   // A switched article (onlyWhen) is out of this all-switches-off list too: switches.test.mjs checks it with the switch.
   assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen));
   for (const a of HELP_ARTICLES) assert.ok(prompt.includes(a.title), `${a.id} is missing from the AI help prompt`);
+});
+
+// R-1248 (24 Dec 2026): 7 articles stayed hidden after their release, because nothing at a release looked at the
+// `unreleased` lines. Now a reason names what brings the screen (an app version or a database part), and this test is
+// red from the moment that is out. PURE.
+const stillHidden = (reasons, version, dbLive) => {
+  const num = (v) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+  return Object.entries(reasons).flatMap(([id, why]) => {
+    if (why.startsWith('off: ')) return [];
+    const app = /^app (\d+\.\d+\.\d+): /.exec(why)?.[1];
+    const db = /^db (\d{4}): /.exec(why)?.[1];
+    if (!app && !db) return [`${id}: start the reason with "off: ", "app <version>: " or "db <number>: "`];
+    return (app ? num(app) <= num(version) : dbLive(db)) ? [`${id}: ${app ?? db} is out, so write its help or show its article`] : [];
+  });
+};
+
+test('R-1248: no article stays hidden once the app version or the database part that brings its screen is out', () => {
+  const read = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
+  const db = read('docs/release/live-db.json');
+  const dbLive = (n) => n in db.migrations || (n <= db.live_up_to && !(n in db.not_live_known));
+  const waiting = Object.fromEntries([
+    ...ALL_HELP_ARTICLES.filter((a) => a.unreleased).map((a) => [a.id, a.unreleased]),
+    ...Object.entries(NO_HELP_SCREENS).filter(([, why]) => /^(off|app [\d.]+|db \d+): |not (yet )?(live|released)/i.test(why)),
+  ]);
+  assert.deepEqual(stillHidden(waiting, read('apps/mobile/app.json').expo.version, dbLive), []);
+  // The lock catches what it should, and only that.
+  const found = (why) => stillHidden({ x: why }, '0.86.0', (n) => n === '0167').length;
+  for (const why of ['app 0.86.0: a new screen', 'db 0167: a new card', 'in the next app version', 'Not live yet (0063)']) assert.equal(found(why), 1, why);
+  for (const why of ['app 0.87.0: a new screen', 'db 0194: a new card', 'off: a switch']) assert.equal(found(why), 0, why);
+});
+
+test('R-1248: the 7 articles that were hidden are in the live help, with the words of the buttons as they are', () => {
+  const has = {
+    'find-my-gym-by-number': ['"Verify with my phone number"', '"That did not work"'],
+    'drop-sets': ['an exercise with weight and reps', '"Add drop set"'],
+    'mettleup-plus': ['no "Plan" page', '"Connect your gym membership" or "Verify my number"'],
+    'plus-lock-admin': ['On iPhone, every feature stays open.'],
+    'verify-or-ask-the-desk': ['Joined with the QR code or gym code, but not on the list?', '"Ask the desk to add me"', '"Refresh"'],
+    'member-not-on-your-list': ['"Change number"', '"Close request"'],
+    'terms-changed-ask-again': ['"We\'ve updated our terms"', '"Optional features"', '"Continue"'],
+  };
+  for (const [id, words] of Object.entries(has)) {
+    const text = HELP_ARTICLES.find((a) => a.id === id)?.text;
+    assert.ok(text, `${id} is not in the live help`);
+    for (const w of words) assert.ok(text.includes(w), `${id} misses ${w}`);
+  }
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {

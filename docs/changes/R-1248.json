@@ -1,0 +1,85 @@
+{
+  "id": "R-1248",
+  "title": "Terms, link preview, pamphlet name on a demo request, and 7 help articles that were still hidden",
+  "lane": "standard",
+  "family": "a help article waits for its release, and nothing at a release looks at it",
+  "findings": [
+    "openspec/changes/website-small-truths"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems\" (owner, 23 Dec 2026, 17:23 IST); the live deploy waits for its own yes",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/landing-lead.spec.mjs",
+    "apps/dashboard/public/home/home.js",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/public/terms.html",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/hq/english.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/leads.js",
+    "deploy/panel/leads.test.mjs",
+    "docs/changes/R-1248.json",
+    "docs/legal/terms.body.html",
+    "openspec/changes/website-small-truths"
+  ],
+  "screens": [
+    "Website for gyms",
+    "HQ demo requests",
+    "Terms"
+  ],
+  "neighbour_screens": [
+    "Help answers"
+  ],
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/website-small-truths/proposal.md, root cause; all 8 hidden articles read against the code of app 0.86.0 and the live panel 3358059ff"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/website-small-truths/review.md: 12 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/helpArticles.test.mjs (2 tests R-1248), apps/dashboard/e2e/landing-lead.spec.mjs L6, apps/dashboard/test/crm/accessWords.test.ts R-1248"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/website-small-truths/review.md: 12 finds, all answered",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

@@ -17,6 +17,7 @@ import {
   checkWords,
   codeMessage,
   confirmWords,
+  leadFrom,
   underpaidWords,
   daysLeft,
   extendPaidUntil,
@@ -660,4 +661,11 @@ test('R-1245: the answer to a test names each way, and never says that a device 
   assert.deepEqual(say([0, 1], [1, 2]), [`The test went out to 1 of 2 browsers. It did not go out to your phone app. ${look}`, 'warn']);
   assert.deepEqual(say([1, 1], [0, 2]), [`The test went out to your phone app. It did not go out to your browsers. ${look}`, 'warn']);
   for (const none of [say([0, 0], [0, 0]), say([0, 1], [0, 2])]) assert.deepEqual(none, ['The test did not go out. Try again in a minute.', 'warn']);
+});
+
+test('R-1248: a demo request says when it came from a pamphlet or a member', () => {
+  assert.equal(leadFrom('member-referral'), ' · from a member’s shared link');
+  assert.equal(leadFrom('paper-en'), ' · from the English pamphlet');
+  assert.equal(leadFrom('paper-hi'), ' · from the Hinglish pamphlet');
+  for (const none of ['', undefined, null, 'member-app', 'constructor']) assert.equal(leadFrom(none), '');
 });
