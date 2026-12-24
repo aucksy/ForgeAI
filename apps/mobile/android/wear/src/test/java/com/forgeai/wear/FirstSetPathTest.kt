@@ -471,12 +471,15 @@ class FirstSetPathTest {
     )
   }
 
-  /** F7, its second half: a hold with its own time has no boxes and is logged with Done as today (the row goes as it came). */
+  /**
+   * F7, its second half: a hold with its own time has no boxes and is logged with Done as today (the row goes as it came).
+   * R-1170, X8: the phone asks for the effort ("eRpe"), but a set with no box has no question on the watch.
+   */
   @Test
   fun aHoldWithItsOwnTime() {
     give(step("states.timedHold.item"))
     assertShows("Plank", "Set 1 of 1", "h1", w = null, r = null, line = null)
     assertNull("it is logged here, not on the phone", LogMath.onPhone(snap()))
-    assertSteps(mapOf("states.timedHold.message" to logSet("states.timedHold.message", done1, effort = 8.0)))
+    assertSteps(mapOf("states.timedHold.message" to logSet("states.timedHold.message", done1, effort = null)))
   }
 }

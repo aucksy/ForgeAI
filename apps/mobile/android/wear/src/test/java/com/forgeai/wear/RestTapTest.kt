@@ -274,14 +274,19 @@ class RestTapTest {
       snap = resting.copy(rest = WatchState.Rest(startedAt = start - 200L, endsAt = start + 119_800L, next = ""))
       ui = LogUi()
     }
-    tap(183f, 250f)
+    // The middle one of the five buttons in the second row (R-1170), from the app's own numbers.
+    val (left, row, width) = LogLayout.effortPill(6)
+    val x = left + width / 2f
+    val y = LogLayout.effortGridTop(1f) + row * 70f + 32f
+    assertTrue("the finger is also on the orange line ($x, $y)", y in 240f..300f && x in 72f..384f)
+    tap(x, y)
     assertEquals("the effort number", 1, efforts)
-    tap(183f, 250f)
+    tap(x, y)
     at(start + 200L)
-    tap(183f, 250f)
+    tap(x, y)
     assertEquals(0, ended)
     at(start + 1_100L)
-    tap(183f, 250f)
+    tap(x, y)
     assertEquals("the same place, later: the line", 1, ended)
     assertEquals(1, efforts)
   }
