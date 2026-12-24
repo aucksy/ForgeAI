@@ -1,19 +1,25 @@
 import SwiftUI
 import WatchKit
 
-// R-1166 (plan apple-watch-foundation): the empty Apple Watch app that proves the link. Its page is for tests only; the
-// real screens come with the plan apple-watch-screens. The files in WatchLink/ are copied here by plugins/apple-watch.
+// The Apple Watch app (plans apple-watch-foundation, R-1166, and apple-watch-screens, R-1167). With the launch argument
+// `-linkTest` it shows the test page of the link, which the cloud test drives; else the pages for members. The files in
+// WatchLink/ are copied here by plugins/apple-watch.
 
 @main
 struct MettleUpWatchApp: App {
   init() {
     WatchSession.shared.start(device: WKInterfaceDevice.current().identifierForVendor?.uuidString)
+    if LinkTestCommands.name == nil { WatchModel.shared.start() }
     LinkTestCommands.runFromLaunch()
   }
 
   var body: some Scene {
     WindowGroup {
-      LinkTestPage()
+      if LinkTestCommands.name == nil {
+        WatchRoot()
+      } else {
+        LinkTestPage()
+      }
     }
   }
 }

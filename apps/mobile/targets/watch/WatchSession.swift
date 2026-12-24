@@ -17,10 +17,41 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
   private let lock = NSLock()
   private var engine: WatchEngine?
+  /// The folder of `engine`; both are made together.
+  private var storage: (any LinkStorage)?
   private var device: String?
   private var answer: AnsweredSet?
 
-  // MARK: - The page's calls
+  // MARK: - For the pages (WatchModel)
+
+  /// The engine and its folder: `WatchPages` keeps its own file beside the engine's files.
+  func own() throws -> (engine: WatchEngine, storage: any LinkStorage) {
+    let engine = try readyEngine()
+    guard let storage = locked({ self.storage }) else { throw WatchLinkProblem.notReady }
+    return (engine: engine, storage: storage)
+  }
+
+  /// The id of this device, when the app start had none: just after a restart the watch does not give it yet.
+  func take(device: String?) {
+    locked { self.device = self.device ?? device }
+  }
+
+  /// The phone can take a message now.
+  var isPhoneNear: Bool { isActive && isReachable }
+
+  /// Tells the phone what waits here. Before the session is active nothing is sent: its start does the same.
+  func connected() {
+    if isActive { try? readyEngine().connected() }
+  }
+
+  /// The phone's newest message, once more. The engine refuses it when it was used already.
+  func readStored() {
+    guard isActive else { return }
+    let stored = WCSession.default.receivedApplicationContext
+    if !stored.isEmpty { received(stored, fresh: false) }
+  }
+
+  // MARK: - The calls of the test page
 
   func start(device: String?) {
     locked { self.device = device }
@@ -90,6 +121,7 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
   func sessionReachabilityDidChange(_ session: WCSession) {
     if session.isReachable { try? readyEngine().connected() }
+    pageChanged()
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
@@ -115,11 +147,18 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
     if let newest = answered.last { locked { answer = newest } }
     for item in answered { LinkTestLog.write("answer \(item.answer.a.rawValue) \(item.set.setKey)") }
     if !answered.isEmpty { LinkTestLog.write("waiting \(engine.waitingSets.count)") }
-    pageChanged()
+    pageChanged(answered)
   }
 
-  private func pageChanged() {
-    Task { @MainActor in LinkTestModel.shared.refresh() }
+  /// `answered`: the sets that a message of the phone answered, also none of them; nil = no message came.
+  private func pageChanged(_ answered: [AnsweredSet]? = nil) {
+    Task { @MainActor in
+      if LinkTestCommands.name == nil {
+        WatchModel.shared.heard(answered)
+      } else {
+        LinkTestModel.shared.refresh()
+      }
+    }
   }
 
   private func readyEngine() throws -> WatchEngine {
@@ -135,6 +174,7 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
         transport: self
       )
       engine = made
+      self.storage = storage
       return made
     }
   }
