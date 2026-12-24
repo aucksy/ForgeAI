@@ -79,7 +79,7 @@ test and the flow `apps/mobile/qa/uat-rel-pics-own.yaml` (Iso-Lateral Chest Pres
   code is in the repo. The longest new name has 36 letters; the longest today has 38.
 - iPhone: `ios.yml` and `ios-release.yml` use the same picture action. The screens are shared code.
 - Gym mates: the share sends the name with the key; an older app shows the name without a picture.
-- New phone: setup inserts the whole library. Member with own exercise of the same name: his stays, ours is not added.
+- New phone: setup inserts the whole library. (The rest of this line was wrong: see helper 3, point 1.)
 - Store text: "more than 400 exercises" stays true. No help article names a number.
 - App size: about 74 new files, about 0.4 MB (estimate: our own picture files average 5 KB; the RepDB files not measured).
 
@@ -97,10 +97,73 @@ Preview: yes. No new design: the layout of the exercise page and lists stays the
 **Phone parts that exist:** `upic` (pictures, 4.4 min) and the search flow `uat-rel-r788-search.yaml` in
 `run-device-qa.sh`. New: one flow for the new rows, the captions, and an update over the old version.
 
-## Still open
-- impact_scan.py printed nothing in 100 s with 9 files: run it again with fewer files and more time.
-- Which iPhone part can show the exercise page (`ios.yml`); docs/system-map row F-phone-1100; the owner's earlier
-  decisions in the tracker; What's new words (member-words skill); minutes per still picture (change 2 only).
-- wt-tbar-clip had no commit of its own and no changed file on 24 Dec: the T-bar picture does not exist yet.
-- Then write proposal, design, specs and tasks, and run `python ~/.claude/hooks/openspec_guard.py --impact <folder>`.
-  Each "Also used by" item must be named again in its own row's still-works cell.
+## Checked by helper 3 (24 Dec 2026). The plan files are still NOT written: write them from here
+
+Method for "run": the new catalogue was generated in a scratch folder with the real `build-exercise-catalog.py` (OK: 422
+entries), and the app's own search, swap and focus code was run on the old and the new list. Nothing in the app changed.
+No unit test, build or phone ran.
+
+**Corrections and new facts**
+1. Restore on a NEW phone (read, `copyLocal.ts` case 'x'): an own exercise with exactly a library name is joined to the
+   library row, and its sets go there. History is kept, but it is no longer an own exercise. This is how it works today
+   for all 402. "His own stays, ours is not added" is true only for an UPDATE on the same phone. Write two scenarios.
+2. Gym plan or routine file on an older app (read, `plansService.ts` sharedLookup): unknown key and name -> an OWN
+   exercise. After the update the same plan still finds it by name: no crash, no second copy, no picture.
+3. A row with that exact name and `muscles` NULL (from a Hevy import) is linked to the new entry and keeps its history.
+4. Pictures left after part 1: 64 of 422 have no start/end picture = 53 old exercises (13 in batch 1, 40 in batch 2) + 11
+   new ones. The "24 own renders" are only 13 + 11. The owner asked for ALL, so a later change must also name the 40.
+   With the T-bar picture: 30 new pictures; without it, 29 pictures and 19 new exercises.
+5. Busy machines (`packages/theme/src/busyMachines.ts`, copy on the gym server): the 4 new Smith exercises are not in the
+   Smith machine list, so they do not count in "busy times". My pick: known limit, add with the trainers' list.
+6. `openspec/specs` has no exercise library spec: write "(today)" requirements first. Suggested name: `exercise-library`.
+
+**Impact scan works** with ONE file per call (about 17 s each). Done for four files:
+- catalogSync.ts -> onboarding/db/catalog.ts, onboarding/db/dataActions.ts, onboardingStore.ts, backupStore.ts,
+  folderRepo.ts. Features F-phone-1101, 1614, 1602, 1608, 1609, 1610, 1612, 1613, 1624, 1011. Also `copySync.ts` (dynamic
+  import, not in the scan). Tests: helpers/realDb.ts, onboarding/catalog, tracker/exerciseMerge, phase2Catalog, phase4Exercises.
+- fit.ts -> plan/build.tsx, quick.tsx, balanceBlock.ts, builder.ts, quickWorkout.ts, plansService.ts,
+  quickWorkoutService.ts, planBuilderStore.ts. Features F-phone-924, 925, 929, 903, 539, 1013, 128, 605.
+- copyLocal.ts -> backupRestore.ts, readItems.ts, account.ts, copySync.ts, restoreAsk.ts, onboardingStore.ts,
+  accountStore.ts. Features F-phone-1521, 1522, 1524, 1511, 1512, 1520, 1523.
+- ExercisePictures.tsx -> exercise/[id].tsx. Features F-phone-711, 109, 236, 512, 517.
+- Not scanned: ExerciseDemoSheet.tsx, build-exercise-pictures.py, member-site/index.html. F-phone-1100 = the library itself.
+
+**Search, first result (run on the new list; put these in the test)**
+- "t bar row machine", "t bar machine", "plate loaded", "plate loaded t bar row" -> Plate-Loaded T-Bar Row
+- "t bar row" -> T-Bar Row; "chest supported t bar row" -> Chest-Supported T-Bar Row
+- "neutral grip pulldown" -> Neutral-Grip Lat Pulldown; "close grip pulldown" -> Close-Grip Lat Pulldown
+- "plate loaded hack squat" -> Hack Squat; "plate loaded leg press" -> Leg Press; "plate loaded high row" -> Iso-Lateral
+  High Row; "plate loaded low row" -> Iso-Lateral Low Row; "plate loaded row" -> Iso-Lateral Row
+- "behind the neck pulldown" -> Behind-the-Neck Lat Pulldown; "smith rdl" -> Smith Machine Romanian Deadlift
+- The name and every alias of all 20 rows put that row first.
+- Unchanged first result: back, chest, legs, core, squat, row, lat pulldown, leg curl, hack squat, rdl, shoulder press.
+- Point to settle: "lat pulldown" and "pulldown" now show Behind-the-Neck as the SECOND row (A to Z order). My pick: accept,
+  as search is allowed; the other way is to sort `NEVER_SUGGESTED` keys last in their group, which changes the search code.
+
+**Swap and focus lists (run, before the NEVER_SUGGESTED rule)**
+- 30 old exercises get a new one in their swap list of 4. Behind-the-Neck shows in 5: close_grip_lat_pulldown,
+  kneeling_cable_pulldown, reverse_grip_lat_pulldown, single_arm_cable_row, single_arm_lat_pulldown. Use these 5 as the
+  test that fails first.
+- `bestFor('obliques')` now offers Cable Side Bend, also with a sore lower back; Dumbbell Side Bend is treated the same.
+
+**Name repair, exact design** (`planCatalogSync`, `applyCatalogSync` in `catalogSync.ts`)
+- Only rows that have a known key, `muscles` NULL, and `r.name === entry.key`.
+- Wanted name = `entry.name`. Taken = `normName` of every OTHER row's name plus the names given in this run. When taken:
+  "<name> 2", then 3. One UPDATE writes the name and the fields of danger 2, `WHERE id = ? AND muscles IS NULL`.
+- First test (red today: the raw name stays; red with the simple repair: UNIQUE error, version not 3): real SQLite through
+  `bootRealApp`, a row `plate_loaded_t_bar_row` with 3 sets + an own "Plate-Loaded T-Bar Row" with 5 sets, stored
+  version 2. After the sync: 3 and 5 sets unchanged, names "Plate-Loaded T-Bar Row 2" and "Plate-Loaded T-Bar Row",
+  version 3, the other 19 rows added. A second sync changes nothing.
+
+**Tests and flows that exist**
+- Update over the previous release: Android `scripts/ci/update_proof.py` + `apps/mobile/qa/update-proof-save.yaml` and
+  `-read.yaml` (runs in every release; try-out `update-proof-try.yml` on `lab/update-proof**` uses the published app twice,
+  so it cannot show new rows). iPhone: `ios-update-a-save.yaml`, `ios-update-b-read.yaml`, trial `ios-update` in `ios.yml`.
+- iPhone exercise page: `apps/mobile/qa/ios-r985-whole-words.yaml` opens "View Barbell Bench Press" (ios.yml near 1954).
+- Android `upic`: `part_upic` in `run-device-qa.sh` near 2651; 4.4 min in `scripts/ci/qa_shards.py`. A new flow file added
+  inside `part_upic` needs no new part name.
+- The flow's "Moving demo of the exercise" check is on Tate Press (2 pictures): stays right.
+- `exercisePictures.test.ts` line "a hold (plank) has one picture" already loops over all `single` rows.
+
+**Still open for the writer:** the owner's earlier decisions in the tracker (F597, F603); What's new words (member-words
+skill); scan of the 3 files above; then proposal, design, specs, tasks, `openspec_guard.py --impact`, and the critic.
