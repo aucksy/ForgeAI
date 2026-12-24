@@ -24,7 +24,7 @@ Card R-1189. Database number 0189 (slice 2 only). Repaired after the critic, 23 
 | A tap on the alert of one person | It can stay on the Today page | It opens that person, also when the open page is old | 1 |
 | A tap on an alert while a form is half typed | The typed words can be lost | The panel asks first | 1 |
 | A slow phone | After 3 seconds only the row shows, and no form opens | For a request to join, the panel waits up to 8 seconds, and then the form opens | 1b |
-| After saving | The desk goes back to Today and looks for the next person | A button: "Next request: Asha (3 from today)" | 1b |
+| After saving | The desk goes back to Today and looks for the next person | A button: "Next request: Asha (3 asked today)" | 1b |
 | After "Close" or "Update number" | The row disappears, and nothing says that it worked | One line says what happened | 1b |
 | A computer with the panel open | One alert can show two times | One time | 1b |
 | A new person in the app | Two alerts: "joined", then the request | One alert | 2 |

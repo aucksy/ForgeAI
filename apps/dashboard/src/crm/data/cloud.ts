@@ -50,6 +50,7 @@ import {
 import { authErrorCode, authErrorWords, PLAN_REFUSALS, RECEIPT_REFUSALS, SUSPENDED_WORDS } from '../auth/signin';
 import type { Role } from '../logic/receiptRules';
 import { todayISO, type DateISO } from '../logic/dates';
+import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
 import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
@@ -1288,7 +1289,7 @@ export class CloudCrmData implements CrmData {
         if (this.offlineSince !== null) throw new Error(OFFLINE_SAVE_WORDS);
         // Same rule as the in-memory push below: a save that got no answer just landed. Stop.
         if (hadPush && !this.items.some((i) => i.kind === 'push' && !i.held) && !lateSaveIsSafe) {
-          throw new Error('Your last change was saved just now (the internet came back). Check the screen before doing it again.');
+          throw new Error(LATE_SAVE_WORDS);
         }
       }
       if (moneyFor && this.unconfirmedFor(moneyFor)) throw new Error(STILL_SENDING_WORDS);
@@ -1303,7 +1304,7 @@ export class CloudCrmData implements CrmData {
       const done = landed && same ? sameAnswer?.done(this.current(false)) : undefined;
       if (done !== undefined) return clone(done);
       if (landed && !lateSaveIsSafe) {
-        throw new Error('Your last change was saved just now (the internet came back). Check the screen before doing it again.');
+        throw new Error(LATE_SAVE_WORDS);
       }
       for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
         // The server's rows only: what is still waiting here (a refused receipt) is never sent along.

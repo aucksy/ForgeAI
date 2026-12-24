@@ -70,7 +70,7 @@ describe('the words of slice 1b', () => {
   const next = (first: string, waiting: number) => nextRequestLine({ kind: 'desk-ask', id: 'x', first, waiting });
   it('the button: one, more, and no name', () => {
     expect(next('Asha', 1)).toEqual({ words: 'Next request: {first}', values: { first: 'Asha' } });
-    expect(next('Asha', 3)).toEqual({ words: 'Next request: {first} ({n} from today)', values: { first: 'Asha', n: 3 } });
+    expect(next('Asha', 3)).toEqual({ words: 'Next request: {first} ({n} asked today)', values: { first: 'Asha', n: 3 } });
     expect(next('', 1).words).toBe('Next request');
     expect(next('', 3).words).toBe('Next request');
   });

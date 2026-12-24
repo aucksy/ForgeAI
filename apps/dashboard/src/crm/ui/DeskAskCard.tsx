@@ -20,6 +20,7 @@ import { dateISOFromEpoch, formatDay, relativeDay } from '../logic/dates';
 import { firstName, isAlreadyDone } from '../logic/decline';
 import {
   askResult,
+  askSaveError,
   changeNumberOnRecord,
   closeAsNotMember,
   deskAskRow,
@@ -198,7 +199,7 @@ function DeskAskRows({
       if (isAlreadyDone(e)) onHandledElsewhere();
       else {
         console.warn('[desk-ask] save failed', e instanceof Error ? e.message : e);
-        onError(t('We could not save your change. Please try again.'));
+        onError(t(askSaveError(e)));
       }
     } finally {
       setBusy(false);

@@ -345,6 +345,7 @@ test('an ask for a call is the first line, red, counted, and it rings', () => {
   assert.equal(needsLines({ callsWaiting: 2 })[0].words, 'Call 2 people who cannot sign in');
   assert.match(CALL_CHECK[0], /ask the owner to call you back from the saved number/);
   assert.match(CALL_CHECK[1], /Give no code on a call to the Google Maps number/, 'strangers can change that number');
+  assert.match(CALL_CHECK[2], /^Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp\. /, 'things a stranger cannot read at the gym');
   assert.equal(needsTotal(d), 3);
   assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
   assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);

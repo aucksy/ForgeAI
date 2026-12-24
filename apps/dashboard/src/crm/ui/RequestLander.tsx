@@ -12,10 +12,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
-import { historyLine, INBOX_WORDS } from '../logic/alertInbox';
+import { alertPerson, historyLine, INBOX_WORDS } from '../logic/alertInbox';
 import { freshAt } from '../logic/freshness';
 import { alertShown } from '../logic/gymAlerts';
-import { donePage, findRequest, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
+import { donePage, findRequest, finishedLine, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
 import { useCrm } from '../store';
 import { pathFromHash } from './addressChanges';
 import { Button, Card, Row, color, font, space } from './kit';
@@ -241,6 +241,8 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     </Button>
   );
   const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.ink, overflowWrap: 'anywhere' } as const;
+  const rowAsked = asked.row;
+  const whose = finishedLine(found.state === 'done' ? alertPerson(found.alert) : rowAsked ? snapshot.enquiries.find((e) => e.id === rowAsked.id)?.name : null);
   let body;
   if (!ended) {
     body = <p style={line}>{t(W.opening)}</p>;
@@ -255,7 +257,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     const page = donePage(found.alert, found.how);
     body = (
       <>
-        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <p style={{ ...line, fontWeight: 700 }}>{t(whose.words, whose.values)}</p>
         <p style={line}>{said.line}</p>
         {said.outcome ? <p style={line}>{t(said.outcome)}</p> : null}
         {found.by ? <p style={{ ...line, fontSize: 13, color: color.inkSecondary }}>{t(INBOX_WORDS.doneBy, { name: found.by })}</p> : null}
@@ -272,7 +274,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     // A pause, a renewal or a check-in number belongs to a member, so its next step is Members.
     body = (
       <>
-        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <p style={{ ...line, fontWeight: 700 }}>{t(whose.words, whose.values)}</p>
         <Row gap={space.sm}>
           <Button data-testid="request-card-go" onClick={() => leave(inLists.current ? '/members' : '/enquiries')}>
             {t(inLists.current ? W.openMembers : W.openEnquiries)}

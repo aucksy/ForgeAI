@@ -72,17 +72,17 @@
       "evidence": "deploy/panel/callMe.test.mjs, deploy/hq/hq.test.mjs, needsMail.test.mjs, apps/hq/test/logic.test.mjs, test/crm/callAsk.test.ts, e2e/r1194-call-me-uat.spec.mjs: the route and the button are not in the old code"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main as 62ffbb38a, 24 Dec 2026, 11:17 IST"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/call-me-to-sign-in/review.md: a fresh code review (24 Dec 2026, 09:05 IST: 2 must and 4 should finds, all repaired) and the design check (impeccable and ui-ux-pro-max on the pictures of the built screens; the P2 of the HQ call card repaired)",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/call-me-to-sign-in/verify.md: 27 of 27 scenarios PASS; CI 51522756075 on 62ffbb38a green (r1194-call-me-uat.spec.mjs, callMe.test.mjs, hq.test.mjs, logic.test.mjs); pictures read. The live look comes after the deploy"
     },
     "G7_delivered": {
       "done": false,
@@ -90,5 +90,7 @@
     }
   },
   "escapes": [],
-  "commits": []
+  "commits": [
+    "62ffbb38a"
+  ]
 }
