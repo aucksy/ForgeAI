@@ -115,10 +115,29 @@ jobs:
           FORGEANIM_DL=~/mh-dl python3 tools/exercise-anim/pipeline/setup_assets.py
           python3 tools/exercise-anim/pipeline/make_maps.py
 
+      # before every mode, so a clip gets the changed numbers too (24 Dec 2026)
+      - name: Recipe numbers for this run
+        if: ${{ inputs.change != '' }}
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: python3 tools/exercise-anim/pipeline/patch_spec.py tools/exercise-anim/specs/${{ matrix.key }}.json "$CHANGE"
+
+      # Look "muscle": 3 Blenders share the frames while a 4th measures hands, pad, feet and plates on every frame
       - name: Render ${{ matrix.key }}
         if: ${{ inputs.mode == 'clip' }}
         working-directory: tools/exercise-anim/pipeline
-        run: BLENDER=~/blender/blender sh render_all.sh ../specs/${{ matrix.key }}.json
+        run: |
+          K=${{ matrix.key }}; S=../specs/$K.json; O=../out/$K; V=$K.v${{ inputs.version }}; E=0; export BLENDER=~/blender/blender
+          if grep -q '"style": *"muscle"' $S; then
+            mkdir -p $O
+            $BLENDER -b --addons bl_ext.user_default.mpfb --python lever_check.py -- $S 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$V.numbers.log &
+            PARTS=3 sh render_all.sh $S || E=$?; wait
+            grep -E "CHECK|rror" $O/$V.numbers.log | cut -c1-200 || true
+            python3 dots.py $O/frames/f*.png > $O/$V.dots.log || true; tail -1 $O/$V.dots.log
+            exit $E
+          else
+            sh render_all.sh $S
+          fi
 
       - name: Stills ${{ matrix.key }} (exercise pictures + checks)
         if: ${{ inputs.mode == 'stills' }}
@@ -131,12 +150,6 @@ jobs:
           { echo "== measure_twist"; $B $A measure_twist.py -- $S 10 2>&1 | grep -vE "^(Blender|Read|Warning|Fra:)" | tail -40 || true
             echo "== probe_feet"; $B $A probe_feet.py -- $S 2>&1 | grep -E "LOWEST|REST" || true; } > ../out/$K/$K.checks.txt
           ls ../out/$K/${K}__start.png
-
-      - name: Recipe numbers for this run
-        if: ${{ inputs.change != '' }}
-        env:
-          CHANGE: ${{ inputs.change }}
-        run: python3 tools/exercise-anim/pipeline/patch_spec.py tools/exercise-anim/specs/${{ matrix.key }}.json "$CHANGE"
 
       # Rigid-lever machines (24 Dec 2026): the pictures, every check number, close-ups and the muscle check, together
       - name: Lever pack ${{ matrix.key }}
@@ -188,6 +201,16 @@ jobs:
           name: clip-${{ matrix.key }}
           path: tools/exercise-anim/out/${{ matrix.key }}/${{ matrix.key }}.v*
           retention-days: 14
+
+      # the raw frames and the render log, to look closer at one moment (never published: another name than clip-*)
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.mode == 'clip' }}
+        with:
+          name: frames-${{ matrix.key }}
+          path: |
+            tools/exercise-anim/out/${{ matrix.key }}/frames
+            tools/exercise-anim/out/_render_*.log
+          retention-days: 5
 
   publish:
     needs: render

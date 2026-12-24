@@ -40,6 +40,29 @@ def compose_drawn(ims, side=768):
     return out
 
 
+WHITE = {"card": 960, "pad": 0.05, "radius": 0.055, "page": (7, 8, 12)}   # muscle look: card size in points, air, corner, the app's dark page
+
+
+def compose_white(ims):
+    """Every RGBA frame on one plain white square (24 Dec 2026, the "muscle" look), one crop for all frames so nothing
+    but the athlete and the lever moves. The round corners come later: see-through in the WebP, dark page in the MP4."""
+    al = np.maximum.reduce([np.asarray(im)[..., 3] for im in ims]) > 10
+    ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    s = int(round(max(x1 - x0, y1 - y0) * (1 + 2 * WHITE["pad"]))); ox, oy = int(round(s / 2 - (x0 + x1) / 2)), int(round(s / 2 - (y0 + y1) / 2))
+    out = []
+    for im in ims:
+        g = Image.new("RGB", (s, s), (255, 255, 255)); g.paste(im, (ox, oy), im)
+        out.append(g.resize((WHITE["card"],) * 2, Image.LANCZOS))
+    return out
+
+
+def corners(side):
+    """the card's mask with smooth round corners"""
+    from PIL import ImageDraw
+    m = Image.new("L", (side * 4, side * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, side * 4 - 1, side * 4 - 1), int(WHITE["radius"] * side * 4), fill=255)
+    return m.resize((side, side), Image.LANCZOS)
+
+
 def main():
     key = sys.argv[1]
     ver = sys.argv[2] if len(sys.argv) > 2 else "1"
@@ -54,7 +77,12 @@ def main():
     base = os.path.join(d, f"{key}.v{ver}")
 
     ims = [Image.open(p) for p in frames]
-    if ims[0].mode == "RGBA":   # drawn look: lay every frame on the app's card with ONE crop and ONE floor ellipse
+    white = json.load(open(os.path.join(os.path.dirname(HERE), "specs", key + ".json"), encoding="utf-8")).get("style") == "muscle"
+    if white:   # coloured-muscle look: a white card with round corners for the app's dark page
+        ims = compose_white(ims); src = os.path.join(d, "flat"); os.makedirs(src, exist_ok=True); m = corners(WHITE["card"])
+        for i, im in enumerate(ims):
+            pg = Image.new("RGB", im.size, WHITE["page"]); pg.paste(im, (0, 0), m); pg.save(os.path.join(src, f"f{i:04d}.png"))
+    elif ims[0].mode == "RGBA":   # drawn look: lay every frame on the app's card with ONE crop and ONE floor ellipse
         ims = compose_drawn(ims)
         flat = os.path.join(d, "flat"); os.makedirs(flat, exist_ok=True)
         for i, im in enumerate(ims):
@@ -63,12 +91,17 @@ def main():
     else:
         ims = [im.convert("RGB") for im in ims]; src = os.path.join(d, "frames")
     small = [im.resize((480, 480), Image.LANCZOS) for im in ims]
+    if white:
+        m = corners(480)
+        for im in small:
+            im.putalpha(m)
     small[0].save(base + ".webp", save_all=True, append_images=small[1:], duration=round(1000 / fps),
                   loop=0, quality=80, method=6, lossless=False)
 
+    sz = 960 if white else 640
     ff = __import__("imageio_ffmpeg").get_ffmpeg_exe()
     subprocess.run([ff, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(src, "f%04d.png"),
-                    "-vf", "scale=640:640:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "slow",
+                    "-vf", f"scale={sz}:{sz}:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "slow",
                     "-crf", "21", "-tune", "animation", "-movflags", "+faststart", base + ".mp4"], check=True)
 
     # poster = the top of the rep (make_clip writes it into meta.json); fallback: the frame with the most highlight
@@ -89,6 +122,11 @@ def main():
     sheet = Image.new("RGB", (240 * 4, 240 * 2), "white")
     for j, t in enumerate(tiles):
         sheet.paste(t, ((j % 4) * 240, (j // 4) * 240))
+    if white:   # bigger sheet: 12 frames over the loop, then first, last and their difference (x8)
+        q = 480; idx = np.linspace(0, len(ims) - 1, 12).astype(int); sheet = Image.new("RGB", (q * 4, q * 4), "white")
+        df = np.abs(np.asarray(ims[0], float) - np.asarray(ims[-1], float)).max(2); print("first to last frame, biggest point difference (0-255):", df.max())
+        for j, t in enumerate([ims[i] for i in idx] + [ims[0], ims[-1], Image.fromarray((255 - np.clip(df * 8, 0, 255)).astype(np.uint8)).convert("RGB")]):
+            sheet.paste(t.resize((q, q), Image.LANCZOS), ((j % 4) * q, (j // 4) * q))
     sheet.save(base + ".sheet.png")
 
     rep = {"key": key, "version": ver, "frames": len(ims), "fps": fps, "seconds": round(len(ims) / fps, 2),

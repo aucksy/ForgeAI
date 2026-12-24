@@ -53,9 +53,9 @@ def frame_camera(scene, cam, objs, yaw, pitch, lens=50, fill=0.86, sample_frames
     return center, d
 
 
-def render_frames(scene, out_dir, n, step=1):
+def render_frames(scene, out_dir, n, step=1, first=0):
     os.makedirs(out_dir, exist_ok=True)
-    for f in range(0, n, step):
+    for f in range(first, n, step):
         p = os.path.join(out_dir, f"f{f:04d}.png")
         if os.path.isfile(p):
             continue

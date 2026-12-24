@@ -250,10 +250,13 @@ elif mode == "preview":
 else:
     if drawn_clip:   # the same transparent, outlined picture as a still, for every frame; encode.py lays it on the card
         look.setup_world_and_render(scene, res=cam_spec.get("still_res", 768), samples=cam_spec.get("still_samples", 32), transparent=True)
-        for o in objs[2:]:
+        for o in objs[2:] if os.environ.get("FA_HULL_ON", "1") == "1" else []:   # the same switch as the stills
             if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name:
                 look.add_outline(o)
-    RD.render_frames(scene, os.path.join(out, "frames"), n)
+    part, parts = (int(x) for x in os.environ.get("FA_PART", "0/1").split("/"))   # "1/3" = this Blender makes every 3rd frame from frame 1 (render_all.sh)
+    RD.render_frames(scene, os.path.join(out, "frames"), n, step=parts, first=part)
+    if part:
+        print(f"[clip] part {part}/{parts} done in {time.time() - t0:.1f}s"); sys.exit(0)
     # poster = top of the rep: timing.poster (seconds) if given, else the first hold that is not the start pose
     # (keys[2] alone breaks once a recipe adds mid poses on the way up, e.g. curls)
     tp = spec["timing"].get("poster")
