@@ -65,17 +65,36 @@
       "evidence": "apps/dashboard/test/crm/pricesOneSource.test.ts, test R-1227: the old pages have none of the 8 sentences it asks for"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Fresh picture review, 24 Dec 2026, 07:56 (fresh-eyes reader, pictures of run 51485305965): 2 finds on the credits sheet, repaired in R-1243 or answered",
+      "feel_findings": [
+        {
+          "screen": "Admin panel > AI credits sheet",
+          "what": "The sheet does not say that only work of the AI costs credits, and if a message to 200 members is 1 credit or 200",
+          "status": "fixed",
+          "fix": "R-1243: \"Work that you do yourself is free. One message uses 1 credit, for any number of members.\""
+        },
+        {
+          "screen": "Admin panel > AI credits sheet",
+          "what": "\"Recently used\" has no dates",
+          "status": "fixed",
+          "fix": "R-1243: each row has its day"
+        },
+        {
+          "screen": "Admin panel > AI credits sheet",
+          "what": "At 0 credits: when do new free credits come, and what do more credits cost",
+          "status": "not_a_problem",
+          "why": "The sheet says \"Your plan gets N free credits every month\" to a plan that has them, and how to ask us for more. It shows no pack price, because the panel cannot sell a pack (review of 13 Nov 2026)."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/credit-words-are-true/verify.md and docs/qa/second-look-2026-12-24.md: 4 of 4 pass: row 2 was closed by the wider test R-1227 in pricesOneSource.test.ts. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

@@ -62,16 +62,35 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Fresh picture review, 24 Dec 2026, 07:56 (fresh-eyes reader, pictures of run 51485305965): 3 finds, repaired in R-1243 or answered",
+      "feel_findings": [
+        {
+          "screen": "Check-in poster page (/c/<code>)",
+          "what": "A member who has the app reads \"scan the poster with the Camera app\", but just did that",
+          "status": "fixed",
+          "fix": "R-1243: open the app, \"Gym\", \"My gym\", \"Check in\", and scan the poster there; the same words end step 3"
+        },
+        {
+          "screen": "Check-in poster page (/c/<code>)",
+          "what": "Much text at a door; the front desk box stands last; iOS 18 is hard to see",
+          "status": "not_a_problem",
+          "why": "A new iPhone member needs the 3 steps in this order (TestFlight opens empty the first time). iOS 18 stands in step 1, before the tap. The desk box is one short box under the button."
+        },
+        {
+          "screen": "Check-in poster page (/c/<code>)",
+          "what": "The page on a computer has no next step",
+          "status": "not_a_problem",
+          "why": "It says that the front desk can check the person in. A poster is scanned with a phone; a computer sees this page only by a typed address."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/checkin-poster-iphone/verify.md: 8 of 8 pass; a real iPhone after the deploy (task 2.2). Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

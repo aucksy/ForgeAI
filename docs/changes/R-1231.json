@@ -51,8 +51,8 @@
       "evidence": "openspec/changes/hq-signs-out-everywhere/proposal.md"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-signs-out-everywhere/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
@@ -63,8 +63,8 @@
       "evidence": "deploy/hq/signOutAll.test.mjs 9 of 9, deploy/hq/needsReads.test.mjs 3 of 3 (2 of 3 red with the old SQL: \"SCAN feedback\")"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -72,8 +72,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-signs-out-everywhere/verify.md and docs/qa/second-look-2026-12-24.md: 6 pass; the tap on one real device after the HQ deploy. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

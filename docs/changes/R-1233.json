@@ -44,8 +44,8 @@
       "evidence": "openspec/changes/hq-mails-what-waits/proposal.md, root cause"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-mails-what-waits/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
@@ -56,8 +56,8 @@
       "evidence": "deploy/hq/needsMail.test.mjs: 17 of 17; nine faults put in on purpose are caught"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -65,8 +65,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-mails-what-waits/verify.md and docs/qa/second-look-2026-12-24.md: 12 rows: 11 pass, and the pop-up of row 12 passes in hq-system-uat.spec.mjs; the sound of an open HQ is listened to on the live HQ. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

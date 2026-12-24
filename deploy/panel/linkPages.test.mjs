@@ -416,8 +416,10 @@ test('R-1239 (F595) the check-in page on an iPhone: how to get the app, with the
   assert.equal(p.els.download.textContent, 'Get MettleUp with TestFlight');
   assert.match(p.els.step1.textContent, /TestFlight, Apple's free app/);
   assert.match(p.els.step2.textContent, /come back here and tap the button again/, 'a TestFlight that is new is empty: the link must be tapped again');
-  assert.match(p.els.step3.textContent, /"Type a gym code", and type your gym code QA0002\. Then scan this poster again/);
+  assert.match(p.els.step3.textContent, /"Type a gym code", and type your gym code QA0002\. Then tap "My gym", tap "Check in", and scan this poster\./);
   assert.equal(p.shown('have-app'), true);
+  // R-1243: the app's own scanner always works; the Camera app can bring the same person back to this page.
+  assert.match(page('checkin.html'), /haveApp: 'Did you join your gym in MettleUp already\? Open the app, tap "Gym", then "My gym", then "Check in", and scan the poster there\.'/);
   assert.equal(p.els['desk-line'].textContent, 'The front desk can check you in today.');
   assert.deepEqual(p.went, []);
   p = open(STORE);

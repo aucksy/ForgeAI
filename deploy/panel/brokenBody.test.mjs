@@ -56,6 +56,18 @@ test('D-92: the log words of the AI helpers never quote an answer that is not JS
   }
 });
 
+test('R-1243 (D-92): the help AI answers with a text that is not JSON: the log says so without a letter of it', async () => {
+  const { handleHelp } = await import('./help.js');
+  const { sqliteD1 } = await import('./sqliteD1.mjs');
+  const e = { WEB: sqliteD1(), FEEDBACK_SALT: 'salt', CLAUDE_HELP_KEY: 'sk-ant-test-key-1234567890' };
+  const fetchImpl = async () => new Response(BROKEN, { status: 200, headers: { 'content-type': 'application/json' } });
+  const ask = new Request('https://x/api/help', { method: 'POST', body: JSON.stringify({ source: 'member', text: 'hi', sender: 'install-12345678' }), headers: { 'CF-Connecting-IP': '1.2.3.4' } });
+  const { status, log } = await logOf(() => handleHelp(ask, e, new Date(), { fetchImpl }));
+  assert.equal(status, 201, 'the message is saved, as with every failed answer');
+  assert.match(log, /\[help\] Claude call failed SyntaxError: the answer was not JSON/);
+  assert.doesNotMatch(log, /Asha|98765/);
+});
+
 test('D-92: no server file logs the reader\'s own message for a text that is not JSON', () => {
   const bad = [];
   for (const dir of ['../panel/', '../hq/']) {

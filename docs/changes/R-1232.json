@@ -41,8 +41,8 @@
       "evidence": "openspec/changes/pop-ups-do-not-wait-forever/proposal.md, root cause; the last test of deploy/hq/pushWait.test.mjs"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/pop-ups-do-not-wait-forever/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
@@ -53,8 +53,8 @@
       "evidence": "deploy/hq/pushWait.test.mjs: 9 of 9; red before (no time limit; 10 at once)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -62,8 +62,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/pop-ups-do-not-wait-forever/verify.md and docs/qa/second-look-2026-12-24.md: 7 of 7 pass; the next minute held in the verifier's own run. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,
