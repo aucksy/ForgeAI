@@ -102,6 +102,25 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // The evening deploy of 24 Dec 2026: needs 0189 live and HQ deployed first (EVENING-DEPLOY). If it goes out on a later day, this id
+    // becomes that day. Words: member-words.
+    id: '2026-12-24c',
+    lines: [
+      // R-1189, slice 1b
+      {
+        text: 'After you save a new member, a button opens the next request to join of the day.',
+      },
+      // R-1189, slice 2 (F583, 0189)
+      {
+        text: 'When a person joins in the app and also asks you to add them, you now get one alert, not two: the alert for their request.',
+      },
+      // R-1194 (call-me-to-sign-in)
+      {
+        text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
+      },
+    ],
+  },
+  {
     // The second panel deploy of 24 Dec 2026 (the night of 23-24 Dec): needs 0179, 0182 and, right after it, 0192 live. The letter
     // keeps it apart from the update of that morning, so a browser that saw that one shows this one too. Words: member-words.
     id: '2026-12-24b',
@@ -1047,15 +1066,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },
-      },
-    ],
-  },
-  {
-    // R-1194 (call-me-to-sign-in): moves to ADMIN_NEWS at the first admin panel deploy with the button (HQ first).
-    id: 'pending-call-me',
-    lines: [
-      {
-        text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
       },
     ],
   },
