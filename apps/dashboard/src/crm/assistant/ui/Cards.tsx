@@ -516,15 +516,15 @@ export function pageName(path: string): string {
 }
 
 /**
- * The card's problems (block the button) and warnings (said, the button still works). R-1201 `typing`: while he types in
- * the money box, "This amount cannot be read" waits; the button is blocked all the same.
+ * The card's problems (block the button) and warnings (said, the button still works). R-1201 `boxOpen`: the money box is
+ * on the screen and says "This amount cannot be read" under itself, so it is not said here too; the button is blocked.
  */
-function Checks({ dr, data, card, typing = false }: { dr: Draft; data: PlanData; card: DraftCard; typing?: boolean }) {
+function Checks({ dr, data, card, boxOpen = false }: { dr: Draft; data: PlanData; card: DraftCard; boxOpen?: boolean }) {
   const { problems, warnings } = checkDraft(dr, data);
   return (
     <>
       {/* R-514: "Pick the day the gym is closed" shows under the day itself, not twice. */}
-      {problems.filter((p) => p.field !== 'day' && !(typing && p.message.text === UNREAD_AMOUNT_WORDS)).map((p, i) => (
+      {problems.filter((p) => p.field !== 'day' && !(boxOpen && p.message.text === UNREAD_AMOUNT_WORDS)).map((p, i) => (
         <p key={`p${i}`} role="alert" style={{ ...quiet, color: color.criticalText, fontWeight: 700 }}>
           {say(p.message)}
         </p>
@@ -925,7 +925,7 @@ function ChangeView({ turnId, card, dr, data, ctl, title }: { turnId: string; ca
       </dl>
       {editing ? <EditFields dr={dr} data={data} set={set} onTyping={setTyping} /> : null}
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
-        <Checks dr={dr} data={data} card={card} typing={typing} />
+        <Checks dr={dr} data={data} card={card} boxOpen={editing} />
         {/* R-1183: money taken here and refused by the server, before the same money is taken once more. */}
         {dr.tool === 'record_payment' || dr.tool === 'renew' ? <HeldMoneyLine memberId={dr.memberId} /> : null}
         {dr.tool === 'add_member' ? <RefusedMemberNote phone={normalizePhone(dr.form.dialCode, dr.form.phone)?.e164 ?? null} /> : null}
@@ -1050,10 +1050,16 @@ const boxAmount = (text: string): number => (text.trim() ? (readTypedRupees(text
  */
 function RupeeBox({ label, dr, valueP, onChange, onTyping }: { label: string; dr: { amountText?: string }; valueP: number; onChange: (valueP: number, amountText: string) => void; onTyping: (typing: boolean) => void }) {
   const typed = dr.amountText;
+  const [inBox, setInBox] = useState(false);
+  const unread = !inBox && valueP === UNREAD_AMOUNT;
+  const goIn = (on: boolean) => {
+    setInBox(on);
+    onTyping(on);
+  };
   const value = typed !== undefined && boxAmount(typed) === valueP ? typed : valueP > 0 ? String(paiseToRupees(valueP)) : '';
   return (
-    <div onFocus={() => onTyping(true)} onBlur={() => onTyping(false)}>
-      <TextField label={label} prefix="₹" inputMode="decimal" value={value} onChange={(v) => onChange(boxAmount(v), v)} />
+    <div onFocus={() => goIn(true)} onBlur={() => goIn(false)}>
+      <TextField label={label} prefix="₹" inputMode="decimal" value={value} onChange={(v) => onChange(boxAmount(v), v)} error={unread ? t(UNREAD_AMOUNT_WORDS) : null} />
     </div>
   );
 }

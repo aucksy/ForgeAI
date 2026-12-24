@@ -47,7 +47,9 @@ describe('how many have joined in the app', () => {
     expect(appReachWords(null, true)).toBeNull();
   });
   it('nobody, one, some, and the most one read gives', () => {
-    expect(appReachWords(0)).toBe('Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).');
+    expect(appReachWords(0)).toBe('Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. To bring members in, open “Invite members” (on a phone, it is under More).');
+    expect(appReachWords(0, true)).toContain('so nobody gets these now.');
+    expect(appReachWords(12, false, false)).toBe('12 members have joined your gym in the MettleUp app. They will see this after you save.');
     expect(appReachWords(1)).toBe('1 member has joined your gym in the MettleUp app. They can see this.');
     expect(appReachWords(12)).toBe('12 members have joined your gym in the MettleUp app. They can see this.');
     expect(appReachWords(1000)).toBe('1,000 or more members have joined your gym in the MettleUp app. They can see this.');

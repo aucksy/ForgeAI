@@ -291,7 +291,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See who already messaged a member on WhatsApp',
     text:
-      'A line like "Meena opened WhatsApp: Plan ending, 10:40 am" shows who opened WhatsApp for that member. ' +
+      'A line like "Meena opened WhatsApp with “Plan ending” (today, 10:40 am)" shows who did it. ' +
       'It does not prove that the message was sent. ' +
       'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
     unreleased: 'db 0196: R-1199, true only after that database step is live',

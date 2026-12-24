@@ -27,7 +27,7 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await main.getByRole('button', { name: /^Morning and evening/ }).tap();
 
   // R-1202: nothing is saved yet, so the page says what members will see (Saturday 10:00 am, open 5-11 am).
-  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('members see: Open now · closes 11:00 am');
+  await expect(main.getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/)).toContainText('(Saturday): Open now · closes 11:00 am');
   await expect(main).not.toContainText('Right now members see:');
   await expectFitsPhone(page, 'in the timings editor');
 
@@ -37,7 +37,7 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await day(page, 'Monday').getByLabel('Monday closes', { exact: true }).fill('10:30');
   await day(page, 'Monday').getByRole('button', { name: 'Copy Monday to Tue to Sat' }).tap();
   await expect(day(page, 'Saturday')).toContainText('5:00 am to 10:30 am, 4:00 pm to 10:00 pm');
-  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('Closes soon · 10:30 am');
+  await expect(main.getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/)).toContainText('Closes soon · 10:30 am');
 
   // ---- Two times that overlap: refused in plain words, then fixed.
   await day(page, 'Wednesday').getByLabel('Wednesday opens again').fill('10:00');

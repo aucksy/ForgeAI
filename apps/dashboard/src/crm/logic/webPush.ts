@@ -135,8 +135,13 @@ export const PUSH_WORDS = {
   // R-1200: Today, when no device of the gym gets alerts; the same when this device gets another branch's alerts; and
   // Settings, when alerts are not on for this sign-in but the open page still rings.
   nobodyTold: 'No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.',
+  nobodyToldAt: 'No phone or computer gets alerts for {gym} now. You will see a new question or request only when you open the admin app.',
   elsewhere: 'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.',
   stillRings: 'While the admin app is open, this device still makes a sound for new alerts.',
+  stopSound: 'Stop the sound on this device',
+  // Today, right after "Turn on alerts on this device" worked and nothing else waits.
+  onTitle: 'Alerts are on',
+  onNow: 'This device now gets the alerts of your gym.',
 } as const;
 
 // ---------------------------------------------------------------------------------------------- R-578 test alert

@@ -5,9 +5,10 @@ import { appReachWords } from '../logic/appReachWords';
 import { useAppMembers } from '../shop/AppMembers';
 import { color, font } from './kit';
 
-export function AppReachLine({ get = false, margin = '4px 0 0' }: { get?: boolean; margin?: CSSProperties['margin'] }) {
+/** `saved` false: what stands on the page is not saved, so members do not see it yet. */
+export function AppReachLine({ get = false, saved = true, margin = '4px 0 0' }: { get?: boolean; saved?: boolean; margin?: CSSProperties['margin'] }) {
   const { members } = useAppMembers();
-  const words = appReachWords(members === null ? null : members.length, get);
+  const words = appReachWords(members === null ? null : members.length, get, saved);
   if (words === null) return null;
   return (
     <p data-testid="app-reach" style={{ margin, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary }}>

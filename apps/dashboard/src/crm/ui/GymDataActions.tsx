@@ -34,6 +34,8 @@ export const DELETE_WORDS = {
 
 const lastKey = (gymId: string) => `mettleup.lastDownload.${gymId}`;
 
+const toMiddle = (el: HTMLDivElement | null): void => el?.scrollIntoView({ block: 'center' });
+
 /** When this browser last downloaded this gym's data (epoch ms), or null. */
 export function readLastDownload(gymId: string): number | null {
   try {
@@ -99,7 +101,8 @@ export function DownloadDataCard() {
         </p>
       )}
       {note?.reload && (
-        <div style={{ marginTop: space.sm }}>
+        // On a phone the words and the button stand under the bottom bar: bring them to the middle of the screen.
+        <div ref={toMiddle} style={{ marginTop: space.sm }}>
           <ReloadButton />
         </div>
       )}
