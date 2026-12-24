@@ -55,6 +55,7 @@ import { t } from '../../lang/lang';
 import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
+import { NumberStopsLine } from '../NumberStopsLine';
 import { HeldMoneyLine, RefusedMemberNote } from '../offline';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
@@ -712,6 +713,8 @@ export function MemberFormSheet({
 
   // ------------------------------------------------------------------ editing: one page, as before
   if (editing) {
+    // R-1200: a new whole number in the box; the line under it says when the person's app stops with it.
+    const after = normalizePhone(form.dialCode, form.phone)?.e164 ?? null;
     return (
       <Sheet
         title={t('Edit member')}
@@ -732,6 +735,7 @@ export function MemberFormSheet({
         {archivedBanner}
         {nameField}
         {numberFields}
+        {after !== null && after !== editing.phone && <NumberStopsLine member={editing} after={after} />}
         {passField}
         {moreFields}
         {editing.archived && (

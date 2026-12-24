@@ -33,6 +33,15 @@ describe('alerts with the admin app closed: the words and checks', () => {
   it('reads the gym choice, refusing anything else', () => {
     expect(alertSettingsFrom({ ok: true, mode: 'weekly', minute: 1200, weekday: 5, canEdit: true })).toEqual({ mode: 'weekly', minute: 1200, weekday: 5, canEdit: true });
     expect(alertSettingsFrom({ ok: true, mode: 'daily', minute: 660, weekday: 1 })?.canEdit).toBe(false);
+    // R-1200 (0197): the number of phones and computers that get the gym's alerts, only when it is a whole number.
+    const old = { mode: 'daily', minute: 660, weekday: 1, canEdit: false };
+    for (const devices of [0, 3]) expect(alertSettingsFrom({ ok: true, ...old, devices })).toEqual({ ...old, devices });
+    for (const devices of [-1, 1.5, '2', null, undefined]) {
+      const s = alertSettingsFrom({ ok: true, ...old, devices });
+      expect(s).toEqual(old);
+      expect(Object.keys(s ?? {})).not.toContain('devices');
+    }
+    expect(alertSettingsFrom({ ok: true, ...old })).toEqual(old);
     expect(alertSettingsFrom({ ok: true, mode: 'hourly', minute: 660, weekday: 1 })).toBeNull();
     expect(alertSettingsFrom({ ok: true, mode: 'daily', minute: 1440, weekday: 1 })).toBeNull();
     expect(alertSettingsFrom({ ok: false })).toBeNull();
@@ -234,6 +243,14 @@ function loadWorker(
   const end = (): { window: FakeWindow | null; shows: string | null } => ({ window: front, shows: front ? (front.shows ?? shownBy(front.url)) : null });
   return { fire, shown, opened, windows, fetched, end };
 }
+
+describe('R-1200: the words about devices', () => {
+  it('stand letter by letter as in the plan', () => {
+    expect(PUSH_WORDS.nobodyTold).toBe('No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.');
+    expect(PUSH_WORDS.elsewhere).toBe('This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.');
+    expect(PUSH_WORDS.stillRings).toBe('While the admin app is open, this device still makes a sound for new alerts.');
+  });
+});
 
 describe('the service worker shows an alert and opens its page', () => {
   it('R-1124: an alert about one request opens that request; a summary, a test, a bad id or another page stays as it was', async () => {

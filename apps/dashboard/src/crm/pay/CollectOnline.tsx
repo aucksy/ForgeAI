@@ -34,7 +34,7 @@ import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
 import { SendToApp, type SentReach } from './SendToApp';
 import { payCaption, requestLine } from './payWords';
-import { activeProvider, useDeskPay } from './useDeskPay';
+import { activeProvider, forgetFeeAsk, useDeskPay } from './useDeskPay';
 
 const POLL_MS = 4000;
 
@@ -160,6 +160,8 @@ export function CollectOnline(p: CollectOnlineProps) {
         phone: tenDigits(p.phone),
         online,
       });
+      // R-1199: an old note ("close the request of this plan") must not close this new request.
+      forgetFeeAsk(gym.gymId, p.kind, p.payRef);
       setReq(made.request);
       if (online) {
         setShown('link');

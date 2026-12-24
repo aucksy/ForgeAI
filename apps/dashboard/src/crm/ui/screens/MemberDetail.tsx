@@ -52,6 +52,7 @@ import { DueDaySheet } from '../forms/DueDaySheet';
 import { dueState, stillDueLine, weekdayDay } from '../../logic/feeDue';
 import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
+import { useCloseFeeAsk } from '../../pay/useDeskPay';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
 import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
@@ -140,6 +141,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   // Staff (front desk) can sell, collect and check in, but cannot cancel, freeze or void (permissions.ts).
   const allowed = useCan();
   const online = Boolean(useAuth().session?.online);
+  // R-1199: a cancelled plan's "please pay" request leaves the member's app too.
+  const closeFeeAsk = useCloseFeeAsk();
   const canCancel = allowed('cancelMembership');
   const canFreeze = allowed('freeze');
   const canVoid = allowed('voidReceipt');
@@ -596,7 +599,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <StatTile
           label="Last visit"
           value={view.lastVisitOn ? relativeDay(view.lastVisitOn, today) : 'never'}
-          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 ? 'critical' : undefined}
+          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 && !profile?.onFreeze ? 'critical' : undefined}
           sub={view.lastVisitOn ? formatDay(view.lastVisitOn) : 'No check-ins yet'}
         />
         {/* C7-33: a plan paid ahead says when it starts, not the days to its end. */}
@@ -888,6 +891,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           onConfirm={async (reason) => {
             // C7-26: a failure is shown inside the sheet (it used to land on the page behind it).
             await cancelMembership(cancelling.id, reason);
+            closeFeeAsk(cancelling.id);
             setCancelling(null);
             flash('Membership cancelled.');
           }}

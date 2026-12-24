@@ -53,7 +53,11 @@ function email({ from = 'asha@example.com', to = 'contact@mettleup.fit', heads =
 async function run(WEB, m, more = {}, at = NOW) {
   const log = [];
   const keep = [console.log, console.warn, console.error];
-  console.log = console.warn = console.error = (...a) => log.push(a.map(String).join(' '));
+  // Node says once, at any moment, that its own SQLite is new: that line is not from the Worker.
+  console.log = console.warn = console.error = (...a) => {
+    const line = a.map(String).join(' ');
+    if (!line.includes('ExperimentalWarning: SQLite')) log.push(line);
+  };
   mock.method(Date, 'now', () => at);
   try {
     await worker.email(m, { WEB, ...more });

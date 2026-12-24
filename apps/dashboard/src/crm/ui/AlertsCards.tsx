@@ -43,8 +43,10 @@ import {
   turnOnPush,
   type TurnOn,
 } from '../shop/webPushApi';
+import { alertsOffHere } from '../logic/pushKeepAlive';
 import { t } from '../lang/lang';
 import { Button, Card, ChipToggle, ErrorBanner, SectionTitle, SelectField, TOUCH, color, font, radius, space } from './kit';
+import { useNeedsYou } from './NeedsYou';
 
 const OFFER_KEY = 'mettleup.alertsOffer.closed';
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary } as const;
@@ -74,7 +76,10 @@ function useAlertsState() {
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [settings, setSettings] = useState<AlertSettings | null>(null);
   const [on, setOn] = useState(false);
+  // R-1200: true once it is known whether alerts are on here (not 'missing', not an error).
+  const [asked, setAsked] = useState(false);
   const read = useCallback(async () => {
+    setAsked(false);
     if (!key) return;
     try {
       const s = await getAlertSettings(key);
@@ -85,6 +90,7 @@ function useAlertsState() {
       setSettings(s);
       const o = await pushIsOn(key);
       setOn(o === true);
+      setAsked(o !== 'missing');
     } catch (e) {
       console.warn('[ForgeErr] alerts settings', e);
     }
@@ -92,13 +98,16 @@ function useAlertsState() {
   useEffect(() => {
     void read();
   }, [read]);
-  return { key, settings, setSettings, on, setOn };
+  return { key, gymId: session?.gymId ?? null, settings, setSettings, on, setOn, asked };
 }
 
-function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setOn: (v: boolean) => void }) {
+function DeviceSwitch({ apiKey, gymId, on, setOn, asked }: { apiKey: string; gymId: string | null; on: boolean; setOn: (v: boolean) => void; asked: boolean }) {
+  const { readSettings } = useNeedsYou();
   const support = browserPushSupport();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // R-1200: "Turn off" had no answer whose alerts these are, so they stay on and the person tries again.
+  const [notOff, setNotOff] = useState(false);
   if (support === 'iphone-install') return <p style={{ ...body, marginTop: space.sm }}>{W.iphone}</p>;
   if (support === 'no') return <p style={{ ...body, marginTop: space.sm }}>{W.noSupport}</p>;
   const blocked = permission() === 'denied';
@@ -109,6 +118,7 @@ function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setO
       const r = await turnOnPush(apiKey);
       setOn(r === 'on');
       setNote(turnOnWords(r));
+      void readSettings(r === 'on');
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning on', e);
       setNote(W.failed);
@@ -118,25 +128,40 @@ function DeviceSwitch({ apiKey, on, setOn }: { apiKey: string; on: boolean; setO
   };
   const turnOff = async () => {
     setBusy(true);
+    setNotOff(false);
     try {
-      await turnOffPush(apiKey);
+      if ((await turnOffPush(apiKey)) === 'unknown' && on) {
+        setNotOff(true);
+        return;
+      }
       setOn(false);
+      void readSettings();
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning off', e);
+      setNotOff(true);
     } finally {
       setBusy(false);
     }
   };
+  // R-1200: alerts are not on for this sign-in, but the open page still makes a sound: say so, and offer to stop it.
+  const rings = asked && !on && permission() === 'granted' && gymId !== null && !alertsOffHere(gymId, apiKey);
   return (
     <div style={{ marginTop: space.md, display: 'grid', gap: space.sm }} data-testid="alerts-device">
       <p style={{ ...body, color: color.ink, fontWeight: 600 }}>{on ? W.on : blocked ? W.blocked : W.off}</p>
       {note && !on && note !== W.blocked ? <p style={body}>{note}</p> : null}
+      {on && notOff ? <p style={body}>{t('Not saved. Check the internet and try again.')}</p> : null}
+      {rings ? <p style={body}>{t(W.stillRings)}</p> : null}
       {on ? <TestAlertBox apiKey={apiKey} /> : null}
       {!blocked || on ? (
-        <div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
           <Button variant={on ? 'ghost' : 'primary'} disabled={busy} needsInternet onClick={on ? turnOff : turnOn}>
             {on ? W.turnOff : W.turnOn}
           </Button>
+          {rings ? (
+            <Button data-testid="alerts-quiet-page" variant="ghost" disabled={busy} needsInternet onClick={turnOff}>
+              {W.turnOff}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -304,7 +329,7 @@ function TestAlertBox({ apiKey }: { apiKey: string }) {
 
 /** Settings: this device, and when the rest come. */
 export function AlertsSettingsCard() {
-  const { key, settings, setSettings, on, setOn } = useAlertsState();
+  const { key, gymId, settings, setSettings, on, setOn, asked } = useAlertsState();
   const owner = useRole() === 'owner';
   const [draft, setDraft] = useState<Pick<AlertSettings, 'mode' | 'minute' | 'weekday'> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -336,7 +361,7 @@ export function AlertsSettingsCard() {
     <Card style={{ marginBottom: space.lg }}>
       <SectionTitle>{W.title}</SectionTitle>
       <p style={body}>{W.what}</p>
-      <DeviceSwitch apiKey={key} on={on} setOn={setOn} />
+      <DeviceSwitch apiKey={key} gymId={gymId} on={on} setOn={setOn} asked={asked} />
       <p style={{ ...body, marginTop: space.lg }} data-testid="alerts-urgent">
         {owner ? W.urgentOwner : W.urgentStaff}
       </p>
@@ -395,6 +420,7 @@ function timeOptions(current: number): { value: string; label: string }[] {
  */
 export function BellAlertsCard() {
   const { key, settings, on, setOn } = useAlertsState();
+  const { readSettings } = useNeedsYou();
   const [closed, setClosed] = useState(offerClosed);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -417,6 +443,7 @@ export function BellAlertsCard() {
       setPerm(permission());
       setOn(r === 'on');
       setNote(r === 'on' ? W.on : (turnOnWords(r) ?? W.failed));
+      void readSettings(r === 'on');
     } catch (e) {
       console.warn('[ForgeErr] alerts: turning on from the bell', e);
       setNote(W.failed);
