@@ -1025,13 +1025,13 @@
     },
     {
       "id": "staff-sign-in",
-      "what": "Owner and staff: name, mobile number, role and job title; PIN (coded only); sign-in codes; devices and sessions; failed tries; the owner key; trainers and their profiles; sign-in records (who, device, internet address, when)",
+      "what": "Owner and staff: name, mobile number, role and job title; PIN (coded only); sign-in codes; devices and sessions; known browsers (a coded mark, never the browser's contents); requests for a new PIN (kind of device, times); failed tries; the owner key; trainers and their profiles; sign-in records (who, device, internet address, when)",
       "from": "admin app",
-      "to": "gym server (gym_staff, gym_staff_pins, gym_sessions, gym_signin_codes, gym_signin_fails, gym_owner_keys, gym_trainers, gym_trainer_profiles, gym_access_log)",
+      "to": "gym server (gym_staff, gym_staff_pins, gym_sessions, gym_signin_codes, gym_signin_fails, gym_known_browsers, gym_new_pin_waits, gym_owner_keys, gym_trainers, gym_trainer_profiles, gym_access_log)",
       "platform": "web",
       "who_sees": "the gym owner; MettleUp support in a recorded window",
       "why": "only the gym's people sign in; keep sign-in safe",
-      "keep_for": "staff while they work there; failed tries 1 day; sign-in records 7 days until 12 May 2027, then 1 year",
+      "keep_for": "staff while they work there; failed tries 1 day; known browsers 90 days; requests for a new PIN 14 days; sign-in records 7 days until 12 May 2027, then 1 year",
       "how_deleted": "owner removes the person; nightly clean-up",
       "switch": "none: every staff sign-in",
       "live_or_test": "live",
@@ -1042,7 +1042,7 @@
       "code": {
         "tables": [
           "supabase:public.gym_staff", "supabase:public.gym_staff_pins", "supabase:public.gym_sessions", "supabase:public.gym_signin_codes", "supabase:public.gym_signin_fails",
-          "supabase:public.gym_owner_keys", "supabase:public.gym_trainers", "supabase:public.gym_trainer_profiles", "supabase:public.gym_access_log"
+          "supabase:public.gym_known_browsers", "supabase:public.gym_new_pin_waits", "supabase:public.gym_owner_keys", "supabase:public.gym_trainers", "supabase:public.gym_trainer_profiles", "supabase:public.gym_access_log"
         ]
       }
     },

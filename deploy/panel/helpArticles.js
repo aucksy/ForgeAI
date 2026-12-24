@@ -260,7 +260,7 @@ export const ALL_HELP_ARTICLES = [
       'The list shows who to call today; "Follow-up date" moves a call. ' +
       'When they join, tap "Add as member": the person, plan and payment in one form. Not joining? Tap "Not interested". ' +
       'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
-      '"Where enquiries came from" counts answers to "Where did they hear about us?". ' +
+      '"Where enquiries came from" counts where people heard about your gym. ' +
       '"Number not confirmed" means the number was typed in, so check it when you call.',
     screens: ['apps/dashboard/src/crm/ui/screens/Enquiries.tsx'],
   },
@@ -578,8 +578,8 @@ export const ALL_HELP_ARTICLES = [
     title: 'Change a staff mobile number',
     text:
       'Open "Staff & sign-in" and tap "Change number" on the person’s row. Type the new number. They are signed out. ' +
-      'To sign in again, they tap "Forgot your PIN?" and use the new number, or you make them a sign-in code. ' +
-      'For your own number, the new one starts working when you confirm it with "Forgot your PIN?" within 7 days. Until then, your current number still works. ' +
+      'To sign in again, they need a sign-in code: tap "Make sign-in code" and give it to them. ' +
+      'For your own number, the new one starts working when you confirm it with "Forgot your PIN?" on the same phone or computer within 7 days. Until then, your current number still works. ' +
       'You cannot change another owner’s number. They change it themselves.',
   },
   {
@@ -588,11 +588,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Forgot your PIN',
     text:
-      'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
-      'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
-      'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
-      'If nobody has signed in with your number for 90 days, WhatsApp alone cannot reset your PIN. Ask an owner of your gym for a sign-in code ("Staff & sign-in"), or contact MettleUp help. ' +
-      'No WhatsApp? Make yourself a code where you are still signed in. ' +
+      'On the sign-in screen, tap "Forgot your PIN?" and verify your number with WhatsApp. If your number is in more than one gym, pick the gym. ' +
+      'On a phone or computer that is new for your login, the new PIN waits at least 24 hours. To start it now, tap "Yes, let it in" where you or an owner is signed in. ' +
+      'It signs you out everywhere else. If you did not ask for it, tap "No, stop it". ' +
+      'No WhatsApp, or nobody signed in for 90 days? Ask an owner of your gym for a sign-in code ("Staff & sign-in"). ' +
       'Not signed in anywhere? Tap "Can’t use WhatsApp? Other ways back in", then "Ask MettleUp to call me".',
   },
   {

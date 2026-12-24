@@ -81,11 +81,12 @@ begin
   new_ms := extract(epoch from clock_timestamp() - t0) * 1000;
   raise notice 'F463 build times with a 5 MB table first: 0135 % ms, 0169 % ms', round(old_ms), round(new_ms);
   checks := checks + 6;
-  if new_c->'leftOut' is distinct from '["gym_signin_codes", "gym_staff_pins"]'::jsonb then
+  if new_c->'leftOut' is distinct from '["gym_new_pin_waits", "gym_signin_codes", "gym_staff_pins"]'::jsonb then
     fails := fails || ' 2f:left out ' || coalesce(new_c->>'leftOut', 'null');
   end if;
   new_c := new_c - 'leftOut';
   old_c := old_c #- '{tables,gym_staff_pins}' #- '{counts,gym_staff_pins}' #- '{b64,gym_staff_pins}'
+    #- '{tables,gym_new_pin_waits}' #- '{counts,gym_new_pin_waits}' #- '{b64,gym_new_pin_waits}'
     #- '{tables,gym_signin_codes}' #- '{counts,gym_signin_codes}' #- '{b64,gym_signin_codes}';
   if new_c is distinct from old_c then
     fails := fails || ' 2a:copy differs from 0135 (keys ' || coalesce((select string_agg(k, ',') from jsonb_object_keys(new_c) k

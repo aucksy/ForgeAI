@@ -25,6 +25,7 @@ function fakeD1() {
               assert.match(sql, /^INSERT INTO leads/);
               const [at, phone, gym, city, size, today, lang, ip_hash, source] = a;
               rows.push({ at, phone, gym, city, size, today, lang, ip_hash, source });
+              return { meta: { changes: 1 } };
             },
           };
         },
@@ -129,7 +130,7 @@ test('source: a live table without the column yet (0007 not applied) still keeps
     prepare: (sql) => ({
       bind: (...a) => ({
         first: async () => db.prepare(sql).get(...a) ?? null,
-        run: async () => db.prepare(sql).run(...a),
+        run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...a).changes) } }),
       }),
     }),
   };

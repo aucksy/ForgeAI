@@ -62,9 +62,9 @@ describe('Change number', () => {
   });
 
   it('fills the words, and the server refusals have words', () => {
-    expect(fill(CHANGE_NUMBER_WORDS.doneOther, { name: 'Suresh' })).toBe('Suresh’s number is changed. Suresh is now signed out.');
+    expect(fill(CHANGE_NUMBER_WORDS.doneOther, { name: 'Suresh' })).toBe('Suresh’s number is changed. Suresh is now signed out. Tap “Make sign-in code” to let them in again.');
     expect(fill(CHANGE_NUMBER_WORDS.waiting, { phone: '98290 44444', day: '6 Dec' })).toBe(
-      'Your new number +91 98290 44444 is not active yet. To make it active, tap “Forgot your PIN?” on the sign-in page by 6 Dec. Until then, sign in with your current number.',
+      'Your new number +91 98290 44444 is not active yet. To make it active, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by 6 Dec. Until then, sign in with your current number.',
     );
     expect(authErrorWords(new SignInError('OTHER_OWNER'))).toBe('Only that owner can change their own number.');
     expect(authErrorWords(new SignInError('SAME_PHONE'))).toBe('That is already their number.');

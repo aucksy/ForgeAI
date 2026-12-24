@@ -13,6 +13,7 @@
 //   429 {error: 'TOO_MANY'}   503 {error: 'NOT_READY' | 'TRY_AGAIN'}
 
 import { indianMobile } from '../../packages/theme/src/indianMobile.ts';
+import { limitNet, takeAddressPlace } from './oneStep.js';
 
 export const PER_DAY = 5;
 const TIMES = ['morning', 'afternoon', 'evening', 'any'];
@@ -71,12 +72,10 @@ async function overLimit(env, request, now) {
     return false;
   }
   const at = now.toISOString();
-  const ipHash = await hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, at.slice(0, 10));
+  const ipHash = await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, at.slice(0, 10));
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   try {
-    const row = await env.WEB.prepare('SELECT COUNT(*) AS n FROM friend_asks WHERE ip_hash = ? AND at > ?').bind(ipHash, dayAgo).first();
-    if (row && Number(row.n) >= PER_DAY) return true;
-    await env.WEB.prepare('INSERT INTO friend_asks (at, ip_hash) VALUES (?, ?)').bind(at, ipHash).run();
+    return !(await takeAddressPlace(env.WEB, { at, since: dayAgo, ipHash, perDay: PER_DAY }));
   } catch (e) {
     console.warn('[friend] no address limit: table friend_asks could not be used (apply D1 migration 0010)', e instanceof Error ? e.message : e);
   }

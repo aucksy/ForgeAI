@@ -14,12 +14,17 @@
 // makes it up.
 
 import { onceOf, withOnce } from './once.js';
+import { limitNet, manySince, took } from './oneStep.js';
+
+export { limitNet };
 
 export const MAX_TEXT = 2000;
 export const PER_ADDRESS = 100; // messages one network address may send in 24 hours
 export const ALL_PER_DAY = 1000; // all messages together in 24 hours (keeps the free database's limits safe)
 export const BUSY_FROM = 800; // from this many in all, an address may send only its first FIRST_WHEN_BUSY
 export const FIRST_WHEN_BUSY = 3;
+/** From this many rows in a day, the step that writes counts the day too (up to 4,000 rows read, so not on a quiet day). */
+const NEAR_FULL = 700;
 export const DELETE_PER_ADDRESS = 3; // "Delete our gym" requests from one address in 24 hours
 export const DELETE_PER_DAY = 200; // all of them together; they never use up the 1,000
 
@@ -66,20 +71,6 @@ export function checkFeedback(body) {
       sender: /^[A-Za-z0-9-]{8,64}$/.test(body.sender ?? '') ? body.sender : '',
     },
   };
-}
-
-/**
- * The network a limit counts by: an IPv4 address as it is, an IPv6 address cut to its /64 (one home
- * or phone gets a whole /64, so per-address limits on IPv6 were free to dodge; R-286 security check).
- */
-export function limitNet(ip) {
-  const s = String(ip ?? '').trim().toLowerCase();
-  if (!s.includes(':')) return s;
-  const [head, tail = ''] = s.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const full = s.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
-  return `${full.slice(0, 4).map((g) => (g || '0').replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
 
 export async function hashIp(ip, salt, day) {
@@ -199,6 +190,28 @@ async function stopFor(env, ipHash, isDelete, now) {
   return all >= ALL_PER_DAY || (all >= BUSY_FROM && mine >= FIRST_WHEN_BUSY) ? 'all' : '';
 }
 
+/**
+ * Writes one message, with its limits in the same step (R-1195): messages at the same moment cannot all pass, whatever
+ * stopFor told them before. On a day with many rows the step counts the day too; it asks the database, because each
+ * running copy of this Worker has its own memory. -> D1's answer (no row changed = stopped).
+ */
+function saveMessage(db, { at, v, ipHash, since, isDelete }) {
+  const day = `FROM feedback WHERE ${NEWEST_ROWS} AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'`;
+  const byDay = `(SELECT CASE WHEN n < ${BUSY_FROM} THEN ${PER_ADDRESS} WHEN n < ${ALL_PER_DAY} THEN ${FIRST_WHEN_BUSY} ELSE 0 END FROM (SELECT COUNT(*) AS n ${day} AND NOT (${IS_DELETE})))`;
+  const most = isDelete
+    ? `${DELETE_PER_ADDRESS} AND (SELECT COUNT(*) ${day} AND ${IS_DELETE}) < ${DELETE_PER_DAY}`
+    : `CASE WHEN ${manySince(NEAR_FULL, '?11')} THEN ${byDay} ELSE ${PER_ADDRESS} END`;
+  return db
+    .prepare(
+      'INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, input) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10' +
+        ` WHERE (SELECT COUNT(*) FROM (SELECT 1 FROM feedback WHERE ip_hash = ?9 AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'${
+          isDelete ? ` AND ${IS_DELETE}` : ''
+        } LIMIT ${isDelete ? DELETE_PER_ADDRESS : PER_ADDRESS})) < ${most}`,
+    )
+    .bind(at, v.source, v.text, v.app, v.device, v.screen, v.gym, v.sender, ipHash, v.input, since)
+    .run();
+}
+
 /** The refusal of a stop; the log gets its name only, never the text or the address. */
 function stopped(name) {
   if (name === 'delete-all') console.error('[feedback] delete requests of the day are full: look at HQ, Delete requests');
@@ -287,11 +300,15 @@ export async function takeMessage(request, env, now = new Date()) {
     const isDelete = isDeleteRequest(v);
     const stop = await stopFor(env, ipHash, isDelete, now);
     if (stop) return { refused: stopped(stop) };
-    saved = await env.WEB.prepare(
-      'INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, input) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    )
-      .bind(at, v.source, v.text, v.app, v.device, v.screen, v.gym, v.sender, ipHash, v.input)
-      .run();
+    saved = await saveMessage(env.WEB, { at, v, ipHash, since: dayBefore(now), isDelete });
+    if (!took(saved)) {
+      // Another message took the last place. stopFor names the limit. Delete requests are few, so their day is counted
+      // again, for the right words and the loud line. For a message its count can be a minute old: when it names no
+      // limit, the address is under its own, so it was the day.
+      if (isDelete) counted.delete(env.WEB);
+      const name = (await stopFor(env, ipHash, isDelete, now)) || (isDelete ? 'delete' : 'all');
+      return { refused: stopped(name) };
+    }
     countSaved(env, isDelete);
   } catch (e) {
     console.error('[feedback] could not save', e);
