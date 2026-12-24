@@ -1416,6 +1416,33 @@
    "run": 51518859165,
    "sha": "efc6e4139f6857d8fb4bc3e784a66575a76c9f7c",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "part u1131g",
+   "part": "u1131g",
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "red_run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": true,
+   "why": "uat-gym-tab-join: WRONG TEST: text '^My gym$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-rel-5-finish.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
+  },
+  {
+   "flow": "phase3-d.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
   }
  ],
  "nights": [
