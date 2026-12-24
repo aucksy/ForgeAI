@@ -88,7 +88,11 @@ private struct SetPageBody: View {
       if hasLabel {
         label.inkRow(labelInk(gap: sizes.underName))
       }
-      if let words = third.words {
+      if let saved = face.saved {
+        // It counts for the place of the line that it covers, so nothing moves when it comes or goes.
+        savedLine(saved, height: third.like.height)
+          .inkRow(third.like.ink(gap: hasLabel ? sizes.underLabel : sizes.underName))
+      } else if let words = third.words {
         words.inkRow(gap: hasLabel ? sizes.underLabel : sizes.underName)
       } else {
         // No previous numbers: the place stays empty, so the boxes stand where they always stand.
@@ -173,6 +177,27 @@ private struct SetPageBody: View {
       "third", line.text, size: screen.pick(14, 12), weight: paint.weight(.semibold),
       color: isTip ? paint.ink : paint.accent, room: room, least: Look.smallestPrevious)
     return (words: words, like: words)
+  }
+
+  /// "Saved" or "Saved on your watch", for 2 seconds after Done when no rest came. As on the pill of the rest page, the
+  /// tick stands beside the words only when both fit.
+  private func savedLine(_ saved: SavedLine, height: CGFloat) -> some View {
+    let text = saved == .phone ? WatchWords.saved : WatchWords.savedOnWatch
+    let size = screen.pick(14, 12)
+    let bold = paint.weight(.bold)
+    let mark = screen.c(16)
+    let gap = screen.c(4)
+    let hasMark = Fonts.width(text, bold, size: size) + mark + gap <= room
+    return HStack(spacing: gap) {
+      if hasMark {
+        Mark(
+          tag: "savedMark", name: Symbol.check.rawValue, size: screen.c(12), color: paint.accent, weight: .bold
+        )
+        .frame(width: mark)
+      }
+      Words("third", text, size: size, weight: bold, color: paint.ink, room: hasMark ? room - mark - gap : room)
+    }
+    .frame(height: height)
   }
 
   private func quiet(_ text: String) -> Words {
