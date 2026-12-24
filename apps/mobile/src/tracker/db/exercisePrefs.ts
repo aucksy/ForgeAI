@@ -126,6 +126,32 @@ export async function getCarriedNotes(
   return out;
 }
 
+/**
+ * F350: the note on an exercise in ONE given workout (`sources`): the one its PREVIOUS comes from, when this routine's
+ * own workout is over 8 weeks old and PREVIOUS left it, so a note of 2024 never stands beside the newest numbers. The
+ * key is `${sessionId}|${exerciseId}`; absent = no note there. Its first non-empty note, in saved order. One statement
+ * per 400 workouts.
+ */
+export async function getNotesFrom(sources: readonly { sessionId: string; exerciseId: string }[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const want = new Set(sources.map((x) => `${x.sessionId}|${x.exerciseId}`));
+  const sessions = [...new Set(sources.map((x) => x.sessionId))];
+  for (let i = 0; i < sessions.length; i += CHUNK) {
+    const chunk = sessions.slice(i, i + CHUNK);
+    const rows = await getDb().getAllAsync<{ sid: string; ex: string; note: string }>(
+      `SELECT session_id AS sid, exercise_id AS ex, note FROM set_entries
+        WHERE session_id IN (${chunk.map(() => '?').join(', ')}) AND note IS NOT NULL AND TRIM(note) <> ''
+        ORDER BY rowid`,
+      chunk,
+    );
+    for (const r of rows) {
+      const key = `${r.sid}|${r.ex}`;
+      if (want.has(key) && !out.has(key)) out.set(key, r.note.trim());
+    }
+  }
+  return out;
+}
+
 /** `getPriorBests` for many exercises (one records read for the lot). */
 export async function getPriorBestsMany(exerciseIds: readonly string[]): Promise<Map<string, PriorBests | null>> {
   return getPriorRecordBestsMany(exerciseIds);

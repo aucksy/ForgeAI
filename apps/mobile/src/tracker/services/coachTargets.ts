@@ -86,6 +86,8 @@ interface TargetItem {
    * here (the card's own working rows, the default range); with no last time at all it gets no Target.
    */
   loose?: true;
+  /** F350: see `TargetCard.own`. */
+  own?: true;
 }
 
 /** The member's experience and goal (the goal decides which rep range is a row's default). */
@@ -246,7 +248,10 @@ async function targetsFor(
     scope?.kind === 'routine'
       ? items.flatMap((it, i) => {
           const own = scopeFor(scope, infos.get(ids[i]) ?? (ids[i] === it.pe.exerciseId ? it.pe.exercise : null), allForBodyWeight);
-          return own && scopeIsStale(newestCounted(histories[i]), today) ? [i] : [];
+          const newest = newestCounted(histories[i]);
+          // F350: a card that shows the routine's own numbers (a set was ticked before the app was updated) keeps them.
+          if (it.own && newest != null) return [];
+          return own && scopeIsStale(newest, today) ? [i] : [];
         })
       : [];
   if (otherAt.length > 0) {
@@ -416,7 +421,7 @@ function memoKey(
   // Display units shape the ladder's rungs (kg / lb).
   const parts = items.map((it, i) => {
     const { pe } = it;
-    return [ids[i], pe.exerciseId, pe.targetSets, pe.repRangeMin, pe.repRangeMax, it.loadMode ?? '', it.card ?? '', it.loose ? 'L' : ''].join(':');
+    return [ids[i], pe.exerciseId, pe.targetSets, pe.repRangeMin, pe.repRangeMax, it.loadMode ?? '', it.card ?? '', it.loose ? 'L' : '', it.own ? 'O' : ''].join(':');
   });
   // The member's goal (a row's default range), the two settings and the gym's plates (Oct 2026).
   return JSON.stringify([
@@ -456,6 +461,8 @@ export interface TargetCard {
   planCard?: number;
   /** #2: the card this one continues after a swap mid-exercise. */
   splitFrom?: string;
+  /** F350: the card's PREVIOUS is this routine's own workout: the Target is planned from it too, whatever its age. */
+  own?: true;
 }
 
 async function effortRir(planDayId: string, opts: { easy?: boolean; effort?: boolean }): Promise<number | null> {
@@ -526,6 +533,7 @@ export async function getTargetsForCards(
       ...(c.loadMode ? { loadMode: c.loadMode } : {}),
       // The history the Target reads: this card's own sets of the exercise on it.
       card: c.card ?? (c.exerciseId === rowId ? rowCard : 0),
+      ...(c.own ? { own: true as const } : {}),
     });
   }
   if (items.length === 0) return out;
@@ -585,6 +593,7 @@ export async function getTargetsForLooseCards(
       ...(c.loadMode ? { loadMode: c.loadMode } : {}),
       card: c.card ?? 0,
       loose: true,
+      ...(c.own ? { own: true as const } : {}),
     });
   });
   if (items.length === 0) return out;

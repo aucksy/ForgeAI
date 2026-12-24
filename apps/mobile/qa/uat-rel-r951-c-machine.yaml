@@ -1,0 +1,94 @@
+# Part UAT, R-951, flow c of three (F350, 24 Dec 2026): under "Same routine" a machine that is NOT in the routine is added
+# during the workout. The routine's own record of it is of 26 Dec 2024 (105 kg), a newer one stands in "R951 Pull Day"
+# (80 kg). The line, the weight box and the notification show the newer one; the box is not empty.
+# Called with R951DAY. Pictures rel-r951-07, -08, -09.
+appId: com.mettleup.app
+---
+# Flow b ends with the plan reset, and the suggested weights belong to the free month: day 5 again, as in flow a.
+- openLink: "mettleup://qa-plan?day=5"
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Same routine$"
+    timeout: 30000
+- tapOn: "^Same routine$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^R727 Arms$"
+    centerElement: true
+    timeout: 20000
+- tapOn: "^R727 Arms$"
+- scrollUntilVisible:
+    element:
+      id: "(routines|view)-start-routine"
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: "(routines|view)-start-routine"
+# in-view: the workout screen has just opened at its top, where the first card sits
+- extendedWaitUntil:
+    visible: "More for Barbell Curl"
+    timeout: 30000
+- runFlow:
+    file: sub-uat-r439-add.yaml
+    env:
+      SEARCH: "machine lat pulldown"
+      EX: "Machine Lat Pulldown"
+- scrollUntilVisible:
+    element:
+      text: '^Previous: ${R951DAY}(.·.R951.Pull.Day)?$'
+      below: "More for Machine Lat Pulldown"
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: "^Previous: .*2024.*"
+- takeScreenshot: rel-r951-07-machine-added
+# The box is not empty: a tick with nothing typed counts the set.
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Machine Lat Pulldown set 1"
+# In use opens by itself after a set on a machine (R-304) and covers the page: it gets out of the way.
+- runFlow: sub-inuse-close.yaml
+- takeScreenshot: rel-r951-08-machine-ticked
+- tapOn:
+    text: "Skip rest"
+    optional: true
+- swipe:
+    start: 50%, 1%
+    end: 50%, 75%
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 3000
+# The shade swipe sometimes lands beside it: try once more (as uat-rel-r638-b-shade.yaml).
+- runFlow:
+    when:
+      notVisible: 'Set 2 of 3.*'
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+# in-view: the notification shade lies over the page
+- extendedWaitUntil:
+    visible: 'Set 2 of 3 · .*[0-9].kg.*'
+    timeout: 15000
+- assertNotVisible: '.*add the weight in the app.*'
+- takeScreenshot: rel-r951-09-machine-notification
+- back
+- runFlow: sub-uat-r576-discard.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Previous numbers"
+- scrollUntilVisible:
+    element: "^Any workout$"
+    timeout: 30000
+- tapOn: "^Any workout$"
+- openLink: "mettleup://qa-plan?reset=1"
+- runFlow: sub-back-to-tabs.yaml
