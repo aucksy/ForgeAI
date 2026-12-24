@@ -25,11 +25,11 @@ Closed 23 Dec 2026, 16:00 IST. "Proven" = seen in a real cloud run. "Real work" 
 | One end line for each test part, one crash line for each piece | proven | Android run 51265558011: 119 parts, 10 clean crash scans |
 | Update keeps a saved workout, Android | proven as a try-out | 51238211191; the first real release runs it for real |
 | Update keeps a saved workout, iPhone | proven both ways | green 51252899367 and 51285380212; red on purpose without the workout 51252904949 |
-| The amount a member sees when the desk asks to pay (journey J8) | proven; its panel step has old words since 24 Dec | 51265576337. On 24 Dec, run 51493650491 was red at step 3: the panel was right ("Booked, not started"), the test waited for "Still to pay". J1 to J6 passed. The Admin chat repairs the test |
+| The amount a member sees when the desk asks to pay (journey J8) | proven | 51265576337, and again 51529931397 on 24 Dec (all journeys green, after the panel words of step 3 were repaired; the red before it, 51493650491, was an old word in the test) |
 | Follow-up fixes: last run after a second lost tap, link prompt, "In use" wait, refused download, push checks | on main since 16:40 (b5721a345) | iPhone run 51304022889 green with no second try; code checks 51315263990. The new try after a refused download has not been needed in the cloud yet |
-| Release check: one must-pass list, items of this release, his go-or-stop list | real work | the first night round after the landing, then the first release |
+| Release check: one must-pass list, items of this release, his go-or-stop list | first night round done; the first release is the last proof | main efc6e4139, 24 Dec: default phone 51518837603 green, journeys 51529931397 green, iPhone 51518893476 green; his phone 51518859165 has 1 red, a wrong test (TF-261, repaired in R-1247, waits for its try-out round) |
 | Release run without repeated tests | real work | the next release tag |
-| iPhone names that ran only as trials, now each night | real work | the first iPhone night run |
+| iPhone names that ran only as trials, now each night | proven | the first iPhone night run, 51518893476, green |
 
 ## Open after the closing (weekly testing review, not a project)
 - The shared look step (sub-see, sub-see-id) accepts a strip of a button; about 400 taps use it (TF-223, TF-254).
