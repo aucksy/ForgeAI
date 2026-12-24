@@ -277,7 +277,7 @@ class SelfDimTest {
 
   /**
    * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): Health Services can say the heart rate is not
-   * available (or unknown, mapped to UNAVAILABLE) while numbers still arrive. A reading above 0 means the sensor reads,
+   * available ("unknown" is WAITING since C-80) while numbers still arrive. A reading above 0 means the sensor reads,
    * so the dim screen shows it; before, it showed no heart line while numbers flowed. A 0 changes nothing.
    */
   @Test

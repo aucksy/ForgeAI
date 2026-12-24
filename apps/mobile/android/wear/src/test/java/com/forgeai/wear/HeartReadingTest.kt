@@ -49,9 +49,10 @@ class HeartReadingTest {
     }
   }
 
-  /** T3 (H7), negative: a watch that calls every number bad keeps its numbers. */
+  /** T3 (H7), negative: a watch that calls every number bad keeps its numbers, also after a 0 with a good mark. */
   @Test
   fun aWatchThatCallsEveryNumberBadKeepsThem() {
+    assertEquals(listOf(0.0), read(point(0.0, SensorStatus.ACCURACY_HIGH)))
     for (k in 0 until 3) {
       assertEquals(listOf(132.0), read(point(132.0, SensorStatus.UNRELIABLE)))
       assertEquals(listOf(133.0), read(point(133.0, SensorStatus.NO_CONTACT)))

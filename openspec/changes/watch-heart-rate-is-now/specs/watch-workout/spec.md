@@ -25,7 +25,7 @@ In an open workout the watch SHALL show a heart rate as live only when the newes
 - **THEN** no heart, no words and no "—" show, the steps stand alone in the middle of the rest, and the sets and the rest work
 - **AND** a watch with no heart sensor shows the same
 #### Scenario: H7 a watch that calls every number bad
-- **WHEN** each reading since MettleUp was opened on the watch has the mark "no contact" or "unreliable"
+- **WHEN** each number above 0 since MettleUp was opened on the watch has the mark "no contact" or "unreliable"
 - **THEN** its numbers show as live, as today, and the watch does not stay on "Reading…"
 #### Scenario: H8 the phone is away
 - **WHEN** the phone is away or its app is closed

@@ -101,7 +101,7 @@ internal class HeartMarks(private val say: (String) -> Unit) {
 **WEAR/HeartRate.kt, `HeartMarks` (S1, S1b):**
 1. Above `private var said = ""`: `private var goodMark = false`.
 2. `.takeLast(1)` goes.
-3. Directly after the `}` of the `when`: `if (word == "good") goodMark = true`.
+3. Directly after the `}` of the `when`: `if (word == "good" && point.value > 0.0) goodMark = true` (a good mark on a 0 does not count; found in the build).
 4. The last line `point.value` becomes:
 ```kotlin
     val bad = word == "no contact" || word == "unreliable"

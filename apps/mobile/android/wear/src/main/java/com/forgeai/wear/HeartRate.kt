@@ -144,7 +144,7 @@ internal class HeartMarks(private val say: (String) -> Unit) {
       HeartRateAccuracy.SensorStatus.ACCURACY_HIGH -> "good"
       else -> "none"
     }
-    if (word == "good") goodMark = true
+    if (word == "good" && point.value > 0.0) goodMark = true // a good mark on a 0 says nothing about the numbers
     if (point.value > 0.0 && word != said) {
       said = word
       say(word)
