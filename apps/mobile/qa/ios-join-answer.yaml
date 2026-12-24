@@ -678,12 +678,12 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-desk-ask-try-again"
+# The app may have read the new answer by itself when the link brought it to the front (deskAskFront, once a minute);
+# then the card is gone already. The strict checks follow.
+# in-view: the button of the card that was tapped a moment ago
 - tapOn:
     id: "gym-desk-ask-try-again"
+    optional: true
 # The read has ended when the card is gone.
 - extendedWaitUntil:
     notVisible:
