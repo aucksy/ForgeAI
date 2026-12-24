@@ -108,7 +108,7 @@ export function routineFileProblemText(e: unknown, saveFailureText: (e: unknown)
   if (e instanceof RoutineFileProblem) return e.message;
   if (e instanceof Error && e.name === 'RoutineSaveError') return saveFailureText(e);
   console.warn('[ForgeErr] routine file: could not be opened', e);
-  return 'That file couldn’t be opened. Ask the sender to share it again, then try again.';
+  return 'We could not add the routines from that file. Try again. If it still fails, ask the sender to share the file again.';
 }
 
 /**
