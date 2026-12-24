@@ -251,7 +251,7 @@ export async function countOwnWorkouts(): Promise<number> {
 
 /**
  * R-1132: does this phone hold anything its member made: a workout, a routine or a folder of their own name, body
- * weight, a measurement, a progress photo, an exercise of their own, a rest time? What a phone has by itself does not
+ * weight, a measurement, a progress photo, an exercise of their own, a rest time, a workout in progress? What a phone has by itself does not
  * count: the exercise library, the empty "My routines" folder, the demo's rows. Nor do the set-up answers alone (the
  * profile and the ONE body weight completeOnboarding writes): a new member who answered them may still sign in with
  * another account. Reads only.
@@ -280,7 +280,25 @@ export async function holdsOwnData(): Promise<boolean> {
      ) AS own`,
     [on, until, on, PLAN_NAME, until, on, until, ...seeded],
   );
-  return (row?.own ?? 0) === 1;
+  return (row?.own ?? 0) === 1 || (await workoutInProgress());
+}
+
+/**
+ * The workout in progress, and an older one set aside (activeWorkoutStore.ts DRAFT_KEY, KEPT_DRAFT_KEY). One with no
+ * exercise yet does not count; one that cannot be read does.
+ */
+async function workoutInProgress(): Promise<boolean> {
+  const rows = await getDb().getAllAsync<{ value: string | null }>("SELECT value FROM meta WHERE key IN ('activeWorkoutDraft', 'activeWorkoutDraftKept')");
+  return rows.some((r) => {
+    if (!r.value) return false;
+    try {
+      const exercises = (JSON.parse(r.value) as { exercises?: unknown } | null)?.exercises;
+      return !Array.isArray(exercises) || exercises.length > 0;
+    } catch (e) {
+      console.warn('[ForgeErr] the workout in progress could not be read; it counts as one', e);
+      return true;
+    }
+  });
 }
 
 /** Ids of the demo's workouts (empty when the data is not the demo). */

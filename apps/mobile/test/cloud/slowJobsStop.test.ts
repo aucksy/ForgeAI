@@ -531,6 +531,30 @@ describe('a phone with someone\u2019s own data asks before another account is us
     expect([phoneWeights().map((w) => w[1]), server.live('b').length]).toEqual([[61, 78], 2]);
   });
 
+  for (const key of ['activeWorkoutDraft', 'activeWorkoutDraftKept']) {
+    it(`a workout in progress (${key}): refused with one exercise, let in with none or when it is over`, async () => {
+      await phone();
+      await first();
+      const draft = (value: string): void => db.raw.run('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+      const { ACCOUNT_KEY, LAST_USER_KEY } = await import('@/cloud/accountMeta');
+      const again = async (): Promise<string> => {
+        db.raw.run('UPDATE meta SET value = ? WHERE key = ?', [ACCOUNT.userId, LAST_USER_KEY]);
+        db.raw.run("UPDATE meta SET value = '' WHERE key = ?", [ACCOUNT_KEY]);
+        return next();
+      };
+      draft(JSON.stringify({ startedAt: T, exercises: [{ exercise: { id: 'e' }, sets: [] }] }));
+      expect(await again()).toBe('refused');
+      expect(await next(ACCOUNT.userId)).toBe('in');
+      // It cannot be read: it may be a workout, so the phone asks.
+      draft('{"startedAt":');
+      expect(await again()).toBe('refused');
+      draft(JSON.stringify({ startedAt: T, exercises: [] }));
+      expect(await again()).toBe('in');
+      draft('');
+      expect(await again()).toBe('in');
+    });
+  }
+
   it('what a new phone has by itself never refuses: the library and an empty "My Routines"', async () => {
     await bare();
     // The names routineRepo.ensureActivePlanId and folderRepo.myRoutinesFolderId give their empty folders.

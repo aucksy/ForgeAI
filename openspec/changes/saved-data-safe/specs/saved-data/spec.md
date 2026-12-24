@@ -76,12 +76,18 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **THEN** that copy stops: it writes nothing on the phone and sends nothing more, and after the next sign-in the phone copies as always
 
 #### Scenario: a phone with someone's own data and no workouts
-- **WHEN** a member signed out, the phone holds a routine, a second body weight, a measurement or an own exercise but no workout, and another account signs in
+- **WHEN** a member signed out, the phone holds a routine, a second body weight, a measurement, an own exercise or a workout in progress with at least one exercise, but no saved workout, and another account signs in
 - **THEN** the sign-in is refused as with workouts, with the same choices, and the refusal, the erase link and the erase sheet say "data", not "workouts"; the same account is never refused, nor is a phone that only holds what every new phone has
 
 #### Scenario: only the set-up answers are on the phone
 - **WHEN** a new member answered the set-up questions (a profile and at most one body weight), signed out, and signs in with another account
 - **THEN** the sign-in goes through, and the other account keeps its own name, weights and workouts
+- **AND** when that account has a profile online, the one set-up body weight leaves this phone once the account was read, and is never sent; when the read fails, or the account has no profile online, or the weight was changed after the sign-in, it stays
+- **AND** the same account that signs in again keeps its set-up weight, and it is saved
+
+#### Scenario: the refusal names what the member can do on that screen
+- **WHEN** another account is refused on the welcome (Google, Apple or the phone number)
+- **THEN** the line is "This phone has another person’s workouts. Sign in with that person’s account, or erase this phone below to use a different account." with the erase link under it; in Settings it is "This phone has another person’s workouts. To use a different account, first erase this phone in Settings → "Erase or start over"."; with no saved workout both say "data"
 
 #### Scenario: two phones imported the same history
 - **WHEN** the account holds each workout two times, once from each phone, and a bring-back runs
