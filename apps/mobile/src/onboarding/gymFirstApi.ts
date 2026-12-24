@@ -46,7 +46,7 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticket
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelinkRead } from '@/shop/gymApi';
 import { failedRead } from '@/shop/gym';
 import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
-import { forgetOwed, oweWithProof, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
+import { forgetOwed, oweWithProof, owedRun, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
 import { keepMembership, readKeptMembership } from '@/shop/membershipKept';
@@ -338,8 +338,13 @@ function keepForRetry(proof: string, at: number): void {
   heldProof = { proof, at, mobile: useGymFirst.getState().triedNumber, code: verifyCode(), found: null, person: personNow(), tried: true };
 }
 
-/** `mine` and `person` = verifyRun and personNow() from before the calls to the server. */
-function stillOwed(link: GymLink, proof: string, at: number, mine: number, person: string | null): void {
+/** `run`, `mine` and `person` = owedRun(), verifyRun and personNow() from before the calls to the server. */
+function stillOwed(link: GymLink, proof: string, at: number, run: number, mine: number, person: string | null): void {
+  if (run !== owedRun()) {
+    // She signed out, or a newer try took over: the late answer keeps nothing, and a newer page stays as it is.
+    if (mine === verifyRun) useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+    return;
+  }
   if (mine !== verifyRun) {
     // She left that page, or signed out: nothing on the page changes.
     if (person === personNow()) oweWithProof({ proof, at, link, person });
@@ -916,7 +921,7 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     else {
       // R-1140 (claim=late): the join above was real; the made-up link gets no clear answer, and a later try links her.
       const link = useGymShop.getState().link;
-      if (link && qaLateClaim()) return stillOwed(link, QA_PROOF, Date.now(), mine, personNow());
+      if (link && qaLateClaim()) return stillOwed(link, QA_PROOF, Date.now(), owedRun(), mine, personNow());
       // The made-up answer stands in for a fresh proof, like the real path: "Become a member" for an adult (R-1055
       // shows "Verify your number again" only when the proof is missing or older than 15 minutes).
       await qaNotOnList(Date.now());
@@ -1085,6 +1090,7 @@ async function onProof(proof: string): Promise<void> {
   const mine = verifyRun;
   const again = heldProof?.proof === proof && heldProof.tried === true;
   forgetOwed();
+  const run = owedRun();
   // join-one-journey B2: a kept proof keeps its own time, so "Become a member" never offers a proof that is too old.
   const at = heldProof?.proof === proof ? heldProof.at : proofMadeAt(proof);
   // R-1059 (J1, J11, D18): after EVERY proof while signed in: a number that signs in another account never joins.
@@ -1125,7 +1131,7 @@ async function onProof(proof: string): Promise<void> {
   if (isQaProof(proof)) {
     // The join above was real; from here on the made-up proof stands in for the claim (said on screen).
     const owedTo = useGymShop.getState().link;
-    if (owedTo && qaLateClaim()) return stillOwed(owedTo, proof, at, mine, personNow());
+    if (owedTo && qaLateClaim()) return stillOwed(owedTo, proof, at, run, mine, personNow());
     heldProof = null;
     useGymFirst.setState({ qa: true });
     return qaNotOnList(at);
@@ -1142,7 +1148,7 @@ async function onProof(proof: string): Promise<void> {
     return;
   }
   const person = personNow();
-  const owe = (): void => stillOwed(link, proof, at, mine, person);
+  const owe = (): void => stillOwed(link, proof, at, run, mine, person);
   // After a try with no clear answer the proof is kept in memory, and the membership is read before it goes in again (R-1140).
   if (again) {
     const r = await readLink(link.memberKey);

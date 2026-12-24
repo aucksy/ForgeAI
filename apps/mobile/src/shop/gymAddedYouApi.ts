@@ -247,6 +247,12 @@ export async function claimAddedIfJoined(link: GymLink | null): Promise<void> {
     return;
   }
   try {
+    const before = await getStoredAccount()
+      .then((a) => a?.userId)
+      .catch((e: unknown) => {
+        console.warn(TAG, 'could not read the sign-in', e);
+        return undefined;
+      });
     const step = await tryLink(link.memberKey, () => apiPhoneAccountClaim(link.memberKey), false);
     if (step === 'linked') {
       console.log(TAG, 'number linked after the join');
@@ -254,8 +260,8 @@ export async function claimAddedIfJoined(link: GymLink | null): Promise<void> {
     }
     console.warn(TAG, 'number link after the join refused', step);
     if (step !== 'again') return;
-    const account = await getStoredAccount();
-    if (account) oweWithAccount(link, account.userId);
+    // The link is for the account that joined: signed out, or another account now, and nothing is kept.
+    if (before && (await getStoredAccount())?.userId === before) oweWithAccount(link, before);
   } catch (e) {
     console.warn(TAG, 'number link after the join failed', e);
   }

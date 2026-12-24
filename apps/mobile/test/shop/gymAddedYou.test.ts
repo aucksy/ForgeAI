@@ -16,10 +16,12 @@ const phone = vi.hoisted(() => ({
   membership: null as unknown,
   account: { userId: 'u1' } as { userId: string } | null,
   kept: [] as unknown[][],
+  during: null as null | (() => void),
 }));
 vi.mock('@/shop/gymApi', () => ({
   apiPhoneAccountClaim: async (key: string) => {
     phone.calls.push(key);
+    phone.during?.();
     return phone.claim;
   },
   apiMembership: async () => phone.membership,
@@ -416,6 +418,7 @@ describe('R-1140: the link after "Join" on the card', () => {
   beforeEach(() => {
     phone.calls.length = 0;
     phone.kept.length = 0;
+    phone.during = null;
     phone.account = { userId: 'u1' };
     phone.membership = { ok: true, data: { ok: false, problem: 'NO_PHONE' } };
   });
@@ -424,6 +427,16 @@ describe('R-1140: the link after "Join" on the card', () => {
     await join('OFFLINE');
     expect(phone.calls).toEqual(['k1']);
     expect(phone.kept).toEqual([['gym-link', 'account:m1', { route: 'account', memberId: 'm1', gymId: 'g-iron', person: 'u1' }]]);
+  });
+
+  it('she signs out, or another account signs in, while the call runs: nothing is kept', async () => {
+    for (const now of [null, { userId: 'u2' }]) {
+      phone.account = { userId: 'u1' };
+      phone.during = () => void (phone.account = now);
+      await join('OFFLINE');
+    }
+    expect(phone.calls).toHaveLength(2);
+    expect(phone.kept).toEqual([]);
   });
 
   it('a good answer: one call, nothing is kept', async () => {

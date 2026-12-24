@@ -13,6 +13,7 @@ const w = vi.hoisted(() => ({
   membership: [] as unknown[],
   claims: [] as unknown[],
   during: null as null | (() => void | Promise<void>),
+  duringRead: null as null | (() => void),
   link: null as Record<string, string> | null,
   loaded: true,
   onLoaded: [] as (() => void)[],
@@ -39,6 +40,7 @@ vi.mock('@/shop/gymApi', () => {
   return {
     apiMembership: async (key: string) => {
       w.calls.push(`read ${key}`);
+      w.duringRead?.();
       return next(w.membership);
     },
     apiClaimPhone: async (key: string, proof: string) => {
@@ -108,7 +110,7 @@ const DATA = { route: 'proof', memberId: 'm1', gymId: 'gym-a', person: null };
 const ACCOUNT = { route: 'account', memberId: 'm1', gymId: 'gym-a', person: 'u1' };
 
 beforeEach(async () => {
-  Object.assign(w, { now: 1_800_000_000_000, during: null, link: { ...LINK }, loaded: true, stored: { userId: 'u1' }, person: null, started: 0 });
+  Object.assign(w, { now: 1_800_000_000_000, during: null, duringRead: null, link: { ...LINK }, loaded: true, stored: { userId: 'u1' }, person: null, started: 0 });
   w.mem.clear();
   for (const k of ['long', 'calls', 'linked', 'over', 'onLoaded'] as const) w[k].length = 0;
   w.membership = [READ.notLinked];
@@ -382,6 +384,18 @@ describe('the sender, with her WhatsApp proof (D3)', () => {
     expect(w.over).toEqual([]);
   });
 
+  it('it is forgotten, or another account signs in, while the membership is read: the proof is not sent', async () => {
+    for (const change of [() => g.forgetOwed(), () => void (w.person = 'u2')]) {
+      w.person = null;
+      w.duringRead = null;
+      await owe();
+      w.duringRead = change;
+      expect(await g.sendGymLink(DATA)).toBe('drop');
+    }
+    expect(w.calls).toEqual(['read k1', 'read k1']);
+    expect(w.linked).toEqual([]);
+  });
+
   it('a new link is owed while the gym answers: this answer shows nothing, and the new item stays', async () => {
     await owe();
     w.during = async () => {
@@ -435,6 +449,20 @@ describe('the sender, with the number of her account (D3)', () => {
     change();
     expect(await g.sendGymLink(ACCOUNT)).toBe('drop');
     expect(w.calls).toEqual([]);
+  });
+
+  it.each([
+    ['she signs out', null],
+    ['another account signs in', { userId: 'u2' }],
+  ] as const)('%s while the membership is read: no claim; while the claim runs: not tried again', async (_n, now) => {
+    w.duringRead = () => void (w.stored = now);
+    expect(await g.sendGymLink(ACCOUNT)).toBe('drop');
+    expect(w.calls).toEqual(['read k1']);
+    w.duringRead = null;
+    w.stored = { userId: 'u1' };
+    w.claims = [no('OFFLINE')];
+    w.during = () => void (w.stored = now);
+    expect(await g.sendGymLink(ACCOUNT)).toBe('drop');
   });
 
   it('no answer is tried again; a refusal, or another gym meanwhile, is not', async () => {

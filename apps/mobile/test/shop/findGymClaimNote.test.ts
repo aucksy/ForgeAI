@@ -6,14 +6,18 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const claim = vi.hoisted(() => ({ answer: { ok: true } as { ok: boolean; problem?: string }, calls: 0 }));
+const claim = vi.hoisted(() => ({ answer: { ok: true } as { ok: boolean; problem?: string }, calls: 0, during: null as null | (() => void | Promise<void>) }));
 const note = vi.hoisted(() => ({ shown: [] as string[], found: [] as unknown[][] }));
 const phone = vi.hoisted(() => ({ link: null as unknown, membership: null as unknown, mem: new Map<string, string>() }));
 
 vi.mock('@/shop/gymApi', () => ({
   apiClaimPhone: async () => {
     claim.calls += 1;
-    return claim.answer;
+    const answer = claim.answer;
+    const during = claim.during;
+    claim.during = null;
+    await during?.();
+    return answer;
   },
   apiFindGyms: async () => null,
   apiMembership: async () => phone.membership,
@@ -36,7 +40,7 @@ vi.mock('@/shop/verifiedNote', () => ({
 }));
 
 import { readOutbox } from '@/lib/outbox';
-import { claimIfJoined, dropLooseProof, forgetFound, looseProof, noteFoundFor, rememberFound } from '@/shop/findGymApi';
+import { askWhoIsSignedIn, claimIfJoined, dropLooseProof, forgetFound, looseProof, noteFoundFor, rememberFound } from '@/shop/findGymApi';
 import { sendGymLink, whenOwedEnds } from '@/shop/gymLinkOwed';
 import { showVerifiedNote } from '@/shop/verifiedNote';
 import type { FoundGym } from '@/shop/findGym';
@@ -50,6 +54,8 @@ beforeEach(() => {
   forgetFound();
   claim.answer = { ok: true };
   claim.calls = 0;
+  claim.during = null;
+  askWhoIsSignedIn(() => null);
   note.shown = [];
   note.found = [];
   phone.link = null;
@@ -155,6 +161,65 @@ describe('R-1140: the link got no answer', () => {
     await joinWith('BAD_PROOF');
     expect(note.shown).toEqual(['Iron Paradise']);
     expect(await readOutbox()).toEqual([]);
+  });
+
+  describe('she moves on while the call runs', () => {
+    let person: string | null = null;
+    const signedIn = (who: string | null): void => {
+      person = who;
+      askWhoIsSignedIn(() => person);
+    };
+
+    it('she signs out: the late answer keeps no proof, no number and no try', async () => {
+      signedIn('u1');
+      claim.during = () => {
+        person = null;
+        forgetFound();
+      };
+      await joinWith('OFFLINE');
+      expect(looseProof()).toBeNull();
+      expect(await readOutbox()).toEqual([]);
+      expect(await sendGymLink(kept)).toBe('drop');
+      expect(claim.calls).toBe(1);
+    });
+
+    it('another account signs in: nothing is kept for it, also when the store has not said so yet', async () => {
+      for (const told of [true, false]) {
+        claim.during = () => {
+          person = 'u2';
+          if (told) forgetFound();
+        };
+        signedIn('u1');
+        await joinWith('OFFLINE');
+        expect(looseProof()).toBeNull();
+        expect(await readOutbox()).toEqual([]);
+      }
+    });
+
+    it('two joins in a row: the second gym keeps its own link', async () => {
+      signedIn('u1');
+      const second = { ...linkTo('gym-b', 'Crispy Curves'), memberId: 'm2', memberKey: 'k2' } as GymLink;
+      claim.during = async () => {
+        rememberFound('proof-2', { ...gymA, gymId: 'gym-b', gymName: 'Crispy Curves', joinCode: 'CRISPY' }, '9876500102');
+        phone.link = second;
+        await claimIfJoined(second);
+      };
+      await joinWith('OFFLINE');
+      expect((await readOutbox()).map((x) => x.data)).toEqual([{ route: 'proof', memberId: 'm2', gymId: 'gym-b', person: 'u1' }]);
+      expect(looseProof()).toMatchObject({ proof: 'proof-2', mobile: '9876500102' });
+    });
+
+    it('nothing changes, or her own sign-in lands late: the link is owed as before', async () => {
+      for (const before of ['u1', null]) {
+        forgetFound();
+        phone.mem.clear();
+        signedIn(before);
+        claim.during = () => void (person = 'u1');
+        await joinWith('OFFLINE');
+        expect((await readOutbox()).map((x) => x.data)).toEqual([{ ...kept, person: 'u1' }]);
+        expect(looseProof()).toMatchObject({ proof: 'proof-1' });
+      }
+    });
   });
 
   it('she leaves the gym, erases or signs out: the owed link goes with the proofs', async () => {
