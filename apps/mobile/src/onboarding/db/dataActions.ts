@@ -451,7 +451,7 @@ export async function completeOnboarding(input: OnboardingInput, mark: number = 
     }),
   );
   // The whole bundled library went in above; nothing to link or top up on next launch.
-  if (mark === eraseMark()) await markCatalogSynced().catch(() => undefined);
+  if (mark === eraseMark()) await markCatalogSynced().catch((e: unknown) => console.warn('[setup] the exercise list mark was not kept; it is read again at the next start', e));
 }
 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */

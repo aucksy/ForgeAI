@@ -277,6 +277,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Your plan only changes if you pick it.'
+# in-view: a row of the save sheet; the check above brought the sheet's own line into view
 - tapOn:
     text: "^My routines.*"
     index: 0
