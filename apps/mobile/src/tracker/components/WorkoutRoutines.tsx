@@ -27,7 +27,7 @@ import { Icon, LoadError, Skeleton, askConfirm, type IconName } from '@/componen
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
 import { todayISO } from '@/lib/date';
-import { START_FAILED, runGuarded } from '@/lib/guardedAction';
+import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { tap } from '@/lib/haptics';
 import { readWithRetry } from '@/lib/retryRead';
 import { tell } from '@/lib/tell';
@@ -324,6 +324,8 @@ export function WorkoutRoutines({
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
   const newRoutineBusy = useRef(false);
+  // R-1141: two quick taps on "Duplicate routine" make one copy (the menu still slides away when the copy is saved).
+  const copying = useRef(false);
   const { fontScale } = useWindowDimensions();
   const stack = fontScale >= STACK_AT_FONT_SCALE;
   const startFromPlanDay = useActiveWorkout((s) => s.startFromPlanDay);
@@ -600,15 +602,22 @@ export function WorkoutRoutines({
         setRoutineFor(null);
         // RP-08: the copy stays in its folder — unless that is the followed plan, then it goes
         // to "My routines" so Up next's rotation never changes by itself.
-        duplicateRoutine(r.id)
-          .then(async (newId) => {
-            const to = await folderOfRoutine(newId).catch(() => null);
-            changed();
-            if (to && to.id !== f.id) {
-              setOpen(to.id, true);
-              void tell('Copy saved', `"${r.name} (copy)" is in ${to.name}, so your plan stays as it is.`);
-            }
-          }, failed('Duplicate failed'));
+        void runGuarded(
+          copying,
+          () =>
+            holdAtLeast(
+              700,
+              duplicateRoutine(r.id).then(async (newId) => {
+                const to = await folderOfRoutine(newId).catch(() => null);
+                changed();
+                if (to && to.id !== f.id) {
+                  setOpen(to.id, true);
+                  void tell('Copy saved', `"${r.name} (copy)" is in ${to.name}, so your plan stays as it is.`);
+                }
+              }, failed('Duplicate failed')),
+            ).then(() => undefined),
+          () => undefined,
+        );
         return;
       case 'edit':
         setRoutineFor(null);

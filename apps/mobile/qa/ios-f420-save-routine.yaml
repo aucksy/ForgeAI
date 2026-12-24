@@ -121,6 +121,11 @@ appId: com.mettleup.app
     id: "routines-save-routine"
 - runFlow: sub-f420-new-routine-card.yaml
 - takeScreenshot: ios-f420-${TAG}-03-saved-on-workout-tab
+# R-1141: two quick taps on "Duplicate routine" make one copy (it is deleted again).
+- runFlow:
+    file: sub-r1141-duplicate-once.yaml
+    env:
+      SHOT: "ios-f420-${TAG}-03b-one-copy"
 # ---------------------------------------------------------------- regression: an existing routine is unchanged
 # The demo's plan folder is above "My routines", so look UP, and centre the card before the tap.
 - scrollUntilVisible:

@@ -8,13 +8,20 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({
-  answer: 'none' as 'none' | 'resume',
-  start: vi.fn(async () => undefined),
-  edit: vi.fn(async () => undefined),
-  routine: vi.fn(async () => 'r1'),
-  shown: vi.fn(),
-}));
+const h = vi.hoisted(() => {
+  const save = { fails: false };
+  return {
+    save,
+    answer: 'none' as 'none' | 'resume',
+    start: vi.fn(async () => undefined),
+    edit: vi.fn(async () => undefined),
+    routine: vi.fn(async () => {
+      if (save.fails) throw new Error('disk full');
+      return 'r1';
+    }),
+    shown: vi.fn(),
+  };
+});
 
 vi.mock('react', () => ({ useRef: (v: unknown) => ({ current: v }), useState: (v: unknown) => [v, () => undefined] }));
 vi.mock('@/components/ui', () => ({ askConfirm: async () => false }));
@@ -45,11 +52,18 @@ const slide = async (): Promise<void> => {
   await vi.advanceTimersByTimeAsync(0);
   await vi.advanceTimersByTimeAsync(700);
 };
+/** "Save as routine" holds its button for 700 ms (part B). */
+const saveRoutine = async (menu: ReturnType<typeof useWorkoutActions>): Promise<unknown> => {
+  const saved = menu.onSaveRoutine(DATA, null, []);
+  await vi.advanceTimersByTimeAsync(700);
+  return saved;
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
   for (const f of [h.start, h.edit, h.routine, h.shown]) f.mockClear();
   h.answer = 'none';
+  h.save.fails = false;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -61,7 +75,7 @@ describe('the menu on Profile (a tab: it stays under the open workout)', () => {
     void menu.onRepeat(DATA);
     await slide();
     expect(show).toHaveBeenCalledTimes(1);
-    expect(await menu.onSaveRoutine(DATA, null, [])).toBe('ok');
+    expect(await saveRoutine(menu)).toBe('ok');
     expect(h.routine).toHaveBeenCalledTimes(1);
   });
   it('Edit, come back: Repeat works', async () => {
@@ -80,7 +94,7 @@ describe('the menu on Profile (a tab: it stays under the open workout)', () => {
     void menu.onRepeat(DATA);
     await slide();
     expect(h.start).not.toHaveBeenCalled();
-    expect(await menu.onSaveRoutine(DATA, null, [])).toBe('ok');
+    expect(await saveRoutine(menu)).toBe('ok');
     expect(h.routine).toHaveBeenCalledTimes(1);
   });
   it('still works: a second quick tap while the workout slides in does nothing', async () => {
@@ -100,6 +114,32 @@ describe('the workout page (it goes away)', () => {
     expect(await page.onRepeat(DATA)).toBe('busy');
     expect(h.shown).toHaveBeenCalledTimes(1);
     expect(h.start).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('"Save as routine": the tap on a folder', () => {
+  it('two quick taps on the folder save one routine, after the list slid away', async () => {
+    const { menu } = profile();
+    const first = menu.onSaveRoutine(DATA, null, [], 260);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(h.routine).not.toHaveBeenCalled();
+    expect(await menu.onSaveRoutine(DATA, null, [], 260)).toBe('busy');
+    await vi.advanceTimersByTimeAsync(160);
+    expect(h.routine).toHaveBeenCalledTimes(1);
+    // Saved, and the button is still held for a late second tap.
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await menu.onSaveRoutine(DATA, null, [], 260)).toBe('busy');
+    await vi.advanceTimersByTimeAsync(340);
+    expect(await first).toBe('ok');
+    expect(h.routine).toHaveBeenCalledTimes(1);
+  });
+  it('the save fails: a later tap tries again', async () => {
+    const { menu } = profile();
+    h.save.fails = true;
+    expect(await saveRoutine(menu)).toBe('failed');
+    h.save.fails = false;
+    expect(await saveRoutine(menu)).toBe('ok');
+    expect(h.routine).toHaveBeenCalledTimes(2);
   });
 });
 

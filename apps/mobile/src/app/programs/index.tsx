@@ -8,10 +8,11 @@
  * Strong" page in Settings → Your data.
  */
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { goBack } from '@/lib/goBack';
+import { runGuarded } from '@/lib/guardedAction';
 import { tell } from '@/lib/tell';
 import { overLimitLine } from '@/plan/planWords';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
@@ -60,7 +61,7 @@ export default function ProgramsScreen() {
   /** RP-18: the same file again — update its folder or add a copy. */
   const [existing, setExisting] = useState<{ name: string; resolve: (c: ExistingChoice | null) => void } | null>(null);
 
-  const onImportFile = async (): Promise<void> => {
+  const importFile = async (): Promise<void> => {
     try {
       const res = await pickAndImportRoutineFile(
         (name) =>
@@ -89,6 +90,10 @@ export default function ProgramsScreen() {
       void tell('Could not open that file', routineFileProblemText(e, routineSaveFailureText));
     }
   };
+
+  // R-1141: two quick taps open one file list. importFile says its own errors.
+  const importing = useRef(false);
+  const onImportFile = (): Promise<unknown> => runGuarded(importing, importFile, () => undefined);
 
   const answerExisting = (c: ExistingChoice | null): void => {
     const e = existing;

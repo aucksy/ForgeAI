@@ -89,6 +89,25 @@ appId: com.mettleup.app
 - assertVisible:
     id: "gym-door-recommend"
 - takeScreenshot: ios-60-light-door-bottom
+# R-1141: two quick taps on Recommend open ONE share list: closed one time, the door is there again.
+# in-view: the same button, centred by the sub-find above; nothing scrolled since
+- doubleTapOn:
+    id: "gym-door-recommend"
+# in-view: the iPhone's own share list, over the page; its rows come late on a slow simulator
+- extendedWaitUntil:
+    visible: '(?i)^copy$'
+    timeout: 45000
+- takeScreenshot: ios-60-light-share-once
+# in-view: the share list's own close button, at its top; the list is over the page
+- tapOn:
+    text: '(?i)^close$|dismiss popup'
+    index: 0
+# in-view: the door under the list never moved
+- extendedWaitUntil:
+    visible:
+      id: "gym-door-recommend"
+    timeout: 15000
+- assertNotVisible: '(?i)^copy$'
 # 2. Find my gym from the door.
 - scrollUntilVisible:
     element:

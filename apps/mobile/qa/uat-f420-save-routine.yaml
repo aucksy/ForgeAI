@@ -100,6 +100,11 @@ appId: com.mettleup.app
     id: "routines-save-routine"
 - runFlow: sub-f420-new-routine-card.yaml
 - takeScreenshot: f420-03-saved-on-workout-tab
+# R-1141: two quick taps on "Duplicate routine" make one copy (it is deleted again).
+- runFlow:
+    file: sub-r1141-duplicate-once.yaml
+    env:
+      SHOT: "f420-03b-one-copy"
 # ---------------------------------------------------------------- regression: an existing routine is unchanged
 # Back to the Workout tab's top first, so the downward look for the demo's Push Day A starts above it.
 - runFlow: sub-uat-r721-top.yaml

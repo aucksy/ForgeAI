@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 
 import { Card, GhostButton } from '@/components/ui';
+import { shareOnce } from '@/lib/shareOnce';
 import { color, space, type } from '@/theme/tokens';
 
 import { hasQaPassStandIn, withQaPassStandIn } from './membership';
@@ -97,7 +98,7 @@ export function BringFriendCard({ link, refreshKey }: { link: GymLink; refreshKe
   if (!invite) return null;
   const reward = onPass ? null : friendRewardLine(invite.rewardDays);
   const share = (): void => {
-    Share.share({ message: friendMessage({ code: invite.code, gymName: invite.gymName || link.gymName }, base) }).catch((e: unknown) => {
+    shareOnce(() => Share.share({ message: friendMessage({ code: invite.code, gymName: invite.gymName || link.gymName }, base) })).catch((e: unknown) => {
       console.warn('[friend] share did not open', e);
     });
   };

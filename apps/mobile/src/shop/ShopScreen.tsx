@@ -30,6 +30,7 @@ import { CHIP_TOUCH_SLOP } from '@/components/ui/Chip';
 import { PressScale } from '@/components/ui/PressScale';
 import { BrandCorner } from '@/components/brand/BrandCorner';
 import { dismissHint, hintDue, HINT_TEXT } from '@/lib/layoutHints';
+import { shareOnce } from '@/lib/shareOnce';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, radius, space, type } from '@/theme/tokens';
 import { hasFeature, isBranded } from '@forgeai/theme';
@@ -188,7 +189,7 @@ function PendingGymCard({ gym }: { gym: PendingGym }) {
 /** R-263: a share of the gym-owner page (?from=member) to their gym. */
 function RecommendGymButton() {
   const recommend = (): void => {
-    Share.share({ message: recommendGym.recommendMessage() }).catch((e: unknown) => {
+    shareOnce(() => Share.share({ message: recommendGym.recommendMessage() })).catch((e: unknown) => {
       console.warn('[gym] recommend share did not open', e);
     });
   };

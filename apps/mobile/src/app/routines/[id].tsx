@@ -27,7 +27,7 @@ import {
 } from '@/components/ui';
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
-import { START_FAILED, runGuarded } from '@/lib/guardedAction';
+import { START_FAILED, holdAtLeast, runGuarded } from '@/lib/guardedAction';
 import { goBack } from '@/lib/goBack';
 import { tap } from '@/lib/haptics';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
@@ -543,21 +543,33 @@ export default function RoutineEditorScreen() {
       .catch(() => void tell('Could not load folders', 'Please try again.'));
   };
 
+  const copying = useRef(false);
   const onDuplicateTo = (folderId: string | null): void => {
-    setDupTo(null);
-    commitNotes(); // R-1133: a typed note too. The copy is made after these saves (one write queue).
-    commitName();
-    setTimeout(() => {
-      // C3-24: "My routines" (null when he has none yet) is that folder, made now — never the
-      // routine's own folder.
-      void duplicateRoutineTo(id, folderId)
-        .then((newId) => router.replace(`/routines/${newId}`))
-        .catch((e: unknown) => {
-          // R-721: Basic keeps up to 4 routines of the member's own (a copy into a gym folder never counts).
-          if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
-          void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.');
-        });
-    }, 260);
+    // R-1141: held from the tap, so two quick taps on a folder make one copy.
+    void runGuarded(
+      copying,
+      () =>
+        holdAtLeast(
+          700,
+          (async () => {
+            setDupTo(null);
+            commitNotes(); // R-1133: a typed note too. The copy is made after these saves (one write queue).
+            commitName();
+            await new Promise<void>((done) => setTimeout(done, 260)); // the folder list slides away first
+            try {
+              // C3-24: "My routines" (null when he has none yet) is that folder, made now — never the
+              // routine's own folder.
+              const newId = await duplicateRoutineTo(id, folderId);
+              router.replace(`/routines/${newId}`);
+            } catch (e) {
+              // R-721: Basic keeps up to 4 routines of the member's own (a copy into a gym folder never counts).
+              if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
+              void tell('Duplicate failed', 'Could not duplicate this routine. Please try again.');
+            }
+          })(),
+        ),
+      () => undefined,
+    );
   };
 
   // Two RN Modals swapping in the same frame can drop the second on Android.
