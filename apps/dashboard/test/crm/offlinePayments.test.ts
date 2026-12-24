@@ -893,3 +893,111 @@ describe('a save sends only what this person changed (member-edit-own-fields)', 
     });
   }
 });
+
+describe('old pass visits keep their company, with two desks (R-829)', () => {
+  /** Desk A has no internet; it saves on 28 Nov, 11:00. Then Riya scans the QR on 28 and 29 Nov, and it is sent on 30 Nov. */
+  async function changedOffline(passCompany: string | null) {
+    const r = await riyaOnTwoDesks();
+    await goOffline(r.server, r.a.desk);
+    r.a.t.now = at('2026-11-28T11:00');
+    await r.a.desk.updateMember(r.id, { passCompany });
+    qr(r.server, r.id, '2026-11-28', '2026-11-29');
+    r.a.t.now = at('2026-11-30T10:00');
+    await r.online();
+    return r;
+  }
+
+  it('the company is changed without internet: the day of the change counts, not the day it was sent', async () => {
+    const { server, riya, notes } = await changedOffline('cultpass');
+    expect(riya()).toMatchObject({ passCompany: 'cultpass', passSince: '2026-11-28' });
+    expect(counts(server)).toEqual({ FITPASS: 12, cultpass: 2 });
+    expect(notes()).toEqual([]);
+  });
+
+  it('unticked without internet: the visit of that day stays too, the next day is a normal visit', async () => {
+    const { server } = await changedOffline(null);
+    expect(counts(server)).toEqual({ FITPASS: 13 });
+    const next = server.list<Visit>('visit').find((v) => v.visitedOn === '2026-11-29')!;
+    expect(next.passCompany ?? null).toBeNull();
+  });
+
+  it('two desks pick the same new company: the first day of the first desk stays', async () => {
+    const { server, a, b, id, riya, online, notes } = await riyaOnTwoDesks();
+    await goOffline(server, a.desk);
+    server.down = false;
+    b.t.now = at('2026-11-27T10:00');
+    await b.desk.updateMember(id, { passCompany: 'cultpass' });
+    qr(server, id, '2026-11-27');
+    server.down = true;
+    a.t.now = at('2026-11-28T11:00');
+    await a.desk.updateMember(id, { passCompany: 'cultpass' });
+    await online();
+    expect(riya().passSince).toBe('2026-11-27');
+    expect(counts(server)).toEqual({ FITPASS: 12, cultpass: 1 });
+    expect(notes()).toEqual([]);
+  });
+
+  it('the owner moves the earlier visits without internet', async () => {
+    const { server, a, id, riya, online } = await riyaOnTwoDesks();
+    await goOffline(server, a.desk);
+    a.t.now = at('2026-11-28T11:00');
+    await a.desk.updateMember(id, { passCompany: 'cultpass' }, 'FITPASS');
+    await online();
+    expect(riya().passSince).toBe('2026-11-01');
+    expect(counts(server)).toEqual({ cultpass: 12 });
+  });
+
+  for (const how of ['online', 'without internet'] as const) {
+    it(`the owner moves the earlier visits ${how}, and another desk picked the same company meanwhile`, async () => {
+      const { server, a, b, id, riya, online, notes } = await riyaOnTwoDesks();
+      if (how === 'without internet') await goOffline(server, a.desk);
+      server.down = false;
+      b.t.now = at('2026-11-27T10:00');
+      await b.desk.updateMember(id, { passCompany: 'cultpass' });
+      a.t.now = at('2026-11-28T11:00');
+      server.down = how === 'without internet';
+      await a.desk.updateMember(id, { passCompany: 'cultpass' }, 'FITPASS');
+      await online();
+      expect(riya()).toMatchObject({ passCompany: 'cultpass', passSince: '2026-11-27' });
+      expect(counts(server)).toEqual({ cultpass: 12 });
+      expect(notes()).toEqual([]);
+    });
+  }
+
+  it('another desk picked a third company later: it stays, nothing moves, and the desk reads so', async () => {
+    const { server, a, b, id, riya, online, notes } = await riyaOnTwoDesks();
+    await goOffline(server, a.desk);
+    a.t.now = at('2026-11-28T11:00');
+    await a.desk.updateMember(id, { passCompany: 'cultpass' }, 'FITPASS');
+    server.down = false;
+    b.t.now = at('2026-11-29T10:00');
+    await b.desk.updateMember(id, { passCompany: 'Fitternity' });
+    await online();
+    expect(riya().passCompany).toBe('Fitternity');
+    expect(counts(server)).toEqual({ FITPASS: 12 });
+    expect(notes()).toEqual([`${NEWER_THERE} Earlier visits were not moved.`]);
+  });
+
+  it('a member scans while the desk saves: refused once, saved once, and that visit is counted right', async () => {
+    const { server, a, id } = await riyaOnTwoDesks();
+    a.t.now = at('2026-11-28T10:00');
+    qr(server, id, '2026-11-27');
+    const before = server.pushes;
+    await a.desk.updateMember(id, { passCompany: 'cultpass' });
+    expect(server.stale).toBe(1);
+    expect(server.pushes - before).toBe(1);
+    expect(counts(server)).toEqual({ FITPASS: 13 });
+  });
+
+  it('the save gets no answer: the member and the 12 visits went in one save, once', async () => {
+    const { server, a, id } = await riyaOnTwoDesks();
+    a.t.now = at('2026-11-28T10:00');
+    const before = server.pushes;
+    server.loseReply = 1;
+    await a.desk.updateMember(id, { passCompany: 'cultpass' });
+    await a.desk.refresh();
+    expect(server.pushes - before).toBe(1);
+    expect(server.last.map((r) => r.k).sort()).toEqual(['member', ...Array.from({ length: 12 }, () => 'visit')]);
+    expect(counts(server)).toEqual({ FITPASS: 12 });
+  });
+});

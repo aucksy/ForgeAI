@@ -95,7 +95,7 @@ interface CrmContextValue {
   /** Data migration: imported memberships and receipts (see CrmData.importTerms). */
   importTerms: (items: readonly ImportTermItem[], importId: string) => Promise<ImportTermsResult>;
   undoImport: (importId: string) => Promise<UndoImportResult>;
-  updateMember: (id: string, patch: Partial<MemberDraft>) => Promise<Member>;
+  updateMember: (id: string, patch: Partial<MemberDraft>, moveFrom?: string | null) => Promise<Member>;
   setMemberArchived: (id: string, archived: boolean) => Promise<void>;
   createPlan: (draft: PlanDraft) => Promise<void>;
   updatePlan: (id: string, patch: Partial<PlanDraft>) => Promise<void>;
@@ -433,7 +433,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       createMembers: (drafts) => mutate((a) => a.createMembers(drafts)),
       importTerms: (items, importId) => mutate((a) => a.importTerms(items, importId)),
       undoImport: (importId) => mutate((a) => a.undoImport(importId)),
-      updateMember: (id, patch) => mutate((a) => a.updateMember(id, patch)),
+      updateMember: (id, patch, moveFrom) => mutate((a) => a.updateMember(id, patch, moveFrom)),
       // F103 step 2 (entry machines): each act that can change who may come in tells the machine job
       // (ui/EntryMachineJob.tsx), which does nothing while the gym has no machine.
       setMemberArchived: async (id, archived) => {

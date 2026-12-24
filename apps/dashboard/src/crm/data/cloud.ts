@@ -1341,7 +1341,7 @@ export class CloudCrmData implements CrmData {
     kind: OutboxKind,
     memberId: string,
     op: (d: LocalCrmData) => Promise<T>,
-    extra: { numbered?: boolean; money?: boolean; requestId?: string | null; patch?: Partial<MemberDraft> } = {},
+    extra: { numbered?: boolean; money?: boolean; requestId?: string | null; patch?: Partial<MemberDraft>; moveFrom?: string | null } = {},
   ): Promise<T> {
     return this.serial(async () => {
       const store = this.opts.outbox;
@@ -1392,6 +1392,7 @@ export class CloudCrmData implements CrmData {
           records: changes,
           ...(kind === 'sale' && baseMember ? { memberName: baseMember.fullName } : {}),
           ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues, ...(sentValues ? { sentValues } : {}) } : {}) } : {}),
+          ...(extra.moveFrom ? { moveFrom: extra.moveFrom } : {}),
           ...(extra.money ? { takenBy: person ? { staffId: person.staffId, name: person.name } : null } : {}),
         };
         const got = taken as { key: string; seq: number } | null;
@@ -1470,10 +1471,10 @@ export class CloudCrmData implements CrmData {
     return saved;
   }
   /** Step 3: offline, a change to a member's details is kept here; sent later, merged field by field. */
-  updateMember(id: string, patch: Parameters<CrmData['updateMember']>[1]) {
+  updateMember(id: string, patch: Parameters<CrmData['updateMember']>[1], moveFrom: string | null = null) {
     return this.orKeep(
-      () => this.run((d) => d.updateMember(id, patch)),
-      () => this.keepOffline('memberEdit', id, (d) => d.updateMember(id, patch), { patch }),
+      () => this.run((d) => d.updateMember(id, patch, moveFrom)),
+      () => this.keepOffline('memberEdit', id, (d) => d.updateMember(id, patch, moveFrom), { patch, moveFrom }),
     );
   }
   setMemberArchived(id: string, archived: boolean) {

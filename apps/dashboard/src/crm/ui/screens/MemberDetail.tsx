@@ -102,7 +102,7 @@ import { MemberAvatar, useDeskPhotoKey, useMemberPhoto } from '../MemberPhoto';
 import { MemberPhotoError, removeMemberPhoto, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
 import { errorWords } from '../../shop/logic';
-import { monthOfDay, passCompanyOf, passCompanyOfVisit } from '../../logic/passMembers';
+import { passCompanyOf, passVisitsForTile } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { discountOf } from '../../logic/receiptDoc';
@@ -258,10 +258,11 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   const visitCount = memberVisits.length;
   // F123: a pass member (FITPASS, cultpass...): their page counts this month's pass visits instead of days left.
   const passCompany = memberRowPass(snapshot.members, memberId);
-  const passVisitsThisMonth = useMemo(() => {
-    const m = snapshot.members.find((x) => x.id === memberId);
-    return memberVisits.filter((v) => monthOfDay(v.visitedOn) === monthOfDay(today) && passCompanyOfVisit(v, m)).length;
-  }, [snapshot.members, memberVisits, memberId, today]);
+  // R-829: only the company named under the number; earlier visits of another company stay with that company.
+  const passVisitsThisMonth = useMemo(
+    () => passVisitsForTile(snapshot.members.find((x) => x.id === memberId), memberVisits, today),
+    [snapshot.members, memberVisits, memberId, today],
+  );
   const daysTile = view
     ? passCompany
       ? {
@@ -812,7 +813,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           say={flash}
         />
       )}
-      {editing && <MemberFormSheet editing={member} onClose={() => setEditing(false)} />}
+      {editing && <MemberFormSheet editing={member} onClose={() => setEditing(false)} onMoved={flash} />}
       {photoSheet && photoKey && (
         <DeskCameraSheet
           title={memberPhoto ? MEMBER_PHOTO_WORDS.change : MEMBER_PHOTO_WORDS.take}
