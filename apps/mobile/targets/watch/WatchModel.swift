@@ -42,11 +42,11 @@ final class WatchModel {
   }
 
   /// After each message of the phone, also with no answered set. nil = no message: the session is active now, or the
-  /// phone came near or went away.
-  func heard(_ answered: [AnsweredSet]?) {
+  /// phone came near or went away. `state`: what the engine held right after the message.
+  func heard(_ answered: [AnsweredSet]?, state: PhoneState?) {
     if let pages = ready() {
       pages.phoneNear = WatchSession.shared.isPhoneNear
-      if let answered { pages.received(answered, now: moment()) }
+      if let answered { pages.received(answered, state: state, now: moment()) }
     }
     redraw()
   }

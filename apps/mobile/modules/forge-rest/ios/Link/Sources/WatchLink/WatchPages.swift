@@ -26,6 +26,9 @@ final class WatchPages {
   private let storage: any LinkStorage
   private let clock: any LinkClock
 
+  /// The phone's state that the newest `received` handed in, never `engine.state` direct: the engine takes a message on
+  /// Apple's queue a moment earlier. A page drawn in between would follow a rest whose answers it has not used yet.
+  private var seen: PhoneState?
   private var kept: KeptRest
   private var edit: SetEdit?
   private var exercise = ExerciseNow()
@@ -48,6 +51,7 @@ final class WatchPages {
     self.storage = storage
     self.clock = clock
     kept = try storage.load(KeptRest.self, from: Self.file) ?? KeptRest()
+    seen = engine.state
     let now = clock.now()
     // A rest that is over is no rest any more. Its button may still have to reach the phone.
     if let rest = kept.rest, rest.isCut || rest.endsAt <= now { kept.rest = nil }
@@ -62,7 +66,7 @@ final class WatchPages {
   /// The first line of the table in design.md section 7 that is true.
   func page(now: Int64) -> WatchFace {
     sync(now)
-    let state = engine.state
+    let state = seen
     if let lock = state?.lock {
       show(.message, now)
       let title = WatchWords.trimmed(lock.title)
@@ -321,8 +325,11 @@ final class WatchPages {
     mark = nil
   }
 
-  /// The sets that a message of the phone answered: call it after `WatchEngine.receive`, also with none.
-  func received(_ answered: [AnsweredSet], now: Int64) {
+  /// The sets that a message of the phone answered: call it after `WatchEngine.receive`, also with none. `state`: what
+  /// the engine held right after that message.
+  func received(_ answered: [AnsweredSet], state: PhoneState?, now: Int64) {
+    // Two messages may be handed in the wrong way round: an older state of the same phone app changes nothing.
+    if let state, state.link != seen?.link || state.seq >= (seen?.seq ?? 0) { seen = state }
     let saved = answered.filter { $0.answer.a == .saved }
     let hasNewest = saved.contains { $0.set.id == newest?.id }
     if !saved.isEmpty {
@@ -337,7 +344,7 @@ final class WatchPages {
   /// This set was ticked on the phone first, so the phone's rest is the rest of this set: the own rest takes its start.
   /// A button that the phone has not heard names that start from now on, with a new id.
   private func joinRest(of setId: String) {
-    guard let phone = engine.state?.rest else { return }
+    guard let phone = seen?.rest else { return }
     let isAsked = kept.button?.setId == setId
     let isOwn = kept.rest?.setId == setId
     guard let start = isOwn ? kept.rest?.startedAt : (isAsked ? kept.button?.startedAt : nil) else { return }
@@ -374,7 +381,7 @@ final class WatchPages {
     if let open = asking, !within(now - open.at, WatchEngine.effortMs) {
       closeEffort(nil, min(now, open.at + WatchEngine.effortMs))
     }
-    let state = engine.state
+    let state = seen
     followWorkout(state, now)
     followRow(state)
     followRest(state, now)

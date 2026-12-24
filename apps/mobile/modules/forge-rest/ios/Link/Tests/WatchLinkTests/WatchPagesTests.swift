@@ -32,12 +32,21 @@ private final class Desk {
   // MARK: The phone
 
   func send(_ state: PhoneState) {
+    let answered = arrive(state)
+    pages.received(answered, state: engine.state, now: now)
+  }
+
+  /// The engine has the message, and the pages have not heard of it yet.
+  func arrive(_ state: PhoneState) -> [AnsweredSet] {
     seq += 1
     var new = state
     new.seq = seq
     new.link = "phone-1"
-    guard let message = try? LinkWire.pack(new) else { return XCTFail("a state that cannot be packed") }
-    pages.received(engine.receive(message, fresh: true), now: now)
+    guard let message = try? LinkWire.pack(new) else {
+      XCTFail("a state that cannot be packed")
+      return []
+    }
+    return engine.receive(message, fresh: true)
   }
 
   /// `heard` = the button that the phone has settled, `over` = the start of the newest rest that is over there.
@@ -860,6 +869,45 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(end.set?.row.setKey, "s2")
     XCTAssertEqual(try end.button().startedAt, other.at - 5000)
     XCTAssertEqual(try end.button().endsAt, try end.button().at)
+  }
+
+  // Scenario: -15s and +15s reach the phone. Red when: a page drawn after the engine has the message and before the
+  // pages use it drops the waiting button ("heard"), so that nothing is left to name the phone's rest ("already").
+  func testAPageBetweenAMessageAndItsUseKeepsTheButton() throws {
+    let desk = try Desk(four)
+    let set = try desk.log()
+    let there = set.at - 5000
+    _ = desk.page
+    desk.clock.pass(1000)
+    desk.pages.plus15(now: desk.now)
+    let old = try desk.button()
+
+    desk.rows.removeFirst()
+    let message = desk.state(rest(there, 90), answers: [Make.answer(set.id, .already)], heard: old.id)
+    let answered = desk.arrive(message)
+    XCTAssertEqual(answered.map { $0.set.id }, [set.id])
+    let state = desk.engine.state
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    XCTAssertEqual(try desk.button(), old, "the page in between drops nothing")
+
+    desk.pages.received(answered, state: state, now: desk.now)
+    let new = try desk.button()
+    XCTAssertNotEqual(new.id, old.id)
+    XCTAssertEqual(new.startedAt, there)
+    XCTAssertEqual(new.endsAt, set.at + 105_000)
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+  }
+
+  // Red when: an older state that is handed in late takes the place of the newer one.
+  func testAnOlderStateThatComesLateChangesNothing() throws {
+    let desk = try Desk(four)
+    let first = desk.arrive(desk.state())
+    let open = desk.engine.state
+    let last = desk.arrive(.nothingOpen)
+    let closed = desk.engine.state
+    desk.pages.received(last, state: closed, now: desk.now)
+    desk.pages.received(first, state: open, now: desk.now)
+    XCTAssertEqual(desk.message?.title, "Start a workout on your phone")
   }
 
   // Scenario: the rest does not come back, "a phone that comes back ... ends its rest too". Red when: the ask is sent

@@ -157,17 +157,19 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   private func received(_ message: [String: Any], fresh: Bool) {
     guard let engine = try? readyEngine() else { return }
     let answered = engine.receive(message, fresh: fresh)
+    let state = engine.state
     if let newest = answered.last { locked { answer = newest } }
     for item in answered { LinkTestLog.write("answer \(item.answer.a.rawValue) \(item.set.setKey)") }
     if !answered.isEmpty { LinkTestLog.write("waiting \(engine.waitingSets.count)") }
-    pageChanged(answered)
+    pageChanged(answered, state: state)
   }
 
-  /// `answered`: the sets that a message of the phone answered, also none of them; nil = no message came.
-  private func pageChanged(_ answered: [AnsweredSet]? = nil) {
+  /// `answered`: the sets that a message of the phone answered, also none of them; nil = no message came. `state`: what
+  /// the engine held right after that message.
+  private func pageChanged(_ answered: [AnsweredSet]? = nil, state: PhoneState? = nil) {
     Task { @MainActor in
       if !LinkTestCommands.hasOwnPage {
-        WatchModel.shared.heard(answered)
+        WatchModel.shared.heard(answered, state: state)
       } else {
         LinkTestModel.shared.refresh()
       }

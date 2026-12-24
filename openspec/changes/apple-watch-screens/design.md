@@ -414,6 +414,8 @@ After each line with "Yes" the phone sends its state again, also when nothing ch
 
 **When the app stops being active** (wrist down, another app): `scenePhase` is not `.active` -> `WatchPages.leaveScreen(now:)` calls `setEffort(id:rpe: nil)` for the open question. Reason: watchOS may pause the app, and the 4-second timer pauses with it; the set would leave late. It is safe on the disk in every case.
 
+**Which state the pages follow (B.22).** The engine takes a message on Apple's queue; the pages use it a moment later on the main thread. They follow only the state that `received` hands in with the answers of the same message (`WatchPages.seen`), so a page drawn in between drops no button.
+
 **Who draws when.** No page has a clock of its own: it draws only from its face. In part B `WatchRoot.swift` stands around the page: a rest = `TimelineView(.periodic(from: <the end of the rest minus 1 hour>, by: 1))`, so the number changes in step with the end; the effort question and "Rest over" = every 0.25 seconds;
 all other pages = at `WatchPages.nextChange(now:)`. Seconds left are rounded up, as `RestText.secondsLeft` does. In part A there is no timeline: `now` is fixed in the sample.
 
