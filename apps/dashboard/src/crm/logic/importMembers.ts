@@ -1654,7 +1654,7 @@ export function skippedRowsCsv(
   const head = ['Row', 'Why skipped', ...Array.from({ length: width }, (_, i) => scrubIds(headers[i] ?? '').text || columnLetter(i))];
   const body = skipped.map(({ row, reason }) => [
     row.rowNumber,
-    reason,
+    scrubIds(reason).text, // it can quote a cell ("the branch “...”")
     ...Array.from({ length: width }, (_, i) => {
       const cell = row.cells[i] ?? '';
       return idCols.includes(i) && cell.trim() ? ID_REMOVED : scrubIds(cell).text;

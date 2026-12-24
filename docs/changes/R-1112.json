@@ -84,9 +84,12 @@
     "Muscle sheet",
     "Gym workout of the day card",
     "Ready page",
-    "Store listing texts"
+    "Store listing texts",
+    "Exercise page"
   ],
-  "neighbour_screens": [],
+  "neighbour_screens": [
+    "Finish page"
+  ],
   "touches": [],
   "iphone": {
     "machine_tag": "",
@@ -109,20 +112,46 @@
       "evidence": "review.md (goldfish-critic 20 Dec 2026: 4 A, 5 B, 4 C; all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/previousNotLast.test.ts. The test came in the same commits as the words (01e4f66b5, 8a8c2206b), not before them. On 24 Dec 2026 it ran on the app code from before the change: RED, 18 of 28 fail; and on the code of 8a8c2206b: 28 of 28 green. Seven older tests follow the new words (coachNote, phase5ProgressTop, shareText, f304SteadyLine, v0281, readiness, finishFirstWorkoutReal)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 01e4f66b5, 8a8c2206b and 15090d5bc. CI green: 51346910733 (the branch), 51478769551 (6045a7ddb, the night batch), 51515174328 (ff04fd9a7, landed on main 24 Dec 2026, 10:43)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "fresh review 23 Dec 2026: no serious find; fixes in 8a8c2206b; pictures still open"
+      "done": true,
+      "evidence": "Two fresh readers. Code, 23 Dec 2026: no serious find, its points are in 8a8c2206b. Pictures, 24 Dec 2026: 16 pictures of the owner's phone settings (15 from run 51478889937, the Ready page from 51352721241): no cut or shrunk letters on a changed line; its findings are listed here.",
+      "feel_findings": [
+        {
+          "screen": "Exercise page",
+          "what": "The heading says \"Previous · Today\" when the workout is of the same day",
+          "status": "fixed",
+          "fix": "Commit 6d7e46381 shows the date instead. It is on the branch build/train-2 and NOT on main. Card R-1149 holds it and stays open until its phone picture is right. The gym panel does not ship this page."
+        },
+        {
+          "screen": "Muscle sheet",
+          "what": "\"trained today\" can read as a workout word",
+          "status": "not_a_problem",
+          "why": "It is the plain day on which the muscle was trained, as design N1 says; it does not name a workout."
+        },
+        {
+          "screen": "Ready page",
+          "what": "The title can sound like a verdict while some muscles still rest",
+          "status": "not_a_problem",
+          "why": "The line under the title says \"Which muscles have rested enough to train\", and the page lists both groups."
+        },
+        {
+          "screen": "Finish page",
+          "what": "\"more than previous\" and \"Previous: 4,107 kg\" do not name the workout; \"Easy week\" and \"lighter on purpose\" show twice",
+          "status": "backlog",
+          "backlog_row": "F456"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Landing round of 6045a7ddb, all green: Android 51478892565 (default phone) and 51478889937 (owner's phone settings), iPhone 51478896939, 51478899952 and 51478902798. Pictures read: calendar \"since previous workout\", muscle sheet, routine page, Hevy import, finish page, Ready page. Not read in a picture: the full share text, the gym card, the coach pages (the coach is switched off); there the words test is the proof. The heading of the exercise page is open in card R-1149."
     },
     "G7_delivered": {
       "done": false,
