@@ -32,6 +32,8 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   /// Apple's id of this device for this app. nil until the phone was unlocked once after a restart.
   private var device: String?
   private var activated = false
+  /// The id of the rest button in the newest message.
+  private var lastAsk: String?
   private var listener: (owner: ObjectIdentifier, onSets: () -> Void)?
 
   // MARK: - The app's calls
@@ -66,6 +68,12 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
     let engine = try readyEngine()
     try engine.settle(id: answer.id, answer: answer)
     if engine.waitingSets.isEmpty { AwakeTime.end() }
+  }
+
+  /// The newest rest button of the watch. The app's rules know which ids they have used.
+  func restAsk() throws -> String? {
+    guard let ask = try readyEngine().restAsk else { return nil }
+    return try LinkWire.text(ask)
   }
 
   func clearAll() throws {
@@ -183,10 +191,15 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
     do {
       let engine = try readyEngine()
       let got = engine.receive(message, fresh: fresh)
-      if !engine.waitingSets.isEmpty {
-        AwakeTime.begin()
-        tellApp()
+      let setsWait = !engine.waitingSets.isEmpty
+      // The watch repeats its newest rest button. The app hears it each time, but only a new one asks for time.
+      let ask: String? = engine.restAsk?.id
+      let newAsk: Bool = locked {
+        defer { lastAsk = ask }
+        return ask != nil && ask != lastAsk
       }
+      if setsWait || newAsk { AwakeTime.begin(forRest: newAsk) }
+      if setsWait || ask != nil { tellApp() }
       return got
     } catch {
       // The watch keeps its sets and sends them again.
@@ -228,6 +241,7 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
 /// Asks iOS for time to work when a set arrives while the app is closed: until every set has its answer, and at most
 /// 20 seconds. A set that is not done by then waits in the inbox for the next start.
+/// With a rest button it is always the 20 seconds: the app uses it after the last answer, and then moves the rest alert.
 @MainActor
 private final class AwakeTime {
   private static let shared = AwakeTime()
@@ -235,16 +249,21 @@ private final class AwakeTime {
 
   private var task: UIBackgroundTaskIdentifier = .invalid
   private var limit: Task<Void, Never>?
+  private var forRest = false
 
-  nonisolated static func begin() {
-    Task { @MainActor in shared.open() }
+  nonisolated static func begin(forRest: Bool) {
+    Task { @MainActor in shared.open(forRest: forRest) }
   }
 
+  /// Every set has its answer.
   nonisolated static func end() {
-    Task { @MainActor in shared.close() }
+    Task { @MainActor in
+      if !shared.forRest { shared.close() }
+    }
   }
 
-  private func open() {
+  private func open(forRest: Bool) {
+    if forRest { self.forRest = true }
     // Not made longer by a second message: the watch may repeat a set that must wait.
     guard task == .invalid else { return }
     task = UIApplication.shared.beginBackgroundTask(withName: "Apple Watch sets") {
@@ -260,6 +279,7 @@ private final class AwakeTime {
   private func close() {
     limit?.cancel()
     limit = nil
+    forRest = false
     guard task != .invalid else { return }
     let ending = task
     task = .invalid

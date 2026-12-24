@@ -41,6 +41,12 @@ public class ForgeAppleWatchModule: Module {
       try PhoneSession.shared.settle(json)
     }
 
+    // The newest rest button of the watch, as JSON with `id`, `startedAt` and `endsAt`; nil = none.
+    Function("restAsk") { () throws -> String? in
+      guard PhoneSession.linkOn else { return nil }
+      return try PhoneSession.shared.restAsk()
+    }
+
     Function("clearAll") { () throws -> Void in
       guard PhoneSession.linkOn else { return }
       try PhoneSession.shared.clearAll()

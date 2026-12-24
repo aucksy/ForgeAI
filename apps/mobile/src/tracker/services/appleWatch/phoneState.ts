@@ -6,8 +6,9 @@ import { weightUnitOf, type UnitSystem } from '@/lib/units';
 
 import type { DraftExercise } from '../../store/activeWorkoutStore';
 import { liveCardContent } from '../liveCard';
+import type { PlanFrom } from '../livePlan';
 import type { RowFill } from '../restDone';
-import { LINK_VERSION, type LinkEnded, type LinkLock, type LinkRow, type LinkSettings, type PhoneState } from './linkTypes';
+import { LINK_VERSION, type LinkEnded, type LinkFrom, type LinkLock, type LinkRow, type LinkSettings, type PhoneState } from './linkTypes';
 import { rowsAhead, type AheadRow } from './rowsAhead';
 
 export interface PhoneStateInput {
@@ -49,7 +50,12 @@ function linkRow(row: AheadRow): LinkRow | null {
     // False for a warm-up: no effort question after it, as on Wear OS.
     askEffort: entry.rpe,
     rest: Math.round(row.rest),
+    ...(row.from ? { from: linkFrom(row.from) } : {}),
   };
+}
+
+function linkFrom(from: PlanFrom): LinkFrom {
+  return { setKey: from.setKey, ...(from.w != null ? { w: from.w } : {}), ...(from.bare != null ? { bare: from.bare } : {}) };
 }
 
 export function phoneState(p: PhoneStateInput): PhoneState {

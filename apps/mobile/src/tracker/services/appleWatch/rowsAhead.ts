@@ -11,6 +11,7 @@
  */
 import type { UnitSystem } from '@/lib/units';
 
+import { hasReps } from '../../engine/logTypes';
 import { setWordsForm } from '../../lib/previousSource';
 import type { DraftExercise, DraftSet } from '../../store/activeWorkoutStore';
 import { liveCardContent, type WatchLines, type WatchOpts } from '../liveCard';
@@ -53,7 +54,8 @@ export function rowsAhead(
     let values: string | null = null;
     if (d.open) {
       // Nobody knows its numbers here, so the ticked copy keeps its empty boxes.
-      const above = fromAbove(ex, s, openKeys);
+      // As in `livePlan`: only a row with a reps box takes numbers. The watch cannot log an empty hold or run.
+      const above = hasReps(lt) ? fromAbove(ex, s, openKeys) : null;
       from = above ? { setKey: above, ...setWordsForm(lt, units, ex.loadMode ?? 'one') } : null;
       openKeys.add(s.key);
     } else {

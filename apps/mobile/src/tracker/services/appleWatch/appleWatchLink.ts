@@ -5,6 +5,8 @@
  *        (`phoneState`); the native engine limits how often it is really sent
  *   in   each set of the watch is ticked in the workout it was logged for, one time, and only then answered
  *
+ *   rest (R-1167) −15s, +15s and the orange line of the watch change the rest timer, after the sets of the same message
+ *
  * NEVER LOST, NEVER TWICE. A tick in memory is no proof: a failed save leaves it on the screen only. So a set gets its
  * answer only after the saved workout was read back from the database and its row equals the row on the screen; the same
  * job then writes the set's id. Until then the set stays in the native inbox and on the watch, and is tried again.
@@ -32,9 +34,10 @@ import { watchAccent } from '../restCard';
 import { WATCH_AT_MAX_MS } from '../restDone';
 import { rowFill, tickFromWatch } from '../restDoneRun';
 import { ongoingText, workoutJustSaved } from '../workoutPresence';
-import { appleWatchLinkOn, noAppleWatchApp, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
-import type { LinkEnded, SetAnswer, WatchSet } from './linkTypes';
+import { appleWatchLinkOn, appleWatchRestAsk, noAppleWatchApp, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
+import type { LinkEnded, RestAsk, SetAnswer, WatchSet } from './linkTypes';
 import { phoneState } from './phoneState';
+import { isSameRest, restFromWatch } from './restFromWatch';
 import { watchSetOutcome, type LinkWorkoutState, type SetNumbers, type WatchSetStep } from './watchSetOutcome';
 import {
   deleteOld,
@@ -66,6 +69,8 @@ type Outcome = 'answered' | 'wait';
 const ticked = new Map<string, SetAnswer>();
 /** Sets whose tick did nothing although the rule said it would: not tried again in this run, so nothing goes round. */
 const stuck = new Set<string>();
+/** The rest buttons that have counted. The watch repeats its newest one, also after the link is started again. */
+const usedAsks = new Set<string>();
 
 /** Our own write jobs that `onWriteDone` has not told yet: they never start a new look at the sets. */
 let ownDone = 0;
@@ -404,9 +409,35 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     }
   };
 
+  /** A rest button names a rest that is not here yet: looked at again when a rest starts. */
+  let askWaits = false;
+
+  /** The newest rest button. `notTicked`: the sets that may still start their rest. */
+  const followRestButton = (ask: RestAsk | null, notTicked: readonly WatchSet[]): void => {
+    askWaits = false;
+    if (!ask) return;
+    const r = useRestTimer.getState();
+    // While the set of that rest still waits, "no such rest" is not known to be true.
+    const step = notTicked.some((s) => isSameRest(s.at, ask.startedAt)) ? 'wait' : restFromWatch(ask, r, usedAsks, Date.now());
+    if (step === 'wait') {
+      askWaits = true;
+      return;
+    }
+    usedAsks.add(ask.id);
+    if (step === 'nothing') return;
+    try {
+      if ('skip' in step) r.skip();
+      else r.addSec(step.addSec);
+    } catch (e) {
+      console.warn('[ForgeErr] something failed after a rest button of the Apple Watch', e);
+    }
+  };
+
   const round = async (): Promise<void> => {
     unsaved = false;
     failed = false;
+    // Read before the sets, so the set it came with is among them. A button that comes later starts another look.
+    const ask = appleWatchRestAsk();
     let waiting: WatchSet[];
     try {
       waiting = waitingWatchSets();
@@ -418,6 +449,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     }
     // A set that must wait keeps the later sets of its workout behind it: they are saved in the order they were logged.
     const held = new Set<number>();
+    const answered = new Set<string>();
     for (const set of waiting) {
       if (!ready()) return;
       if (held.has(set.workout) || stuck.has(set.id)) continue;
@@ -429,8 +461,10 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
         failed = true;
         console.warn('[ForgeErr] an Apple Watch set could not be handled; it waits and is tried again', e);
       }
-      if (outcome !== 'answered') held.add(set.workout);
+      if (outcome === 'answered') answered.add(set.id);
+      else held.add(set.workout);
     }
+    if (ready()) followRestButton(ask, waiting.filter((s) => !answered.has(s.id) && !ticked.has(s.id) && !stuck.has(s.id)));
   };
 
   /** Look at the waiting sets: one look at a time; asked for during a look = one more after it. */
@@ -493,7 +527,10 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       if (!liveWorkout(s)) forgetNoted();
       look();
     }),
-    useRestTimer.subscribe(publish),
+    useRestTimer.subscribe((s, prev) => {
+      publish();
+      if (askWaits && s.endsAt != null && s.startedAt !== prev.startedAt) handle();
+    }),
     useTargets.subscribe(publish),
     useMemberPlan.subscribe(publish),
     useTrackerPrefs.subscribe(publish),

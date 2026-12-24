@@ -197,6 +197,37 @@ describe('the rows ahead', () => {
     expect(rowsAhead(bare, realFill, 'metric', 90)).toEqual((livePlan(bare, realFill, 'metric', 90)?.steps ?? []).filter((s) => s.exKey != null));
   });
 
+  it('an empty set takes the numbers of the set above: the row names that set and the words (R-1167)', () => {
+    const from = (sets: DraftSet[], o: Partial<DraftExercise> = {}, units: 'metric' | 'imperial' = 'metric'): unknown[] =>
+      rowsOf(phoneState(input({ units, workout: { startedAt: START, exercises: [card('a', 'Lift', sets, o)] } }))).map((r) => r.from);
+    // The first set, a warm-up and a drop set take nothing, and nothing is taken from them.
+    expect(from([row('w', { isWarmup: true }), row('a1'), row('d', { setType: 'drop' }), row('a2'), row('a3')])).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      { setKey: 'a1', w: '{w} kg × {r}' },
+      { setKey: 'a2', w: '{w} kg × {r}' },
+    ]);
+    const two = [row('a1'), row('a2')];
+    expect(from(two, { loadMode: 'both' })[1]).toEqual({ setKey: 'a1', w: '{w} kg each × {r}' });
+    expect(from(two, {}, 'imperial')[1]).toEqual({ setKey: 'a1', w: '{w} lb × {r}' });
+    expect(from(two, { logType: 'weighted' })[1]).toEqual({ setKey: 'a1', w: '+{w} kg × {r}', bare: '{reps}' });
+    expect(from(two, { logType: 'assisted' })[1]).toEqual({ setKey: 'a1', w: '{reps} with {w} kg assistance', bare: '{reps}' });
+    // No weight: `w` is left out, never null.
+    expect(from(two, { logType: 'reps' })[1]).toStrictEqual({ setKey: 'a1', bare: '{reps}' });
+    // The watch cannot log an empty hold, so the next one has nothing to take.
+    expect(from(two, { logType: 'time' })).toEqual([undefined, undefined]);
+  });
+
+  it('still works: the rows of a member with earlier numbers have no `from`', () => {
+    const exercises = [card('a', 'Bench Press', [row('a1'), row('a2')], { previousSets: [{ weightKg: 60, reps: 8 }, { weightKg: 60, reps: 8 }] })];
+    const rows = rowsOf(phoneState(input({ workout: { startedAt: START, exercises } })));
+    expect(rows.map((r) => [r.open, 'from' in r])).toEqual([
+      [false, false],
+      [false, false],
+    ]);
+  });
+
   it('a number typed in the row goes to the watch, never the grey hint behind it', () => {
     const exercises = [card('p', 'Plank', [row('p1', { durationSec: 45 })], { logType: 'time' }), card('b', 'Bench Press', [row('b1', { weightKg: 70 })])];
     const fill: RowFill = (ex) => (ex.key === 'p' ? { weightKg: 0, reps: 0, durationSec: 60 } : { weightKg: 60, reps: 8 });

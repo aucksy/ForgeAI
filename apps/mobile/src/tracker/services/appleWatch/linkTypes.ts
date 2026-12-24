@@ -44,6 +44,15 @@ export interface LinkRow {
   askEffort: boolean;
   /** Seconds of rest after this set; 0 = none. */
   rest: number;
+  /** R-1167, empty rows only: the set above whose numbers the row takes when it was logged on the watch. */
+  from?: LinkFrom;
+}
+
+/** `PlanFrom` of livePlan.ts. `w` and `bare` are the words of `setWordsForm`, with and without a weight. */
+export interface LinkFrom {
+  setKey: string;
+  w?: string;
+  bare?: string;
 }
 
 export interface LinkWorkout {
@@ -111,6 +120,21 @@ export interface WatchSet {
   unit: 'kg' | 'lb';
   /** The Done time, ms. */
   at: number;
+}
+
+/** R-1167: the newest rest button of the watch: which rest (its first start) and its wanted end, both in ms. */
+export interface RestAsk {
+  id: string;
+  startedAt: number;
+  endsAt: number;
+}
+
+/** The rest button from its JSON; null = none, or one that cannot be read. */
+export function parseRestAsk(raw: unknown): RestAsk | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { id, startedAt, endsAt } = raw as Record<string, unknown>;
+  if (typeof id !== 'string' || !id || typeof startedAt !== 'number' || typeof endsAt !== 'number') return null;
+  return { id, startedAt, endsAt };
 }
 
 /**

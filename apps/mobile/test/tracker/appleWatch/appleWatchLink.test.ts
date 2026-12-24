@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OnboardingInput } from '@/onboarding/form';
-import type { PhoneState, SetAnswer, WatchSet } from '@/tracker/services/appleWatch/linkTypes';
+import type { PhoneState, RestAsk, SetAnswer, WatchSet } from '@/tracker/services/appleWatch/linkTypes';
 import type { ActiveWorkoutState, DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 import { MemIo } from '../../backup/memIo';
 import { bootRealApp, type RealDb } from '../../helpers/realDb';
@@ -104,6 +104,10 @@ class FakeNative {
   /** At each answer: did the newest published rows still hold the set's row? */
   rowStillShown: boolean[] = [];
   heard: (() => void) | null = null;
+  /** The newest rest button; it stays, as in the native engine. */
+  button: RestAsk | null = null;
+  /** How often the app asked for it. */
+  buttonReads = 0;
   /** What Apple says about the watch app. */
   info: Record<string, boolean> = { active: true, paired: true, installed: true, reachable: false };
 
@@ -119,6 +123,10 @@ class FakeNative {
     this.rowStillShown.push(rows.some((r) => r.exKey === set?.exKey && r.setKey === set.setKey));
     this.answers.push(a);
     this.inbox = this.inbox.filter((s) => s.id !== a.id);
+  };
+  restAsk = (): string | null => {
+    this.buttonReads += 1;
+    return this.button ? JSON.stringify(this.button) : null;
   };
   clearAll = (): void => {
     this.inbox = [];
@@ -325,7 +333,12 @@ describe('what the watch hears', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await startLink();
     native.inbox = [watchSet('a1')];
+    const now = Date.now();
+    native.button = { id: 'b', startedAt: now, endsAt: now + 105_000 };
+    useTimer.setState({ endsAt: now + 90_000, startedAt: now, durationSec: 90 });
     await idle();
+    expect(native.buttonReads).toBe(0);
+    expect(useTimer.getState().endsAt).toBe(now + 90_000);
     expect(native.heard).toBeNull();
     expect(h.appListeners.size).toBe(listeners);
     expect(vi.getTimerCount()).toBe(0);
@@ -805,6 +818,83 @@ describe('the rest', () => {
     await idle();
     expect(rowNow('a1')?.done).toBe(true);
     expect(useTimer.getState().overFrom).toBe(now - 5000);
+  });
+});
+
+describe('the rest buttons of the watch (R-1167)', () => {
+  it('a rest button that arrives with its set: +15s in ONE message, one time', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    const at = Date.now() - 20_000;
+    native.button = { id: 'plus', startedAt: at + 300, endsAt: at + 105_000 };
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+    expect(useTimer.getState().endsAt).toBe(at + 105_000);
+    expect(native.last()?.rest).toMatchObject({ startedAt: at, endsAt: at + 105_000 });
+    // The rest alert moves with it.
+    expect(h.scheduled).toEqual([at + 90_000, at + 105_000]);
+    // He takes 15 seconds off on the phone; the watch repeats its old button.
+    useTimer.getState().addSec(-15);
+    native.tell();
+    await idle();
+    expect(useTimer.getState().endsAt).toBe(at + 90_000);
+  });
+
+  it('a set and its orange line in ONE message: the set is ticked and no rest runs', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    const at = Date.now() - 20_000;
+    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000 };
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(savedRow('a1')?.done).toBe(true);
+    expect(kinds()).toEqual(['saved']);
+    // Its rest did start, and was ended.
+    expect(h.scheduled).toEqual([at + 90_000]);
+    expect(useTimer.getState().endsAt).toBeNull();
+    expect(native.last()?.rest).toBeUndefined();
+  });
+
+  it('the set must wait for its workout: its orange line waits with it', async () => {
+    await startLink();
+    useWorkout.setState({ active: true, hydrated: true, committing: false, startedAt: START, exercises: [card([row('a1'), row('a2')])] });
+    const at = Date.now() - 20_000;
+    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000 };
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(rowNow('a1')?.done).toBe(false);
+    useWorkout.getState().setExerciseNote('a', '');
+    await saveNow();
+    expect(rowNow('a1')?.done).toBe(true);
+    expect(h.scheduled).toEqual([at + 90_000]);
+    expect(useTimer.getState().endsAt).toBeNull();
+  });
+
+  it('a button with no rest yet counts as soon as that rest starts, with no new message', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    const at = Date.now() - 5000;
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 75_000 };
+    native.tell();
+    await idle();
+    expect(useTimer.getState().endsAt).toBeNull();
+    useTimer.getState().start(60, null, null, at);
+    await idle();
+    expect(useTimer.getState().endsAt).toBe(at + 75_000);
+    expect(h.scheduled).toEqual([at + 60_000, at + 75_000]);
+  });
+
+  it('a button that cannot be read does not stop the sets', async () => {
+    await openWorkout([card([row('a1')])]);
+    await startLink();
+    native.restAsk = () => {
+      throw new Error('not unlocked yet');
+    };
+    native.send(watchSet('a1'));
+    await idle();
+    expect(kinds()).toEqual(['saved']);
   });
 });
 

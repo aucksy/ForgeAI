@@ -6,7 +6,7 @@
  */
 import { Platform } from 'react-native';
 
-import { parseWaitingSets, type PhoneState, type SetAnswer, type WatchSet } from './linkTypes';
+import { parseRestAsk, parseWaitingSets, type PhoneState, type RestAsk, type SetAnswer, type WatchSet } from './linkTypes';
 
 interface NativeLink {
   /** This build carries the link. */
@@ -17,11 +17,13 @@ interface NativeLink {
   waitingSets(): string;
   /** The answer for one set: a `SetAnswer` as JSON. */
   settle(json: string): void | Promise<void>;
+  /** The newest rest button of the watch, as JSON; null = none. It stays readable until a newer one. */
+  restAsk(): string | null;
   /** "Erase all data": empty inbox, a new install id, and the watch hears that no workout is open. */
   clearAll(): void | Promise<void>;
   /** What Apple says now. `installed` counts only when `active` is true. */
   watchInfo(): { active?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean };
-  /** New sets, or another state of the watch app (installed, removed, another watch). */
+  /** New sets, a rest button, or another state of the watch app (installed, removed, another watch). */
   addListener(event: 'onWatchSets', cb: () => void): { remove: () => void };
 }
 
@@ -82,6 +84,16 @@ export function waitingWatchSets(): WatchSet[] {
   return parseWaitingSets(JSON.parse(N()?.waitingSets() ?? '[]') as unknown);
 }
 
+/** R-1167: the newest rest button of the watch. Never throws: the sets go on without it, and the next look reads it again. */
+export function appleWatchRestAsk(): RestAsk | null {
+  try {
+    return parseRestAsk(JSON.parse(N()?.restAsk() ?? 'null') as unknown);
+  } catch (e) {
+    console.warn('[ForgeErr] the rest button of the Apple Watch was not read; it is read again at the next look', e);
+    return null;
+  }
+}
+
 export async function settleWatchSet(answer: SetAnswer): Promise<void> {
   await N()?.settle(JSON.stringify(answer));
 }
@@ -90,7 +102,7 @@ export async function clearAppleWatch(): Promise<void> {
   await N()?.clearAll();
 }
 
-/** New sets are in the inbox, or the watch app was installed or removed. Returns "stop listening". */
+/** New sets are in the inbox, a rest button came, or the watch app was installed or removed. Returns "stop listening". */
 export function onAppleWatchSets(cb: () => void): () => void {
   try {
     const sub = N()?.addListener('onWatchSets', () => cb());
