@@ -7,6 +7,8 @@
 - [x] 1.5 `deploy/panel/helpArticles.test.mjs`: the lock on hidden articles. `deploy/hq/english.test.mjs`: the limit 9,500.
 - [x] 1.6 `docs/changes/R-1248.json`; a fresh reader; the finds are answered in `review.md`.
 
+- [x] 1.9 `scripts/ci/ci_scope.py`: a push that changes only `docs/release/live-db.json` runs the help test too. `docs/ios/PARITY.yaml`: the Android-only call `installReferrerAnswer` stands in the list. Proof: `scripts/ci/ci_scope.py --guard` and `scripts/ci/test_ios_parity.py` green.
+
 ## Live (waits for his own yes)
 
 - [ ] 2.1 `deploy/panel/wrangler.jsonc` and `deploy/hq/wrangler.jsonc`: one panel deploy and one HQ deploy; nothing in the files changes. Before it, read by function name only that 0070 and 0167 are live. Proof: the live terms, the live preview line and one live help article read.
