@@ -86,6 +86,7 @@ appId: com.mettleup.app
 - scrollUntilVisible:
     element: ".*in this routine[.] The first time in a routine, Previous and Target come from your newest other workout with this exercise[.] If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout[.].*"
     timeout: 30000
+# removed-check: the sentence about 8 weeks had to be absent while the rule was held back (R-961); F350 brings the rule, and the check above asks for the whole sentence
 - takeScreenshot: rel-r951-01-same-routine-setting
 - runFlow:
     file: sub-uat-r729-import.yaml
@@ -126,6 +127,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: '^Previous: ${R951DAY}(.·.R951.Pull.Day)?$'
+# removed-check: turned round, not loosened: the old record of 2024 must be gone now, and the line above asks for the newest day
 - assertNotVisible: "^Previous: .*2024.*"
 - takeScreenshot: rel-r951-02-same-routine-newest
 - runFlow: sub-uat-r576-discard.yaml
