@@ -60,6 +60,7 @@ import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
 import { applyGymName, deviceGymNameDeps } from '@/onboarding/gymNameFill';
 import { hasQaPlanStandIn } from '@/plan/memberPlan';
 import { useGymShop } from '@/shop/gymStore';
+import { afterTermsPage, resetTermsFirst, termsPageUp, whenTermsPageCloses } from '@/shop/termsFirst';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
 import {
@@ -124,8 +125,10 @@ let playInviteWaits = false;
  * join-one-journey A2: the ONE place that opens "Join {gym}" for a waiting code: the 600 ms start step, a late answer
  * of Play and the end of a workout. It takes the code, so whoever comes second finds none and the screen never opens
  * twice. A code from Play never opens over a workout; a tapped link opens as always. Returns the opened code.
+ * R-1140 (F348): never over "We've updated our terms": the code stays, also on the phone, until that page has closed.
  */
 function openWaitingInvite(): string | null {
+  if (termsPageUp()) return null;
   if (pendingInviteFrom() === 'play' && workoutOpen()) {
     playInviteWaits = true;
     return null;
@@ -164,6 +167,15 @@ function openPlayInvite(): void {
   }
   openWaitingInvite();
 }
+
+// R-1140 (F348): the terms page has closed: the gym page or the check-in page that waited opens. On the welcome no code
+// is taken: it opens at the next start step.
+whenTermsPageCloses(() => {
+  if (useOnboarding.getState().status !== 'ready') return;
+  openPlayInvite();
+  const checkIn = takePendingCheckIn();
+  if (checkIn) router.push(`/c/${checkIn}`);
+});
 
 /** Puts a gym code from Play where it belongs (referrerPlace). True only when the phone keeps it. */
 async function keepPlayCode(code: string, tap: 'fresh' | 'unknown', oldMark: boolean): Promise<boolean> {
@@ -532,6 +544,7 @@ export default function RootLayout() {
     if (status === 'welcome') {
       resetStartupSheets();
       welcomeSeen = true;
+      resetTermsFirst();
     }
   }, [status]);
   useEffect(
@@ -667,79 +680,86 @@ export default function RootLayout() {
     const t = setTimeout(() => {
       // C6-7: a link saved before the app was closed during setup comes back first (never throws).
       void restorePendingLinks().then(() => {
-        if (!live) return;
-        // R-1099 F445 (design W2): verified on the welcome and straight in: the Workout tab with "Your {gym} membership
-        // is verified.", once. A several-gyms pick waiting goes on top (its join then lands with the card itself).
-        const verifiedAt = takeLandVerified();
-        if (verifiedAt !== null) {
-          router.replace('/workout');
-          if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
-          else showVerifiedNote(verifiedAt);
-        }
-        // "Skip for now" / "Verify later" on the welcome: the app stays on the Workout tab (R-1103 #1 and #9, owner 19 Dec
-        // 2026: every way out of the welcome lands on Workout, with no jump to the Gym tab and no verify ask; the Gym
-        // tab keeps the request card for when she opens it).
-        const landed = takeLandOnGym();
-        if (landed) {
-          // R-1103 lab round 2 (run 50458427235): an explicit replace, as the verified branch above. With none, the app
-          // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
-          // the app: "You're already in <gym>" instead of the Workout tab.
-          router.replace('/workout');
-          // Lab round 2c (run 50473860743): no move to the Gym tab, but when she opens it, it shows "My gym" with
-          // her request or verify card, not the Shop a gym with products opens on (the old landing asked the same).
-          requestGymSection('gym');
-          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
-          // already found (no second WhatsApp).
-          if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
-        }
-        const code = openWaitingInvite();
-        const checkIn = takePendingCheckIn();
-        if (checkIn) router.push(`/c/${checkIn}`);
-        // R-917 addendum (G2 A2): the phone closed the app during a WhatsApp check on "Verify your gym membership":
-        // that screen opens again with its waiting card (a link opened just now goes first).
-        if (!code && !checkIn)
-          void appCheckWaiting(useGymShop.getState().link?.joinCode ?? null).then((w) => {
-            if (w && live) router.push('/verify-gym' as never);
-          });
-        // R-1060 (D16, D25; final-merge item 6): straight after "Start training" (the welcome's setup steps), with no
-        // gym link waiting: the app stays on the Workout tab, with or without a gym (afterSetupPath). Both phones.
-        const justWelcomed = takeWelcomeDone();
-        const fromWelcome = welcomeSeen;
-        const onLink = linkOpened;
-        const pageTook = takePageTook();
-        welcomeSeen = false;
-        linkOpened = false;
-        const importing = takeImportChosen();
-        // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
-        if (!landed && verifiedAt === null && !code && !checkIn) {
-          if (justWelcomed || fromWelcome) {
-            const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
-            if (path === '/shop') {
-              requestGymSection('gym');
-              router.replace('/shop');
-            } else if (onLink && !keepsLinkPage(pathNow, useGymShop.getState().link?.joinCode ?? null, pageTook)) {
-              // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
-              // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
-              // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").
-              // A join of another gym, or a check-in, stays on screen (keepsLinkPage).
-              // With no link the app already opens on the Workout tab, so nothing moves (an import there stays open).
-              router.replace('/workout');
+        // R-1140 (F348): the terms page comes first; with none on screen this runs at once.
+        afterTermsPage(() => {
+          if (!live) return;
+          // R-1099 F445 (design W2): verified on the welcome and straight in: the Workout tab with "Your {gym} membership
+          // is verified.", once. A several-gyms pick waiting goes on top (its join then lands with the card itself).
+          const verifiedAt = takeLandVerified();
+          if (verifiedAt !== null) {
+            router.replace('/workout');
+            if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
+            else showVerifiedNote(verifiedAt);
+          }
+          // "Skip for now" / "Verify later" on the welcome: the app stays on the Workout tab (R-1103 #1 and #9, owner 19 Dec
+          // 2026: every way out of the welcome lands on Workout, with no jump to the Gym tab and no verify ask; the Gym
+          // tab keeps the request card for when she opens it).
+          const landed = takeLandOnGym();
+          if (landed) {
+            // R-1103 lab round 2 (run 50458427235): an explicit replace, as the verified branch above. With none, the app
+            // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
+            // the app: "You're already in <gym>" instead of the Workout tab.
+            router.replace('/workout');
+            // Lab round 2c (run 50473860743): no move to the Gym tab, but when she opens it, it shows "My gym" with
+            // her request or verify card, not the Shop a gym with products opens on (the old landing asked the same).
+            requestGymSection('gym');
+            // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
+            // already found (no second WhatsApp).
+            if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
+          }
+          const code = openWaitingInvite();
+          const checkIn = takePendingCheckIn();
+          if (checkIn) router.push(`/c/${checkIn}`);
+          // R-917 addendum (G2 A2): the phone closed the app during a WhatsApp check on "Verify your gym membership":
+          // that screen opens again with its waiting card (a link opened just now goes first).
+          if (!code && !checkIn)
+            void appCheckWaiting(useGymShop.getState().link?.joinCode ?? null).then((w) => {
+              afterTermsPage(() => {
+                if (w && live) router.push('/verify-gym' as never);
+              });
+            });
+          // R-1060 (D16, D25; final-merge item 6): straight after "Start training" (the welcome's setup steps), with no
+          // gym link waiting: the app stays on the Workout tab, with or without a gym (afterSetupPath). Both phones.
+          const justWelcomed = takeWelcomeDone();
+          const fromWelcome = welcomeSeen;
+          const onLink = linkOpened;
+          const pageTook = takePageTook();
+          welcomeSeen = false;
+          linkOpened = false;
+          const importing = takeImportChosen();
+          // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
+          if (!landed && verifiedAt === null && !code && !checkIn) {
+            if (justWelcomed || fromWelcome) {
+              const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
+              if (path === '/shop') {
+                requestGymSection('gym');
+                router.replace('/shop');
+              } else if (onLink && !keepsLinkPage(pathNow, useGymShop.getState().link?.joinCode ?? null, pageTook)) {
+                // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
+                // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
+                // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").
+                // A join of another gym, or a check-in, stays on screen (keepsLinkPage).
+                // With no link the app already opens on the Workout tab, so nothing moves (an import there stays open).
+                router.replace('/workout');
+              }
             }
           }
-        }
-        // join-one-journey A4 (S16) and A3 (F481): with no link waiting, a join that the phone closed comes back; else an
-        // iPhone account with no gym gets "Find your gym" once (onboarding/joinAtStart).
-        if (!code && !checkIn)
-          void joinPathAtStart({
-            iphone: Platform.OS === 'ios',
-            fromWelcome: justWelcomed || fromWelcome,
-            onLink,
-            landed,
-            verified: verifiedAt !== null,
-            onJoinPage: isJoinPage(pathNow),
-          }).then((path) => {
-            if (path && live) router.push(path as never);
-          });
+          // join-one-journey A4 (S16) and A3 (F481): with no link waiting, a join that the phone closed comes back; else an
+          // iPhone account with no gym gets "Find your gym" once (onboarding/joinAtStart).
+          if (!code && !checkIn)
+            void joinPathAtStart({
+              iphone: Platform.OS === 'ios',
+              fromWelcome: justWelcomed || fromWelcome,
+              onLink,
+              landed,
+              verified: verifiedAt !== null,
+              onJoinPage: isJoinPage(pathNow),
+            }).then((path) => {
+              afterTermsPage(() => {
+                if (path && live) router.push(path as never);
+              });
+            });
+        });
       }).catch((e: unknown) => console.warn('[ForgeErr] opening a waiting gym link', e));
     }, 600);
     return () => {
