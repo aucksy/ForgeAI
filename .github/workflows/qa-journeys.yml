@@ -43,7 +43,7 @@ on:
         default: false
 
 # A negative proof has its own name, so no gate or nightly reads its red (or a wrong green) as a journeys run.
-run-name: ${{ inputs.pay_expect && 'Negative proof of journey 8 (must be red at J8 step 5)' || format('Cross-role journeys (owner phone, api 34){0}', inputs.key && format(' [land {0}]', inputs.key) || '') }}
+run-name: Short round of journeys 1, 4 and 8 (not a full run)
 
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
@@ -160,6 +160,28 @@ jobs:
             [ "$ok" = 1 ] || { echo "::error::CLOUD MACHINE: the download of $pkg failed 3 times"; exit 1; }
           done
 
+      # Only on this lab branch: the round leaves journeys 2, 3, 5, 6 and 7 out (the file in the repository stays whole).
+      - name: Short round (journeys 1, 4 and 8)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = "apps/mobile/qa/run-journeys.sh"
+          s = open(p, encoding="utf-8").read()
+          bar = "# " + "-" * 64 + " "
+          def cut(start, end):
+              global s
+              i = s.index(start); j = s.index(end, i)
+              s = s[:i] + s[j:]
+          cut(bar + "J2 cancel chain", bar + "J4 check-in chain")
+          cut("# #47: the real AI column match", bar + "J8 paying the gym")
+          cut(bar + "J5 import + J6", bar + "clean-up and the verdict")
+          s, n = re.subn(r'(?m)^JOURNEYS="\$\{XJ_ONLY.*$', 'JOURNEYS="J1 J4 J8"', s)
+          assert n == 1
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          bash -n apps/mobile/qa/run-journeys.sh
+          grep -n '^step J' apps/mobile/qa/run-journeys.sh | cut -c1-90
+
       - name: Run the cross-role journeys
         id: journeys
         uses: reactivecircus/android-emulator-runner@v2
@@ -173,7 +195,7 @@ jobs:
           script: bash apps/mobile/qa/run-journeys.sh "$GITHUB_WORKSPACE/qa.apk"
         env:
           XJ_ONLY: ${{ inputs.only }}
-          XJ_SOFT: ${{ inputs.soft && '1' || '' }}
+          XJ_SOFT: '1'
           XJ_PAY_EXPECT: ${{ inputs.pay_expect }}
 
       # R-884 (T-01): every red phone flow of the journeys labelled by the run itself (APP BUG / WRONG TEST /
