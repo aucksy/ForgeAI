@@ -1,12 +1,12 @@
 name: Apple Watch pictures
 
 # R-1167 (plan apple-watch-screens, part A): real pictures of the Apple Watch pages for the owner's yes, on 3 watch sizes.
-# Lives only on the branch lab/apple-watch-design. No iPhone app, no Apple account, no signing. A Linux job compiles the
+# Lives only on the branch lab/apple-watch-design; pushed as try/apple-watch-pictures, because a push to lab/ starts a phone round too. No iPhone app, no Apple account, no signing. A Linux job compiles the
 # shared rules first, so a small fault never costs Mac time; a red test of the link stops nothing here (apple-watch.yml
 # guards it). A find in a picture never makes the job red: it stands in report.md and in the summary.
 on:
   push:
-    branches: [lab/apple-watch-design]
+    branches: [lab/apple-watch-design, try/apple-watch-pictures]
 
 concurrency:
   group: apple-watch-screens
