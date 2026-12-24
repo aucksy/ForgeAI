@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  * A Done from the watch while the phone app is closed, from the broadcast to what the phone then keeps and shows: the real
  * [RestActionReceiver], [OfflineTick], [RestCard] and [WorkoutCard] on Android 14, with a locked phone.
  * R-1164 (openspec watch-first-sets): F15, N13, N17. R-1172 (openspec watch-numbers-carry): N11, N12, no rest.
- * The app and Android read the real clock, so a rest that must end soon begins with a Done of 89 seconds ago.
+ * The app and Android read the real clock, so a rest that must end soon begins with a Done of 88.6 seconds ago.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -172,7 +172,11 @@ class ClosedAppDoneTest {
   @Test
   fun theRestCardShowsAndTheEndRingsOnce() {
     leave(planJson(row("s2", 2, 90), row("s3", 3, 90)))
-    val at = System.currentTimeMillis() - 89_000L
+    // The rest ends 1.4 s after this line: room for a slow machine, and soon enough for the alarm (RestCard.EARLY_MS). A
+    // Done with no set in it does nothing, but it loads the code that the real one needs, before that time runs.
+    assertFalse(OfflineTick.run(ctx, Intent(RestCard.ACTION_DONE)))
+    assertNull(RestCard.load(ctx))
+    val at = System.currentTimeMillis() - 88_600L
     done("s2", log(60.0, 8, at))
     val rest = RestCard.load(ctx)!!
     assertEquals("from the moment of Done", at, rest.startedAt)

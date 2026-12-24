@@ -170,6 +170,8 @@ table {
 .rcpt-plan { margin-top: 2px; font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
 .rcpt-dates { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: #4A4F5C; }
 .rcpt-dates b { display: block; color: #101014; font-size: 16px; line-height: 1.25; font-weight: 800; white-space: nowrap; }
+.rcpt-dates.rcpt-past b { color: #4A4F5C; font-weight: 600; }
+.rcpt-card p.rcpt-stopped { margin-top: 2px; color: #C0392B; font-weight: 700; }
 .rcpt-dates i { display: block; border-top: 2px dashed #9AA0AC; }
 .rcpt-dates > div:last-child { text-align: right; }
 .rcpt-card p.rcpt-line { margin-top: 8px; font-weight: 600; text-wrap: pretty; }

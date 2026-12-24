@@ -107,8 +107,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Start demo': 'Demo shuru karo',
   // R-449: the line at the top of the sign-in page after signing out (R-448 fresh eyes: it stayed English).
   'You are signed out of this device.': 'Aap is device se sign out ho gaye hain.',
-  'You were signed out of this gym. Ask the gym owner for a new code. If you are the owner, make one on a device where you are signed in.':
-    'Aap is gym se sign out ho gaye hain. Gym owner se naya code maango. Agar aap owner hain, to jis device par sign in hain, wahan naya code banao.',
+  'You were signed out of this gym. Sign in again with your PIN. If it does not work, tap “Forgot your PIN?”, or ask a gym owner for a sign-in code.':
+    'Aap is gym se sign out ho gaye hain. Apne PIN se phir sign in karo. Agar nahi chale, to “PIN bhool gaye?” dabao, ya gym ke owner se sign-in code lo.',
   'You no longer have access to this gym. Talk to the gym owner.': 'Ab aap is gym ko nahi khol sakte. Gym owner se baat karo.',
   'That demo gym is no longer available. Start a new one below.': 'Woh demo gym ab nahi hai. Neeche naya demo shuru karo.',
   'Starting your demo gym…': 'Aapka demo gym shuru ho raha hai…',
@@ -153,9 +153,114 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
-    '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
+  '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    '3. Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can also email contact@mettleup.fit with your gym name and mobile number.': 'Aap apne gym ka naam aur mobile number contact@mettleup.fit par email bhi kar sakte hain.',
+  // R-1194: "Ask MettleUp to call me" (auth/callAsk.ts).
+  'Ask MettleUp to call me': 'MettleUp se call maango',
+  'Your gym’s name': 'Aapke gym ka naam',
+  'When can we call you?': 'Hum aapko kab call karein?',
+  'Mobile number you sign in with': 'Jis mobile number se aap sign in karte hain',
+  'Any time, 8 am to 10 pm': 'Kabhi bhi, 8 am se 10 pm',
+  'Morning, 8 am to 12 noon': 'Subah, 8 se 12 baje tak',
+  'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
+  'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
+  'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
+  Send: 'Bhejo',
+  'We got your request. We will call you.': 'Aapki request mil gayi. Hum aapko call karenge.',
+  'You chose: {when}. If that time is over for today, we call tomorrow.': 'Aapne chuna: {when}. Agar aaj ka woh time nikal gaya hai, toh hum kal call karenge.',
+  'We first call the mobile number that is saved for your gym.': 'Hum pehle us mobile number par call karenge jo aapke gym ke liye save hai.',
+  'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.':
+    'Hum aapke gym ke baare mein kuch sawaal poochhenge. Hum PIN, OTP ya paise kabhi nahi maangte.',
+  'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
+    'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj humein bahut saari request mili hain. contact@mettleup.fit par email karo.',
+  'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
+  // ── R-1188: known devices (auth/newPinWords.ts), and "Change number" (auth/changeNumber.ts) ──
+  'Your new PIN is waiting': 'Aapka naya PIN wait par hai',
+  'This phone or computer is new for your login. To keep your gym safe, your new PIN starts on {when}.':
+    'Yeh phone ya computer aapke login ke liye naya hai. Aapke gym ki safety ke liye naya PIN {when} se chalega.',
+  'Your old PIN still works until then.': 'Tab tak aapka purana PIN chalega.',
+  'You have no PIN until then. The fastest way in is a sign-in code from an owner of your gym.':
+    'Tab tak aapka koi PIN nahi hai. Sabse jaldi andar aane ke liye apne gym ke owner se sign-in code lo.',
+  'Do you need it now?': 'Abhi chahiye?',
+  'Open MettleUp on a phone or computer where you are signed in. Tap “Yes, let it in”.':
+    'Jis phone ya computer par aap sign in hain, wahan MettleUp kholo. “Haan, aane do” dabao.',
+  'Another owner of your gym can tap it too, or make you a sign-in code.':
+    'Aapke gym ka doosra owner bhi yeh daba sakta hai, ya aapko sign-in code de sakta hai.',
+  'Your gym owner can tap it too, or make you a sign-in code.': 'Aapke gym ke owner bhi yeh daba sakte hain, ya aapko sign-in code de sakte hain.',
+  'Another owner of your gym can make you a sign-in code.': 'Aapke gym ka doosra owner aapko sign-in code de sakta hai.',
+  'Your gym owner can make you a sign-in code.': 'Aapke gym ke owner aapko sign-in code de sakte hain.',
+  'Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    'Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can close this page. Sign in with your new PIN between {when} and {end}.': 'Aap yeh page band kar sakte hain. {when} aur {end} ke beech naye PIN se sign in karo.',
+  'It was stopped on a phone or computer that is signed in. Your old PIN still works. If you asked for the new PIN, get a sign-in code from an owner, or ask us to call you.': 'Ise ek signed-in phone ya computer se roka gaya. Purana PIN abhi bhi chalega. Agar naya PIN aapne hi maanga tha, to owner se sign-in code lo, ya humse call maango.',
+  'It was stopped on a phone or computer that is signed in. If you asked for the new PIN, get a sign-in code from an owner, or ask us to call you.': 'Ise ek signed-in phone ya computer se roka gaya. Agar naya PIN aapne hi maanga tha, to owner se sign-in code lo, ya humse call maango.',
+  'It was stopped on a phone or computer that is signed in. Your old PIN still works. If you asked for the new PIN, ask your gym owner for a sign-in code.': 'Ise ek signed-in phone ya computer se roka gaya. Purana PIN abhi bhi chalega. Agar naya PIN aapne hi maanga tha, to apne gym ke owner se sign-in code lo.',
+  'It was stopped on a phone or computer that is signed in. If you asked for the new PIN, ask your gym owner for a sign-in code.': 'Ise ek signed-in phone ya computer se roka gaya. Agar naya PIN aapne hi maanga tha, to apne gym ke owner se sign-in code lo.',
+  'If you still need a new PIN, go back and tap “Forgot your PIN?” again.': 'Agar naya PIN abhi bhi chahiye, to wapas jao aur “PIN bhool gaye?” phir se dabao.',
+  'We cannot reach MettleUp. This page tries again by itself.': 'MettleUp se connect nahi ho raha. Yeh page khud phir try karega.',
+  'Your new PIN is ready': 'Aapka naya PIN taiyaar hai',
+  'Tap “Sign in” to open your gym. Do it before {end}: after that, this new PIN stops working.':
+    'Apna gym kholne ke liye “Sign in karo” dabao. {end} se pehle karo: uske baad yeh naya PIN nahi chalega.',
+  'Someone asks for a new PIN for your login. Was it you?': 'Koi aapke login ka naya PIN maang raha hai. Kya yeh aap hain?',
+  'Someone asks for a new PIN for {name}. Is it {name}?': 'Koi {name} ka naya PIN maang raha hai. Kya yeh {name} hi hain?',
+  'Your new PIN was stopped': 'Aapka naya PIN rok diya gaya',
+  'This request has ended': 'Yeh request khatam ho gayi',
+  'Someone asks for a new PIN and a new mobile number for your login. Was it you?': 'Koi aapke login ka naya PIN aur naya mobile number maang raha hai. Kya yeh aap hain?',
+  'Someone asks for a new PIN and a new mobile number for {name}. Is it {name}?': 'Koi {name} ka naya PIN aur naya mobile number maang raha hai. Kya yeh {name} hi hain?',
+  'The new PIN for your login works now. Did you ask for it?': 'Aapke login ka naya PIN ab chalega. Kya aapne maanga tha?',
+  'The new PIN for {name} works now. Did {name} ask for it?': '{name} ka naya PIN ab chalega. Kya {name} ne maanga tha?',
+  'If nobody answers, the new PIN starts on {when}.': 'Agar koi jawab nahi dega, to naya PIN {when} se chalega.',
+  'This is a new PIN for your login.': 'Yeh aapke login ka naya PIN hai.',
+  'This is a new PIN for {name}.': 'Yeh {name} ka naya PIN hai.',
+  'Tap Yes only if you asked for it yourself.': 'Haan tabhi dabao jab aapne hi maanga hai.',
+  'Tap Yes only if {name} told you on a call that they asked for it.': 'Haan tabhi dabao jab {name} ne call par bataya ho ki unhone hi maanga hai.',
+  'Your new PIN works now.': 'Aapka naya PIN ab chalega.',
+  'If that was a mistake, ask again with “Forgot your PIN?”.': 'Agar galti se roka, to “PIN bhool gaye?” se phir maango.',
+  'Asked on: {device}, {time}.': 'Yahan se maanga: {device}, {time}.',
+  'Nobody has used the new PIN yet. It can be used until {end}.': 'Naya PIN abhi tak kisi ne use nahi kiya. Yeh {end} tak chal sakta hai.',
+  'Did someone tell you to send a WhatsApp message or to tap Yes? Tap “No, stop it”.':
+    'Kya kisi ne aapse WhatsApp message bhejne ya Haan dabane ko kaha? “Nahi, roko” dabao.',
+  'Call {name} first. If {name} did not ask for it, tap “No, stop it”.': 'Pehle {name} ko call karo. Agar {name} ne nahi maanga, to “Nahi, roko” dabao.',
+  'This also moves the login to a new mobile number that ends in {end}.': 'Isse login ek naye mobile number par chala jayega, jiske aakhri digit {end} hain.',
+  'Yes, let it in': 'Haan, aane do',
+  'No, stop it': 'Nahi, roko',
+  'Let this phone or computer in?': 'Is phone ya computer ko aane dein?',
+  'The new PIN will open your gym, with members, payments and settings.': 'Naye PIN se aapka gym khulega: members, payments aur settings.',
+  'The new PIN will open your gym’s front desk, with members and payments.': 'Naye PIN se gym ka front desk khulega: members aur payments.',
+  'The new PIN for {name} works now.': '{name} ka naya PIN ab chalega.',
+  'Stopped. The new PIN will not work.': 'Rok diya. Naya PIN nahi chalega.',
+  'Stopped. The new PIN will not work, and the new number is cancelled.': 'Rok diya. Naya PIN nahi chalega, aur naya number cancel ho gaya.',
+  'This was already answered.': 'Iska jawab pehle hi diya ja chuka hai.',
+  'This login has changed, so the new PIN will not work. If a new PIN is still needed, tap “Forgot your PIN?” and ask again.':
+    'Yeh login badal gaya hai, isliye naya PIN nahi chalega. Agar naya PIN abhi bhi chahiye, to “PIN bhool gaye?” dabao aur phir se maango.',
+  'Your answer was not sent. Connect to the internet and tap again.': 'Aapka jawab nahi gaya. Internet on karke phir dabao.',
+  'Your new PIN starts on {when}. Your old PIN works until then.\nDo you need it now? Tap “Yes, let it in” where you are signed in, ask another owner for a sign-in code, or tap “Forgot your PIN?” and ask us to call you.':
+    'Aapka naya PIN {when} se chalega. Tab tak purana PIN chalega.\nAbhi chahiye? Jahan sign in hain wahan “Haan, aane do” dabao, doosre owner se sign-in code lo, ya “PIN bhool gaye?” dabao aur humse call maango.',
+  'Your new PIN starts on {when}. Your old PIN works until then.\nDo you need it now? Tap “Yes, let it in” where you are signed in, or ask your gym owner for a sign-in code.':
+    'Aapka naya PIN {when} se chalega. Tab tak purana PIN chalega.\nAbhi chahiye? Jahan sign in hain wahan “Haan, aane do” dabao, ya apne gym ke owner se sign-in code lo.',
+  'Your new PIN starts on {when}.\nDo you need it now? Ask another owner for a sign-in code, or tap “Forgot your PIN?” and ask us to call you.':
+    'Aapka naya PIN {when} se chalega.\nAbhi chahiye? Doosre owner se sign-in code lo, ya “PIN bhool gaye?” dabao aur humse call maango.',
+  'Your new PIN starts on {when}.\nDo you need it now? Ask your gym owner for a sign-in code.':
+    'Aapka naya PIN {when} se chalega.\nAbhi chahiye? Apne gym ke owner se sign-in code lo.',
+  'This new PIN has ended, because it was not used in time. Tap “Forgot your PIN?” to set a new one, or to ask us to call you.':
+    'Yeh naya PIN khatam ho gaya, kyunki time par use nahi hua. Naya PIN rakhne ke liye, ya humse call maangne ke liye, “PIN bhool gaye?” dabao.',
+  'This new PIN has ended, because it was not used in time. Tap “Forgot your PIN?” to set a new one, or ask your gym owner for a sign-in code.':
+    'Yeh naya PIN khatam ho gaya, kyunki time par use nahi hua. Naya PIN rakhne ke liye “PIN bhool gaye?” dabao, ya apne gym ke owner se sign-in code lo.',
+  'Too many tries for this number. Wait until {when}, or ask an owner of your gym for a sign-in code.': 'Is number par bahut baar galat PIN daala gaya. {when} tak ruko, ya apne gym ke kisi owner se sign-in code lo.',
+  'When you save, {name} is signed out on every phone and computer, and their PIN stops working. To let them in again, tap “Make sign-in code” and give them the code. Then they choose a new PIN.':
+    'Save karte hi {name} har phone aur computer se sign out ho jayenge, aur unka PIN band ho jayega. Unhe wapas laane ke liye “Make sign-in code” dabao aur code do. Phir woh naya PIN chunenge.',
+  'Keep using your current number until you confirm the new one. To confirm it, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page, and type the new number. You verify the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.':
+    'Jab tak aap naya number confirm nahi karte, apna abhi ka number hi use karo. Confirm karne ke liye isi phone ya computer par sign out karo, sign-in page par “PIN bhool gaye?” dabao aur naya number likho. WhatsApp par number verify karo aur naya PIN rakho. Agar 7 din mein confirm nahi kiya, to naya number cancel ho jayega aur abhi ka number chalta rahega.',
+  'Saved, but not active yet. To make it active, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}.':
+    'Save ho gaya, par abhi active nahi hai. Active karne ke liye isi phone ya computer par sign out karo, sign-in page par “PIN bhool gaye?” dabao aur {day} tak naya number likho.',
+  '{name}’s number is changed. {name} is now signed out. Tap “Make sign-in code” to let them in again.':
+    '{name} ka number badal gaya. {name} ab sign out hain. Unhe wapas laane ke liye “Make sign-in code” dabao.',
+  'Your new number +91 {phone} is not active yet. To make it active, sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by {day}. Until then, sign in with your current number.':
+    'Aapka naya number +91 {phone} abhi active nahi hai. Active karne ke liye isi phone ya computer par sign out karo, sign-in page par “PIN bhool gaye?” dabao aur {day} tak naya number likho. Tab tak apne abhi ke number se sign in karo.',
+  Answer: 'Jawab do',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
   'We send a 6-digit code to your mobile number on WhatsApp. Then you choose a new PIN.':
     'Hum aapke mobile number par WhatsApp se 6-digit code bhejenge. Phir aap naya PIN chunenge.',
@@ -892,6 +997,17 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  'Your last change was saved just now (the internet came back). Check the screen before doing it again.':
+    'Aapka pichhla badlav abhi save hua (internet wapas aa gaya). Dobara karne se pehle screen dekho.',
+  // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
+  '{first} can now use the app as your member. We changed the number on the record.':
+    '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
+  "You closed {first}'s request. They see it in their MettleUp app.":
+    'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'Next request: {first}': 'Agli request: {first}',
+  'Next request: {first} ({n} asked today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.
@@ -1798,6 +1914,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // R-1124: Today's small card about a request opened from the bell (logic/openRequest.ts REQUEST_WORDS).
   'Opening the request…': 'Request khul rahi hai…',
   'This request is already finished.': 'Yeh request pehle hi poori ho chuki hai.',
+  '{name}’s request is already finished.': '{name} ki request pehle hi poori ho chuki hai.',
   'We could not find this request. It may be old, or from another branch. Look for the person in Enquiries.':
     'Yeh request nahi mili. Shayad yeh purani hai, ya kisi aur branch ki hai. Is vyakti ko Enquiries mein dhoondo.',
   'We could not load your requests. Check your internet, then tap "Try again".':
@@ -2085,4 +2202,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // F484: under the button that sends a receipt on WhatsApp (ui/useReceiptLink.ts RECEIPT_SEND_WORDS).
+  'Making the receipt link…': 'Receipt ka link ban raha hai…',
+  'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    '{name} ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'This sends the member a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    'Member ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.':
+    'Receipt ka link abhi taiyaar nahi hai. Kuch second rukiye, ya abhi button dabaiye aur receipt text mein jaayegi.',
+  'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "{label}" comes back.':
+    'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir "{label}" button wapas aa jaayega.',
+  'This receipt was just cancelled at another desk. Do not give it to the member.':
+    'Yeh receipt abhi doosre desk par cancel hui hai. Ise member ko mat dijiye.',
+  'There is no internet. “{label}” comes back when you are connected.':
+    'Internet nahi hai. Internet aane par “{label}” button wapas aa jaayega.',
 };

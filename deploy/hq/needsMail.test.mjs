@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mock, test } from 'node:test';
 
 import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { RING_CALLS } from './alarmPhones.js';
+import { needsLines } from '../../apps/hq/public/logic.js';
 import { withPhone } from './alarmPhoneFixture.mjs';
 import { ROOM_KEY } from './room.js';
 import { everyMinute } from './worker.js';
@@ -60,6 +62,7 @@ function hq() {
     return new Response(JSON.stringify(answer), { status: 200 });
   };
   w.ask = (text = 'How do I add a plan?') => sql.prepare("INSERT INTO feedback (at, source, text, status, covered) VALUES ('2026-12-24', 'admin', ?, 'question', 'no')").run(text);
+  w.call = () => sql.prepare("INSERT INTO feedback (at, source, text, screen) VALUES ('2026-12-24', 'admin', 'Gym: Iron Den\nNumber: 9876500003', 'sign-in/call-me')").run();
   w.idea = () => sql.prepare("INSERT INTO feedback (at, source, text, status) VALUES ('2026-12-24', 'member', 'More plans', 'new')").run();
   w.lead = () => sql.prepare("INSERT INTO leads (at, phone, gym, city) VALUES ('2026-12-24', '9876500001', 'Iron Den', 'Pune')").run();
   w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
@@ -89,6 +92,18 @@ test('a gym asks for help: one email with the words of HQ, and no name, number o
   }]);
   await w.run(T0 + 10 * MIN);
   assert.equal(w.mails.length, 1, 'the same questions again: no second email');
+});
+
+test('R-1194: an owner who cannot sign in stands first in the email, without the gym or the number; closed, it is told no more', async () => {
+  const w = hq();
+  w.ask();
+  w.call();
+  await w.run(T0);
+  assert.equal(w.mails[0].subject, 'MettleUp HQ: Call 1 person who cannot sign in, 1 help question waiting for your reply');
+  assert.ok(!/Iron Den|98765/.test(JSON.stringify(w.mails[0])));
+  w.answerAll();
+  await w.run(T0 + HOUR);
+  assert.equal(w.mails.length, 1);
 });
 
 test('at most one email an hour; what came in meanwhile is in the next one', async () => {
@@ -239,6 +254,20 @@ test('the email also says what waits since before, after the new things', () => 
   const m = needsMail(lines, ['leads']);
   assert.equal(m.subject, 'MettleUp HQ: 1 new lead to call');
   assert.match(m.text, /- 1 new lead to call\n- 3 help questions waiting for your reply\n/);
+  assert.equal(m.alert, '1 new lead to call.', 'R-1245: the alert says only what is new');
+});
+
+test('R-1245: the alert: 2 new things at most, then how many more; never longer than 120 letters', () => {
+  const all = needsLines({ callsWaiting: 2, helpNeedsReply: 12, leadsNew: 1, gymsNew: 3, paymentsWaiting: 1, faults: { last: new Date(T0).toISOString(), day: 2 }, pushDown: { why: 'key', since: T0 } }, T0);
+  const say = (keys) => needsMail(all, keys).alert;
+  assert.equal(say(['calls']), 'Call 2 people who cannot sign in.');
+  assert.equal(say(['help', 'leads']), '12 help questions waiting for your reply, 1 new lead to call.');
+  assert.equal(say(['calls', 'help', 'leads', 'gyms']), 'Call 2 people who cannot sign in, 12 help questions waiting for your reply, and 2 more.');
+  const keys = all.map((l) => l.key);
+  for (let i = 1; i < 2 ** keys.length; i++) {
+    const words = say(keys.filter((_, n) => (i >> n) & 1));
+    assert.ok(words.length <= 120 && /^[A-Z0-9].*\.$/.test(words) && !/http|Tell Claude/.test(words), words);
+  }
 });
 
 test('it runs in the minutes that end in 7, and not without its three helpers', async () => {
@@ -286,7 +315,7 @@ test('the pop-ups of that minute go first, with the calls of this job taken off 
     await quietly(() => everyMinute(w.env, { fetchImpl, now: () => now }));
     assert.deepEqual(order, now === T0 ? ['pop-up', 'look', 'look'] : ['pop-up']);
   }
-  assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS);
+  assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS + RING_CALLS - 3, 'its own calls, and what an alarm uses above the 5 free ones (2 of them stay free)');
 });
 
 test('R-1238: the phone rings beside the email, by the same rules: not again for the same questions, not by night', async () => {

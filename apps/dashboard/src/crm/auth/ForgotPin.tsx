@@ -10,6 +10,9 @@
  * 8 Nov 2026: while "Verify with WhatsApp" is on (mode 'inbound', WhatsAppVerify.tsx) the card is: the number ->
  * the green button -> the person sends us one WhatsApp message -> "Number checked" -> a new PIN. The code form
  * stays for the old way, hidden while inbound is on.
+ *
+ * R-1188 (0193): on a phone or computer that is new for the login the new PIN waits: both forms then show
+ * NewPinWaiting.tsx in place of signing in.
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -20,10 +23,12 @@ import { Button, ErrorBanner, TextField, color, font, space, useIsCompact } from
 import { homeAfterSignIn } from '../ui/openRequest';
 import * as authApi from './api';
 import { useAuth } from './AuthProvider';
+import { CallMe } from './CallMe';
 import { PinFields } from './PinForms';
 import { GymPicker } from './GymPicker';
 import { PickGymError, type GymChoice } from './gymPick';
-import { PhoneCodeFailure, phoneCodeMode, phoneCodeWords, resetPinWithProof, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
+import { NewPinWaiting, type Waiting } from './NewPinWaiting';
+import { PhoneCodeFailure, askNewPin, phoneCodeMode, phoneCodeWords, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
 import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
 import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 
@@ -72,7 +77,7 @@ const note = { margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13,
  * or MettleUp after a call (signin.ts OTHER_WAYS). Shown under "Can’t use WhatsApp?", and as the whole card when
  * the WhatsApp way is off.
  */
-export function OtherWaysIn() {
+export function OtherWaysIn({ startPhone = '' }: { startPhone?: string }) {
   const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink } as const;
   const [before, after] = t(OTHER_WAYS.email).split(SUPPORT_EMAIL);
   return (
@@ -80,6 +85,8 @@ export function OtherWaysIn() {
       <h4 style={{ margin: 0, fontFamily: font.display, fontSize: 15, fontWeight: 700, color: color.ink }}>{t(OTHER_WAYS.title)}</h4>
       <p style={line}>{t(OTHER_WAYS.device)}</p>
       <p style={line}>{t(OTHER_WAYS.owner)}</p>
+      <p style={line}>{t(OTHER_WAYS.call)}</p>
+      <CallMe startPhone={startPhone} />
       <p style={line}>
         {before}
         {after !== undefined ? (
@@ -97,24 +104,24 @@ export function OtherWaysIn() {
 }
 
 /** "Can’t use WhatsApp? Other ways back in": opens the box above inside a WhatsApp card. */
-function OtherWaysToggle({ disabled }: { disabled?: boolean }) {
+function OtherWaysToggle({ disabled, startPhone }: { disabled?: boolean; startPhone: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ marginTop: space.sm }}>
       <Button variant="quiet" full wrap disabled={disabled} onClick={() => setOpen((v) => !v)}>
         {t('Can’t use WhatsApp? Other ways back in')}
       </Button>
-      {open && <OtherWaysIn />}
+      {open && <OtherWaysIn startPhone={startPhone} />}
     </div>
   );
 }
 
 /** "Forgot your PIN?" while the WhatsApp way is off: the other ways, and back to Sign in. */
-export function ForgotPinOther({ onBack }: { onBack: () => void }) {
+export function ForgotPinOther({ startPhone, onBack }: { startPhone: string; onBack: () => void }) {
   return (
     <section aria-label={t('Forgot your PIN?')}>
       <h3 style={{ margin: `${space.md}px 0 0`, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>{t('Forgot your PIN?')}</h3>
-      <OtherWaysIn />
+      <OtherWaysIn startPhone={startPhone} />
       <div style={{ marginTop: space.lg }}>
         <Button variant="ghost" full onClick={onBack}>
           {t('Back to sign in')}
@@ -147,6 +154,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
   // 0123: the login was not used for 90 days, so WhatsApp alone does not reset it.
   const [idle, setIdle] = useState(false);
+  // R-1188: this phone or computer is new for the login: the new PIN waits (NewPinWaiting.tsx).
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const verify = async () => {
@@ -172,7 +181,12 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     setError(null);
     let pinSet = false;
     try {
-      await resetPinWithProof(checked.proof, pin, gymId);
+      const asked = await askNewPin(checked.proof, pin, gymId);
+      if (!asked.now) {
+        // The page of the waiting PIN comes in place of this form.
+        setBusy(false);
+        return setWaiting({ ten: checked.ten, pin, gymId, ask: asked });
+      }
       pinSet = true;
       const signed = await authApi.signIn(checked.ten, pin, gymId);
       homeAfterSignIn();
@@ -220,6 +234,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
       setBusy(false);
     }
   };
+
+  if (waiting) return <NewPinWaiting waiting={waiting} onBack={onBack} />;
 
   if (signInChoices) {
     return (
@@ -301,7 +317,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
           </Button>
         </div>
       )}
-      {!checked && <OtherWaysToggle disabled={busy} />}
+      {!checked && <OtherWaysToggle disabled={busy} startPhone={phone} />}
     </form>
   );
 }
@@ -340,6 +356,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   // reset's own list must never show after the PIN is already set).
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
   const [idle, setIdle] = useState(false);
+  // R-1188: this phone or computer is new for the login: the new PIN waits (NewPinWaiting.tsx).
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const ask = async () => {
@@ -371,7 +389,12 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       // A refused PIN (too easy) keeps the proof, so the code is not asked for again.
       const p = proof ?? (await verifyPhoneCode(sentTo, 'pin', code));
       setProof(p);
-      await resetPinWithProof(p, pin, gymId);
+      const asked = await askNewPin(p, pin, gymId);
+      if (!asked.now) {
+        // The page of the waiting PIN comes in place of this form.
+        setBusy(false);
+        return setWaiting({ ten: sentTo, pin, gymId, ask: asked });
+      }
       pinSet = true;
       const signed = await authApi.signIn(sentTo, pin, gymId);
       homeAfterSignIn();
@@ -417,6 +440,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       setBusy(false);
     }
   };
+
+  if (waiting) return <NewPinWaiting waiting={waiting} onBack={onBack} />;
 
   if (signInChoices) {
     return (
@@ -486,7 +511,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
           {t('Back to sign in')}
         </Button>
       </div>
-      {!proof && <OtherWaysToggle disabled={busy} />}
+      {!proof && <OtherWaysToggle disabled={busy} startPhone={phone} />}
     </form>
   );
 }

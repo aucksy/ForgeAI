@@ -299,7 +299,7 @@
     },
     {
       "id": "member-account-copy",
-      "what": "The MettleUp account's copy of what the member logs: workouts, routines, own exercises, settings, body weight and measurements, progress-photo dates, profile (name, age, height, goal, gym name, bio, link); the account itself (e-mail from Google or Apple, Apple's private relay address, or a made-up e-mail for a phone-number account)",
+      "what": "The MettleUp account's copy of what the member logs: workouts, routines, own exercises, settings, body weight and measurements, progress-photo dates, profile (name, age, height, goal, gym name, bio, link); the account itself (e-mail from Google or Apple, Apple's private relay address, or a made-up e-mail for a phone-number account); and, while the copy is 80% full or more, one line that says so with its date (MettleUp only counts these lines)",
       "from": "member app",
       "to": "MettleUp account on the gym server (Supabase: member_items, profiles, sign-in users)",
       "platform": "Android, iPhone",
@@ -314,7 +314,7 @@
       "notice_section_hi": "hi-collect/A, hi-keep, hi-delete",
       "source_link": "supabase/migrations/0032_member_cloud.sql",
       "code": {
-        "tables": ["supabase:public.member_items", "supabase:public.profiles"],
+        "tables": ["supabase:public.member_items", "supabase:public.profiles", "supabase:public.member_copy_near"],
         "markers": [{ "file": "apps/mobile/src/cloud/copySync.ts", "has": "profileUnder18" }]
       }
     },
@@ -900,6 +900,28 @@
      }
     },
     {
+     "id": "receipt-link",
+     "what": "A private link to one receipt: scrambled copies of its secret and of the member's number",
+     "from": "admin panel",
+     "to": "gym server (receipt_links)",
+     "platform": "web",
+     "who_sees": "anyone who has the link sees that one receipt",
+     "why": "the member gets the real receipt on WhatsApp without an app or a sign-in; the link stops when the member's number changes",
+     "keep_for": "90 days",
+     "how_deleted": "the nightly keep-rules job; with the gym; by the erase step of one member",
+     "switch": "staff open a receipt that can be sent on WhatsApp",
+     "live_or_test": "not deployed",
+     "under18": "keep",
+     "notice_section_en": "collect/B, keep",
+     "notice_section_hi": "hi-collect/B, hi-keep",
+     "source_link": "supabase/migrations/0177_receipt_links.sql",
+     "code": {
+      "tables": [
+       "supabase:public.receipt_links"
+      ]
+     }
+    },
+    {
      "id": "join-photo",
      "what": "Join online (R-950): a photo of the person's face they chose to add on the gym's join page (a small square picture made on their phone)",
      "from": "website (join-online page)",
@@ -983,7 +1005,7 @@
     },
     {
       "id": "desk-whatsapp-messages",
-      "what": "Ready-made WhatsApp messages the desk sends a member or staff member from the staff's own WhatsApp: fee reminders and pay links, invites, sign-in codes, 'message this member'",
+      "what": "Ready-made WhatsApp messages the desk sends a member or staff member from the staff's own WhatsApp: fee reminders and pay links, receipts, invites, sign-in codes, 'message this member'",
       "from": "admin app",
       "to": "Meta (WhatsApp), from the staff's own WhatsApp to the person's number",
       "platform": "web",
@@ -1004,13 +1026,13 @@
     },
     {
       "id": "staff-sign-in",
-      "what": "Owner and staff: name, mobile number, role and job title; PIN (coded only); sign-in codes; devices and sessions; failed tries; the owner key; trainers and their profiles; sign-in records (who, device, internet address, when)",
+      "what": "Owner and staff: name, mobile number, role and job title; PIN (coded only); sign-in codes; devices and sessions; known browsers (a coded mark, never the browser's contents); requests for a new PIN (kind of device, times); failed tries; the owner key; trainers and their profiles; sign-in records (who, device, internet address, when)",
       "from": "admin app",
-      "to": "gym server (gym_staff, gym_staff_pins, gym_sessions, gym_signin_codes, gym_signin_fails, gym_owner_keys, gym_trainers, gym_trainer_profiles, gym_access_log)",
+      "to": "gym server (gym_staff, gym_staff_pins, gym_sessions, gym_signin_codes, gym_signin_fails, gym_known_browsers, gym_new_pin_waits, gym_owner_keys, gym_trainers, gym_trainer_profiles, gym_access_log)",
       "platform": "web",
       "who_sees": "the gym owner; MettleUp support in a recorded window",
       "why": "only the gym's people sign in; keep sign-in safe",
-      "keep_for": "staff while they work there; failed tries 1 day; sign-in records 7 days until 12 May 2027, then 1 year",
+      "keep_for": "staff while they work there; failed tries 1 day; known browsers 90 days; requests for a new PIN 14 days; sign-in records 7 days until 12 May 2027, then 1 year",
       "how_deleted": "owner removes the person; nightly clean-up",
       "switch": "none: every staff sign-in",
       "live_or_test": "live",
@@ -1021,7 +1043,7 @@
       "code": {
         "tables": [
           "supabase:public.gym_staff", "supabase:public.gym_staff_pins", "supabase:public.gym_sessions", "supabase:public.gym_signin_codes", "supabase:public.gym_signin_fails",
-          "supabase:public.gym_owner_keys", "supabase:public.gym_trainers", "supabase:public.gym_trainer_profiles", "supabase:public.gym_access_log"
+          "supabase:public.gym_known_browsers", "supabase:public.gym_new_pin_waits", "supabase:public.gym_owner_keys", "supabase:public.gym_trainers", "supabase:public.gym_trainer_profiles", "supabase:public.gym_access_log"
         ]
       }
     },
@@ -1192,13 +1214,13 @@
     },
     {
       "id": "help-feedback",
-      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies",
+      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp (HQ)",
       "why": "answer and fix the app",
-      "keep_for": "1 year; the pop-up code until the reply, at most 1 year",
+      "keep_for": "1 year; a request for a call 30 days; the pop-up code until the reply, at most 1 year",
       "how_deleted": "nightly clean-up (deploy/hq/web.js)",
       "switch": "the person sends it",
       "live_or_test": "live",

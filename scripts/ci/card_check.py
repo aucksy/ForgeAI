@@ -865,6 +865,34 @@ def last_deploy_tag(name, head="HEAD"):
     return tags[-1] if r.returncode == 0 and tags else None
 
 
+TERMS_FILE = "apps/dashboard/src/crm/auth/terms.ts"
+LIVE_DB_FILE = "docs/release/live-db.json"
+
+
+def terms_problems(read_file, paths, live_text):
+    """R-1242: a panel whose terms date the live gym database does not know stops EVERY owner at the terms page, with no
+    way through. So a panel deploy needs the newest list of dates (the last migration that writes _terms_versions()) to
+    hold the panel's date, and docs/release/live-db.json (`live_text`) to say that this migration is live."""
+    m = re.search(r"TERMS_VERSION = '(\d{4}-\d{2}-\d{2})'", read_file(TERMS_FILE) or "")
+    if not m:
+        return [f"{TERMS_FILE}: the terms date (TERMS_VERSION) cannot be read"]
+    day = m.group(1)
+    files = [p for p in sorted(paths) if p.startswith("supabase/migrations/") and p.endswith(".sql")]
+    lists = [p for p in files if "function public._terms_versions()" in (read_file(p) or "")]
+    if not lists or day not in read_file(lists[-1]):
+        return [f"terms: no database change holds the terms date {day} of the panel; every owner would stop at the terms page"]
+    number = os.path.basename(lists[-1])[:4]
+    try:
+        live = json.loads(live_text or "")
+        upto = str(live.get("live_up_to") or "")
+        is_live = (number in (live.get("migrations") or {}) or (upto.isdigit() and number <= upto)) \
+            and number not in (live.get("not_live_known") or {})
+    except (ValueError, AttributeError):
+        return [f"{LIVE_DB_FILE} cannot be read, so nothing proves that the terms date {day} is live"]
+    return [] if is_live else [f"terms: database change {number} (terms date {day}) is not in {LIVE_DB_FILE}. Put it live"
+                               " first and write it there; else every owner stops at the terms page"]
+
+
 def git_paths(head, root="."):
     r = subprocess.run(["git", "ls-tree", "-r", "--name-only", head], cwd=root, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
@@ -973,6 +1001,9 @@ def main(argv=None):
         prefixes = ship_prefixes(target, read, git_paths(a.head))
         if a.deploy and prefixes is None:
             problems.append(f"deploy/{a.deploy}/wrangler.jsonc is not in {a.head[:12]}: cannot tell what it ships")
+        if a.deploy == "panel":  # the newest live list: a change is written there after it is live, maybe after this commit
+            live_text = git_reader(a.cards_ref)(LIVE_DB_FILE) if a.cards_ref else None
+            problems += terms_problems(read, git_paths(a.head), live_text or read(LIVE_DB_FILE))
         notes.append(f"Ships ({target}): {', '.join(prefixes) if prefixes else 'unknown, so every app file counts'}")
         sc = release_scope(cards, base, a.head, commits, read_file=read, platform=platform, prefixes=prefixes)
         code_ids = sc["code_ids"]

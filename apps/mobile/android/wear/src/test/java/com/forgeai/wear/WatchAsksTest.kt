@@ -91,6 +91,24 @@ class WatchAsksTest {
     assertEquals("the first opening after the link", 11_000L, WatchAsks.wait(4_000L, again = false))
   }
 
+  /**
+   * R-1175 (openspec watch-kept-sets), Q1: how long the question waits at each kind of start, as onStart and the screen
+   * ask it. Red when a way back from the watch's settings or its Allow box counts as a second opening, or when a normal
+   * second opening does not.
+   */
+  @Test
+  fun backFromTheSettingsTheNextQuestionComesAtOnce() {
+    fun waits(opened: Boolean, boxOpen: Boolean): Long =
+      WatchAsks.wait(null, WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs())))
+    assertEquals("the first opening", 0L, waits(opened = false, boxOpen = false))
+    assertEquals("a normal second opening", 3_000L, waits(opened = true, boxOpen = false))
+    assertEquals("back from the watch's own Allow box", 0L, waits(opened = true, boxOpen = true))
+    WatchAsks.sent(prefs(), WatchAsks.KEY_ASKED_NOTIF)
+    assertEquals("back from the watch's settings", 0L, waits(opened = true, boxOpen = false))
+    assertTrue("that question is answered", WatchAsks.settle(prefs()))
+    assertEquals("the opening after that one", 3_000L, waits(opened = true, boxOpen = false))
+  }
+
   @Test
   fun aBoxThatWasClosedForHimIsNoAnswer() {
     assertFalse("closed, not allowed", WatchAsks.isAnswer(emptyMap(), allowed = false))

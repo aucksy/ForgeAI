@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
+import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
 import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
@@ -95,7 +96,11 @@ test('R-448: the message carries the next step, and the code is still found in i
     for (const lang of ['en', 'hinglish']) assert.equal(parseCode(inboundText('482913', lang, purpose)), '482913');
     assert.match(VERIFIED[purpose], /^Your number is verified\. .*If you did not (ask for|start) /);
   }
-  assert.match(VERIFIED.pin, /open app\.mettleup\.fit now, tap "Forgot your PIN\?" and set a new PIN yourself\. If that does not work, or you are signed out again, write to us at contact@mettleup\.fit\.$/);
+  // R-1188: the words of the plan, and our address at the end.
+  assert.equal(
+    VERIFIED.pin,
+    'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, open app.mettleup.fit where you are signed in and tap "No, stop it". Or tap "Forgot your PIN?" there and set a new PIN yourself. If that does not work, write to us at contact@mettleup.fit.',
+  );
   // Each other answer names a person who really reads it: us, not a gym that he may not know.
   for (const purpose of ['signup', 'member', 'join']) assert.match(VERIFIED[purpose], /write to us (now )?at contact@mettleup\.fit\.$/i);
   // Members in the app read this one too.
@@ -231,15 +236,23 @@ test('expiry: after 10 minutes the status says expired and a late message verifi
   assert.deepEqual((await statusOf(s, '00000000-0000-4000-8000-000000000000')).body, { ok: true, state: 'expired' });
 }));
 
-test('a new tap replaces the waiting one for that number: the old code no longer verifies', quiet(async () => {
+test('two starts for one number: each page keeps its own code, and only the page whose code came is verified', quiet(async () => {
   const s = setup();
-  const a = await startFor(s, OWNER);
-  const b = await startFor(s, OWNER, 'pin', { now: T0 + 61_000 });
-  assert.equal((await statusOf(s, a.body.id, { now: T0 + 62_000 })).body.state, 'expired');
-  assert.equal((await inboundMessages(s.env, hookBody('919000000001', `MettleUp code ${a.body.code}`), T0 + 62_000, silent))[0], a.body.code === b.body.code ? 'verified' : 'no_code');
+  const a = await startFor(s, OWNER, 'pin', { ip: '10.0.0.1' });
+  const b = await startFor(s, OWNER, 'pin', { now: T0 + 1000, ip: '10.0.0.2' });
+  assert.equal(b.status, 200);
+  assert.notEqual(a.body.code, b.body.code, 'two open codes are never the same');
+  assert.equal((await inboundMessages(s.env, hookBody('919000000001', `MettleUp code ${a.body.code}`), T0 + 2000, silent))[0], 'verified');
+  assert.ok((await statusOf(s, a.body.id, { now: T0 + 3000 })).body.proof);
+  assert.equal((await statusOf(s, b.body.id, { now: T0 + 3000 })).body.state, 'waiting');
+  // The same address, a second tap: the older code still works until its time is over.
+  const c = await startFor(s, OWNER, 'pin', { now: T0 + 62_000, ip: '10.0.0.2' });
+  assert.equal(c.status, 200);
+  assert.equal((await statusOf(s, b.body.id, { now: T0 + 63_000 })).body.state, 'waiting');
+  assert.equal((await inboundMessages(s.env, hookBody('919000000001', `MettleUp code ${b.body.code}`), T0 + 64_000, silent))[0], 'verified');
 }));
 
-test('limits as asking for a code: 1 a minute, 3 an hour per number; 10 an hour per address', quiet(async () => {
+test('limits: 1 a minute and 3 an hour for a number from one address; 10 an hour per address', quiet(async () => {
   const s = setup();
   assert.equal((await startFor(s, OWNER)).status, 200);
   const soon = await startFor(s, OWNER, 'pin', { now: T0 + 20_000 });
@@ -248,11 +261,81 @@ test('limits as asking for a code: 1 a minute, 3 an hour per number; 10 an hour 
   assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 61_000 })).status, 200);
   assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 122_000 })).status, 200);
   assert.deepEqual((await startFor(s, OWNER, 'pin', { now: T0 + 183_000 })).body, { error: 'TOO_MANY' });
+  // 5 a day: two more in later hours, then no more until the day is over.
+  const HOUR = 3_600_000;
+  assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 2 * HOUR })).status, 200);
+  assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 4 * HOUR })).status, 200);
+  assert.deepEqual((await startFor(s, OWNER, 'pin', { now: T0 + 6 * HOUR })).body, { error: 'TOO_MANY' });
+  assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 25 * HOUR })).status, 200);
   const s2 = setup();
   for (let i = 0; i < 10; i++) assert.equal((await startFor(s2, `90000000${String(i + 10)}`, 'signup', { now: T0 + i * 1000, ip: '10.9.9.9' })).status, 200);
   assert.deepEqual((await startFor(s2, '9000000099', 'signup', { now: T0 + 20_000, ip: '10.9.9.9' })).body, { error: 'TOO_MANY' });
   assert.equal((await startFor(s2, '9000000099', 'signup', { now: T0 + 20_000, ip: '10.1.1.1' })).status, 200);
 }));
+
+// R-1188 (23 Dec 2026): the tries of a number count together with the address they come from.
+test('each address has its own tries', quiet(async () => {
+  for (const purpose of INBOUND_PURPOSES) {
+    const s = setup();
+    for (let i = 0; i < 3; i++) assert.equal((await startFor(s, OWNER, purpose, { now: T0 + i * 61_000, ip: '10.0.0.1' })).status, 200, purpose);
+    assert.equal((await startFor(s, OWNER, purpose, { now: T0 + 183_000, ip: '10.0.0.1' })).status, 429, purpose);
+    const other = await startFor(s, OWNER, purpose, { now: T0 + 183_000, ip: '10.0.0.2' });
+    assert.equal(other.status, 200, purpose);
+    assert.match(other.body.code, /^\d{6}$/);
+  }
+}));
+
+test('one IPv6 network counts as one address', quiet(async () => {
+  const s = setup();
+  assert.equal((await startFor(s, OWNER, 'pin', { ip: '2001:db8:1:2::1' })).status, 200);
+  assert.deepEqual((await startFor(s, OWNER, 'pin', { now: T0 + 1000, ip: '2001:db8:1:2:aaaa:bbbb:cccc:dddd' })).body, { error: 'TOO_SOON', retryAfter: 59 });
+  assert.equal((await startFor(s, OWNER, 'pin', { now: T0 + 1000, ip: '2001:db8:1:3::1' })).status, 200);
+  // The limit of an address is for the network too: 10 an hour.
+  const s2 = setup();
+  for (let i = 0; i < 10; i++) assert.equal((await startFor(s2, `90000000${String(i + 10)}`, 'signup', { now: T0 + i * 1000, ip: `2001:db8:1:2::${i + 1}` })).status, 200);
+  assert.deepEqual((await startFor(s2, '9000000099', 'signup', { now: T0 + 20_000, ip: '2001:db8:1:2::ffff' })).body, { error: 'TOO_MANY' });
+}));
+
+/** The same database, but each answer comes a moment later, as over a network: calls in one moment run side by side. */
+function later(db) {
+  const wait = () => new Promise((done) => setTimeout(done, 5));
+  const slow = (st) => ({
+    bind: (...args) => slow(st.bind(...args)),
+    first: async () => (await wait(), st.first()),
+    all: async () => (await wait(), st.all()),
+    run: async () => (await wait(), st.run()),
+  });
+  return { sqlite: db.sqlite, prepare: (sql) => slow(db.prepare(sql)) };
+}
+
+test('many starts in one moment: exactly one is taken', quiet(async () => {
+  const s = setup();
+  s.env.WEB = later(s.WEB);
+  const all = await Promise.all(Array.from({ length: 10 }, () => startFor(s, OWNER)));
+  assert.equal(all.filter((r) => r.status === 200).length, 1);
+  for (const r of all.filter((x) => x.status !== 200)) {
+    assert.equal(r.status, 429);
+    assert.equal(r.body.error, 'TOO_SOON');
+    assert.ok(r.body.retryAfter >= 1 && r.body.retryAfter <= 60);
+  }
+  assert.equal(s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_code_asks').get().n, 1);
+  assert.equal(s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_inbound').get().n, 1);
+}));
+
+test('callerNet: one form for one network (the forms of supabase 0178)', () => {
+  const { callerNet } = phoneCode;
+  assert.equal(callerNet('203.0.113.7'), '203.0.113.7');
+  assert.equal(callerNet(' 203.0.113.7 '), '203.0.113.7');
+  assert.equal(callerNet('::ffff:1.2.3.4'), '1.2.3.4');
+  assert.equal(callerNet('::FFFF:102:304'), '1.2.3.4');
+  assert.equal(callerNet('0:0:0:0:0:ffff:1.2.3.4'), '1.2.3.4');
+  assert.equal(callerNet('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(callerNet('2001:0DB8:0000:0001:0002:0003:0004:0005'), '2001:db8:0:1::/64');
+  assert.equal(callerNet('2001:db8:0:1::9'), '2001:db8:0:1::/64');
+  assert.equal(callerNet('::1'), '0:0:0:0::/64');
+  // Text that is no address stays as it is.
+  for (const t of ['unknown', '', '1.2.3', '1.2.3.999', '2001:db8', '1:2:3:4:5:6:7:8:9', '::1::2', 'g::1']) assert.equal(callerNet(t), t);
+});
 
 // F465 (21 Dec 2026): a gym's Wi-Fi is one network address. Members verifying with WhatsApp ('member', the app) and
 // the "Become a member" page ('join') share 200 starts an hour per address; owner PIN reset and gym sign-up keep 10.

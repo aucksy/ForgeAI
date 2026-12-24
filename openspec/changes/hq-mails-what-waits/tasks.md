@@ -8,7 +8,7 @@
 
 ## Live (after his yes)
 
-- [ ] 2.1 HQ deploy from `deploy/hq` (`npx --offline wrangler deploy`, no file changes), only after the email setting in Cloudflare. Proof: a help question from the test gym gives one email in his Inbox within 10 minutes by day.
+- [x] 2.1 HQ deploy from `deploy/hq` (`npx --offline wrangler deploy`, no file changes), only after the email setting in Cloudflare. Proof: a help question from the test gym gives one email in his Inbox within 10 minutes by day.
 
 ## Open from build
 

@@ -130,14 +130,14 @@ memory at 8 s.
   failing, but the server cannot restart from it. HQ's room warning still divides by 55 s (env BACKUP_STMT_LIMIT_MS
   unset): fine until 6.3.
 - [x] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
-  accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
+  accounts, made by demo_start_gym, never paid, not the real gym / Crispy Curves / any real gym), delete in small batches.
   With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
   Plan: design D8 (22 Dec 2026). Steps:
   - [x] 6.2a supabase/migrations/0172_remove_robot_gyms.sql per D8 (function, grants service_role only, notify pgrst).
   - [x] 6.2b supabase/tests/0172_remove_robot_gyms.sql: makes one gym per D8 neighbour row plus 3 robot gyms (one with
     members, terms row, access-log rows, staff phone stored as '+91-98765-00001'; one with no staff; one suspended);
     proves dry deletes nothing and counts right; real with limit 2 deletes the 2 oldest robot gyms and their members,
-    terms and access-log rows; every neighbour stays (real-phone "QA Fitness", paid, demo, owner test gym, DAB8DE,
+    terms and access-log rows; every neighbour stays (real-phone "QA Fitness", paid, demo, owner test gym, the real gym,
     3A9DE2, a gym_member_signins row, a profiles row, used after day 1, branch of a real group, made 10 minutes ago);
     one audit row with no names; anon and authenticated refused; p_limit 0 and 501 refused. Prints
     "0172_remove_robot_gyms.sql: RESULT PASS".
@@ -145,7 +145,7 @@ memory at 8 s.
   - [x] 6.2d His yes (given 22 Dec about 10:16 IST: "yes to 0171", now numbered 0172) -> read-only checks (D8 order step 2) -> his Run -> dry count -> his Runs (100, 250,
     500...) -> his vacuum Run -> counts after -> records (live-db-changes.txt, live-db.json "0172"). Before 18:30 UTC.
   - 6.2 result (22 Dec 2026, 06:10 UTC): 0172 live; 3,053 robot gyms deleted in 8 Runs (longest measured in the first three 4.9 s),
-    then the 20 idle gyms by exact code (his words: "Only keep CripyCurves and RAM Fitness Club"). DAB8DE + 3A9DE2: 454
+    then the 20 idle gyms by exact code (his words: "Only keep CripyCurves and [the real gym]"). the real gym + 3A9DE2: 454
     rows before and after. 18 new robot gyms were left (under 1 hour old or not matching); about 440 a day until 6.3.
     Night copy build timed live 3 times under an 8 s limit, as text: 1,169 / 825 / 1,044 ms, 3.2 MB (18 Dec: 15.2 MB).
     The whole job (HQ -> Data API -> R2) is proven only by the 22 Dec 21:30 UTC run. Last night's web copy reached R2.

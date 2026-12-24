@@ -25,6 +25,7 @@ function fakeD1() {
               assert.match(sql, /^INSERT INTO leads/);
               const [at, phone, gym, city, size, today, lang, ip_hash, source] = a;
               rows.push({ at, phone, gym, city, size, today, lang, ip_hash, source });
+              return { meta: { changes: 1 } };
             },
           };
         },
@@ -106,8 +107,9 @@ test("source member-app: a gym name without a number is kept; nothing at all is 
 });
 
 // F184 (R-242): a demo request from the gym page opened through a member's shared link.
-test('source: only member-referral and member-app are kept; anything else is empty', () => {
-  assert.deepEqual(SOURCES, ['member-referral', 'member-app']);
+test('source: only the known words are kept (a member, the app, the two pamphlets); anything else is empty', () => {
+  assert.deepEqual(SOURCES, ['member-referral', 'member-app', 'paper-en', 'paper-hi']);
+  for (const paper of ['paper-en', 'paper-hi']) assert.equal(checkLead({ ...good, source: paper }).value.source, paper);
   assert.equal(checkLead({ ...good, source: 'member-referral' }).value.source, 'member-referral');
   for (const bad of ['', 'Member-Referral', '<script>', 42, null, undefined]) assert.equal(checkLead({ ...good, source: bad }).value.source, '', String(bad));
 });
@@ -128,7 +130,7 @@ test('source: a live table without the column yet (0007 not applied) still keeps
     prepare: (sql) => ({
       bind: (...a) => ({
         first: async () => db.prepare(sql).get(...a) ?? null,
-        run: async () => db.prepare(sql).run(...a),
+        run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...a).changes) } }),
       }),
     }),
   };

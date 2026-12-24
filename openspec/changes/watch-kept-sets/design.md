@@ -322,7 +322,7 @@ Not touched: the countdown, the count-up, the dim countdown, the buzz, the check
 **WEAR/MainActivity.kt:** two fields beside `frontAt`: `/** R-1175: [onStart] ran before on this screen. */ private var opened = false` and `/** R-1175: opened a second time on a kept screen, and not back from the watch's own Allow box or from its settings for a question. */ private var again = false`. In `onStart`, right after `super.onStart()`:
 ```kotlin
 // Here [boxOpen] still says that the watch's own box stood over MettleUp: its answer and [onResume] come after this.
-again = opened && !boxOpen && WatchAsks.sentKey(prefs()) == null
+again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs())) // opened && !boxOpen && sentKey == null
 opened = true
 ```
 In the effect of `askNow` (:384) the line `delay(...)` becomes:

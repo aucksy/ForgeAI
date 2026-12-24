@@ -21,6 +21,9 @@ import { TILE_FILTERS, tileLabel } from '../../src/crm/logic/homeTiles';
 import { STATE_LABEL } from '../../src/crm/logic/membership';
 import { START_PROMISE } from '../../src/crm/logic/trial';
 import { CHECK_RAN_OUT, NO_PIN_HINT, OTHER_WAYS, PIN_HINT, REMOVED_WORDS, SIGNED_OUT_WORDS } from '../../src/crm/auth/signin';
+import { CHANGE_NUMBER_WORDS } from '../../src/crm/auth/changeNumber';
+import { NEW_PIN_WORDS } from '../../src/crm/auth/newPin';
+import { CALL_ME_WORDS, CALL_TIMES } from '../../src/crm/auth/callAsk';
 import { TERMS_LINE } from '../../src/crm/auth/TermsGate';
 import { DESK_PHONE_WORDS } from '../../src/crm/logic/deskPhone';
 import { ENQUIRY_PAY_WORDS } from '../../src/crm/logic/joinPay';
@@ -53,7 +56,8 @@ function words(src: string): string[] {
 }
 
 /** Is this English line written somewhere in the app, as a string or as JSX text? */
-function inApp(english: string): boolean {
+function inApp(line: string): boolean {
+  const english = line.replace(/\n/g, '\\n'); // a line in two parts is typed with \n in the source
   return [`'${english}'`, `"${english}"`, `\`${english}\``].some((q) => corpus.includes(q)) || corpus.includes(`>${english}<`);
 }
 
@@ -148,6 +152,15 @@ describe('the translated screens are complete', () => {
       ...Object.values(STATE_LABEL),
       START_PROMISE,
       ...Object.values(OTHER_WAYS),
+      // R-1188: known devices, and the five lines of "Change number" that say how to sign in again.
+      ...Object.values(NEW_PIN_WORDS),
+      CHANGE_NUMBER_WORDS.lineOther,
+      CHANGE_NUMBER_WORDS.lineMe,
+      CHANGE_NUMBER_WORDS.doneMe,
+      CHANGE_NUMBER_WORDS.doneOther,
+      CHANGE_NUMBER_WORDS.waiting,
+      ...Object.values(CALL_ME_WORDS),
+      ...CALL_TIMES.map((o) => o.label),
       PIN_HINT,
       // R-450: the PIN box's hint and the set-up form's terms tick line.
       NO_PIN_HINT,

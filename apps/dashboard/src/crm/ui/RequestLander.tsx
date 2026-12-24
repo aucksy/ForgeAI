@@ -12,10 +12,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
-import { historyLine, INBOX_WORDS } from '../logic/alertInbox';
+import { alertPerson, historyLine, INBOX_WORDS } from '../logic/alertInbox';
 import { freshAt } from '../logic/freshness';
 import { alertShown } from '../logic/gymAlerts';
-import { donePage, findRequest, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
+import { donePage, findRequest, finishedLine, findRow, requestIdOf, REQUEST_WORDS as W } from '../logic/openRequest';
 import { useCrm } from '../store';
 import { pathFromHash } from './addressChanges';
 import { Button, Card, Row, color, font, space } from './kit';
@@ -27,8 +27,13 @@ import { navigate, replace } from './router';
 
 /** How long a fresh read may take before the card says what is known, and how long a found row may take to be drawn. */
 const READ_MS = 10_000;
-/** A row this browser already has waits this long for the gym's records of now: another desk may have finished it. */
+/**
+ * A row this browser already has waits this long for the gym's records of now: another desk may have finished it. This is
+ * for a check-in number and a pause or renew request: that person often stands at the door, and no form opens for them.
+ */
 const FRESH_MS = 3_000;
+/** R-1189 (D6): a request to join or to be added waits longer, because its form opens only on fresh records (a slow phone). */
+const JOIN_MS = 8_000;
 /** After this long a wait says "Opening the request…". */
 const SLOW_MS = 600;
 const LOOK_MS = 100;
@@ -45,6 +50,8 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
   const [read, setRead] = useState<{ ask: AskedRequest; ok: boolean } | null>(null);
   // The ask that may land now: the records are fresh, or (`sure` false) they did not come in time.
   const [settled, setSettled] = useState<{ ask: AskedRequest; sure: boolean } | null>(null);
+  // R-1189: the ask that has waited FRESH_MS: enough for a check-in number and a pause or renew request.
+  const [early, setEarly] = useState<AskedRequest | null>(null);
   const [slow, setSlow] = useState<AskedRequest | null>(null);
   const [undrawn, setUndrawn] = useState<AskedRequest | null>(null);
   const live = useRef({ refreshNow, refreshAll, offline, onJoin, onDesk });
@@ -120,7 +127,8 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     const pause = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
     const timers = [
       window.setTimeout(() => setSlow(asked), SLOW_MS),
-      window.setTimeout(() => setSettled((s) => (s?.ask === asked ? s : { ask: asked, sure: false })), FRESH_MS),
+      window.setTimeout(() => setEarly(asked), FRESH_MS),
+      window.setTimeout(() => setSettled((s) => (s?.ask === asked ? s : { ask: asked, sure: false })), JOIN_MS),
       window.setTimeout(() => {
         late = true;
         setRead((r) => (r?.ask === asked ? r : { ask: asked, ok: false }));
@@ -151,7 +159,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
   }, [asked, offline, local]);
 
   const readOk = read !== null && read.ask === asked && read.ok;
-  const mayLand = offline || (settled !== null && settled.ask === asked);
+  const mayLand = offline || (settled !== null && settled.ask === asked) || (early !== null && early === asked && inLists.current);
   const sure = settled !== null && settled.ask === asked && settled.sure;
   // Waiting, but not sure which one: its section, with no ring and no form.
   const anchor = found?.state === 'list' && readOk ? found.anchor : null;
@@ -233,6 +241,8 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     </Button>
   );
   const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.ink, overflowWrap: 'anywhere' } as const;
+  const rowAsked = asked.row;
+  const whose = finishedLine(found.state === 'done' ? alertPerson(found.alert) : rowAsked ? snapshot.enquiries.find((e) => e.id === rowAsked.id)?.name : null);
   let body;
   if (!ended) {
     body = <p style={line}>{t(W.opening)}</p>;
@@ -247,7 +257,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     const page = donePage(found.alert, found.how);
     body = (
       <>
-        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <p style={{ ...line, fontWeight: 700 }}>{t(whose.words, whose.values)}</p>
         <p style={line}>{said.line}</p>
         {said.outcome ? <p style={line}>{t(said.outcome)}</p> : null}
         {found.by ? <p style={{ ...line, fontSize: 13, color: color.inkSecondary }}>{t(INBOX_WORDS.doneBy, { name: found.by })}</p> : null}
@@ -264,7 +274,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     // A pause, a renewal or a check-in number belongs to a member, so its next step is Members.
     body = (
       <>
-        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <p style={{ ...line, fontWeight: 700 }}>{t(whose.words, whose.values)}</p>
         <Row gap={space.sm}>
           <Button data-testid="request-card-go" onClick={() => leave(inLists.current ? '/members' : '/enquiries')}>
             {t(inLists.current ? W.openMembers : W.openEnquiries)}

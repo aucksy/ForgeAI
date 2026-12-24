@@ -92,7 +92,7 @@ test(`at most ${PER_DAY} sends a day from one address; another address still sen
 
 test('without the D1 table the send still goes (the gym server keeps its own limits)', quiet(async () => {
   const s = fakeRpc();
-  const broken = { prepare: () => ({ bind: () => ({ first: async () => { throw new Error('no such table: friend_asks'); }, run: async () => ({}) }) }) };
+  const broken = { prepare: () => ({ bind: () => ({ first: async () => { throw new Error('no such table: friend_asks'); }, run: async () => { throw new Error('no such table: friend_asks'); } }) }) };
   assert.equal((await handleFriend(post(good), env(broken), s.rpc)).status, 201);
   assert.equal((await handleFriend(post(good), {}, s.rpc)).status, 201);
   assert.equal(s.calls.length, 2);

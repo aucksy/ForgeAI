@@ -3,7 +3,7 @@
 // with a proof. Every step taps the real screen; pictures go to e2e/.results/uat (CI: "dashboard-uat-pictures").
 // The MettleUp Worker's /api/phone-code/* is FAKED here (nothing reaches WhatsApp; deploy/panel/
 // phoneInbound.test.mjs tests the real one), and so is wa.me (the page WhatsApp would open). The gym server is
-// support.mjs FakeServer + 0061's staff_reset_pin_with_proof. Fake numbers only (+91 90000 0000x, +91 90000 99999).
+// support.mjs FakeServer + 0193's staff_ask_new_pin. Fake numbers only (+91 90000 0000x, +91 90000 99999).
 //
 // 1. Phone, Forgot PIN: a bad number; the green button opens WhatsApp with the message; waiting + countdown;
 //    no internet; sent from a different number; the message was changed; verified -> new PIN -> signed in.
@@ -82,16 +82,16 @@ async function fakeWorker(page, { on = true } = {}) {
   return w;
 }
 
-/** 0061 staff_reset_pin_with_proof on the pretend gym server: the proof's number gets the new PIN. */
+/** 0193 staff_ask_new_pin on the pretend gym server, on a device this login used before: the new PIN works at once. */
 async function fakeResetPin(page, server) {
   const calls = [];
-  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+  await page.route('**/rest/v1/rpc/staff_ask_new_pin', async (route) => {
     const args = route.request().postDataJSON() ?? {};
     calls.push(args);
     const phone = String(args.p_proof ?? '').split('.')[2];
     const p = server.people.get(phone);
     const bad = server.pinProblem(args.p_pin, phone);
-    const body = !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, people: 1 });
+    const body = !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, now: true, people: 1 });
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   return calls;

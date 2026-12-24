@@ -77,7 +77,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 - **WHEN** the phone keeps set 4 with 65 kg and 6 reps, and a second Done for set 4 comes 40 seconds after the first with 65 kg and 5 reps
 - **THEN** the phone keeps 65 kg and 5 reps, with the time of the first Done
 - **AND** when the second Done comes 90 seconds after the first with 70 kg and 5 reps, the phone keeps 65 kg and 6 reps. The watch shows "Not saved" and "Log this set on your phone" 10 seconds after it sent the set, and after OK it shows set 4 with his 70 kg and 5 reps and a lit Done
-- **AND** the phone's note names set 4 and goes 10 minutes after the newest Done, and the kept set waits for the phone app up to 3 hours
+- **AND** the phone's note names the exercise and set 4 (with a long name and a larger text size, the end of the line is cut on the phone: R-1179 puts the set number first) and goes 10 minutes after the newest Done, and the kept set waits for the phone app up to 3 hours
 
 #### Scenario: F15 a set that he unticked on the phone
 - **WHEN** he logged a set on the watch, the phone app saved it, he unticks it on the phone and closes the app

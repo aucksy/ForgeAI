@@ -1,0 +1,70 @@
+{
+  "id": "R-1149",
+  "title": "The exercise page shows the date of a workout of the same day, never \"Previous · Today\"",
+  "lane": "light",
+  "family": "lowercase \"last workout/last time/last session\" and \"today\" for a workout in member words (owner hard rule); follow-up of R-1111 (global rule 21)",
+  "findings": [
+    "fresh picture check of 24 Dec 2026, run 51437830614 and 51478889937"
+  ],
+  "approved_by": "owner hard rule (MettleUp rules, Words); engine words: owner \"okay go with A\" and \"Yes, fix all 4\" (20 Dec 2026, relayed by the main chat); all engine coach lines: owner \"A - ... fix the fucking damn thing.\" (20 Dec 2026, relayed)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1149.json",
+    "apps/mobile/src/app/exercise/[id].tsx",
+    "apps/mobile/src/lib/date.ts",
+    "apps/mobile/qa/phase3-e.yaml",
+    "apps/mobile/test/tracker/previousNotLast.test.ts"
+  ],
+  "screens": [
+    "Exercise page"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the words are in shared TypeScript; iPhone shows the same lines",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the family search of R-1112; this line was missed there because the word comes from a date function"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "6d7e46381"
+  ]
+}

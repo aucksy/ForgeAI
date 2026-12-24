@@ -1,0 +1,100 @@
+{
+  "id": "R-1241",
+  "title": "ID numbers never slip through a member import; four untrue lines",
+  "lane": "standard",
+  "family": "a promise on a screen that the code keeps only for the usual way of writing",
+  "findings": [
+    "openspec/changes/id-numbers-stay-out",
+    "FN-A8-panel-logic-1-4-07",
+    "FN-A8-panel-screens-1-3-02",
+    "FN-B-words-panel-forms-01",
+    "FN-B-words-web-pages-01",
+    "FN-L4-web-pages-02",
+    "FN-A3-website-1-04"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST) Live in the gym panel on 24 Dec 2026: \"1A 2A\" (owner, 24 Dec 2026, 20:44 IST), to the question \"May ID numbers be removed from member notes when a gym imports its Excel file, live tonight?\"",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/public/data-agreement.html",
+    "apps/dashboard/public/delete-account.html",
+    "apps/dashboard/src/crm/logic/aiImport.ts",
+    "apps/dashboard/src/crm/logic/importIds.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/DeskCameraSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/test/crm/aiImport.test.ts",
+    "apps/dashboard/test/crm/importMembers.test.ts",
+    "apps/dashboard/test/crm/legalPages.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "branding/mettleup/store/listing-draft.txt",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/aiMatch.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1241.json",
+    "docs/legal/data-agreement.body.html",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "openspec/changes/id-numbers-stay-out"
+  ],
+  "screens": [
+    "Import from Excel (Members)",
+    "Photo of a member (desk)",
+    "Delete your MettleUp account (web page)",
+    "Data agreement (web page)"
+  ],
+  "neighbour_screens": [
+    "Add member",
+    "Members list"
+  ],
+  "touches": [
+    "import"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "read of all 23 finds of R-630 and R-631 against the code of 24 Dec 2026; the AI step already hides digits of every script (deploy/panel/aiMatch.js)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/id-numbers-stay-out/design.md; no new control"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/id-numbers-stay-out/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/aiImport.test.ts, importMembers.test.ts; 16 examples run on the laptop"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 9054e6dd6 (on main, run 51594363023 green) and the repair commit that brings this card"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/id-numbers-stay-out/review.md: a fresh code reader on 24 Dec 2026 found 6 points (10 to 15); all are repaired, each with a test; the known limits are named there. A second fresh reader read the repair and found 3 more (16 to 18), repaired the same way.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/id-numbers-stay-out/verify.md: 18 of 18 scenarios PASS, each with its test by name (aiImport, importMembers, importFixtures, legalPages, whatsNew, aiMatch). This card reaches main only through land/id-numbers-2, and the robot moves main only when its CI run is green."
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Gym panel and websites version eb702ab1 (24 Dec 2026, 22:45 IST); his yes \"1A 2A\" (24 Dec 2026, 20:44 IST). Read live at 23:16 IST in the test gym with a made-up file: the ID column is not taken, and each of 3 rows says that an ID number was left out (Hindi digits, a PAN with spaces, plain). Nothing was saved, so task 2.1 (the saved note) stays open."
+    }
+  },
+  "escapes": []
+}

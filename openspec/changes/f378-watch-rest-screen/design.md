@@ -100,6 +100,7 @@ New file `WEAR/DaySteps.kt`:
   `zone` for `minOf(s.at, now)` and `now`.
 - `fun newest(points: List<DaySteps>): DaySteps?`: the one with the highest `at`; null for an empty list.
 - `fun listen(onScreen: Boolean, allowed: Boolean, can: Boolean, snap: WatchState.Snapshot): Boolean` = all of D6.
+- Added on 24 Dec 2026, so that tests can run them (moved out of MainActivity, no change in behaviour): `fun askAfter(calm, allowed, can, asked, sinceLink): Long?` = the wait before the question, null = no question; `fun keeps(snap): Boolean` = the number stays while a workout is open and not locked; `fun kept(s, keep): DaySteps?` = the number, or null when it is forgotten.
 
 | Input | Answer |
 |---|---|

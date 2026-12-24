@@ -2433,6 +2433,7 @@ part_uat() {
   part_upic
   part_u452
   part_u501
+  part_uf510
   part_u456
   part_u637
   part_u690
@@ -2755,7 +2756,7 @@ part_u501() {
 # opens the app: exactly 57.5 x 8, 62.5 x 8, 62.5 x 7 and 65 x 5. Then R-1172 (set 5 changes set 6) and R-1175 (the app
 # is ended right after a Done that came with it open: sets 6 and 7 are not lost and not doubled, flow d). Every line of a red step says whose fault it is:
 # "APP: expected ..., got ..." (then the part does not run again: a lost set that comes back on a second try is still
-# a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs alone with only=uf510.
+# a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs in the whole run (shard 7-uat-d), or alone with only=uf510.
 UF510_OFF=""; UF510_AUTO=""
 uf510_fault() {  # $1 = the words, "APP: ..." or "TEST FAULT: ..."
   case "$1" in "APP: "*) UPART_APPBUG=1 ;; esac

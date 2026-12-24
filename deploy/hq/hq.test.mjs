@@ -28,9 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { aiCostRows, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
+import { aiCostRows, callRequest, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -39,6 +39,7 @@ const OWNER = 'owner@example.com';
 const HQ_KEY = 'sb_secret_test_hq_key_never_shown';
 const NOW = 1_800_000_000; // seconds
 const GYM = '11111111-2222-4333-8444-555555555555';
+const STAFF = '22222222-3333-4444-8555-666666666666';
 
 const env = (extra = {}) => ({
   SUPABASE_URL: 'https://db.example',
@@ -398,6 +399,50 @@ test('a new owner code and a gym delete also need a sign-in from the last 15 min
   assert.equal(net.rpcCalls('hq_delete_gym').length, 1);
 });
 
+// ------------------------------------------------------------------ R-1188: an owner who lost their sign-in
+test('a new owner code says how HQ made sure; an open older page, which sends no choice, means the call', async () => {
+  const net = fakeNet({ db: { hq_reset_owner_signin: { name: 'Asha', phone: '9800000001', code: '123456' } } });
+  const send = (body) => api('POST', '/api/gym/reset-signin', { gymId: GYM, staffId: STAFF, called: true, ...body }, env(), net);
+  for (const extra of [{}, { how: 'call' }, { how: 'video' }]) assert.equal((await send(extra)).status, 200);
+  assert.deepEqual(net.rpcCalls('hq_reset_owner_signin').map((c) => JSON.parse(c.init.body)), ['call', 'call', 'video'].map((how) => (
+    { p_actor: OWNER, p_gym: GYM, p_staff: STAFF, p_called: true, p_how: how })));
+  for (const how of ['email', '', null, 1, ['call']]) {
+    const res = await send({ how });
+    assert.equal(res.status, 400, String(how));
+    assert.deepEqual(await res.json(), { error: 'BAD_REQUEST' });
+  }
+  assert.equal(net.rpcCalls('hq_reset_owner_signin').length, 3, 'an unknown choice never reaches the gym server');
+});
+
+test('bring a removed owner back: a sign-in of the last 15 minutes, real ids and a choice of proof', async () => {
+  const back = { name: 'Asha', phone: '9800000001', branches: 2, othersOut: 1 };
+  const net = fakeNet({ db: { hq_restore_owner: back } });
+  const body = { gymId: GYM, staffId: STAFF, how: 'video' };
+  const stale = await quiet(() => handleApi(new Request(`${ORIGIN}/api/gym/restore-owner`, { method: 'POST', body: JSON.stringify(body) }), env(), { email: OWNER, authAt: NOW - FRESH_SECONDS - 5 }, { fetchImpl: net.fetchImpl, now: new Date(NOW * 1000) }));
+  assert.equal(stale.status, 401);
+  assert.deepEqual(await stale.json(), { error: 'FRESH' });
+  for (const [wrong, code] of [[{ gymId: 'x' }, 'BAD_REQUEST'], [{ staffId: 'x' }, 'BAD_REQUEST'], [{ staffId: null }, 'BAD_REQUEST'], [{ how: undefined }, 'CONFIRM_CALL'], [{ how: '' }, 'CONFIRM_CALL'], [{ how: 'email' }, 'CONFIRM_CALL']]) {
+    const res = await api('POST', '/api/gym/restore-owner', { ...body, ...wrong }, env(), net);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: code }, JSON.stringify(wrong));
+  }
+  assert.equal(net.calls.length, 0, 'nothing reached the gym server');
+  const ok = await api('POST', '/api/gym/restore-owner', body, env(), net);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), back);
+  assert.deepEqual(JSON.parse(net.rpcCalls('hq_restore_owner')[0].init.body), { p_actor: OWNER, p_gym: GYM, p_staff: STAFF, p_how: 'video' });
+  const twice = await api('POST', '/api/gym/restore-owner', body, env(), fakeNet({ db: { hq_restore_owner: { error: 'ALREADY' } } }));
+  assert.deepEqual(await twice.json(), { error: 'ALREADY' }, 'back already: the page says so');
+});
+
+test('the gym page passes on the requests for a new PIN and the removed owners', async () => {
+  const newPins = [{ name: 'Asha', device: 'Android phone', state: 'waiting', askedAt: '2027-01-14T08:30:00Z', startsAt: '2027-01-15T08:30:00Z', endsAt: '2027-01-17T08:30:00Z', startedAt: null, how: null, newNumber: false }];
+  const removedOwners = [{ staffId: STAFF, name: 'Ravi', phone: '9800000002', removedAt: '2027-01-12T08:30:00Z' }];
+  const net = fakeNet({ db: { hq_gym: { gymId: GYM, name: 'Iron', owners: [], recentHq: [], newPins, removedOwners } } });
+  const { gym } = await (await api('GET', `/api/gym?id=${GYM}`, null, env(), net)).json();
+  assert.deepEqual([gym.newPins, gym.removedOwners], [newPins, removedOwners]);
+});
+
 test('a refused gym delete is written to the audit log in its own call', async () => {
   const net = fakeNet({ db: { hq_log: null }, dbFail: { hq_delete_gym: 'WRONG_CODE' } });
   const res = await api('POST', '/api/delete-requests/delete-gym', { requestId: GYM, typedCode: 'NOPE00' }, env(), net);
@@ -635,6 +680,34 @@ test('D1: AI use, cost, limits, delete requests in feedback, statuses', { skip: 
   assert.equal(dr[0].checked, false, 'anyone in the admin app could have sent it: call the owner first');
   assert.equal(await setFeedbackStatus(db, dr[0].feedbackId, 'done', 'written in HQ', new Date()), true);
   assert.equal(await setFeedbackStatus(db, dr[0].feedbackId, 'deleted', '', new Date()), false);
+});
+
+// R-1194: "Ask MettleUp to call me" of the gym panel's sign-in page. The rows come from the real server part (callMe.js).
+test('an owner who cannot sign in: counted on its own, listed on its own, closed by its status, gone after 30 days', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const { handleCallMe } = await import('../panel/callMe.js');
+  const db = d1(['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql', '0004_ai_limits.sql', '0005_feedback_input.sql', '0006_hq_messages.sql', '0008_help_answers.sql', '0009_help_replies.sql']);
+  const now = new Date('2026-12-24T05:00:00Z');
+  const res = await handleCallMe(new Request('https://x/api/call-me', { method: 'POST', body: JSON.stringify({ gym: 'Iron House', phone: '9829012345', when: 'any' }) }), { WEB: db, FEEDBACK_SALT: 's' }, now);
+  assert.equal(res.status, 201);
+  db.raw.exec("INSERT INTO feedback (at, source, text) VALUES ('2026-12-24T05:00:00Z', 'member', 'Love the app')");
+  const needs = await webNeeds(db);
+  assert.deepEqual([needs.callsWaiting, needs.feedbackNew, needs.helpNeedsReply], [1, 1, 0]);
+  assert.deepEqual((await webTotals(db, now)).feedback, { all: 1, new: 1 }, 'not feedback on System');
+  const rows = await listFeedback(db, { status: 'call-me' });
+  assert.deepEqual(rows.map((r) => callRequest(r.text)), [{ gym: 'Iron House', number: '9829012345', other: '', time: 'Any time, 8 am to 10 pm' }]);
+  assert.equal(await setFeedbackStatus(db, rows[0].id, 'done', '', now), true);
+  assert.equal((await webNeeds(db)).callsWaiting, 0);
+  // A flood of newer ones, all closed as not real, never hides an old open one: HQ lists the open ones first.
+  const put = db.raw.prepare("INSERT INTO feedback (at, source, text, screen, status, ip_hash) VALUES (?, 'admin', ?, 'sign-in/call-me', ?, ?)");
+  put.run(new Date(now - 5 * 3600_000).toISOString(), 'Gym: Real\nNumber: 9829012345\nBest time: Any time', 'new', 'r');
+  for (let i = 0; i < 250; i++) put.run(new Date(now - i * 1000).toISOString(), `Gym: Fake ${i}`, 'spam', `f${i}`);
+  assert.match((await listFeedback(db, { status: 'call-me' }))[0].text, /^Gym: Real/);
+  db.raw.prepare("DELETE FROM feedback WHERE text LIKE 'Gym: Real%' OR text LIKE 'Gym: Fake%'").run();
+  await nightlyWeb(db, new Date('2027-01-22T21:30:00Z'));
+  assert.equal((await listFeedback(db, { status: 'call-me' })).length, 1, 'day 29: still there');
+  await nightlyWeb(db, new Date('2027-01-23T21:30:00Z'));
+  assert.equal((await listFeedback(db, { status: 'call-me' })).length, 0, 'after 30 days it is deleted');
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, 1, 'feedback stays');
 });
 
 test('HQ messages (R-243): checked words and links', () => {
@@ -943,7 +1016,7 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
 
   const needs = await (await api('GET', '/api/needs', null, e, n2)).json();
   // 2 help questions waiting; the answered one is the only other new feedback; 1 real new gym (not QA, not old).
-  assert.deepEqual(needs, { leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 
   assert.equal((await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: ' ' }, e, n2)).status, 400);
   const sent = await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Yes, up to 30 days. Ask at the desk.' }, e, n2);
@@ -1026,7 +1099,7 @@ test('before panel migration 0009: Feedback still lists, a reply says it needs t
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: 'REPLY_NOT_READY' });
   const needs = await (await api('GET', '/api/needs', null, e, net)).json();
-  assert.deepEqual(needs, { leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 });
 
 // ------------------------------------------------------------------ F201 AI assistant credits (0071)

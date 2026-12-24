@@ -164,7 +164,7 @@ test.describe('F470 the receipt is two cards', () => {
     for (const never of ['Valid without a signature', 'Payment received', 'Paid in full', 'paid of']) await expect(p).not.toContainText(never);
 
     p = await receipt(page, 'stopped');
-    await inOrder(p, ['This plan was cancelled.', 'Plan total₹1,500', 'Not paid (plan cancelled)₹1,000']);
+    await inOrder(p, ['This plan was cancelled.', 'Starts', 'Plan total₹1,500', 'Not paid (plan cancelled)₹1,000']);
     await expect(p.getByTestId('receipt-due')).toHaveCount(0);
 
     p = await receipt(page, 'noplan');

@@ -140,7 +140,7 @@ jobs:
           if [ "$SIDE" = new ]; then CODE=$(( CODE + 900 )); NAME="${VERSION}-conditions"; fi
           echo "$SIDE: versionName $NAME, versionCode $CODE"
           chmod +x gradlew
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PappVersionName="$NAME" -PappVersionCode="$CODE" --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PappVersionName="$NAME" -PappVersionCode="$CODE" --no-daemon --stacktrace
           mkdir -p "$GITHUB_WORKSPACE/apk-out"
           cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/apk-out/qa-$SIDE.apk"
           ls -la "$GITHUB_WORKSPACE/apk-out"

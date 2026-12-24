@@ -36,6 +36,13 @@ object WatchAsks {
     maxOf(if (again) StepsRule.ASK_AFTER_MS else 0L, if (sinceLink == null) 0L else StepsRule.ASK_AFTER_LINK_MS - sinceLink)
 
   /**
+   * R-1175: is this start a second opening, for [wait]? [opened]: this screen was up before. Not when he is back from the
+   * watch's own Allow box ([boxOpen] still says that it stood over MettleUp) or from its settings for a question
+   * ([sentKey], see [sent]): the next question then comes at once. PURE.
+   */
+  fun reopened(opened: Boolean, boxOpen: Boolean, sentKey: String?): Boolean = opened && !boxOpen && sentKey == null
+
+  /**
    * Did the member answer the watch's own box? A box that was closed for him (a workout opened MettleUp) gives an empty
    * [result]: no answer, so the question comes back. [allowed]: the permission is on now. PURE.
    */

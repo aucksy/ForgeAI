@@ -11,11 +11,15 @@
 //
 // The text comes from anyone who can reach the address: stored as data, never acted on as an order.
 
+import { limitNet, manySince, took } from './oneStep.js';
+
 export const MAX_MESSAGE = 300;
 export const MAX_STACK = 1500;
 export const STACK_LINES = 12;
 export const CRASH_PER_DAY = 30; // reports one network address may send in 24 hours
 export const CRASH_ALL_PER_DAY = 2000; // all reports together in 24 hours (free database limits)
+/** From this many rows in a day, the step that writes counts the day too (a big read, so not on a quiet day). */
+const NEAR_FULL = 1700;
 export const KEEP_DAYS = 90; // #72: the privacy notice says crash reports are deleted after 90 days
 
 /** Delete crash reports older than KEEP_DAYS (the daily Cron Trigger, worker.js). -> how many went. */
@@ -28,6 +32,9 @@ export async function deleteOldCrashes(db, now = new Date()) {
 /** Anything that could be personal or secret goes, before it is stored. PURE. */
 export function scrub(text) {
   return String(text)
+    // An iPhone names the script by its full path. Keep only its name: one bug is one kind on all iPhones (R-1139).
+    .replace(/[^\s()@'"]*\/(?=main\.jsbundle)/g, '')
+    .replace(/[^\s()@'"]*\/Application\/[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\/?/gi, '')
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
     .replace(/\b(eyJ[\w-]+\.[\w-]+\.[\w-]+)\b/g, '[token]')
     .replace(/\b(sk|pk|sb|key|AIza)[\w-]{16,}/g, '[key]')
@@ -102,6 +109,15 @@ function answer(status, body) {
   });
 }
 
+/** The reports of one address in the last day, and how many of them are this same crash. `+status`: find them by address. */
+async function ofAddress(db, ipHash, note, dayAgo) {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n, COALESCE(SUM(note = ?), 0) AS same FROM feedback WHERE ip_hash = ? AND at > ? AND +status = 'crash'")
+    .bind(note, ipHash, dayAgo)
+    .first();
+  return { n: Number(row?.n) || 0, same: Number(row?.same) || 0 };
+}
+
 /**
  * POST /api/crash -> 201 { ok: true } | 200 { ok: true, seen: true } (the same crash from the same
  * address today: counted once) | 400/405/413/429/503 { error }.
@@ -128,22 +144,28 @@ export async function handleCrash(request, env, now = new Date()) {
   const at = now.toISOString();
   const sig = await crashSignature(v.source, v.message, v.stack);
   const note = `sig:${sig}`;
-  const ipHash = await hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, at.slice(0, 10));
+  const ipHash = await hashIp(limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, at.slice(0, 10));
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   try {
-    const row = await env.WEB.prepare(
-      "SELECT COUNT(*) AS n, SUM(ip_hash = ?) AS ip, SUM(ip_hash = ? AND note = ?) AS same FROM feedback WHERE status = 'crash' AND at > ?",
-    )
-      .bind(ipHash, ipHash, note, dayAgo)
-      .first();
-    if (row && row.same > 0) return answer(200, { ok: true, seen: true });
-    if (row && (row.n >= CRASH_ALL_PER_DAY || row.ip >= CRASH_PER_DAY)) return answer(429, { error: 'Too many reports today.' });
+    // The address first: a stopped address never makes the server read the whole day. The day is counted in the write.
+    const mine = await ofAddress(env.WEB, ipHash, note, dayAgo);
+    if (mine.same > 0) return answer(200, { ok: true, seen: true });
+    if (mine.n >= CRASH_PER_DAY) return answer(429, { error: 'Too many reports today.' });
     const text = `${v.fatal ? '[fatal] ' : ''}${v.message}${v.stack ? `\n\n${v.stack}` : ''}`;
-    await env.WEB.prepare(
-      "INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, status, note) VALUES (?, ?, ?, ?, '', ?, '', '', ?, 'crash', ?)",
+    // R-1195: the limits stand in the step that writes, so reports at the same moment cannot all pass.
+    const saved = await env.WEB.prepare(
+      "INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, status, note) SELECT ?1, ?2, ?3, ?4, '', ?5, '', '', ?6, 'crash', ?7" +
+        " WHERE NOT EXISTS (SELECT 1 FROM feedback WHERE ip_hash = ?6 AND at > ?8 AND +status = 'crash' AND note = ?7)" +
+        ` AND (SELECT COUNT(*) FROM feedback WHERE ip_hash = ?6 AND at > ?8 AND +status = 'crash') < ${CRASH_PER_DAY}` +
+        ` AND CASE WHEN ${manySince(NEAR_FULL, '?8')} THEN (SELECT COUNT(*) AS n FROM feedback WHERE status = 'crash' AND at > ?8) < ${CRASH_ALL_PER_DAY} ELSE 1 END`,
     )
-      .bind(at, v.source, text, v.app, v.screen, ipHash, note)
+      .bind(at, v.source, text, v.app, v.screen, ipHash, note, dayAgo)
       .run();
+    if (!took(saved)) {
+      // Another report took the place in the same moment: this same crash, or the last place of a limit.
+      if ((await ofAddress(env.WEB, ipHash, note, dayAgo)).same > 0) return answer(200, { ok: true, seen: true });
+      return answer(429, { error: 'Too many reports today.' });
+    }
   } catch (e) {
     console.error('[crash] could not save', e);
     return answer(503, { error: 'Could not save.' });

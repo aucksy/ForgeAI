@@ -23,7 +23,7 @@ features:
     covers:
       functions: [forge-rest.show, forge-rest.clear, forge-rest.getState, forge-rest.setQuiet, forge-rest.setRestAllDone,
                   forge-rest.setDoneTarget, forge-rest.takePendingDone, forge-rest.peekPendingDone, forge-rest.doneSettled, forge-rest.postDoneNote,
-                  forge-rest.takeQueuedTicks, forge-rest.dismissRestOver, forge-rest.setAccent, forge-rest.setRestSound,
+                  forge-rest.keepQueuedTick, forge-rest.peekQueuedTicks, forge-rest.forgetQueuedTicks, forge-rest.dismissRestOver, forge-rest.setAccent, forge-rest.setRestSound,
                   forge-rest.restBell, forge-rest.setRingThroughDnd, forge-rest.onRestChange, forge-rest.onOpenWorkout,
                   forge-rest.takeOpenRequest]
       permissions: [android.permission.POST_NOTIFICATIONS, android.permission.VIBRATE, android.permission.RECEIVE_BOOT_COMPLETED]
@@ -179,7 +179,7 @@ features:
     reason: On iPhone every feature is open (R-721, Apple 3.1.1), so there is nothing to connect for. The gym QR poster sends iPhone people to a coming-soon page; a gym code still arrives through the universal invite link. The connect-gym screen redirects and the verify pop-up never draws on iPhone.
     blocking: false
     covers:
-      functions: [forge-phone.installReferrer, forge-phone.installReferrerDetails]
+      functions: [forge-phone.installReferrer, forge-phone.installReferrerDetails, forge-phone.installReferrerAnswer]
       gradle: [com.android.installreferrer:installreferrer]
       # R-917: the app frame reads Play's install link at every start (Android only; iPhone has no Play referrer).
       # R-1060: connect-gym.tsx is only a redirect to the Gym tab now (same on both phones), so it left this line.
