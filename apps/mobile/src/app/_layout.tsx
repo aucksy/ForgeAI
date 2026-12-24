@@ -294,9 +294,9 @@ import { useAppFonts } from '@/theme/fonts';
 import { useIdlePause } from '@/tracker/services/idlePause';
 
 SplashScreen.preventAutoHideAsync().catch(() => {}); // quiet: the logo screen may already be gone; the app starts either way
-// v0.27.0: kg / lb and km / miles — the pure formatters follow Profile → Units.
 // R-1132: only a QA build can make the reads of the running workout fail (mettleup://qa-draft). Set before the first read.
 if (hasDraftStandIn(Constants.expoConfig?.extra)) setDraftReadStandIn(qaDraftRead);
+// v0.27.0: kg / lb and km / miles — the pure formatters follow Profile → Units.
 startUnitSync();
 // Gym branding: the joined gym's look (already in the tokens since index.js) follows the gym
 // shop's saved link from here on — join, Leave gym, erase (theme/gymTheme.ts). A look the member
