@@ -24,7 +24,7 @@
 // code. Only a verified row holds the number, encrypted, until the proof is handed out (then it is emptied).
 // Logs never hold the number (only its last 2 digits), the code or the message text.
 // LIMITS: the same as asking for a code (phoneCode.js limitFor, counted in phone_code_asks): per number 1 a minute,
-// 3 an hour, 5 a day; per network address 10 an hour (60 an hour for members verifying with WhatsApp and the Become
+// 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with WhatsApp and the Become
 // a member page: purposes 'member' and 'join', F465). Codes last 10 minutes; a verified one never works again.
 
 import { CODE_MINUTES, GRAPH_VERSION, MAX_WRONG, PURPOSES, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
@@ -204,8 +204,8 @@ async function start(request, env, now) {
   const pk = await phoneKey(secret, phone);
   // F551: table phone_inbound marks our test robots; the limits (phone_code_asks) keep the plain key of phoneCode.js.
   const rowKey = markRobot(phone, pk);
-  // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
-  // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
+  // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) share 200
+  // an hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
   // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
   const members = purpose === 'member' || purpose === 'join';
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -213,7 +213,7 @@ async function start(request, env, now) {
   try {
     const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
     const ipTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE ip_key = ? AND at > ?').bind(ik, now - HOUR).all()).results.map((r) => Number(r.at));
-    // The app and the Become a member page both have words for BUSY_HERE ("switch to mobile data").
+    // BUSY_HERE says "this network", so it never reads as a fault of the person's own number.
     const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: members });
     if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
     // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
