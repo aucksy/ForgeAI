@@ -17,7 +17,7 @@ import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
 import { Button, ErrorBanner, TextField, color, font, space, useIsCompact } from '../ui/kit';
-import { replace } from '../ui/router';
+import { homeAfterSignIn } from '../ui/openRequest';
 import * as authApi from './api';
 import { useAuth } from './AuthProvider';
 import { PinFields } from './PinForms';
@@ -175,7 +175,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
       await resetPinWithProof(checked.proof, pin, gymId);
       pinSet = true;
       const signed = await authApi.signIn(checked.ten, pin, gymId);
-      replace('/');
+      homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
       if (e instanceof PickGymError && pinSet) {
@@ -213,7 +213,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     setError(null);
     try {
       const signed = await authApi.signIn(checked.ten, pin, gymId);
-      replace('/');
+      homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
       setError(authErrorWords(e));
@@ -374,7 +374,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       await resetPinWithProof(p, pin, gymId);
       pinSet = true;
       const signed = await authApi.signIn(sentTo, pin, gymId);
-      replace('/');
+      homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
       if (e instanceof PickGymError && pinSet) {
@@ -410,7 +410,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
     setError(null);
     try {
       const signed = await authApi.signIn(sentTo, pin, gymId);
-      replace('/');
+      homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (e) {
       setError(authErrorWords(e));

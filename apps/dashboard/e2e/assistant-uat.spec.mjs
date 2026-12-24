@@ -817,5 +817,8 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
   await send.tap();
   await expect.poll(() => server.messages.length).toBe(2);
   expect(server.messages[0].sendAt).toBe('2026-10-18T02:30:00.000Z');
+  // R-1235 D (F570): it waits for tomorrow, so the card names the time and does not say "Sent".
+  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app.');
+  await expect(card.getByRole('status')).not.toContainText('Sent to');
   expect(server.messages[0].body).toContain('जिम बंद: सोमवार 19 अक्टूबर।');
 });

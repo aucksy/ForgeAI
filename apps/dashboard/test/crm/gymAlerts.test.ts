@@ -1,7 +1,7 @@
 /** R-506: the gym's alerts list (logic/gymAlerts.ts, from 0075 owner_alerts). */
 import { describe, expect, it } from 'vitest';
 
-import { ALERT_WORDS, questionAlertWords, trialAlertWords, alertAge, alertHref, alertNotice, alertShown, alertsFor, freshAlerts, gymAlertsFrom, latestAlerts, type GymAlert } from '../../src/crm/logic/gymAlerts';
+import { ALERT_WORDS, latestTitle, questionAlertWords, trialAlertWords, alertAge, alertHref, alertNotice, alertShown, alertsFor, freshAlerts, gymAlertsFrom, latestAlerts, type GymAlert } from '../../src/crm/logic/gymAlerts';
 
 const NOW = Date.UTC(2026, 10, 14, 6, 0, 0);
 const MIN = 60_000;
@@ -48,6 +48,28 @@ describe('gym alerts', () => {
     expect(alertNotice([list[0]])).toEqual({ title: ALERT_WORDS.noticeTitle, body: list[0].line, route: '/member-messages/complaint' });
     expect(alertNotice([list[1]])?.body).toBe('Asha asked a workout question. Open Member questions to reply.');
     expect(alertNotice(list)).toEqual({ title: ALERT_WORDS.noticeTitle, body: '3 new updates from your members. Open Today to see them.', route: '/' });
+  });
+
+  // R-1224 (F552): the owner is told by name, never as "news from your members".
+  describe('MettleUp opened the records', () => {
+    const LINE = 'MettleUp opened the records of Iron Box for 30 minutes in an emergency, only to read them. See why under MettleUp access.';
+    const open = (id: string, at: number) => ({ id, kind: 'support_open', line: LINE, route: '/feedback', urgent: true, at });
+    const [support] = gymAlertsFrom({ ok: true, alerts: [open('s1', NOW - 3 * MIN)] }) as GymAlert[];
+    const TITLE = 'MettleUp: your records were opened';
+
+    it('the only new alert: its own title, its line, and the page with the list', () => {
+      expect(alertNotice([support])).toEqual({ title: TITLE, body: LINE, route: '/feedback' });
+    });
+
+    it('with news from members: its title and its line first, wherever it stands; only the others are counted', () => {
+      expect(alertNotice([list[0], support])).toEqual({ title: TITLE, body: `${LINE} You also have 1 new update from your members.`, route: '/feedback' });
+      expect(alertNotice([...list, support])?.body).toBe(`${LINE} You also have 3 new updates from your members.`);
+    });
+
+    it('opened two times: the newest line, never counted as news from members', () => {
+      const two = gymAlertsFrom({ ok: true, alerts: [open('s1', NOW - 3 * MIN), { ...open('s2', NOW), line: LINE.replace('30', '15') }] }) as GymAlert[];
+      expect(alertNotice(two)).toEqual({ title: TITLE, body: LINE.replace('30', '15'), route: '/feedback' });
+    });
   });
 
   it('Today lists the last 24 hours, at most five', () => {
@@ -116,6 +138,25 @@ describe('gym alerts', () => {
   it('fresh eyes: a complaint is the owner\'s alone, never on the desk\'s Latest', () => {
     expect(alertsFor(list, 'owner').map((a) => a.id)).toEqual(['a2', 'a1', 'a3']);
     expect(alertsFor(list, 'staff').map((a) => a.id)).toEqual(['a1', 'a3']);
+  });
+
+  it('R-1224: the card on Today says that MettleUp is in it only when it lists "MettleUp opened your records"', () => {
+    expect(latestTitle(list)).toBe('Latest from your members');
+    expect(latestTitle([...list, { ...list[0], kind: 'support_open' }])).toBe('Latest from your members and MettleUp');
+  });
+
+  it('R-1235: MettleUp\u2019s answer to a payment has its own title, and is not called news from members', () => {
+    const line = 'MettleUp confirmed your payment of \u20b91,499 for Pro. Your plan is paid until 24 Jan 2027.';
+    const [paid] = gymAlertsFrom({ ok: true, alerts: [{ id: 'p1', kind: 'plan_paid', line, route: '/settings/mettleup', urgent: true, at: NOW }] }) as GymAlert[];
+    expect(alertNotice([paid])).toEqual({ title: 'Your MettleUp plan payment', body: line, route: '/settings/mettleup' });
+    // With other news: MettleUp's answer goes first, a refusal before a confirmation, and only members' news is counted.
+    const refused: GymAlert = { ...paid, id: 'p2', kind: 'plan_payment_refused', line: 'MettleUp could not confirm your payment.', at: paid.at - MIN };
+    expect(alertNotice([list[0], paid])).toEqual({ title: 'Your MettleUp plan payment', body: `${line} You also have 1 new update from your members.`, route: '/settings/mettleup' });
+    expect(alertNotice([paid, refused])).toEqual({ title: 'Your MettleUp plan payment', body: refused.line, route: '/settings/mettleup' });
+    const looked: GymAlert = { ...paid, id: 's1', kind: 'support_open', line: 'MettleUp opened the records.', route: '/feedback' };
+    expect(alertNotice([looked, refused])).toEqual({ title: ALERT_WORDS.supportTitle, body: looked.line, route: '/feedback' });
+    expect(latestTitle([...list, paid])).toBe('Latest from your members and MettleUp');
+    expect(latestTitle([...list, { ...paid, kind: 'plan_payment_refused' }])).toBe('Latest from your members and MettleUp');
   });
 
   it('plain words', () => {

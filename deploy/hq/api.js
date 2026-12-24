@@ -5,7 +5,7 @@
 // is written to the same audit log first, with hq_log.
 // Answers: 200 JSON, or { error: CODE } with 400 (refused), 401 (FRESH: sign in again), 404, 503.
 
-import { isFresh } from './auth.js';
+import { isFresh, SESSION_COOKIE, signOutEverywhere } from './auth.js';
 import { DbError, rpc } from './db.js';
 import { releases, removeFiles } from './outside.js';
 import { fcmHelpReplyMessage, sendOne } from './push.js';
@@ -16,6 +16,8 @@ import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
 import { whatsappState } from './whatsappAlarm.js';
+import { roomAlert, roomRecord } from './room.js';
+import { pushDown } from './pushHealth.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
@@ -247,7 +249,9 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
-      return json(200, { system: sys, web, releases: rel, usage });
+      // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
+      const room = await roomRecord(env);
+      return json(200, { system: sys, web, releases: rel, usage, room });
     }
 
     if (route === 'GET /api/feedback') {
@@ -305,6 +309,13 @@ export async function handleApi(request, env, who, deps = {}) {
         // F551: does WhatsApp work (whatsappAlarm.js): { on:false } or { on, down, replies, since }; left out when it
         // cannot be read. HQ shows a red line, or a grey "switched off" line.
         whatsapp: await whatsappState(env),
+        // R-1187 HQ: storage line (room.js): the list of lines { kind, space, level, pct, mb, limitMb, since }, or
+        // [{ kind: 'unreadable' }]; left out when there is none.
+        room: (await roomAlert(env, now)) || undefined,
+        // R-1234: jobs that failed on the gym server { day, last, week } (room.js), and pop-ups that do not leave { since, why }
+        // (pushHealth.js); left out when there is nothing.
+        faults: (await roomRecord(env))?.faults || undefined,
+        pushDown: (await pushDown(env)) || undefined,
       });
     }
 
@@ -389,6 +400,25 @@ export async function handleApi(request, env, who, deps = {}) {
     // ------------------------------------------------------------------ actions
     const b = await readBody(request);
     if (!b) return refuse('BAD_REQUEST');
+
+    // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.
+    if (route === 'POST /api/sign-out-all') {
+      if (env.AUTH_MODE === 'access') return refuse('NOT_HERE');
+      try {
+        await signOutEverywhere(env, Math.floor(now.getTime() / 1000));
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not saved', e instanceof Error ? e.message : 'error');
+        return refuse('SIGN_OUT_FAILED', 503);
+      }
+      try {
+        await log('sign_out_all');
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not written to the audit log', e instanceof Error ? e.message : 'error');
+      }
+      const out = json(200, { ok: true });
+      out.headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+      return out;
+    }
 
     if (route === 'POST /api/feedback/status') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);

@@ -965,6 +965,26 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1235 (F569): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0192 is live. Words: member-words.
+    id: 'pending-payment-answer-alert',
+    lines: [
+      {
+        text: 'When you pay for your MettleUp plan by UPI or bank transfer, owners now get an alert as soon as MettleUp confirms the payment, or says that it could not. Before, you had to open “Pay MettleUp” to see the answer.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+    ],
+  },
+  {
+    // R-1224 (F552): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0179 is live. Words: member-words.
+    id: 'pending-opened-records-alert',
+    lines: [
+      {
+        text: 'You now get an alert in the bell at once if MettleUp opens your records in an emergency. It says for how many minutes, and “MettleUp access” shows the reason. Before, you had to open that list to see it.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',
@@ -972,6 +992,51 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Your web page now shows all your plans, up to 100. Before, it showed only the first 12. “See your page” shows the same.',
         go: { label: 'Open Your web page', path: '/settings/web-page' },
+      },
+    ],
+  },
+  {
+    // R-1190 (F586, invite-button-always-there): moves to ADMIN_NEWS at the first admin panel deploy with the button.
+    // Words: member-words, 24 Dec 2026.
+    id: 'pending-invite-button',
+    lines: [
+      {
+        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
+    // R-1193 (F480, invite-iphone-words): moves to ADMIN_NEWS at the first admin panel deploy with the new words.
+    id: 'pending-iphone-link',
+    lines: [
+      {
+        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+        // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
+        deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
+  {
+    // R-1191 (F588, news-line-close): moves to ADMIN_NEWS at the first admin panel deploy with the X. Words: member-words.
+    id: 'pending-news-line-close',
+    lines: [
+      {
+        text: 'You can now remove a news line from “Latest from your members” on the Today page: tap the X on that line.',
+      },
+    ],
+  },
+  {
+    // R-1189 (F582 and F583; owner, 23 Dec 2026: "did not really take me to the desired place, but just on the today
+    // section"): moves to ADMIN_NEWS at its own admin panel deploy; it waits for nothing else. Words: member-words.
+    id: 'pending-desk-side',
+    lines: [
+      {
+        text: 'When you open a request to join, the form now starts at the step that needs you.',
+      },
+      {
+        text: "A tap on an alert about a request now opens that request, also when the admin app was open for days.",
       },
     ],
   },

@@ -149,8 +149,8 @@ export async function handleVoice(request, env, { now = new Date(), fetchImpl = 
     console.error('[voice] Groq answered', res.status, (await res.text().catch(() => '')).slice(0, 300));
     return answer(502, { reason: 'failed', error: 'Could not turn your voice into text. Try again, or type.' });
   }
-  const body = await res.json().catch((e) => {
-    console.error('[voice] Groq answer was not JSON', e?.message);
+  const body = await res.json().catch(() => {
+    console.error('[voice] Groq answer was not JSON');
     return null;
   });
   const text = cleanText(body?.text);

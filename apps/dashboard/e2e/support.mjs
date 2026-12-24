@@ -1492,6 +1492,42 @@ export async function formStep(s, key) {
   await see(s.getByTestId(`r978-step-body-${key}`));
 }
 
+/**
+ * R-1189: a request's form opens at `at`, the first step that is not known yet. `phone` and `name` (a text or a
+ * pattern) are read on their own steps, which already show as done; then the form is back on `at`.
+ */
+export async function requestOpensAt(s, at, { phone, name } = {}) {
+  await see(s.getByTestId(`r978-step-body-${at}`), { timeout: 15_000 });
+  if (phone !== undefined) {
+    await formStep(s, 'number');
+    await expect(s.getByLabel('Mobile number')).toHaveValue(phone);
+  }
+  if (name !== undefined) {
+    await formStep(s, 'name');
+    await expect(s.getByLabel('Full name')).toHaveValue(name);
+  }
+  if (phone !== undefined || name !== undefined) await formStep(s, at);
+}
+
+/** The photo that keepPhotos gives for a join request (what 0148 answers). */
+export const JOIN_JPEG = `/9j/${'QUJD'.repeat(60)}`;
+
+/** A gym server that keeps member photos (0043) and join photos (0148): the join photo only for `enquiryId`. */
+export function keepPhotos(server, enquiryId) {
+  const saved = [];
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_member_photos') return [];
+    if (fn === 'owner_join_photo') return args.p_enquiry === enquiryId ? { photo: JOIN_JPEG } : { photo: null };
+    if (fn === 'owner_save_member_photo') {
+      saved.push(args);
+      return { memberId: args.p_member, jpeg: args.p_jpeg, updatedAt: Date.now() };
+    }
+    return base(fn, args);
+  };
+  return saved;
+}
+
 /** R-978 redesign: the step Sell / Renew shows now ('plan', 'payment' or 'check'). */
 async function sellStepNow(s) {
   return ((await s.locator('[data-testid^="r978-step-body-"]').first().getAttribute('data-testid')) ?? '').replace('r978-step-body-', '');
@@ -1965,12 +2001,12 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'plan_paid'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
   const readerOf = (p) => (p.staffId ? String(p.staffId) : 'owner');
-  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && (!a.onlyFor || a.onlyFor === p.name));
+  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && !['support_open', 'plan_paid', 'plan_payment_refused'].includes(a.kind) && (!a.onlyFor || a.onlyFor === p.name));
   const mark = (reader, id) => {
     const k = `${reader}|${id}`;
     if (!box.marks.has(k)) box.marks.set(k, { readAt: null, openedAt: null, removedAt: null });
@@ -2041,6 +2077,8 @@ export function installAlertInbox(server) {
     m.readAt = m.readAt ?? now;
     if (fn === 'owner_alert_opened') {
       m.openedAt = m.openedAt ?? now;
+      // 0179 (R-1224): "MettleUp opened your records" leaves this person's list once they opened it.
+      if (a.kind === 'support_open') m.removedAt = m.removedAt ?? now;
       return { ok: true, opened: true };
     }
     const remove = args.p_remove !== false;

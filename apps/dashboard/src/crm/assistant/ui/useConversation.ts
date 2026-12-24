@@ -164,7 +164,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         if (r.reason === 'failed') {
           // Something did not save. A new task id, so trying again is a new charge only if the credits came back.
           void refreshAssistantWallet(key);
-          const words = r.refunded ? line('{words} Your credit was given back.', { words: t(r.words.text, r.words.vars) }) : r.words;
+          const words = r.refunded ? line('{words} Your credit was given back.', { words: t(r.words.text, r.words.vars) })
+            : r.paid ? line('{words} Your next try here will not use another credit.', { words: t(r.words.text, r.words.vars) }) : r.words;
           updateCard(turnId, card.id, (c) => (c.kind === 'draft' ? { ...c, status: 'open', steps: r.steps, outcome: words, taskId: r.refunded ? newId() : c.taskId } : c));
           return;
         }
@@ -258,7 +259,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         }
         if (r.reason === 'failed') {
           void refreshAssistantWallet(key);
-          const words = r.refunded ? line('{words} Your credits were given back.', { words: t(r.words.text, r.words.vars) }) : r.words;
+          const words = r.refunded ? line('{words} Your credits were given back.', { words: t(r.words.text, r.words.vars) })
+            : r.paid ? line('{words} Your next try here will not use any more credits.', { words: t(r.words.text, r.words.vars) }) : r.words;
           // A new task id once the credits came back: the server allows one spend a task.
           back(words, r.refunded ? newId() : card.taskId);
           return t(words.text, words.vars);
