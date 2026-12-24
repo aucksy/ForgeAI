@@ -163,7 +163,9 @@ describe('R-917 Must NOT see (source checks)', () => {
   it('the join flow never offers the old verify pop-up after an R-917 join', () => {
     const src = read('shop/InviteScreen.tsx');
     expect(src).not.toMatch(/offerVerifyAfterJoin\(/);
-    expect(src).toMatch(/verify-gym/);
+    // join-one-journey B3: the number is verified BEFORE the join, by the one engine.
+    expect(src).toContain('await startJoinVerify(');
+    expect(src).not.toContain('joinFromInvite(');
   });
   it('the invite screen has "Stay at <old gym>"', () => {
     expect(read('shop/InviteScreen.tsx')).toMatch(/stayAt\(/);

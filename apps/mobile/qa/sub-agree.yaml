@@ -18,10 +18,27 @@ appId: com.mettleup.app
     timeout: 20000
     optional: true
 - assertVisible: "I'm 18 or older.*"
+# TF-305: asked by the box's id. The words next to the box are an element of their own that is never "checked", so
+# the words alone matched also when the box was ticked, and the tap then took the tick away.
+# TF-309: the app has two boxes with these words, and each has its own id: shop/JoinAgreement.tsx and AgreeBox of
+# shop/TermsSheetParts.tsx (the join page). With one id only, the join page kept an empty box and nothing said so.
+# in-view: the box and its words are one row, and the line above just saw the words
 - runFlow:
     when:
       visible:
-        text: "I'm 18 or older.*"
+        id: "join-agreement-change|terms-changed-agree-box"
         checked: false
     commands:
-      - tapOn: "I'm 18 or older.*"
+      - tapOn:
+          id: "join-agreement-change|terms-changed-agree-box"
+# The tick is there. Android only: an iPhone says "checked: false" for both states.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # in-view: the box was tapped just above
+      - extendedWaitUntil:
+          visible:
+            id: "join-agreement-change|terms-changed-agree-box"
+            checked: true
+          timeout: 5000

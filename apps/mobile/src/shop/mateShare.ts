@@ -11,7 +11,10 @@
  *  - One at a time; a second request while one is out runs right after it.
  *  - A failure is one quiet log line. After a failure the next start/return waits a minute. A server
  *    without 0040 (not live yet) is left alone for the rest of this run, and an "off" needs nothing.
+ *  - R-1132: a share belongs to the phone, the sign-in and the gym it began with (`begin`, gymJob.ts). When one of
+ *    them changed before the send, nothing goes, and the next start or return shares with no wait.
  */
+import { GymJobStopped } from './gymJobStopped';
 import type { MateShare } from './mateProfile';
 
 export type MateTrigger = 'start' | 'active' | 'workout' | 'setting';
@@ -20,6 +23,9 @@ export type MateSendResult = 'ok' | 'missing' | 'failed';
 
 export const MATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const MATE_RETRY_MS = 60 * 1000;
+
+/** Throws GymJobStopped when the phone, the sign-in or the gym is not the one the share began with. */
+export type StillMine = () => Promise<void>;
 
 export interface MateDeps<S = MateShare> {
   /** The log lines' first word (default '[mates]'); F109's trainer share (trainerSync.ts) uses '[trainer]'. */
@@ -32,8 +38,11 @@ export interface MateDeps<S = MateShare> {
   /** The switch changed and the gym has not heard yet (kept on the phone). */
   pending: () => boolean;
   clearPending: () => void;
-  build: () => Promise<S>;
-  send: (key: string, share: S) => Promise<MateSendResult>;
+  /** Called with the gym key, before anything is read (gymJob.beginGymJob). */
+  begin?: (key: string) => StillMine;
+  build: (stillMine: StillMine) => Promise<S>;
+  /** `stillMine` was looked at right before this; one that sends again (a shorter share) looks again. */
+  send: (key: string, share: S, stillMine: StillMine) => Promise<MateSendResult>;
   stop: (key: string) => Promise<MateSendResult>;
   log: (message: string, detail?: unknown) => void;
 }
@@ -78,9 +87,12 @@ export function createMateSharer<S = MateShare>(deps: MateDeps<S>): { share: (t:
       if (!deps.shareOn()) deps.clearPending();
       return 'cleared';
     }
+    // Nothing waited since the key was read.
+    const stillMine: StillMine = deps.begin?.(key) ?? (async () => undefined);
     if (await deps.isDemo()) return 'demo';
-    const share = await deps.build();
-    const r = await deps.send(key, share);
+    const share = await deps.build(stillMine);
+    await stillMine();
+    const r = await deps.send(key, share, stillMine);
     if (r === 'missing') {
       stopped = true;
       deps.log(`${tag} the gym server cannot hold shared workouts yet; not trying again this time`);
@@ -99,6 +111,12 @@ export function createMateSharer<S = MateShare>(deps: MateDeps<S>): { share: (t:
     try {
       return await attempt(t);
     } catch (e) {
+      if (e instanceof GymJobStopped) {
+        // Not a fault: nothing of this share counts, so the next start or return does not wait.
+        sentAt = null;
+        deps.log(`${tag} the phone, the account or the gym changed; this share was not sent`);
+        return 'failed';
+      }
       deps.log(`${tag} share failed`, e);
       return 'failed';
     }

@@ -3,8 +3,9 @@
 # runs this, then sets dark again. Approved prototype screens gymDoor, verify in find mode, findNone.
 #  1. The door: "Join your gym", "Verify with my phone number", Recommend at the bottom.
 #  2. Find my gym from the door: the number box and the privacy line.
-#  3. No gym has the number (QA stand-in find=none): "Your gym is not on MettleUp yet", Recommend on one line,
-#     Try another number, "Not now" as a text link; Not now returns to the door.
+#  3. No gym has the number (QA stand-in find=none): "Which gym do you train at?" (R-1131), Scan the QR code at
+#     your gym, Type a gym code, Try another number, Recommend on one line, "Not now" as a text link; Not now returns to
+#     the door.
 #  4. Find my gym for an iPhone that lost its gym code: Scan the QR code again, Type a gym code, Skip.
 # Pictures ios-60-*.png. Nothing is sent: the test build answers at once (said on screen).
 appId: com.mettleup.app
@@ -129,16 +130,19 @@ appId: com.mettleup.app
 # 3. No gym has the number.
 # in-view: the answer card takes the form's place at the top of the page (the form is gone)
 - extendedWaitUntil:
-    visible: "^Your gym is not on MettleUp yet$"
+    visible: "^Which gym do you train at\\?$"
     timeout: 20000
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "^Not now$"
-# in-view: Recommend sits above Try another number and Not now, which the sub-find just centred, in the same short card
+# in-view: Type a gym code sits three buttons above Not now, which the sub-find just centred, in the same short card
+- assertVisible:
+    id: "find-gym-none-code"
+# in-view: Recommend sits right above Not now, which the sub-find just centred
 - assertVisible:
     id: "find-gym-recommend"
-# in-view: Try another number sits right above Not now, which the sub-find just centred
+# in-view: Try another number sits two buttons above Not now, which the sub-find just centred
 - assertVisible:
     id: "find-gym-try-another"
 - takeScreenshot: ios-60-light-find-none
@@ -149,6 +153,7 @@ appId: com.mettleup.app
     visible: "^Join your gym$"
     timeout: 20000
 # 4. Find my gym for an iPhone that lost its gym code.
+# inside-ok: only the look of this form; the start itself is walked by ios-join-start-signin.yaml
 - openLink: "mettleup://find-gym?from=iphonecode"
 - tapOn:
     text: "^Open$"
@@ -169,7 +174,14 @@ appId: com.mettleup.app
 - takeScreenshot: ios-60-light-find-lost-code
 - tapOn:
     id: "find-gym-skip"
-# in-view: the door's title at the top of the Gym tab, where Skip lands
+# R-1131 (design A3; his decision of 19 Dec 2026): Skip on this page opens the Workout tab, not the Gym tab.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
+# removed-check: Skip no longer opens the Gym tab, so its title must NOT show (asserted below); a routine name follows "Up next:"
+# in-view: the Workout tab, brought to its start by the look right above
 - extendedWaitUntil:
-    visible: "^Join your gym$"
-    timeout: 20000
+    visible: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 30000
+- assertNotVisible: "^Join your gym$"

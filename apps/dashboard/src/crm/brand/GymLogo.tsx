@@ -1,6 +1,6 @@
 /**
  * R-495: the gym's logo in the panel's header (the side menu on a computer, the top bar on a phone), for every role.
- * The rules are in headerLogo.ts; this file only loads the logo once per sign-in and draws it.
+ * The rules are in headerLogo.ts; this file only loads the logo once per sign-in; LogoTile.tsx draws it.
  *
  * Desk staff and trainers get the logo too: owner_gym accepts any signed-in person's key (_owner_gym, 0010).
  * Branding tells `gymLogos` when the owner saves or removes a logo, so the header changes at once, with no reload.
@@ -14,6 +14,7 @@ import * as api from '../shop/api';
 import { useShop } from '../shop/ShopProvider';
 import { color } from '../ui/kit';
 import { createLogoStore, headerLogo, type LogoBrand } from './headerLogo';
+import { LogoTile } from './LogoTile';
 
 /** localStorage, asked at each use: the demo's lock (R-119) is set after this file loads, and the demo never touches it. */
 function browserStorage(): KeyValueStore | null {
@@ -83,36 +84,5 @@ export function GymLogo({
   const logo = headerLogo(gymName, useGymLogoBrand(load));
   const [failed, setFailed] = useState<string | null>(null);
   if (!logo || failed === logo.src) return null;
-  const pad = 3;
-  return (
-    <span
-      data-testid={testId}
-      style={{
-        flexShrink: 0,
-        display: 'inline-grid',
-        placeItems: 'center',
-        height: size,
-        minWidth: size,
-        maxWidth: size * 2.2,
-        padding: `0 ${pad}px`,
-        boxSizing: 'border-box',
-        borderRadius: 6,
-        background: logo.tile,
-        border: `1px solid ${borderColor}`,
-      }}
-    >
-      <img
-        src={logo.src}
-        alt={logo.alt}
-        onError={() => setFailed(logo.src)}
-        style={{
-          display: 'block',
-          height: size - 2 * pad - 2,
-          width: 'auto',
-          maxWidth: size * 2.2 - 2 * pad - 2,
-          objectFit: 'contain',
-        }}
-      />
-    </span>
-  );
+  return <LogoTile logo={logo} size={size} testId={testId} borderColor={borderColor} onFail={() => setFailed(logo.src)} />;
 }

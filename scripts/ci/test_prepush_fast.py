@@ -67,6 +67,7 @@ class MustRun(unittest.TestCase):
         self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
         self.assertIn(pf.R1050, pf.MUST_RUN)
         self.assertEqual(pf.MUST_RUN["Phone-run tools self-tests (R-1174)"], 600)  # split off the words check
+        self.assertEqual(pf.MUST_RUN["Phone-run tools self-tests, part 2 (R-1174)"], 600)
 
     def test_a_step_that_comes_near_its_limit_says_so(self):
         name = "Phone-test scroll lint"

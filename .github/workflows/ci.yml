@@ -188,7 +188,7 @@ jobs:
       - name: Phone-test fault lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py docs/system-map/join-starts.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
           python3 scripts/ci/flow_fault_lint.py
@@ -238,7 +238,16 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_store_pictures.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
+
+      # 24 Dec 2026: the second half of the step above. One step had 21 scripts one after another, and a full laptop did not
+      # finish them in 600 s: 3 good pushes stopped in one day. Two steps run side by side. Same `if:` and READS.
+      - name: Phone-run tools self-tests, part 2 (R-1174)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/app.json apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml .github/workflows/qa-tryout.yml .github/workflows/ci.yml .github/workflows/ apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
+        run: |
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_results_rounds.py'

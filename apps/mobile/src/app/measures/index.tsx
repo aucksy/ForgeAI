@@ -42,10 +42,11 @@ import {
 } from '@/tracker/db/bodyEntries';
 import { deleteMeasurement, getMeasurements } from '@/tracker/db/measurementRepo';
 import { bodyWeightTypo, bodyWeightTypoText } from '@/tracker/engine/bodyCheck';
-import { MEASURE_LABEL, measureToShown, measureUnit, shownToMeasure, type MeasurementEntry } from '@/tracker/engine/measurements';
+import { BODY_FAT_RANGE_TEXT, MEASURE_LABEL, measureInRange, measureToShown, measureUnit, shownToMeasure, type MeasurementEntry } from '@/tracker/engine/measurements';
 import { MEASURE_CHIPS, changeSinceText, chipLabel, entryToOpen, openingChip, type MeasureChip } from '@/tracker/lib/measuresView';
 import { getProgressPhotos, type ProgressPhoto } from '@/tracker/services/progressPhotos';
 import { readGymMeasures, syncGymMeasures } from '@/tracker/services/gymBodySync';
+import { useGymFresh } from '@/shop/gymFresh';
 import { fromGymWords, gymPointsFor, type GymMeasuresStore, type GymPoint } from '@/shop/gymBody';
 import { useGymShop } from '@/shop/gymStore';
 import { isHealthWeight, WEIGHT_FROM_HC } from '@/tracker/phone/healthRead';
@@ -137,6 +138,8 @@ export default function MeasuresScreen() {
   // R-691 S19b (G2 critic 9): each read gets a number; only the newest one may change the page, so an
   // older read that ends late never overwrites a newer answer (Try again, an edit, the page's focus).
   const readGen = useRef(0);
+  // R-1136: the gym's pop-up said that it saved new measurements: this page reads again at once.
+  const measureNews = useGymFresh((s) => s.measurement);
   const load = useCallback(() => {
     let alive = true;
     const mine = ++readGen.current;
@@ -168,7 +171,9 @@ export default function MeasuresScreen() {
     return () => {
       alive = false;
     };
-  }, [gymLink, readPhotos]);
+    // measureNews is here only to read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gymLink, readPhotos, measureNews]);
   useFocusEffect(load);
   // R-691 S19b (G2 critic 9): Try again shows the page's loading shape at once, so a second tap is not possible.
   const retryMeasures = (): void => {
@@ -213,8 +218,9 @@ export default function MeasuresScreen() {
     if (!r || saving) return;
     setEditError(null);
     const v = parseFloat(text.replace(',', '.'));
-    if (!Number.isFinite(v) || v <= 0) {
-      setEditError('Type a number above 0, like 82.5.');
+    const kind = r.measure?.kind;
+    if (!Number.isFinite(v) || v <= 0 || (kind && !measureInRange(kind, v))) {
+      setEditError(kind === 'body_fat' ? BODY_FAT_RANGE_TEXT : 'Type a number above 0, like 82.5.');
       return;
     }
     setSaving(true);

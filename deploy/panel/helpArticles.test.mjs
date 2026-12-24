@@ -1,5 +1,6 @@
 // node --test deploy/panel  (CI: ci.yml "Panel Worker tests"). The AI help answers read only these articles.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { coverageProblems, screensOnDisk } from '../../scripts/ci/help_coverage.mjs';
@@ -19,9 +20,10 @@ const BANNED = ['volume', 'PR', 'session'];
 const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
-// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars).
-test('12 to 80 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 80, `${ALL_HELP_ARTICLES.length} articles`);
+// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
+// 80 -> 90 for F484 (24 Dec 2026).
+test('12 to 90 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 90, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
@@ -41,7 +43,6 @@ test('12 to 80 articles, each with an id, who, title and text (and optional scre
 // library before its release (F56: prices, Find my gym, the owner's switch).
 test('an unreleased article stays out of the live help and the AI help prompt; the rest are all there', () => {
   const hidden = ALL_HELP_ARTICLES.filter((a) => a.unreleased);
-  assert.ok(hidden.length >= 1, 'no unreleased article to check');
   const prompt = helpSystem();
   for (const a of hidden) {
     assert.ok(!HELP_ARTICLES.includes(a), `${a.id} is in the live help`);
@@ -50,6 +51,52 @@ test('an unreleased article stays out of the live help and the AI help prompt; t
   // A switched article (onlyWhen) is out of this all-switches-off list too: switches.test.mjs checks it with the switch.
   assert.deepEqual(HELP_ARTICLES, ALL_HELP_ARTICLES.filter((a) => !a.unreleased && !a.onlyWhen));
   for (const a of HELP_ARTICLES) assert.ok(prompt.includes(a.title), `${a.id} is missing from the AI help prompt`);
+});
+
+// R-1248 (24 Dec 2026): 7 articles stayed hidden after their release, because nothing at a release looked at the
+// `unreleased` lines. Now a reason names what brings the screen (an app version or a database part), and this test is
+// red from the moment that is out. PURE.
+const stillHidden = (reasons, version, dbLive) => {
+  const num = (v) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0);
+  return Object.entries(reasons).flatMap(([id, why]) => {
+    if (why.startsWith('off: ')) return [];
+    const app = /^app (\d+\.\d+\.\d+): /.exec(why)?.[1];
+    const db = /^db (\d{4}): /.exec(why)?.[1];
+    if (!app && !db) return [`${id}: start the reason with "off: ", "app <version>: " or "db <number>: "`];
+    return (app ? num(app) <= num(version) : dbLive(db)) ? [`${id}: ${app ?? db} is out, so write its help or show its article`] : [];
+  });
+};
+
+test('R-1248: no article stays hidden once the app version or the database part that brings its screen is out', () => {
+  const read = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
+  const db = read('docs/release/live-db.json');
+  const dbLive = (n) => n in db.migrations || (n <= db.live_up_to && !(n in db.not_live_known));
+  const waiting = Object.fromEntries([
+    ...ALL_HELP_ARTICLES.filter((a) => a.unreleased).map((a) => [a.id, a.unreleased]),
+    ...Object.entries(NO_HELP_SCREENS).filter(([, why]) => /^(off|app [\d.]+|db \d+): |not (yet )?(live|released)/i.test(why)),
+  ]);
+  assert.deepEqual(stillHidden(waiting, read('apps/mobile/app.json').expo.version, dbLive), []);
+  // The lock catches what it should, and only that.
+  const found = (why) => stillHidden({ x: why }, '0.86.0', (n) => n === '0167').length;
+  for (const why of ['app 0.86.0: a new screen', 'db 0167: a new card', 'in the next app version', 'Not live yet (0063)']) assert.equal(found(why), 1, why);
+  for (const why of ['app 0.87.0: a new screen', 'db 0194: a new card', 'off: a switch']) assert.equal(found(why), 0, why);
+});
+
+test('R-1248: the 7 articles that were hidden are in the live help, with the words of the buttons as they are', () => {
+  const has = {
+    'find-my-gym-by-number': ['"Verify with my phone number"', '"That did not work"'],
+    'drop-sets': ['an exercise with weight and reps', '"Add drop set"'],
+    'mettleup-plus': ['no "Plan" page', '"Connect your gym membership" or "Verify my number"'],
+    'plus-lock-admin': ['On iPhone, every feature stays open.'],
+    'verify-or-ask-the-desk': ['Joined with the QR code or gym code, but not on the list?', '"Ask the desk to add me"', '"Refresh"'],
+    'member-not-on-your-list': ['"Change number"', '"Close request"'],
+    'terms-changed-ask-again': ['"We\'ve updated our terms"', '"Optional features"', '"Continue"'],
+  };
+  for (const [id, words] of Object.entries(has)) {
+    const text = HELP_ARTICLES.find((a) => a.id === id)?.text;
+    assert.ok(text, `${id} is not in the live help`);
+    for (const w of words) assert.ok(text.includes(w), `${id} misses ${w}`);
+  }
 });
 
 test('every screen on disk has a help decision (help_coverage.mjs)', () => {
@@ -116,7 +163,7 @@ test('R-1180: "Needs you", the bell and the join alert say what opens, and that 
   assert.ok(text('bell-to-do-list').includes(desk));
   assert.ok(text('needs-you-alerts').includes("A tap on a line opens that person's request. If several people wait, it shows their list."));
   const join = text('alerts-when-someone-joins');
-  for (const w of ['within about 2 minutes', 'also if you chose "Once a day"', 'if their phone number is on your member list', 'every 10 minutes', 'open the person in Members']) {
+  for (const w of ['you get one alert, even if you chose "Once a day"', 'on your member list, it comes within about 2 minutes', 'waits about 5 minutes', 'only the alert for that request', 'every 10 minutes']) {
     assert.ok(join.includes(w), `the join alert article misses ${w}`);
   }
   assert.equal(matchPages('alert when someone joins my gym', 'admin')[0].id, 'alerts-when-someone-joins');
@@ -168,4 +215,17 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
   assert.match(who, /Trainers never see feedback or complaints\./);
   assert.match(member, /Trainers never see feedback or a complaint\./);
   assert.doesNotMatch(who, /no Complaints button/);
+});
+
+// R-1194: the article names each way back in, with the words of the buttons on the sign-in page.
+test('the article "Forgot your PIN" names every way back in', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'forgot-pin');
+  for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
+});
+
+// F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
+test('no help that is live names the private link of a receipt before it works', () => {
+  assert.ok(ALL_HELP_ARTICLES.some((a) => a.id === 'send-a-receipt'), 'delete this test when the article goes live');
+  for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
+  assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
 });

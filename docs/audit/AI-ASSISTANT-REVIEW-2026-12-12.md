@@ -140,12 +140,20 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   per network address for one day, then delete the count." Then build it on the install id plus address, outside the
   import's daily total.
 
-## 5. Changes after this review
+## 5. Later changes
 
+- R-1112 (20 Dec 2026, owner words rule): the member coach's rules (apps/mobile/src/ai/system.ts) and the cloud
+  finish-note prompt (apps/mobile/src/tracker/services/coachNote.ts cloudSystem) each gain one words line: say
+  "previous workout", never "last time" or "last workout"; never call the workout "today's". No data, tool or model
+  change; what the AI sees and sends is the same.
+- R-1112 (23 Dec 2026): two suggested prompts now say "Next workout" and "What should I lift next?". The offline coach
+  (localCoach.ts isTodaysWorkout) also takes the exact text "next workout", so that button still opens the plan. The
+  coach is switched off, so no member sees this yet.
 - 23 Dec 2026, R-1186 (desk-money-true): "who owes", the member card and today's ideas leave out money for a plan that has
   not started and show it apart as "Booked, not started"; a renewed member is not "ending" and the card says when the next
   plan starts; "this week" is now "in the next 7 days". Answered on the device; nothing new is sent to any AI.
 - 24 Dec 2026, R-1186: the help texts that the help AI reads may be 46,500 letters together (before: 45,000). No new data goes to it.
+
 - 24 Dec 2026, R-1243: the "AI credits" sheet says that work without the AI is free, that one message is 1 credit for any
   number of members, and the day of each use. A broken answer of the help AI is logged with no letter of it. No new data goes
   to any AI.

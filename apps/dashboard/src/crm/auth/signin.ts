@@ -11,7 +11,9 @@
  */
 
 import { indianMobile } from '@forgeai/theme';
+import { t } from '../lang/lang';
 import { INVITE_ORIGIN, firstName } from '../shop/invite';
+import { NEW_PIN_WORDS, waitWhen } from './newPinWords';
 
 export type Role = 'owner' | 'staff';
 
@@ -306,6 +308,9 @@ export type AuthErrorCode =
   | 'SAME_PHONE'
   // R-653 (0123): Forgot PIN on a login nobody used for 90+ days.
   | 'IDLE_LOGIN'
+  // R-1188 (0193): the right new PIN, before its start time or after its end.
+  | 'PIN_WAITS'
+  | 'PIN_OVER'
   // Billing step 1 (0062): the plan ran out (basic mode, read-only) or the plan lacks a Pro extra.
   | PlanRefusal
   // UAT work package 3 (0021): the server's receipt rules.
@@ -341,7 +346,7 @@ export const PLAN_REFUSALS: readonly PlanRefusal[] = ['PLAN_READ_ONLY', 'PLAN_BA
 const CODES: readonly AuthErrorCode[] = [
   'BAD_PHONE', 'NO_CODE', 'WRONG_CODE', 'TOO_MANY_TRIES', 'PHONE_TAKEN', 'OWNER_ONLY', 'SELF',
   'LAST_OWNER', 'TOO_MANY', 'GONE', 'BAD_KEY', 'EMPTY', 'BUSY', 'SUSPENDED', 'STAFF_ELSEWHERE',
-  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', 'IDLE_LOGIN', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
+  'BAD_PIN', 'WEAK_PIN', 'NEED_CURRENT', 'WRONG_PIN', 'NO_PERSON', 'PHONE_CHECK', 'OTHER_OWNER', 'SAME_PHONE', 'IDLE_LOGIN', 'PIN_WAITS', 'PIN_OVER', ...RECEIPT_REFUSALS, ...PLAN_REFUSALS,
 ];
 
 /** Launch audit 3 Nov 2026: MettleUp's support email, shown wherever a gym is told to contact us. */
@@ -377,11 +382,16 @@ export function authErrorCode(err: unknown): AuthErrorCode {
   return 'UNKNOWN';
 }
 
-/** A refusal with its tries left (WRONG_CODE and WRONG_PIN only). */
+/**
+ * A refusal with its tries left (WRONG_CODE and WRONG_PIN only). R-1188: `at` (epoch ms) is when the new PIN starts
+ * (PIN_WAITS) or when to come back (TOO_MANY_TRIES); `login` picks the words of PIN_WAITS and PIN_OVER.
+ */
 export class SignInError extends Error {
   constructor(
     public readonly code: AuthErrorCode,
     public readonly triesLeft: number | null = null,
+    public readonly at: number | null = null,
+    public readonly login: { role: Role; hasOldPin: boolean } | null = null,
   ) {
     super(code);
     this.name = 'SignInError';
@@ -412,7 +422,7 @@ export const REMOVED_WORDS = 'You no longer have access to this gym. Talk to the
 
 /** This device was signed out (from another device, or its key stopped working). */
 export const SIGNED_OUT_WORDS =
-  'You were signed out of this gym. Ask the gym owner for a new code. If you are the owner, make one on a device where you are signed in.';
+  'You were signed out of this gym. Sign in again with your PIN. If it does not work, tap “Forgot your PIN?”, or ask a gym owner for a sign-in code.';
 
 /**
  * UAT 1 Nov 2026: "Create my gym" gets no answer (slow internet: the panel stops waiting after 15 s,
@@ -445,7 +455,9 @@ export const OTHER_WAYS = {
   device:
     '1. Signed in on another phone, computer or browser? There, open Staff & sign-in (on a phone: More; on a computer: Settings → Sign-in & data). Next to your name, tap “Make sign-in code”. Then type that code on Sign in, in the PIN box.',
   owner: '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.',
-  email: '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.',
+  // R-1194: the button of CallMe.tsx stands between these two. Mail to contact@ came up to 19 hours late (24 Dec 2026).
+  call: '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.',
+  email: 'You can also email contact@mettleup.fit with your gym name and mobile number.',
   after: 'After you sign in with a code, you can choose a new PIN straight away.',
 } as const;
 
@@ -454,7 +466,18 @@ export const OTHER_WAYS = {
 export const CHECK_RAN_OUT = 'This verification has run out. Tap "Verify with WhatsApp" to verify your number again.';
 export const PHONE_CHECK_WORDS = 'We could not verify your mobile number. Ask for a new code on WhatsApp and try again.';
 
-/** Plain words for a failed sign-in, people change or code. PURE. */
+/** R-1188: sign-in with a new PIN that waits, in the words that fit the login. */
+function pinWaitsWords(err: unknown): string {
+  const e = err instanceof SignInError ? err : null;
+  // No start time in the answer: never a line with a gap in it.
+  if (!e || e.at === null) return 'Something went wrong. Please try again.';
+  const W = NEW_PIN_WORDS;
+  const line =
+    e.login?.role === 'owner' ? (e.login.hasOldPin ? W.signInWaits : W.signInWaitsNoPin) : e.login?.hasOldPin ? W.signInWaitsStaff : W.signInWaitsStaffNoPin;
+  return t(line, { when: waitWhen(e.at) });
+}
+
+/** Plain words for a failed sign-in, people change or code. The lines of R-1188 are in the chosen language. */
 export function authErrorWords(err: unknown): string {
   const code = err instanceof SignInError ? err.code : authErrorCode(err);
   switch (code) {
@@ -474,7 +497,12 @@ export function authErrorWords(err: unknown): string {
           ? `${base} (${left} try left)`
           : `${base} (${left} tries left)`;
     }
+    case 'PIN_WAITS':
+      return pinWaitsWords(err);
+    case 'PIN_OVER':
+      return t(err instanceof SignInError && err.login?.role === 'owner' ? NEW_PIN_WORDS.signInOver : NEW_PIN_WORDS.signInOverStaff);
     case 'TOO_MANY_TRIES':
+      if (err instanceof SignInError && err.at !== null) return t(NEW_PIN_WORDS.tooManyTries, { when: waitWhen(err.at) });
       return 'Too many tries for this number. Wait 15 minutes, or get a new code.';
     case 'BAD_PIN':
       return pinProblemWords('LENGTH');

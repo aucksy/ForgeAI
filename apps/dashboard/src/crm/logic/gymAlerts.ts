@@ -56,6 +56,10 @@ export type GymAlertKind =
   // R-653 (supabase 0121): a person's PIN was reset with a WhatsApp code and all their sign-ins ended. Owners only,
   // urgent, so a reset by someone who got hold of the number is seen at once.
   | 'pin_reset'
+  // R-1188 (supabase 0193): someone asks for a new PIN on a new phone or computer (the card on every page asks Yes or
+  // No), and an owner whom MettleUp brought back after a call. Owners only, urgent.
+  | 'new_pin_ask'
+  | 'owner_back'
   // R-893 (supabase 0126): members whose pay-by day is today, once at 9:30 am India time. Urgent. The stored line is a
   // count ("3 members have fees due today."); the card lists names and numbers LIVE (logic/feeDue.ts). Every staff key (0127).
   | 'fee_due'
@@ -87,6 +91,8 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'page_question',
   'ai_members_limit',
   'pin_reset',
+  'new_pin_ask',
+  'owner_back',
   'fee_due',
   'desk_ask',
   'support_open',

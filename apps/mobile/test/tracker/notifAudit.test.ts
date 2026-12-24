@@ -40,6 +40,8 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
     ringerMode: () => 'normal',
     setRestQuiet: () => undefined,
     setRestRingThroughDnd: () => undefined,
+    setWatchOpenNative: () => undefined,
+    setWatchWorkoutNative: () => undefined,
     dismissRestOver: () => {
       dismissed += 1;
     },

@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
 import { OUTAGE_CALLS, OUTAGE_KEY, outageAlarmDue, outageAlarmOn, outageMail, outageState, partStep, runOutageAlarm } from './outageAlarm.js';
+import { RING_CALLS } from './alarmPhones.js';
 import { withPhone } from './alarmPhoneFixture.mjs';
 import { needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import { everyMinute } from './worker.js';
@@ -146,6 +147,7 @@ test('the words: one part, two parts, a reminder, minutes and hours', () => {
   assert.deepEqual(outageMail({ down: { panel: row }, still: {}, back: {} }), {
     subject: 'MettleUp is down: the gym panel',
     text: 'Since 23 Dec 2026, 10:24 am (India time) this does not answer: the gym panel. Members or gyms may not be able to use it now. Tell Claude: outage, panel. You get one more email when it works again.',
+    alert: 'The gym panel has not answered since 23 Dec, 10:24 am.',
   });
   const two = outageMail({ down: { panel: row, data: { badSince: T0 } }, still: {}, back: {} });
   assert.equal(two.subject, 'MettleUp is down: the gym panel and the gym server');
@@ -154,12 +156,35 @@ test('the words: one part, two parts, a reminder, minutes and hours', () => {
   assert.equal(three.subject, 'MettleUp is down: the gym panel, the gym server and the member sign-in');
   assert.match(outageMail({ down: {}, still: { site: row }, back: {} }).subject, /^Still down: the website$/);
   const back = (ms, bad = [], open = []) => outageMail({ down: {}, still: {}, back: { site: { badSince: T0, goodSince: T0 + ms } }, bad, open });
-  assert.deepEqual(back(MIN), { subject: 'MettleUp works again', text: 'The website: down for about 1 minute.' });
+  assert.deepEqual(back(MIN), { subject: 'MettleUp works again', text: 'The website: down for about 1 minute.', alert: 'The website works again. It was down for about 1 minute.' });
   assert.equal(back(89 * MIN).text, 'The website: down for about 89 minutes.');
   assert.equal(back(3 * HOUR).text, 'The website: down for about 3 hours.');
-  assert.deepEqual(back(20 * MIN, ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes. Not good now: the gym server.' });
+  assert.deepEqual(back(20 * MIN, ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes. Not good now: the gym server.', alert: 'The website works again. Still down: the gym server.' });
   // Another part was told and had its first good answer now: not bad, but not "MettleUp works again" yet either.
-  assert.deepEqual(back(20 * MIN, [], ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes.' });
+  assert.deepEqual(back(20 * MIN, [], ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes.', alert: 'The website works again. Still down: the gym server.' });
+});
+
+test('R-1245: the short words of an alert: 1 part, 2 parts, more, a day later, and works again', () => {
+  const row = { badSince: T0 - 24 * MIN, goodSince: T0 };
+  const say = (o) => outageMail({ down: {}, still: {}, back: {}, ...o }).alert;
+  assert.equal(say({ down: { panel: row, data: row } }), 'The gym panel and the gym server have not answered since 23 Dec, 10:24 am.');
+  assert.equal(say({ down: { panel: row, data: row, signin: row } }), '3 parts of MettleUp have not answered since 23 Dec, 10:24 am.');
+  assert.equal(say({ still: { panel: row } }), 'The gym panel still does not answer. It stopped on 23 Dec, 10:24 am.');
+  assert.equal(say({ back: { panel: row, join: row } }), 'The gym panel and the join page work again. They were down for about 24 minutes.');
+  assert.equal(say({ down: { site: row }, back: { panel: row }, bad: ['site'] }), 'The website has not answered since 23 Dec, 10:24 am. The gym panel works again. Still down: the website.');
+});
+
+test('R-1245: every mix of the 5 parts gives whole sentences of 120 letters at most, with no web address and no order', () => {
+  const row = { badSince: Date.UTC(2026, 11, 24, 7, 8), goodSince: Date.UTC(2026, 11, 28, 7, 8) };
+  const parts = ['site', 'panel', 'data', 'signin', 'join'];
+  const kinds = ['down', 'still', 'back', 'open', 'good'];
+  for (let i = 0; i < kinds.length ** parts.length; i++) {
+    const of = Object.fromEntries(parts.map((p, n) => [p, kinds[Math.floor(i / kinds.length ** n) % kinds.length]]));
+    const rows = (kind) => Object.fromEntries(parts.filter((p) => of[p] === kind).map((p) => [p, row]));
+    const m = outageMail({ down: rows('down'), still: rows('still'), back: rows('back'), bad: parts.filter((p) => ['down', 'still'].includes(of[p])), open: parts.filter((p) => of[p] === 'open') });
+    if (!m) continue;
+    assert.ok(m.alert.length <= 120 && /^[A-Z0-9].*\.$/.test(m.alert) && !/http|Tell Claude|TEST|undefined/.test(m.alert), m.alert);
+  }
 });
 
 test('two kinds in one check: one email, the new stop first', () => {
@@ -331,6 +356,12 @@ test('a test by hand: two TEST emails go once, and the entry is gone', async () 
   assert.deepEqual(await w.check(at(0)), ['TEST: MettleUp is down: the website', 'TEST: MettleUp works again']);
   assert.match(w.mails[1].text, /12 minutes/);
   assert.equal(w.entry(), null);
+  // R-1245: his devices get the first one only: two alerts are more calls than this minute has.
+  const again = hq();
+  const rings = await withPhone(again);
+  again.data.set(OUTAGE_KEY, '{"test":true}');
+  await again.check(at(0));
+  assert.deepEqual([again.mails.length, rings.length], [2, 1]);
   assert.equal((await w.check(at(1))).length, 2);
 });
 
@@ -383,7 +414,7 @@ test('the pop-ups of that minute go before the check, with 10 calls less to use'
     assert.deepEqual(order, now === T0 ? ['pop-up', 'check', 'check', 'check', 'check', 'check'] : ['pop-up']);
   }
   // The first of the two runs also pays one call for the access token.
-  assert.ok(maxAt[T0 + MIN] - maxAt[T0] >= OUTAGE_CALLS, `${maxAt[T0]} and ${maxAt[T0 + MIN]}`);
+  assert.ok(maxAt[T0 + MIN] - maxAt[T0] >= OUTAGE_CALLS + RING_CALLS - 3, `${maxAt[T0]} and ${maxAt[T0 + MIN]}`);
 });
 
 for (const [name, first] of [['', 'hq_panel_push_instant'], [', also in the first storage check (R-1187)', 'hq_system']]) test(`the gym server hangs before the pop-ups: the check still runs${name}`, async () => {

@@ -21,6 +21,7 @@ import { color, space, type } from '@/theme/tokens';
 
 import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
+import { beginGymJob } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { membershipShown } from './membershipShown';
@@ -36,6 +37,7 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
     useCallback(() => {
       if (!memberId || !memberKey) return undefined;
       let live = true;
+      const stillMine = beginGymJob(memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
         const show = (a: Parameters<typeof planEndsInDays>[0]): void => {
           if (!live) return;
@@ -61,7 +63,7 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
           const link = useGymShop.getState().link;
           const answer = link && link.memberId === memberId ? membershipShown(r.data, link) : r.data;
           show(answer);
-          void keepMembership(memberId, answer).then(() => refreshGymReminders());
+          void keepMembership(memberId, answer, { stillMine }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           show(null);
         }

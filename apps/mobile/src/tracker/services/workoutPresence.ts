@@ -50,6 +50,8 @@ import {
   setRestQuiet,
   setRestRingThroughDnd,
   setRestSoundNative,
+  setWatchOpenNative,
+  setWatchWorkoutNative,
   showRestCard,
 } from './restCard';
 import { cancelRestEnd, clearWorkoutOngoing, showWorkoutOngoing } from './workoutAlerts';
@@ -195,6 +197,8 @@ export function startWorkoutPresence(): () => void {
     const clock = liveClock(w.startedAt, w, clockAt, idleClockNow(clockAt));
     const key = `live:${shown ? 'up' : 'down'}:${liveCardKey(card, image)}:${planJson ?? ''}:${JSON.stringify(clock)}`;
     if (key === last) return true;
+    // R-1161: which workout this is, before the card's words go (the native side sends both to the watch).
+    if (w.startedAt != null) setWatchWorkoutNative(w.startedAt);
     const ok = shown
       ? showLiveWorkoutCard(card.title, card.text, image, card.done, card.label, planJson, clock, watch)
       : hideLiveWorkoutCard(card.title, card.text, image, card.done, card.label, planJson, clock, watch);
@@ -324,7 +328,24 @@ export function startWorkoutPresence(): () => void {
   const u6 = onHoldTimer(() => update());
   // RT-07 / RT-12: push alert choices to the native card as they change (and once now).
   setRestQuiet(!useTrackerPrefs.getState().sounds);
-  setRestRingThroughDnd(useRestAlertPrefs.getState().ringThroughDnd);
+  // R-1161: the two switches the watch follows, only once the saved choices are read: before, "Ring through Do Not
+  // Disturb" went as off for a moment at every cold start. The default is never sent for a saved choice.
+  const sendAlertPrefs = (): void => {
+    const p = useRestAlertPrefs.getState();
+    setRestRingThroughDnd(p.ringThroughDnd);
+    setWatchOpenNative(p.watchOpen);
+  };
+  let alertsUnhydrated: (() => void) | null = null;
+  // No `persist` (a test's stand-in store): nothing to wait for.
+  const savedAlerts = useRestAlertPrefs.persist as typeof useRestAlertPrefs.persist | undefined;
+  if (!savedAlerts || savedAlerts.hasHydrated()) sendAlertPrefs();
+  else {
+    alertsUnhydrated = savedAlerts.onFinishHydration(() => {
+      alertsUnhydrated?.();
+      alertsUnhydrated = null;
+      sendAlertPrefs();
+    });
+  }
   // R-55 (review): the rest-over sound only once the saved choice is read. Sending the default first
   // deleted a member's Bell / Beep / Whistle channels on every cold start, then made them again.
   let unhydrated: (() => void) | null = null;
@@ -346,6 +367,7 @@ export function startWorkoutPresence(): () => void {
   });
   const u4 = useRestAlertPrefs.subscribe((p, prev) => {
     if (p.ringThroughDnd !== prev.ringThroughDnd) setRestRingThroughDnd(p.ringThroughDnd);
+    if (p.watchOpen !== prev.watchOpen) setWatchOpenNative(p.watchOpen);
   });
   if (wasHydrated) catchUp();
   update();
@@ -354,6 +376,7 @@ export function startWorkoutPresence(): () => void {
     u2();
     u3();
     unhydrated?.();
+    alertsUnhydrated?.();
     u4();
     u5();
     u6();

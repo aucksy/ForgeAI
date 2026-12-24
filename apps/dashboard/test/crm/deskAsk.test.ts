@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import {
+  LATE_SAVE_WORDS,
+  askSaveError,
   changeNumberOnRecord,
   claimRecentOk,
   closeAsNotMember,
@@ -323,15 +325,24 @@ describe('the card on Today (source text)', () => {
   });
   it('is hidden when nobody waits, and has its test names', () => {
     // Review fix: hidden once the last row has gone, even with a "Someone else already handled" line or an error,
-    // and that line is cleared so it never comes back with the next request.
+    // and that line is cleared so it never comes back with the next request. R-1189 (D7): only the line that says what
+    // the desk's own answer did keeps the card, with its title, when no row is left.
     expect(card).toContain('const noRows = rows.length === 0;');
-    expect(card).toContain('if (noRows && !making) return null;');
+    expect(card).toContain('if (noRows && !making && !result) return null;');
     expect(card).toMatch(/if \(noRows\) \{\s*setError\(null\);\s*setNotice\(null\);/);
-    expect(card).toContain('{!noRows ? (');
+    expect(card).toContain('{!noRows || result ? (');
     expect(card).not.toContain('rows.length > 0 || error || notice');
     for (const id of ['desk-ask-card', 'desk-ask-row', 'desk-ask-add', 'desk-ask-open-record', 'desk-ask-same-name', 'desk-ask-update-number', 'desk-ask-same-open', 'desk-ask-close', 'desk-ask-change-confirm', 'desk-ask-change-keep', 'desk-ask-close-confirm', 'desk-ask-close-keep']) {
       expect(card, id).toContain(`data-testid="${id}"`);
     }
+  });
+  it('R-1189: a good answer says what happened; any tap in the card takes the line away', () => {
+    expect(card).toMatch(/await save\(\);\s*setConfirm\(null\);\s*onSaved\(said\);/);
+    expect(card).toContain("askResult('changed', row.enquiry.name)");
+    expect(card).toContain("askResult('closed', row.enquiry.name)");
+    expect(card).toContain('data-testid="desk-ask-result"');
+    expect(card).toContain('<div data-testid="desk-ask-card" onClickCapture={() => setResult(null)}>');
+    expect(card.match(/setResult\(/g)).toHaveLength(2);
   });
   it('the owner-only button follows the role, saves through the store, and someone else acting shows its line', () => {
     expect(card).toContain('const role = useRole();');
@@ -339,11 +350,17 @@ describe('the card on Today (source text)', () => {
     expect(card).toContain('closeAsNotMember(');
     expect(card).toContain("if (isAlreadyDone(e)) onHandledElsewhere();");
     expect(card).toContain("t('Someone else already handled this request.')");
-    expect(card).toContain("t('We could not save your change. Please try again.')");
+    expect(card).toContain('onError(t(askSaveError(e)))');
     expect(card).toContain("t('You are offline. These buttons work when you are back online.')");
     expect(card).toContain('<MakeMemberFlow');
     // "Add as member" marks the number verified in the one member form.
     expect(SRC('ui/screens/Enquiries.tsx')).toContain('phoneChecked: deskAskOf(enquiry) !== null');
+  });
+  it('R-1189: another change went through first: the card says to look at the screen, not to try again', () => {
+    expect(askSaveError(new Error(LATE_SAVE_WORDS))).toBe(LATE_SAVE_WORDS);
+    expect(HINGLISH[LATE_SAVE_WORDS]).toBeTruthy();
+    for (const e of [new Error('500'), 'x', undefined]) expect(askSaveError(e)).toBe('We could not save your change. Please try again.');
+    expect(SRC('data/cloud.ts').match(/new Error\(LATE_SAVE_WORDS\)/g)).toHaveLength(2);
   });
   it('the Hinglish twins the design gives, exactly', () => {
     expect(HINGLISH['Members not on your list']).toBe('Aapki list mein nahi hain');

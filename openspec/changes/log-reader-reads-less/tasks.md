@@ -1,0 +1,20 @@
+## 1. HQ server (deploy/hq)
+- [ ] 1.1 In `deploy/hq/readLog.test.mjs` add tests using `stand()` and `NOW`: (a) "A fresh record is left alone": `covered: '2026-11-16T05:40:00.000Z'` -> result deep-equals `{ calls: 2, skipped: 'nothing-new' }`, `calls.logs.length === 0`, `calls.ingest.length === 1`, `calls.ingest[0].p_items.length === 0`, `calls.ingest[0].p_covered_to === '2026-11-16T05:40:00.000Z'`; (b) "A record 30 minutes behind is read": `covered: '2026-11-16T05:33:00.000Z'`, one empty log answer -> `calls.logs.length === 1`; (c) "A full answer catches up": `covered: '2026-11-16T05:48:59.999Z'`, one empty log answer -> `calls.logs.length === 1`; (d) "A failed pull is retried in 10 minutes": `covered: '2026-11-16T05:30:00.000Z'`, two answers with status 401, run at `NOW` and `NOW + 10 * 60 * 1000` -> `calls.logs.length === 2`; (e) "No cursor yet is read": `covered: ''`, one empty log answer -> `calls.logs.length === 1`. Proof: run this one test file locally before 1.3: (a) fails, (b) to (e) pass.
+- [ ] 1.2 In `deploy/hq/readLogAlert.test.mjs`, test "the every-minute run notes a failed pull at :03 (and only then)", set the stubbed cursor to `2026-11-16T08:00:00.000Z` (today it is 13 minutes old at run time, so the new code would skip). Proof: the CI run.
+- [ ] 1.3 In `deploy/hq/readLog.js`: below `SETTLE_MS` add `export const MIN_BEHIND_MS = 30 * 60 * 1000;` with the comment `// Every log query counts a whole day of log against Supabase's free allowance, so a fresh record is left alone.`; in `runReadLog`, after the `const covered = ...` line, add the skip exactly as design.md "Decision" states it. In the header comment change "Every 10 minutes (worker.js everyMinute) this asks" to "Every 10 minutes (worker.js everyMinute) this checks the cursor, and when the record is 30 minutes behind it asks". Proof: readLog.test.mjs and readLogAlert.test.mjs green.
+- [ ] 1.4 Comments only: in `deploy/hq/wrangler.jsonc` (SUPABASE_LOGS_TOKEN) and in `deploy/hq/worker.js` above `if (readLogDue(` change "every 10 minutes" to "checked every 10 minutes, the log read every 30". Proof: CI green.
+
+## 2. System map and change card
+- [ ] 2.1 In `docs/system-map/features.json`: F-server-234 name, change "every 10 minutes" to "every 30 minutes"; F-panel-3500 name, add at the end " (server part only: the admin app does not draw it yet)". Proof: the diff.
+- [ ] 2.2 Create `docs/changes/R-1262.json` with the layout of the newest `docs/changes/R-12*.json`: lane "full", title "The server reads Supabase's log every 30 minutes", plan "openspec/changes/log-reader-reads-less/design.md", file_boundary = the files of sections 1 and 2; every commit subject starts "R-1262:". Proof: CI card check green.
+
+## 3. Land, deploy, prove
+- [ ] 3.1 Push to a land/ branch; read the GitHub Actions result.
+- [ ] 3.2 STOP. The HQ deploy needs his yes. Before asking, list what else is on main and not yet deployed to HQ. Quote his yes here with date and time.
+- [ ] 3.3 Deploy HQ with the command and checkout in the deploy release playbook (deploy_gate.py hq runs first).
+- [ ] 3.4 After the deploy, live proof: in the Supabase SQL editor run `select count(*) from public.gyms where gym_id = '7990a942-57f3-4154-bbaf-935bab0aa342';` (Crispy Curves, a direct read). 40 minutes later run `select at, kind, tables from (select at, kind, objects as tables from public.db_direct_reads order by at desc limit 3) x;` and `select covered_to, last_pull_at, last_error from public.db_read_log_state;`. PASS: the read is listed, last_error is empty, covered_to is after the read. Quote both with the time.
+- [ ] 3.5 The planning chat reads Supabase organization usage, "Log Query per day", live project, for the two full days after the deploy. PASS: at least one of them is under 3 GB. Quote figures and dates. If neither is, write it under "Open from build" and stop.
+- [ ] 3.6 Fresh-eyes review of the diff by a fresh helper; fix what it finds.
+- [ ] 3.7 A fresh agent runs openspec-verify-change and writes verify.md, one row per scenario.
+
+## Open from build

@@ -1,0 +1,162 @@
+{
+  "id": "R-1112",
+  "title": "The rest of the \"last workout\" family says \"previous\" (batch 1: member app, store texts, help article)",
+  "lane": "standard",
+  "family": "lowercase \"last workout/last time/last session\" and \"today\" for a workout in member words (owner hard rule); follow-up of R-1111 (global rule 21)",
+  "findings": [
+    "openspec/changes/previous-family",
+    "main chat brief 20 Dec 2026 (fix the family)",
+    "batch 1 decisions of 23 Dec 2026: design.md \"Batch 1 on fresh main\" (engine folder, dashboard, website, legal and marketing left out)"
+  ],
+  "approved_by": "owner hard rule (MettleUp rules, Words); engine words: owner \"okay go with A\" and \"Yes, fix all 4\" (20 Dec 2026, relayed by the main chat); all engine coach lines: owner \"A - ... fix the fucking damn thing.\" (20 Dec 2026, relayed)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "scripts/ci/test_ios_store_pictures.py",
+    ".github/workflows/ios.yml",
+    ".github/workflows/ci.yml",
+    "docs/qa/test-faults.jsonl",
+    "apps/mobile/qa/phase3-d.yaml",
+    "apps/mobile/qa/tools/compose_app_store_shots.py",
+    "apps/mobile/qa/uat-f443-feedback-voice.yaml",
+    "apps/mobile/qa/uat-f443-profile-photo.yaml",
+    "apps/mobile/qa/uat-k4.yaml",
+    "apps/mobile/qa/uat-rel-f59-ready.yaml",
+    "apps/mobile/qa/uat-rel-r728-b-ready.yaml",
+    "apps/mobile/qa/uat-rel-r878-c-photos.yaml",
+    "apps/mobile/src/ai/localCoach.ts",
+    "apps/mobile/src/ai/orchestrator.ts",
+    "apps/mobile/src/ai/system.ts",
+    "apps/mobile/src/app/(tabs)/coach.tsx",
+    "apps/mobile/src/app/calendar.tsx",
+    "apps/mobile/src/app/exercise/[id].tsx",
+    "apps/mobile/src/app/ready.tsx",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/components/analytics/BodyMapSection.tsx",
+    "apps/mobile/src/components/analytics/MuscleSheet.tsx",
+    "apps/mobile/src/components/chat/SuggestedPrompts.tsx",
+    "apps/mobile/src/components/chat/payload.ts",
+    "apps/mobile/src/db/seed/chat.ts",
+    "apps/mobile/src/shop/checkIn.ts",
+    "apps/mobile/src/tracker/components/GymWodCard.tsx",
+    "apps/mobile/src/tracker/components/RoutineImportSteps.tsx",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/src/tracker/engine/bodyMap.ts",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/engine/readiness.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/services/shareText.ts",
+    "apps/mobile/test/db/finishFirstWorkoutReal.test.ts",
+    "apps/mobile/test/shop/checkIn.test.ts",
+    "apps/mobile/test/tracker/coachNote.test.ts",
+    "apps/mobile/test/tracker/engine/readiness.test.ts",
+    "apps/mobile/test/tracker/f304SteadyLine.test.ts",
+    "apps/mobile/test/tracker/phase5ProgressTop.test.ts",
+    "apps/mobile/test/tracker/previousNotLast.test.ts",
+    "apps/mobile/test/tracker/shareText.test.ts",
+    "apps/mobile/test/tracker/v0281.test.ts",
+    "branding/mettleup/store/captions.json",
+    "branding/mettleup/store/listing-draft.txt",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1110.json",
+    "docs/changes/R-1112.json",
+    "docs/ios/APP-STORE-LISTING.md",
+    "openspec/changes/f443-photo-start-check/tasks.md",
+    "openspec/changes/previous-family/design.md",
+    "openspec/changes/previous-family/proposal.md",
+    "openspec/changes/previous-family/review.md",
+    "openspec/changes/previous-family/specs/member-words/spec.md",
+    "openspec/changes/previous-family/tasks.md",
+    "scripts/ci/flow_syntax.py"
+  ],
+  "screens": [
+    "Calendar",
+    "Routine page",
+    "Import from Hevy",
+    "Progress lift chart",
+    "Workout target",
+    "Finish coach line",
+    "Share text",
+    "Coach chat",
+    "Muscle sheet",
+    "Gym workout of the day card",
+    "Ready page",
+    "Store listing texts",
+    "Exercise page"
+  ],
+  "neighbour_screens": [
+    "Finish page"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the words are in shared TypeScript; iPhone shows the same lines",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "repo-wide search 20 Dec 2026, again on main 23 Dec 2026; the lines of other lanes are handed over (proposal Out of scope)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/previous-family/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 20 Dec 2026: 4 A, 5 B, 4 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/previousNotLast.test.ts. The test came in the same commits as the words (01e4f66b5, 8a8c2206b), not before them. On 24 Dec 2026 it ran on the app code from before the change: RED, 18 of 28 fail; and on the code of 8a8c2206b: 28 of 28 green. Seven older tests follow the new words (coachNote, phase5ProgressTop, shareText, f304SteadyLine, v0281, readiness, finishFirstWorkoutReal)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Commits 01e4f66b5, 8a8c2206b and 15090d5bc. CI green: 51346910733 (the branch), 51478769551 (6045a7ddb, the night batch), 51515174328 (ff04fd9a7, landed on main 24 Dec 2026, 10:43)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Two fresh readers. Code, 23 Dec 2026: no serious find, its points are in 8a8c2206b. Pictures, 24 Dec 2026: 16 pictures of the owner's phone settings (15 from run 51478889937, the Ready page from 51352721241): no cut or shrunk letters on a changed line; its findings are listed here.",
+      "feel_findings": [
+        {
+          "screen": "Exercise page",
+          "what": "The heading says \"Previous · Today\" when the workout is of the same day",
+          "status": "fixed",
+          "fix": "Commit 6d7e46381 shows the date instead. Card R-1149 holds the commit and stays open until its phone picture is right. The gym panel does not ship this page."
+        },
+        {
+          "screen": "Muscle sheet",
+          "what": "\"trained today\" can read as a workout word",
+          "status": "not_a_problem",
+          "why": "It is the plain day on which the muscle was trained, as design N1 says; it does not name a workout."
+        },
+        {
+          "screen": "Ready page",
+          "what": "The title can sound like a verdict while some muscles still rest",
+          "status": "not_a_problem",
+          "why": "The line under the title says \"Which muscles have rested enough to train\", and the page lists both groups."
+        },
+        {
+          "screen": "Finish page",
+          "what": "\"more than previous\" and \"Previous: 4,107 kg\" do not name the workout; \"Easy week\" and \"lighter on purpose\" show twice",
+          "status": "backlog",
+          "backlog_row": "F456"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Landing round of 6045a7ddb, all green: Android 51478892565 (default phone) and 51478889937 (owner's phone settings), iPhone 51478896939, 51478899952 and 51478902798. Pictures read: calendar \"since previous workout\", muscle sheet, routine page, Hevy import, finish page, Ready page. Not read in a picture: the full share text, the gym card, the coach pages (the coach is switched off); there the words test is the proof. The heading of the exercise page is open in card R-1149."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

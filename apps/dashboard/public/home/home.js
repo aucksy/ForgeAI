@@ -419,13 +419,13 @@
   // your gym" sends gyms.mettleup.fit/?from=member). A demo request from that visit is marked
   // 'member-referral' so HQ counts it as a lead a member brought in. Kept for this tab only.
   var SOURCE = 'forgeai.home.from';
-  var source = '';
+  // R-1248: a printed pamphlet's QR code (?from=paper-en, ?from=paper-hi) is named the same way.
+  var FROM = { member: 'member-referral', 'paper-en': 'paper-en', 'paper-hi': 'paper-hi' };
+  var source = FROM[(/[?&]from=(member|paper-en|paper-hi)(&|$)/.exec(location.search) || [])[1]] || '';
   try {
-    if (new URLSearchParams(location.search).get('from') === 'member') sessionStorage.setItem(SOURCE, 'member-referral');
-    source = sessionStorage.getItem(SOURCE) || '';
-  } catch (e) {
-    source = /[?&]from=member(&|$)/.test(location.search) ? 'member-referral' : ''; // quiet: storage blocked
-  }
+    source = sessionStorage.getItem(SOURCE) || source; // the first one stays
+    if (source) sessionStorage.setItem(SOURCE, source);
+  } catch (e) { /* quiet: storage blocked, the address alone says it */ }
   // R-580 mobile rule >>> (a plain-JS twin of packages/theme/src/indianMobile.ts; every copy is the same text, and
   // apps/dashboard/test/crm/mobileNumber.test.ts runs each one on the shared cases. Change one, change them all.)
   var MOBILE_ZEROS = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66, 0xff10];

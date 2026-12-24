@@ -150,7 +150,7 @@ object RestAlerts {
     cancel(ctx, OVER_ID)
   }
 
-  /** C5-2: "Complete set" was tapped on "Rest is over": it has done its job. */
+  /** "Rest over" has done its job: "Complete set" was tapped (C5-2), or [WatchState] is done with it (R-1161). */
   fun overTapped(ctx: Context) {
     cancel(ctx, OVER_ID)
   }
@@ -256,7 +256,12 @@ object RestAlerts {
   }
 
   // ------------------------------------------------------------------ the end
+  /** For tests only: told of each end buzz (true = through Do Not Disturb), so a JVM test can count them. */
+  internal var onBuzz: (Boolean) -> Unit = {}
+
   private fun buzz(ctx: Context, throughDnd: Boolean) {
+    onBuzz(throughDnd)
+    Log.i(TAG, "rest buzz: through Do Not Disturb ${if (throughDnd) "on" else "off"}")
     try {
       // Keep the watch awake for the buzz (the alarm's own wake lock ends with the receiver).
       val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager

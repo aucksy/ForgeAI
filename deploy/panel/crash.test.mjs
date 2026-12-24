@@ -30,6 +30,16 @@ test('scrub keeps a stack frame line and column (the only clue in a one-line bun
   assert.ok(!scrub('call me on 9829012345').includes('9829012345'));
 });
 
+test('scrub keeps only the name of the iPhone script, and two iPhones are one kind', async () => {
+  const stack = (id) => `    at show (address at /var/containers/Bundle/Application/${id}/MettleUp.app/main.jsbundle:1:1234567)`;
+  const a = checkCrash({ source: 'member', message: 'TypeError: x', stack: stack('7A1B2C3D-0E4F-4A5B-8C6D-7E8F9A0B1C2D') }).value;
+  const b = checkCrash({ source: 'member', message: 'TypeError: x', stack: stack('0F9E8D7C-6B5A-4C3D-9E2F-1A0B9C8D7E6F') }).value;
+  assert.equal(a.stack, '    at show (address at main.jsbundle:1:1234567)');
+  assert.equal(await crashSignature('member', a.message, a.stack), await crashSignature('member', b.message, b.stack));
+  const id = '7A1B2C3D-0E4F-4A5B-8C6D-7E8F9A0B1C2D';
+  assert.equal(scrub(`Error: no file /var/mobile/Containers/Data/Application/${id}/Documents/a.db`), 'Error: no file Documents/a.db');
+});
+
 test('the same crash in another build (new file hashes, line numbers) has the same signature', async () => {
   const other = STACK.replace('index-AbC123xY', 'index-QQ77pp00').replace(':12:3456', ':14:9');
   assert.equal(await crashSignature('admin', 'x is undefined', STACK), await crashSignature('admin', 'x is undefined', other));

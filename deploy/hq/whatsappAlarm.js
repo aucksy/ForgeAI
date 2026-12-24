@@ -20,8 +20,9 @@
 //     the key (`keyOk`).
 // Never throws. No person, no number, no key anywhere in here.
 
-import { howLong, mailTime } from './alarmMail.js';
+import { alertTime, howLong, mailTime } from './alarmMail.js';
 import { tellOwner } from './alarmPhones.js';
+import { TEST_WORDS } from './appPhone.js';
 import { night } from './needsMail.js';
 
 export const DOWN_KEY = 'alarm/whatsapp-down';
@@ -63,16 +64,29 @@ function heardWords(heardAt) {
   return heardAt ? `since ${mailTime(heardAt)}` : 'in the last 2 days';
 }
 
-/** The email for a fault, or null for a word we do not know. PURE. */
-export function stoppedMail(why, heardAt) {
+/** R-1245: the short words of the alert on his devices. `still`: the reminder a day later. PURE. */
+function stoppedAlert(why, heardAt, still) {
+  if (why === 'token') return `MettleUp ${still ? 'still cannot' : 'cannot'} answer members in WhatsApp.`;
+  if (why !== 'silent') return `WhatsApp ${still ? 'still does' : 'does'} not work, so new members cannot join.`;
+  const since = heardAt ? `since ${alertTime(heardAt)}` : 'in the last 2 days';
+  return `${still ? 'Still no' : 'No'} WhatsApp message has reached MettleUp ${since}. New members may not be able to join.`;
+}
+
+/** The email for a fault (and `alert`, its short words), or null for a word we do not know. PURE. */
+export function stoppedMail(why, heardAt, still = false) {
   if (!Object.hasOwn(STOPPED, why)) return null;
-  return { subject: why === 'token' ? 'WhatsApp replies stopped' : 'WhatsApp stopped', text: STOPPED[why](heardWords(heardAt)) };
+  const subject = why === 'token' ? 'WhatsApp replies stopped' : 'WhatsApp stopped';
+  return { subject: still ? `Still: ${subject}` : subject, text: STOPPED[why](heardWords(heardAt)), alert: stoppedAlert(why, heardAt, still) };
 }
 
 /** The "works again" email. `repliesBroken`: people can verify, but we still cannot answer them. PURE. */
 export function backMail(brokenMs, repliesBroken = false) {
   const text = `It was broken for about ${howLong(brokenMs)}.`;
-  return { subject: 'WhatsApp works again', text: repliesBroken ? `${text} ${STILL_NO_REPLIES}` : text };
+  return {
+    subject: 'WhatsApp works again',
+    text: repliesBroken ? `${text} ${STILL_NO_REPLIES}` : text,
+    alert: `WhatsApp works again. ${repliesBroken ? 'Members can join again, but MettleUp cannot answer them yet.' : text}`,
+  };
 }
 
 // ------------------------------------------------------------------ one check
@@ -174,7 +188,7 @@ async function oneAlarm(env, key, a, now, wait, fetchImpl) {
     // Deleted first, so it can go out once only.
     const mail = stoppedMail(entry.why, a.heardAt);
     await kv.delete(key);
-    if (mail) await tellOwner(env, { ...mail, subject: `TEST: ${mail.subject}` }, { fetchImpl, now });
+    if (mail) await tellOwner(env, { ...mail, subject: `TEST: ${mail.subject}`, alert: TEST_WORDS }, { fetchImpl, now });
     return;
   }
   const before = entry?.off ? null : entry;
@@ -188,8 +202,7 @@ async function oneAlarm(env, key, a, now, wait, fetchImpl) {
   if (!mail) return;
   const words = mail === 'back'
     ? backMail(now - brokenSince(before), key === DOWN_KEY && (await repliesStillBroken(kv, a)))
-    : stoppedMail(next.why, next.heardAt);
-  if (mail === 'reminder') words.subject = `Still: ${words.subject}`;
+    : stoppedMail(next.why, next.heardAt, mail === 'reminder');
   // "No message came" is a guess from people's tries, and anybody can make tries: by night it is an email only (R-1238).
   const quiet = (next.why || before.why) === 'silent' && night(now);
   if (await tellOwner(env, words, { fetchImpl, now, quiet })) {

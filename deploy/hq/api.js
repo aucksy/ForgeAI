@@ -5,7 +5,8 @@
 // is written to the same audit log first, with hq_log.
 // Answers: 200 JSON, or { error: CODE } with 400 (refused), 401 (FRESH: sign in again), 404, 503.
 
-import { addPhone, forgetPhones, readPhone } from './alarmPhones.js';
+import { addPhone, forgetPhones, readPhone, sendTest } from './alarmPhones.js';
+import { addAppPhone, appPhoneState, forgetAppPhone, newestAppMessages, testAppPhone } from './appPhone.js';
 import { isFresh, SESSION_COOKIE, signOutEverywhere } from './auth.js';
 import { DbError, rpc } from './db.js';
 import { releases, removeFiles } from './outside.js';
@@ -191,6 +192,9 @@ async function webPart(what, fn) {
   }
 }
 
+// How HQ made sure that it is the owner: a call to the saved number, or a video call.
+const HOW_SURE = ['call', 'video'];
+
 /**
  * handleApi(request, env, who, { fetchImpl, now, clientIp }) -> Response.
  * who = { email, authAt } (verified in worker.js).
@@ -305,6 +309,7 @@ export async function handleApi(request, env, who, deps = {}) {
         }
       }
       return json(200, {
+        callsWaiting: web ? web.callsWaiting : null,
         leadsNew: web ? web.leadsNew : null,
         feedbackNew: web ? web.feedbackNew : null,
         helpNeedsReply: web ? web.helpNeedsReply : null,
@@ -413,6 +418,12 @@ export async function handleApi(request, env, who, deps = {}) {
       return json(200, await db('hq_gym_records', { p_gym: id, p_kind: kind, p_offset: Number.isInteger(offset) && offset >= 0 ? offset : 0 }));
     }
 
+    // R-1245: does the owner's phone get the alarms through the MettleUp app?
+    if (route === 'GET /api/app-phone') {
+      if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
+      return json(200, await appPhoneState(env));
+    }
+
     if (request.method !== 'POST') return refuse('NOT_FOUND', 404);
 
     // ------------------------------------------------------------------ actions
@@ -424,7 +435,37 @@ export async function handleApi(request, env, who, deps = {}) {
       const phone = readPhone(b);
       if (!phone) return refuse('BAD_REQUEST');
       if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
-      return json(200, { ok: true, ...(await addPhone(env, phone, { signedAt: who.madeAt, fetchImpl, now: now.getTime() })) });
+      const was = readPhone({ ...phone, endpoint: b.was })?.endpoint ?? null; // the address that this browser had before
+      return json(200, { ok: true, ...(await addPhone(env, phone, { signedAt: who.madeAt, was, fetchImpl, now: now.getTime() })) });
+    }
+
+    // R-1245: "Send me a test": the phone app and the browsers, the one in his hand first.
+    if (route === 'POST /api/alarm-test') {
+      if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
+      return json(200, await sendTest(env, { endpoint: text(b.endpoint, 1000), fetchImpl, now: now.getTime() }));
+    }
+
+    // R-1245 (appPhone.js): the owner's phone, through the MettleUp app. `list` reads messages as the Feedback page does, so
+    // it is written in the log the same way. The page never gets a phone address.
+    if (route === 'POST /api/app-phone') {
+      if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
+      if (b.what === 'off') {
+        await log('alarm_phone_off');
+        await forgetAppPhone(env);
+        return json(200, { state: 'none' });
+      }
+      if (!env.WEB) return refuse('NO_WEB_DB', 503);
+      if (b.what === 'list') {
+        await log('view_feedback');
+        return json(200, { rows: await newestAppMessages(env.WEB, now.getTime()) });
+      }
+      if (!Number.isInteger(b.id) || b.id < 1) return refuse('BAD_REQUEST');
+      if (b.what === 'test') return json(200, { sent: await testAppPhone(env, b.id, { fetchImpl, now: now.getTime() }) });
+      if (b.what === 'yes') {
+        await log('alarm_phone_on', null, null, { id: b.id });
+        return (await addAppPhone(env, b.id, { signedAt: who.madeAt, now: now.getTime() })) ? json(200, { state: 'on', lastAt: now.getTime() }) : refuse('GONE');
+      }
+      return refuse('BAD_REQUEST');
     }
 
     // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.
@@ -440,6 +481,11 @@ export async function handleApi(request, env, who, deps = {}) {
         await forgetPhones(env); // R-1238: a lost phone gets no alarms
       } catch (e) {
         console.error('[hq-api] the phones that get alarms were not forgotten', e instanceof Error ? e.message : 'error');
+      }
+      try {
+        await forgetAppPhone(env); // R-1245: its sign-in is over too (appPhone.js), so it rings nothing even when this fails
+      } catch (e) {
+        console.error('[hq-api] the phone app that gets alarms was not forgotten', e instanceof Error ? e.message : 'error');
       }
       try {
         await log('sign_out_all');
@@ -609,7 +655,18 @@ export async function handleApi(request, env, who, deps = {}) {
     if (route === 'POST /api/gym/reset-signin') {
       if (!fresh) return refuse('FRESH', 401);
       if (!isUuid(b.gymId) || (b.staffId != null && !isUuid(b.staffId))) return refuse('BAD_REQUEST');
-      return json(200, await db('hq_reset_owner_signin', { p_gym: b.gymId, p_staff: b.staffId ?? null, p_called: b.called === true }));
+      // R-1188: how HQ made sure ('call' or 'video'). A page opened before that sends none: it asked for the call.
+      const how = b.how === undefined ? 'call' : b.how;
+      if (!HOW_SURE.includes(how)) return refuse('BAD_REQUEST');
+      return json(200, await db('hq_reset_owner_signin', { p_gym: b.gymId, p_staff: b.staffId ?? null, p_called: b.called === true, p_how: how }));
+    }
+
+    // R-1188: an owner who was removed in the last 30 days is an owner again. { error: 'ALREADY' } = back already.
+    if (route === 'POST /api/gym/restore-owner') {
+      if (!fresh) return refuse('FRESH', 401);
+      if (!isUuid(b.gymId) || !isUuid(b.staffId)) return refuse('BAD_REQUEST');
+      if (!HOW_SURE.includes(b.how)) return refuse('CONFIRM_CALL');
+      return json(200, await db('hq_restore_owner', { p_gym: b.gymId, p_staff: b.staffId, p_how: b.how }));
     }
 
     if (route === 'POST /api/gym/sign-out-all') {

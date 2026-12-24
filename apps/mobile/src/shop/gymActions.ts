@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PLAN_GATE_ON } from '@forgeai/theme';
 
+import { eraseMark } from '@/db/eraseMark';
 import { uuid } from '@/lib/uuid';
 import { prefetchGymLogo } from '@/theme/logoPrefetch';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -41,7 +42,10 @@ import {
   type GymError,
   type LeaveKind,
 } from './gym';
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import type { CheckInAnswer } from './checkIn';
+import { clearFindGymAsk } from '@/onboarding/findGymAsk';
+import { closeReferrer } from './installReferrer';
 import { useGymShop } from './gymStore';
 import { MEMBERSHIP_STORAGE_KEY } from './membership';
 import { OFFER_STORAGE_KEYS } from './offer';
@@ -95,9 +99,10 @@ function forgetBoardChoice(): void {
   usePhonePrefs.getState().setMateSharePending(false);
 }
 
-function lostKey(err: GymError): boolean {
+/** `told`: she read it on the page already, so no words are kept and no pop-up says it again. */
+function lostKey(err: GymError, told = false): boolean {
   if (err.kind !== 'BAD_KEY') return false;
-  useGymShop.getState().unlink(UNLINKED_TEXT);
+  useGymShop.getState().unlink(told ? null : UNLINKED_TEXT);
   forgetBoardChoice();
   // C6-15: the gym's messages go with the link (they were kept, hidden, on the phone).
   useGymInbox.getState().clear();
@@ -105,7 +110,21 @@ function lostKey(err: GymError): boolean {
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
   forgetGymRemindersQuietly();
+  // F475: the gym may have deleted her account too. In the background: no page waits for it.
+  void lookForDeadAccount();
   return true;
+}
+
+/**
+ * join-one-journey F475: the gym said that it no longer knows `key` (the key that the caller asked with): the phone
+ * lets that gym go, with the same steps as every other gym call. A late answer of an old gym never removes a new one:
+ * nothing happens when the present link holds another key. No workout is deleted. As every other gym call, it then looks
+ * in the background whether her account is gone too (cloud/deadAccountLook; a caller that must know waits for that look).
+ * `told`: she leaves the "no longer joined" card, so the "No longer in <gym>" pop-up would only repeat it.
+ */
+export function gymLetGo(key: string | null, told = false): void {
+  if (!key || useGymShop.getState().link?.memberKey !== key) return;
+  lostKey({ kind: 'BAD_KEY' }, told);
 }
 
 /**
@@ -144,12 +163,23 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   const name = cleanMemberName(rawName);
   if (code.length !== JOIN_CODE_LENGTH) return `The code has ${JOIN_CODE_LENGTH} letters and numbers. Check it with the front desk.`;
   if (!name) return joinErrorText({ kind: 'EMPTY' });
+  const mark = eraseMark();
   const r = await apiJoin(code, name, await joinIdNow(code));
   if (!r.ok) return joinErrorText(r.error);
   await forgetJoinId();
+  // R-1132: erased while the gym answered: the phone stays in no gym, and the gym is told, as the erase does for a
+  // gym that the phone was in. Only the erase is looked at: a backup sign-in may still finish while someone joins.
+  if (mark !== eraseMark()) {
+    void leaveOnServer(r.data.memberKey).catch((e: unknown) => console.warn('[ForgeErr] join: telling the gym after an erase', e));
+    return joinErrorText({ kind: 'other' });
+  }
   // The logo starts downloading now, while the opening is still being laid out (D13).
   prefetchGymLogo(r.data.brand?.logoUrl);
   useGymShop.getState().setLink(r.data);
+  // join-one-journey A2: in a gym now (every join and switch passes here): an old answer of Play brings no other gym.
+  void closeReferrer();
+  // join-one-journey A3: nor does the iPhone ask for her gym again.
+  void clearFindGymAsk();
   forgetBoardChoice();
   // R-77: the gym's tab is "Shop" only once its shop lists something: ask now, not on a visit.
   void refreshProducts().catch((e: unknown) => console.warn('[ForgeErr] join: the shop list', e));
@@ -531,6 +561,8 @@ export async function cancelOpenOrdersBeforeLeave(kind: LeaveKind): Promise<Sett
 export async function leaveGym(): Promise<void> {
   const link = useGymShop.getState().link;
   useGymShop.getState().unlink(null);
+  // join-one-journey A2: an old answer of Play never brings the gym back.
+  void closeReferrer();
   forgetBoardChoice();
   useGymInbox.getState().clear();
   // "My membership"'s kept plan goes with the gym (OWNER-INBOX #6).

@@ -8,6 +8,7 @@
  * The privacy line ("Only you can see what is saved...") is TRUE by the server's own rules (0032: no gym
  * policy on member_items). The privacy notice must get matching lines before launch (owner's words).
  */
+import type { TooLong } from './accountMeta';
 import type { SendFailure } from './copyPlan';
 
 export const ACCOUNT_WORDS = {
@@ -25,6 +26,14 @@ export const ACCOUNT_WORDS = {
   notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved to your account yet. ${n === 1 ? 'It is' : 'They are'} safe on this phone, and MettleUp tries again by itself.`,
   // R-942: the server keeps refusing these; a person has to look.
   refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved to your account. ${n === 1 ? 'It is' : 'They are'} safe on this phone. Please tell us in Settings, Help and feedback.`,
+  // R-1132 D2 (R-947): longer than the account takes. A folder of routines is not in the spreadsheet: "item", no advice.
+  tooLong: (t: TooLong): string => {
+    const what = t.w === t.n ? 'workout' : 'item';
+    const line = t.n === 1
+      ? `1 ${what} is too long to save to your account. It stays on this phone only.`
+      : `${t.n} ${what}s are too long to save to your account. They stay on this phone only.`;
+    return t.w === t.n ? `${line} To keep a copy, use "Save my history" in Settings, "Save as a spreadsheet".` : line;
+  },
   needsSignIn: 'Sign in again to keep saving your workouts on MettleUp.',
   // R-942 (owner's yes, 9 Dec 2026, board frame SignInAgain): Settings, Backup and restore after the sign-in was lost.
   signInAgainTitle: 'Sign in again',
@@ -57,8 +66,12 @@ export const ACCOUNT_WORDS = {
     'We deleted your MettleUp account. We keep a hidden copy of your saved data for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your workouts stay on this phone. If you joined a gym, that gym keeps its own records about you.',
   deletedKeptSignIn:
     'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your Google sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
+  /** Settings (Google and Apple). */
   otherPerson:
-    'This phone has another person’s workouts. To use a different Google account, first erase this phone in Settings → "Erase or start over".',
+    'This phone has another person’s workouts. To use a different account, first erase this phone in Settings → "Erase or start over".',
+  /** R-1132: the welcome, where the erase link stands under it (EraseForAnother.tsx). */
+  otherPersonWelcome:
+    'This phone has another person’s workouts. Sign in with that person’s account, or erase this phone below to use a different account.',
   finishWorkoutFirst: 'Finish your workout first, then try again.',
   signOutFailed: 'Could not sign out. Please try again.',
   welcomeAsk: 'Used MettleUp before? Sign in to bring your workouts back.',
@@ -78,9 +91,19 @@ export function deleteAccountBody(appleSubscription: boolean): string {
   return appleSubscription ? `${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}` : ACCOUNT_WORDS.deleteBody;
 }
 
+/** R-1132: the refusal ("This phone has another person’s workouts. ...") for a phone that holds no workout. PURE. */
+export function otherPersonNoWorkouts(words: string): string {
+  return words.replace('another person’s workouts', 'another person’s data');
+}
+
+/** R-1132: the refusal on a welcome screen that shows the erase link under it. PURE. */
+export function welcomeRefusal(noWorkouts: boolean): string {
+  return noWorkouts ? otherPersonNoWorkouts(ACCOUNT_WORDS.otherPersonWelcome) : ACCOUNT_WORDS.otherPersonWelcome;
+}
+
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
@@ -90,6 +113,15 @@ export function copyStatusLine(
     // R-942: the internet is named only when the internet was the reason; the last save is said too.
     const line =
       s.reason === 'offline' ? ACCOUNT_WORDS.waiting(s.waiting) : s.reason === 'refused' ? ACCOUNT_WORDS.refusedWaiting(s.waiting) : ACCOUNT_WORDS.notSavedYet(s.waiting);
+    return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
+  }
+  if (s.mergePending) {
+    // R-1132: what is new here waits for the saved copy to come back; how much is not known, so no count and no "saved".
+    const line = s.mergePending === 'offline' ? copyFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
+    return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
+  }
+  if (s.tooLong) {
+    const line = ACCOUNT_WORDS.tooLong(s.tooLong);
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
   return s.lastAt ? ACCOUNT_WORDS.allCopied(when(s.lastAt)) : ACCOUNT_WORDS.notCopiedYet;

@@ -8,7 +8,7 @@ appId: com.mettleup.app
 - openLink: "forgeai://ready"
 # in-view: the page's own title in the header, which never scrolls away.
 - extendedWaitUntil:
-    visible: "Ready today"
+    visible: "Ready for your next workout"
     timeout: 20000
 - runFlow:
     file: sub-see.yaml

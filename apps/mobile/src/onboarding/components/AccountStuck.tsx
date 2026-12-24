@@ -1,0 +1,35 @@
+/**
+ * F394: the welcome could not read who is signed in on this phone (onboarding/accountWait decides when). "Try again"
+ * reads it again; "Sign in again" opens the sign-in screen, which writes the account again. Android and iPhone alike.
+ */
+import { useEffect } from 'react';
+import { AccessibilityInfo, Text, View } from 'react-native';
+
+import { GhostButton, PrimaryButton } from '@/components/ui';
+import { color, space, type } from '@/theme/tokens';
+
+import { ACCOUNT_WAIT_WORDS as W } from '../accountWait';
+
+/** Speaks the card once, when the card itself comes on screen: never over a join that is shown in its place. */
+export function SpokenOnce({ text }: { text: string }) {
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [text]);
+  return null;
+}
+
+export function AccountStuck({ onRetry, onSignIn }: { onRetry: () => void; onSignIn: () => void }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md }} testID="welcome-account-stuck">
+      <SpokenOnce text={`${W.title}. ${W.line}`} />
+      <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h2, color: color.ink, textAlign: 'center' }}>
+        {W.title}
+      </Text>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkMuted, textAlign: 'center', lineHeight: 22 }}>{W.line}</Text>
+      <View style={{ alignSelf: 'stretch', gap: space.sm, marginTop: space.md }}>
+        <PrimaryButton label={W.retry} onPress={onRetry} testID="welcome-account-retry" />
+        <GhostButton label={W.signIn} onPress={onSignIn} testID="welcome-account-signin" />
+      </View>
+    </View>
+  );
+}

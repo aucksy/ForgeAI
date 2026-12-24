@@ -36,7 +36,7 @@ function genericHelp(): LocalReply {
   return {
     text: [
       "I'm your coach — talk to me naturally. Try:",
-      '• "What\'s my workout today?" / "Aaj kya karna hai?"',
+      '• "What\'s my next workout?" / "Aaj kya karna hai?"',
       cunit() === 'lb' ? '• "Bench press 185 lb for 8, 7 and 6"' : '• "Bench press 80 kg for 8, 7 and 6"',
       '• "I had 2 rotis, dal and butter chicken"',
       '• "How much protein left today?" · "Show my records" · "Weekly summary"',

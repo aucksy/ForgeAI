@@ -45,6 +45,9 @@ export type BellBand = 'now' | 'today' | 'info';
 export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   phone_link: 'now',
   pin_reset: 'now',
+  // R-1188: news for the count (they leave the bell number once seen), but a job for now, as fee_due.
+  new_pin_ask: 'now',
+  owner_back: 'now',
   // R-1224: MettleUp opened the gym's records.
   support_open: 'now',
   // R-1235: until the owner sends the payment again, the plan will end.
@@ -83,6 +86,9 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   // Fresh eyes (12 Dec 2026): the card says "Confirm it on Today"; its button says the same verb.
   phone_link: 'Confirm number',
   pin_reset: 'Check staff',
+  // R-1188: opens Today, where the question stands first on the page.
+  new_pin_ask: 'Answer',
+  owner_back: 'Check staff',
   support_open: 'See why',
   plan_payment_refused: 'See why',
   shop_order: 'See order',

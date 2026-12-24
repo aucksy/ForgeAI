@@ -31,6 +31,7 @@ export const KEPT_STORAGE_KEYS: Readonly<Record<string, KeptPlace>> = {
   },
   'forgeai-widget-token': { why: "the home-screen widget's own key; nothing about the person", flow: 'phone-local-db' },
   [PUSH_FORGET_KEY]: { why: 'the date of an offline erase, until the pop-up address is dropped', flow: 'member-push-token' },
+  'mettleup-qa-play-stand-in': { why: "test builds only: the made-up answer of Google Play, which an erase cannot change either", flow: 'none (test builds only)' },
   [ERASE_LEFT_KEY]: { why: 'the erase steps still to finish, and the old file names they delete; nothing about the person', flow: 'phone-local-db' },
 };
 
@@ -55,6 +56,12 @@ export const KEPT_FOLDERS: Readonly<Record<string, KeptPlace>> = {
   'SQLite/': { why: 'the database itself, emptied by the erase', flow: 'phone-local-db' },
   'exercise-clips/': { why: "the app's own library clips, the same for everyone", flow: 'none (app files)' },
 };
+
+/**
+ * The copy a restore keeps for "Undo the last restore" (store/backupStore.ts), in the documents folder. The erase's
+ * "exports" step deletes it by its name (isExportFile); loading the sample data deletes it by itself (R-1132).
+ */
+export const RESTORE_COPY_FILE = 'forgeai-before-restore.json';
 
 /**
  * The member's photo folders in the documents folder, deleted by the "progress-photos" step.

@@ -37,7 +37,7 @@
  * The ✓ fires its haptic on finger-DOWN (house rule).
  */
 import { createContext, memo, useContext, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Keyboard, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Keyboard, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
@@ -74,6 +74,8 @@ import { flushDraft, useActiveWorkout } from '../store/activeWorkoutStore';
 import type { DraftSet, PrevSet, SetFill } from '../store/activeWorkoutStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
+import { boxTopPad } from './boxText';
+import { letGoOfMachineBox } from './machineBoxCursor';
 import { Glyph } from './TrackerGlyph';
 import { RetapLayer } from './RetapLayer';
 import { boxFontSize, hintTexts, prevLabel, rowLayout, rowWindowWidth, SET_ROW, touchSlop, type RowLayout } from './setRowLayout';
@@ -360,6 +362,7 @@ export const SetRow = memo(function SetRow({
     // Try-out 50597527237 (picture f438b-a0-after-tick): on iPhone Keyboard.dismiss alone left it open, so each of
     // this set's boxes lets go of the cursor too.
     for (const r of [wRef, rRef, tRef, dRef]) r.current?.blur();
+    letGoOfMachineBox(); // R-1133: and a Speed, Incline or Level box
     Keyboard.dismiss();
     if (wasDone) {
       setTypo(null);
@@ -774,7 +777,9 @@ const inputStyle = (fontSize: number) => ({
   fontFamily: type.monoBold,
   fontSize,
   color: color.ink,
-  paddingVertical: 0,
+  // F472: on iPhone the space above puts the number in the middle, as the grey hint is.
+  paddingTop: boxTopPad(Platform.OS, SET_ROW.height, fontSize),
+  paddingBottom: 0,
   paddingHorizontal: 2,
 });
 

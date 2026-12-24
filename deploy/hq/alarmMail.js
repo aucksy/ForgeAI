@@ -12,6 +12,11 @@ export function mailTime(ms) {
   return `${at} (India time)`;
 }
 
+/** "24 Dec, 12:38 pm", for the short words of an alert (R-1245). PURE. */
+export function alertTime(ms) {
+  return new Date(ms).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
 /** "1 minute", "89 minutes", "3 hours". PURE. */
 export function howLong(ms) {
   const minutes = Math.max(1, Math.round(ms / 60_000));
