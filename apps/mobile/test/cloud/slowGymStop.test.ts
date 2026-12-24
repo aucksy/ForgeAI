@@ -58,7 +58,29 @@ vi.mock('@/shop/gymApi', () => {
     await h.gate?.();
     return h.answers[`${what} ${key}`] ?? { ok: false, error: { kind: 'offline' } };
   };
-  return { apiGymMeasures: ask('measures'), apiGymDiets: ask('diets'), apiGymWod: ask('wod'), apiGymPlans: ask('plans'), apiLeaveQuietly: async () => false };
+  return {
+    apiGymMeasures: ask('measures'),
+    apiGymDiets: ask('diets'),
+    apiGymWod: ask('wod'),
+    apiGymPlans: ask('plans'),
+    apiMemberJoinDay: ask('joinDay'),
+    apiTrainerShare3: ask('trainer3'),
+    apiTrainerShare2: ask('trainer2'),
+    apiTrainerShare: ask('trainer1'),
+    apiMateShare: ask('mates'),
+    apiLeaveQuietly: async () => false,
+  };
+});
+vi.mock('@/tracker/services/historyFeed', async (orig) => {
+  const real = (await orig()) as typeof import('@/tracker/services/historyFeed');
+  return {
+    ...real,
+    getHistoryPage: async (...a: Parameters<typeof real.getHistoryPage>) => {
+      const r = await real.getHistoryPage(...a);
+      await step('history');
+      return r;
+    },
+  };
 });
 vi.mock('@/tracker/services/plansService', async (orig) => {
   const real = (await orig()) as typeof import('@/tracker/services/plansService');
@@ -374,6 +396,83 @@ describe('the plans of the gym', () => {
       open();
       await erasing;
       expect([await job, count('plan_days'), count('workout_plans', "name = 'Shared'")]).toEqual(erased ? ['stopped', 0, 0] : ['done', 1, 1]);
+    });
+  }
+});
+
+describe('the shares with the gym', () => {
+  const JOIN_DAY = 'forgeai-gym-join-day';
+  const SINCE = 'forgeai-gym-share-since';
+  const OK = { ok: true, data: true };
+  const MISSING = { ok: false, missing: true };
+  const trainers = async (t: 'start' | 'workout' = 'workout') => (await import('@/shop/trainerSync')).shareWithTrainers(t);
+  const mates = async (t: 'start' | 'workout' = 'workout') => (await import('@/shop/mateSync')).shareWithMates(t);
+
+  const switchesOn = async (): Promise<void> => {
+    const prefs = (await import('@/tracker/phone/phonePrefs')).usePhonePrefs;
+    prefs.setState({ shareWithTrainers: true, trainerSharePending: false, shareWorkoutsWithGym: true, mateSharePending: false });
+    const terms = await import('@/shop/termsReask'); // the member ticked the terms and is an adult
+    terms.setTermsPaused(false);
+    terms.setUnder18Hold(false);
+  };
+
+  beforeEach(async () => {
+    await switchesOn();
+    for (const key of ['key-1', 'key-2']) {
+      h.answers[`joinDay ${key}`] = { ok: true, data: '2026-01-05' };
+      for (const what of ['trainer3', 'trainer2', 'trainer1', 'mates']) h.answers[`${what} ${key}`] = OK;
+    }
+  });
+  const back = async (): Promise<void> => {
+    await switchesOn(); // an erase puts them off
+    (await shop()).getState().setLink(LINK);
+    await accountIs('user-1');
+  };
+
+  it('nothing happens: both go once, the start date is kept, and the next look waits', async () => {
+    expect([await during(trainers, null), await mates()]).toEqual(['sent', 'sent']);
+    expect(JSON.parse(h.store.get(JOIN_DAY) ?? '{}')).toEqual({ memberId: 'm1', day: '2026-01-05' });
+    expect([await trainers('start'), await mates('start')]).toEqual(['throttled', 'throttled']);
+    expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1', 'mates key-1']);
+  });
+
+  it('nothing happens, and an older gym server: the shorter shares go in turn', async () => {
+    h.answers['trainer3 key-1'] = MISSING;
+    h.answers['trainer2 key-1'] = MISSING;
+    expect(await trainers()).toBe('sent');
+    expect(h.asked).toEqual(['joinDay key-1', 'trainer3 key-1', 'trainer2 key-1', 'trainer1 key-1']);
+  });
+
+  for (const [what, end] of ENDS) {
+    it(`${what} while the share for the trainers is made: nothing goes, no start date is kept, and the next look sends`, async () => {
+      expect(await during(trainers, end)).toBe('failed');
+      expect(h.asked).toEqual(['joinDay key-1']);
+      expect([h.store.has(JOIN_DAY), h.store.has(SINCE)]).toEqual([false, false]);
+      await back();
+      expect(await trainers('start')).toBe('sent');
+    });
+    for (const [older, first] of [['12-month', ['trainer3']], ['recent-workouts', ['trainer3', 'trainer2']]] as const) {
+      it(`${what} while the gym says that it has no ${older} share: no shorter one goes`, async () => {
+        for (const x of first) h.answers[`${x} key-1`] = MISSING;
+        h.gate = async () => {
+          // `end` comes in the answer to the last of `first`.
+          if (h.asked[h.asked.length - 1] !== `${first[first.length - 1]} key-1`) return;
+          h.gate = null;
+          await end();
+        };
+        expect(await trainers()).toBe('failed');
+        expect(h.asked).toEqual(['joinDay key-1', ...first.map((x) => `${x} key-1`)]);
+      });
+    }
+    it(`${what} while the share for the gym mates is made: nothing goes, and the next look sends`, async () => {
+      expect(await mates()).toBe('sent');
+      h.asked = [];
+      h.after.history = end;
+      expect(await mates()).toBe('failed');
+      expect(h.asked).toEqual([]);
+      await back();
+      expect(await mates('start')).toBe('sent');
+      expect(h.asked).toEqual(['mates key-1']);
     });
   }
 });

@@ -6,14 +6,10 @@
 import { getStoredAccount } from '@/cloud/accountMeta';
 import { eraseMark } from '@/db/eraseMark';
 
+import { GymJobStopped } from './gymJobStopped';
 import { useGymShop } from './gymStore';
 
-export class GymJobStopped extends Error {
-  constructor() {
-    super('the phone, the account or the gym changed while this was still running; nothing more was written');
-    this.name = 'GymJobStopped';
-  }
-}
+export { GymJobStopped };
 
 async function accountNow(): Promise<string | null> {
   try {
