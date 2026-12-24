@@ -7,6 +7,8 @@
 # 2. The saved routine is started. The treadmill's Incline box: 4, then 5 (45 is over the top of 40): the box keeps 4.
 #    The set is ticked straight from the Incline box, which closes the number pad ("Done" of the pad is on screen before
 #    the tick and gone after it, picture 05b), and the workout's page in History says "incline 4%".
+# 3. R-1156: a number typed on the workout page never moves the Workout tab behind it: pictures 04b (before) and 04c (after)
+#    must show the tab at the same place, with "Resume workout" in view with no scroll.
 # Pictures ios-f420-${TAG}-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -184,6 +186,25 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 30000
+# ---------------------------------------------------------------- R-1156: the Workout tab before a number is typed
+# in-view: the workout page's own top bar
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
+# in-view: the tab bar is always on screen on the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Resume workout"
+- takeScreenshot: ios-f420-${TAG}-04b-workout-tab-before-typing
+# in-view: the card, seen right above
+- tapOn: "Resume workout"
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
 # ---------------------------------------------------------------- a refused number leaves the box (C-50)
 # A treadmill set needs a distance or a time before its tick, so the distance goes in first.
 - runFlow:
@@ -204,6 +225,26 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^Done$"
     timeout: 5000
+# R-1156: the number pad with its "Done" bar was open over the Workout tab. On the first repair the tab behind moved by
+# the height of the pad. No scroll here on purpose: the card must stand where it stood in picture 04b.
+# in-view: the workout page's own top bar
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
+# in-view: the tab bar is always on screen on the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-f420-${TAG}-04c-workout-tab-after-typing
+# in-view: the card is at its place of picture 04b, brought into view there
+- assertVisible: "Resume workout"
+# in-view: the card, seen right above
+- tapOn: "Resume workout"
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
 - runFlow:
     file: sub-find.yaml
     env:

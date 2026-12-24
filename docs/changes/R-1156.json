@@ -21,7 +21,13 @@
     "apps/mobile/test/components/ui/typingRoom.test.ts",
     "apps/mobile/test/lib/f438RevealScroll.test.ts",
     "apps/mobile/qa/ios-gym-tab-join.yaml",
-    "apps/mobile/qa/ios-r862-help.yaml"
+    "apps/mobile/qa/ios-r862-help.yaml",
+    "apps/mobile/src/components/ui/useTypingRoom.ts",
+    "apps/mobile/src/components/ui/PageFront.tsx",
+    "apps/mobile/src/lib/screenBottom.ts",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/(tabs)/_layout.tsx",
+    "apps/mobile/qa/ios-f420-save-routine.yaml"
   ],
   "screens": [
     "Gym tab",
@@ -77,5 +83,7 @@
     }
   },
   "escapes": [],
-  "commits": []
+  "commits": [
+    "0d9ac0415"
+  ]
 }

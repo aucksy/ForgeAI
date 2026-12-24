@@ -61,7 +61,7 @@ Roles: member only. Surfaces: the member app on the iPhone.
 - Lane: Standard
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: my find (iPhone picture, run 51640519688)
-- Critic review: the builder's own critic points, 25 Dec 2026, 8 points answered in review.md; the fresh-eyes review of the batch reads the code
+- Critic review: fresh critic, 25 Dec 2026, 6 points, all answered in review.md
 - Preview: no: the change is on the iPhone only, and the preview build is Android
 - No new design: the same pages with the same layout and words
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Platform, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
 import { useReduceMotion } from './useReduceMotion';
+import { useTypingRoom } from './useTypingRoom';
 
 export interface ScreenProps {
   title?: string;
@@ -172,8 +173,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const scrollH = useRef(0);
   // F438 build find (21 Dec 2026, run 50686836291): the target is worked out in page terms (the box's place in the
   // page's content), so a check made while an earlier scroll is still moving asks for the same end point.
-  // R-1156: `covered` = how much of the page the iPhone keyboard covers (0 for a card that opens).
-  const revealNow = useCallback((node: View, covered = 0, margin: number = space.md) => {
+  const revealNow = useCallback((node: View) => {
     // React Native's ScrollView has getInnerViewRef at run time, but its TypeScript types leave it out (CI 50851719569
     // typecheck, TS2551); the call stays optional, so a build without it only skips the scroll.
     const inner = (scrollRef.current as (ScrollView & { getInnerViewRef?: () => unknown }) | null)?.getInnerViewRef?.();
@@ -181,7 +181,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     node.measureLayout(
       inner as unknown as Parameters<View['measureLayout']>[0],
       (_x, y, _w, h) => {
-        const to = revealTargetY({ boxTop: y, boxBottom: y + h, viewHeight: scrollH.current - covered, topCover: insets.top, margin, current: offsetY.current });
+        const to = revealTargetY({ boxTop: y, boxBottom: y + h, viewHeight: scrollH.current, topCover: insets.top, margin: space.md, current: offsetY.current });
         if (to != null) scrollRef.current?.scrollTo({ y: to, animated: !reduced });
       },
       () => undefined,
@@ -208,25 +208,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
     pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
   }, [runPendingReveal]);
-  // R-1156 (iPhone run 51640519688, ios-r1131g-8): the box with the cursor shows above the iPhone keyboard. The scrolling
-  // part below does it when the keyboard opens (automaticallyAdjustKeyboardInsets). iOS says nothing when the page changes
-  // under an open keyboard (a card that comes in above the box), so the box is looked for again at each new page length,
-  // and once the keyboard has opened. A box that shows already does not move; a box of another page or a sheet is not
-  // inside this page, so nothing happens. Android: KeyboardRoom does it for the whole app.
-  const showTypingBox = useCallback(() => {
-    if (Platform.OS !== 'ios') return;
-    const keyboard = Keyboard.isVisible() ? Keyboard.metrics() : undefined;
-    const box = TextInput.State.currentlyFocusedInput();
-    if (!keyboard || !box) return;
-    frameRef.current?.measureInWindow((_x, y, _w, h) => {
-      revealNow(box as unknown as View, Math.max(0, y + h - keyboard.screenY), 0);
-    });
-  }, [revealNow]);
-  useEffect(() => {
-    if (Platform.OS !== 'ios' || !scroll) return;
-    const sub = Keyboard.addListener('keyboardDidShow', showTypingBox);
-    return () => sub.remove();
-  }, [scroll, showTypingBox]);
+  // R-1156: room for the iPhone keyboard; the box with the cursor stays above it. The clock strip covers the top.
+  const typing = useTypingRoom(scrollRef, insets.top);
 
   return (
     <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -239,15 +222,14 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           }}
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
+            typing.onScroll?.(e);
           }}
           scrollEventThrottle={32}
           onContentSizeChange={() => {
             runPendingReveal();
-            showTypingBox();
+            typing.onContentSizeChange?.();
           }}
-          // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it. Never inside a
-          // KeyboardAvoidingView (two rooms for one keyboard). Android ignores it: KeyboardRoom makes the room there.
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{

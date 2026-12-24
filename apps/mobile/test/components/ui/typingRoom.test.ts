@@ -11,10 +11,12 @@ import { join, relative, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { revealTargetY } from '@/lib/screenBottom';
+import { revealTargetY, typingBoxTargetY, typingRoomOn } from '@/lib/screenBottom';
 
 const SRC = resolve(__dirname, '../../../src');
-const ROOM = "automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}";
+/** The shared hook on the scrolling part (ui/useTypingRoom.ts). Screen joins it with its own handlers. */
+const ROOM = '{...typing}';
+const SCREEN_ROOM = 'automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}';
 
 /** Scrolling parts with a text box somewhere in their file and no room of their own. Each needs its reason. */
 const NO_ROOM_NEEDED: Record<string, string> = {
@@ -71,13 +73,13 @@ function noRoom(text: string): string[] {
   const s = OWN_WINDOW.reduce(without, without(text, 'KeyboardAvoidingView'));
   return [...s.matchAll(/(?<!\w)<(?:Animated\.)?(?:ScrollView|FlatList|SectionList)(?=[\s<>])/g)]
     .map((m) => openTag(s, m.index))
-    .filter((t) => !/\shorizontal\b/.test(t) && !t.includes(ROOM));
+    .filter((t) => !/\shorizontal\b/.test(t) && !t.includes(ROOM) && !t.includes(SCREEN_ROOM));
 }
 
 describe('R-1156: a page with a text box makes room for the iPhone keyboard', () => {
   it('the shared page does it, for all pages that use it', () => {
     expect(noRoom(code.get('components/ui/Screen.tsx')!)).toEqual([]);
-    expect(code.get('components/ui/Screen.tsx')).toContain(ROOM);
+    expect(code.get('components/ui/Screen.tsx')).toContain(SCREEN_ROOM);
   });
 
   it('so does every page that scrolls on its own and holds a box; the few others have a reason here', () => {
@@ -88,14 +90,15 @@ describe('R-1156: a page with a text box makes room for the iPhone keyboard', ()
   it('the 4 pages with their own scrolling part are seen as pages with a box', () => {
     for (const f of ['shop/GymTalkScreen.tsx', 'shop/ShopScreen.tsx', 'app/library/new.tsx', 'app/routines/[id].tsx']) {
       expect(holdsBox(f), f).toBe(true);
-      expect(code.get(f), f).toContain(ROOM);
+      expect(code.get(f), f).toMatch(/ref=\{scrollRef\}[\s\S]{0,500}?\{\.\.\.typing\}/);
+      expect(code.get(f), f).toContain('const typing = useTypingRoom(scrollRef);');
     }
   });
 
   it('never two rooms for one keyboard: no such part, and no scrolling Screen, inside a KeyboardAvoidingView', () => {
     for (const [f, s] of code) {
       for (const m of s.matchAll(/<KeyboardAvoidingView\b[\s\S]*?<\/KeyboardAvoidingView>/g)) {
-        expect(m[0].includes('automaticallyAdjustKeyboardInsets'), f).toBe(false);
+        expect(m[0].includes('automaticallyAdjustKeyboardInsets') || m[0].includes(ROOM), f).toBe(false);
         for (const t of m[0].matchAll(/<Screen\b/g)) expect(openTag(m[0], t.index), f).toContain('scroll={false}');
       }
     }
@@ -112,31 +115,65 @@ describe('R-1156: a page with a text box makes room for the iPhone keyboard', ()
   });
 });
 
+describe('R-1156: only the page in front makes room', () => {
+  it('a page behind another page is off: a number pad with a "Done" bar moved it by the height of the keyboard', () => {
+    expect(typingRoomOn({ was: false, front: false, keyboardUp: true })).toBe(false);
+    expect(typingRoomOn({ was: true, front: false, keyboardUp: false })).toBe(false);
+  });
+  it('the page in front is on; when it goes behind with the keyboard open it goes off only after the keyboard closed', () => {
+    expect(typingRoomOn({ was: false, front: true, keyboardUp: false })).toBe(true);
+    const behind = typingRoomOn({ was: true, front: false, keyboardUp: true });
+    expect(behind).toBe(true);
+    expect(typingRoomOn({ was: behind, front: false, keyboardUp: false })).toBe(false);
+  });
+
+  const hook = strip(readFileSync(join(SRC, 'components/ui/useTypingRoom.ts'), 'utf8'));
+  it('the hook asks this rule when the page moves and when the keyboard has closed, and lets go of the keyboard', () => {
+    expect(hook).toContain('setOn((was) => typingRoomOn({ was, front, keyboardUp: keyboardUp.current }));');
+    expect(hook.slice(hook.indexOf("'keyboardDidHide'"))).toContain('setOn((was) => typingRoomOn({ was, front: inFront.current, keyboardUp: false }));');
+    expect(hook).toContain('automaticallyAdjustKeyboardInsets: front || on');
+    expect(hook).toContain('subs.forEach((s) => s.remove())');
+    expect(hook).toContain('if (!ios) return { automaticallyAdjustKeyboardInsets: false };');
+  });
+  it('both navigators say which page is in front; outside them (welcome, restore) a page counts as in front', () => {
+    expect(code.get('app/_layout.tsx')).toMatch(/<PageFront>\s*<ButtonStrip/);
+    expect(code.get('app/(tabs)/_layout.tsx')).toContain('screenLayout={({ children }) => <PageFront>{children}</PageFront>}');
+    expect(code.get('components/ui/PageFront.tsx')).toContain('value={useIsFocused()}');
+    expect(hook).toContain('createContext(true)');
+  });
+});
+
 describe('R-1156: the box stays in sight when the page changes under an open keyboard', () => {
   // The Gym tab of the picture, in points: the page is 956 high, the keyboard begins at 638, the box ends at 696.
-  const page = { boxTop: 648, boxBottom: 696, topCover: 62, margin: 0, current: 0 };
+  const page = { boxTop: 648, boxBottom: 696, topCover: 62, current: 0, grew: false };
 
   it('the covered code box moves up until it ends at the keyboard', () => {
-    expect(revealTargetY({ ...page, viewHeight: 638 })).toBe(58);
+    expect(typingBoxTargetY({ ...page, viewHeight: 638 })).toBe(58);
+    expect(typingBoxTargetY({ ...page, viewHeight: 638, grew: true })).toBe(58);
   });
   it('negative: with no keyboard, or a box that shows already, nothing moves', () => {
-    expect(revealTargetY({ ...page, viewHeight: 956 })).toBeNull();
-    expect(revealTargetY({ ...page, viewHeight: 638, current: 58 })).toBeNull();
+    expect(typingBoxTargetY({ ...page, viewHeight: 956 })).toBeNull();
+    expect(typingBoxTargetY({ ...page, viewHeight: 638, current: 58 })).toBeNull();
+    expect(typingBoxTargetY({ ...page, viewHeight: 0, grew: true })).toBeNull();
+  });
+  it('a message taller than the free space: its bottom is followed as it grows, its top stays when the keyboard opens', () => {
+    const tall = { boxTop: 300, boxBottom: 1000, viewHeight: 500, topCover: 0, current: 0 };
+    expect(typingBoxTargetY({ ...tall, grew: true })).toBe(500);
+    expect(typingBoxTargetY({ ...tall, grew: true, current: 500 })).toBeNull();
+    expect(typingBoxTargetY({ ...tall, grew: false })).toBe(300);
+    // The card that opens (F438) keeps its old answer.
+    expect(revealTargetY({ ...tall, margin: 12 })).toBe(288);
   });
 
-  const screen = code.get('components/ui/Screen.tsx')!;
-  const from = screen.indexOf('const showTypingBox = useCallback');
-  const body = screen.slice(from, screen.indexOf('}, [revealNow]);', from));
-  it('iPhone only, with the keyboard open and a box of ours in use; the covered part is taken off the page', () => {
-    expect(from).toBeGreaterThan(0);
-    expect(body).toContain("if (Platform.OS !== 'ios') return;");
-    expect(body).toContain('if (!keyboard || !box) return;');
-    expect(body).toContain('Math.max(0, y + h - keyboard.screenY)');
-    expect(screen).toContain('viewHeight: scrollH.current - covered');
+  const hook = strip(readFileSync(join(SRC, 'components/ui/useTypingRoom.ts'), 'utf8'));
+  it('the hook looks when the keyboard has opened and at each new page length', () => {
+    expect(hook.slice(hook.indexOf("'keyboardDidShow'"), hook.indexOf("'keyboardDidHide'"))).toContain('show(false);');
+    expect(hook).toContain('const onContentSizeChange = useCallback(() => show(true), [show]);');
+    expect(hook).toContain('Math.max(0, y + h - keyboard.screenY)');
+    expect(code.get('components/ui/Screen.tsx')).toMatch(/runPendingReveal\(\);\s*typing\.onContentSizeChange\?\.\(\);/);
+    expect(code.get('components/ui/Screen.tsx')).toContain('typing.onScroll?.(e);');
   });
-  it('it runs when the keyboard has opened and at each new page length, and stops with the page', () => {
-    expect(screen).toContain("Keyboard.addListener('keyboardDidShow', showTypingBox)");
-    expect(screen).toContain('return () => sub.remove();');
-    expect(screen).toMatch(/onContentSizeChange=\{\(\) => \{\s*runPendingReveal\(\);\s*showTypingBox\(\);\s*\}\}/);
+  it('one tap on a button works while the keyboard is open on the joined Gym tab', () => {
+    expect(code.get('shop/ShopScreen.tsx')).toMatch(/ref=\{scrollRef\}\s*keyboardShouldPersistTaps="handled"/);
   });
 });

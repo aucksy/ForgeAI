@@ -11,7 +11,7 @@
  */
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import {
   Chip,
@@ -25,6 +25,7 @@ import {
   Skeleton,
   askConfirm,
 } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { Badge } from '@/components/LookBadge';
 import { InlineError } from '@/components/ui/InlineError';
 import { START_FAILED, runGuarded } from '@/lib/guardedAction';
@@ -106,6 +107,8 @@ const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.m
 const RETRY_SHOWN_MS = 400;
 
 export default function RoutineEditorScreen() {
+  const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = typeof params.id === 'string' ? params.id : params.id?.[0];
@@ -709,8 +712,9 @@ export default function RoutineEditorScreen() {
         <EmptyState icon="dumbbell" title="Routine not found" body="This routine may have been deleted." />
       ) : (
         <ScrollView
-          // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+          ref={scrollRef}
+          // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+          {...typing}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: space.lg, paddingBottom: space.xxl }}

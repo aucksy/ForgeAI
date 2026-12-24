@@ -13,7 +13,7 @@
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
@@ -22,6 +22,7 @@ import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { runGymAddedCheck, useGymAddedYou } from '@/shop/gymAddedYouApi';
 import { LinkRow } from '@/components/stats/parts';
 import { Card, Chip, GhostButton, Icon, PrimaryButton, Screen, type IconName } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { GYM_DOOR } from '@/onboarding/connectGym';
 import { doorParts, pendingGymPath, pendingGymWords, readPendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
@@ -221,6 +222,7 @@ function GymShop({ link }: { link: GymLink }) {
   }, [asked]);
   // R-505: "Renew my plan" under a locked "Ask a trainer": back to the top, where "My membership" is.
   const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
   const renewAsked = useRenewRequest((s) => s.at);
   useEffect(() => {
     if (renewAsked != null) scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -319,9 +321,10 @@ function GymShop({ link }: { link: GymLink }) {
       }
     >
       <ScrollView
-        // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
-        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
+        // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+        {...typing}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xxl }}

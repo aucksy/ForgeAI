@@ -12,6 +12,10 @@ It is the same for every state of a member (new, no gym, in a gym, paused, plan 
 - **WHEN** the keyboard is open and a card appears above the box on a shared page
 - **THEN** the page moves until the box shows above the keyboard again
 
+#### Scenario: a message grows
+- **WHEN** she types a message or a routine note of many lines
+- **THEN** the line she types stays above the keyboard
+
 #### Scenario: the end of a long form
 - **WHEN** the keyboard is open on "Help and feedback" and she scrolls down
 - **THEN** the Send button can be brought above the keyboard
@@ -26,6 +30,10 @@ It is the same for every state of a member (new, no gym, in a gym, paused, plan 
 
 ### Requirement: The neighbours stay as they are
 Android and the pages with their own keyboard room SHALL work as before.
+
+#### Scenario: still works: the Workout tab behind the live workout
+- **WHEN** she types a weight in the live workout, taps Done and minimises the workout
+- **THEN** the Workout tab stands where it stood before
 
 #### Scenario: still works: the body part card reveal and the page end above the bottom bar
 - **WHEN** she opens a body part card, or scrolls a page to its end with no keyboard
