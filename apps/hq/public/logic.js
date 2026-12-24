@@ -156,7 +156,7 @@ const ERRORS = {
   BAD_PHONE: 'Type a 10-digit mobile number.',
   EMPTY: 'Fill in every box.',
   GONE: 'That gym or request is not there any more. The page was refreshed.',
-  CONFIRM_CALL: 'Tick that you called the gym’s own number first.',
+  CONFIRM_CALL: 'Choose how you made sure first.',
   PICK_OWNER: 'This gym has more than one owner. Pick the owner.',
   TOO_MANY: 'Too many codes for this gym in the last hour. Wait a little.',
   CLOSED: 'That request is already closed.',
@@ -230,6 +230,7 @@ const ACTIONS = {
   restore_gym: 'Un-paused a gym',
   create_gym: 'Made a gym',
   reset_owner_signin: 'Made a new sign-in code for an owner',
+  restore_owner: 'Brought a removed owner back',
   sign_out_gym: 'Signed a gym out everywhere',
   delete_request_added: 'Wrote down a delete request',
   delete_request_called: 'Called the gym about deleting',
@@ -422,6 +423,67 @@ export function dateWords(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// R-1188: the card "Owner lost their sign-in". The rows come from hq_gym (0193): newPins and removedOwners.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "24 Dec, 6:10 pm" in India time, the same form as in the panel. PURE. */
+export function pinWhen(iso) {
+  const ms = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(ms)) return '';
+  const ist = new Date(ms + 330 * 60_000);
+  const h = ist.getUTCHours();
+  return `${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]}, ${h % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/** What happened with one request for a new PIN; '' for a state without words. PURE. */
+export function newPinLine(row) {
+  const { name, device } = row;
+  const asked = pinWhen(row.askedAt);
+  if (row.state === 'waiting') return `New PIN waiting for ${name}: asked on ${asked} on ${device}. It starts on ${pinWhen(row.startsAt)} if nobody answers.`;
+  if (row.state === 'ready') return `New PIN ready for ${name}: asked on ${asked} on ${device}. It can be used until ${pinWhen(row.endsAt)}. Nobody has used it yet.`;
+  if (row.state === 'stopped') return `New PIN for ${name}, asked on ${asked}: stopped. It will not work.`;
+  if (row.state !== 'started') return '';
+  const started = pinWhen(row.startedAt);
+  if (row.how === 'yes') return `New PIN for ${name} started on ${started}: somebody said Yes on a signed-in device.`;
+  if (row.how === 'known') return `New PIN for ${name} started on ${started} on a device that ${name} used before.`;
+  return `New PIN for ${name} started on ${started} on ${device}, because nobody answered.`;
+}
+
+/** The lines at the top of the card, each { words, tone }. No list (a database before 0193): no lines. PURE. */
+export function newPinLines(rows) {
+  if (!Array.isArray(rows)) return [];
+  const out = [];
+  for (const row of rows) {
+    const words = newPinLine(row);
+    if (!words) continue;
+    out.push({ words, tone: 'info' });
+    if (!row.newNumber || row.state === 'stopped') continue;
+    out.push({
+      tone: 'warn',
+      words: row.state === 'started'
+        ? 'This also moved the login to a new number. Do not trust the number shown here. Use the video call.'
+        : 'When it starts, the login also moves to a new number. Until then, the number shown here is the saved one.',
+    });
+  }
+  return out.length ? out : [{ words: 'No request for a new PIN in the last 14 days.', tone: 'muted' }];
+}
+
+/** "Ravi (9800000002), removed on 20 Dec 2026." PURE. */
+export function removedOwnerLine(o) {
+  return `${o.name} (${o.phone}), removed on ${dateWords(o.removedAt)}.`;
+}
+
+/** Who HQ calls too before a removed owner comes back; '' when the gym has no owner now. PURE. */
+export function presentOwnersLine(owners) {
+  if (!owners.length) return '';
+  return `${owners.length > 1 ? 'Owners' : 'Owner'} now: ${owners.map((o) => `${o.name} (${o.phone})`).join(', ')}. Call a present owner too. If they disagree, stop.`;
+}
+
+/** After the tap. PURE. */
+export function ownerBackWords(name) {
+  return `${name} is an owner again. Now make a sign-in code for ${name}. Ask the owner to check every front desk login.`;
 }
 
 /** iso + n calendar months, counted in UTC with the day held (31 Jan + 1 = 28/29 Feb), like Postgres. */

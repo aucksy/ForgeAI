@@ -61,7 +61,7 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   await expect(sheet(page, 'Change Suresh’s number').getByLabel('New mobile number')).toBeVisible();
   await sheet(page, 'Change Suresh’s number').getByRole('button', { name: 'Next', exact: true }).tap();
   await sheet(page, 'Is this Suresh’s new number?').getByRole('button', { name: 'Yes, save it', exact: true }).tap();
-  await expect(toast(page)).toContainText('Suresh’s number is changed. Suresh is now signed out.');
+  await expect(toast(page)).toContainText('Suresh’s number is changed. Suresh is now signed out. Tap “Make sign-in code” to let them in again.');
   await expect(page.getByText(/\+91 98290 33333/)).toBeVisible();
   expect(server.phoneChanges).toEqual([{ staffId: `s-staff-${SURESH}`, phone: '9829033333' }]);
 
@@ -69,16 +69,17 @@ test('R-653 Change number: a desk number changes now; my own new number waits an
   await buttons.nth(0).tap();
   const mine = sheet(page, 'Change your number');
   await expect(mine.getByText('Keep using your current number until you confirm the new one.')).toBeVisible();
+  await expect(mine).toContainText('To confirm it, sign out on this same phone or computer, tap “Forgot your PIN?”');
   await mine.getByLabel('New mobile number').fill('9829044444');
   await mine.getByRole('button', { name: 'Next', exact: true }).tap();
   const mineSure = sheet(page, 'Is this your new number?');
   await expect(mineSure.getByText('Saving does not switch it yet. Your current number keeps working until you verify the new one on WhatsApp.')).toBeVisible();
   await mineSure.getByRole('button', { name: 'Yes, save it', exact: true }).tap();
   // The toast names the same day as the row's line.
-  await expect(toast(page)).toContainText(/Saved, but not active yet\. To make it active, sign out, tap “Forgot your PIN\?” on the sign-in page and type the new number by \d{1,2} [A-Z][a-z]{2}\./);
+  await expect(toast(page)).toContainText(/Saved, but not active yet\. To make it active, sign out on this same phone or computer, tap “Forgot your PIN\?” on the sign-in page and type the new number by \d{1,2} [A-Z][a-z]{2}\./);
   const day = (await toast(page).textContent()).match(/by (\d{1,2} [A-Z][a-z]{2})\./)[1];
   await expect(page.getByText('Your new number +91 98290 44444 is not active yet.')).toBeVisible();
-  await expect(page.getByText(`on the sign-in page by ${day}. Until then`, { exact: false })).toBeVisible();
+  await expect(page.getByText(`sign out on this same phone or computer, tap “Forgot your PIN?” on the sign-in page and type the new number by ${day}. Until then`, { exact: false })).toBeVisible();
   // While it waits, my row offers only "Cancel new number" (Suresh and Priya keep theirs).
   await expect(buttons).toHaveCount(2);
   await expectFitsPhone(page, 'on Staff & sign-in with a waiting number');

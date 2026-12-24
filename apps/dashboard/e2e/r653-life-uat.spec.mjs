@@ -165,7 +165,7 @@ test('R-653 life: Forgot PIN on an unused login stays refused through turning, l
   wa.on = true;
   await signOutHere(page);
   const resets = [];
-  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+  await page.route('**/rest/v1/rpc/staff_ask_new_pin', async (route) => {
     resets.push(route.request().postDataJSON() ?? {});
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'IDLE_LOGIN' }) });
   });
@@ -242,7 +242,7 @@ test('R-653 life: "Change number" keeps the confirm step through turning and lea
   expect(server.phoneChanges).toEqual([]);
   await shot(page, 'change-number-offline');
   await sure.getByRole('button', { name: 'Yes, save it', exact: true }).tap();
-  await expect(toast(page)).toContainText('Suresh’s number is changed. Suresh is now signed out.');
+  await expect(toast(page)).toContainText('Suresh’s number is changed. Suresh is now signed out. Tap “Make sign-in code” to let them in again.');
   expect(server.phoneChanges).toEqual([{ staffId: `s-staff-${SURESH}`, phone: '9829033333' }]);
 
   // A reload half way (typed, not saved): nothing kept, nothing changed.

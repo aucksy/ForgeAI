@@ -145,6 +145,9 @@ declare
     -- 0122 (R-653): an owner changes a number on Staff & sign-in (the key first: the gym OWNER only, his own row or a
     -- desk row; his own new number only waits until a WhatsApp code proves it).
     'owner_change_person_phone',
+    -- 0193 (R-1188): known devices. staff_ask_new_pin needs the same one-use signed proof; the state only the random key
+    -- of that request; the other three a live sign-in (each acts on its own login; an owner also answers for his gym).
+    'staff_remember_browser','staff_ask_new_pin','staff_new_pin_state','staff_new_pin_asks','staff_answer_new_pin',
     -- 0120 (R-653): the panel's "Start demo" marks the gym it just made (the owner key; a new, empty gym only).
     'owner_mark_demo_gym',
     -- 0068: find my gym by my proven number (a one-use signed 'member' proof; the link also needs the member key).

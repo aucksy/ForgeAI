@@ -35,7 +35,13 @@ import {
   needsTotal,
   newGymsToCheck,
   titleWithCount,
+  newPinLine,
+  newPinLines,
+  pinWhen,
   recordCells,
+  ownerBackWords,
+  presentOwnersLine,
+  removedOwnerLine,
   rupees,
   rupeesExact,
 } from '../public/logic.js';
@@ -97,7 +103,7 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
 });
 
 test('every action the server logs has words on the Log page', () => {
-  const sql = ['0026_hq_audit_and_counts.sql', '0027_hq_actions.sql', '0028_hq_breakglass_and_logs.sql', '0030_plans_and_trials.sql']
+  const sql = ['0026_hq_audit_and_counts.sql', '0027_hq_actions.sql', '0028_hq_breakglass_and_logs.sql', '0030_plans_and_trials.sql', '0193_known_devices.sql']
     .map((f) => readFileSync(new URL(`../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const worker = readFileSync(new URL('../../../deploy/hq/api.js', import.meta.url), 'utf8') + readFileSync(new URL('../../../deploy/hq/worker.js', import.meta.url), 'utf8');
@@ -578,6 +584,45 @@ test('web totals: feedback is the last 12 months; leads keep won ones, others 12
     feedback: ['2 new', '40 in the last 12 months'],
     leads: ['1 new', '9 in all (won leads stay; others are deleted after 12 months)'],
   });
+});
+
+// R-1188: the card "Owner lost their sign-in" says what happened with a new PIN. Times in India time.
+const pin = (extra = {}) => ({ name: 'Asha', device: 'Android phone', state: 'waiting', askedAt: '2026-12-23T08:30:00Z', startsAt: '2026-12-24T12:40:00Z', endsAt: '2026-12-26T12:40:00Z', startedAt: null, how: null, newNumber: false, ...extra });
+const MOVED = 'This also moved the login to a new number. Do not trust the number shown here. Use the video call.';
+
+test('HQ sees the waiting PIN: one line for each state', () => {
+  assert.equal(pinWhen('2026-12-24T12:40:00Z'), '24 Dec, 6:10 pm');
+  assert.equal(pinWhen('2026-12-31T18:30:00Z'), '1 Jan, 12:00 am', 'midnight in India');
+  assert.equal(pinWhen('not a time'), '');
+  assert.equal(newPinLine(pin()), 'New PIN waiting for Asha: asked on 23 Dec, 2:00 pm on Android phone. It starts on 24 Dec, 6:10 pm if nobody answers.');
+  assert.equal(newPinLine(pin({ state: 'ready' })), 'New PIN ready for Asha: asked on 23 Dec, 2:00 pm on Android phone. It can be used until 26 Dec, 6:10 pm. Nobody has used it yet.');
+  assert.equal(newPinLine(pin({ state: 'stopped' })), 'New PIN for Asha, asked on 23 Dec, 2:00 pm: stopped. It will not work.');
+  const started = { state: 'started', startedAt: '2026-12-25T05:00:00Z' };
+  assert.equal(newPinLine(pin({ ...started, how: 'time' })), 'New PIN for Asha started on 25 Dec, 10:30 am on Android phone, because nobody answered.');
+  assert.equal(newPinLine(pin({ ...started, how: 'yes' })), 'New PIN for Asha started on 25 Dec, 10:30 am: somebody said Yes on a signed-in device.');
+  assert.equal(newPinLine(pin({ ...started, how: 'known' })), 'New PIN for Asha started on 25 Dec, 10:30 am on a device that Asha used before.');
+  assert.equal(newPinLine(pin({ state: 'replaced' })), '', 'a state without words shows no line');
+});
+
+test('HQ sees the waiting PIN: a moved number is a warning, no request says so, an older database shows nothing', () => {
+  const moved = pin({ state: 'started', startedAt: '2026-12-25T05:00:00Z', how: 'time', newNumber: true });
+  assert.deepEqual(newPinLines([moved, pin()]).map((l) => [l.words, l.tone]), [[newPinLine(moved), 'info'], [MOVED, 'warn'], [newPinLine(pin()), 'info']]);
+  const wait = newPinLines([pin({ newNumber: true })]);
+  assert.equal(wait.length, 2);
+  assert.notEqual(wait[1].words, MOVED, 'a number that did not move yet is not called moved');
+  assert.equal(newPinLines([pin({ state: 'stopped', newNumber: true })]).length, 1, 'stopped: the number did not move');
+  assert.deepEqual(newPinLines([]), [{ words: 'No request for a new PIN in the last 14 days.', tone: 'muted' }]);
+  assert.deepEqual(newPinLines(undefined), [], 'still works: the gym page in HQ');
+  assert.equal(removedOwnerLine({ name: 'Ravi', phone: '9800000002', removedAt: '2026-12-20T08:30:00Z' }), 'Ravi (9800000002), removed on 20 Dec 2026.');
+  assert.equal(actionWords('restore_owner'), 'Brought a removed owner back');
+});
+
+test('HQ brings an owner back: the present owners are named first, and the desk is checked after', () => {
+  assert.equal(presentOwnersLine([{ name: 'Asha', phone: '9800000001' }]), 'Owner now: Asha (9800000001). Call a present owner too. If they disagree, stop.');
+  assert.equal(presentOwnersLine([{ name: 'Asha', phone: '9800000001' }, { name: 'Om', phone: '9800000003' }]),
+    'Owners now: Asha (9800000001), Om (9800000003). Call a present owner too. If they disagree, stop.');
+  assert.equal(presentOwnersLine([]), '', 'nobody to call');
+  assert.equal(ownerBackWords('Ravi'), 'Ravi is an owner again. Now make a sign-in code for Ravi. Ask the owner to check every front desk login.');
 });
 
 // R-1187 HQ: storage line (deploy/hq/room.js judges; these are the words).

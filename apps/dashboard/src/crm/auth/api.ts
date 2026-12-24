@@ -92,7 +92,9 @@ export async function signIn(phone: string, code: string, gymId?: string): Promi
   if (pick) throw pick;
   if (r && typeof r === 'object' && typeof r.error === 'string') {
     const left = typeof r.triesLeft === 'number' ? r.triesLeft : null;
-    throw new SignInError(authErrorCode(r.error), left);
+    // R-1188 (0193): when the new PIN starts, or when to come back, and whose login it is.
+    const at = Date.parse(String(r.startsAt ?? r.lockedUntil ?? ''));
+    throw new SignInError(authErrorCode(r.error), left, Number.isFinite(at) ? at : null, { role: r.role === 'owner' ? 'owner' : 'staff', hasOldPin: r.hasOldPin === true });
   }
   return signedInFromRow(r);
 }

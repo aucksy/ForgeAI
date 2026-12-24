@@ -34,10 +34,23 @@ import {
   newPinError,
   NO_PIN_HINT,
   normalizeMobile,
+  SignInError,
 } from './signin';
 import { TermsWords, TERMS_VERSION } from './TermsGate';
 
 const badPhone = () => t('Type a 10-digit mobile number, like 98290 12345.');
+
+/** R-1188: "Your new PIN starts on ...". The first line is the news, the second says what to do now. */
+function WaitNotice({ words }: { words: string }) {
+  const [news = '', next = ''] = words.split('\n');
+  const p = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink } as const;
+  return (
+    <div role="alert" style={{ padding: `${space.md}px ${space.lg}px`, borderRadius: 10, border: `1px solid ${color.warning}`, background: color.surfaceSunken, marginBottom: space.lg }}>
+      <p style={{ ...p, fontWeight: 700 }}>{news}</p>{' '}
+      <p style={{ ...p, marginTop: space.sm }}>{next}</p>
+    </div>
+  );
+}
 
 /**
  * `heading`: the card's "Sign in" title and line. Drawn here so it hides while "Forgot your PIN?" is open
@@ -49,6 +62,8 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** R-1188: the new PIN starts later. News, not a mistake: no red box. */
+  const [waits, setWaits] = useState(false);
   // F187: "Forgot your PIN?" by WhatsApp, only while the WhatsApp code is switched on.
   // 8 Nov 2026: 'inbound' = "Verify with WhatsApp" (the person sends us a message); 'send' = the old code.
   const mode = usePhoneCodeMode();
@@ -76,6 +91,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
       if (err instanceof PickGymError) {
         setChoices(err.gyms);
       } else {
+        setWaits(err instanceof SignInError && err.code === 'PIN_WAITS' && err.at !== null);
         setError(authErrorWords(err));
       }
       setBusy(false);
@@ -90,7 +106,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
     return (
       <>
         <GymPicker gyms={choices} busy={busy} onPick={(id) => void open(id)} onBack={() => { setChoices(null); setCode(''); }} />
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {error && (waits ? <WaitNotice words={error} /> : <ErrorBanner>{error}</ErrorBanner>)}
       </>
     );
   }
@@ -148,7 +164,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
       />
       {error && (
         <div style={{ marginTop: space.md }}>
-          <ErrorBanner>{error}</ErrorBanner>
+          {waits ? <WaitNotice words={error} /> : <ErrorBanner>{error}</ErrorBanner>}
         </div>
       )}
       <div style={{ marginTop: space.lg }}>

@@ -5,6 +5,7 @@
 -- Fake numbers only (90000 0xxxx); the secret here is a test value.
 do $$
 declare
+  mk text;
   sec text := 'test-secret-0123456789abcdef0123456789abcdef';
   owner_ph text := '9000061001'; desk_ph text := '9000061002'; nobody_ph text := '9000061003'; new_ph text := '9000061004';
   gid uuid; gid2 uuid; s_owner uuid; s_owner2 uuid; s_desk uuid; grp uuid;
@@ -59,11 +60,13 @@ begin
   -- 3. Forgot PIN with a good 'pin' proof: every row of that number gets the PIN; lock and tries cleared.
   body := 'v1.pin.' || owner_ph || '.' || (now_s + 900) || '.' || repeat('a', 32);
   p := body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex');
+  -- 0193: on a browser where the owner was signed in, the new PIN starts at once.
+  mk := public.staff_remember_browser(public._new_session(s_owner, 'pc61'))->>'mark';
   -- A weak PIN is refused and does NOT use up the proof.
-  r := public.staff_reset_pin_with_proof(p, '123456');
+  r := public.staff_ask_new_pin(p, '123456', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'WEAK_PIN' then fails := fails || ' 3a:' || r::text; end if;
-  r := public.staff_reset_pin_with_proof(p, '730591');
+  r := public.staff_ask_new_pin(p, '730591', mk);
   checks := checks + 1;
   if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 2 then fails := fails || ' 3b:' || r::text; end if;
   select count(*) into n from public.gym_staff_pins
@@ -79,31 +82,31 @@ begin
   if r->>'via' is distinct from 'pin' then fails := fails || ' 3e:' || r::text; end if;
 
   -- 4. A proof works once; a changed, expired, too long-lived or other-purpose proof never.
-  r := public.staff_reset_pin_with_proof(p, '730592');
+  r := public.staff_ask_new_pin(p, '730592', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4a:' || r::text; end if;
   body := 'v1.pin.' || desk_ph || '.' || (now_s + 900) || '.' || repeat('b', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac('v1.pin.' || owner_ph || '.' || (now_s + 900) || '.' || repeat('b', 32), sec, 'sha256'), 'hex'), '730593');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac('v1.pin.' || owner_ph || '.' || (now_s + 900) || '.' || repeat('b', 32), sec, 'sha256'), 'hex'), '730593', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4b:' || r::text; end if;
   body := 'v1.pin.' || desk_ph || '.' || (now_s - 1) || '.' || repeat('c', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730594');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730594', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4c:' || r::text; end if;
   body := 'v1.pin.' || desk_ph || '.' || (now_s + 3600) || '.' || repeat('d', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730595');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730595', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4d:' || r::text; end if;
   body := 'v1.signup.' || desk_ph || '.' || (now_s + 900) || '.' || repeat('e', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730596');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730596', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4e:' || r::text; end if;
-  r := public.staff_reset_pin_with_proof('anything', '730597');
+  r := public.staff_ask_new_pin('anything', '730597', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 4f:' || r::text; end if;
   -- A number with no account: NO_PERSON, nothing made.
   body := 'v1.pin.' || nobody_ph || '.' || (now_s + 900) || '.' || repeat('f', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730598');
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730598', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'NO_PERSON' then fails := fails || ' 4g:' || r::text; end if;
 
