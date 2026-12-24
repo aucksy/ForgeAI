@@ -196,6 +196,18 @@ describe('the plan the native card is handed (livePlan)', () => {
     ]);
   });
 
+  it('R-1172: a second drop set takes the numbers of the first', () => {
+    const fromOf = (sets: DraftSet[]) => livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', sets)] }, realFill, 'metric', 90)?.steps.map((s) => [s.setKey, s.from?.setKey ?? null]);
+    expect(fromOf([row('a1'), row('d1', { setType: 'drop' }), row('d2', { setType: 'drop' })])).toEqual([
+      ['a1', null],
+      ['d1', null],
+      ['d2', 'd1'],
+      [null, null],
+    ]);
+    // Only a drop set right above it: after a normal set in between, the member sets the weight.
+    expect(fromOf([row('d1', { setType: 'drop' }), row('a1'), row('d2', { setType: 'drop' })])?.[2]).toEqual(['d2', null]);
+  });
+
   it('a set with a typed weight and no reps is open too, and keeps its own weight', () => {
     const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2', { weightKg: 50 }), row('a3')])] }, realFill, 'metric', 90);
     expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null])).toEqual([
@@ -382,6 +394,20 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     const sync = fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8');
     expect(sync.match(/putDataItem\(/g)).toHaveLength(1);
     expect(sync).toMatch(/internal fun workout\([\s\S]*?values\.putAll\(settings\)\s*put\(ctx, PATH_WORKOUT, values\)/);
+  });
+  it('R-1172: a correction sets the button of the rest again', () => {
+    const fixed = offline.match(/if \(queued == Queued\.FIXED\) \{[\s\S]*?return true/)?.[0] ?? '';
+    expect(fixed).toContain('RestCard.setDoneTarget(ctx, target)');
+    expect(fixed).toContain('WearSync.rest(ctx, r)');
+  });
+  it("R-1172: the rest's Done row is made in WearWire", () => {
+    expect(fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8')).toContain('WearWire.restRow(');
+  });
+  // Two threads: the one with the older content must never get the higher number, or the watch keeps the older content.
+  it('R-1172: a message is taken and sent in one step', () => {
+    const flush = fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8').match(/private fun flush\([\s\S]*?\r?\n {2}\}/)?.[0] ?? '';
+    expect(flush).toContain('outbox.sendDue');
+    expect(flush).not.toContain('takeDue');
   });
   it('no block comment opens inside a KDoc (Kotlin block comments nest)', () => {
     for (const src of [offline, card, receiver, mod, fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8')]) {

@@ -1,0 +1,34 @@
+# R-1172 (part uf510, flow 3, after flow b): two more sets for the workout that is open, so that sets 5 and 6 follow the
+# saved set 4 (65 x 5) and both have numbers from the app. Nothing is typed and nothing is ticked. The script then ends
+# the app, and watch_done.py logs set 5 as the watch does, with 62.5 kg in place of 65: set 6 must take 62.5.
+# NOT force-stopped first: the workout stays open as flow b left it. Pictures rel-f510-*.png.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- tapOn:
+    text: "^Add set$"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add set$"
+- tapOn:
+    text: "^Add set$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Dumbbell Preacher Curl set 6 weight, .*"
+- takeScreenshot: rel-f510-4-six-sets

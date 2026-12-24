@@ -1057,6 +1057,37 @@ class WatchLinkTest {
     }
   }
 
+  /** R-1172 M2: "-15" and then the end, on the watch. The phone's answer to "-15" comes after the end: the rest stays ended. */
+  @Test
+  fun anEndedRestStaysEnded() {
+    val began = now() - 20_000L
+    phone.rest(startedAt = began, endsAt = now() + 40_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ends = WatchState.rest(ctx)!!.endsAt
+    WatchState.skipRest(ctx)
+    assertNull(WatchState.rest(ctx))
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("no countdown again", WatchState.rest(ctx))
+    assertFalse("no countdown card", shown(RestAlerts.LIVE_ID))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M3: they ended a rest here, and then the phone made it longer, or the next set's rest starts: it counts down. */
+  @Test
+  fun anEndedRestThatThePhoneMadeLongerRuns() {
+    for (sameStart in listOf(true, false)) {
+      startOver()
+      val began = now() - 20_000L
+      val ends = now() + 40_000L
+      phone.rest(startedAt = began, endsAt = ends)
+      WatchState.skipRest(ctx)
+      val later = ends + 15_000L
+      phone.rest(startedAt = if (sameStart) began else began + 10_000L, endsAt = later)
+      assertEquals("same start $sameStart: the countdown runs", later, WatchState.rest(ctx)?.endsAt)
+      assertTrue("same start $sameStart: no buzz yet", buzzes.isEmpty())
+    }
+  }
+
   /** R8: with no rest running a tap changes nothing. */
   @Test
   fun theRestButtonsWithNoRestChangeNothing() {
