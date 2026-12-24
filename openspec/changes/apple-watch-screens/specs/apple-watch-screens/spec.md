@@ -100,6 +100,11 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 - WHEN he double-taps "Skip", an effort number or "OK", and the next set opens under his finger
 - THEN no set is logged: Done does nothing in the first second after its set appeared
 
+#### Scenario: Done with no rest after it
+- WHEN rest is "Off", or the next set is a drop set, and he taps Done
+- THEN the page of the next set shows "Saved" in the place of the "Previous workout" line for 2 seconds, then that line again, and the name, the boxes and Done do not move
+- AND with the phone not near it says "Saved on your watch", and after "Not saved" it says neither
+
 #### Scenario: warm-up, drop set, timed set, weight only, reps only
 - WHEN one of these sets is next
 - THEN the line under the name says "Warm-up" or "Drop set", a timed set with a time shows its goal with no box and Done logs it as the phone shows it, and the other two show their one box
