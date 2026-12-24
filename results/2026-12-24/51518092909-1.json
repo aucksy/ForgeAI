@@ -1,0 +1,54 @@
+[
+ {
+  "test": "apps/dashboard",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "d8c9481cea9f1c24dcf807b5350e46694b10e056"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/money-journey-words",
+  "sha": "5d3a40a1ebc99a7a5b8fae88d46a073094c8cae1",
+  "run_id": 51518092909,
+  "round": 2,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 2.2,
+   "wait": 0.3
+  },
+  "date": "2026-12-24"
+ },
+ {
+  "test": "apps/dashboard/test/legal/dataFlows.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "572b93c678a49c13644c00bbef67005c07e252ca"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/money-journey-words",
+  "sha": "5d3a40a1ebc99a7a5b8fae88d46a073094c8cae1",
+  "run_id": 51518092909,
+  "round": 2,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 2.2,
+   "wait": 0.3
+  },
+  "date": "2026-12-24"
+ }
+]
