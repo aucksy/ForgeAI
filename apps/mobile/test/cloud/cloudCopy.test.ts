@@ -1022,3 +1022,34 @@ describe('review fixes: nothing is lost', () => {
     expect(calls).toEqual([':', 'zz:unreadable']);
   });
 });
+
+describe('two phones with one account', () => {
+  const BENCH = 'Barbell Bench Press';
+  const updated = (): void => db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  const online = (server: FakeServer, on: boolean): void => {
+    server.fail = on ? null : 'offline';
+    server.getFail = server.fail;
+    if (on) db.raw.run('UPDATE cloud_copy_queue SET next_try_at = 0');
+  };
+  const copied = async (n: number): Promise<{ server: FakeServer; sync: typeof import('@/cloud/copySync'); ids: string[] }> => {
+    await phone();
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) ids.push(await workout(T + i * DAY, [[BENCH, 80 + i, 5]]));
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('first', { force: true });
+    return { server, sync, ids };
+  };
+
+  it('both imported the same history: each workout stays one time, on the phone and in the account', async () => {
+    const { server, sync } = await copied(3);
+    for (const r of [...server.rows.values()]) if (r.kind === 'w') server.rows.set(`w:o-${r.id}`, { ...r, id: `o-${r.id}`, editedAt: r.editedAt + 5 });
+    updated();
+    for (const why of ['1', '2', '3']) {
+      await sync.copyNow(why, { force: true });
+      expect(workouts()).toHaveLength(3);
+    }
+    expect(server.live('w')).toHaveLength(3);
+    expect(queued()).toEqual([]);
+  });
+});

@@ -198,6 +198,14 @@ describe('bring back: the restore merge', () => {
     expect(p.apply).toEqual([]);
   });
 
+  it('two phones imported the same workout: the one here takes the id that stays, whichever is newer', () => {
+    for (const other of [4, 6]) {
+      const plan = planMerge([sv('here', '"SAME"', 5), sv('other', '"SAME"', other)], [w('here', '"SAME"')], [st('here', '"SAME"', 5)], packHash, NOW);
+      expect(plan.apply.map((a) => [a.id, a.replaces])).toEqual(other === 6 ? [['other', 'here']] : []);
+      expect(plan.serverDeletes.map((d) => d.id)).toEqual([other === 6 ? 'here' : 'other']);
+    }
+  });
+
   it('a delete never matches another id', () => {
     const p = merge([sv('server-id', null, NOW)], [w('phone-id', '["X"]')]);
     expect(p.remove).toEqual([]);

@@ -79,6 +79,10 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a member signed out, the phone holds their profile, routines, body weight or own exercises but no workout, and another account signs in
 - **THEN** the sign-in is refused as with workouts, with the same choices; the same account is never refused, nor is a phone that only holds what every new phone has
 
+#### Scenario: two phones imported the same history
+- **WHEN** the account holds each workout two times, once from each phone, and a bring-back runs
+- **THEN** each workout is on the phone one time and in the account one time
+
 #### Scenario: a workout that grew too long
 - **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
 - **THEN** the phone keeps its long version

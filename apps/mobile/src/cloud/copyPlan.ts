@@ -166,7 +166,6 @@ export function planMerge(
   const byKey = new Map(local.map((l) => [keyOf(l), l]));
   const byContent = new Map<string, LocalItem>();
   for (const l of local) if (l.kind === 'w' && !byContent.has(`w:${l.hash}`)) byContent.set(`w:${l.hash}`, l);
-  const serverKeys = new Set(server.map(keyOf));
 
   /**
    * When the phone's version was made. Too long for the account (R-1132): always after its last copy, because the
@@ -194,6 +193,8 @@ export function planMerge(
     }
     live.push(s);
   }
+  // Without the duplicates that go: a workout here under such an id is the twin of the one that stays (R-1132).
+  const serverKeys = new Set(live.map(keyOf));
   const claimed = new Set<string>();
 
   for (const s of live) {
