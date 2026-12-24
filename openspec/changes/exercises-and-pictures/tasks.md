@@ -2,12 +2,13 @@
 
 Read first: `proposal.md`, `specs/exercise-library/spec.md`, `design.md` (D1 to D9), `new-rows.json`. Build in a fresh worktree of origin/main,
 after the Saturday 26 December release. Paths starting with `src/`, `test/`, `qa/`, `scripts/build-` are under `apps/mobile/`. Nothing runs on
-the laptop except the two generator scripts and at most one small test file. Never edit `src/engine/*` or `src/db/schema.ts`.
+the laptop except the two generator scripts and at most one small test file. Each group is well under 2 hours of
+work for a build chat (all groups together: about an hour, an estimate); cloud runs and the owner's try come on top. Never edit `src/engine/*` or `src/db/schema.ts`.
 
 Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh workflow run ci.yml --ref lab/exercises-and-pictures`
 (a lab push starts no check by itself). Write each run id beside its task.
 
-## 1. Start: T-bar picture and the failing tests (apps/mobile, about 1.5 hours)
+## 1. Start: T-bar picture and the failing tests (apps/mobile)
 
 - [ ] 1.1 `git fetch`, then `git ls-tree -r origin/main --name-only | grep plate_loaded_t_bar_row__`. Three files (`__start`, `__end`, `__thumb`) in
   `apps/mobile/assets/exercise-pictures-own/` = the T-bar is ready. Fewer = follow design D9 in every task below. Write "T-bar: ready" or "T-bar:
@@ -48,7 +49,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   Push to lab and run ci.yml. Proof: the new tests are red for the missing feature, `unchanged first results` prints today's names. Label
   this run "expected red: tests before the build". Note the id.
 
-## 2. The 20 exercises and search words (docs, apps/mobile, about 1 hour)
+## 2. The 20 exercises and search words (docs, apps/mobile)
 
 - [ ] 2.1 Copy the `row` object of each entry of `new-rows.json` to the end of the list in `docs/exercise-library/part_<part>.json`.
 - [ ] 2.2 Change the aliases of the 6 existing rows as in the first table of D4.
@@ -61,7 +62,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   shoulder." `src/tracker/plans/builder.ts`: `SWAP_POOL` also needs `!NEVER_SUGGESTED.has(e.key)`. `src/tracker/engine/balanceBlock.ts`: the CATALOG loop in
   `bestFor` skips those keys. Proof: tests of 1.3 green in the run of 4.5.
 
-## 3. The library update and the name repair (apps/mobile, about 1.5 hours)
+## 3. The library update and the name repair (apps/mobile)
 
 - [ ] 3.1 `src/tracker/catalog/catalogSync.ts`: `repairs` in `SyncPlan`, filled in `planCatalogSync` by the rule and the name order of D2.
 - [ ] 3.2 Same file, `applyCatalogSync`: the UPDATE of D2 for each repair, after the links and before the inserts, in the same transaction.
@@ -70,7 +71,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 3.4 Update any test in `test/onboarding/catalog.test.ts`, `test/tracker/phase4Exercises.test.ts` and other files that fixes version 2 or 402 as the library
   size. Change only that number. Any other red test is a question under "Open from build".
 
-## 4. Pictures and captions (docs, apps/mobile, about 1.5 hours)
+## 4. Pictures and captions (docs, apps/mobile)
 
 - [ ] 4.1 `docs/exercise-library/repdb-match.json`: the 29 rows of D5 with their marks, in A to Z order like the rest.
 - [ ] 4.2 `scripts/build-exercise-pictures.py`: carry `moving` into `pictures.ts` and the type `ExercisePictures` (`moving?: true`); stop with "moving needs single: <key>" when
@@ -82,7 +83,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   comments that say every single picture is a hold.
 - [ ] 4.5 Push to lab, run ci.yml. Proof: all tests of group 1 green, type check green, no other test changed. Note the id.
 
-## 5. Words outside the library (deploy/panel, apps/dashboard, docs, about 0.5 hour)
+## 5. Words outside the library (deploy/panel, apps/dashboard, docs)
 
 - [ ] 5.1 `apps/dashboard/public/member-site/index.html` line 391: 402 -> 422 in the visible text and in `data-hi`. Search the same file for another "402" about
   exercises and change it too.
@@ -96,7 +97,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 5.5 Tracker: rows F597 and F603 get "part 1 built", the 64 without a picture, and parts 2 and 3 by number. Add one new row: "Add the 20 new exercises to the trainers' list and
   the 4 Smith machine ones to busy machines, when at least 80% of active phones have the new version."
 
-## 6. Phone tests written and tried out (apps/mobile/qa, scripts/ci, about 2 hours)
+## 6. Phone tests written and tried out (apps/mobile/qa, scripts/ci)
 
 - [ ] 6.1 New flow `qa/uat-rel-new-exercises.yaml`; start it like `uat-rel-pics-own.yaml` (demo data, Profile, "Exercises"). Steps, with a picture `rel-newex-NN-<word>.png` at each:
   1. Search "plate loaded": "View Plate-Loaded T-Bar Row" is first. Open it: "Start position of Plate-Loaded T-Bar Row" and "End position of ..." visible.
@@ -122,7 +123,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   "try-out of a new flow"` (about 9 minutes of test), and the iPhone trial with `ios-r985,ios-update` in `ios.yml`. Keep the new Android flow in the fence until 2 clean runs
   in a row. Read every picture. Note the ids.
 
-## 7. Preview for the owner (about 0.5 hour, then his try)
+## 7. Preview for the owner (then his try)
 
 - [ ] 7.1 Fresh-eyes review of the pictures of 6.6 (fresh-eyes-screens helper): right man, right machine, nothing cut off, caption true. Fix every real finding.
 - [ ] 7.2 Push the work to `preview/exercises-and-pictures` (`preview.yml`). Send him the link with this list:
@@ -134,7 +135,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 7.4 Fix his finds on the preview branch. After his "looks good", make a new commit with this line filled in here:
   Preview answer line: (none yet)
 
-## 8. Land and full test (about 1 hour of work, then cloud time)
+## 8. Land and full test
 
 - [ ] 8.1 Push the new commit of 7.4 to `land/exercises-and-pictures`. Proof: ci.yml green and main moved to this commit; run id.
 - [ ] 8.2 The library is a shared part, so the whole Android set runs: `python scripts/ci/qa_dispatch.py --ref main --only "" --profile default`. It proves the still-works
