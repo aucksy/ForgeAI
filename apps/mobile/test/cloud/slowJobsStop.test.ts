@@ -402,7 +402,7 @@ describe('a phone with someone\u2019s own data asks before another account is us
     await first();
     expect(count('workout_sessions')).toBeGreaterThan(10);
     expect(await next()).toBe('in');
-    await workout(Date.now(), [[BENCH, 80, 5]]);
+    await workout(T, [[BENCH, 80, 5]]);
     expect(await next('user-3')).toBe('refused');
   });
 });

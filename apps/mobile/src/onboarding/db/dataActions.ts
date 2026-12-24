@@ -21,7 +21,6 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, getMeta, setMeta } from '@/db';
 import { noteErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
-import { EXERCISES } from '@/db/seed/exercises';
 import { PLAN_NAME } from '@/db/seed/plan';
 import { SEED_PROFILE } from '@/db/seed/profile';
 import { forceReseed } from '@/db/seed';
@@ -32,7 +31,7 @@ import { seedDemoMeasurements } from '@/tracker/db/demoBody';
 import { deleteAllProgressPhotoFiles } from '@/tracker/services/progressPhotos';
 import { deleteAllWorkoutPhotoFiles } from '@/tracker/services/workoutPhotos';
 
-import { insertExerciseCatalog } from './catalog';
+import { catalogRows, EXERCISE_COLUMNS, insertExerciseCatalog } from './catalog';
 import { computeTargets, normalizeName, type OnboardingInput } from '../form';
 import { eraseDeviceData, eraseExerciseMedia } from '../eraseDevice';
 
@@ -261,7 +260,8 @@ export async function holdsOwnData(): Promise<boolean> {
   // Not the demo: no date is before '' and no row is the demo's, so every row counts.
   const until = demo ? await demoUntil() : '';
   const on = demo ? 1 : 0;
-  const seeded = EXERCISES.map((e) => e.name);
+  // The first library's names: a row the catalog has not linked yet has no catalog_key either.
+  const seeded = catalogRows().map((r) => r[EXERCISE_COLUMNS.indexOf('name')]);
   const row = await db.getFirstAsync<{ own: number }>(
     `SELECT (
        (? = 0 AND EXISTS (SELECT 1 FROM user_profile))

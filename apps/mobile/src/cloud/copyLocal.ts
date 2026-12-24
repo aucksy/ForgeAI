@@ -429,9 +429,6 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
         continue;
       }
       if (ok === 'mapped') notRemembered.add(`${a.kind}:${a.id}`);
-      // R-1132: the account's version is on the phone now: an older waiting one of the same item is never sent any more.
-      // A newer one (edited here after it) stays in the queue.
-      await tx.runAsync('DELETE FROM cloud_copy_queue WHERE kind = ? AND item_id = ? AND edited_at <= ?', [a.kind, a.id, a.editedAt]);
       if (kind === 'w') result.workouts++;
       else result.other++;
     }
@@ -451,15 +448,18 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
   }
   // 'f' never comes back as a row (see ORDER): nothing to remember for it either.
   for (const a of plan.apply) if (a.kind === 'f') notRemembered.add(`f:${a.id}`);
-  await remember(
-    tx,
-    plan.remember
-      .filter((s) => !notRemembered.has(`${s.kind}:${s.id}`))
-      .map((s) => {
-        const hash = localHash.get(`${s.kind}:${s.id}`);
-        return hash ? { ...s, hash } : s;
-      }),
-  );
+  const agreed = plan.remember
+    .filter((s) => !notRemembered.has(`${s.kind}:${s.id}`))
+    .map((s) => {
+      const hash = localHash.get(`${s.kind}:${s.id}`);
+      return hash ? { ...s, hash } : s;
+    });
+  await remember(tx, agreed);
+  // R-1132: this phone holds the account's version now: an older waiting one of the same item is never sent any more. A
+  // newer one (edited here after it) stays. A backup file remembers nothing, so it never touches the queue.
+  for (const s of agreed) {
+    await tx.runAsync('DELETE FROM cloud_copy_queue WHERE kind = ? AND item_id = ? AND edited_at <= ?', [s.kind, s.id, s.editedAt]);
+  }
   await forget(tx, plan.remove);
   await queueOps(tx, plan.serverDeletes);
   result.exerciseIds = [...touched];
