@@ -34,11 +34,8 @@ struct SetFace: Equatable, Sendable {
   var isNew: Bool
   /// nil = nothing is drawn.
   var heart: Heart?
-  /// "Tap a number, turn the crown" stands in the place of the previous numbers.
+  /// "Tap a box, turn the crown" stands in the place of the previous numbers.
   var tip: Bool = false
-  /// Look B (design.md section 4a): "New exercise" stands on the line of the clock in place of the heart rate, and
-  /// "Warm-up" or "Drop set" stands in Done.
-  var moved: Bool = false
 }
 
 struct EffortFace: Equatable, Sendable {
@@ -47,8 +44,6 @@ struct EffortFace: Equatable, Sendable {
   /// The share of the 4 seconds that is left, 1 down to 0.
   var left: Double
   var heart: Heart?
-  /// Look B: the set stands on the line of the clock in place of the heart rate, and "6 easy · 10 max" under the question.
-  var moved: Bool = false
 }
 
 struct RestFace: Equatable, Sendable {
@@ -69,20 +64,9 @@ struct RestFace: Equatable, Sendable {
   /// False in the first second of the line.
   var lineWorks: Bool
   var heart: Heart?
+  /// nil = the row is not there and the page stands in the middle without it. Decide it one time when the rest starts:
+  /// else the page jumps while he looks at it.
   var steps: Int?
-  var look: RestLook = .all
-  /// The next set opens another exercise: look B then writes its name in the accent, because they must go there.
-  var isNew: Bool = false
-}
-
-/// The two looks of the rest that he picks from (design.md section 4a).
-enum RestLook: Equatable, Sendable {
-  /// A: everything on one page.
-  case all
-  /// B: the countdown is much larger; the previous numbers and the steps stand on a second page, one turn down.
-  case big
-  /// The second page of B.
-  case more
 }
 
 struct RestOverFace: Equatable, Sendable {

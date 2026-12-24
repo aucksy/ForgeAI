@@ -16,7 +16,7 @@ struct SetPage: View {
   }
 }
 
-/// Three groups: what to lift, the two numbers, Done. The free height goes in equal parts between them.
+/// Three groups: what to lift, the two numbers, Done.
 private struct SetPageBody: View {
   let face: SetFace
   let screen: Screen
@@ -26,110 +26,107 @@ private struct SetPageBody: View {
   let onDone: () -> Void
 
   private var row: LinkRow { face.row }
-  private var room: CGFloat { screen.width - screen.c(2 * Look.sideText) }
-  private var blocks: CGFloat { screen.width - screen.c(2 * Look.block) }
+  private var room: CGFloat { screen.width - 2 * screen.pick(10, 7) }
 
   var body: some View {
     let name = nameWords
+    let sizes = Sizes(screen, lines: name.fit.lines.count + (hasLabel ? 1 : 0) + 1)
     let third = thirdLine
-    let tagHeight = hasTag ? screen.c(Look.near) + tagSize * Look.loose : 0
-    let step = stepThatFits(under: name.height + tagHeight + screen.c(Look.near) + third.height)
-    VStack(spacing: 0) {
-      name
-      if hasTag {
-        Gap(screen.c(Look.near))
-        tagLine
+    InkColumn(screen) {
+      name.inkRow(tail: false)
+      if hasLabel {
+        label.inkRow(labelInk(gap: sizes.underName))
       }
-      Gap(screen.c(Look.near))
       if let words = third.words {
-        words.frame(height: third.height)
+        words.inkRow(gap: hasLabel ? sizes.underLabel : sizes.underName)
       } else {
-        Gap(third.height)
+        // No previous numbers: the place stays empty, so the boxes stand where they always stand.
+        Gap(third.like.height).inkRow(third.like.ink(gap: hasLabel ? sizes.underLabel : sizes.underName))
       }
-      Spacer(minLength: 0)
-      numbers(step).frame(height: screen.c(step.box))
-      Spacer(minLength: 0)
-      done(height: doneHeight(step))
-      Gap(screen.c(Look.block))
+      numbers(sizes).inkRow(high: sizes.box, gap: sizes.apart)
+      done(height: sizes.done).inkRow(high: sizes.done, gap: sizes.apart)
     }
-    .frame(width: screen.width, height: screen.room, alignment: .top)
-
-    if face.moved && face.isNew {
-      TopWords(
-        words: Words(
-          "newExercise", WatchWords.newExercise, size: max(screen.c(15), Look.smallest), weight: paint.weight(.bold),
-          color: paint.accent, room: screen.c(130), line: Look.tight),
-        screen: screen)
-    } else if let heart = face.heart {
-      TopHeart(heart: heart, screen: screen, paint: paint)
-    }
+    if let heart = face.heart { TopHeart(heart: heart, screen: screen, paint: paint) }
     crownLine
   }
 
-  private var nameWords: Words {
-    Words(
-      "name", row.title, size: screen.c(20), weight: paint.nameWeight(.extrabold), color: paint.ink, room: room,
-      lines: 2, leastOfOne: screen.c(16), sizeOfMany: screen.c(16))
-  }
+  // MARK: The sizes, in real points
 
-  // MARK: The height of the boxes and of Done
+  /// More lines over the boxes: the gaps get smaller first, and only with four lines the boxes and Done too.
+  private struct Sizes {
+    let underName: CGFloat
+    let underLabel: CGFloat
+    /// Over the boxes and over Done.
+    let apart: CGFloat
+    let box: CGFloat
+    let done: CGFloat
+    /// The largest number in the boxes, in c.
+    let number: CGFloat
 
-  private typealias Step = (box: CGFloat, number: CGFloat, done: CGFloat)
-
-  /// The first step that leaves enough space between the three groups; `lines` = the real height of the first group.
-  private func stepThatFits(under lines: CGFloat) -> Step {
-    var step = Look.setSteps[0]
-    for next in Look.setSteps {
-      step = next
-      let needed = lines + doneHeight(next) + screen.c(next.box + Look.block + 2 * Look.apart)
-      if needed <= screen.room + 0.01 { break }
+    init(_ screen: Screen, lines: Int) {
+      underName = lines < 3 ? screen.pick(11, 9) : (lines == 3 ? screen.pick(9.5, 7.5) : screen.pick(9.5, 7))
+      underLabel = lines < 4 ? screen.pick(8, 6) : screen.pick(7, 5)
+      apart = lines < 3 ? screen.pick(24, 20) : (lines == 3 ? screen.pick(18, 15) : screen.pick(15, 11.5))
+      box = lines < 4 ? screen.pick(50, 39) : screen.pick(46, 36)
+      done = lines < 4 ? screen.pick(44, 35) : screen.pick(42, 34)
+      number = lines < 4 ? 32 : 28
     }
-    return step
   }
 
-  private func doneHeight(_ step: Step) -> CGFloat { max(screen.c(step.done), Look.lowestButton) }
+  // MARK: The name, and "New exercise · Warm-up"
 
-  // MARK: "New exercise", "Warm-up", "Drop set"
+  /// A name that is too long for one line of 16 (12.5 on the small watch) takes two lines of that size.
+  private var nameWords: Words {
+    let ofTwo = screen.pick(16, 12.5)
+    return Words(
+      "name", row.title, size: screen.pick(19, 15), weight: .extrabold, color: paint.ink, room: room, lines: 2,
+      leastOfOne: ofTwo, sizeOfMany: ofTwo
+    )
+    .inWeight(paint.nameWeight(.extrabold))
+  }
 
   private var kind: String { WatchWords.kindOfSet(row) }
-  private var hasTag: Bool { !face.moved && (face.isNew || !kind.isEmpty) }
-  private var tagSize: CGFloat { max(screen.c(15), Look.smallest) }
+  private var hasLabel: Bool { face.isNew || !kind.isEmpty }
+  private var labelSize: CGFloat { screen.pick(14, 12) }
 
-  private var tagLine: some View {
+  private var label: some View {
     let bold = paint.weight(.bold)
-    return HStack(spacing: Fonts.width(" ", bold, size: tagSize)) {
-      if face.isNew {
-        Words("newExercise", WatchWords.newExercise, size: tagSize, weight: bold, color: paint.accent, room: room)
-      }
-      if face.isNew && !kind.isEmpty {
-        Words("dot", WatchWords.dot, size: tagSize, weight: bold, color: paint.grey, room: room)
-      }
-      if !kind.isEmpty {
-        Words("kind", kind, size: tagSize, weight: bold, color: paint.ink, room: room)
-      }
+    return HStack(spacing: Fonts.width(" ", bold, size: labelSize)) {
+      if face.isNew { labelWords("newExercise", WatchWords.newExercise, paint.accent) }
+      if face.isNew && !kind.isEmpty { labelWords("dot", WatchWords.dot, paint.grey) }
+      if !kind.isEmpty { labelWords("kind", kind, paint.ink) }
     }
+  }
+
+  private func labelWords(_ tag: String, _ text: String, _ color: Color) -> Words {
+    Words(tag, text, size: labelSize, weight: paint.weight(.bold), color: color, room: room)
+  }
+
+  private func labelInk(gap: CGFloat) -> Ink {
+    labelWords("kind", WatchWords.warmUp, paint.ink).ink(gap: gap)
   }
 
   // MARK: The quiet line
 
-  /// No words = the line stays empty, in its height.
-  private var thirdLine: (words: Words?, height: CGFloat) {
+  /// No words = the line stays empty; `like` then has its height.
+  private var thirdLine: (words: Words?, like: Words) {
     let line = LogRules.thirdLine(shownFace)
-    let old = quiet(line.text.isEmpty || line.loud ? WatchWords.previous(row.last) : line.text)
-    if line.text.isEmpty { return (words: nil, height: old.height) }
-    if !line.loud { return (words: old, height: old.height) }
-    // The tip and the loud words stand in the place and the height of the previous numbers: nothing else moves.
+    if line.text.isEmpty { return (words: nil, like: quiet(WatchWords.previousTitle)) }
+    if !line.loud {
+      let words = quiet(line.text)
+      return (words: words, like: words)
+    }
+    // The tip and the loud words stand in the place of the previous numbers: nothing else moves.
     let isTip = line.text == WatchWords.tapThenTurn
     let words = Words(
-      "third", line.text, size: screen.c(14), weight: paint.weight(.semibold), color: isTip ? paint.ink : paint.accent,
-      room: room, least: isTip ? Look.smallestPrevious : Look.smallest)
-    return (words: words, height: max(old.height, isTip ? 0 : words.height))
+      "third", line.text, size: screen.pick(14, 12), weight: paint.weight(.semibold),
+      color: isTip ? paint.ink : paint.accent, room: room, least: Look.smallestPrevious)
+    return (words: words, like: words)
   }
 
-  /// As wide as the boxes under it; the widest numbers may stand out by 2 at both sides, so their letters stay larger.
   private func quiet(_ text: String) -> Words {
     Words.previous(
-      "third", text, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey, room: blocks + screen.c(4))
+      "third", text, size: screen.pick(14, 12), weight: paint.weight(.medium), color: paint.grey, room: room)
   }
 
   /// The dim screen does not say "Turn the crown" and has no tip: nothing can be tapped or turned there.
@@ -144,132 +141,145 @@ private struct SetPageBody: View {
 
   // MARK: The boxes
 
-  @ViewBuilder private func numbers(_ step: Step) -> some View {
-    if row.wOn && row.rOn {
-      // At least 6 real points: a finger must not hit the wrong box.
-      let gap = max(screen.c(Look.blockGap), 6)
-      let wide = (blocks - gap) / 2
-      let size = min(numberSize(weightText, step, in: wide), numberSize(repsText, step, in: wide))
-      HStack(spacing: gap) {
-        box(.weight, size: size, width: wide, height: screen.c(step.box))
-        box(.reps, size: size, width: wide, height: screen.c(step.box))
+  @ViewBuilder private func numbers(_ sizes: Sizes) -> some View {
+    if row.wOn || row.rOn {
+      let size = numberSize(most: sizes.number)
+      HStack(spacing: screen.c(5)) {
+        if row.wOn {
+          box(.weight, text: WatchWords.num(face.w), unit: face.unit, size: size, height: sizes.box)
+        }
+        if row.wOn && row.rOn { timesSign }
+        if row.rOn {
+          box(.reps, text: WatchWords.reps(face.r), unit: "", size: size, height: sizes.box)
+        }
       }
-    } else if row.wOn || row.rOn {
-      let only: Box = row.wOn ? .weight : .reps
-      let wide = screen.c(120)
-      box(
-        only, size: numberSize(row.wOn ? weightText : repsText, step, in: wide), width: wide,
-        height: screen.c(step.box))
     } else {
-      goal(height: screen.c(step.box), number: step.number)
+      goal(height: sizes.box)
     }
+  }
+
+  private var timesSign: Words {
+    Words(
+      "times", WatchWords.times, size: screen.c(19), weight: paint.weight(.semibold), color: paint.grey,
+      room: screen.c(24))
   }
 
   /// A timed or distance set: "Goal" and "45 s", both in the height of the boxes; only "—" when there is no goal yet.
-  @ViewBuilder private func goal(height: CGFloat, number: CGFloat) -> some View {
+  @ViewBuilder private func goal(height: CGFloat) -> some View {
     let text = WatchWords.trimmed(row.goal)
     if text.isEmpty {
       Words(
-        "goal", WatchWords.empty, size: screen.c(number), weight: paint.weight(.extrabold), color: paint.ink,
-        room: room)
+        "goal", WatchWords.empty, size: screen.c(32), weight: paint.weight(.extrabold), color: paint.ink, room: room,
+        line: Look.tight
+      )
+      .frame(height: height)
     } else {
-      let word = label("goalWord", WatchWords.goal, inside: "")
+      let word = Words(
+        "goalWord", WatchWords.goal, size: screen.pick(14, 12), weight: paint.weight(.medium), color: paint.grey,
+        room: room)
       VStack(spacing: 0) {
         word
         Words(
-          "goal", text, size: min(screen.c(number), height - word.height), weight: paint.weight(.extrabold),
+          "goal", text, size: min(screen.c(32), height - word.height), weight: paint.weight(.extrabold),
           color: paint.ink, room: room, line: Look.tight)
       }
+      .frame(height: height)
     }
   }
 
-  private var weightText: String { WatchWords.num(face.w) }
-  private var repsText: String { WatchWords.reps(face.r) }
-
-  /// In points: the size of the step, or smaller until the number has 6 free at both sides in its box.
-  private func numberSize(_ text: String, _ step: Step, in width: CGFloat) -> CGFloat {
-    var size = step.number
-    while size > 20 {
-      let needed = Fonts.width(text, paint.weight(.extrabold), size: screen.c(size), equalWidth: true)
-      if needed <= width - screen.c(12) { break }
+  /// In c, one size for both numbers: `most`, or 28 for a weight longer than 4 characters. They get smaller together
+  /// until the boxes fit, 10 from each side. The height of the boxes stays.
+  private func numberSize(most: CGFloat) -> CGFloat {
+    let weightText = WatchWords.num(face.w)
+    let repsText = WatchWords.reps(face.r)
+    var size = row.wOn && weightText.count > 4 ? min(most, 28) : most
+    guard row.wOn && row.rOn else { return size }
+    let between = timesSign.fit.width + screen.c(10)
+    while size > 22 {
+      let both = boxWidth(weightText, face.unit, size) + boxWidth(repsText, "", size)
+      if both + between <= screen.width - screen.c(20) { break }
       size -= 1
     }
-    return screen.c(size)
+    return size
   }
 
-  private func label(_ tag: String, _ text: String, inside: String) -> Words {
-    Words(
-      tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.grey, room: screen.c(80), line: 1.1,
-      inside: inside)
+  private var unitSize: CGFloat { screen.pick(14, 12) }
+
+  // Always the weights of the bright page: on the dim one the boxes keep their size and their place.
+
+  private func unitWidth(_ unit: String) -> CGFloat {
+    unit.isEmpty ? 0 : screen.c(2) + Fonts.width(unit, .bold, size: unitSize)
   }
 
-  /// The number large, and what it counts small under it.
-  private func box(_ box: Box, size: CGFloat, width: CGFloat, height: CGFloat) -> some View {
+  private func boxWidth(_ text: String, _ unit: String, _ size: CGFloat) -> CGFloat {
+    let number = Fonts.width(text, .extrabold, size: screen.c(size), equalWidth: true)
+    return max(screen.c(52), number + unitWidth(unit) + screen.c(18))
+  }
+
+  /// The number and beside it, on the same line, its unit.
+  private func box(_ box: Box, text: String, unit: String, size: CGFloat, height: CGFloat) -> some View {
     let isWeight = box == .weight
     let tag = isWeight ? "weight" : "reps"
     let name = isWeight ? WatchWords.weightLabel : WatchWords.repsLabel
-    let unit = isWeight ? face.unit : WatchWords.repsLabel
-    let text = isWeight ? weightText : repsText
-    let spoken = text == WatchWords.empty ? "\(name), empty" : "\(text) \(unit)"
-    return Tap(spoken, action: isWeight ? onWeight : onReps) {
+    let spoken = text == WatchWords.empty ? "\(name), empty" : (isWeight ? "\(text) \(unit)" : "\(text) \(name)")
+    let width = boxWidth(text, unit, size)
+    return Tap(spoken, reach: 4, action: isWeight ? onWeight : onReps) {
       ZStack {
         plate(box, tag: tag + "Box", width: width, height: height)
-        VStack(spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: screen.c(2)) {
           Words(
-            tag, text, size: size, weight: paint.weight(.extrabold), color: paint.ink, room: width - screen.c(12),
-            line: Look.tight, equalWidth: true, inside: tag + "Box")
-          label(tag + "Unit", unit, inside: tag + "Box")
+            tag, text, size: screen.c(size), weight: paint.weight(.extrabold), color: paint.ink,
+            room: width - screen.c(18) - unitWidth(unit), line: Look.tight, equalWidth: true, inside: tag + "Box")
+          if !unit.isEmpty {
+            Words(
+              "unit", unit, size: unitSize, weight: paint.weight(.bold), color: paint.grey, room: screen.c(40),
+              inside: tag + "Box")
+          }
         }
-        .offset(y: -screen.c(Look.unitUp))
       }
     }
   }
 
-  /// Only the box that the crown changes has a line.
   private func plate(_ box: Box, tag: String, width: CGFloat, height: CGFloat) -> Plate {
-    let corner = screen.c(18)
+    let corner = screen.c(17)
     if paint.dim {
+      // Only the box that he tapped keeps a line.
       return Plate(
         tag: tag, width: width, height: height, corner: corner, fill: .clear,
         line: face.picked == box ? paint.accent : .clear, lineWidth: screen.c(1))
     }
-    let isPicked = LogRules.outlined(row, picked: face.picked) == box
+    if LogRules.outlined(row, picked: face.picked) == box {
+      return Plate(
+        tag: tag, width: width, height: height, corner: corner, fill: paint.pickedFill, line: paint.accent,
+        lineWidth: screen.c(2))
+    }
     return Plate(
-      tag: tag, width: width, height: height, corner: corner, fill: paint.buttonFill,
-      line: isPicked ? paint.accent : .clear, lineWidth: screen.c(2))
+      tag: tag, width: width, height: height, corner: corner, fill: paint.boxFill, line: paint.boxLine,
+      lineWidth: screen.c(1))
   }
 
   // MARK: Done and the crown line
 
   private func done(height: CGFloat) -> some View {
     let works = LogRules.canLog(row, w: face.w, r: face.r)
-    let color = works ? paint.doneMark : paint.greyMark
-    let named = face.moved && !kind.isEmpty
-    return Tap(named ? "\(WatchWords.done), \(kind)" : WatchWords.done, action: onDone) {
+    return Tap(WatchWords.done, reach: 5, action: onDone) {
       ZStack {
         Plate(
-          tag: "doneBox", width: blocks, height: height, corner: height / 2,
+          tag: "doneBox", width: screen.c(176), height: height, corner: height / 2,
           fill: works ? paint.doneFill : paint.buttonFill, line: paint.buttonLine, lineWidth: screen.c(1))
-        HStack(spacing: screen.c(8)) {
-          Mark(
-            tag: "doneMark", name: Symbol.check.rawValue, size: screen.c(named ? 19 : 22), color: color, weight: .bold,
-            inside: "doneBox")
-          if named {
-            Words(
-              "kind", kind, size: screen.c(20), weight: paint.weight(.extrabold), color: color, room: screen.c(120),
-              inside: "doneBox")
-          }
-        }
+        Mark(
+          tag: "doneMark", name: Symbol.check.rawValue, size: screen.c(20),
+          color: works ? paint.doneMark : paint.greyMark, weight: .bold, inside: "doneBox")
       }
     }
     .disabled(!works)
   }
 
-  /// Beside the crown, only while a tapped box waits for a turn.
+  /// Beside the crown: quiet, and bright while a tapped box waits for a turn.
   @ViewBuilder private var crownLine: some View {
-    if !paint.dim && face.picked != .none && LogRules.crownPick(row) != .none {
+    if !paint.dim && LogRules.crownPick(row) != .none {
       Capsule()
-        .fill(paint.accent)
+        .fill(paint.accent.opacity(face.picked == .none ? 0.4 : 1))
         .frame(width: screen.c(3), height: screen.c(40))
         .offset(x: screen.width - screen.c(4.5), y: screen.height * 0.36 - screen.top - screen.c(20))
         .allowsHitTesting(false)

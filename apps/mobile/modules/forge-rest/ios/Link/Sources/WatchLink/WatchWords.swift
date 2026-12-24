@@ -28,17 +28,15 @@ enum WatchWords {
   // MARK: How hard was it?
 
   static let howHard = "How hard was it?"
-  /// Under the 6 and under the 10.
+  /// What a screen reader adds to the 6 and to the 10.
   static let effortEasy = "easy"
   static let effortMax = "max"
-  /// Look B: both in one line under the question.
+  /// Under the eight buttons.
   static let effortScale = "6 easy · 10 max"
   static let skip = "Skip"
 
   // MARK: Rest
 
-  /// Before the small countdown of the second page: beside Apple's clock two times alone look like two clocks.
-  static let restTitle = "Rest"
   static let minus15 = "−15s"
   static let plus15 = "+15s"
   static let minus15Spoken = "15 seconds less"
@@ -48,9 +46,9 @@ enum WatchWords {
   static let endRest = "End rest"
   static let endRestSpoken = "End the rest and open the next set"
   static let arrow = " ›"
+  /// Only spoken: on the page the heart says it.
   static let bpm = "bpm"
   static let steps = "steps"
-  static let stepsTitle = "Steps"
   static let previousTitle = "Previous workout"
   static let nextSet = "Next set"
   static let checkStrap = "Check strap"
@@ -59,6 +57,7 @@ enum WatchWords {
   // MARK: Rest over
 
   static let restOver = "Rest over"
+  static let next = "Next"
 
   // MARK: Messages
 
@@ -101,7 +100,7 @@ enum WatchWords {
   static let vitalsSmall = "MettleUp stays open during your workout. Your watch runs one workout app at a time."
   static let vitalsGoOn = "Continue"
   static let showVitals = "Turn on heart rate and steps"
-  static let tapThenTurn = "Tap a number, turn the crown"
+  static let tapThenTurn = "Tap a box, turn the crown"
   static let newsTitle = "New on your watch"
   static let gotIt = "Got it"
 }
@@ -211,15 +210,14 @@ extension WatchWords {
 // MARK: - The orange line of the rest screen
 
 extension WatchWords {
-  /// "Next: 62.5 kg × 8"; without numbers "Next set" or "Next: warm-up"; "End rest" when no set is left (`next` is nil).
-  /// With numbers it does not say "warm-up": the set page says it, and here it made a second line. The number of the
-  /// set is not said (24 Dec 2026). The page adds the arrow.
+  /// "Next: 62.5 kg × 8", before a warm-up "Warm-up: 20 kg × 10"; without numbers "Next set" or "Next: warm-up"; "End
+  /// rest" when no set is left (`next` is nil). The number of the set is not said (24 Dec 2026). The page adds the arrow.
   static func restLine(next: LinkRow?, goal: String) -> String {
     guard let next else { return endRest }
     let numbers = trimmed(goal)
-    if !numbers.isEmpty { return "Next: \(numbers)" }
-    let kind = kindOfSet(next).lowercased()
-    return kind.isEmpty ? nextSet : "Next: \(kind)"
+    let kind = kindOfSet(next)
+    if !numbers.isEmpty { return "\(kind == warmUp ? warmUp : Self.next): \(numbers)" }
+    return kind.isEmpty ? nextSet : "\(Self.next): \(kind.lowercased())"
   }
 
   /// "Warm-up", "Drop set"; "" for a normal set. Never which set it is: the phone shows that.

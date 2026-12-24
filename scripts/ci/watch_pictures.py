@@ -5,8 +5,8 @@
     python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder> [--only W01,W13] [--sizes 40mm,46mm]
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
-(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 56 pictures of each (or only the ones that are named). The app writes one line
-"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Ten checks read
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes all pictures of NAMES on each (or only the ones that are named). The app writes one line
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. The checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
@@ -24,21 +24,20 @@ from pathlib import Path
 
 APP_ID = "com.mettleup.watchpictures"
 SIZES = (("46mm", "Apple Watch Series 11 (46mm)"), ("40mm", "Apple Watch SE 3 (40mm)"), ("49mm", "Apple Watch Ultra 3 (49mm)"))
-FIRST = ("W13-rest-a", "W14-rest-b")   # his question for the morning: these two before all others
+FIRST = ("W01-next-set", "W13-rest")   # the two pages he sees most: these before all others
 NAMES = FIRST + (
-    "W01-next-set", "W02-weight-picked", "W03-no-numbers", "W04-warm-up", "W05-new-exercise", "W06-new-exercise-warm-up",
-    "W07-drop-set", "W08-timed-set", "W09-weight-only", "W10-reps-only", "W11-long-name-pounds", "W32-hold-no-time",
-    "W33-long-name-new-warm-up", "W12-effort", "W15-rest-check-strap", "W16-rest-no-heart-no-steps", "W17-rest-saved",
-    "W18-rest-set-waits", "W19-rest-next-no-numbers", "W20-rest-all-sets-done", "W21-rest-over", "W22-not-saved",
-    "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done", "W27-nothing-open",
-    "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
-    "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
-    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
-    "W45-rest-over-new-exercise", "W46-rest-b-second-page", "W47-new-exercise-b", "W48-long-name-b", "W49-effort-b",
-    "W50-rest-long-name-a", "W51-rest-long-name-b", "D14-rest-b", "W52-rest-b-new-exercise", "W53-rest-b-warm-up-next",
-    "W54-rest-b-check-strap", "W55-rest-b-all-sets-done", "W56-drop-set-b", "W57-rest-over-long-name",
-    "W58-rest-b-all-sets-done-more", "W59-effort-b-wide-numbers", "D47-new-exercise-b")
-ROUND_3: tuple[str, ...] = ()            # the numbers ("W60") of the pages of round 3: `balance` reads only these
+    "W02-weight-picked", "W03-no-numbers", "W04-warm-up", "W05-new-exercise", "W06-new-exercise-warm-up", "W07-drop-set",
+    "W08-timed-set", "W09-weight-only", "W10-reps-only", "W11-long-name-pounds", "W32-hold-no-time",
+    "W33-long-name-new-warm-up", "W60-pounds-check-strap", "W61-first-time", "W12-effort", "W59-effort-wide-numbers",
+    "W15-rest-check-strap", "W16-rest-no-heart-no-steps", "W17-rest-saved", "W18-rest-set-waits", "W19-rest-next-no-numbers",
+    "W20-rest-all-sets-done", "W50-rest-long-name-ten-minutes", "W53-rest-warm-up-next", "W63-rest-no-heart",
+    "W64-rest-half-time", "W21-rest-over", "W65-rest-over-half-time", "W45-rest-over-new-exercise",
+    "W57-rest-over-long-name", "W66-rest-over-warm-up", "W67-rest-over-new-exercise-warm-up",
+    "D01-next-set", "D06-new-exercise-warm-up", "D12-effort", "D13-rest", "D21-rest-over",
+    "W22-not-saved", "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done",
+    "W27-nothing-open", "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
+    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link")   # these four for R-1168
+NO_HEART = ("W16", "W61", "W63")         # these samples have no heart rate on purpose: its place stays empty
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
@@ -155,6 +154,11 @@ def calm(facts: dict) -> list[str]:
         largest[f.get("inside", "")] = max(largest.get(f.get("inside", ""), 0), f["size"])
     middles: list[float] = []
     free: list[tuple[float, float]] = []
+    # One page may have four lines on a heap (24 Dec 2026, 18:05): a name of two lines, "New exercise · Warm-up" under it,
+    # and the previous numbers. All three say what to do now, and the page has no other place for them.
+    outside = {f["tag"]: f for f in words if not f.get("inside")}
+    long_warm_up = {"newExercise", "kind", "third"} <= set(outside) and len(outside.get("name", {}).get("lines") or []) == 2
+    most = HEAP + 1 if long_warm_up else HEAP
     for f in words:
         if f.get("inside") and f["size"] < largest[f["inside"]]:
             continue                       # "kg" under its number: one thing to read
@@ -184,8 +188,8 @@ def calm(facts: dict) -> list[str]:
         if last is None or y - last[0] > 5:
             heap += 1                      # words side by side are one line
         last = (y, y + h)
-        if heap == HEAP + 1:
-            found.append(f"{heap} lines of words on one heap, at most {HEAP}")
+        if heap == most + 1:
+            found.append(f"{heap} lines of words on one heap, at most {most}")
     boxes = [f for f in low if f["tag"].endswith("Box") and f["tag"] != "pillBox"]
     for i, a in enumerate(boxes):
         for b in boxes[i + 1:]:
@@ -250,15 +254,39 @@ def to_ring(facts: dict, fact: dict) -> float:
     return nearest
 
 
-def balance(img, facts: dict) -> list[str]:
+def rows_over(img, facts: dict, box: dict) -> list[tuple[float, float]]:
+    """The lines of words over this box, from the top down: from where to where the letters of each stand. Words side by
+    side are one line."""
+    rows: list[list[float]] = []
+    words = [f for f in texts(facts) if not f.get("inside") and f["tag"] != "heart" and f["frame"][1] < box["frame"][1]]
+    for f in sorted(words, key=lambda f: f["frame"][1] + f["frame"][3] / 2):
+        middle, (a, b) = f["frame"][1] + f["frame"][3] / 2, ink(img, facts, f)
+        if rows and abs(middle - rows[-1][2]) <= 5:
+            rows[-1][:2] = [min(rows[-1][0], a), max(rows[-1][1], b)]
+        else:
+            rows.append([a, b, middle])
+    return [(a, b) for a, b, _ in rows]
+
+
+def uneven_line(img, facts: dict) -> int:
+    """How many points of height the line at the left edge and the line at the right edge differ (24 Dec 2026, 18:05: the
+    line of "Rest over" gets shorter from both ends). Only under the band with Apple's clock."""
+    grey, scale, c = luminance(img), img.width / facts["width"], facts["width"] / 208
+    left, right = int(4.5 * c * scale), img.width - 1 - int(4.5 * c * scale)
+    heights = range(int((facts["T"] + 9 * c) * scale), int(facts["height"] * 0.72 * scale))
+    other = sum(1 for y in heights if abs(grey.getpixel((left, y)) - grey.getpixel((right, y))) > 40)
+    return round(other / scale)
+
+
+def balance(img, facts: dict, heart: bool = True) -> list[str]:
     """The pages of a set, a rest, "Rest over" and "How hard was it?": the free space over the page (from the digits of
     Apple's clock) and under it (to the rest line, or to the edge) is the same, and so are left and right; nothing stands
-    near the rest line; the boxes are not larger than on the first page; there is more air between the groups than in
-    them; the heart rate is always at the top left."""
+    near the rest line; the boxes are not larger than on the first page; there is more air between the groups than between
+    two neighbour lines of one group; the heart rate is always at the top left (`heart`: False = the sample has none)."""
     by_tag = {f["tag"]: f for f in facts["facts"]}
     kind = ("over" if "restOver" in by_tag else "effort" if any(t.startswith("effort") for t in by_tag)
-            else "rest" if any(t in by_tag for t in ("minusBox", "plusBox")) or "stepsTitle" in by_tag
-            else "set" if "doneBox" in by_tag and ("weightBox" in by_tag or "repsBox" in by_tag) else "")
+            else "rest" if any(t in by_tag for t in ("minusBox", "plusBox", "countdown", "stepsTitle"))
+            else "set" if "doneBox" in by_tag else "")
     if not kind:
         return []
     ends = CLOCK_ENDS.get(round(facts["width"]), facts["T"] * 0.6)
@@ -285,16 +313,20 @@ def balance(img, facts: dict) -> list[str]:
     for tag in ("weight", "reps"):
         if tag in by_tag and by_tag[tag]["size"] > OLD_NUMBER * facts["width"] + 0.5:
             found.append(f'the number {tag} is {by_tag[tag]["size"]:.1f}, at most {OLD_NUMBER * facts["width"]:.1f} (the first page)')
-    if kind == "set" and all(t in by_tag for t in ("name", "third", "doneBox")):
-        box = by_tag.get("weightBox") or by_tag["repsBox"]
-        rows = [ink(img, facts, f) for f in (by_tag["name"], by_tag["third"], box, by_tag["doneBox"])]
-        inside, *between = (b[0] - a[1] for a, b in zip(rows, rows[1:]))
-        for words, gap in zip(("over the boxes", "over Done"), between):
+    box = by_tag.get("weightBox") or by_tag.get("repsBox")
+    if kind == "set" and box and "name" in by_tag:
+        rows = rows_over(img, facts, box)
+        inside = max((b[0] - a[1] for a, b in zip(rows, rows[1:])), default=0.0)
+        after = box["frame"][1] + box["frame"][3]
+        for words, gap in (("over the boxes", box["frame"][1] - rows[-1][1]), ("over Done", by_tag["doneBox"]["frame"][1] - after)):
             if gap < MORE_AIR * inside:
-                found.append(f"{gap:.1f} points {words}, and {inside:.1f} between the name and the previous numbers: at least {MORE_AIR} times as much")
-    if kind in ("set", "rest") and "heart" not in by_tag:
-        found.append("no heart rate at the top left")
-    elif kind in ("set", "rest") and (by_tag["heart"]["frame"][1] > facts["T"] / 2 or by_tag["heart"]["frame"][0] > facts["width"] / 2):
+                found.append(f"{gap:.1f} points {words}, and {inside:.1f} between two lines over the boxes: at least {MORE_AIR} times as much")
+    if kind == "over" and uneven_line(img, facts) > 2:
+        found.append(f"the line at the left and the line at the right are {uneven_line(img, facts)} points apart in length")
+    if kind in ("set", "rest", "effort") and "heart" not in by_tag:
+        if heart:
+            found.append("no heart rate at the top left")
+    elif kind in ("set", "rest", "effort") and (by_tag["heart"]["frame"][1] > facts["T"] / 2 or by_tag["heart"]["frame"][0] > facts["width"] / 2):
         found.append("the heart rate does not stand at the top left")
     return found
 
@@ -334,11 +366,6 @@ def corner(square, rounded) -> int:
     return sum(lost.histogram()[41:])
 
 
-def balanced(name: str) -> bool:
-    """Only the pages of round 3: the looks before it (he refused them) stay in the list, to compare."""
-    return name.split("-")[0] in ROUND_3
-
-
 def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
     """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
     finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: [],
@@ -347,8 +374,7 @@ def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]]
     seen: dict = {"T": facts["T"], "clock": None}
     if FULL_PAGE_PART not in name:
         finds[CLOCK], seen = clock(square, facts)
-    if balanced(name):
-        finds[BALANCE] = balance(square, facts)
+    finds[BALANCE] = balance(square, facts, heart=name.split("-")[0] not in NO_HEART)
     lost = corner(square, rounded) if rounded is not None else 0
     if lost > 3 and FULL_PAGE_PART not in name:
         finds[CORNER] = [f"the round corner takes {lost} bright pixels away"]

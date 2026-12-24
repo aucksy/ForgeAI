@@ -118,7 +118,7 @@ Each line is its own `Text` with `.fixedSize()`. So the system never writes "…
 | "Next: set 3 of 4, 62.5 kg × 8 ›" | 162 | 133 with 8 free at both sides | Two lines on 40 mm, broken after the comma; one line of 13 on 46 mm |
 | "Check strap" | 69 | 62 beside "6,420" | Two lines of 12 on 40 mm; they reach 6 points up over the number's box |
 | "New exercise" with the pill "Warm-up 1 of 2" | 180 with the pill | 153 | Two rows on 40 mm |
-| "Tap a number, turn the crown" | 166 | 153 | One line in the place of "Previous": 145 wide at 10.5 on 40 mm, 13 on 46 mm |
+| "Tap a box, turn the crown" | 166 | 153 | One line in the place of "Previous": 145 wide at 12 on 40 mm, 14 on 46 mm. (24 Dec: "a box" in place of "a number", which needed 10.5 points on 40 mm.) |
 
 ## 4. The look of each screen (c)
 
@@ -134,7 +134,7 @@ Side margin 6 (8 on screens with the edge line, 10 on message pages). Bottom mar
 | Exercise name | 2 under T; 19 XB white; one line down to 15 (never under 12), else two lines at 16; most 2 lines |
 | Set line | gap 2; 14 SB grey: "Set 2 of 4", "Set 3 of 3 · drop". A warm-up: "Warm-up 1 of 2" 14 B white in a pill, grey line 1, side space 7, 2 more above and below |
 | "New exercise" | In front of the set line, 14 B accent, then " · " grey; before the pill a gap of 6. The whole row has one size, from 14 down to 12 points; when it does not fit at 12, two rows at 14 (never under 12 points) with a gap of 2. The row with the pill stops 4 before the crown line, and as much at the left |
-| Third line | gap 2; 14, its box stays there also when it is empty. The first that is true: "Log this set on your phone" (a row with no box and `open` true) SB accent; the missing words ("Set weight and reps first") SB accent; "Turn the crown" SB accent after a tap or a turn; the tip "Tap a number, turn the crown" 13 SB white, down to 10.5, in the height of "Previous", so nothing moves; else "Previous workout ..." M grey, down to 10.5 |
+| Third line | gap 2; 14, its box stays there also when it is empty. The first that is true: "Log this set on your phone" (a row with no box and `open` true) SB accent; the missing words ("Set weight and reps first") SB accent; "Turn the crown" SB accent after a tap or a turn; the tip "Tap a box, turn the crown" 13 SB white, down to 10.5, in the height of "Previous", so nothing moves; else "Previous workout ..." M grey, down to 10.5 |
 | Boxes | gap 4; 50 high (46, 42 or 40 when the lines above need the room, section 3), corner 17, side space 9, at least 52 wide; number 32 XB white (28 when longer than 4 characters), unit 14 B grey; "×" 19 SB grey with 5 at each side. When both boxes are wider than the room, both numbers get smaller together, 1 step at a time, down to 22. The box that the crown would change (`outlined`) has the picked look, also before any tap |
 | Timed or distance set | In place of the boxes, in the same height: "Goal" 13 M grey, and under it "45 s" 26 XB white; only "—" when it has no time or distance yet |
 | Done | At least 4 under the boxes; 176 × 44 pill (40 high only in the last step of section 3) at the bottom margin; accent, `checkmark` 20 B black. Grey (cannot log): `#1C1C1C`, mark `#6A6A6A` |
@@ -270,6 +270,29 @@ Section 4a stays as history. No page of look B is repaired or built further. The
 **Why he saw "a lot of space above":** each page began under the band T (40 / 53 points), but the clock digits end at 20.5 / 31.5. Words may stand higher than T; things to tap stay under it.
 **Why nobody saw it before him:** the rules of 4a said "fewer" and "bigger", the critics looked for "crammed", and no check measured the free space. Proof of the new check: it refuses the first pages and B on both sizes, for his reasons.
 
+**What is built (task A.18; the numbers: `D:/Brain/Handoffs/2026-12-23-new-setup/apple-watch-round-3/LAYOUT.md`, judged by the main manager on 24 Dec 2026, 18:05).**
+One look. Look A and look B left the code: `SetFace.moved`, `EffortFace.moved`, `RestFace.look`, `RestFace.isNew` and the second rest page are gone; git keeps them (bf18b1251).
+- **`SCREENS/InkColumn.swift`** puts the rows of a page under each other by their letters, not by their line boxes (cap height 0.72 of the size, half of the depth of a "p" 0.12), and gives the free height in two equal parts over and under. With the edge line the page ends in the middle between the inner side of the line and the glass. So each page keeps equal air also when a line comes or goes. Compared with 20 drafts before the first build: 18 the same within 0.55 points, 2 test pages within 1.4.
+- **Two sets of numbers**, `Screen.pick(large, small)`: 46 mm and 40 mm, in real points. 45 and 49 mm take the large ones, 41, 42 and 44 mm the small ones; their free height goes over and under. Each needs its own picture before a release.
+
+| Page | Rows from the top down (46 / 40 mm); gaps from letters to letters |
+|---|---|
+| Next set | Name 19 / 15 XB; 11 / 9; "Previous workout ..." 14 / 12 M; 24 / 20; the boxes 50 / 39 high with number 32 c, unit beside it, "×" between them; 24 / 20; Done 176 c × 44 / 35. All gaps on a page with one label line more: 9.5, 8, 18, 18 / 7.5, 6, 15, 15 |
+| New exercise, warm-up | Under the name one line 14 / 12 B: "New exercise" accent, "·", "Warm-up" or "Drop set" white; only what is true |
+| Long name with both | Name two lines 16 / 12.5; gaps 9.5, 7, 15, 15 / 7, 5, 11.5, 11.5; boxes 46 / 36, number 28 c, Done 42 / 34 |
+| Rest | Name 17 / 14 B (two lines 15 / 12); 13 / 9; −15s and +15s as circles of 38 / 32, 14 / 12 from the side, countdown 42 / 30 XB between them (10:00 and more 32 / 23); 24 / 18; "Next: ... ›" 16 / 14 B accent; 10.5 / 8.5; previous 14 / 12 M; 24 / 18; the steps in one line 14 / 12. The heart rate at the top left |
+| Rest over | "Rest over" 24 / 19 XB; 26 / 21; "Next" 15 / 12.5 B, or the name of another exercise 15 / 12 B; 12.2 / 9.8 (13 / 10 under a name); the numbers 32 / 25 XB; 13 / 11; previous 14 / 12 SB. "Warm-up" or "Drop set" stands in the place of "Next", and under the name of another exercise |
+| How hard was it? | "20 kg × 15" 14 / 12 SB; 7 / 5; the question 18 / 14.5 XB; 12 / 9.5; eight buttons 41.2 × 36 / 30.4 × 29, 5.6 between them; 6 / 4.5; "6 easy · 10 max" 13 / 12 SB; 12 / 10.5; Skip 84 × 32 / 66 × 28 |
+
+- **The edge line is a "U"**: it ends at the left at the height where it begins at the right, so the place of the heart rate is free on each page. On "Rest over" it gets shorter from both ends at the same time (`EdgeEnds.both`): at half time it stood only at the right.
+- **A previous line that is too wide** loses "kg" first, then its letters get smaller, never under 10.5 (`Words.previous`). The line "Next: ..." gets smaller first and loses its unit last (`Words.next`).
+- **More room for the finger than you see:** −15s and +15s 46 × 56 / 40 × 44, boxes 4 more on each side, Done 5, Skip 6, "Next" 8 up and 18 down.
+- **What Aakash sees that they did not ask for (one line each to them):** the ring no longer goes round the top left corner; "Warm-up 1 of 2" is "Warm-up" and stands under the name; before a warm-up the rest line reads "Warm-up: 20 kg × 10 ›"; on 40 mm the previous line shows "20 × 15" without "kg"; "bpm" under the heart rate goes (a screen reader still says it).
+- **After a fresh read of the code (18:20), before the first build:** the dim page keeps the lines and the box sizes of the bright one (`Words.inWeight`), so a name never changes from two lines to one when the wrist goes down; the previous line lets a tap through to "Next"; the countdown stands in the middle of its two buttons by its digits; on 40 mm the pill "Saved on your watch" has no tick, because with it the pill stood 1 point from the ring; the tip says "Tap a box, turn the crown", 12 points on 40 mm in place of 10.5.
+- **What the check says about rare pages, and why it stays:** the longest rest page (long name, 10:00, 137.5 lb) has 6 lines of words, and on 40 mm "Previous workout 137.5 × 10" is 10.5 to 11 points there. The rule stays strict; the find stands in the report.
+
+**The check after this round:** all pages of a set, a rest, "Rest over" and "How hard was it?" are measured (no list of names any more). The gap over the boxes and over Done counts against the largest gap between two NEIGHBOUR lines (name, "New exercise · Warm-up", previous). Four lines on one heap only with a name of two lines and "New exercise · Warm-up". New: on "Rest over" the line at the left and at the right have the same length. The heart rate may be away only on W16, W61 and W63.
+
 ## 5. The crown (part B)
 
 Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written again in Swift in `LINK/LogRules.swift`:
@@ -387,38 +410,35 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 
 **Pages without the link.** Each page takes a plain value from `LINK/WatchFace.swift` (words, numbers, `now`). Part A fills it from samples, part B from the engine. So the pictures show the same code that members get.
 
-**Start:** `simctl launch --terminate-running-process <udid> com.mettleup.watchpictures -picture W13-rest-a`. The app reads the name with `UserDefaults.standard.string(forKey: "picture")`.
+**Start:** `simctl launch --terminate-running-process <udid> com.mettleup.watchpictures -picture W13-rest`. The app reads the name with `UserDefaults.standard.string(forKey: "picture")`.
 
-**The 42 pictures**
+**The 53 pictures** (names in `NAMES`; a test compares them with `Samples.swift`). A name keeps its state for ever: the first pages had W01 to W45, look B W46 to W59 (gone).
 
 | Name | Shows |
 |---|---|
-| W01-next-set | Bench Press, Set 2 of 4, Previous workout 20 kg × 15, 20 kg, 15 (the reps box has the orange line), heart rate 132 |
-| W02-weight-picked | The weight box picked, 22.5 kg, "Turn the crown" |
-| W03-no-numbers | Set 1 of 3, both boxes "—", "Set weight and reps first", grey Done |
-| W04-warm-up | Squat, pill "Warm-up 2 of 2", 40 kg, 10 |
-| W05-new-exercise | Incline Dumbbell Press, "New exercise · Set 1 of 3", 22.5 kg, 11 |
-| W06-new-exercise-warm-up | Squat, "New exercise", pill "Warm-up 1 of 2" |
-| W07-drop-set | "Set 3 of 3 · drop" |
-| W08-timed-set | Plank, "Goal" and "45 s", no boxes |
+| W01-next-set | Bench Press, Previous workout 20 kg × 15, 20 kg, 15 (the reps box has the orange line), heart rate 132 |
+| W02-weight-picked / W42-tip | The weight box picked, 22.5 kg, "Turn the crown" / the one-time tip in the same place |
+| W03-no-numbers | Both boxes "—", "Set weight and reps first", grey Done |
+| W04-warm-up / W07-drop-set | "Warm-up" / "Drop set" under the name |
+| W05-new-exercise / W06-new-exercise-warm-up | Incline Dumbbell Press, "New exercise" / Squat, "New exercise · Warm-up" |
+| W08-timed-set / W32-hold-no-time | Plank, "Goal" and "45 s", no boxes / "—", "Log this set on your phone", grey Done |
 | W09-weight-only / W10-reps-only | One box, picked |
-| W11-long-name-pounds | Single Arm Cable Lateral Raise With Rope, 137.5 lb, 10, Previous workout 137.5 lb × 10 |
-| W32-hold-no-time | Plank, Set 1 of 3, "—", "Log this set on your phone", grey Done |
-| W33-long-name-new-warm-up | The long name of W11, "New exercise", pill "Warm-up 1 of 2", 137.5 lb, 10, Previous workout 137.5 lb × 10 |
-| W12-effort | 20 kg × 15, 3 of 4 seconds left |
-| W13-rest-a / W14-rest-b | Option A and option B: Bench Press, 1:23, Next: set 3 of 4, 62.5 kg × 8, 132 bpm, 6,420 steps |
-| W15-rest-check-strap | "Check strap" left, steps right |
-| W16-rest-no-heart-no-steps | The bottom is empty: this is part B until step 4. Countdown 10:00 |
-| W17-rest-saved / W18-rest-set-waits | The pill "Saved" / "Saved on your watch" |
-| W19-rest-next-no-numbers | "Next: set 1 of 3 ›" |
-| W20-rest-all-sets-done | "All sets done", "Tap Finish on your phone", "End rest ›" |
-| W21-rest-over | Next: set 3 of 4, 62.5 kg × 8, Previous workout 60 kg × 8 |
-| W45-rest-over-new-exercise | Incline Dumbbell Press, Next: set 1 of 3, 22.5 kg × 11, Previous workout 20 kg × 12; taken last |
+| W11-long-name-pounds / W33-long-name-new-warm-up | Single Arm Cable Lateral Raise With Rope, 137.5 lb, 10 / the same with "New exercise · Warm-up" |
+| W60-pounds-check-strap / W61-first-time | 137.5 lb and "Check strap" / a new exercise with no previous numbers and no heart rate |
+| W12-effort / W59-effort-wide-numbers | 20 kg × 15, 3 of 4 seconds left / 137.5 lb × 12, "Check strap", 1 second left |
+| W13-rest / W64-rest-half-time | Bench Press, 1:23, Next: 62.5 kg × 8, Previous workout 60 kg × 8, 132, 6,420 steps / 1:00 of 2:00 |
+| W15-rest-check-strap / W63-rest-no-heart / W16-rest-no-heart-no-steps | "Check strap" / no heart rate / no heart rate and no steps |
+| W17-rest-saved / W18-rest-set-waits | The pill "Saved" / "Saved on your watch" in the place of the name |
+| W19-rest-next-no-numbers / W20-rest-all-sets-done | "Next set ›" / "All sets done", "End rest ›", "Tap Finish on your phone" |
+| W50-rest-long-name-ten-minutes / W53-rest-warm-up-next | The longest page: long name, 10:00, 137.5 lb × 10, "Reading…" / "Warm-up: 20 kg × 10 ›" |
+| W21-rest-over / W65-rest-over-half-time | Next, 62.5 kg × 8, Previous workout 60 kg × 8 / the line at 40% |
+| W45, W57 | Rest over before another exercise: Incline Dumbbell Press / the long name with 137.5 lb |
+| W66, W67 | Rest over before a warm-up / before the warm-up of another exercise |
 | W22 to W31 | The message pages of section 4: -not-saved, -workout-gone, -phone-has-other-numbers, -phone-kept-it, -all-sets-done, -nothing-open, -phone-not-connected, -phone-app-too-old, -workout-saved, -locked |
-| D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)`. D13 stands in the middle of the rest (1:00 of 2:00): Apple's text with `pauseTime` shows the time that is gone, not the time that is left (0:37 of 2:00 in run 51500423088), and there both are the same |
-| W41-question, W42-tip, W43-news, W44-nothing-open-with-link | The four pages for R-1168 (tasks.md A.13), taken before W45 |
+| D01, D06, D12, D13, D21 | The dim look, with `.environment(\.isLuminanceReduced, true)`. D13 stands in the middle of the rest (1:00 of 2:00): Apple's text with `pauseTime` shows the time that is gone, not the time that is left (0:37 of 2:00 in run 51500423088), and there both are the same |
+| W41-question, W43-news, W44-nothing-open-with-link | Three pages for R-1168 (tasks.md A.13) |
 
-Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<size>.png`, 7 in a row with the name under each, and `sheet-options.png`: W13 and W14 side by side in all 3 sizes.
+Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<size>.png`, 7 in a row with the name under each, and `sheet-options.png`: W01 and W13 side by side in all sizes.
 
 **No wrong picture.** The page writes each text and box with its place into one line, `READY <name> <json>`, in `Documents/pictures.log`, after its first layout. `scripts/ci/watch_pictures.py` empties the log before each start, waits for the line with exactly this name (limit 40 seconds, one
 second try), then takes pictures until two in a row are the same and the check "ink" passes (most 6). So two equal black pictures from the start of the app never count. Else the picture is not kept and stands in the report as missing.
@@ -432,12 +452,12 @@ Nothing moves in a picture: each face has a fixed `now`, and no page has a timel
 | clash | Two texts or boxes that overlap by more than 1 point (a number in its own box does not count) |
 | edge | A text or box nearer than 2 points to the edge of the screen |
 | alone | A text of 4 words or more, on 2 lines or more, whose last line is one word |
-| clock | A text of ours that touches Apple's clock. The clock = the bright pixels in the top right 45% of the band T that belong to no text of ours. It also prints T and the clock's height and middle. W21 and W45 are left out: their whole page is orange |
+| clock | A text of ours that touches Apple's clock. The clock = the bright pixels in the top right 45% of the band T that belong to no text of ours. It also prints T and the clock's height and middle. The pages of "Rest over" are left out: their whole page is orange |
 | corner | Bright pixels that `simctl io <udid> screenshot --mask=ignored` has and `--mask=black` does not: something is cut by the round corner. When both pictures are always the same, the report says "corner: not proven" |
 | ink | A place where a text should stand and the picture is empty |
 
 **The check is tested too:** picture `X01-broken` has one text that is too long and two texts that overlap. The script must report "cut" and "clash" for it, or the job goes red with "the check is blind". X01 is in no contact sheet.
-A find in the 42 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
+A find in the pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
 
 ## 10. Cloud time (e unless marked)
 

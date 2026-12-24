@@ -105,9 +105,10 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
 
       - name: Pictures and checks
-        # Task A.15: only the pages of version B, on the smallest and the usual watch. Empty = all pages, all watches.
+        # Task A.18: the pages of a set, a rest, "Rest over" and "How hard was it?", on the smallest and the usual watch.
+        # Empty = all pages, all watches.
         env:
-          ONLY: W14,W46,W51,W52,W53,W54,W55,W58,W01,W48,W47,W56,W21,W45,W57,W49,W59,D01,D14,D47
+          ONLY: W01,W13,W02,W03,W04,W05,W06,W07,W08,W09,W10,W11,W32,W33,W42,W60,W61,W12,W59,W15,W16,W17,W18,W19,W20,W50,W53,W63,W64,W21,W65,W45,W57,W66,W67,D,W22
           WATCHES: 40mm,46mm
         run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT" --only "$ONLY" --sizes "$WATCHES"
 

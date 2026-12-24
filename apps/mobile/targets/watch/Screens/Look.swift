@@ -14,39 +14,9 @@ enum Look {
   static let smallest: CGFloat = 12
   static let smallestPrevious: CGFloat = 10.5
 
+  /// The message pages, in c. The pages of a set, a rest, "Rest over" and "How hard was it?" hold their own numbers
+  /// (design.md section 4b).
   static let bottom: CGFloat = 8
-
-  // The calm look (design.md section 4a). A page has at most three groups. Inside a group the gap is `near`; the free
-  // height goes in equal parts between the groups, never less than `apart`.
-  static let near: CGFloat = 2
-  static let apart: CGFloat = 11
-
-  /// The boxes, the buttons and Done all begin and end this far from the edge, and Done stands as far from the bottom.
-  static let block: CGFloat = 12
-  /// Between two blocks.
-  static let blockGap: CGFloat = 6
-  static let sideText: CGFloat = 8
-
-  /// The set page takes the first of these that leaves `apart` between its groups: the height of the boxes, the largest
-  /// number in them, and the height of Done.
-  static let setSteps: [(box: CGFloat, number: CGFloat, done: CGFloat)] = [
-    (box: 66, number: 36, done: 48),
-    (box: 62, number: 36, done: 48),
-    (box: 58, number: 34, done: 48),
-    (box: 54, number: 32, done: 48),
-    (box: 51, number: 29, done: 46),
-    (box: 48, number: 26, done: 44),
-  ]
-
-  /// Real points on the watch: no main button is lower, also on the small watch.
-  static let lowestButton: CGFloat = 38
-  /// The number and its unit stand this much over the middle of their box: the "g" of "kg" and the "p" of "reps" go
-  /// under the line, the number has air of its own at the top.
-  static let unitUp: CGFloat = 1.5
-
-  /// The bottom margin of a page with the edge line, and the side margin of its words.
-  static let bottomWithLine: CGFloat = 16
-  static let sideWithLine: CGFloat = 15
   static let sideMessage: CGFloat = 10
 
   /// The height of a line, as a share of the text size: large numbers, and all other text.
@@ -65,11 +35,19 @@ struct Screen: Equatable, Sendable {
 
   func c(_ points: CGFloat) -> CGFloat { points * width / 208 }
 
+  /// Real points, drawn for two watches: `large` for 45 mm and more, `small` for 40 to 44 mm. The other watches keep the
+  /// sizes and the gaps of these two; their free height goes over and under the page.
+  func pick(_ large: CGFloat, _ small: CGFloat) -> CGFloat { width < 195 ? small : large }
+
   /// The height under Apple's clock, down to the bottom edge.
   var room: CGFloat { height - top }
 
   /// The middle of Apple's clock, measured from the line under the band. It is above it, so below 0.
   var clockMiddle: CGFloat { top * (width < 170 ? Look.barCentreSmall : Look.barCentre) - top }
+
+  /// Where the digits of Apple's clock end, measured from the line under the band: at 31.5 on 46 mm and 20.5 on 40 mm
+  /// (runs 51534128512 and 51576118822).
+  var clockEnd: CGFloat { clockMiddle + 5 }
 
   /// In points: the width on the line of Apple's clock from `side` (c) up to 8 before the clock. With its widest time
   /// ("20:48") the clock takes 68 c at the right; "11:41" is much narrower, so a picture alone does not show it.
@@ -163,8 +141,6 @@ struct Paint {
   /// The line around the glass: the part that is gone. None on the dim screen.
   var track: Color? { dim ? nil : Color(rgb: 0x242424) }
   var effortLine: Color { Color(rgb: 0x7A7A7A) }
-  /// "easy" and "max", on the grey and on the deep orange button.
-  var wordOnEffort: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xD8D0CC) }
 
   func weight(_ weight: Weight) -> Weight {
     guard dim else { return weight }

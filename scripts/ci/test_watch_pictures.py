@@ -4,6 +4,7 @@
 """
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -74,12 +75,23 @@ class Facts(unittest.TestCase):
     def test_four_lines_on_one_heap_and_two_buttons_too_near(self):
         """Run 51534128512: the long name with "New exercise" and the previous numbers, and the eight effort buttons 3
         apart. The first check let both pass; two critics did not."""
-        lines = (fact("name", [12, 54, 184, 38], "a b", lines=["a", "b"]), fact("new", [20, 94, 80, 18], "New exercise"),
+        lines = (fact("name", [12, 54, 184, 38], "a b", lines=["a", "b"]), fact("set", [20, 94, 80, 18], "Set 1 of 3"),
                  fact("kind", [104, 94, 60, 18], "Warm-up"), fact("third", [15, 114, 178, 17], "Previous workout"))
         self.assertEqual(wp.calm(page(*lines, fact("doneBox", [12, 190, 184, 46]), fact("x", [12, 145, 20, 20], "x"))),
                          ["4 lines of words on one heap, at most 3"])
+        short = (fact("name", [12, 54, 184, 19], "a"), fact("more", [12, 75, 184, 17], "b"), *lines[1:])
+        self.assertEqual(wp.calm(page(*short, fact("doneBox", [12, 190, 184, 46]), fact("x", [12, 145, 20, 20], "x"))),
+                         ["4 lines of words on one heap, at most 3"], "only a name of two lines may do it")
         near = page(fact("6Box", [12, 100, 43, 46]), fact("7Box", [59, 100, 43, 46]), fact("8Box", [12, 152, 43, 46]))
         self.assertEqual(wp.calm(near), ["6Box and 7Box: 4.0 points between two buttons, at least 5.5"])
+
+    def test_the_long_name_with_a_warm_up_may_have_four_lines_and_no_fifth(self):
+        """The one page with four lines on a heap (24 Dec 2026, 18:05): name in two lines, "New exercise · Warm-up", previous."""
+        lines = (fact("name", [12, 40, 184, 38], "a b", lines=["a", "b"]), fact("newExercise", [20, 80, 80, 17], "New exercise"),
+                 fact("kind", [104, 80, 60, 17], "Warm-up"), fact("third", [15, 99, 178, 17], "Previous workout"))
+        rest = (fact("weightBox", [12, 131, 111, 46]), fact("doneBox", [16, 192, 176, 42]))
+        self.assertEqual(wp.calm(page(*lines, *rest)), [])
+        self.assertIn("5 lines of words on one heap, at most 4", wp.calm(page(*lines, fact("more", [15, 117, 178, 12], "x"), *rest)))
 
     def test_words_too_small_and_next_too_near_the_buttons(self):
         """Run 51566415937, 40 mm: "Previous workout" at 10.5 points, and "Next: ..." 3.6 over the two buttons."""
@@ -90,13 +102,16 @@ class Facts(unittest.TestCase):
         self.assertEqual(wp.small(page(line, dict(plus, frame=[85, 147, 63, 38]))), [], "8 points are enough")
         self.assertEqual(wp.small(page(line, fact("minusBox", [11, 80, 40, 40]))), [], "a button over it is another matter")
 
-    def test_58_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (58, 58, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-3:], ("W58-rest-b-all-sets-done-more", "W59-effort-b-wide-numbers", "D47-new-exercise-b"))
+    def test_each_name_stands_one_time_and_the_picture_app_knows_the_same_names(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (53, 53, ("W01-next-set", "W13-rest")))
+        samples = Path(__file__).resolve().parents[2] / "apps/mobile/targets/watch-pictures/Samples.swift"
+        known = set(re.findall(r'"([WD][0-9]{2}-[a-z-]+)"', samples.read_text(encoding="utf-8")))
+        self.assertEqual(known, set(wp.NAMES))
+        self.assertTrue(set(wp.NO_HEART) <= {n.split("-")[0] for n in wp.NAMES})
 
     def test_a_run_can_take_only_the_named_pictures_and_watches(self):
-        names, watches = wp.chosen("W01, W13,W46", "40mm,46mm")
-        self.assertEqual(names, ("W13-rest-a", "W01-next-set", "W46-rest-b-second-page"))
+        names, watches = wp.chosen("W13, W01,W45", "40mm,46mm")
+        self.assertEqual(names, ("W01-next-set", "W13-rest", "W45-rest-over-new-exercise"))
         self.assertEqual([s for s, _ in watches], ["46mm", "40mm"])
         self.assertEqual(wp.chosen("", ""), (wp.NAMES, wp.SIZES), "nothing named = all")
         with self.assertRaises(SystemExit):
@@ -162,8 +177,31 @@ class Pixels(unittest.TestCase):
                           "the number weight is 36.0, at most 32.0 (the first page)"])
         crammed = wp.balance(self.draw(), self.set_page(63.5, gap=7.0))
         self.assertEqual(len(crammed), 2, crammed)
-        self.assertIn("7.0 points over the boxes, and 5.0 between the name", crammed[0])
+        self.assertIn("7.0 points over the boxes, and 5.0 between two lines over the boxes", crammed[0])
         self.assertEqual(wp.balance(self.draw(), self.set_page(47.5, heart=None)), ["no heart rate at the top left"])
+        self.assertEqual(wp.balance(self.draw(), self.set_page(47.5, heart=None), heart=False), [], "this sample has none")
+
+    def test_the_gap_over_the_boxes_counts_against_two_neighbour_lines(self):
+        """MAIN, 24 Dec 2026, 18:05: with "New exercise · Warm-up" between them the name and the previous numbers are far apart,
+        but no two neighbour lines are."""
+        def head(gap):
+            tops = [47.5, 47.5 + 22.8 + gap, 47.5 + 22.8 + 16.8 + 2 * gap]
+            box = tops[2] + 16.8 + 16
+            return page(fact("name", [46.5, tops[0], 115, 22.8], "Squat"), fact("newExercise", [23, tops[1], 90, 16.8], "New exercise"),
+                        fact("kind", [122, tops[1], 63, 16.8], "Warm-up"), fact("third", [15, tops[2], 178, 16.8], "Previous"),
+                        fact("weightBox", [27.2, box, 75.8, 50]), fact("repsBox", [105, box, 75.8, 50]),
+                        fact("doneBox", [16, box + 66, 176, 228.5 - box - 66 + 3]), fact("heart", [39, 19, 28, 15], "132"))
+        self.assertEqual([len(wp.rows_over(self.draw(), head(g), head(g)["facts"][4])) for g in (2, 8)], [3, 3])
+        self.assertEqual(wp.balance(self.draw(), head(2)), [])
+        self.assertEqual([x for x in wp.balance(self.draw(), head(11)) if "between two lines" in x],
+                         ["16.0 points over the boxes, and 11.0 between two lines over the boxes: at least 1.5 times as much",
+                          "16.0 points over Done, and 11.0 between two lines over the boxes: at least 1.5 times as much"])
+
+    def test_a_line_of_rest_over_that_stands_only_at_one_side_is_found(self):
+        words = fact("restOver", [49, 112, 110, 30], "Rest over")
+        both, one = self.draw((3.5, 120, 2, 100), (202.5, 120, 2, 100)), self.draw((202.5, 60, 2, 160))
+        self.assertEqual([x for x in wp.balance(both, page(words)) if "line at the left" in x], [])
+        self.assertEqual(len([x for x in wp.balance(one, page(words)) if "line at the left" in x]), 1)
 
     def test_a_pill_near_the_rest_line_is_found_also_in_the_corner(self):
         """"The +15 and -15 pills are touching the outer line": 4 points at the side in the first page, 4.7 in the corner in B."""
@@ -181,14 +219,12 @@ class Pixels(unittest.TestCase):
         self.assertEqual(wp.ink(self.draw((60, 54, 40, 10)), page(name), name), (54.0, 64.0))
         self.assertEqual(wp.ink(self.draw(), page(name), name), (50, 70), "nothing drawn: the check `ink` says it")
 
-    def test_only_the_pages_of_round_3_are_measured_for_balance(self):
-        bad = self.set_page(55)
-        self.assertNotIn(wp.BALANCE, wp.check("W01-next-set", bad, self.draw(), None)[0])
-        before, wp.ROUND_3 = wp.ROUND_3, ("W01",)
-        try:
-            self.assertIn(wp.BALANCE, wp.check("W01-next-set", bad, self.draw(), None)[0])
-        finally:
-            wp.ROUND_3 = before
+    def test_each_page_of_a_set_is_measured_for_balance(self):
+        self.assertIn(wp.BALANCE, wp.check("W01-next-set", self.set_page(55), self.draw(), None)[0])
+        self.assertNotIn(wp.BALANCE, wp.check("W22-not-saved", page(NAME, fact("okBox", [54, 190, 100, 40])), self.draw(), None)[0])
+        bare = self.set_page(47.5, heart=None)
+        self.assertIn(wp.BALANCE, wp.check("W01-next-set", bare, self.draw(), None)[0])
+        self.assertNotIn(wp.BALANCE, wp.check("W61-first-time", bare, self.draw(), None)[0], "no heart rate on purpose")
 
     def test_the_round_corner_is_measured(self):
         square, rounded = self.draw((0, 0, 10, 10)), self.draw((5, 5, 5, 5))

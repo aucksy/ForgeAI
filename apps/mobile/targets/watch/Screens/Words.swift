@@ -264,6 +264,25 @@ struct Words: View {
     ).fit()
   }
 
+  private init(like words: Words, weight: Weight) {
+    tag = words.tag
+    text = words.text
+    self.weight = weight
+    color = words.color
+    room = words.room
+    line = words.line
+    equalWidth = words.equalWidth
+    inside = words.inside
+    let size = words.fit.size
+    let same = words.equalWidth
+    let width = words.fit.lines.map { Fonts.width($0, weight, size: size, equalWidth: same) }.max() ?? 0
+    fit = Fit(lines: words.fit.lines, size: size, width: width, cut: words.fit.cut)
+  }
+
+  /// The same lines in the same size, in another weight. The dim page has thinner letters: when it fits them again, a
+  /// name of two lines can fit in one, and then the page jumps when the wrist goes down.
+  func inWeight(_ weight: Weight) -> Words { Words(like: self, weight: weight) }
+
   /// The height of all its lines.
   var height: CGFloat { fit.size * line * CGFloat(fit.lines.count) }
 
@@ -288,17 +307,26 @@ struct Words: View {
 }
 
 extension Words {
-  /// "Previous workout 20 kg × 15" in one line of at least 12 points. When that is too wide (the small watch), the unit
-  /// goes; it stands beside the numbers of this set. Only then the letters get smaller.
+  /// "Previous workout 20 kg × 15" in one line. When that is too wide, the unit goes first: it stands beside the numbers
+  /// of this set. Only then the letters get smaller.
   static func previous(
     _ tag: String, _ text: String, size: CGFloat, weight: Weight, color: Color, room: CGFloat
   ) -> Words {
-    let start = max(size, Look.smallest)
-    let whole = Words(tag, text, size: start, weight: weight, color: color, room: room)
+    let whole = Words(tag, text, size: size, weight: weight, color: color, room: room, least: size)
     if !whole.fit.cut { return whole }
     return Words(
-      tag, WatchWords.withoutUnit(text), size: start, weight: weight, color: color, room: room,
+      tag, WatchWords.withoutUnit(text), size: size, weight: weight, color: color, room: room,
       least: Look.smallestPrevious)
+  }
+
+  /// "Warm-up: 20 kg × 10 ›" in one line of at least 12 points. Here the numbers say what to lift, so the letters get
+  /// smaller first; the unit goes only when that is not enough.
+  static func next(
+    _ tag: String, _ text: String, size: CGFloat, weight: Weight, color: Color, room: CGFloat
+  ) -> Words {
+    let whole = Words(tag, text, size: size, weight: weight, color: color, room: room)
+    if !whole.fit.cut { return whole }
+    return Words(tag, WatchWords.withoutUnit(text), size: size, weight: weight, color: color, room: room)
   }
 }
 
@@ -334,9 +362,12 @@ struct Plate: View {
   var lineWidth: CGFloat = 1
 
   var body: some View {
-    RoundedRectangle(cornerRadius: corner, style: .continuous)
+    // A corner of half the height = a pill or a circle, with truly round ends.
+    let style: RoundedCornerStyle = corner * 2 >= min(width, height) - 0.01 ? .circular : .continuous
+    let shape = RoundedRectangle(cornerRadius: corner, style: style)
+    shape
       .fill(fill)
-      .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(line, lineWidth: lineWidth))
+      .overlay(shape.strokeBorder(line, lineWidth: lineWidth))
       .frame(width: width, height: height)
       .boxFact(tag)
   }
@@ -379,33 +410,15 @@ struct PressLook: ButtonStyle {
   }
 }
 
-/// One short text on the line of Apple's clock, where the heart rate stands on the other pages (look B).
-struct TopWords: View {
-  let words: Words
-  let screen: Screen
-  /// The free space at its left, in c.
-  var side: CGFloat = 22
-
-  var body: some View {
-    let row = screen.c(24)
-    words
-      .frame(height: row)
-      .offset(x: screen.c(side), y: screen.clockMiddle - row / 2 - screen.c(TopLine.up))
-  }
-}
-
-enum TopLine {
-  /// The letters of our font stand this much lower in their box than Apple's: with it both stand on one line.
-  static let up: CGFloat = 1
-}
-
-/// The heart rate on the line of Apple's clock: set page, effort page, rest page (look B) and "Not saved".
+/// The heart rate on the line of Apple's clock, on each page at the same place: set, effort, rest and "Not saved".
 struct TopHeart: View {
   let heart: Heart
   let screen: Screen
   let paint: Paint
-  /// The free space at its left, in c: more on a page with the edge line, which goes round the corner there.
-  var side: CGFloat = 22
+  /// The free space at its left, in c.
+  private static let side: CGFloat = 22
+  /// The letters of our font stand this much lower in their box than Apple's, in c: with it both stand on one line.
+  private static let up: CGFloat = 1
 
   var body: some View {
     let row = screen.c(24)
@@ -417,11 +430,13 @@ struct TopHeart: View {
           tag: "heartMark", name: reads && !paint.dim ? "heart.fill" : "heart", size: screen.c(11),
           color: reads ? paint.accent : paint.grey)
       }
-      words.offset(y: -screen.c(TopLine.up))
+      words.offset(y: -screen.c(Self.up))
     }
     .fixedSize()
     .frame(height: row)
-    .offset(x: screen.c(side), y: screen.clockMiddle - row / 2)
+    .offset(x: screen.c(Self.side), y: screen.clockMiddle - row / 2)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: reads ? "\(words.text) \(WatchWords.bpm)" : words.text))
   }
 
   private var reads: Bool {
@@ -429,9 +444,9 @@ struct TopHeart: View {
     return false
   }
 
-  /// "Check strap" on the small watch beside the edge line has no room for the heart: Apple's clock stands there.
+  /// Words that are too long lose the heart before they come near Apple's clock.
   private func hasRoom(_ words: Words) -> Bool {
-    reads || screen.c(11 * 1.2 + 4) + words.fit.width <= screen.roomBeforeClock(from: side)
+    reads || screen.c(11 * 1.2 + 4) + words.fit.width <= screen.roomBeforeClock(from: Self.side)
   }
 
   private var words: Words {
