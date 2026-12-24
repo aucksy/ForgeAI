@@ -41,3 +41,5 @@ qa/test-assets/
 
 # R-1166: plugins/apple-watch copies the shared Swift files here for a build with the Apple Watch app
 /targets/watch/WatchLink/
+# ... and the package that makes the watch target writes the app icon here
+/targets/watch/Assets.xcassets/

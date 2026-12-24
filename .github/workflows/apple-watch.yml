@@ -224,7 +224,7 @@ jobs:
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
           [ -n "$APP" ] || { echo "::error::the build made no iPhone app"; exit 1; }
           python3 - "$APP" apps/mobile/app.json <<'PY'
-          import glob, json, plistlib, sys
+          import glob, json, os, plistlib, sys
           app, app_json = sys.argv[1:]
           def info(path):
               with open(path + "/Info.plist", "rb") as f:
@@ -253,6 +253,15 @@ jobs:
               if got != want:
                   bad = 1
                   print("::error::%s is %r, must be %r" % (name, got, want))
+          # The package that makes the icon only warns when it fails, and Apple refuses an app without one.
+          icon = watch.get("CFBundleIcons") or watch.get("CFBundleIconName")
+          gone = [] if icon else ["no icon name in Info.plist"]
+          if not os.path.isfile(watches[0] + "/Assets.car"):
+              gone.append("no Assets.car")
+          print("%s watch icon: %r" % ("BAD " if gone else "ok  ", icon))
+          if gone:
+              bad = 1
+              print("::error::the watch app has no icon: %s (`icon` in targets/watch/expo-target.config.js)" % ", ".join(gone))
           sys.exit(bad)
           PY
           # One tar file: an artifact made from the folder loses the "may run" mark of the apps.
