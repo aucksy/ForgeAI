@@ -103,6 +103,14 @@ export async function markDemoGym(key: string): Promise<void> {
   }
 }
 
+/**
+ * F484 (supabase 0177): a private link to one receipt for the number it is sent to. The answer as it comes: {ok, ticket,
+ * endsOn} or {error}; ui/useReceiptLink.ts reads it. The ticket is a secret: never log it.
+ */
+export function ownerReceiptLink(key: string, paymentId: string, phone: string): Promise<unknown> {
+  return call('owner_receipt_link', { p_key: key, p_payment: paymentId, p_phone: phone });
+}
+
 export async function ownerGym(key: string): Promise<CloudGymInfo> {
   const r = await call<Row>('owner_gym', { p_key: key });
   return { gymId: String(r.gymId), name: String(r.name), joinCode: String(r.joinCode), brand: parseGymBrand(r.brand) };

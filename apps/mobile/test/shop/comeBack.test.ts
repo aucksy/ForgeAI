@@ -59,7 +59,7 @@ describe('asked, not yet, declined, offline, gym closed', () => {
   it('asked: "Request sent" view with the two lines and Try again; no Become a member, no second ask (P7)', () => {
     const v = notOnListShow(input({ comeBack: 'asked' }));
     expect(v).toMatchObject({ view: 'asked', tryAgain: true, become: null, ask: null, desk: null });
-    expect(v.lines).toEqual(['We sent your name and number to the Crispy Curves desk.', 'You will see it here as soon as they reply.']);
+    expect(v.lines).toEqual(['We sent your name and number to the Crispy Curves desk.', 'Their reply will show here.']);
   });
   it('not yet: the same view with the not-yet line; a come-back read while waiting keeps the two lines', () => {
     expect(notOnListShow(input({ comeBack: 'deskWait', notYet: true })).lines).toEqual(['The desk has not replied yet. You will see it here as soon as they do.']);

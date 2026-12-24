@@ -43,7 +43,7 @@ import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { UserProfile } from '@/types/models';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 import {
@@ -624,18 +624,22 @@ export function ProfileCard({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <View style={{ flex: 1 }}>
-            {box('phone', {
-              label: 'Mobile number, optional',
-              // Typing a new number ends the Undo offer (Undo would overwrite it).
-              onChangeText: (t: string) => {
-                setUndoPhone(null);
-                // R-580: an Indian number keeps only its 10 digits; another country's "+" number stays as typed.
-                edit('phone', anyCountryMobileInput(texts.phone, t));
-              },
-              placeholder: 'e.g. +91 98765 43210',
-              ...phoneBoxProps(),
-              inputAccessoryViewID: Platform.OS === 'ios' ? doneBarId('profile-card') : undefined,
-            })}
+            <WithPadDone screen="profile-card">
+              {(barId) =>
+                box('phone', {
+                  label: 'Mobile number, optional',
+                  // Typing a new number ends the Undo offer (Undo would overwrite it).
+                  onChangeText: (t: string) => {
+                    setUndoPhone(null);
+                    // R-580: an Indian number keeps only its 10 digits; another country's "+" number stays as typed.
+                    edit('phone', anyCountryMobileInput(texts.phone, t));
+                  },
+                  placeholder: 'e.g. +91 98765 43210',
+                  ...phoneBoxProps(),
+                  inputAccessoryViewID: barId,
+                })
+              }
+            </WithPadDone>
           </View>
           {savedPhone ? (
             <Pressable
@@ -755,7 +759,6 @@ export function ProfileCard({
           </View>
         </View>
       ) : null}
-      <NumberPadDone id={doneBarId('profile-card')} />
     </Card>
   );
 }

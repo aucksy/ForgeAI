@@ -103,67 +103,61 @@ describe('R-1081 F427: every phone box in the app uses phoneBoxProps()', () => {
   });
 });
 
-/** I22: the id a phone box gives its "Done" bar, as written in the code: `inputAccessoryViewID={Platform.OS === 'ios' ? ID : undefined}`. */
-const barIdOf = (props: string): string | null => /inputAccessoryViewID(?:=\{|: )Platform\.OS === 'ios' \? (.+?) : undefined/.exec(props)?.[1] ?? null;
-
-/** What is wrong with a phone box's "Done" bar in its own file, or null. */
-function doneBarFault(props: string, text: string): string | null {
-  const id = barIdOf(props);
-  if (!id) return 'the box names no Done bar';
-  const bars = text.split(`<NumberPadDone id={${id}} />`).length - 1 + (text.split(`<InputAccessoryView nativeID={${id}}>`).length - 1);
-  if (bars !== 1) return `${bars} Done bars for this box`;
-  // An iPhone ties a bar to its box only when the bar comes on screen, so the two must come and go together
-  // ("Start again"): the branch of the box does not end between the box and its bar.
-  const from = text.indexOf(`inputAccessoryViewID={Platform.OS === 'ios' ? ${id} : undefined}`);
-  if (from < 0) return null; // Profile hands the props over by its box() helper: one card, no branch
-  const bar = Math.max(text.indexOf(`<NumberPadDone id={${id}} />`), text.indexOf(`<InputAccessoryView nativeID={${id}}>`));
-  let depth = 0;
-  for (const [t] of text.slice(from, bar).matchAll(/\? \(|\) : null\}|\) : \(/g)) {
-    if (t === '? (') depth += 1;
-    else if (depth === 0) return 'the Done bar is in another branch than its box';
-    else if (t === ') : null}') depth -= 1;
-  }
+/**
+ * What is wrong with a phone box's "Done" bar, or null. `before` = the file's text up to the box. The box must be the
+ * child of <WithPadDone> and take its `barId`: a name of its own, or a bar of its own, loses the bar the second time the
+ * page opens (iPhone run 51547634224).
+ */
+function doneBarFault(before: string, props: string): string | null {
+  if (!/<WithPadDone screen="[a-z-]+"(?: testID="[a-z-]+")?>\s*\{\(barId\) =>\s*\(?\s*$/.test(before)) return 'the box is not in <WithPadDone>';
+  if (!/\binputAccessoryViewID(?:=\{barId\}|: barId,)/.test(props)) return 'the box does not take barId';
   return null;
 }
 
 describe('I22: every phone box has a "Done" bar on an iPhone (its number pad has no key that closes it)', () => {
   const read = (file: string): string => readFileSync(path.join(SRC, file), 'utf8');
-  const phones = allTextInputs().filter(isPhoneBox);
-  const profile = read('components/settings/ProfileCard.tsx');
-  const profileBox = profile.slice(profile.indexOf("box('phone'"), profile.indexOf('})', profile.indexOf("box('phone'")));
-
-  it('each phone TextInput names its own bar, and its file draws that bar once', () => {
-    const bad = phones.flatMap((b) => {
-      const fault = doneBarFault(b.props, read(b.file));
-      return fault ? [`${where(b)}: ${fault}`] : [];
+  /** One file's phone boxes with what is wrong with each. */
+  const faultsIn = (file: string, text: string): string[] =>
+    [...text.matchAll(/<TextInput\b/g)].flatMap((m) => {
+      const [box] = textInputsIn(file, text.slice(m.index));
+      if (!isPhoneBox(box)) return [];
+      const fault = doneBarFault(text.slice(0, m.index), box.props);
+      return fault ? [`${file}:${text.slice(0, m.index).split('\n').length}: ${fault}`] : [];
     });
-    expect(bad).toEqual([]);
+  const files = [...new Set(allTextInputs().filter(isPhoneBox).map((b) => b.file))];
+
+  it('each phone TextInput stands in <WithPadDone> and takes its barId', () => {
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    expect(files.flatMap((f) => faultsIn(f, read(f)))).toEqual([]);
   });
 
-  it("Profile's mobile number box (drawn by its box() helper) has its bar too", () => {
-    expect(profileBox).toContain('...phoneBoxProps()');
-    expect(doneBarFault(profileBox, profile)).toBeNull();
+  it("Profile's mobile number box (drawn by its box() helper) too", () => {
+    const text = read('components/settings/ProfileCard.tsx');
+    const at = text.indexOf("box('phone'");
+    expect(at).toBeGreaterThan(0);
+    const props = text.slice(at, text.indexOf('})', at));
+    expect(props).toContain('...phoneBoxProps()');
+    expect(doneBarFault(text.slice(0, at), props)).toBeNull();
   });
 
-  it('no two boxes share a bar: the iPhone gives a bar to the first box with its id', () => {
-    const ids = [...phones.map((b) => barIdOf(b.props)), barIdOf(profileBox)];
-    expect(new Set(ids).size).toBe(ids.length);
+  it('no screen draws a bar of its own, and each names itself', () => {
+    const all = (readdirSync(SRC, { recursive: true }) as string[])
+      .map((f) => f.split('\\').join('/'))
+      .filter((f) => f.endsWith('.tsx') && f !== 'components/NumberPadDone.tsx');
+    expect(all.filter((f) => /<InputAccessoryView\b/.test(read(f)))).toEqual([]);
+    const screens = all.flatMap((f) => [...read(f).matchAll(/<WithPadDone screen="([a-z-]+)"/g)].map((m) => m[1]));
+    expect(screens.length).toBe(files.length + 1);
+    expect(new Set(screens).size).toBe(screens.length);
   });
 
-  it('negative: a new phone box without a Done bar is caught', () => {
-    const fault = (text: string): string | null => {
-      const [b] = textInputsIn('new.tsx', text).filter(isPhoneBox);
-      return doneBarFault(b.props, text);
-    };
-    const named = "<TextInput {...phoneBoxProps()} inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('new') : undefined} />";
-    expect(fault('<TextInput {...phoneBoxProps()} />')).toBe('the box names no Done bar');
-    expect(fault('<TextInput keyboardType="phone-pad" />')).toBe('the box names no Done bar');
-    expect(fault(named)).toBe('0 Done bars for this box');
-    expect(fault(`${named}<NumberPadDone id={doneBarId('other')} />`)).toBe('0 Done bars for this box');
-    expect(fault(`${named}<NumberPadDone id={doneBarId('new')} />`)).toBeNull();
-    // The place that the plan named first: at the root of the screen, after the branch of the box has ended.
-    expect(fault(`{open ? (${named}) : null}<NumberPadDone id={doneBarId('new')} />`)).toBe('the Done bar is in another branch than its box');
-    expect(fault(`{open ? (${named}{error ? (<Text />) : null}<NumberPadDone id={doneBarId('new')} />) : null}`)).toBeNull();
+  it('negative: a phone box without the shared part, or with a fixed name as before, is caught', () => {
+    const open = '<WithPadDone screen="new">{(barId) => (';
+    expect(faultsIn('new.tsx', '<TextInput {...phoneBoxProps()} />')).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    expect(faultsIn('new.tsx', '<TextInput keyboardType="phone-pad" />')).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    const old = "<TextInput {...phoneBoxProps()} inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('new') : undefined} />";
+    expect(faultsIn('new.tsx', `${old}<NumberPadDone id={doneBarId('new')} />`)).toEqual(['new.tsx:1: the box is not in <WithPadDone>']);
+    expect(faultsIn('new.tsx', `${open}${old})}</WithPadDone>`)).toEqual(['new.tsx:1: the box does not take barId']);
+    expect(faultsIn('new.tsx', `${open}<TextInput {...phoneBoxProps()} inputAccessoryViewID={barId} />)}</WithPadDone>`)).toEqual([]);
   });
 });
 

@@ -70,7 +70,7 @@ describe('the words of slice 1b', () => {
   const next = (first: string, waiting: number) => nextRequestLine({ kind: 'desk-ask', id: 'x', first, waiting });
   it('the button: one, more, and no name', () => {
     expect(next('Asha', 1)).toEqual({ words: 'Next request: {first}', values: { first: 'Asha' } });
-    expect(next('Asha', 3)).toEqual({ words: 'Next request: {first} ({n} from today)', values: { first: 'Asha', n: 3 } });
+    expect(next('Asha', 3)).toEqual({ words: 'Next request: {first} ({n} asked today)', values: { first: 'Asha', n: 3 } });
     expect(next('', 1).words).toBe('Next request');
     expect(next('', 3).words).toBe('Next request');
   });
@@ -87,7 +87,8 @@ describe('the words of slice 1b', () => {
 describe('the button (source text)', () => {
   it('stands directly after the WhatsApp link of the Saved screen, and after the lines of the note', () => {
     const ui = src('ui/JoinedNote.tsx');
-    expect(ui).toMatch(/\{t\(SAVED_WORDS\.sendReceipt\)\}\s*<\/a>\s*\)\}\s*<NextRequestButton \/>/);
+    // F484: the link is its own part now (SendReceipt); look="saved" is the button of the Saved screen.
+    expect(ui).toMatch(/\{v\.receipt && <SendReceipt done=\{done\} note=\{note\} look="saved" \/>\}\s*<NextRequestButton \/>/);
     expect(ui).toMatch(/<\/span>\s*\)\)\}\s*<\/span>\s*<NextRequestButton \/>/);
   });
   it('opens Today and asks for that row, which reads fresh records first', () => {

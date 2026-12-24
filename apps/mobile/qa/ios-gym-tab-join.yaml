@@ -3,6 +3,7 @@
 # the made-up answer mship=notlisted needs), with a fresh online test gym (CODE, TGYM).
 # Pictures ios-r1131g-*.png.
 #  1. A set-up app with no gym. Gym tab, "Verify with my phone number", a number on no list: "Which gym do you train at?".
+#     "Done" on the bar over the number pad closes the pad.
 #  2. "Type a gym code" opens the code box on the Gym tab; the gym's code opens "Join <gym>".
 #  3. The number is filled in and needs no second WhatsApp message; the button says "Join <gym>".
 #  4. "Your number is not on the list" with "Become a member" and "Ask the desk to add me". NEGATIVE: no waiting card and
@@ -94,14 +95,23 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
-# The bar "Done" over the number pad.
+# I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
+# ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
+# in-view: the bar stands on the number pad, in front of the page
+- extendedWaitUntil:
+    visible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 15000
 - takeScreenshot: ios-r1131g-1a-number-pad-done
-# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
-- runFlow:
-    file: step-ios-numpad-close.yaml
-    env:
-      AWAY: "We look for your number on the member lists of gyms that use MettleUp[.].*"
-      NEXT: "^Verify with WhatsApp$"
+# in-view: the bar stands on the number pad, seen right above
+- tapOn:
+    id: "pad-done-done-bar-find-gym"
+# The bar is a part of the pad: when it is gone, the pad is closed.
+- extendedWaitUntil:
+    notVisible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 10000
+- takeScreenshot: ios-r1131g-1b-number-pad-closed
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -247,6 +257,18 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "membership-verify"
+# "Bring a friend" stands under "Message your gym"; in run 51547634224 it lay on the orange button.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Bring a friend$"
+# in-view: brought into view right above
+- extendedWaitUntil:
+    visible:
+      text: "^Bring a friend$"
+      below:
+        text: "^Message your gym.*"
+    timeout: 10000
 - takeScreenshot: ios-r1131g-4-gym-tab-verify
 - openLink: "mettleup://qa-plan?mship=notlisted"
 # in-view: iOS's own question, in front of everything

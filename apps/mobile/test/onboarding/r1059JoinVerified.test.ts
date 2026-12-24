@@ -175,7 +175,7 @@ describe('the join screen wiring (source checks; both phones share this code)', 
   });
   it('iPhone number pad gets a Done bar; Android closes the keyboard on done (I22)', () => {
     const q = src('onboarding/components/JoinQuiet.tsx');
-    expect(q).toContain('<InputAccessoryView nativeID={DONE_BAR}>');
+    expect(q).toContain('<WithPadDone screen="join-quiet" testID="join-quiet-done">');
     expect(q).toContain('returnKeyType="done"');
   });
   it('the welcome and the app pass their own "Verify later" (pending gym for the door, no join)', () => {
@@ -282,7 +282,8 @@ describe('the names the phone runs use on the join and taken screens (R-874; sou
   it('the privacy line shows only before the proof; the iPhone Done bar closes the keyboard', () => {
     const q = src('onboarding/components/JoinQuiet.tsx');
     expect(q).toMatch(/\{verified \? null : \(\s*<Text style=\{small\} testID="join-quiet-privacy">/);
-    expect(q).toMatch(/onPress=\{\(\) => Keyboard\.dismiss\(\)\}[^>]*testID="join-quiet-done"/);
+    // The bar is the shared part's (components/NumberPadDone.tsx); numberPadDone.test.ts presses it.
+    expect(q).toContain('<WithPadDone screen="join-quiet" testID="join-quiet-done">');
   });
   it('number on another account: body, move line, sign in, another number (one at a time), Verify later', () => {
     const t = src('onboarding/components/NumberTaken.tsx');

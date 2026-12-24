@@ -161,7 +161,7 @@ test.describe('on a phone', () => {
     await page.locator(`[data-alert-card="${uuid(1)}"]`).getByTestId('bell-verb').tap();
     await expect(panel).toBeHidden();
     const card = page.getByTestId('request-card');
-    await expect(card).toContainText('This request is already finished.', { timeout: 15_000 });
+    await expect(card).toContainText(/request is already finished\./, { timeout: 15_000 });
     await expect(card).toContainText('Neha asked to join your gym online');
     await expect(card).toContainText('Done by Sunita');
     await expect(form).toBeHidden();

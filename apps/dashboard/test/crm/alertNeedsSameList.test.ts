@@ -83,9 +83,9 @@ describe('R-1003: server and admin app agree on which alerts are news', () => {
     expect(body).toMatch(/p_kind\s*=\s*'friend_referred'\s+and\s+coalesce\(p_route,\s*''\)\s*<>\s*'\/enquiries'/);
   });
 
-  it('R-1007: the bell\'s kind table agrees: its news kinds plus fee_due (news for the count, Do now on the board) are the server\'s list', () => {
+  it('R-1007: the bell\'s kind table agrees: its news kinds plus fee_due, new_pin_ask and owner_back (news for the count, Do now on the board) are the server\'s list', () => {
     const band = (BG as unknown as { BELL_BAND?: Record<string, string> }).BELL_BAND ?? {};
     const news = Object.keys(band).filter((k) => band[k] === 'info');
-    expect([...news, 'fee_due'].sort()).toEqual(server.filter((k) => k !== 'test_alert'));
+    expect([...news, 'fee_due', 'new_pin_ask', 'owner_back'].sort()).toEqual(server.filter((k) => k !== 'test_alert'));
   });
 });

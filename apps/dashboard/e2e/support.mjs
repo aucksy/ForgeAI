@@ -50,6 +50,9 @@ export const BRANCH_FNS = [
   'branch_find_visitor', 'branch_check_in_visitor', 'branch_visitors', 'branch_undo_visitor',
 ];
 
+/** R-1188 (0193): known devices. Always on: a page load calls the first and the fourth by itself. */
+export const KNOWN_DEVICE_FNS = ['staff_remember_browser', 'staff_ask_new_pin', 'staff_new_pin_state', 'staff_new_pin_asks', 'staff_answer_new_pin'];
+
 /** #38 (0033): the terms calls, answered only when `termsServer` is on. */
 const TERMS_FNS = ['owner_terms', 'owner_accept_terms'];
 
@@ -78,6 +81,8 @@ const ENTRY_FNS = ['owner_entry_machines', 'owner_add_entry_machine', 'owner_rem
 const SCHEDULE_FNS = ['owner_trainer_schedule', 'owner_save_trainer_profile', 'owner_book_pt', 'owner_cancel_pt'];
 /** T79 (0060, NOT APPLIED): Pay MettleUp, answered only when `payServer` is on. */
 const PAY_FNS = ['owner_pay_mettleup', 'owner_report_mettleup_payment'];
+/** F484 (0177): a receipt's private link, answered only when `receiptLinks` is on. */
+const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
@@ -224,6 +229,175 @@ export class FakeServer {
     this.payTo = null;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
+    /**
+     * F484: does this server have 0177 (a receipt's private link)? Off by default (PGRST202, like a server before it), so
+     * every older journey sends the plain message. `receiptLinkError`: the answer a test wants instead of a link: one of
+     * 0177's codes ('TOO_MANY', 'NO_MEMBER' ...), or 'FAULT' for a server that breaks. null = its real rules.
+     */
+    this.receiptLinks = false;
+    this.receiptLinkError = null;
+    /** The links it made, in order: { ticket, paymentId, phone, endsOn }. */
+    this.madeLinks = [];
+    /**
+     * R-1188 (0193): known devices. `browser`: 'auto' = the server's rule (this browser keeps a mark, and only this
+     * person signed in with it); 'known' or 'unknown' = the next asks are answered that way whatever the mark says.
+     */
+    this.browser = 'auto';
+    /** mark of a browser -> the staffIds who signed in with it. */
+    this.marks = new Map();
+    /** Every ask for a new PIN that waits or waited, oldest first (see askNewPin). */
+    this.newPins = [];
+    /** Every call of staff_ask_new_pin, in order (its arguments). */
+    this.newPinCalls = [];
+    /** The server's own clock (ms) for the new PINs; a test moves it with clockOn / clockAt. */
+    this.clock = NOW.getTime();
+    /** When a number with too many wrong tries may come back (ms); null = the answer does not say. */
+    this.tooManyUntil = null;
+  }
+
+  /** R-1188: move the server's clock on by `ms`, or to a moment (ISO with +05:30). The pages keep their own clock. */
+  clockOn(ms) {
+    this.clock += ms;
+  }
+
+  clockAt(iso) {
+    this.clock = new Date(iso).getTime();
+  }
+
+  /** 0193 _new_pin_starts_at: 24 hours later, and only between 10:00 and 20:00 in India. */
+  newPinStartsAt(asked) {
+    const IST = 330 * 60_000;
+    const DAY = 86_400_000;
+    const local = asked + DAY + IST;
+    const day = Math.floor(local / DAY) * DAY;
+    const hour = (local - day) / 3_600_000;
+    if (hour < 10) return day + 10 * 3_600_000 - IST;
+    if (hour >= 20) return day + DAY + 10 * 3_600_000 - IST;
+    return asked + DAY;
+  }
+
+  /** The state of one ask at the server's time: waiting, ready, started, stopped or over. */
+  newPinState(row) {
+    if (row.state === 'started' || row.state === 'stopped') return row.state;
+    if (row.state !== 'waiting' || this.clock >= row.endsAt) return 'over';
+    return this.clock >= row.startsAt ? 'ready' : 'waiting';
+  }
+
+  /** Close every open ask of one login: 'stopped' or 'replaced'. */
+  closeNewPins(staffId, state) {
+    for (const r of this.newPins) if (r.staffId === staffId && r.state === 'waiting') r.state = state;
+  }
+
+  /** 0193 _new_pin_start: the new PIN works; every other sign-in of this login ends, but `keep`. */
+  startNewPin(p, pin, { row = null, keep = null, newNumber = null } = {}) {
+    if (newNumber) {
+      this.people.delete(p.phone);
+      Object.assign(p, { phone: newNumber, phoneWaiting: null });
+      this.people.set(newNumber, p);
+    }
+    if (row) row.state = 'started';
+    this.closeNewPins(p.staffId, 'replaced');
+    Object.assign(p, { pin, pinTries: 0, pinLocked: false, code: null });
+    this.misses.delete(p.phone);
+    for (const [k, id] of [...this.sessions]) if (id === p.staffId && k !== keep) this.endSession(k);
+  }
+
+  /** A sign-in with the digits of an ask that is open or ended; null when no ask has them. */
+  newPinTry(phone, digits) {
+    const row = this.newPins.findLast((r) => r.state === 'waiting' && r.phone === phone && r.pin === digits);
+    const p = row ? this.personById(row.staffId) : null;
+    if (!p) return null;
+    const state = this.newPinState(row);
+    if (state === 'over') return { error: 'PIN_OVER', role: p.role };
+    if (state === 'waiting') {
+      return { error: 'PIN_WAITS', startsAt: new Date(row.startsAt).toISOString(), endsAt: new Date(row.endsAt).toISOString(), hasOldPin: Boolean(p.pin), role: p.role };
+    }
+    this.startNewPin(p, digits, { row, newNumber: row.newNumber });
+    return { person: p };
+  }
+
+  /** MettleUp helped this owner after a call (0193 hq_reset_owner_signin): everything of his login ends; a new code. */
+  helpOwner(staffId) {
+    const p = this.personById(staffId);
+    for (const [k, id] of [...this.sessions]) if (id === staffId) this.endSession(k);
+    for (const people of this.marks.values()) people.delete(staffId);
+    this.closeNewPins(staffId, 'stopped');
+    Object.assign(p, { pin: null, pinTries: 0, pinLocked: false, code: SIGN_IN_CODE, phoneWaiting: null });
+    this.misses.delete(p.phone);
+    return p.code;
+  }
+
+  /** The five calls of 0193. */
+  knownDevices(fn, args) {
+    const iso = (ms) => new Date(ms).toISOString();
+    if (fn === 'staff_remember_browser') {
+      const p = this.anyone(args.p_key);
+      if (!p.staffId) return { mark: null };
+      const mark = this.marks.has(args.p_mark) ? args.p_mark : (this.marks.size + 1).toString(16).padStart(64, 'b');
+      if (!this.marks.has(mark)) this.marks.set(mark, new Set());
+      this.marks.get(mark).add(p.staffId);
+      return { mark };
+    }
+    if (fn === 'staff_ask_new_pin') {
+      this.newPinCalls.push(args);
+      const phone = String(args.p_proof ?? '').split('.')[2];
+      const bad = this.pinProblem(args.p_pin, phone);
+      if (bad) return { error: bad };
+      const p = this.people.get(phone) ?? [...this.people.values()].find((x) => x.phoneWaiting === phone);
+      if (!p) return { error: 'NO_PERSON' };
+      const choices = this.pickGyms.get(phone);
+      if (choices && !args.p_gym) return { error: 'PICK_GYM', gyms: choices };
+      const newNumber = p.phone === phone ? null : phone;
+      const by = this.marks.get(args.p_mark);
+      const known = this.browser === 'auto' ? Boolean(by?.has(p.staffId) && by.size === 1) : this.browser === 'known';
+      if (known) {
+        this.startNewPin(p, args.p_pin, { newNumber });
+        return { ok: true, now: true, people: 1 };
+      }
+      this.closeNewPins(p.staffId, 'replaced');
+      const n = this.newPins.length + 1;
+      const startsAt = this.newPinStartsAt(this.clock);
+      const row = {
+        waitId: `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`, waitKey: n.toString(16).padStart(64, 'a'),
+        staffId: p.staffId, phone, pin: args.p_pin, device: args.p_device ?? 'Browser', newNumber,
+        askedAt: this.clock, startsAt, endsAt: startsAt + 48 * 3_600_000, state: 'waiting',
+      };
+      this.newPins.push(row);
+      return { ok: true, now: false, waitKey: row.waitKey, startsAt: iso(startsAt), endsAt: iso(row.endsAt), hasOldPin: Boolean(p.pin), role: p.role };
+    }
+    if (fn === 'staff_new_pin_state') {
+      const row = this.newPins.find((r) => r.waitKey === args.p_wait_key);
+      const p = row ? this.personById(row.staffId) : null;
+      if (!row || !p) return { state: 'over' };
+      return { state: this.newPinState(row), startsAt: iso(row.startsAt), endsAt: iso(row.endsAt), hasOldPin: Boolean(p.pin), role: p.role };
+    }
+    const me = this.anyone(args.p_key);
+    const mine = (r) => r.staffId === me.staffId || me.role === 'owner';
+    if (fn === 'staff_new_pin_asks') {
+      return this.newPins
+        .filter((r) => mine(r) && ['waiting', 'ready'].includes(this.newPinState(r)) && this.personById(r.staffId))
+        .reverse()
+        .map((r) => {
+          const p = this.personById(r.staffId);
+          return {
+            waitId: r.waitId, name: p.name, me: r.staffId === me.staffId, device: r.device, askedAt: iso(r.askedAt), startsAt: iso(r.startsAt), endsAt: iso(r.endsAt),
+            ready: this.newPinState(r) === 'ready', newNumberEnds: r.newNumber ? r.newNumber.slice(-2) : null, role: p.role, hasOldPin: Boolean(p.pin),
+          };
+        });
+    }
+    // staff_answer_new_pin
+    const row = this.newPins.find((r) => r.waitId === args.p_wait && mine(r));
+    if (!row) return { error: 'GONE' };
+    if (!['waiting', 'ready'].includes(this.newPinState(row))) return { ok: false, state: this.newPinState(row) };
+    const p = this.personById(row.staffId);
+    if (!p) return { error: 'NO_PERSON' };
+    if (args.p_yes === true) {
+      this.startNewPin(p, row.pin, { row, keep: args.p_key, newNumber: row.newNumber });
+      return { ok: true, state: 'started' };
+    }
+    row.state = 'stopped';
+    if (row.newNumber) p.phoneWaiting = null;
+    return { ok: true, state: 'stopped' };
   }
 
   /** 0035 _roster_member_ok: a live member record of this gym. */
@@ -470,6 +644,9 @@ export class FakeServer {
     if (!this.payServer && PAY_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    if (!this.receiptLinks && RECEIPT_LINK_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
     if (!this.scheduleServer && SCHEDULE_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
@@ -494,6 +671,7 @@ export class FakeServer {
     if (!this.pinServer && (PIN_FNS.includes(fn) || (fn === 'gym_create_online' && 'p_pin' in args))) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
+    if (KNOWN_DEVICE_FNS.includes(fn)) return this.knownDevices(fn, args);
     switch (fn) {
       case 'demo_start_gym': {
         // The demo, or "Turn on the shop" for a gym kept in this browser: a gym with a code, the
@@ -747,7 +925,7 @@ export class FakeServer {
         // 0034 (pinServer): the person's own PIN first (not while it is locked after 5 wrong tries),
         // then the code; every wrong try counts against the PIN too.
         const misses = this.misses.get(args.p_phone) ?? 0;
-        if (misses >= CODE_TRIES) return { error: 'TOO_MANY_TRIES' };
+        if (misses >= CODE_TRIES) return { error: 'TOO_MANY_TRIES', ...(this.tooManyUntil === null ? {} : { lockedUntil: new Date(this.tooManyUntil).toISOString() }) };
         const p = this.people.get(args.p_phone);
         if (this.pinServer && p?.pin && !p.pinLocked && p.pin === args.p_code) {
           p.pinTries = 0;
@@ -755,6 +933,10 @@ export class FakeServer {
           return this.signedInVia(p, 'pin');
         }
         if (!p || !p.code || p.code !== args.p_code) {
+          // R-1188: the digits of a new PIN that waits, may start now, or has ended: never a wrong try.
+          const asked = this.newPinTry(args.p_phone, args.p_code);
+          if (asked?.person) return this.signedInVia(asked.person, 'pin');
+          if (asked) return asked;
           this.misses.set(args.p_phone, misses + 1);
           if (this.pinServer && p?.pin && !p.pinLocked) {
             p.pinTries += 1;
@@ -792,6 +974,7 @@ export class FakeServer {
           }
         }
         Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false });
+        this.closeNewPins(p.staffId, 'replaced');
         return { ok: true, hasPin: true, setAt: NOW.toISOString() };
       }
       case 'staff_sign_out':
@@ -885,6 +1068,8 @@ export class FakeServer {
         this.people.delete(p.phone);
         Object.assign(p, { phone: ph, pin: null, pinTries: 0, pinLocked: false, code: null });
         this.people.set(ph, p);
+        this.closeNewPins(p.staffId, 'stopped');
+        for (const people of this.marks.values()) people.delete(p.staffId);
         for (const [k, id] of [...this.sessions]) if (id === p.staffId) this.endSession(k);
         return { ok: true, waiting: false };
       }
@@ -916,6 +1101,9 @@ export class FakeServer {
         if (!out) throw new Refusal('GONE');
         // 0034: "Sign out everywhere" clears that person's PIN too.
         if (this.pinServer) Object.assign(out, { pin: null, pinTries: 0, pinLocked: false });
+        // R-1188: an unused code and an open ask for a new PIN of this login end too.
+        out.code = null;
+        this.closeNewPins(out.staffId, 'stopped');
         void me;
         return null;
       }
@@ -926,6 +1114,7 @@ export class FakeServer {
         if (!p) throw new Refusal('GONE');
         this.people.delete(p.phone);
         this.removedStaff.add(p.staffId);
+        this.closeNewPins(p.staffId, 'stopped');
         for (const [k, id] of [...this.sessions]) if (id === p.staffId) this.endSession(k);
         return null;
       }
@@ -1157,6 +1346,21 @@ export class FakeServer {
         const hours = { week: h.week, special: (h.special ?? []).filter((s) => s.date >= plusDays(TODAY, -1)), note: h.note ?? null };
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
+      }
+      case 'owner_receipt_link': {
+        // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
+        if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');
+        if (this.receiptLinkError) return { error: this.receiptLinkError };
+        const p = this.rows('payment').find((x) => x.id === args.p_payment);
+        if (!p) return { error: 'NOT_SAVED' };
+        if (p.voided) return { error: 'CANCELLED' };
+        const m = this.rows('member').find((x) => x.id === p.memberId);
+        const digits = (n) => String(n ?? '').replace(/\D/g, '').slice(-10);
+        if (!digits(m?.phone)) return { error: 'NO_MEMBER' };
+        if (digits(args.p_phone) !== digits(m.phone)) return { error: 'PHONE_CHANGED' };
+        const link = { ticket: (this.madeLinks.length + 1).toString(16).padStart(4, '0').padEnd(48, 'a1b2c3d4e5f6'), paymentId: p.id, phone: m.phone, endsOn: plusDays(TODAY, 89) };
+        this.madeLinks.push(link);
+        return { ok: true, ticket: link.ticket, endsOn: link.endsOn };
       }
       default:
         // Orders, messages, app members: an empty list, as for a new gym.        return [];
@@ -2001,7 +2205,7 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'plan_paid'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'new_pin_ask', 'owner_back', 'plan_paid'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');

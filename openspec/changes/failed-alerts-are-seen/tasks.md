@@ -10,8 +10,8 @@
 
 ## Live (after his yes, one step in each call; not between 21:00 and 22:30 UTC)
 
-- [ ] 2.1 0191 in the SQL editor, after 0175, 0178 and 0179. First count: the functions with `raise warning` and with `_fault(`; read both back after it. From then on: check 1 of the test as a query after EACH later live file. Proof: `docs/qa/live-db-changes.txt`.
-- [ ] 2.2 HQ deploy from `deploy/hq`. Proof: an hour later `/api/system` holds `faults`; no line in HQ when there is no failure.
+- [x] 2.1 0191 in the SQL editor, after 0175, 0178 and 0179. First count: the functions with `raise warning` and with `_fault(`; read both back after it. From then on: check 1 of the test as a query after EACH later live file. Proof: `docs/qa/live-db-changes.txt`.
+- [x] 2.2 HQ deploy from `deploy/hq`. Proof: an hour later `/api/system` holds `faults`; no line in HQ when there is no failure.
 
 ## Open from build
 

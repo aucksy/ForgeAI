@@ -772,7 +772,7 @@ export function ImportMembersScreen() {
           onDownload={() =>
             downloadCsv(
               csvFilename(['skipped rows', file.name.replace(/\.[^.]+$/, '')]),
-              skippedRowsCsv(headers, result.skipped),
+              skippedRowsCsv(headers, result.skipped, idColNums),
             )
           }
           onRetry={() => void retry()}

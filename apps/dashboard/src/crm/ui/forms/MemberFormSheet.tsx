@@ -66,7 +66,7 @@ export const FORM_PHOTO_WORDS = {
   take: 'Take photo', // member-words
   change: 'Change photo', // member-words
   remove: 'Remove', // member-words
-  hint: 'Helps staff recognise members at check-in. Only your gym’s staff can see it.', // member-words
+  hint: 'Helps staff recognise members at check-in. Other members do not see it.', // member-words
   done: 'Close', // member-words
   /** The member was added, but their photo did not save. */
   notSaved: (name: string, _why: string) =>

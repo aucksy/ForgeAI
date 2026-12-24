@@ -24,6 +24,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
   `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
 - R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
+- R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
+  iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
+  What's new draft: "On the Gym tab, every card and button now stays in its place."
 - R-1144 (F599), Android: the welcome of a gym comes one time on a phone, also after a leave and a new join; none for a
   member who is on the gym's list for 7 days or more.
   What's new draft: "Your gym now welcomes you only once, also when you leave and join again."
@@ -44,6 +47,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   that is saved; body fat takes 1 to 75. Android and iPhone.
   What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
   start a routine" names "Save routine"; until then its words are true for the app that members have.
+- R-1146 (F613) safe-exercise-steps (openspec/changes/safe-exercise-steps; Android and iPhone, same text file): safer steps
+  on 97 exercises (safety stops, locks, racks, a spotter, how to get off), and a test that reads every exercise.
+  What's new draft: "Safer steps for 97 exercises. They now say how to set the safety stops, lock the machine and put the bar back."
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'

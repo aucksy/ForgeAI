@@ -150,7 +150,7 @@ test('F553 delete requests have a total for the day, and never use up the messag
   WEB.sqlite.exec("UPDATE feedback SET source = 'admin'");
   const add = WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, screen, ip_hash, status) VALUES (?, 'admin', 'x', ?, ?, 'new')");
   for (let i = 0; i < 198; i++) add.run(NOW.toISOString(), DELETE.screen, `net-${i}`);
-  await fill(WEB, 799);
+  await fill(WEB, 796);
   assert.equal((await send(WEB, DELETE)).status, 201, 'the 200th');
   const errors = [];
   const orig = console.error;

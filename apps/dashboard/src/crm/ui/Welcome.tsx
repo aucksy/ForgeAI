@@ -19,6 +19,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ThemeToggle } from './ThemeToggle';
 import { LangToggle } from './LangToggle';
 import { t } from '../lang/lang';
+import { PinWaitShown } from '../auth/pinWaitShown';
 import { SignInForm, StartGymForm } from '../auth/SignInForms';
 import { isStartLink, START_PROMISE } from '../logic/trial';
 import { useShop } from '../shop/ShopProvider';
@@ -41,6 +42,8 @@ export function Welcome() {
   const [tab, setTab] = useState<'signin' | 'start'>(startFirst ? 'start' : 'signin');
   // UAT 1 Nov 2026: "Create my gym" got no answer: Sign in opens with the mobile already typed.
   const [signInPhone, setSignInPhone] = useState('');
+  // R-1188: the page of a waiting PIN shows only that: no other door under it.
+  const [pinWaits, setPinWaits] = useState(false);
 
   const run = async (which: 'demo' | 'local', fn: () => Promise<void>) => {
     setBusy(which);
@@ -147,52 +150,57 @@ export function Welcome() {
 
         {/* R-447 (10 Nov 2026): two equal tabs side by side let an owner with a gym tap "Set up a new gym" by
             mistake. Sign in is the one form and the one bright button; the other door is a quiet line under it. */}
-        {tab === 'start' ? startCard : signInCard}
-        <OtherDoor
-          question={tab === 'start' ? t('Already use MettleUp?') : t('New to MettleUp?')}
-          label={tab === 'start' ? t('Sign in') : t('Set up a new gym')}
-          onClick={() => {
-            setTab(tab === 'start' ? 'signin' : 'start');
-            // The other form starts at the top of the page, not where the finger was.
-            window.scrollTo({ top: 0 });
-          }}
-        />
+        <PinWaitShown.Provider value={setPinWaits}>{tab === 'start' ? startCard : signInCard}</PinWaitShown.Provider>
+        {!pinWaits && (
+          <OtherDoor
+            data-testid="other-door"
+            question={tab === 'start' ? t('Already use MettleUp?') : t('New to MettleUp?')}
+            label={tab === 'start' ? t('Sign in') : t('Set up a new gym')}
+            onClick={() => {
+              setTab(tab === 'start' ? 'signin' : 'start');
+              // The other form starts at the top of the page, not where the finger was.
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
 
-        <Card style={{ marginTop: space.lg }}>
-          <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 17, fontWeight: 600, color: color.ink }}>
-            {t('See it working')}
-          </h2>
-          <p style={{ margin: `6px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
-            {t('Opens a sample gym with made-up members, payments and a shop. To try the member side too, open “Invite members” in the demo and scan its QR with the MettleUp app on a phone. Order something there, and the order shows up in the demo’s Shop.')}
-          </p>
+        {!pinWaits && (
+          <Card style={{ marginTop: space.lg }}>
+            <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 17, fontWeight: 600, color: color.ink }}>
+              {t('See it working')}
+            </h2>
+            <p style={{ margin: `6px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+              {t('Opens a sample gym with made-up members, payments and a shop. To try the member side too, open “Invite members” in the demo and scan its QR with the MettleUp app on a phone. Order something there, and the order shows up in the demo’s Shop.')}
+            </p>
 
-          {error && (
-            <div style={{ marginTop: space.md }}>
-              <ErrorBanner>{error}</ErrorBanner>
-            </div>
-          )}
+            {error && (
+              <div style={{ marginTop: space.md }}>
+                <ErrorBanner>{error}</ErrorBanner>
+              </div>
+            )}
 
-          <div style={{ marginTop: space.lg }}>
-            {/* R-447: never bright. The bright button on this page is "Sign in" (or "Create my gym"). */}
-            <Button full variant="ghost" disabled={busy !== null} onClick={() => run('demo', startDemo)}>
-              {busy === 'demo'
-                ? t('Starting your demo gym…')
-                : demoFailed
-                  ? t('Try again')
-                  : t('Start demo')}
-            </Button>
-          </div>
-
-          {demoFailed && (
-            <div style={{ marginTop: space.sm, textAlign: 'center' }}>
-              {/* U-A9 (17 Oct 2026): `wrap`. On one line this label is ~430px, so on a 390px phone the
-                  whole welcome screen went wider than the phone and its right edge was cut off. */}
-              <Button variant="quiet" wrap disabled={busy !== null} onClick={() => run('local', loadDemoGym)}>
-                {t('Open the demo without the shop. It works without internet.')}
+            <div style={{ marginTop: space.lg }}>
+              {/* R-447: never bright. The bright button on this page is "Sign in" (or "Create my gym"). */}
+              <Button data-testid="demo-start" full variant="ghost" disabled={busy !== null} onClick={() => run('demo', startDemo)}>
+                {busy === 'demo'
+                  ? t('Starting your demo gym…')
+                  : demoFailed
+                    ? t('Try again')
+                    : t('Start demo')}
               </Button>
             </div>
-          )}
-        </Card>
+
+            {demoFailed && (
+              <div style={{ marginTop: space.sm, textAlign: 'center' }}>
+                {/* U-A9 (17 Oct 2026): `wrap`. On one line this label is ~430px, so on a 390px phone the
+                    whole welcome screen went wider than the phone and its right edge was cut off. */}
+                <Button data-testid="demo-without-shop" variant="quiet" wrap disabled={busy !== null} onClick={() => run('local', loadDemoGym)}>
+                  {t('Open the demo without the shop. It works without internet.')}
+                </Button>
+              </div>
+            )}
+          </Card>
+        )}
 
         {/* Launch audit 3 Nov 2026: a locked-out owner can reach MettleUp from the first screen. */}
         <SupportLine center />
@@ -202,7 +210,7 @@ export function Welcome() {
 }
 
 /** R-447: the way to the other form, set apart under a line: "New to MettleUp?" -> "Set up a new gym". */
-function OtherDoor({ question, label, onClick }: { question: string; label: string; onClick: () => void }) {
+function OtherDoor({ question, label, onClick, 'data-testid': testId }: { question: string; label: string; onClick: () => void; 'data-testid': string }) {
   const line = <span aria-hidden style={{ flex: 1, height: 1, background: color.border }} />;
   return (
     <div style={{ marginTop: space.lg, display: 'grid', justifyItems: 'center', gap: space.sm }}>
@@ -213,7 +221,7 @@ function OtherDoor({ question, label, onClick }: { question: string; label: stri
       </div>
       {/* Fresh eyes (R-447): a small text link looked weaker than "Start demo", so a new owner might take the demo for
           the way in. Outlined and full width like "Start demo": as easy to find, still quieter than the bright "Sign in". */}
-      <Button full variant="ghost" onClick={onClick}>
+      <Button data-testid={testId} full variant="ghost" onClick={onClick}>
         {label}
       </Button>
     </div>

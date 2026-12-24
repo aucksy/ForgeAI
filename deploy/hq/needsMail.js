@@ -14,6 +14,7 @@
 import { faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
 import { NEEDS_TAG, tellOwner } from './alarmPhones.js';
 import { rpc } from './db.js';
+import { HQ_LINE_MAX } from './push.js';
 import { pushDown } from './pushHealth.js';
 import { roomRecord } from './room.js';
 import { NEEDS_REPLY_SQL, webNeeds } from './web.js';
@@ -65,7 +66,15 @@ async function helpWaits(db) {
   }
 }
 
-/** The email: the lines that are new first (`rose`), then what still waits since before. PURE. */
+/** R-1245: the short words of the alert on his devices: the new lines, 2 at most, then how many more. PURE. */
+function needsAlert(fresh) {
+  const words = fresh.map((l) => l.subject ?? l.words);
+  const say = (n) => `${words.slice(0, n).join(', ')}${words.length > n ? `, and ${words.length - n} more` : ''}.`;
+  const text = words.length > 1 && say(2).length <= HQ_LINE_MAX ? say(2) : say(1);
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+/** The email (and `alert`, its short words): the lines that are new first (`rose`), then what still waits since before. PURE. */
 export function needsMail(lines, rose) {
   const fresh = lines.filter((l) => rose.includes(l.key));
   const rest = lines.filter((l) => !rose.includes(l.key));
@@ -73,6 +82,7 @@ export function needsMail(lines, rose) {
     subject: `MettleUp HQ: ${fresh.map((l) => l.subject ?? l.words).join(', ')}`,
     text: `This waits for you in HQ:\n${[...fresh, ...rest].map((l) => `- ${l.words}`).join('\n')}\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\n`
       + 'You get this email only when something new comes in: at most one an hour, and none from 10 pm to 8 am.',
+    alert: needsAlert(fresh),
   };
 }
 

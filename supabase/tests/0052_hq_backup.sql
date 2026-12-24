@@ -34,11 +34,11 @@ begin
   if snap->>'format' is distinct from 'mettleup-backup-2' then fails := fails || ' 1:format'; end if; -- 0135 (R-844)
 
   -- 2. EVERY ordinary table in public is in the copy, with all its rows, and the count says so. 0179 (R-1224): but the
-  --    staff PINs and the sign-in codes are in no copy; the copy names them under "leftOut".
+  --    staff PINs, the PINs that wait (0193) and the sign-in codes are in no copy; the copy names them under "leftOut".
   for t in select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition loop
     checks := checks + 1;
-    if t.name in ('gym_staff_pins', 'gym_signin_codes') then
+    if t.name in ('gym_staff_pins', 'gym_new_pin_waits', 'gym_signin_codes') then
       if snap->'tables' ? t.name or snap->'counts' ? t.name or not coalesce(snap->'leftOut' ? t.name, false) then
         fails := fails || ' 2:not left out ' || t.name;
       end if;

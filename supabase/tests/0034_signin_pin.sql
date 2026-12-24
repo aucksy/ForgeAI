@@ -176,6 +176,7 @@ begin
   fails := fails || pg_temp.t34_is('10 old PIN refused', coalesce(r->>'error', 'signed in'), 'WRONG_CODE');
   r := pg_temp.t34_in(ph_a, c, '10.34.9.2');
   fails := fails || pg_temp.t34_is('10 code works', (r->'person'->>'staffId') || '|' || (r->>'via') || '|' || (r->>'hasPin'), s_oa::text || '|code|false');
+  koa := r->>'sessionKey';  -- 0193: HQ's reset ended every other sign-in of this owner
   checks := checks + 3;
 
   -- 11. The PIN is never readable by the apps' roles, and no answer carries a hash.
@@ -194,7 +195,7 @@ begin
   fails := fails || pg_temp.t34_is('11 helpers not callable', (has_function_privilege('anon', 'public._pin_problem(text, text)', 'execute')
     or has_function_privilege('anon', 'public._pin_people(public.gym_staff)', 'execute')
     or has_function_privilege('anon', 'public._fresh_code_session(text)', 'execute')
-    or has_function_privilege('anon', 'public.hq_reset_owner_signin(text, uuid, uuid, boolean)', 'execute'))::text, 'false');
+    or has_function_privilege('anon', 'public.hq_reset_owner_signin(text, uuid, uuid, boolean, text)', 'execute'))::text, 'false');
   fails := fails || pg_temp.t34_is('11 no hash in answers',
     ((public.owner_people(koa)::text || public.staff_pin_status(koa)::text || public.staff_set_pin(koa, '583209')::text) like '%$2a$%')::text, 'false');
   checks := checks + 4;
