@@ -449,6 +449,12 @@ class MainActivity : ComponentActivity() {
             now = System.currentTimeMillis()
             counting = WatchState.snapshot.overAt > 0L
           }
+          // R-1171: the app's own dim screen gets one redraw when the 5 s of "Rest over" end, so the next set shows then.
+          val left = if (selfDim && !ambient) LogFlow.overWait(overAt, now) else 0L
+          if (left > 0L) {
+            delay(left + 20L)
+            now = System.currentTimeMillis()
+          }
           return@LaunchedEffect
         }
         if (ambient) {

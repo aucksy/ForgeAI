@@ -425,9 +425,12 @@ object LogFlow {
     return u.copy(adjustAt = now)
   }
 
-  /** Done: the effort question first when the phone asks for it (not for a warm-up), else straight to sending. */
+  /**
+   * Done: the effort question first when the phone asks for it, else straight to sending. Not for a warm-up, and not
+   * for a timed or distance set: it has no number on the watch, so its effort could not travel ([LogMath.withLog]).
+   */
   fun done(ui: LogUi, e: SetEntry?, now: Long): LogUi {
-    val ask = e != null && e.rpe && !e.warm
+    val ask = e != null && e.rpe && !e.warm && (e.wOn || e.rOn)
     return ui.copy(adjust = Adjust.NONE, phase = if (ask) LogPhase.EFFORT else ui.phase, phaseAt = now)
   }
 
@@ -594,4 +597,8 @@ object LogFlow {
 
   /** The share of the "Rest is over" ring still left (5 s). */
   fun overLeft(overAt: Long, now: Long): Float = (1f - (now - overAt).toFloat() / LogMath.OVER_MS).coerceIn(0f, 1f)
+
+  /** Milliseconds that "Rest is over" still has on the screen; 0 when no rest ended or its 5 s are over. PURE. */
+  fun overWait(overAt: Long, now: Long): Long =
+    if (overAt <= 0L) 0L else (overAt + LogMath.OVER_MS - now).coerceIn(0L, LogMath.OVER_MS)
 }

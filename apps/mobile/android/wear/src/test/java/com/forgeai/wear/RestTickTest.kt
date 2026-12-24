@@ -100,6 +100,26 @@ class RestTickTest {
     }
   }
 
+  /**
+   * R-1171 (review of 24 Dec 2026): on the screen that MettleUp dims itself, "Rest over" had no redraw of its own: the
+   * next set came with the next full minute. One wait now ends with its 5 seconds, from any moment the page is drawn.
+   */
+  @Test
+  fun restOverLeavesTheOwnDimScreenAfterFiveSeconds() {
+    val overAt = start
+    for (drawn in listOf(overAt, overAt + 300L, overAt + 4_999L)) {
+      val left = LogFlow.overWait(overAt, drawn)
+      assertTrue("a wait of $left ms, drawn ${drawn - overAt} ms after the end", left in 1L..LogMath.OVER_MS)
+      val redraw = drawn + left + 20L
+      assertTrue("still over", redraw - overAt >= LogMath.OVER_MS)
+      assertTrue("${redraw - overAt} ms after the end", redraw - overAt <= LogMath.OVER_MS + 20L)
+    }
+    assertEquals("no rest ended", 0L, LogFlow.overWait(0L, start))
+    assertEquals("already past", 0L, LogFlow.overWait(overAt, overAt + LogMath.OVER_MS))
+    assertEquals("long past", 0L, LogFlow.overWait(overAt, overAt + 90_000L))
+    assertEquals("the watch's clock went back", LogMath.OVER_MS, LogFlow.overWait(overAt, overAt - 60_000L))
+  }
+
   @Test
   fun theWaitsAtTheirEdges() {
     assertEquals("on a whole second: a full one", 1_020L, SelfDim.restWait(endsAt = 60_000L, now = 0L))
@@ -124,6 +144,8 @@ class RestTickTest {
       "if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect",
       "delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)",
       "delay(minOf(toNextSecond + 20L, endsAt + 300L - now))",
+      "val left = if (selfDim && !ambient) LogFlow.overWait(overAt, now) else 0L",
+      "delay(left + 20L)",
     )
     for (line in lines) assertTrue("not in MainActivity.kt: $line", code.contains(line))
     assertFalse("the old count-up wait", code.contains("delay(250L)"))

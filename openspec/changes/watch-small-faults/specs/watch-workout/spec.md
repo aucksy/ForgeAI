@@ -8,6 +8,10 @@
 #### Scenario: X2 the page on each watch
 - **WHEN** the question shows on a round watch from 384 px to 480 px, bright or dim
 - **THEN** 6 to 7.5 stand on the first line where they stood before and 8 to 10 on the second, no number is cut, no button touches another one or the ring, and a tap on the dim screen picks nothing
+#### Scenario: X8 a timed or distance set
+- **WHEN** he taps Done on a set with no number on the watch (a plank) and the phone asks for the effort
+- **THEN** the watch does not ask "How hard was it?"; the set goes to the phone at once, and he can rate it there
+
 #### Scenario: still works: the effort question
 - **WHEN** he taps Skip, or touches nothing for 4 seconds, or the set is a warm-up, or the switch is off
 - **THEN** the set goes without an effort as before, and a warm-up or a workout with the switch off has no question

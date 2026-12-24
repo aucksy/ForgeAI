@@ -196,6 +196,16 @@ class WatchLogTest {
     assertEquals(LogPhase.IDLE, LogFlow.done(LogUi(), e.copy(warm = true), 0L).phase)
   }
 
+  /** R-1170 (review of 24 Dec 2026): a set with no number on the watch sends no effort ([LogMath.withLog]), so nobody is asked. */
+  @Test fun effortIsNotAskedForATimedSetBecauseItCannotTravel() {
+    val plank = e.copy(wOn = false, rOn = false, w = null, r = null)
+    assertEquals(LogPhase.IDLE, LogFlow.done(LogUi(), plank, 0L).phase)
+    val row = """{"exKey":"e1","setKey":"s1"}"""
+    assertEquals("the effort of such a set would be lost", row, LogMath.withLog(row, plank, null, null, 8.0, at = 5L))
+    assertEquals("reps only", LogPhase.EFFORT, LogFlow.done(LogUi(), e.copy(wOn = false, w = null), 0L).phase)
+    assertEquals("weight only", LogPhase.EFFORT, LogFlow.done(LogUi(), e.copy(rOn = false, r = null), 0L).phase)
+  }
+
   // R-674 slice 1 keeps the 4 s effort ring; the question that waits comes with slice 2 (it sends the set at once).
   @Test fun effortRingEmptiesInFourSeconds() {
     val ui = LogUi(phase = LogPhase.EFFORT, phaseAt = 1_000L)

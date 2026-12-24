@@ -180,6 +180,10 @@ While a workout is open, MettleUp is in front and the alerts permission is not g
 - **WHEN** a member said "Not now" to alerts and a workout is open
 - **THEN** MettleUp stays in front in the same way, in every workout
 
+#### Scenario: "Rest over" on the dimmed page
+- **WHEN** a rest ends while MettleUp holds its own dimmed page
+- **THEN** "Rest over" shows for 5 seconds and then the next set, not at the next full minute
+
 #### Scenario: Alerts are allowed in a workout
 - **WHEN** the alerts permission is given while a workout is open
 - **THEN** the hold ends within 5 seconds, and the watch dims as today
