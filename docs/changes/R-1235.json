@@ -1,0 +1,108 @@
+{
+ "id": "R-1235",
+ "title": "The owner is told when MettleUp confirms a plan payment, or could not (F569); the AI Assistant says when a timed message goes out (F570) and finishes a task after a lost connection (F571)",
+ "lane": "standard",
+ "family": "an answer that stands only on a page the reader must open",
+ "findings": [
+  "openspec/changes/payment-answer-is-told",
+  "F569",
+  "F570",
+  "F571",
+  "FN-B-alerts-panel-assistant-b-03",
+  "FN-B-words-panel-assistant-01"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+ "dark": false,
+ "file_boundary": [
+  "apps/dashboard/e2e/assistant-uat.spec.mjs",
+  "apps/dashboard/e2e/pay-mettleup-uat.spec.mjs",
+  "apps/dashboard/e2e/support.mjs",
+  "apps/dashboard/src/crm/assistant/execute.ts",
+  "apps/dashboard/src/crm/assistant/ui/useConversation.ts",
+  "apps/dashboard/src/crm/lang/hinglish.ts",
+  "apps/dashboard/src/crm/logic/alertHandled.ts",
+  "apps/dashboard/src/crm/logic/alertInbox.ts",
+  "apps/dashboard/src/crm/logic/bellGroups.ts",
+  "apps/dashboard/src/crm/logic/gymAlerts.ts",
+  "apps/dashboard/src/crm/logic/whatsNew.ts",
+  "apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx",
+  "apps/dashboard/test/crm/alertInbox.test.ts",
+  "apps/dashboard/test/crm/alertNeedsSameList.test.ts",
+  "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+  "apps/dashboard/test/crm/bellGroups.test.ts",
+  "apps/dashboard/test/crm/gymAlerts.test.ts",
+  "deploy/hq/outageAlarm.test.mjs",
+  "deploy/hq/panelPush.js",
+  "deploy/hq/panelPush.test.mjs",
+  "deploy/hq/pushWait.test.mjs",
+  "deploy/hq/readLogAlert.test.mjs",
+  "deploy/hq/whatsappAlarm.test.mjs",
+  "deploy/panel/helpArticles.js",
+  "docs/changes/R-1235.json",
+  "docs/legal/data-flows.json",
+  "docs/system-map/GAPS.md",
+  "docs/system-map/features.json",
+  "docs/system-map/gaps.json",
+  "openspec/changes/payment-answer-is-told",
+  "supabase/migrations/0192_payment_answer_told.sql",
+  "supabase/tests/0075_gym_alerts.sql",
+  "supabase/tests/0192_payment_answer_told.sql"
+ ],
+ "screens": [
+  "Bell (owner)",
+  "Today > Latest from your members",
+  "AI Assistant > message card",
+  "Settings > Pay MettleUp"
+ ],
+ "neighbour_screens": [
+  "Today > Needs you"
+ ],
+ "touches": [
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "",
+  "tag": "n/a",
+  "why": "the gym panel, HQ's pop-up sender and one database file only; no member app file changes",
+  "parity": "",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/payment-answer-is-told/proposal.md, root cause"
+  },
+  "G1_design": {
+   "done": false,
+   "evidence": ""
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/payment-answer-is-told/review.md: 11 finds, all answered"
+  },
+  "G3_tests_first": {
+   "done": true,
+   "evidence": "the tests of tasks 1.1 to 1.9; red before the change by their first lines; the cloud run is the proof"
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": true,
+   "evidence": "the same review.md, plan and code",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
