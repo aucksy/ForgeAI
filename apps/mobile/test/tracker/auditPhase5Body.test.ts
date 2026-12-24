@@ -218,6 +218,7 @@ function fakeFs(files: Record<string, number>) {
     map,
     docDir: 'file:///docs/',
     size: async (uri: string) => map.get(uri) ?? null,
+    gone: async (uris: readonly string[]) => new Set(uris.filter((u) => !map.has(u))),
     isDir: async (uri: string) => dirs.has(uri) || [...map.keys()].some((k) => k.startsWith(uri)),
     copy: async (from: string, to: string) => {
       const s = map.get(from);

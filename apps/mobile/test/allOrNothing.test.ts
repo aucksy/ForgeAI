@@ -69,7 +69,6 @@ const ALLOWED: readonly (readonly [string, string, string])[] = [
   ['tracker/services/hevyImport.ts', 'exerciseIdsCreating', 'its writes stand in findOrMake, which runs in one step when something is new'],
   ['tracker/services/linkFolderRepair.ts', 'repairLinkFolders', B],
   ['tracker/services/photoBackup.ts', 'syncNow', B],
-  ['tracker/services/photoBackup.ts', 'relinkNow', A],
   ['tracker/services/prRebuild.ts', 'reconcilePrsForExercises', T],
   ['tracker/services/prRebuild.ts', 'rebuildEach, deleteInOneStep, fixSingleE1rmRecords, fixLongSetE1rmRecords, fixLighterSetE1rmRecords', A],
   ['tracker/services/saveFirstRoutine.ts', 'saveFirstRoutine', A],

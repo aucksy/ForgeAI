@@ -15,6 +15,7 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 
+import { filesGone } from './filesGone';
 import { rebasePhotoPaths } from './photoPaths';
 
 export interface PickedMedia {
@@ -120,18 +121,19 @@ export async function deleteKeptMedia(uri: string | null | undefined): Promise<v
  * mark) shows instead of a blank square. Returns how many were cleared.
  * R-1152: the addresses are put right first, so a photo that is here under the app's present folder keeps its
  * place; when that step fails, this throws and clears nothing.
+ * R-1153: only a picture that is surely gone is cleared (`filesGone`), and only while the row still names it.
  */
 export async function clearMissingExerciseMedia(): Promise<number> {
   await rebasePhotoPaths();
   const rows = await getDb().getAllAsync<{ id: string; media_uri: string }>(
     'SELECT id, media_uri FROM exercises WHERE media_uri IS NOT NULL',
   );
+  const gone = await filesGone(rows.map((r) => r.media_uri));
   let cleared = 0;
   for (const r of rows) {
-    const info = await FileSystem.getInfoAsync(r.media_uri).catch(() => ({ exists: false }));
-    if (info.exists) continue;
-    await enqueueWrite(() => getDb().runAsync('UPDATE exercises SET media_uri = NULL, media_type = NULL WHERE id = ?', [r.id]));
-    cleared += 1;
+    if (!gone.has(r.media_uri)) continue;
+    const done = await enqueueWrite(() => getDb().runAsync('UPDATE exercises SET media_uri = NULL, media_type = NULL WHERE id = ? AND media_uri = ?', [r.id, r.media_uri]));
+    if (done.changes > 0) cleared += 1;
   }
   return cleared;
 }

@@ -35,6 +35,7 @@ import { ImageManipulator, type SaveFormat } from 'expo-image-manipulator';
 import { DB_NAME, getDb, getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
+import { filesGone } from './filesGone';
 import { backupName, idOfBackupName, photoBudgetBytes, pickNewestThatFit, shrunkBackupName } from './photoBackupPlan';
 import { rebasePath } from './photoPaths';
 import { getProgressPhotos } from './progressPhotos';
@@ -60,8 +61,10 @@ const MAX_SHRINK_FAILS = 2;
 export interface BackupFs {
   /** The app's files folder, ending in "/" ('' when unknown: then nothing is touched). */
   docDir: string;
-  /** Size in bytes, or null when there is no such file. */
+  /** Size in bytes, or null when there is no such file OR it could not be read: never proof that it is gone. */
   size: (uri: string) => Promise<number | null>;
+  /** R-1153: the files that are surely not there any more (`filesGone`). Never throws. */
+  gone: (uris: readonly string[]) => Promise<Set<string>>;
   /** Is there a folder here? */
   isDir: (uri: string) => Promise<boolean>;
   copy: (from: string, to: string) => Promise<void>;
@@ -81,6 +84,7 @@ export function deviceFs(): BackupFs {
       const info = await FileSystem.getInfoAsync(uri).catch(() => null);
       return info && info.exists && !info.isDirectory ? info.size ?? 0 : null;
     },
+    gone: filesGone,
     isDir: async (uri) => {
       const info = await FileSystem.getInfoAsync(uri).catch(() => null);
       return !!info && info.exists && info.isDirectory;
@@ -404,7 +408,12 @@ async function syncNow(fs: BackupFs, gen: number): Promise<PhotoBackupState> {
 /**
  * After a fresh install: every photo row whose file is missing but whose backup copy is here
  * gets its picture back (copied into the photo folder under the COPY's name — a PNG's shrunk
- * copy comes back as "id.jpg" — and the row pointed at it). Returns how many.
+ * copy comes back as "id.jpg" — and the row pointed at it). Returns how many rows show a picture again.
+ *
+ * R-1153: only a picture that is SURELY gone is brought back; one the phone could not read stays as it is. A restore of
+ * the member's own file may run beside this: the row turns only while it still names the address read here, and a small
+ * copy that came too late is removed. A full picture never has the name of a small copy (backupRestore.ts), so that
+ * removal can never take one away.
  */
 export function relinkPhotosFromBackup(fs: BackupFs = deviceFs()): Promise<number> {
   return exclusive(() => relinkNow(fs));
@@ -421,27 +430,41 @@ async function relinkNow(fs: BackupFs): Promise<number> {
     if (!byId.has(id) || n === shrunkBackupName(id)) byId.set(id, n);
   }
   const photosDir = `${fs.docDir}${PHOTOS_FOLDER}`;
-  let n = 0;
-  for (const row of await getProgressPhotos()) {
+  const rows = (await getProgressPhotos()).flatMap((row) => {
     const name = byId.get(row.id);
-    if (!name) continue;
-    if ((await fs.size(row.uri)) != null) continue;
-    // R-1152: the address step at the start failed: the photo itself, in the app's present folder, goes before its small copy.
-    const here = rebasePath(row.uri, fs.docDir);
-    const kept = here !== row.uri && (await fs.size(here)) != null;
-    const to = kept ? here : `${photosDir}${name}`;
+    // R-1152: the address step at the start may have failed: the picture is looked for in the app's present folder.
+    return name ? [{ row, here: rebasePath(row.uri, fs.docDir), from: `${dir}${name}`, to: `${photosDir}${name}` }] : [];
+  });
+  const gone = await fs.gone(rows.flatMap((r) => [r.here, r.to]));
+  let n = 0;
+  for (const { row, here, from, to } of rows) {
     try {
-      if ((await fs.size(to)) == null) {
-        await fs.mkdir(photosDir);
-        await fs.copy(`${dir}${name}`, to);
+      if (!gone.has(here)) {
+        // The picture is here (or the phone cannot tell): at most the row is put right.
+        if (here !== row.uri && (await fs.size(here)) != null && (await turnRow(row.id, row.uri, here)) === here) n += 1;
+        continue;
       }
-      if (row.uri !== to) await enqueueWrite(() => getDb().runAsync('UPDATE progress_photos SET uri = ? WHERE id = ?', [to, row.id]));
-      n += 1;
-    } catch {
+      const write = gone.has(to);
+      if (write) {
+        await fs.mkdir(photosDir);
+        await fs.copy(from, to);
+      } else if ((await fs.size(to)) == null) continue;
+      if ((await turnRow(row.id, row.uri, to)) === to) n += 1;
+      else if (write) await fs.remove(to);
+    } catch (e) {
       // That one stays missing; the others still come back.
+      console.warn('[ForgeErr] photo backup: a photo could not be brought back (tries again next start)', e);
     }
   }
   return n;
+}
+
+/** Point the row at `to` while it still names `from`. Returns the address the row names after it (null: no row). */
+function turnRow(id: string, from: string, to: string): Promise<string | null> {
+  return enqueueWrite(async () => {
+    if (from !== to) await getDb().runAsync('UPDATE progress_photos SET uri = ? WHERE id = ? AND uri = ?', [to, id, from]);
+    return (await getDb().getFirstAsync<{ uri: string }>('SELECT uri FROM progress_photos WHERE id = ?', [id]))?.uri ?? null;
+  });
 }
 
 /**

@@ -330,6 +330,7 @@ describe('the copies of the progress photos', () => {
     const fs: BackupFs = {
       docDir: 'file:///docs/',
       size: async () => null,
+      gone: async (uris) => new Set(uris),
       isDir: async (uri) => uri === DIR && there,
       copy: async () => undefined,
       remove: async (uri) => {

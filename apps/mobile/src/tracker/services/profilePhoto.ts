@@ -18,7 +18,8 @@ import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { uuid } from '@/lib/uuid';
 
-import { getProfileExtras, setProfileExtras } from '../db/profileExtras';
+import { getProfileExtras, setProfileExtras, turnProfilePhoto } from '../db/profileExtras';
+import { filesGone } from './filesGone';
 import { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_LONG_SIDE, PROFILE_BACKUP_MAX_BYTES, PROFILE_BACKUP_NAME, shrinkPhoto } from './photoBackup';
 import { rebasePath } from './photoPaths';
 import { photoExtension } from './progressPhotos';
@@ -80,8 +81,10 @@ function deps(): ProfilePhotoDeps {
 export interface ProfileBackupFs {
   /** The app's files folder, ending in "/" ('' when unknown: then nothing is touched). */
   docDir: string;
-  /** Size in bytes, or null when there is no such file. */
+  /** Size in bytes, or null when there is no such file OR it could not be read: never proof that it is gone. */
   size: (uri: string) => Promise<number | null>;
+  /** R-1153: the files that are surely not there any more (`filesGone`). Never throws. */
+  gone: (uris: readonly string[]) => Promise<Set<string>>;
   copy: (from: string, to: string) => Promise<void>;
   /** Write a small JPEG of `from` at `to` (long side at most `longSide`). */
   shrink: (from: string, to: string, longSide: number) => Promise<void>;
@@ -127,7 +130,8 @@ export interface ProfileStartDeps {
   fs: ProfileBackupFs;
   /** The saved photo path (throws when it cannot be read: then nothing is touched). */
   current: () => Promise<string | null>;
-  save: (uri: string) => Promise<void>;
+  /** Save the path only while the row still names `from`; false = the photo changed meanwhile. */
+  save: (uri: string, from: string) => Promise<boolean>;
   newId: () => string;
 }
 
@@ -137,6 +141,7 @@ export type ProfileStartResult = 'none' | 'ok' | 'copied' | 'relinked' | 'missin
  * R-917 (F325), at every start: a saved photo whose file is missing (a reinstall) is brought back from the backup
  * copy into `profile-photo/` and the path saved; a photo with no copy yet (set before this build) gets one; with
  * no photo, a leftover copy is deleted. Never throws.
+ * R-1153: a photo the phone could not read is not "missing": it stays, and the small copy is not used.
  */
 export async function profilePhotoAtStartWith(d: ProfileStartDeps): Promise<ProfileStartResult> {
   const { fs } = d;
@@ -148,28 +153,29 @@ export async function profilePhotoAtStartWith(d: ProfileStartDeps): Promise<Prof
       if ((await fs.size(copy)) != null) await fs.remove(`${fs.docDir}${PROFILE_BACKUP_FOLDER}`);
       return 'none';
     }
-    if ((await fs.size(photo)) != null) {
+    // R-1152: the address step at the start may have failed: the photo is looked for in the app's present folder.
+    const here = rebasePath(photo, fs.docDir);
+    if (!(await fs.gone([here])).has(here)) {
+      if ((await fs.size(here)) == null) return 'ok'; // here, but not readable now: nothing is touched
+      if (here !== photo) return (await d.save(here, photo)) ? 'relinked' : 'ok';
       if ((await fs.size(copy)) != null) return 'ok';
       return (await backupProfilePhotoWith(photo, fs)) ? 'copied' : 'ok';
-    }
-    // R-1152: the address step at the start failed: the photo itself, in the app's present folder, goes before its small copy.
-    const here = rebasePath(photo, fs.docDir);
-    if (here !== photo && (await fs.size(here)) != null) {
-      await d.save(here);
-      return 'relinked';
     }
     if ((await fs.size(copy)) == null) return 'missing';
     const dir = `${fs.docDir}${PROFILE_PHOTO_FOLDER}`;
     const to = `${dir}${d.newId()}.jpg`;
     await fs.mkdir(dir);
     await fs.copy(copy, to);
+    let saved: boolean;
     try {
-      await d.save(to);
+      saved = await d.save(to, photo);
     } catch (e) {
       await fs.remove(to).catch(() => undefined);
       throw e;
     }
-    return 'relinked';
+    if (saved) return 'relinked';
+    await fs.remove(to); // the photo changed while the copy came back: the new one stays
+    return 'ok';
   } catch (e) {
     console.warn('[ForgeErr] profile photo: start check failed', e);
     return 'none';
@@ -183,6 +189,7 @@ function backupFs(): ProfileBackupFs {
       const info = await FileSystem.getInfoAsync(uri).catch(() => null);
       return info && info.exists && !info.isDirectory ? info.size ?? 0 : null;
     },
+    gone: filesGone,
     copy: (from, to) => FileSystem.copyAsync({ from, to }),
     shrink: (from, to, longSide) => shrinkPhoto(from, to, { longSide, compress: 0.7 }),
     remove: (uri) => FileSystem.deleteAsync(uri, { idempotent: true }),
@@ -195,7 +202,7 @@ export function profilePhotoAtStart(): Promise<ProfileStartResult> {
   return profilePhotoAtStartWith({
     fs: backupFs(),
     current: async () => (await getProfileExtras()).photoUri,
-    save: (uri) => setProfileExtras({ photoUri: uri }),
+    save: turnProfilePhoto,
     newId: uuid,
   });
 }
