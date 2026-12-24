@@ -23,9 +23,10 @@ import type { UnitSystem } from '@/lib/units';
 import { hasReps, hasWeight } from '../engine/logTypes';
 import { setWordsForm } from '../lib/previousSource';
 import { carriedForSet, prevForSet, type DraftExercise, type DraftSet } from '../store/activeWorkoutStore';
-import { boxWeight, liveCardContent, type WatchLines, type WatchOpts } from './liveCard';
+import { liveCardContent, type WatchLines, type WatchOpts } from './liveCard';
 import type { RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
+import { boxWeight } from './setEntry';
 import { tickValues } from './setTick';
 
 /** R-1172: what a row with numbers does when the set above was done with other numbers. The answers of the app's own rule. */

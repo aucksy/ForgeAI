@@ -3,10 +3,10 @@ Card R-1179. Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to 
 
 ## 1. Before the code, and the red tests (apps/mobile)
 - [x] 1.1 Read the list of the impact scan (`impact-scan.txt` in this folder; the main chat made it). For each file in it that the impact map of design.md does not name, look at how the file uses the changed part and add one row to the map: the part, the file, the still-works scenario that covers it, the test. When no test covers it, add one case to the test file of that part, in the commit of the repair. No question and no waiting. When the file `impact-scan.txt` is not there, write that under "Open from build" and go on. Proof: each file of the list stands in the impact map, with a test name.
-- [ ] 1.2 First commit, no app code: T1, T2, T3, T5 (only the text of `DIAL_TIP`), T6, T7, T8 and T9 (`RestCardNoteTest`, the two cases of `restDone.test.ts`), only with names that exist today. One run of ci.yml and one of wear-build.yml. Proof: red and green exactly as in the table "Red first" of design.md; the run ids and the names of the red tests in verify.md.
+- [ ] 1.2 First commit, no app code: T1, T2, T3, T5 (only the text of `DIAL_TIP`), T6, T7, T8 and T9 (`RestCardNoteTest`, the two cases of `restDone.test.ts`), only with names that exist today. One run of ci.yml and one of wear-build.yml. Proof: red and green exactly as in the table "Red first" of design.md; the run ids and the names of the red tests in verify.md. Built, waits for the run.
 
 ## 2. The weight in pounds: first, because it can give a false record (apps/mobile)
-- [ ] 2.1 `JS/setEntry.ts`, `JS/liveCard.ts`, `JS/livePlan.ts`, `JS/restDone.ts`, `JS/restDoneRun.ts`: point 1 (Z1 to Z5; still works: a weight that he changed). An own commit, before all others. Proof: T1 to T4; `watchLogging.test.ts`, `firstSetPath.test.ts`, `liveCard.test.ts` otherwise unchanged and green.
+- [ ] 2.1 `JS/setEntry.ts`, `JS/liveCard.ts`, `JS/livePlan.ts`, `JS/restDone.ts`, `JS/restDoneRun.ts`: point 1 (Z1 to Z5; still works: a weight that he changed). An own commit, before all others. Proof: T1 to T4; `watchLogging.test.ts`, `firstSetPath.test.ts`, `liveCard.test.ts` otherwise unchanged and green. Built, waits for the run.
 
 - [ ] 2.2 `apps/mobile/test/tracker/watchLogging.test.ts`: only when `apps/mobile/src/tracker/lib/memberStep.ts` exists in this branch (R-1143); when it does not, write "R-1143 is not in this branch" under "Open from build" and go on. One new case, no app code: a cable exercise with `incrementKg: 2.5` and three sets, `livePlan(w, hints(), 'metric', 90, undefined, { machineStep: 'kg5' })`: each step that has a `setKey` has `watch.entry.step` 5; negative: the same with `equipment: 'barbell'` has 2.5 on each. Proof: green in ci.yml, job `mobile`, with `r1143Step.test.ts` and `numbersCarry.test.ts` unchanged and green.
 
@@ -29,3 +29,4 @@ Card R-1179. Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to 
 - [ ] 5.6 A fresh agent at high effort runs openspec-verify-change. Proof: verify.md with one row for each of the 16 scenarios, by its exact title, built, the proof and PASS.
 
 ## Open from build
+- 2.2: R-1143 is not in this branch (`apps/mobile/src/tracker/lib/memberStep.ts` does not exist). Answer: the case is not written here; the main chat adds it when R-1143 and this change are in one branch.

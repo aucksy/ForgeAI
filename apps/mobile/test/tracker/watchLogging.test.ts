@@ -12,7 +12,7 @@ import { beatsKg } from '@/tracker/engine/records';
 import { liveCardContent } from '@/tracker/services/liveCard';
 import { livePlan, watchWithPlanRest } from '@/tracker/services/livePlan';
 import { parsePendingDone, parseQueuedTicks } from '@/tracker/services/restCard';
-import { decideQueuedTick, decideRestDone, hintSignature, parseWatchLog, watchPatch, type RowFill, type WatchLog } from '@/tracker/services/restDone';
+import { decideQueuedTick, decideRestDone, hintSignature, parseWatchLog, rowKg, watchPatch, type RowFill, type WatchLog } from '@/tracker/services/restDone';
 import { tickValues } from '@/tracker/services/setTick';
 import type { DraftExercise, DraftSet, SetFill } from '@/tracker/store/activeWorkoutStore';
 
@@ -194,6 +194,35 @@ describe('R-1179: a weight that he did not change on the watch', () => {
 
   it('Z5: a cold start: the box was made from the hint that the card carried, not from the hint of now', () => {
     expect(saved(bench(), kilos(20), log(box(bench(), kilos(22.5))), hintSignature(kilos(22.5)))).toBe(22.5);
+  });
+
+  it('Z2: another weight is saved as he saw it on the watch', () => {
+    // He turned the crown: to 50 lb, and to 49.7 lb, the next number of the box.
+    expect(saved(bench(), kilos(22.5), log(50))).toBe(22.68);
+    expect(saved(bench(), kilos(22.5), log(49.7))).toBe(22.544);
+    expect(savedFromQueue(bench(), kilos(22.5), log(50))).toBe(22.68);
+    // By the time the set arrives the row on the phone says 25 kg: the watch said 49.6 lb, so that is saved.
+    expect(saved(bench({ weightKg: 25, reps: 8 }), kilos(22.5), log(49.6))).toBe(22.498);
+    expect(savedFromQueue(bench({ weightKg: 25, reps: 8 }), kilos(22.5), log(49.6))).toBe(22.498);
+    // An empty box: the number of the watch.
+    expect(saved(bench(), null, log(49.6), null)).toBe(22.498);
+  });
+
+  it('still works: kilos, an assisted exercise and reps only give what they gave', () => {
+    expect(saved(bench(), kilos(22.5), log(22.5, 'kg'))).toBe(22.5);
+    expect(saved(bench(), kilos(22.5), log(25, 'kg'))).toBe(25);
+    const assisted = bench({}, { name: 'Assisted Pull-up', logType: 'assisted' });
+    expect(saved(assisted, kilos(20), log(25, 'kg'))).toBe(25);
+    expect(saved(assisted, kilos(20), log(45))).toBe(20.412);
+    expect(watchPatch(log(49.6), 'reps', 22.5)).toEqual({ reps: 8 });
+    expect(watchPatch(log(null), 'weight_reps', 22.5)).toEqual({ reps: 8 });
+  });
+
+  it('the kilos of a row: typed, else the grey hint, else none', () => {
+    expect(rowKg(set('a1', { weightKg: 25 }), kilos(22.5), 'weight_reps')).toBe(25);
+    expect(rowKg(set('a1'), kilos(22.5), 'weight_reps')).toBe(22.5);
+    expect(rowKg(set('a1'), null, 'weight_reps')).toBeNull();
+    expect(rowKg(set('a1'), kilos(22.5), 'reps')).toBeNull();
   });
 
   it('Z3: the same 32.5 kg dumbbell is no record', () => {

@@ -44,6 +44,7 @@ import {
   hintSignature,
   LATE_MAX_AGE_MS,
   restTarget,
+  rowKg,
   watchPatch,
   type CardDone,
   type DoneRequest,
@@ -104,7 +105,9 @@ export function tickFromWatch(exKey: string, setKey: string, log: WatchLog, fill
   const ex = w.exercises.find((e) => e.key === exKey);
   const s = ex?.sets.find((x) => x.key === setKey);
   if (!ex || !s) return null;
-  const patch = watchPatch(log, ex.logType ?? 'weight_reps');
+  const lt = ex.logType ?? 'weight_reps';
+  // R-1179: `fill` already holds the row's own kilos when the weight was not changed on the watch.
+  const patch = watchPatch(log, lt, rowKg(s, fill, lt));
   // R-731 (G2 review): the numbers keep the set's own moment (a set saved later), so the
   // forgotten-workout check never mistakes the wait for the app as idle time.
   if (patch.weightKg != null || patch.reps != null) w.updateSet(exKey, setKey, patch, at);
@@ -207,7 +210,7 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     if (!ex || !s) return null;
     const lt = ex.logType ?? 'weight_reps';
     // The numbers that this tick saves: a typed box counts, not only the grey hint.
-    const out = tickValues(lt, { ...s, ...(step.log ? watchPatch(step.log, lt) : {}) }, step.fill);
+    const out = tickValues(lt, { ...s, ...(step.log ? watchPatch(step.log, lt, rowKg(s, step.fill, lt)) : {}) }, step.fill);
     if (!out.ok) return null;
     const q: QueuedTick = {
       workout: req.workout,
