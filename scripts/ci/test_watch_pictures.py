@@ -140,6 +140,56 @@ class Pixels(unittest.TestCase):
                          ["heart ends 5.2 points before the widest time of Apple's clock, at least 8"])
         self.assertEqual(wp.clock(self.draw(time_), page(fact("heart", [40, 14, 95, 16], "Check strap")))[0], [])
 
+    def set_page(self, top, box=50.0, number=32.0, gap=23.0, heart=(39, 19, 28, 15)):
+        """The next-set page on the 46 mm watch: name, 5, previous numbers, `gap`, boxes, `gap`, Done."""
+        third = top + 22.8 + 5
+        boxes = third + 16.8 + gap
+        done = boxes + box + gap
+        weight = dict(fact("weight", [40, boxes + 9, 40, number], "20", inside="weightBox"), size=number)
+        return page(fact("name", [46.5, top, 115, 22.8], "Bench Press"), fact("third", [15, third, 178, 16.8], "Previous"),
+                    fact("weightBox", [27.2, boxes, 75.8, box]), weight, fact("repsBox", [105, boxes, 75.8, box]),
+                    fact("doneBox", [16, done, 176, 44]), *([fact("heart", list(heart), "132")] if heart else []))
+
+    def test_a_page_with_equal_air_and_quiet_boxes_passes(self):
+        self.assertEqual(wp.balance(self.draw(), self.set_page(47.5)), [])
+
+    def test_what_he_refused_in_the_next_set_page_is_found(self):
+        """24 Dec 2026, version B, run 51576118822: "it's just too much in the face", "a lot of space above and not down"."""
+        self.assertEqual(wp.balance(self.draw(), self.set_page(55)),
+                         ["23.5 points free over the page and 8.4 under it, at most 4 apart"])
+        self.assertEqual(wp.balance(self.draw(), self.set_page(39.5, box=66.0, number=36.0)),
+                         ["weightBox is 66.0 high, at most 50.0 (the first page)", "repsBox is 66.0 high, at most 50.0 (the first page)",
+                          "the number weight is 36.0, at most 32.0 (the first page)"])
+        crammed = wp.balance(self.draw(), self.set_page(63.5, gap=7.0))
+        self.assertEqual(len(crammed), 2, crammed)
+        self.assertIn("7.0 points over the boxes, and 5.0 between the name", crammed[0])
+        self.assertEqual(wp.balance(self.draw(), self.set_page(47.5, heart=None)), ["no heart rate at the top left"])
+
+    def test_a_pill_near_the_rest_line_is_found_also_in_the_corner(self):
+        """"The +15 and -15 pills are touching the outer line": 4 points at the side in the first page, 4.7 in the corner in B."""
+        def far(tag, *frame):
+            return round(wp.to_ring(page(), fact(tag, list(frame))), 1)
+        self.assertEqual((far("minusBox", 11, 83, 40, 40), far("minusBox", 20, 186, 80, 44)), (4.0, 4.7))
+        self.assertGreater(far("minusBox", 34, 150, 60, 36), 12)
+        rest = page(fact("countdown", [53, 80, 102, 46], "1:23"), fact("minusBox", [11, 160, 40, 40]),
+                    fact("plusBox", [157, 160, 40, 40]), fact("heart", [39, 19, 28, 15], "132"))
+        self.assertEqual([x for x in wp.balance(self.draw(), rest) if "rest line" in x],
+                         ["minusBox stands 4.0 points from the rest line, at least 6", "plusBox stands 4.0 points from the rest line, at least 6"])
+
+    def test_only_the_letters_count_not_the_empty_height_of_their_line(self):
+        name = fact("name", [50, 50, 100, 20], "Bench Press")
+        self.assertEqual(wp.ink(self.draw((60, 54, 40, 10)), page(name), name), (54.0, 64.0))
+        self.assertEqual(wp.ink(self.draw(), page(name), name), (50, 70), "nothing drawn: the check `ink` says it")
+
+    def test_only_the_pages_of_round_3_are_measured_for_balance(self):
+        bad = self.set_page(55)
+        self.assertNotIn(wp.BALANCE, wp.check("W01-next-set", bad, self.draw(), None)[0])
+        before, wp.ROUND_3 = wp.ROUND_3, ("W01",)
+        try:
+            self.assertIn(wp.BALANCE, wp.check("W01-next-set", bad, self.draw(), None)[0])
+        finally:
+            wp.ROUND_3 = before
+
     def test_the_round_corner_is_measured(self):
         square, rounded = self.draw((0, 0, 10, 10)), self.draw((5, 5, 5, 5))
         finds, _, lost = wp.check("W01-next-set", page(), square, rounded)

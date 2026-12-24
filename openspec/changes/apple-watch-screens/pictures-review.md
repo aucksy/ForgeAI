@@ -110,4 +110,4 @@ Two new critics (a screen critic; a design director) saw only version B beside t
 | How hard was it? | 7, 7 / 6, 6 | No | None: the tap areas fill the gaps already |
 | Dim pages | 9, 8 / 8, 8 | No | None |
 
-The five key pages are ready; "Ready to show him: no" stands for two rare states of the rest page. The finds and answers: design.md 4a, "Third repair round". The machine missed the words beside Apple's clock; it checks them now. New pictures: run ____.
+The five key pages are ready; "Ready to show him: no" stands for two rare states of the rest page. The finds and answers: design.md 4a, "Third repair round". The machine missed the words beside Apple's clock; it checks them now. No new pictures were made: he refused look B on 24 Dec 2026, about 17:40 (design.md 4b).

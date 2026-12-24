@@ -6,7 +6,7 @@
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
 (apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 56 pictures of each (or only the ones that are named). The app writes one line
-"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Nine checks read
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Ten checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -37,16 +38,23 @@ NAMES = FIRST + (
     "W50-rest-long-name-a", "W51-rest-long-name-b", "D14-rest-b", "W52-rest-b-new-exercise", "W53-rest-b-warm-up-next",
     "W54-rest-b-check-strap", "W55-rest-b-all-sets-done", "W56-drop-set-b", "W57-rest-over-long-name",
     "W58-rest-b-all-sets-done-more", "W59-effort-b-wide-numbers", "D47-new-exercise-b")
+ROUND_3: tuple[str, ...] = ()            # the numbers ("W60") of the pages of round 3: `balance` reads only these
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
 CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM, SMALL = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm", "small"
+BALANCE = "balance"
 MOST_LINES, CLEAR, HEAP, FINGER = 5, 6, 3, 5.5                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
 WIDEST_TIME, BEFORE_CLOCK = 3.9, 7.5    # "20:48" is 3.9 times as wide as high; real points from our words to it
 LEAST_WORDS, UNDER_NEXT = 11.4, 7.5     # real points: the smallest words, and the space from "Next: ..." down to a button
 FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
+# Round 3 (his words of 24 Dec 2026, about 17:40: "there's a lot of space above and not down", "the +15 and -15 pills are
+# touching the outer line", "the size of the weight and rep squares has just become too big"). Real points.
+APART, TO_RING, MORE_AIR = 4, 6, 1.5    # over and under the page, left and right; to the rest line; between groups : in a group
+CLOCK_ENDS = {162: 20.5, 208: 31.5}     # where the digits of Apple's clock end, measured in runs 51534128512 and 51576118822
+OLD_BOX, OLD_NUMBER = 50 / 208, 32 / 208   # the boxes of the first next-set page, which he likes: height, letter size
 
 
 # ---- the checks (PURE but for the picture; no simulator) -------------------------------------------------------------
@@ -202,6 +210,95 @@ def small(facts: dict) -> list[str]:
     return found
 
 
+def ink(img, facts: dict, fact: dict) -> tuple[float, float]:
+    """From where to where (points) the thing is really drawn. A line of words has empty height over its letters, and the
+    eye sees only the letters."""
+    x, y, w, h = fact["frame"]
+    if not fact.get("text"):
+        return y, y + h
+    scale = img.width / facts["width"]
+    left, top, right, bottom = pixels(fact["frame"], scale, img.size)
+    if right <= left or bottom <= top:
+        return y, y + h
+    part = luminance(img).crop((left, top, right, bottom))
+    low, high = part.getextrema()
+    ground = part.getpixel((0, 0))
+    seen = part.point(lambda v: 255 if abs(v - ground) > max(30, (high - low) * 0.35) else 0).getbbox()
+    return (y, y + h) if seen is None else ((top + seen[1]) / scale, (top + seen[3]) / scale)
+
+
+def to_ring(facts: dict, fact: dict) -> float:
+    """The points between this thing and the inner side of the rest line, also where the line goes round the corner. The
+    line: its middle 4.5 c from the edge, 5 c thick, its corner 0.26 of the width (EdgeLine.swift)."""
+    c = facts["width"] / 208
+    side, bend = 7 * c, facts["width"] * 0.26 - 2.5 * c
+    half = (facts["width"] / 2 - side, facts["height"] / 2 - side)
+    x, y, w, h = fact["frame"]
+    if fact.get("text"):                   # the letters, without the empty height over and under them
+        y, h, corner_ = y + h * 0.2, h * 0.6, 0.0
+    else:
+        corner_ = min(w, h) / 2 if fact["tag"] in ("minusBox", "plusBox", "skipBox") else min(w, h) * 0.25
+    nearest = 1e9
+    for step in range(120):
+        turn = 2 * math.pi * step / 120
+        px = (x + w - corner_ if math.cos(turn) > 0 else x + corner_) + corner_ * math.cos(turn)
+        py = (y + h - corner_ if math.sin(turn) > 0 else y + corner_) + corner_ * math.sin(turn)
+        qx = abs(px - facts["width"] / 2) - half[0] + bend
+        qy = abs(py - facts["height"] / 2) - half[1] + bend
+        out = math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - bend
+        nearest = min(nearest, -out)
+    return nearest
+
+
+def balance(img, facts: dict) -> list[str]:
+    """The pages of a set, a rest, "Rest over" and "How hard was it?": the free space over the page (from the digits of
+    Apple's clock) and under it (to the rest line, or to the edge) is the same, and so are left and right; nothing stands
+    near the rest line; the boxes are not larger than on the first page; there is more air between the groups than in
+    them; the heart rate is always at the top left."""
+    by_tag = {f["tag"]: f for f in facts["facts"]}
+    kind = ("over" if "restOver" in by_tag else "effort" if any(t.startswith("effort") for t in by_tag)
+            else "rest" if any(t in by_tag for t in ("minusBox", "plusBox")) or "stepsTitle" in by_tag
+            else "set" if "doneBox" in by_tag and ("weightBox" in by_tag or "repsBox" in by_tag) else "")
+    if not kind:
+        return []
+    ends = CLOCK_ENDS.get(round(facts["width"]), facts["T"] * 0.6)
+    low = [f for f in facts["facts"] if f["frame"][1] + f["frame"][3] / 2 > ends + 4]
+    if not low:
+        return []
+    ring = kind != "set"
+    floor = facts["height"] - (7 * facts["width"] / 208 if ring else 0)
+    spans = [ink(img, facts, f) for f in low]
+    over, under = min(a for a, _ in spans) - ends, floor - max(b for _, b in spans)
+    left = min(f["frame"][0] for f in low)
+    right = facts["width"] - max(f["frame"][0] + f["frame"][2] for f in low)
+    found = []
+    if abs(over - under) > APART:
+        found.append(f"{over:.1f} points free over the page and {under:.1f} under it, at most {APART} apart")
+    if abs(left - right) > APART:
+        found.append(f"{left:.1f} points free at the left and {right:.1f} at the right, at most {APART} apart")
+    if ring:
+        near = sorted((to_ring(facts, f), f["tag"]) for f in low if not f.get("inside"))
+        found += [f"{tag} stands {far:.1f} points from the rest line, at least {TO_RING}" for far, tag in near if far < TO_RING - 0.05]
+    for tag in ("weightBox", "repsBox"):
+        if tag in by_tag and by_tag[tag]["frame"][3] > OLD_BOX * facts["width"] + 1:
+            found.append(f'{tag} is {by_tag[tag]["frame"][3]:.1f} high, at most {OLD_BOX * facts["width"]:.1f} (the first page)')
+    for tag in ("weight", "reps"):
+        if tag in by_tag and by_tag[tag]["size"] > OLD_NUMBER * facts["width"] + 0.5:
+            found.append(f'the number {tag} is {by_tag[tag]["size"]:.1f}, at most {OLD_NUMBER * facts["width"]:.1f} (the first page)')
+    if kind == "set" and all(t in by_tag for t in ("name", "third", "doneBox")):
+        box = by_tag.get("weightBox") or by_tag["repsBox"]
+        rows = [ink(img, facts, f) for f in (by_tag["name"], by_tag["third"], box, by_tag["doneBox"])]
+        inside, *between = (b[0] - a[1] for a, b in zip(rows, rows[1:]))
+        for words, gap in zip(("over the boxes", "over Done"), between):
+            if gap < MORE_AIR * inside:
+                found.append(f"{gap:.1f} points {words}, and {inside:.1f} between the name and the previous numbers: at least {MORE_AIR} times as much")
+    if kind in ("set", "rest") and "heart" not in by_tag:
+        found.append("no heart rate at the top left")
+    elif kind in ("set", "rest") and (by_tag["heart"]["frame"][1] > facts["T"] / 2 or by_tag["heart"]["frame"][0] > facts["width"] / 2):
+        found.append("the heart rate does not stand at the top left")
+    return found
+
+
 def clock(img, facts: dict) -> tuple[list[str], dict]:
     """Apple's clock: the bright pixels in the top right 45% of the band T that belong to nothing of ours."""
     grey, scale, band = luminance(img), img.width / facts["width"], facts["T"]
@@ -237,6 +334,11 @@ def corner(square, rounded) -> int:
     return sum(lost.histogram()[41:])
 
 
+def balanced(name: str) -> bool:
+    """Only the pages of round 3: the looks before it (he refused them) stay in the list, to compare."""
+    return name.split("-")[0] in ROUND_3
+
+
 def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
     """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
     finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: [],
@@ -245,6 +347,8 @@ def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]]
     seen: dict = {"T": facts["T"], "clock": None}
     if FULL_PAGE_PART not in name:
         finds[CLOCK], seen = clock(square, facts)
+    if balanced(name):
+        finds[BALANCE] = balance(square, facts)
     lost = corner(square, rounded) if rounded is not None else 0
     if lost > 3 and FULL_PAGE_PART not in name:
         finds[CORNER] = [f"the round corner takes {lost} bright pixels away"]

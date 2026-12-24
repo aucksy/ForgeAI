@@ -245,6 +245,31 @@ The picture job checks rules 1 and 2 by machine (`calm` in `scripts/ci/watch_pic
 **What stays by his yes:** previous, next, heart rate, steps, the exercise name, −15s and +15s, "Previous workout" in full (item 11, 29 Nov 2026).
 **Apple's clock** stands at 0.388 of T on the 40 mm watch and in the middle on the others (run 51500423088): the heart rate now stands on its line on all.
 
+## 4b. Round 3: he refused version B (24 Dec 2026, about 17:40; counts before 4a and 4)
+Section 4a stays as history. No page of look B is repaired or built further. The new drafts come from the main manager with a place and a size for each thing; this change builds exactly those numbers.
+
+**His words (main chat, exact):**
+- Next set: "The older design for next set was actually good... It is centralized, symmetrical. The size of the weight and rep is also good enough. The new one is atrocious because it's just too much in the face... I'll go with the old one. Just push the boxes down a little bit so there is a bit of spacing... give a little bit space after bench press, and then give a little bit space above the weight and reps boxes, so it's a bit more spacious."
+- New exercise, warm-up: "the size of the weight and rep squares has just become too big... the new exercise title can actually go back in the main screen. The heart rate can go back up. We can decrease the size of kg and reps and then make it a bit symmetrical... Like there's a lot of space above and not down."
+- Long name: "everything is just too big, especially the weight and the reps boxes and the warm-up ticks."
+- Rest: "the +15 and -15 pills are touching the outer line, that is the rest timer line... there's so much space above the exercise name. If we decreased the size of these elements, especially the time, we could fit in, you know, heart rate and steps on the same screen as well. So I would like you to try that once. But if you still think the screen size on Apple Watch is not that big enough... then okay, I'm good with your implementation."
+- Rest over: "why you're leaving so much space above. Can it not be centralized and symmetrical?"
+- How hard was it?: "kind of okay. I just see that you removed some of the information... You could still push things to like centralize them, like keep the spacing and the padding kind of equal top and bottom."
+- Still true: "too crammed up" (10:42) and no "Set x of x" on any watch page.
+
+**What each page must do now, measured by the check `balance` in `scripts/ci/watch_pictures.py`:**
+| Rule | Measure |
+|---|---|
+| Equal air | The free space from the end of Apple's clock digits (20.5 points on 40 mm, 31.5 on 46 mm) to the first letters, and from the last thing to the edge or the rest line: at most 4 points apart. Left and right the same |
+| Quiet sizes | The boxes are not higher than on the first page (50 c) and their number not larger than 32 c |
+| Air in steps | The space between two groups is at least 1.5 times the space in a group; the goal is 2 times |
+| Free of the ring | 6 points between the rest line and each pill, button and word, also in the round corners |
+| Same places | Heart rate at the top left, clock at the top right, on each page of a set or a rest |
+| Nothing goes | What the first pages show stays, but "Set x of y"; a thing that goes needs a line to him |
+
+**Why he saw "a lot of space above":** each page began under the band T (40 / 53 points), but the clock digits end at 20.5 / 31.5. Words may stand higher than T; things to tap stay under it.
+**Why nobody saw it before him:** the rules of 4a said "fewer" and "bigger", the critics looked for "crammed", and no check measured the free space. Proof of the new check: it refuses the first pages and B on both sizes, for his reasons.
+
 ## 5. The crown (part B)
 
 Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written again in Swift in `LINK/LogRules.swift`:

@@ -84,6 +84,8 @@ The time options are gone: only Apple's clock. The two options are now: rest A =
 | L9 | The watch is a MettleUp Plus part | F56, R-461, R-730 | Scenario "locked" |
 | L10 | No large-text tests | MettleUp rules | Pictures at the normal text size only |
 | L11 | The one-time tip, "New on your watch", buzzes, Apple Health | Foundation plan | Step 4, not here |
+| L12 | "Set x of y" leaves every watch page; no page is "crammed up" | Owner, 24 Dec 2026, 10:42 IST | design.md 4b |
+| L13 | Look B is refused. The first next-set page with more air; smaller boxes; equal space over and under; heart rate back at the top left; pills away from the ring; the rest on one page tried with heart rate and steps, two pages only if it does not fit | Owner, 24 Dec 2026, about 17:40 IST | design.md 4b; tasks A.17 and A.18 |
 
 His chats were NOT searched again for this plan. The words above come from the brief, the two Android plans and the foundation plan.
 
