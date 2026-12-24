@@ -74,6 +74,17 @@ describe('R-632: every file left behind is found (R-680: logged, never shown)', 
     warn.mockRestore();
   });
 
+  // R-1139: a crash report that waits, and the phone part's own three files, are gone after an erase.
+  it('the waiting crash reports are removed, and files of the app itself stay', async () => {
+    const crash = ['mettleup-crash.json', 'mettleup-crash-java.txt', 'mettleup-crash-iphone.txt', 'mettleup-crash-reading.txt'];
+    for (const name of crash) expect(isPrivateCacheEntry(name), name).toBe(true);
+    const phone = fakeFiles('nothing-fails', [...crash, 'beep.wav']);
+    const removed: string[] = [];
+    const steps = fileEraseSteps({ ...phone, deleteAsync: async (uri: string) => void removed.push(uri) });
+    expect(await runEraseSteps(steps.filter((s) => s.name === 'cache'))).toEqual([]);
+    expect(removed).toEqual(crash.map((name) => `cache/${name}`));
+  });
+
   it('the Google Drive upload copies are the member\'s own files', () => {
     expect(isPrivateCacheEntry('drive-upload')).toBe(true);
     expect(isPrivateCacheEntry('drive-upload/')).toBe(true);

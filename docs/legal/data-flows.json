@@ -1227,13 +1227,13 @@
     },
     {
       "id": "crash-reports",
-      "what": "A crash: short error text (e-mails, numbers and long numbers removed), where it broke, screen, app version",
+      "what": "A crash or freeze: short error text (e-mails and long numbers removed), kind, where it broke, screen, app version. Never the message of the phone part.",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback, status crash); GitHub private bug list (error text only)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp",
       "why": "fix the app",
-      "keep_for": "90 days; the GitHub issue stays with the fix",
+      "keep_for": "On the phone until sent, 30 days at most; 90 days on the server; the GitHub issue stays with the fix",
       "how_deleted": "nightly clean-up (deploy/panel/crash.js)",
       "switch": "none: automatic on a crash",
       "live_or_test": "live",
@@ -1241,7 +1241,7 @@
       "notice_section_en": "collect/D, others, keep",
       "notice_section_hi": "hi-collect/D, hi-others, hi-keep",
       "source_link": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
-      "code": { "markers": [{ "file": "deploy/panel/crash.js", "has": "KEEP_DAYS = 90" }, { "file": "scripts/watch/crashes.mjs", "has": "issue" }] }
+      "code": { "markers": [{ "file": "deploy/panel/crash.js", "has": "KEEP_DAYS = 90" }, { "file": "apps/mobile/src/lib/crashOutbox.ts", "has": "KEEP_DAYS = 30" }, { "file": "scripts/watch/crashes.mjs", "has": "issue" }] }
     },
     {
       "id": "watch-screen-log",

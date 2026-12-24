@@ -184,7 +184,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID) |
 | Usage Data > Product Interaction | Yes | Last-opened time and machine use shown to the member's gym |
 | Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
-| Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days |
+| Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days; a report can wait on the phone |
 
 **Not collected:** physical address, precise or coarse location, contacts, photos or
 videos (progress and profile photos stay on the phone), browsing or search history, financial

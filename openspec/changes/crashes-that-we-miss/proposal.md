@@ -21,7 +21,7 @@
 
 | Who | What they see |
 |---|---|
-| Member | Nothing new. No question, no pop-up, no slower start |
+| Member | One time after the update: the page that asks to tick the terms, because the privacy notice has a new date. The gym sees no new workouts until the member ticks. Nothing else is new, and the start is not slower |
 | You, in HQ, Feedback | "Member app 0.87.0 · android/native" and similar labels, so each kind of crash is clear |
 | You, by email from GitHub | A new kind, a kind that came back, a kind that grows, or a check that cannot run |
 | Gym owner, staff, trainer | Nothing. Crash reports never go to a gym |
