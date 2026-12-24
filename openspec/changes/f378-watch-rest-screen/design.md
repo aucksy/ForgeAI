@@ -66,6 +66,10 @@ Rules for the builder:
   inside `CompositionLocalProvider(LocalViewConfiguration provides <the current one with minimumTouchTargetSize = DpSize.Zero>)`.
 - The two number boxes take a tap and do nothing with it (`pointerInput` with `detectTapGestures {}`), so a tap there can never end the rest.
 
+**Screen reader (24 Dec 2026, row 16 of verify.md).** The tap area covers the whole line, and a screen reader skips what is covered. So while the area is there it says
+both in one description: "Next: set 3 of 4, 62.5 kg × 8. End the rest and open the next set" (`WatchCopy.restLineSpoken`), and the line under it has no words of its own.
+When the line is "End rest", the area says only "End the rest and open the next set". In the first second and on the dim screen there is no area, and the line speaks.
+
 The arrow and the question screen are not in the pictures that he saw. The first pictures of the build show both to him.
 
 ## 4. Pure rules, with their tests

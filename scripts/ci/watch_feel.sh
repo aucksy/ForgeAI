@@ -1764,7 +1764,7 @@ e_ask_allow() { # K-ask-allow: "Allow" in the watch's own box, then question 2 w
   for i in 1 2 3; do tapw e-allow '^allow$' || true; d_wait 8 e_box && break; done
   if ! e_box; then result K-ask-allow INFO "not decided: the watch's own box was not seen"; return; fi
   d_mark
-  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using the app|allow all the time)$' || true; sleep 1; done
+  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using (the )?app|allow all the time)$' || true; sleep 1; done
   if e_box; then result K-ask-allow INFO "not decided: the box of $E_BOX did not close after Allow"; return; fi
   e_until 20 e-allow-next alerts alarms || true
   e_pic e-allow-next
@@ -1776,19 +1776,25 @@ e_ask_allow() { # K-ask-allow: "Allow" in the watch's own box, then question 2 w
     *) result K-ask-allow INFO "not decided: question 2 was not read after Allow ($E_IS)" ;;
   esac
 }
-e_ask_swipe() { # K-ask-swipe: what does a swipe over the watch's own box count as? Only measured
-  local k
+e_ask_swipe() { # K-ask-swipe: a swipe that closes the watch's own box counts as "Not now": question 2 comes, question 1 never again
+  # One quick swipe closed the box in some runs and not in others (51495969763, 51522465338), so up to 4, each one slower.
+  local k ms n=0
   if ! e_to_box e-swipe; then result K-ask-swipe INFO "not decided: the watch's own box was not seen (screen: $E_IS)"; return; fi
-  adb shell input swipe $((WW * 5 / 100)) $((WH / 2)) $((WW * 95 / 100)) $((WH / 2)) 300 || true
-  sleep 4
-  if e_box; then result K-ask-swipe INFO "not decided: the box of $E_BOX stayed after the swipe"; shot e-swipe-after; return; fi
-  e_look e-swipe-after
+  for ms in 200 400 700 1000; do
+    e_box || break # never a swipe over MettleUp itself
+    n=$((n + 1))
+    adb shell input swipe $((WW * 5 / 100)) $((WH / 2)) $((WW * 95 / 100)) $((WH / 2)) "$ms" || true
+    sleep 4
+  done
+  if e_box; then result K-ask-swipe INFO "not decided: the box of $E_BOX stayed after $n swipes, so this watch image does not close it with a swipe"; shot e-swipe-after; return; fi
+  e_until 15 e-swipe-after alerts alarms hr || true
   e_pic e-swipe-after
   k="$(e_key askedHr)"
-  case "$k" in
-    1) result K-ask-swipe INFO "a swipe over the box: saved as answered (screen after it: $E_IS \"$E_NO\")" ;;
-    0) result K-ask-swipe INFO "a swipe over the box: asked again (screen after it: $E_IS \"$E_NO\")" ;;
-    *) result K-ask-swipe INFO "not decided: the watch did not say what is saved" ;;
+  case "$k:$E_IS" in
+    1:alerts|1:alarms) result K-ask-swipe PASS "swipe $n closed the box: question 1 is saved as answered, and $E_IS with \"$E_NO\" is next" ;;
+    1:hr) result K-ask-swipe FAIL "swipe $n closed the box, question 1 is saved as answered, and it is on screen again" ;;
+    0:hr) result K-ask-swipe FAIL "swipe $n closed the box, nothing is saved, and question 1 is asked again (a swipe has to count as \"Not now\")" ;;
+    *) result K-ask-swipe INFO "not decided: after swipe $n the screen was $E_IS, saved answer: $k" ;;
   esac
 }
 e_ask_steps() { # K-ask-steps: "Not now" to all; the steps question comes at the next opening, not right after these

@@ -410,6 +410,9 @@ object WatchCopy {
   const val END_REST = "End rest"
   const val END_REST_SPOKEN = "End the rest and open the next set"
 
+  /** F378: all that a screen reader says for the tap area over the orange [line]: the line itself, then what a tap does. PURE. */
+  fun restLineSpoken(line: String): String = if (line == END_REST) END_REST_SPOKEN else "$line. $END_REST_SPOKEN"
+
   /** F378: how long the rest screen waits for the phone to name the next set before the line says [END_REST]. */
   const val REST_LINE_WAIT_MS = 3_000L
 

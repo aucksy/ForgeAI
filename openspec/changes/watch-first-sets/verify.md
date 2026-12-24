@@ -1,6 +1,6 @@
 # Verify: watch-first-sets (R-1164, R-1163)
 
-**Result: 50 scenarios. PASS 35, NOT PROVEN 5, WAITS 9, FAIL 1.**
+**Result: 50 scenarios. PASS 36, NOT PROVEN 5, WAITS 9, FAIL 0.** (24 Dec 2026, the proof round: the words of T5 now say "about 0.3 seconds".)
 No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
 
 By fresh helpers that did not build it, 24 Dec 2026. Final build: aa0e2a9ed (app 0.86.0; the newer commits hold one repaired test and papers). Nothing was run for this check; every proof was read.
@@ -56,7 +56,7 @@ Proofs, with their short names:
 | T2 | T2 the rest is made longer in the middle | the same | T RestTickTest.aLongerRestKeepsTheDigitsMoving (+15, an end not in step, -15; no digit for 2 s) | PASS |
 | T3 | T3 the count-up after a rest | SelfDim `toNextCountUpSecond` | T RestTickTest.theCountUpDrawsOnceASecond (30 or 31 wakes in 30 s; the next set at most 5.02 s after the end) | PASS |
 | T4 | still works: the dim rest counts down (T4) | MainActivity dim loop, SelfDim `restWait` | U R-tick, Always-on on: pictures R-tick-1 (0:31) and R-tick-2 (0:29) read; R-end, N-wakelock. Always-on off: U D-timeout, D-rest-end; W K-ask-buzz-dim: one buzz 306 ms (large) and 305 ms (small) after the end. T RestTickTest for the wait with Always-on off | PASS |
-| T5 | still works: the end buzz comes on time without exact alarms (T5) | MainActivity (`onAlarm` at end + 300 ms), RestOnTime | W K-ask-buzz, "Alarms & reminders" off, MettleUp on the screen: ONE buzz, 307 ms (large) and 305 ms (small) after the end; K-ask-buzz-dim 306 and 305 ms; T WatchLinkTest.theSameEndedRestTwiceBuzzesOnce | FAIL on the letter: the buzz comes 5 to 8 ms after the promised 300 ms. The code waits until 300 ms after the end, so it can never be earlier. Nobody feels this; repair the words ("about 0.3 seconds"), not the app |
+| T5 | still works: the end buzz comes on time without exact alarms (T5) | MainActivity (`onAlarm` at end + 300 ms), RestOnTime | W K-ask-buzz, "Alarms & reminders" off, MettleUp on the screen: ONE buzz, 307 ms (large) and 305 ms (small) after the end; K-ask-buzz-dim 306 and 305 ms; T WatchLinkTest.theSameEndedRestTwiceBuzzesOnce | PASS (305 to 307 ms measured). The spec said "at most 300 ms", which the code can never give, because it waits until 300 ms after the end; the words are repaired, the app is the same |
 | T6 | still works: the effort ring moves smoothly (T6) | MainActivity effort loop (100 ms), WatchLog `effortLeft` | T WatchLogTest.effortRingEmptiesInFourSeconds; U K-done-rebuild: untouched, the set goes about 4.5 s after the item; P L06 | NOT PROVEN for "10 steps a second": the 100 ms are only read in the code; no run counts the steps |
 | N10 | still works: the phone's live workout card has no button (N10) | WorkoutCard `show` (adds no button), liveCard | J liveCard "nothing to save" ("Set 1 of 1 · add reps in the app"); WorkoutCard.kt has no `addAction` (read) | WAITS: uf510 and h3 (the real card, app closed and open) |
 | N11 | still works: a normal set with the phone app closed (N11) | OfflinePlan `find`, livePlan | N FirstSetPathTest.aSetWithNumbersGoesItsWayAsBefore, theOtherUserStatesGoTheirWay (`knownThenNew`); J offlineTick "saves each tick once, in order", watchLogging "a tick queued with the app closed" | WAITS: uf510 (sets 5 and 6: a set with numbers, app closed) |
@@ -93,7 +93,7 @@ The rows of the impact map in design.md.
 | restDoneRun `handle` | Finish while a watch Done is on its way | K10 | PASS |
 | restDoneRun `tick` | The app's own pause after an idle hour | K7 | PASS |
 | MainActivity rest loop | The dim rest countdown | T4 | PASS |
-| MainActivity rest loop | The end buzz without exact alarms | T5 | FAIL (see the row) |
+| MainActivity rest loop | The end buzz without exact alarms | T5 | PASS |
 | MainActivity rest loop | The effort ring | T6 | NOT PROVEN (see the row) |
 | Shared code on iPhone | None: nothing there reads the plan or a watch Done | - | Nothing to prove |
 

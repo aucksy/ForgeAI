@@ -1,7 +1,7 @@
 # Verify: f378-watch-rest-screen (R-1173)
 
-**Result: 47 scenarios. PASS 38, NOT PROVEN 8, FAIL 1.**
-No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code, but row 16 does not work on a large watch.
+**Result: 47 scenarios. PASS 38, NOT PROVEN 8, WAITS 1, FAIL 0.** (24 Dec 2026, the proof round: row 16 is repaired; its new test has not run yet.)
+No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code, but row 16 did not work on a large watch in this build.
 
 By fresh helpers that did not build it, 24 Dec 2026. Final build: aa0e2a9ed (app 0.86.0; the newer commits hold one repaired test and papers). Nothing was run for this check; every proof was read.
 
@@ -34,7 +34,7 @@ The set item of W has no boxes of its own, so the test build shows 60 kg × 8 th
 | 13 | The phone does not name the next set | `restLine` (`waitedMs`) | P 198dp-L63 (2.9 s: no line), 198dp-L62 (3 s: "End rest ›"); T RestTapTest.noTapAreaWhileTheLineIsNotThere, WatchLayoutTest.theOrangeLineWaitsThreeSecondsForThePhone | PASS |
 | 14 | The line looks like something to tap | `RestScreen` (" ›") | P 198dp-L50 with the arrow, -ambient without; W d-mix-bright, d-mix-dim | PASS |
 | 15 | A second tap on the effort numbers | `LogLayout.lineTaps` | T RestTapTest.aSecondTapOnAnEffortNumberLetsTheRestGoOn, theFirstSecondOfTheLineEndsNothing (real touches) | PASS |
-| 16 | Screen reader | `EndRestArea` contentDescription | The tap area says its words (T RestTapTest.aTapOnTheLineEndsTheRestOneTime). The line itself: W, large watch, the screen trees d-mix-bright, d-steps-1, d-no, d-gone and d-mix-long hold only "End the rest and open the next set"; the text "Next: set 3 of 4, 62.5 kg × 8" is missing. On the small watch a strip of 2 px of it is left | FAIL: on the large watch the tap area lies over the whole line and hides it from a screen reader, so a member who cannot see hears no next set (after the first second). Smallest repair: the tap area says the line too |
+| 16 | Screen reader | `EndRestArea` contentDescription | The tap area says its words (T RestTapTest.aTapOnTheLineEndsTheRestOneTime). The line itself: W, large watch, the screen trees d-mix-bright, d-steps-1, d-no, d-gone and d-mix-long hold only "End the rest and open the next set"; the text "Next: set 3 of 4, 62.5 kg × 8" is missing. On the small watch a strip of 2 px of it is left; new: T RestTapTest.aScreenReaderHearsTheNextSetOneTime and aTapOnTheLineEndsTheRestOneTime | WAITS: next run. It was FAIL on aa0e2a9ed: on the large watch the tap area lay over the line and hid it. Now the area says the line too, and the line under it is not read a second time |
 | 17 | A tap that does not end the rest | `Vital` takes the tap; exact tap area | T RestTapTest.aTapBesideTheLineEndsNothing; W K-end-rest: 5 taps beside the line, the rest runs on | PASS |
 | 18 | Dim and bright | `RestScreen` | T `both()` compares every line, bright and dim, at most 1.5 px; W K-rest-mix-dim: both numbers at the same places, no arrow, no -15 / +15; pictures d-mix-bright and d-mix-dim read | PASS |
 | 19 | Tap on the dim screen | no tap area when dim; MainActivity `dispatchTouchEvent` | T RestTapTest.theDimScreenTakesNoTap; U D-tap-safe on 3 watches: the waking tap on the line did not end the rest, the bright tap did | PASS |

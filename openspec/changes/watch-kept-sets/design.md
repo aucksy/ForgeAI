@@ -383,7 +383,7 @@ e_ask_allow() { # K-ask-allow: "Allow" in the watch's own box, then question 2 w
   for i in 1 2 3; do tapw e-allow '^allow$' || true; d_wait 8 e_box && break; done
   if ! e_box; then result K-ask-allow INFO "not decided: the watch's own box was not seen"; return; fi
   d_mark
-  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using the app|allow all the time)$' || true; sleep 1; done
+  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using (the )?app|allow all the time)$' || true; sleep 1; done
   if e_box; then result K-ask-allow INFO "not decided: the box of $E_BOX did not close after Allow"; return; fi
   e_until 20 e-allow-next alerts alarms || true
   e_pic e-allow-next
