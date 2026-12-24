@@ -36,3 +36,9 @@ Short names for the proof:
 ## Counts
 
 11 scenarios: 11 PASS, 0 NOT PROVEN, 0 LIVE LATER.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff (assist.js is in it)
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff
+- System read live at 12:01 IST: AI cost of this month about 33.01 rupees, with its 4 parts under it (0.50 + 2.99 + 29.52 + 0.00 = 33.01); storage 56 MB of 500 MB, "Last good check: 24 Dec 2026, 11:59".

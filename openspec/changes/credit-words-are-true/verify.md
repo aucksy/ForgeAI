@@ -26,3 +26,13 @@ Short names for the proof:
 2. The packs and the 50 and 100 on the About page are typed by hand, and no test compares them with the price list. They are right today.
 3. The poster page says "The iPhone app is coming soon", while mettleup.fit and the join link send an iPhone to the TestFlight version. It is on purpose for now (linkPages.test.mjs:625), but the two pages tell a member different things.
 4. Tasks 1.2 and 1.4 are not ticked, and review.md has no picture review yet.
+
+## Second look (24 Dec 2026, 07:56 IST, a fresh verifier: docs/qa/second-look-2026-12-24.md); these rows replace the "NOT PROVEN" of the same number
+
+| Row | Scenario | Proof | Result |
+|---|---|---|---|
+| 2 | A new task that costs a credit | pricesOneSource.test.ts "R-1227: every page that says what uses AI credits says all of it, with the real prices", green: the kinds message, change and content all count, a new task is red | PASS |
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff

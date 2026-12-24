@@ -28,7 +28,7 @@ Short names for the proof:
 | 16 | Still works: the pop-ups of the same minute | alarm "the pop-ups of that minute go before the check"; own run: the worst minute (all parts bad, pop-ups without end) uses 44 outside calls, 50 are free | PASS |
 | 17 | Still works: the read log | readLogAlert.test "the every-minute run notes a failed pull at :03"; alarm "it runs in the minutes that end in 8 only" | PASS |
 | 18 | Still works: the WhatsApp alarm | whatsappAlarm.test "the every-minute run: at :05" and "its own switch". The switch is "off" in wrangler.jsonc today, as planned | PASS |
-| 19 | Still works: the backup's status | own run: the same answer with and without the outage entry | PASS |
+| 19 | Still works: the nightly backup's status | own run: the same answer with and without the outage entry | PASS |
 | 20 | Still works: GitHub's outage issue | watch "an outage opens one issue" and "GitHub's timer and the job's condition hold the same text". That GitHub starts it by the new timer is a live look (task 2.3) | PASS |
 | 21 | Still works: the public read gives no gym | supabase/tests/security.sql check 5: a visitor reads no row of any table | PASS |
 
@@ -48,3 +48,9 @@ Short names for the proof:
 ## Counts
 
 21 scenarios: 21 PASS, 0 NOT PROVEN, 0 LIVE LATER. Three live looks above stay open.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- The log of 12:08:58 and 12:18:58 IST: "[outage-alarm] site ok, panel ok, data ok, signin ok, join ok".
+- TEST entry set by hand at 12:02: both TEST alarms left at 12:09:05 and 12:09:09, 2 of 2 devices took them, Cloudflare says "Delivered" for both emails, and the entry is gone (store list read at 12:24).
+- GitHub's own timer started "Watch" on 24 Dec 09:13 IST (run 51502806979): green, its log has "[outage] OK". Not seen by us: whether Gmail put the emails in the Inbox or in spam.

@@ -15,8 +15,8 @@
 
 ## Live (after his yes, one step in each call)
 
-- [ ] 2.1 0192 in the SQL editor, after 0191. First count: refused payments with no later payment of that gym (they get no line; tell those owners by hand). Read back: the trigger, the two kinds. Proof: `docs/qa/live-db-changes.txt`.
-- [ ] 2.2 The panel deploy with the news line of `apps/dashboard/src/crm/logic/whatsNew.ts` moved to the live list, then the HQ deploy of `deploy/hq/panelPush.js` (title of the pop-up; the page of `apps/hq` does not change). Before 2.1 both are harmless. Proof: a picture of the help article live, and the deploy numbers in `docs/qa/live-db-changes.txt`.
+- [x] 2.1 0192 in the SQL editor, after 0191. First count: refused payments with no later payment of that gym (they get no line; tell those owners by hand). Read back: the trigger, the two kinds. Proof: `docs/qa/live-db-changes.txt`.
+- [x] 2.2 The panel deploy with the news line of `apps/dashboard/src/crm/logic/whatsNew.ts` moved to the live list, then the HQ deploy of `deploy/hq/panelPush.js` (title of the pop-up; the page of `apps/hq` does not change). Before 2.1 both are harmless. Proof: a picture of the help article live, and the deploy numbers in `docs/qa/live-db-changes.txt`.
 
 ## Open from build
 

@@ -38,3 +38,8 @@ Short names for the proof:
 ## Counts
 
 12 scenarios: 11 PASS, 1 NOT PROVEN (12), 0 LIVE LATER.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff
+- A real one, no test: at 12:08:02 IST HQ sent "help, leads" (help questions and leads wait); 2 of 2 devices took it and Cloudflare says "Delivered".

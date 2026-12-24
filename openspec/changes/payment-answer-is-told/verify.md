@@ -53,3 +53,19 @@ No fault in the money, the plan or the answer of HQ was found. The code for each
 ## Counts
 
 16 scenarios: 11 PASS, 5 NOT PROVEN, 0 LIVE LATER (two live looks are listed above).
+
+## Second look (24 Dec 2026, 07:56 IST, a fresh verifier: docs/qa/second-look-2026-12-24.md); these rows replace the "NOT PROVEN" of the same number
+
+| Row | Scenario | Proof | Result |
+|---|---|---|---|
+| 2 | could not be confirmed | 0192_payment_answer_told.sql checks 3day29 and 3day31, RESULT PASS (16 checks); the other parts: row 2 above | PASS |
+| 4 | the page is open | pay-mettleup-uat.spec.mjs "R-1235 pictures: the answer to a payment is in the bell, and "See why" shows the reason", green; the bell is tapped while the page is open | PASS |
+| 6 | the desk and the trainer | 0192 checks 3desk, 5desk and 5audience, and 0179 checks 2 and 3 (0179_*.sql), both files green; no single test runs a trainer and a payment together | PASS |
+| 12 | members without the app | planExecute.test.ts (2 members, 1 member, none) and assistant-uat.spec.mjs "AI Assistant R-1235: a message for later keeps the WhatsApp button", green | PASS |
+| 14 | the internet drops while it saves | assistant-uat.spec.mjs, the same test: it reads the words, counts the credits and checks the task number, green | PASS |
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- Database 0192, 12:04 IST: 0 payments to MettleUp before it, so no owner to tell by hand; the two texts match, the trigger is on.
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff; the news line is in it.
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff

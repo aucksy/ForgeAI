@@ -9,7 +9,7 @@
 
 ## Live (after his yes)
 
-- [ ] 2.1 The panel deploy (it serves both websites). No database step. Proof: both live pages read.
+- [x] 2.1 The panel deploy (it serves both websites). No database step. Proof: both live pages read.
 
 ## Open from build
 

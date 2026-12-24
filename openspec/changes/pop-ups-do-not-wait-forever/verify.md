@@ -25,3 +25,7 @@ Short names for the proof:
 ## Counts
 
 7 scenarios: 7 PASS, 0 NOT PROVEN, 0 LIVE LATER.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff

@@ -35,3 +35,7 @@ PASS 15, NOT PROVEN 0, LIVE LATER 0.
 ## Finds
 
 1. Small. tasks.md 1.1b and 1.2 are still open ("Browser part: CI"). The browser tests ran and passed in CI, so they can be ticked.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff
