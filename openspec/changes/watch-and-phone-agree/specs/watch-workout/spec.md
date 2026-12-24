@@ -28,7 +28,8 @@ show the set that will be sent. The kept set SHALL survive a rebuild of the watc
 
 #### Scenario: D4 the last set of an exercise is ticked on the phone during the effort question
 - **WHEN** the kept set is set 4 of 4 of Bench Press and the phone already names Squat
-- **THEN** no Squat set is sent, and the watch shows the boxes of Squat with the words "New exercise" (since `watch-weight-reps-always`, F309 and F585; before it: the "Exercise done" screen)
+- **THEN** no Squat set is sent, and the watch shows the screen "Next exercise" with the name Squat
+- **AND** that screen has no line about the finished exercise (his words, R-368, 5 Nov 2026: "remove the 4 sets done line")
 
 #### Scenario: D5 the phone moved on without ticking the kept set
 - **WHEN** during the effort question the member unticks an earlier set on the phone, so that the phone names that earlier set
