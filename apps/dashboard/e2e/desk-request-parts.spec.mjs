@@ -439,3 +439,114 @@ test('R-1182 part: phone: said paid by UPI on a plan that was sold by hand: Save
   expect(plansOf(server, asha)).toHaveLength(1);
   await shot(page, 'phone-upi-hand-sold-done');
 });
+
+// ---------------------------------------------------------------- R-1203 (F384)
+
+const rowOf = (page, id) => page.locator(`[data-request-row="${id}"]`);
+const oldDue = (page, id) => rowOf(page, id).getByTestId('plan-request-old-due');
+
+/** A payment company that is connected, with these renewal payments; the receipts job claims and records them. */
+async function paidOnline(page, renews) {
+  await page.context().route('**/api/switches', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ gymPages: false, joinPay: true, aiCharge: false }) }),
+  );
+  await page.route('**/api/pay/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/pay/', '');
+    const body = route.request().postDataJSON() ?? {};
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    const pay = renews.find((r) => r.id === body.id);
+    if (path === 'desk') {
+      return json({
+        connectOn: true, testMode: false, canManage: true,
+        providers: [{ id: 'razorpay', name: 'Razorpay', fields: [], oauth: false, connection: { provider: 'razorpay', mode: 'live', testMode: false, via: 'keys', hint: '3456', on: true, offReason: '', connectedAt: '2026-10-01T04:00:00.000Z' } }],
+        switches: { ready: true, app: true, web: true },
+      });
+    }
+    if (path === 'renews') return json({ renews });
+    if (path === 'joins') return json({ joins: [] });
+    if (path === 'paid') return json({ paid: renews.filter((r) => !r.recorded), shopPaid: [] });
+    if (path === 'check') return json({ request: pay, refunded: false });
+    if (path === 'claim') return json(pay.recorded ? { taken: true, recorded: true, request: pay } : { token: `lease-${pay.id}`, request: pay });
+    if (path === 'recorded') return json({ request: Object.assign(pay, { recorded: true, receiptNo: body.receiptNo || null }) });
+    return json({ on: false, why: 'NOT_READY' });
+  });
+}
+
+for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: { width: 1280, height: 800 } }]) {
+  test(`R-1203 ${size.name}: a renewal request says what is owed on an old plan, and never "nothing to collect"`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const MEENA = '1a2b3c4d-0000-4000-8000-000000000011';
+    const ASHA = '1a2b3c4d-0000-4000-8000-000000000012';
+    const DECLINED = '1a2b3c4d-0000-4000-8000-000000000013';
+    await page.addInitScript(() => localStorage.setItem('forgeai.theme.v1', 'dark'));
+    await page.setViewportSize(SETUP);
+    const server = await openApp(page);
+    const reqs = planRequests(server);
+    await startOnlineGym(page);
+    await addPlan(page, { name: 'Starter', price: '2000', months: '1' });
+    await addMember(page, { name: 'Meena Joshi', phone: '98290 11001' });
+    await sell(page, { received: '1000' });
+    await addPlan(page, { name: 'Monthly', price: '1500', months: '1' });
+    await addMember(page, { name: 'Asha Verma', phone: '98290 11002' });
+    const meena = memberId(server, 'Meena Joshi');
+    // Her Starter was sold a month ago and has ended: it does not answer the request of today.
+    const MONTH_AGO = NOW.getTime() - 30 * 24 * HOUR;
+    const [starter] = plansOf(server, meena);
+    saveElsewhere(server, 'membership', { ...starter, startsOn: plusDays(TODAY, -31), endsOn: plusDays(TODAY, -2), createdAt: MONTH_AGO, updatedAt: MONTH_AGO });
+    const monthly = server.rows('plan').find((p) => p.name === 'Monthly');
+    const asks = (id, name, o = {}) =>
+      reqs.rows.push({
+        id, kind: 'renew', from: null, to: null, planId: monthly.id, planName: 'Monthly', status: 'pending', createdAt: NOW.getTime() - HOUR,
+        decidedAt: null, rosterId: memberId(server, name), memberName: name, decidedBy: null, membershipId: null, startsOn: null, endsOn: null, ...o,
+      });
+    asks(MEENA, 'Meena Joshi');
+    asks(ASHA, 'Asha Verma');
+    asks(DECLINED, 'Meena Joshi', { status: 'declined', decidedAt: NOW.getTime() - HOUR / 2, decidedBy: 'Ramesh Sharma' });
+    const money = {
+      id: 'pr_olddue00000000001', kind: 'renew', memberId: meena, ref: MEENA, amountP: 150000, label: 'Monthly', note: 'Renew Monthly', upiId: null, payee: 'Shakti Gym',
+      provider: 'razorpay', providerName: 'Razorpay', testMode: false, url: 'https://rzp.io/i/renewtest', status: 'paid', failed: false, paidP: 150000, method: 'upi',
+      paymentId: 'pay_OLDDUE01', paidAt: '2026-10-17T04:20:00.000Z', late: false, receiptNo: null, recorded: false, createdAt: '2026-10-17T04:00:00.000Z', expiresAt: null, said: false,
+    };
+    await paidOnline(page, [money]);
+    await page.setViewportSize(size.box);
+    await go(page, '/');
+    await page.reload();
+
+    // Waiting: her line, and no line for Asha, who owes nothing, or for the declined request.
+    const r = rowOf(page, MEENA);
+    await see(r, { timeout: 15_000 });
+    await expect(r).toContainText('Paid ₹1,500 online', { timeout: 15_000 });
+    await expect(oldDue(page, MEENA)).toHaveText('They still owe ₹1,000 on Starter.');
+    await see(oldDue(page, MEENA));
+    await expect(oldDue(page, ASHA)).toHaveCount(0);
+    await expect(rowOf(page, DECLINED)).toContainText('Declined by Ramesh Sharma.');
+    await expect(oldDue(page, DECLINED)).toHaveCount(0);
+    if (size.name === 'phone') await expectFitsPhone(page, 'on Today with old money in a request');
+    await shot(page, `${size.name}-old-due-waiting`);
+
+    // Approved, and her online payment is the receipt of the new plan: the old money is still asked for.
+    await r.getByTestId('plan-request-approve').click();
+    await expect(r).toContainText('Paid online. This plan is paid in full.', { timeout: 15_000 });
+    await expect(oldDue(page, MEENA)).toHaveText('They still owe ₹1,000 on Starter.');
+    await expect.poll(() => paidBy(server, meena).map((p) => p.amountP).sort(), { timeout: 15_000 }).toEqual([100000, 150000]);
+    await expect(r).not.toContainText('nothing to collect');
+    await expect(oldDue(page, MEENA)).toHaveText('They still owe ₹1,000 on Starter.');
+    expect(plansOf(server, meena)).toHaveLength(2);
+    // Asha's new plan is not paid, and it is no old plan of hers.
+    await rowOf(page, ASHA).getByTestId('plan-request-approve').click();
+    await expect(rowOf(page, ASHA)).toContainText('Collect the fee at the desk.', { timeout: 15_000 });
+    await expect(oldDue(page, ASHA)).toHaveCount(0);
+    await see(oldDue(page, MEENA));
+    if (size.name === 'phone') await expectFitsPhone(page, 'on Today with an approved request and old money');
+    await shot(page, `${size.name}-old-due-approved`);
+
+    // One more old plan: the sum, and how many plans.
+    saveElsewhere(server, 'membership', {
+      ...starter, id: 'older-plan', requestId: null, planName: 'Morning', priceP: 80000, listPriceP: 80000, startsOn: plusDays(TODAY, -62), endsOn: plusDays(TODAY, -33), createdAt: MONTH_AGO, updatedAt: MONTH_AGO,
+    });
+    await page.reload();
+    await expect(oldDue(page, MEENA)).toHaveText('They still owe ₹1,800 on 2 other plans.', { timeout: 15_000 });
+    await see(oldDue(page, MEENA));
+    await shot(page, `${size.name}-old-due-two-plans`);
+  });
+}

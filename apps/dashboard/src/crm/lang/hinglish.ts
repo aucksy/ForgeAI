@@ -1195,6 +1195,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Save it to': 'Kis plan mein save karna hai',
   '{plan} from {day}, {due} due': '{plan}, {day} se, {due} baaki',
   'Only {due} is due on this plan, so {extra} is extra: give it back to them.': 'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai: woh unhe wapas do.',
+  'Only {due} is due on this plan, so {extra} is extra. They also owe money on another plan, so do not give it back yet.':
+    'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai. Unke doosre plan par bhi paisa baaki hai, isliye abhi wapas mat do.',
   'Save {amount} as a receipt': '{amount} receipt mein save karo',
   'Save {amount}': '{amount} save karo',
   'Clear this line': 'Yeh line hatao',
@@ -2144,6 +2146,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This plan is paid in full': 'Is plan ka poora pay ho gaya',
   'Still due on this plan': 'Is plan par abhi baaki',
   'Still due on their other plans': 'Unke doosre plans par abhi baaki',
+  // R-1203: money owed on an old plan, in a renewal request, the renew form and the assistant's renew card.
+  'Still due on {plan}': '{plan} par abhi baaki',
+  'They still owe {amount} on {plan}.': '{plan} par unke {amount} abhi baaki hain.',
+  'They still owe {amount} on {n} other plans.': '{n} doosre plans par unke {amount} abhi baaki hain.',
+  '{plan} (from {day})': '{plan} ({day} se)',
+  '(not part of this payment)': '(is payment mein shamil nahi)',
   'Booked, not started': 'Book hua, shuru nahi hua',
   'To take this money, save this plan first. Then tap "Collect payment" on their page.':
     'Yeh paisa lene ke liye pehle yeh plan save karein. Phir unke page par "Collect payment" dabayein.',

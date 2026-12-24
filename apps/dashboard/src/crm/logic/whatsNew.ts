@@ -1061,6 +1061,11 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // old-dues-said (R-1203): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
+    id: 'pending-old-dues-said',
+    lines: [{ text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.' }],
+  },
+  {
     // desk-small-truths (R-1202): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
     id: 'pending-desk-small-truths',
     lines: [

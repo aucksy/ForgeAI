@@ -233,6 +233,35 @@ export function dueNowForMember(memberships: readonly Membership[], payments: re
   );
 }
 
+/** R-1203: one plan that a member still owes money on. */
+export interface OldDue {
+  planName: string;
+  startsOn: DateISO;
+  unpaidP: Paise;
+}
+
+/**
+ * R-1203 (F384): what one member owes TODAY, plan by plan, oldest first: `dueNowForMember` with the names. `exceptId` is
+ * the plan that is being renewed into, so it never counts as an old one. Every way to renew reads this. PURE.
+ */
+export function oldDuesOf(
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+  exceptId: string | null = null,
+): OldDue[] {
+  return memberships
+    .filter((m) => m.id !== exceptId && isChased(m) && !isBooked(m, today))
+    .map((m) => ({ planName: m.planName, startsOn: m.startsOn, unpaidP: unpaidForMembership(m, payments) }))
+    .filter((d) => d.unpaidP > 0)
+    .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+}
+
+/** R-1203: the sum of `oldDuesOf`. PURE. */
+export function oldDueTotalP(dues: readonly OldDue[]): Paise {
+  return sumPaise(dues.map((d) => d.unpaidP));
+}
+
 /** R-1186: the money for plans that have not started. The only place that takes one sum from the other. PURE. */
 export function bookedP(v: Pick<MemberView, 'outstandingP' | 'dueNowP'>): Paise {
   return Math.max(0, v.outstandingP - v.dueNowP);
