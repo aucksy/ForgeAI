@@ -46,6 +46,13 @@ export function passCompanyOf(m: Pick<Member, 'passCompany'>): string | null {
   return normalizePassCompany(m.passCompany);
 }
 
+/** The same pass however it was typed; no pass and no pass are the same too. PURE. */
+export function samePass(a: unknown, b: unknown): boolean {
+  const x = normalizePassCompany(typeof a === 'string' ? a : null);
+  const y = normalizePassCompany(typeof b === 'string' ? b : null);
+  return x === null || y === null ? x === y : passCompanyKey(x) === passCompanyKey(y);
+}
+
 export function isPassMember(m: Pick<Member, 'passCompany'>): boolean {
   return passCompanyOf(m) !== null;
 }
@@ -91,8 +98,8 @@ export function passCompanyChoices(members: readonly Pick<Member, 'passCompany'>
 }
 
 /**
- * What the member form saves for the pass part. Ticking it keeps the first day (or starts it
- * today); unticking clears both. PURE.
+ * The pass part of a member. A member who already comes with a pass keeps the first day, also when none was saved;
+ * a new pass member starts today; unticking clears both. `before` is the member on the list now. PURE.
  */
 export function passFields(
   on: boolean,
@@ -103,7 +110,7 @@ export function passFields(
   const name = on ? normalizePassCompany(company) : null;
   if (!name) return { passCompany: null, passSince: null };
   const wasPass = before ? isPassMember(before) : false;
-  return { passCompany: name, passSince: wasPass && before?.passSince ? before.passSince : today };
+  return { passCompany: name, passSince: wasPass ? (before?.passSince ?? null) : today };
 }
 
 // ---------------------------------------------------------------- the monthly count

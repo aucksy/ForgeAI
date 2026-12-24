@@ -11,6 +11,7 @@
  * codes. The owner writes to MettleUp to change it (no database change needed: the screen enforces it).
  */
 import { HIGHLIGHTS, LIMITS, PAGE_HOST, gymSlug, mapsLinkOk, slugOk } from '../../../../../deploy/panel/gymPage.js';
+import { ownListOverNewest, ownOverNewest } from '../logic/ownOverNewest';
 import type { Enquiry, EnquiryPageAsk } from '../types';
 
 export { HIGHLIGHTS, LIMITS, PAGE_HOST, gymSlug };
@@ -231,16 +232,51 @@ export function draftErrors(d: PageDraft, termsAt: number | null): FieldErrors {
   return e;
 }
 
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** The texts of the draft as they are saved. */
+function tidyDraft(d: PageDraft): PageDraft {
+  return {
+    ...d,
+    area: oneLine(d.area),
+    city: oneLine(d.city),
+    about: d.about.trim(),
+    mapsUrl: d.mapsUrl.trim(),
+    photos: d.photos.map((p) => ({ url: p.url, alt: oneLine(p.alt) })),
+  };
+}
+
+/**
+ * other-forms-own-fields (R-1205): the newest page with only this person's changes on top. `opened`: the draft as the
+ * boxes first showed it; `mine`: the draft now; `tried`: the draft as earlier taps on Save sent it without an answer.
+ * Each box, each tick and each photo goes by itself. A locked address is always the newest one, and WhatsApp needs the
+ * phone, as in the form. No newest page: the draft as it is. PURE.
+ */
+export function ownPageOverNewest(opened: PageDraft, mine: PageDraft, newest: SavedPage | null, tried: readonly PageDraft[] = []): PageDraft {
+  if (!newest) return mine;
+  const now = draftFrom(newest, { name: '' });
+  const d = ownOverNewest(opened, mine, now, { tidy: tidyDraft, tried });
+  const photos = (x: PageDraft) => tidyDraft(x).photos;
+  return {
+    ...d,
+    slug: addressLocked(newest) ? newest.slug : d.slug,
+    highlights: ownListOverNewest(opened.highlights, mine.highlights, now.highlights, (k) => k, tried.map((x) => x.highlights)).slice(0, LIMITS.highlights),
+    photos: ownListOverNewest(photos(opened), photos(mine), photos(now), (p) => p.url, tried.map(photos)).slice(0, LIMITS.photos),
+    whatsapp: d.showPhone && d.whatsapp,
+  };
+}
+
 /** What owner_save_gym_page gets: the whole page (it saves the whole row). The map pin stays as saved; the AI switch is the draft's (F208), else as saved. PURE. */
 export function savePayload(d: PageDraft, saved: SavedPage | null): Record<string, unknown> {
+  const tidy = tidyDraft(d);
   return {
     slug: d.slug,
-    area: d.area.replace(/\s+/g, ' ').trim(),
-    city: d.city.replace(/\s+/g, ' ').trim(),
-    about: d.about.trim(),
+    area: tidy.area,
+    city: tidy.city,
+    about: tidy.about,
     highlights: d.highlights,
-    photos: d.photos.map((p) => ({ url: p.url, alt: p.alt.replace(/\s+/g, ' ').trim() })),
-    mapsUrl: d.mapsUrl.trim(),
+    photos: tidy.photos,
+    mapsUrl: tidy.mapsUrl,
     lat: saved?.lat ?? null,
     lng: saved?.lng ?? null,
     showPhone: d.showPhone,

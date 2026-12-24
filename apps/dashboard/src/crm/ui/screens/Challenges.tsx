@@ -68,6 +68,7 @@ import {
   type ChallengePayload,
   type ChallengesAnswer,
 } from '../../logic/challenges';
+import { ownChallenge } from '../../logic/ownForms';
 import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as challengesApi from '../../shop/challengesApi';
 import { copyText } from '../../shop/JoinCode';
@@ -695,6 +696,7 @@ function ChallengeForm({
   onSaved: (payload: ChallengePayload) => Promise<void>;
 }) {
   const [d, setD] = useState<ChallengeDraft>(start);
+  const [tried, setTried] = useState<ChallengePayload[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const checked = useMemo(() => challengePayload(d, today), [d, today]);
@@ -709,8 +711,14 @@ function ChallengeForm({
     setSaving(true);
     setError(null);
     try {
-      await challengesApi.saveChallenge(ownerKey, checked.payload);
-      await onSaved(checked.payload);
+      // A saved challenge: only what was changed here goes on top of the newest one (R-1205).
+      const now = start.id ? await challengesApi.getChallenges(ownerKey) : null;
+      if (now && !now.canEdit) throw new Error('no answer for the challenges');
+      const newest = now?.challenges.find((c) => c.id === start.id);
+      const sent = ownChallenge(start, checked.payload, newest, today, tried);
+      setTried([...tried, checked.payload]);
+      await challengesApi.saveChallenge(ownerKey, sent);
+      await onSaved(sent);
     } catch (e) {
       console.warn('[ForgeErr] challenges: saving', e);
       setError(failWords(e));

@@ -52,6 +52,7 @@ import {
   withoutTime,
   type TimingsAnswer,
 } from '../../logic/gymTimings';
+import { ownTimings } from '../../logic/ownForms';
 import { isNoSuchFunction } from '../../logic/workoutOffer';
 import * as timingsApi from '../../shop/timingsApi';
 import { errorWords } from '../../shop/logic';
@@ -204,6 +205,8 @@ function TimingsReadOnly({ saved }: { saved: TimingsAnswer }) {
 
 function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: TimingsAnswer; onSaved: (a: TimingsAnswer) => void }) {
   const [draft, setDraft] = useState<GymHours | null>(saved.hours);
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<GymHours[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -225,7 +228,7 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
   }, [draft, today]);
 
   // Also a template that was only tapped, and never saved.
-  useUnsavedWork(draft !== null && (!saved.hours || timingsChanged(draft, saved.hours, today)));
+  useUnsavedWork(draft !== null && (!saved.hours || timingsChanged(draft, saved.hours, today) || tried.length > 0));
 
   if (!draft) {
     return (
@@ -249,7 +252,7 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
     setError(null);
     setDraft(next);
   };
-  const changed = timingsChanged(draft, saved.hours, today);
+  const changed = timingsChanged(draft, saved.hours, today) || tried.length > 0;
 
   const save = async () => {
     if (saving) return;
@@ -258,7 +261,20 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
     setSaving(true);
     setError(null);
     try {
-      const answer = await timingsApi.saveTimings(ownerKey, payload);
+      // Only what was changed here goes on top of the newest timings (R-1205).
+      const newest = await timingsApi.getTimings(ownerKey);
+      if (!newest.canEdit) throw new Error('no answer for the timings');
+      const sent = ownTimings(saved.hours, payload, newest.hours, today, tried);
+      if (!sent.payload) {
+        // The problem is about what another device saved too, so the form shows that as well.
+        onSaved(newest);
+        setDraft(sent.form);
+        setTried([]);
+        return setError(sent.problem);
+      }
+      setTried([...tried, payload]);
+      const answer = await timingsApi.saveTimings(ownerKey, sent.payload);
+      setTried([]);
       onSaved(answer);
       setDraft(answer.hours);
       forgetTyped();
@@ -290,7 +306,6 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
 
   return (
     <>
-      {error && <ErrorBanner>{error}</ErrorBanner>}
       <Card style={{ marginBottom: space.lg }}>
         <p aria-live="polite" style={{ ...quiet, color: color.ink }}>
           {saved.hours && !changed ? (
@@ -372,6 +387,8 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
         />
       </Card>
 
+      {/* Right above the button: at the top of the page a phone did not show it (design check, 24 Dec 2026). */}
+      {error && <ErrorBanner>{error}</ErrorBanner>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
         <Button needsInternet onClick={save} disabled={saving || !changed}>
           {saving ? 'Saving…' : saved.hours ? (changed ? 'Save timings' : 'Saved ✓') : 'Save and show members'}
