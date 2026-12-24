@@ -388,7 +388,7 @@ for (const scheme of ['light', 'dark']) {
     await shot(page, `r1245-6-on-${scheme}`);
 
     await card.getByRole('button', { name: 'Take this phone off' }).click();
-    await expect(card.getByRole('button', { name: 'Add my phone' })).toBeVisible();
+    await see(card.getByRole('button', { name: 'Add my phone' }));
     expect(server.asked.at(-1)).toEqual({ what: 'off' });
   });
 }
@@ -416,14 +416,14 @@ for (const [what, row, sent, words, button] of [
     page.on('dialog', (d) => d.accept());
     for (const name of ['Add my phone', 'I sent it', 'This is my phone']) await card.getByRole('button', { name }).click();
     await expect(card).toContainText(words);
-    await expect(card.getByRole('button', { name: button })).toBeVisible();
+    await see(card.getByRole('button', { name: button }));
     await expect(card).not.toContainText('Did your phone show it?');
     if (!row.canPush) {
       expect(server.asked, 'no test to a phone without an address').toEqual([{ what: 'list' }]);
       await shot(page, 'r1245-8-no-address');
     }
     await card.getByRole('button', { name: 'Cancel' }).click();
-    await expect(card.getByRole('button', { name: 'Add my phone' })).toBeVisible();
+    await see(card.getByRole('button', { name: 'Add my phone' }));
   });
 }
 
@@ -454,7 +454,7 @@ test('R-1245: the test did not go out to this browser: the card does not say "Al
   await card.getByRole('button', { name: 'Send me a test' }).click();
   await expect(card).toContainText('The test went out to your phone app.');
   await expect(card).not.toContainText('Alerts are on for this device');
-  await expect(card.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await see(card.getByRole('button', { name: 'Try again' }));
 });
 
 test('R-1245: his "Yes" was saved but the answer was lost: the second tap shows that the phone is on', async ({ page }) => {

@@ -334,7 +334,7 @@ test('G7 R-1246: the Pro mark in the list of the member app, English and Hindi, 
   for (const lang of ['en', 'hi']) {
     if (lang === 'hi') await page.locator('#lang').click();
     await expect(list.locator('.tag.pro')).toHaveCount(2);
-    await expect(list.locator('.tag.pro').first()).toBeVisible();
+    await see(list.locator('.tag.pro').first());
     await noSideways(page);
     await list.screenshot({ path: `${DIR}/r1246-pro-${lang}.png` });
   }

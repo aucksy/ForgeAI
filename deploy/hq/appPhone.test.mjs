@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 
 import { browserPhone, listOf } from './alarmPhoneFixture.mjs';
 import { RING_CALLS, tellOwner } from './alarmPhones.js';
@@ -23,6 +23,7 @@ const VAPID = JSON.stringify(generateKeyPairSync('ec', { namedCurve: 'P-256' }).
 const DEAD = [404, { error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }];
 const ALARM = { subject: 'MettleUp is down: the gym panel', text: 'Long words.', alert: 'The gym panel has not answered since 24 Dec, 12:38 pm.' };
 
+mock.timers.enable({ apis: ['Date'], now: T0 }); // the code under test sees the same day as the tests (TF-097)
 beforeEach(() => {
   forgetSignedOutAt();
   forgetAccessToken();
