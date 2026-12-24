@@ -50,6 +50,13 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
     if (show) show();
     else showActiveWorkout(router);
   };
+  /** The workout page goes away, so its guard stays held. A tab stays: its buttons work again after the slide. */
+  const opened = async (): Promise<void | 'left'> => {
+    open();
+    if (!show) return 'left';
+    await new Promise<void>((done) => setTimeout(done, 700));
+    return undefined;
+  };
   const startFromSession = useActiveWorkout((s) => s.startFromSession);
   const startEditingSession = useActiveWorkout((s) => s.startEditingSession);
   const hydrate = useActiveWorkout((s) => s.hydrate);
@@ -69,12 +76,10 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
         await hydrate();
         // LW-24: a workout already open is never a dead end: Resume it, or discard it and start this.
         if ((await askAboutOpenWorkout()) === 'resume') {
-          open();
-          return 'left' as const;
+          return opened();
         }
         await startFromSession(data.session);
-        open();
-        return 'left' as const;
+        return opened();
       },
       () => setActionError(START_FAILED),
     );
@@ -89,8 +94,7 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
         await hydrate();
         // LW-24: Resume the open workout, or discard it and edit this one.
         if ((await askAboutOpenWorkout({ startLabel: 'Discard it and edit this one' })) === 'resume') {
-          open();
-          return 'left' as const;
+          return opened();
         }
         // Saving REPLACES every set, so refuse the cases the editor cannot represent
         // faithfully rather than quietly merging them away.
@@ -100,8 +104,7 @@ export function useWorkoutActions(router: Nav, show?: () => void): WorkoutAction
           return;
         }
         await startEditingSession(data.session);
-        open();
-        return 'left' as const;
+        return opened();
       },
       () => setActionError(EDIT_FAILED),
     );
