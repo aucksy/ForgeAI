@@ -551,6 +551,10 @@ describe('skippedRowsCsv', () => {
     const wrong = plan([['', '98290', '2345 6789 0125']]);
     const csv = skippedRowsCsv(['2345 6789 0124', ...HEAD.slice(1)], wrong.rows.map((row) => ({ row, reason: 'x' })), [2]);
     expect(csv).not.toMatch(/6789/);
+    // The reason can quote a cell too.
+    const why = skippedRowsCsv(HEAD, wrong.rows.map((row) => ({ row, reason: 'Skipped: the branch “2345 6789 0124”.' })), [2]);
+    expect(why).not.toMatch(/6789/);
+    expect(why).toContain('the branch “[ID number removed]”');
   });
 });
 

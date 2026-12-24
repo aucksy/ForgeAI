@@ -118,6 +118,11 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
       },
+      // R-1241 (id-numbers-stay-out)
+      {
+        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
     ],
   },
   {
@@ -1161,16 +1166,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-1241 (id-numbers-stay-out): moves to ADMIN_NEWS at the first admin panel deploy that ships it. Words: member-words.
-    id: 'pending-import-id-numbers',
-    lines: [
-      {
-        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
-        go: { label: 'Open Import from Excel', path: '/members/import' },
       },
     ],
   },
