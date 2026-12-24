@@ -12,7 +12,7 @@ Short names for the proof:
 |---|---|---|---|
 | 1 | An alert cannot be made | db check 3 (the member is in, one row "_alert 23514"); alerts "the hourly look"; room.test "at minute 5 of the hour"; screen | PASS |
 | 2 | Many failures | db check 7: 250 failures give 200 rows, another job still gets its row. alerts "failed jobs: one email, then at most one a day". "No save waits for another" has no test: nothing runs two saves at the same time. By reading, there is no lock (0191, _fault), but then two saves at once can pass 200 by a few | NOT PROVEN (the part about two saves) |
-| 3 | A later database file forgets the line | db check 1 names a function that has "raise warning" without the call. A new file that drops BOTH stays green: 0 and 0 are equal, and check 2 only wants 40 functions or more. No log shows the check red | NOT PROVEN (false when the warning goes too) |
+| 3 | A later database file forgets the line | Better, not whole. Check 1 names a function that keeps "raise warning" without the call. The new check 1b (supabase/tests/0191_failed_alerts.sql) names a function that lost both, from a list of 44 names; green in CI run 51563104224 (19 checks). Missing in that list, by reading the files: `_plan_requests_clean_up`, `_plan_request_done_by_sale` (0182) and `_alert_request_says_it` (0189). 0191 gave these three the call too; a later file that drops both from one of them stays green | NOT PROVEN |
 | 4 | No failure any more | alerts "the lines in HQ" (no line at 48 hours) | PASS |
 | 5 | Still works: the save goes through | db check 3 | PASS |
 | 6 | Still works: alerts come as before | db check 4 (a good pop-up and a good alert are made, no new row); supabase/tests/0075 and 0054 green | PASS |
@@ -43,3 +43,8 @@ Short names for the proof:
 
 - Database 0191, 12:02 IST: the two texts match, 45 functions write a fault down (46 after 0192), none hides one, 0 rows in server_faults.
 - HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff. HQ System opened at 12:01; no line about failed alerts, as it must be with 0 faults.
+
+## Third look (24 Dec 2026, a fresh verifier, on commit 0bdc680be)
+
+- Row 2 stays NOT PROVEN: no test runs two saves at the same time. `_fault` holds no lock (read). To close: a check with two sessions, or take "no save waits for another" out of the scenario.
+- Row 3 stays NOT PROVEN only for the three names. To close: add them to the list of check 1b.

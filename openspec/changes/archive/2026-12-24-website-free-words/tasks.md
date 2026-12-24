@@ -9,7 +9,7 @@
 
 ## Live (his yes of 24 Dec 2026, 14:18 IST)
 
-- [ ] 2.1 `deploy/panel/wrangler.jsonc`: the panel deploy of `deploy/panel/worker.js` and the two pages of 1.1 and 1.2, from the live commit 3358059ff plus this change only; nothing in the file changes. Proof: both live pages read, one counted visit read as a total.
+- [x] 2.1 `deploy/panel/wrangler.jsonc`: the panel deploy of `deploy/panel/worker.js` and the two pages of 1.1 and 1.2, from the live commit 3358059ff plus this change only; nothing in the file changes. Proof: both live pages read, one counted visit read as a total.
 
 ## Open from build
 

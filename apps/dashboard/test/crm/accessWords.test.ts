@@ -113,4 +113,14 @@ describe('R-1246: the websites say what is free, and for whom', () => {
     expect(pro[1]).toContain('Your shop');
     expect(PRO_FEATURES).toEqual(expect.arrayContaining(['trainerPlans', 'shop']));
   });
+
+  it('R-1248: the terms and the link preview do not promise the watch app or the shop to everyone', () => {
+    for (const p of ['apps/dashboard/public/terms.html', 'docs/legal/terms.body.html']) {
+      const terms = text(p);
+      expect(terms).not.toMatch(/free workout log for your phone and watch/);
+      expect(terms).toContain('On Android, it also has a watch app. Section 3a says who gets the watch app and the other extra features free, and for how long.');
+      expect(terms).toContain('3a. MettleUp Plus');
+    }
+    expect(home).toContain('Your messages live there too. Pro adds your shop.');
+  });
 });

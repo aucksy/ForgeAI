@@ -28,6 +28,9 @@ export async function deleteOldCrashes(db, now = new Date()) {
 /** Anything that could be personal or secret goes, before it is stored. PURE. */
 export function scrub(text) {
   return String(text)
+    // An iPhone names the script by its full path. Keep only its name: one bug is one kind on all iPhones (R-1139).
+    .replace(/[^\s()@'"]*\/(?=main\.jsbundle)/g, '')
+    .replace(/[^\s()@'"]*\/Application\/[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\/?/gi, '')
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
     .replace(/\b(eyJ[\w-]+\.[\w-]+\.[\w-]+)\b/g, '[token]')
     .replace(/\b(sk|pk|sb|key|AIza)[\w-]{16,}/g, '[key]')

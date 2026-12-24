@@ -12,6 +12,7 @@
 // member's shared link (gyms.mettleup.fit/?from=member) sends 'member-referral'; anything else is
 // kept as '' (the gym found us by itself). Only known words are kept (migrations/0007_lead_source.sql).
 // F56 (R-461): 'member-app' = "Tell my gym" in the member app: a gym name (and city), no number (HQ calls the gym).
+// R-1248: 'paper-en' and 'paper-hi' = the QR code of a printed pamphlet (English, Hinglish).
 
 import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 
@@ -21,7 +22,7 @@ const SIZES = ['Under 100', '100-300', '300-600', 'Over 600'];
 // 'ggms' stays accepted for forms sent before 24 Oct 2026; the page now offers 'software' (R-118).
 const TODAY = ['register', 'excel', 'software', 'other', 'ggms'];
 /** Where a lead came from (F184). '' = not said: the gym found the page by itself. */
-export const SOURCES = ['member-referral', 'member-app'];
+export const SOURCES = ['member-referral', 'member-app', 'paper-en', 'paper-hi'];
 
 /** The checked lead, a bot (drop it), or a plain reason. PURE. */
 export function checkLead(body) {
