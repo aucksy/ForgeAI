@@ -815,7 +815,7 @@ async function feedbackPage(filter = '') {
   });
   show(
     h('div', { class: 'page-head' }, h('h1', {}, 'Feedback'), field('Show', pick)),
-    h('p', { class: 'lead' }, 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
+    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
       : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : 'Nothing here.'),
   );
@@ -835,15 +835,17 @@ function callCard(r, gyms) {
   return h('div', { class: `card call-me${open ? ' warn' : ''}` },
     h('p', { class: 'muted' }, h('span', { class: `flag${open ? ' bad' : ''}` }, CALL_STATUS[r.status] || r.status), ` ${when(r.at)} · Cannot sign in, asks for a call`),
     h('p', {}, h('strong', {}, c.gym)),
-    h('p', {}, `They typed: ${c.number}. ${c.time}.`),
+    h('p', {}, `When to call: ${c.time}`),
+    h('p', {}, `The number they typed: ${c.number}`),
     gyms === null ? note('The saved numbers could not be read. Open the gym before you call.', 'warn')
       : found.length ? h('div', { class: 'stack' }, found.map((g) => h('div', {},
-          h('p', {}, `Saved number of ${g.ownerName || 'the owner'}, ${g.name}.`),
+          h('p', {}, `This is the saved number of ${g.ownerName ? `${g.ownerName}, ` : ''}the first owner of ${g.name}.`),
           h('div', { class: 'row wrap' }, h('a', { class: 'button primary', href: `tel:+91${g.ownerPhone}` }, `Call ${g.ownerPhone}`), h('a', { class: 'button', href: `#gym/${g.gymId}` }, 'Open this gym')))))
-        : h('div', {}, note('This is not the first owner’s number of any gym. Open the gym and look at all its owners. Call only a number that is saved there.', 'warn'), h('a', { class: 'button', href: '#gyms' }, 'Find the gym')),
-    c.other ? note(`Other number: ${c.other}. Anybody can type a number here. Do not call it first.`, 'warn') : null,
-    h('p', { class: 'muted' }, CALL_CHECK),
-    open ? h('div', { class: 'row wrap' }, close('done', 'Done'), close('spam', 'Not real')) : null,
+        : h('div', {}, note('No gym has this number as its first owner’s number. Do not call it. Find the gym, look at all its owners, and call a number that is saved there.', 'warn'), h('a', { class: 'button', href: '#gyms' }, 'Find the gym')),
+    c.other ? note(`They also gave another number: ${c.other}. Anybody can type a number here. Call it only after an owner on a saved number says that it is right.`, 'warn') : null,
+    h('p', {}, h('strong', {}, 'How to help safely')),
+    h('ol', { class: 'muted' }, CALL_CHECK.map((x) => h('li', {}, x))),
+    open ? h('div', { class: 'row wrap' }, close('done', 'Done'), close('spam', 'Not real')) : h('div', { class: 'row wrap' }, close('new', 'Put it back')),
     out);
 }
 
@@ -1007,7 +1009,7 @@ function alertsControl() {
     out);
 }
 
-const NEEDS_ICONS = { calls: 'needs', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 async function needsPage(withLoading = true) {
   if (withLoading) loading();

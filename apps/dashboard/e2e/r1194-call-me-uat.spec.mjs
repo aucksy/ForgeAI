@@ -64,7 +64,7 @@ test.describe('R1194 the sign-in page', () => {
     await expect(ways(page).getByTestId('call-me-open')).toHaveText('Ask MettleUp to call me');
     await ways(page).getByTestId('call-me-open').click();
     // The number typed before is there; the gym's name is empty, so nothing is sent.
-    const typed = await box(page).getByLabel('Your mobile number').inputValue();
+    const typed = await box(page).getByLabel('Mobile number you sign in with').inputValue();
     expect(typed.replace(/\D/g, '')).toBe(OWNER_TEN);
     await expect(box(page).getByTestId('call-me-send')).toHaveText('Send');
     await box(page).getByTestId('call-me-send').click();
@@ -91,7 +91,8 @@ test.describe('R1194 the sign-in page', () => {
     // Enter in a box sends this request, never the WhatsApp form around it.
     w.answer = 201;
     await box(page).getByLabel('Your gym’s name').press('Enter');
-    await expect(page.getByTestId('call-me-sent')).toContainText('We got your request.');
+    await expect(page.getByTestId('call-me-sent')).toContainText('We got your request. We will call you.');
+    await expect(page.getByTestId('call-me-sent')).toContainText('You chose: Morning, 8 am to 12 noon.');
     await expect(page.getByTestId('call-me-sent')).toContainText('We first call the mobile number that is saved for your gym.');
     await expect(box(page)).toHaveCount(0);
     expect(w.starts).toBe(0);
@@ -111,7 +112,7 @@ test.describe('R1194 the sign-in page', () => {
     const hi = page.getByRole('region', { name: 'Wapas aane ke aur tareeke' });
     await hi.getByRole('button', { name: 'MettleUp se call maango' }).click();
     await box(page).getByLabel('Aapke gym ka naam').fill('Iron House');
-    await box(page).getByLabel('Aapka mobile number').fill(OWNER_TEN);
+    await box(page).getByLabel('Jis mobile number se aap sign in karte hain').fill(OWNER_TEN);
     await expectFitsPhone(page, 'with the boxes open, Hinglish');
     await shot(page, 'phone-5-hinglish');
     w.answer = 429;
@@ -185,18 +186,18 @@ test.describe('R1194 HQ', () => {
     const s = await hq(page);
     await page.goto(`${HQ}/#needs`);
     const first = page.locator('.needs-line').first();
-    await expect(first).toContainText('2 people cannot sign in and ask for a call');
+    await expect(first).toContainText('Call 2 people who cannot sign in');
     await shot(page, 'hq-1-needs-you');
     await first.click();
     const cards = page.locator('.card.call-me');
     await expect(cards).toHaveCount(2);
-    await expect(cards.nth(0)).toContainText('Saved number of Asha, Iron House.');
+    await expect(cards.nth(0)).toContainText('This is the saved number of Asha, the first owner of Iron House.');
     await expect(cards.nth(0).getByRole('link', { name: 'Call 9829012345' })).toHaveAttribute('href', 'tel:+919829012345');
     await expect(cards.nth(0).getByRole('link', { name: 'Open this gym' })).toHaveAttribute('href', `#gym/${GYMS[0].gymId}`);
-    await expect(cards.nth(1)).toContainText('This is not the first owner’s number of any gym.');
-    await expect(cards.nth(1)).toContainText('Other number: 9000000002. Anybody can type a number here. Do not call it first.');
+    await expect(cards.nth(1)).toContainText('No gym has this number as its first owner’s number. Do not call it.');
+    await expect(cards.nth(1)).toContainText('They also gave another number: 9000000002. Anybody can type a number here.');
     await expect(cards.nth(1).locator('a[href^="tel:"]')).toHaveCount(0);
-    await expect(cards.nth(1)).toContainText('Before you give a code, ask what only the owner knows');
+    await expect(cards.nth(1)).toContainText('If an answer is wrong, give no code.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(390);
     await shot(page, 'hq-2-cards');
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -205,7 +206,12 @@ test.describe('R1194 HQ', () => {
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(1);
     await cards.nth(1).getByRole('button', { name: 'Not real' }).click();
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(0);
-    expect(s.closed).toEqual([[3, 'done'], [2, 'spam']]);
+    // A wrong tap can be put back.
+    await cards.nth(1).getByRole('button', { name: 'Put it back' }).click();
+    await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(1);
+    await cards.nth(1).getByRole('button', { name: 'Not real' }).click();
+    await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(0);
+    expect(s.closed).toEqual([[3, 'done'], [2, 'spam'], [2, 'new'], [2, 'spam']]);
     await page.goto(`${HQ}/#needs`);
     await expect(page.locator('.needs-line').first()).toContainText('help question');
   });

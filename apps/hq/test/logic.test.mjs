@@ -336,10 +336,10 @@ test('the landing page carries the prices the owner picked on 30 Oct 2026 (#30 A
 test('an ask for a call is the first line, red, counted, and it rings', () => {
   const d = { callsWaiting: 1, helpNeedsReply: 2 };
   assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
-    ['calls', '1 person cannot sign in and asks for a call', '#feedback/call-me', 'bad'],
+    ['calls', 'Call 1 person who cannot sign in', '#feedback/call-me', 'bad'],
     ['help', '2 help questions waiting for your reply', '#feedback/needs-reply', undefined],
   ]);
-  assert.equal(needsLines({ callsWaiting: 2 })[0].words, '2 people cannot sign in and ask for a call');
+  assert.equal(needsLines({ callsWaiting: 2 })[0].words, 'Call 2 people who cannot sign in');
   assert.equal(needsTotal(d), 3);
   assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
   assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);

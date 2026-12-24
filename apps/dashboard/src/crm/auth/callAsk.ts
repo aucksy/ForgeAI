@@ -8,7 +8,7 @@ import { normalizeMobile } from './signin';
 export const CALL_ME_WORDS = {
   open: 'Ask MettleUp to call me',
   gym: 'Your gym’s name',
-  phone: 'Your mobile number',
+  phone: 'Mobile number you sign in with',
   when: 'When can we call you?',
   other: 'Another number, if you lost that one (optional)',
   send: 'Send',
@@ -16,9 +16,10 @@ export const CALL_ME_WORDS = {
   cancel: 'Cancel',
   noGym: 'Type your gym’s name.',
   badPhone: 'Type a 10-digit mobile number, like 98290 12345.',
-  sent: 'We got your request.',
-  sentNext: 'We first call the mobile number that is saved for your gym. We call between 8 am and 10 pm. If it is late now, we call tomorrow.',
-  sentPin: 'We never ask for your PIN.',
+  sent: 'We got your request. We will call you.',
+  sentWhen: 'You chose: {when}. If that time is over for today, we call tomorrow.',
+  sentNext: 'We first call the mobile number that is saved for your gym.',
+  sentPin: 'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.',
   unsure: 'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.',
   tooMany: 'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.',
 } as const;

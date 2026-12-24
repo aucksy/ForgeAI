@@ -7,7 +7,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
-import { Button, ErrorBanner, SelectField, TextField, color, font, space } from '../ui/kit';
+import { Button, ErrorBanner, SelectField, TextField, color, font, radius, space } from '../ui/kit';
 import { CALL_ME_WORDS as W, CALL_TIMES, callAskErrors, sendCallAsk, type CallTime } from './callAsk';
 
 const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink } as const;
@@ -46,8 +46,14 @@ export function CallMe({ startPhone }: { startPhone: string }) {
 
   if (step === 'sent') {
     return (
-      <div role="status" data-testid="call-me-sent" style={{ display: 'grid', gap: space.xs }}>
-        <p style={{ ...line, fontWeight: 700 }}>{t(W.sent)}</p>
+      <div role="status" data-testid="call-me-sent" style={{ display: 'grid', gap: space.xs, padding: space.md, borderRadius: radius.md, border: `1px solid ${color.good}`, background: color.surface }}>
+        <p style={{ ...line, fontWeight: 700 }}>
+          <span aria-hidden style={{ color: color.goodText }}>
+            ✓{' '}
+          </span>
+          {t(W.sent)}
+        </p>
+        <p style={line}>{t(W.sentWhen, { when: t(CALL_TIMES.find((o) => o.value === when)!.label) })}</p>
         <p style={line}>{t(W.sentNext)}</p>
         <p style={line}>{t(W.sentPin)}</p>
       </div>

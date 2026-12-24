@@ -9,7 +9,7 @@ The panel SHALL let a person who is not signed in ask for a call, with the gym's
 
 #### Scenario: an owner with no way in asks for a call
 - **WHEN** an owner taps "Can’t use WhatsApp? Other ways back in", then "Ask MettleUp to call me", fills the boxes and taps "Send"
-- **THEN** the page says "We got your request.", that we first call the saved number and between which hours, and HQ holds one new request
+- **THEN** the page says "We got your request. We will call you.", the time they chose, and that we first call the saved number, and HQ holds one new request
 
 #### Scenario: the number is there already
 - **WHEN** the owner typed the number on the sign-in page before
@@ -67,7 +67,7 @@ HQ SHALL show the open requests on top of "Needs you" and SHALL say if the typed
 
 #### Scenario: a request waits
 - **WHEN** one request is open
-- **THEN** "Needs you" starts with "1 person cannot sign in and asks for a call"; a tap opens the card
+- **THEN** "Needs you" starts with "Call 1 person who cannot sign in"; a tap opens the card
 
 #### Scenario: the number is the owner's
 - **WHEN** the typed number is the owner number of a gym
@@ -88,6 +88,10 @@ HQ SHALL show the open requests on top of "Needs you" and SHALL say if the typed
 #### Scenario: done
 - **WHEN** Aakash taps "Done" or "Not real"
 - **THEN** the line goes away from "Needs you" and from the number on the menu
+
+#### Scenario: a wrong tap
+- **WHEN** Aakash taps "Put it back" on a closed card
+- **THEN** the request waits again and stands on "Needs you"
 
 #### Scenario: HQ is closed
 - **WHEN** a new request comes and HQ is closed

@@ -11,7 +11,7 @@ So a gym can stand still for a day, and you do not know it.
 | Person | Before | After |
 |---|---|---|
 | An owner who cannot sign in | Writes an email and waits | Taps "Ask MettleUp to call me", types the gym name, the mobile number and the best time to call. The page says "We got your request" |
-| You, in HQ | A late email in Gmail | A red line on top of "Needs you": "1 person cannot sign in and asks for a call". The card says if the number is the saved number of a gym owner, what to ask before you give a code, and opens that gym |
+| You, in HQ | A late email in Gmail | A red line on top of "Needs you": "Call 1 person who cannot sign in". The card says if the number is the saved number of a gym owner, what to ask before you give a code, and opens that gym |
 | You, with HQ closed | Nothing | The email of HQ that tells what waits (F565). The phone alert of HQ (R-1238) takes the same line when it is ready |
 
 **Email stays** as the second way. **Nothing opens by itself:** a request gives no code. You call first, as today.

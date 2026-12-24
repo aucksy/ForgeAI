@@ -745,7 +745,12 @@ export function callMatches(gyms, number) {
 }
 
 /** What stands on the gym's page in HQ, and a stranger does not know. */
-export const CALL_CHECK = 'Before you give a code, ask what only the owner knows: the month the gym started here, how many members it has, and what came in last month. The gym’s page shows all three.';
+export const CALL_CHECK = [
+  'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask for the owner.',
+  'Ask the month the gym started here, about how many members it has, and about what came in last month. The gym’s page shows all three.',
+  'If an answer is wrong, give no code.',
+  'On the gym’s page, tap “Make a new sign-in code”. Read the code out on the same call. Then tap “Done” here.',
+];
 
 /**
  * The lines of HQ's "Needs you" list, from /api/needs: { leadsNew, gymsNew, helpNeedsReply, feedbackNew }
@@ -754,7 +759,7 @@ export const CALL_CHECK = 'Before you give a code, ask what only the owner knows
 export function needsLines(d, now = Date.now()) {
   const lines = [
     // R-1194: first, and red: this gym cannot work until somebody calls.
-    ['calls', d && d.callsWaiting, (n) => (n === 1 ? '1 person cannot sign in and asks for a call' : `${n} people cannot sign in and ask for a call`), '#feedback/call-me', 'bad'],
+    ['calls', d && d.callsWaiting, (n) => `Call ${n === 1 ? '1 person' : `${n} people`} who cannot sign in`, '#feedback/call-me', 'bad'],
     ['help', d && d.helpNeedsReply, (n) => `${count(n, 'help question')} waiting for your reply`, '#feedback/needs-reply'],
     ['leads', d && d.leadsNew, (n) => `${count(n, 'new lead')} to call`, '#leads'],
     ['gyms', d && d.gymsNew, (n) => `${count(n, 'new gym')} to check`, '#gyms'],

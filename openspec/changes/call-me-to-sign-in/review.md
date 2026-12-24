@@ -12,3 +12,20 @@
 | 8 | B | A hidden box can lose a real request; a lost answer reads as "not sent" | No hidden box; "We could not confirm ..." and no second row |
 | 9 | B | Enter has no way to work | Written in design |
 | 10 | B | Words were missing | Written in design; Hinglish, help, news and privacy with the code |
+
+# Pictures: fresh-eyes-screens, 24 Dec 2026, 06:02 IST (pictures only)
+
+| # | Grade | Find | Answer |
+|---|---|---|---|
+| 1 | P1 | "Your mobile number": on a new phone they type the new number | "Mobile number you sign in with" |
+| 2 | P1 | The questions do not say what to do after a wrong answer | "If an answer is wrong, give no code." |
+| 3 | P1 | The card stops before the code | 4 numbered lines, up to "Make a new sign-in code" |
+| 4 | P1 | The card with an unknown number leaves you stuck | New words; the gym's number on Google Maps as the next way |
+| 5 | P2 | The sent text forgets the time they chose | "You chose: ..." |
+| 6 | P2 | They cannot tell our call from a false one | We ask about the gym, never for a PIN, an OTP or money. Our own number is not named: a public number helps a liar |
+| 7 | P2 | Sent does not look like sent | A box with a green line and a tick |
+| 8 | P2 | One Hinglish line is cut | "Kabhi bhi, 8 am se 10 pm". "Bhejo" and "Rehne do" stay: the whole panel uses them |
+| 9 | P2 | A wrong tap on "Done" or "Not real" loses an owner | "Put it back" on a closed card |
+| 10 | P2 | The line under "Feedback" speaks of replies | Own line for this list |
+| 11 | P2 | The time has no label | "When to call: ..." |
+| 12 | P3 | "cannot sign in and ask for a call" reads two ways | "Call 2 people who cannot sign in", phone icon |

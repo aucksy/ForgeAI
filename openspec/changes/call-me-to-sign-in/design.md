@@ -5,7 +5,7 @@
 `src/crm/auth/CallMe.tsx`: `<CallMe startPhone />`. First a button "Ask MettleUp to call me". A tap opens the boxes in its place:
 
 1. "Your gym’s name" (needed, 80 letters)
-2. "Your mobile number", the number they sign in with (needed; filled with the number they typed before)
+2. "Mobile number you sign in with" (a new phone often has a new number) (needed; filled with the number they typed before)
 3. "When can we call you?": Any time, 8 am to 10 pm (first) / Morning, 8 am to 12 noon / Afternoon, 12 noon to 5 pm / Evening, 5 pm to 10 pm
 4. "Another number, if you lost that one (optional)"
 
@@ -21,7 +21,7 @@ The box around it has `onKeyDown`: on Enter, only when the target is an `<input>
 |---|---|
 | Empty or wrong box | The words under that box: "Type your gym’s name." / "Type a 10-digit mobile number, like 98290 12345." Nothing is sent |
 | Sending | "Sending…", both buttons are off |
-| Saved (also a second time) | "We got your request." / "We first call the mobile number that is saved for your gym. We call between 8 am and 10 pm. If it is late now, we call tomorrow." / "We never ask for your PIN." The boxes are gone |
+| Saved (also a second time) | A box with a green line and a tick: "We got your request. We will call you." / "You chose: Morning, 8 am to 12 noon. If that time is over for today, we call tomorrow." / "We first call the mobile number that is saved for your gym." / "We ask a few questions about your gym. We never ask for your PIN, an OTP or money." The boxes are gone |
 | No internet, or no clear answer | "We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit." The boxes keep their text; the same request is never saved two times |
 | Too many | "Your request was not sent, because too many came from here today. Email contact@mettleup.fit." |
 
@@ -50,20 +50,20 @@ No sign-in. The answer is the same for every number, so nobody learns which numb
 - `api.js` gives `callsWaiting` in `/api/needs`; `app.js` says "could not be counted" when it is null.
 - `web.js`: `CALL_ME_SCREEN`; `webNeeds` gives `callsWaiting` (rows of that screen with status 'new') and leaves them out of `feedbackNew` and of the totals on System;
   `listFeedback` takes `status: 'call-me'`; `nightlyWeb` deletes these rows after 30 days (they hold a mobile number).
-- `logic.js`: `needsLines` has a first line `calls`, tone bad: "1 person cannot sign in and asks for a call" / "2 people cannot sign in and ask
-  for a call", href `#feedback/call-me`; `needsTotal` counts it; `needsRose` knows it, so the sound and the pop-up work. `callRequest(text)` reads the four lines.
+- `logic.js`: `needsLines` has a first line `calls`, tone bad: "Call 1 person who cannot sign in" / "Call 2 people who cannot sign in", with the phone icon, href `#feedback/call-me`; `needsTotal` counts it; `needsRose` knows it, so the sound and the pop-up work. `callRequest(text)` reads the four lines.
   `callMatch(gyms, number)` gives the gyms whose owner number is this one.
 - `app.js`: these rows show as their own card, also under "Everything":
 
 | The typed number | The card says |
 |---|---|
-| Is the first owner's number of one or more gyms | One line for each: "Saved number of Asha, Iron House" + "Call 98290 12345" + "Open this gym" (there: "Owner lost their sign-in") |
-| Is not | "This is not the first owner’s number of any gym. Open the gym and look at all its owners. Call only a number that is saved there." + "Find the gym" |
+| Is the first owner's number of one or more gyms | One line for each: "This is the saved number of Asha, the first owner of Iron House." + "Call 98290 12345" + "Open this gym" (there: "Owner lost their sign-in") |
+| Is not | "No gym has this number as its first owner’s number. Do not call it. Find the gym, look at all its owners, and call a number that is saved there." + "Find the gym" |
 | The list of gyms cannot be read | "The saved numbers could not be read. Open the gym before you call." |
-| Another number is there too | "Other number: ... Anybody can type a number here. Do not call it first." The number is plain text, no link |
-| Always | "Before you give a code, ask what only the owner knows: the month the gym started here, how many members it has, and what came in last month. The gym’s page shows all three." |
+| Another number is there too | "They also gave another number: ... Anybody can type a number here. Call it only after an owner on a saved number says that it is right." The number is plain text, no link |
+| Always | "How to help safely": 4 numbered lines (`CALL_CHECK`): whom to call and what if nobody answers; the three questions; a wrong answer = no code; make the code on the gym’s page, read it out on the same call, tap Done |
 
-  Buttons: "Done" (status done) and "Not real" (status spam). Both take the line out of "Needs you".
+  Buttons: "Done" (status done) and "Not real" (status spam). Both take the line out of "Needs you". A closed card has "Put it back" (status new).
+  With "Asks for a call" picked, the line under the heading says that these people cannot read a reply.
 - `needsMail.js`: `calls` in `read` and in the list given to `needsLines`; the same hours and the same limit of one an hour.
 - `scripts/feedback.py` (`new`, `mark`) and `scripts/feedback_inbox.py` leave this screen out, so no chat sorts a request away.
 

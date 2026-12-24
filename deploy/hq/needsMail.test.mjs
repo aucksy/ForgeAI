@@ -96,7 +96,7 @@ test('R-1194: an owner who cannot sign in stands first in the email, without the
   w.ask();
   w.call();
   await w.run(T0);
-  assert.equal(w.mails[0].subject, 'MettleUp HQ: 1 person cannot sign in and asks for a call, 1 help question waiting for your reply');
+  assert.equal(w.mails[0].subject, 'MettleUp HQ: Call 1 person who cannot sign in, 1 help question waiting for your reply');
   assert.ok(!/Iron Den|98765/.test(JSON.stringify(w.mails[0])));
   w.answerAll();
   await w.run(T0 + HOUR);
