@@ -368,17 +368,61 @@ describe('a phone with someone\u2019s own data asks before another account is us
     expect(await next()).toBe('refused');
   });
 
-  it('only a profile: refused, nothing of it is sent; after an erase the other account is welcome', async () => {
-    await phone({ member: { ...MEMBER, bodyWeightKg: null } });
-    const server = new FakeServer();
+  it('the set-up writes the profile and one body weight, and nothing else of the member', async () => {
+    // The one step of the welcome that writes the member's rows (onboardingStore.complete adds only marks and resets).
+    await phone();
+    const own = ['workout_sessions', 'workout_plans', 'plan_days', 'body_measurements', 'progress_photos', 'exercise_prefs'];
+    expect(own.map(count)).toEqual(own.map(() => 0));
+    expect([count('user_profile'), count('body_weight')]).toEqual([1, 1]);
+  });
+
+  for (const kg of [78, null]) {
+    it(`only the set-up answers (${kg ? 'with' : 'without'} a body weight): the other account is let in`, async () => {
+      await phone({ member: { ...MEMBER, bodyWeightKg: kg } });
+      await first();
+      expect(await next()).toBe('in');
+    });
+  }
+
+  it('the set-up answers and one routine: refused, nothing is sent; after an erase the other account is welcome', async () => {
+    await phone();
     await first();
+    run("INSERT INTO workout_plans(id, name, is_active) VALUES('mine', 'My Routines', 1)");
+    run("INSERT INTO plan_days(id, plan_id, day_type, day_order, name) VALUES('d', 'mine', 'push', 0, 'Push')");
     expect(await next()).toBe('refused');
+    const server = new FakeServer();
     const sync = await import('@/cloud/copySync');
     sync.setCopyApi(server.api);
     await sync.copyNow('after', { force: true });
     expect(server.puts).toBe(0);
     await erase();
     expect(await next()).toBe('in');
+  });
+
+  it('the set-up answers and a second body weight: refused', async () => {
+    await phone();
+    await first();
+    run("INSERT INTO body_weight(id, date_iso, weight_kg) VALUES('b2', '2026-10-01', 77)");
+    expect(await next()).toBe('refused');
+  });
+
+  it('let in after the set-up: the other account keeps its own name and weights', async () => {
+    await phone({ member: { ...MEMBER, name: 'Second Name', bodyWeightKg: 61 } });
+    await workout(T, [[BENCH, 80, 5]]);
+    const server = new FakeServer();
+    const theirs = await signIn(server);
+    await theirs.copyNow('first', { force: true });
+    const before = JSON.stringify([server.live('u'), server.live('b'), server.live('w')]);
+    vi.resetModules();
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    const sync = await import('@/cloud/copySync');
+    sync.setCopyApi(server.api);
+    await sync.copyNow('in', { force: true });
+    await sync.copyNow('again', { force: true });
+    expect(JSON.stringify([server.live('u'), server.live('b'), server.live('w')])).toBe(before);
+    expect(count('workout_sessions')).toBe(1);
   });
 
   it('what a new phone has by itself never refuses: the library and an empty "My Routines"', async () => {

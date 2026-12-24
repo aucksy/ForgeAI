@@ -250,9 +250,11 @@ export async function countOwnWorkouts(): Promise<number> {
 }
 
 /**
- * R-1132: does this phone hold anything its member made: a profile, a workout, a routine or a folder of their own name,
- * body weight, a measurement, a progress photo, an exercise of their own, a rest time? What a phone has by itself does
- * not count: the exercise library, the empty "My routines" folder, the demo's rows. Reads only.
+ * R-1132: does this phone hold anything its member made: a workout, a routine or a folder of their own name, body
+ * weight, a measurement, a progress photo, an exercise of their own, a rest time? What a phone has by itself does not
+ * count: the exercise library, the empty "My routines" folder, the demo's rows. Nor do the set-up answers alone (the
+ * profile and the ONE body weight completeOnboarding writes): a new member who answered them may still sign in with
+ * another account. Reads only.
  */
 export async function holdsOwnData(): Promise<boolean> {
   const db = getDb();
@@ -264,19 +266,19 @@ export async function holdsOwnData(): Promise<boolean> {
   const seeded = catalogRows().map((r) => r[EXERCISE_COLUMNS.indexOf('name')]);
   const row = await db.getFirstAsync<{ own: number }>(
     `SELECT (
-       (? = 0 AND EXISTS (SELECT 1 FROM user_profile))
-       OR EXISTS (SELECT 1 FROM workout_sessions WHERE ? = 0 OR NOT ${DEMO_SESSION_WHERE})
+       EXISTS (SELECT 1 FROM workout_sessions WHERE ? = 0 OR NOT ${DEMO_SESSION_WHERE})
        OR EXISTS (SELECT 1 FROM workout_plans p
                    WHERE NOT (? = 1 AND p.name = ? AND p.source IS NULL)
                      AND (LOWER(TRIM(p.name)) NOT IN ('my routines', 'other routines')
                           OR EXISTS (SELECT 1 FROM plan_days d WHERE d.plan_id = p.id)))
-       OR EXISTS (SELECT 1 FROM body_weight WHERE date_iso > ?)
+       OR (SELECT COUNT(*) FROM body_weight WHERE date_iso > ?)
+          > (CASE WHEN ? = 0 AND EXISTS (SELECT 1 FROM user_profile) THEN 1 ELSE 0 END)
        OR EXISTS (SELECT 1 FROM body_measurements WHERE date_iso > ?)
        OR EXISTS (SELECT 1 FROM progress_photos)
        OR EXISTS (SELECT 1 FROM exercises WHERE catalog_key IS NULL AND name NOT IN (${seeded.map(() => '?').join(', ')}))
        OR EXISTS (SELECT 1 FROM exercise_prefs WHERE rest_sec IS NOT NULL OR records_from IS NOT NULL)
      ) AS own`,
-    [on, on, until, on, PLAN_NAME, until, until, ...seeded],
+    [on, until, on, PLAN_NAME, until, on, until, ...seeded],
   );
   return (row?.own ?? 0) === 1;
 }
