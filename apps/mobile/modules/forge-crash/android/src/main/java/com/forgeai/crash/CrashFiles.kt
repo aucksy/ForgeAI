@@ -40,6 +40,7 @@ internal object CrashFiles {
     val held = try {
       lock.tryLock(500, TimeUnit.MILLISECONDS)
     } catch (_: InterruptedException) {
+      // quiet: the app is dying; the line is written without the lock
       false
     }
     try {
@@ -68,6 +69,7 @@ internal object CrashFiles {
     try {
       if (file.exists()) file.readLines().filter { it.isNotBlank() } else emptyList()
     } catch (_: Exception) {
+      // quiet: a file that cannot be read now is read again at the next start
       emptyList()
     }
 
@@ -78,6 +80,7 @@ internal object CrashFiles {
       next.writeText(lines.joinToString("\n"))
       next.renameTo(file)
     } catch (_: Exception) {
+      // quiet: false says it; the crash stays in the waiting file for the next start
       false
     }
 }

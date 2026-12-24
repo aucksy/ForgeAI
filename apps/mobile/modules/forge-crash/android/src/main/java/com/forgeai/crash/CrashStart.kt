@@ -51,6 +51,7 @@ class CrashStart : ContentProvider() {
       try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
       } catch (_: Exception) {
+        // quiet: the report goes out without a version
         ""
       }
   }

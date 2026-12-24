@@ -15,7 +15,7 @@ internal object Limited {
         out.write(part, 0, n)
       }
     } catch (_: java.io.IOException) {
-      // what is there is enough
+      // quiet: what is there is enough
     }
     return out.toByteArray()
   }

@@ -91,7 +91,7 @@ internal object ExitRead {
         exit.trace()?.use { places = AnrTrace.read(it) }
       }
     } catch (_: Throwable) {
-      // The crash is told without a place.
+      // quiet: the crash is told without a place.
     }
     val where = if (kind == "start") "" else if (onScreen) "on screen" else "in the background"
     return CrashFiles.line(kind, name, where, Places.pick(places), versionFrom(exit.summary), exit.at)

@@ -20,7 +20,7 @@ internal class JavaCrash(
     try {
       lineOf(error, app, System.currentTimeMillis())?.let { CrashFiles.saveWaiting(dir(), it) }
     } catch (_: Throwable) {
-      // Nothing may keep the old handler from running, also no memory left.
+      // quiet: nothing may keep the old handler from running, also no memory left.
     } finally {
       if (before != null) {
         before.uncaughtException(thread, error)
