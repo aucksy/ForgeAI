@@ -18,6 +18,7 @@ import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
 import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
+import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
@@ -113,6 +114,11 @@ export function keepLooseProof(proof: string, mobile: string | null): void {
   loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
 }
 
+/** This proof is used up, or too old (R-1140): it waits for no join any more. */
+export function dropLooseProof(proof: string): void {
+  if (loose?.proof === proof) loose = null;
+}
+
 /** The waiting proof and its number. Null after 15 minutes, and when another account (or none) is signed in now. */
 export function looseProof(): { proof: string; mobile: string; at: number } | null {
   if (loose && (Date.now() - loose.at >= PROOF_MS || loose.person !== signedInAs())) loose = null;
@@ -192,13 +198,15 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  forgetOwed();
   alsoForget();
 }
 
 /**
  * The gym link appeared (the join went through). If it is the gym the search found, hand the proof in once:
  * the gym's list member is linked, and the plan the search showed unlocks every paid feature now (the next
- * "My membership" answer keeps it up to date). Never throws.
+ * "My membership" answer keeps it up to date). With no clear answer the link is owed and tried again (R-1140); the
+ * number waits for her too, so a tap on a verify page needs no second WhatsApp. Never throws.
  */
 export async function claimIfJoined(link: GymLink | null): Promise<void> {
   const p = pending;
@@ -209,9 +217,20 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
     return;
   }
   try {
-    const a = await apiClaimPhone(link.memberKey, p.proof);
-    if (!a.ok) {
-      console.warn('[find-gym] number link after the join refused', a.problem);
+    // This proof is newer than the one of an owed link.
+    forgetOwed();
+    const run = owedRun();
+    const person = signedInAs();
+    const step = await tryLink(link.memberKey, () => apiClaimPhone(link.memberKey, p.proof), false);
+    // She signed out, another account came, or a newer join took over meanwhile: the late answer keeps nothing. With no
+    // account before, her own sign-in may have landed (WelcomePhone lets it go on after 20 seconds): that is still her.
+    if (step === 'again' && run === owedRun() && (person === null || person === signedInAs())) {
+      taken = { proof: p.proof, gym: p.gym };
+      loose = p.mobile ? { proof: p.proof, mobile: p.mobile, at: p.at, person: signedInAs() } : null;
+      oweWithProof({ proof: p.proof, at: p.at, link, person: signedInAs() });
+    }
+    if (step !== 'linked') {
+      console.warn('[find-gym] number link after the join refused', step);
       return;
     }
     noteFoundGym(link.memberId, link.gymName || p.gym.gymName, p.gym.pass ? null : p.gym.endsOn);
@@ -235,8 +254,10 @@ let qaFoundDone = false;
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
+ * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
+  setQaLateClaim(p.claim === 'late');
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };

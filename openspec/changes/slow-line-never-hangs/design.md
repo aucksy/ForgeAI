@@ -64,10 +64,11 @@ A call whose signal is already stopped is refused first, before `fetch`: `limite
 
 **D4. A slow renewal is not a lost sign-in.** After a failed renewal the library sends calls without a sign-in for 60 seconds, and the server then says "not signed in". The copy would show "Sign in again". So `copyApi.rpc` asks `getSession()` first for every call. No sign-in AND an error that `isAuthRetryableFetchError` knows: the answer is `offline`, nothing is sent. No sign-in and no such error: as today.
 
-Two gym calls get the same check in `gymApi.call`, because the server uses the sign-in and a call without it does harm: `member_join` (a second entry at the gym) and `phone_account_gyms` (the answer NOT_PHONE_ACCOUNT clears her "A gym added you" card). With the retryable error nothing is sent and the answer is `timeout`. With a sign-in, the call carries exactly that one in its Authorization header, as in `copyApi.rpc`. All other gym calls go out as today:
+Three gym calls get the same check in `gymApi.call`, because the server uses the sign-in and a call without it does harm: `member_join` (a second entry at the gym) and `phone_account_gyms` (the answer NOT_PHONE_ACCOUNT clears her "A gym added you" card), and `phone_account_claim` (the same refusal ends the later tries of R-1140). With the retryable error nothing is sent and the answer is `timeout`. With a sign-in, the call carries exactly that one in its Authorization header, as in `copyApi.rpc`. All other gym calls go out as today:
 - `member_claim_phone` works by the proof, and the server joins her entries by the number (0151:236-251). Her sign-in is kept at the join. Holding the claim back would throw away a proof that works one time, and she would have to verify again.
 - `member_number_taken` without a sign-in answers SIGN_IN, which the app reads as "no answer" (numberTaken.ts:35), the same as held back.
-- `phone_account_claim` without a sign-in is refused and changes nothing; the app asks one time only, so holding it back gives the same end.
+
+`phone_account_claim` came to the three when R-1140 joined (24 Dec 2026): before, the app asked one time only. Now an owed link is tried again, and only "no answer" keeps it owed.
 
 **D5. Clip on iPhone.** `downloadAsync(url, path, { sessionType: FileSystemSessionType.FOREGROUND })`. The default is a background download, which iPhone keeps for days. The foreground kind stops after 60 seconds without data, not after 60 seconds in total. Android does not use this value. The part file is removed and the drawings come (code of today).
 

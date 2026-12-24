@@ -191,6 +191,23 @@ describe('a silent line and a sign-in that ended', () => {
     expect(asked('member_join').map((s) => s.auth)).toEqual(['Bearer access-2']);
   });
 
+  it('in that minute the link by her account is not sent, so an owed link is tried again (R-1140); then it goes with the sign-in', async () => {
+    oldSignIn();
+    const { apiCheckIn, apiPhoneAccountClaim } = await gym();
+    const { tryLink } = await import('@/shop/gymLinkOwed');
+    startClock();
+    const from = Date.now();
+    await ends(apiCheckIn('key', 'RAMS01', null));
+    await clockTo(from, 31_000);
+    line = 'good';
+    sent = [];
+    expect((await ends(tryLink('key', () => apiPhoneAccountClaim('key'), false))).answer).toBe('again');
+    expect(asked('phone_account_claim')).toEqual([]);
+    await clockTo(from, 92_000);
+    await ends(apiPhoneAccountClaim('key'));
+    expect(asked('phone_account_claim').map((s) => s.auth)).toEqual(['Bearer access-2']);
+  });
+
   it('the membership read ends in 15 seconds', async () => {
     oldSignIn();
     const { apiMembership } = await gym();

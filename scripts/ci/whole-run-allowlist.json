@@ -18,6 +18,8 @@
     "ios-join-start-signin.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1131); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-saved-workout.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1132); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-join-answer.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1131c); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-r1140-link-late.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1140); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-r1140-terms-first.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1140); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-gym-tab-join.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1131-gym); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-verify-tap-answers.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f580); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-r1136-gym-change.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-r1136-gym-change); it drives the iPhone build and cannot run on the Android emulator.",

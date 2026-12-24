@@ -102,6 +102,9 @@ describe('the gym server (0068)', () => {
     expect(claimAnswerFrom({ ok: true, gymName: 'Iron Temple' })).toEqual({ ok: true, gymName: 'Iron Temple' });
     expect(claimAnswerFrom({ error: 'NAME_MISMATCH', gymName: 'Iron Temple' })).toEqual({ ok: false, problem: 'NAME_MISMATCH' });
     expect(claimAnswerFrom(null)).toEqual({ ok: false, problem: 'OTHER' });
+    // R-1140: a refusal that this app does not know is never tried again; an answer with no word is.
+    expect(claimAnswerFrom({ error: 'NEW_WORD' })).toEqual({ ok: false, problem: 'UNKNOWN' });
+    for (const odd of [{}, { error: 5 }, { error: 'OTHER' }, 'text']) expect(claimAnswerFrom(odd)).toEqual({ ok: false, problem: 'OTHER' });
   });
   it('the first name the list is matched on', () => {
     expect(firstNameOf('  Asha   Rao ')).toBe('Asha');

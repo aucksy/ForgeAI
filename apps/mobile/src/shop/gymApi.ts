@@ -69,9 +69,11 @@ type CallResult = GymResult<unknown> & { noSuchFunction?: boolean; message?: str
 /**
  * R-1142: calls that do harm without the sign-in of a signed-in member. For a minute after a renewal that got no answer
  * the library sends calls without it: `member_join` would make a second entry of her at the gym, and `phone_account_gyms`
- * would answer NOT_PHONE_ACCOUNT, which clears her "A gym added you" card. All other calls work by the gym key or a proof.
+ * would answer NOT_PHONE_ACCOUNT, which clears her "A gym added you" card. `phone_account_claim` would get the same refusal,
+ * and a refusal ends the later tries of an owed gym link (R-1140, gymLinkOwed.ts). All other calls work by the gym key or a
+ * proof.
  */
-const NEEDS_SIGN_IN = new Set(['member_join', 'phone_account_gyms']);
+const NEEDS_SIGN_IN = new Set(['member_join', 'phone_account_gyms', 'phone_account_claim']);
 
 async function call(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<CallResult> {
   const ac = new AbortController();
