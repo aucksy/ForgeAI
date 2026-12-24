@@ -30,12 +30,11 @@
     "reason": "end bar under the chin and the elbow over-bent"
   },
   "barbell_spider_curl": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51680982113",
     "look": "D",
-    "qa": "fail",
-    "tries": 1,
-    "reason": "pad sits at the belly, not the armpits; end bar at the chin"
+    "qa": "pass",
+    "tries": 1
   },
   "barbell_step_up": {
     "rendered": "2026-11-13",
@@ -108,12 +107,18 @@
     "tries": 3
   },
   "cable_hip_adduction": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51677948388",
     "look": "D",
-    "qa": "fail",
-    "tries": 2,
-    "reason": "start has no pull on the cable; end leg stops beside the standing foot"
+    "qa": "pass",
+    "tries": 3
+  },
+  "cable_preacher_curl": {
+    "rendered": "2026-12-25",
+    "run": "51683190420",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
   },
   "cable_pullover": {
     "rendered": "2026-11-13",
@@ -130,20 +135,32 @@
     "tries": 3
   },
   "cable_shrug": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51680220661",
     "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "start and end look the same; he is hidden behind the column"
+    "qa": "pass",
+    "tries": 1
+  },
+  "cable_side_bend": {
+    "rendered": "2026-12-25",
+    "run": "51670921276",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "cable_skull_crusher": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51676816292",
     "look": "D",
-    "qa": "fail",
-    "tries": 2,
-    "reason": "end upper arms tip far back and the forearms hide the face"
+    "qa": "pass",
+    "tries": 1
+  },
+  "cable_woodchop": {
+    "rendered": "2026-12-25",
+    "run": "51680922758",
+    "look": "D",
+    "qa": "pass",
+    "tries": 2
   },
   "cable_y_raise": {
     "rendered": "2026-11-13",
@@ -153,11 +170,11 @@
     "tries": 3
   },
   "chest_supported_reverse_fly": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "bench is flat, not inclined; end: the near arm hangs down to the floor while the far arm rises (arms do not match); start dumbbell through the bench base",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51680274478",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "copenhagen_plank": {
     "rendered": "2026-11-12",
@@ -174,11 +191,11 @@
     "tries": 3
   },
   "curtsy_lunge": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "end: the back leg steps back to its own side, not behind the front leg (a diagonal reverse lunge, not a curtsy)",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51675613210",
+    "look": "D",
+    "qa": "pass",
+    "tries": 5
   },
   "dead_hang": {
     "rendered": "2026-11-13",
@@ -310,12 +327,11 @@
     "tries": 2
   },
   "incline_bench_preacher_curl": {
-    "rendered": "2026-11-13",
-    "run": "43478713570",
+    "rendered": "2026-12-25",
+    "run": "51683317191",
     "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "end: the dumbbell covers the lower face and the upper arm leaves the pad"
+    "qa": "pass",
+    "tries": 2
   },
   "incline_cable_fly": {
     "rendered": "2026-11-13",
@@ -367,11 +383,11 @@
     "tries": 3
   },
   "incline_y_raise": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "bench is flat, not inclined; end: only the far arm rises into the Y, the near dumbbell hangs to the floor",
-    "tries": 2
+    "rendered": "2026-12-25",
+    "run": "51680941251",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "iso_lateral_chest_press": {
     "rendered": "2026-11-13",
@@ -424,6 +440,20 @@
     "qa": "pass",
     "tries": 3
   },
+  "kneeling_cable_pulldown": {
+    "rendered": "2026-12-25",
+    "run": "51675685800",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
+  },
+  "kneeling_cable_triceps_extension": {
+    "rendered": "2026-12-25",
+    "run": "51676748676",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
+  },
   "l_sit": {
     "rendered": "2026-11-13",
     "run": "43473054345",
@@ -454,12 +484,11 @@
     "tries": 2
   },
   "lying_cable_curl": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+    "rendered": "2026-12-25",
+    "run": "51676794277",
     "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "the cable runs through his leg"
+    "qa": "pass",
+    "tries": 1
   },
   "lying_rope_triceps_extension": {
     "rendered": "2026-11-13",
@@ -488,6 +517,13 @@
     "run": "43082982264",
     "qa": "fail",
     "reason": "head hangs off the end of the flat pad and the back arches (flat-bench lying pose needs a probe_bench fit)",
+    "tries": 2
+  },
+  "neutral_grip_lat_pulldown": {
+    "rendered": "2026-12-25",
+    "run": "51671983847",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   },
   "outdoor_run": {
@@ -667,6 +703,13 @@
     "qa": "pass",
     "tries": 3
   },
+  "single_arm_cable_preacher_curl": {
+    "rendered": "2026-12-25",
+    "run": "51683212024",
+    "look": "D",
+    "qa": "pass",
+    "tries": 3
+  },
   "single_arm_cable_reverse_fly": {
     "rendered": "2026-11-13",
     "run": "43473054345",
@@ -716,13 +759,19 @@
     "qa": "pass",
     "tries": 4
   },
-  "single_arm_overhead_cable_extension": {
-    "rendered": "2026-11-13",
-    "run": "43473054345",
+  "single_arm_machine_row": {
+    "rendered": "2026-12-25",
+    "run": "51677330310",
     "look": "D",
-    "qa": "fail",
-    "tries": 3,
-    "reason": "elbow points forward not up; cable cuts through the head"
+    "qa": "pass",
+    "tries": 2
+  },
+  "single_arm_overhead_cable_extension": {
+    "rendered": "2026-12-25",
+    "run": "51676771117",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "single_arm_reverse_grip_pushdown": {
     "rendered": "2026-11-13",
@@ -730,6 +779,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 2
+  },
+  "single_arm_rope_pushdown": {
+    "rendered": "2026-12-25",
+    "run": "51670894588",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "single_leg_calf_raise": {
     "rendered": "2026-11-13",
@@ -802,6 +858,13 @@
     "look": "D",
     "qa": "pass",
     "tries": 2
+  },
+  "straight_bar_cable_row": {
+    "rendered": "2026-12-25",
+    "run": "51671089146",
+    "look": "D",
+    "qa": "pass",
+    "tries": 1
   },
   "suitcase_carry": {
     "rendered": "2026-11-13",
@@ -930,10 +993,10 @@
     "tries": 1
   },
   "zottman_curl": {
-    "rendered": "2026-11-12",
-    "run": "43161740739",
-    "qa": "fail",
-    "reason": "end: one arm fully curled, the other half-curled with its dumbbell pressing into the stomach",
+    "rendered": "2026-12-25",
+    "run": "51672409101",
+    "look": "D",
+    "qa": "pass",
     "tries": 2
   }
 }

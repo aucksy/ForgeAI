@@ -34,6 +34,9 @@ not protected.
 ## Pictures: our own
 
 - `apps/mobile/assets/exercise-pictures-own/`, made with `tools/exercise-anim`.
+- Drawn by us in the cloud with Blender (look D). No picture, drawing or photo of another source is in them, so no credit is needed.
+- Coverage: 102 of 421 exercises, 81 since 13 Nov 2026 and 21 since 25 Dec 2026. Cloud run and check of each one: `tools/exercise-anim/qa.json`.
+  Size: 301 files, 1.5 MB.
 
 ## Rejected: free-exercise-db (yuhonas) and wrkout/exercises.json
 Labelled "public domain", but the photos and the instruction text were copied from

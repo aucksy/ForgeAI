@@ -19,6 +19,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/alternating_hammer_curl__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/alternating_hammer_curl__end.webp'),
   },
+  barbell_spider_curl: {
+    start: require('../../../assets/exercise-pictures-own/barbell_spider_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/barbell_spider_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/barbell_spider_curl__end.webp'),
+  },
   barbell_step_up: {
     start: require('../../../assets/exercise-pictures-own/barbell_step_up__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/barbell_step_up__thumb.webp'),
@@ -59,6 +64,16 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/cable_hip_abduction__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/cable_hip_abduction__end.webp'),
   },
+  cable_hip_adduction: {
+    start: require('../../../assets/exercise-pictures-own/cable_hip_adduction__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_hip_adduction__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_hip_adduction__end.webp'),
+  },
+  cable_preacher_curl: {
+    start: require('../../../assets/exercise-pictures-own/cable_preacher_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_preacher_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_preacher_curl__end.webp'),
+  },
   cable_pullover: {
     start: require('../../../assets/exercise-pictures-own/cable_pullover__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/cable_pullover__thumb.webp'),
@@ -69,15 +84,45 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/cable_reverse_curl__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/cable_reverse_curl__end.webp'),
   },
+  cable_shrug: {
+    start: require('../../../assets/exercise-pictures-own/cable_shrug__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_shrug__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_shrug__end.webp'),
+  },
+  cable_side_bend: {
+    start: require('../../../assets/exercise-pictures-own/cable_side_bend__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_side_bend__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_side_bend__end.webp'),
+  },
+  cable_skull_crusher: {
+    start: require('../../../assets/exercise-pictures-own/cable_skull_crusher__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_skull_crusher__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_skull_crusher__end.webp'),
+  },
+  cable_woodchop: {
+    start: require('../../../assets/exercise-pictures-own/cable_woodchop__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/cable_woodchop__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/cable_woodchop__end.webp'),
+  },
   cable_y_raise: {
     start: require('../../../assets/exercise-pictures-own/cable_y_raise__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/cable_y_raise__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/cable_y_raise__end.webp'),
   },
+  chest_supported_reverse_fly: {
+    start: require('../../../assets/exercise-pictures-own/chest_supported_reverse_fly__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/chest_supported_reverse_fly__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/chest_supported_reverse_fly__end.webp'),
+  },
   cross_body_cable_extension: {
     start: require('../../../assets/exercise-pictures-own/cross_body_cable_extension__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/cross_body_cable_extension__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/cross_body_cable_extension__end.webp'),
+  },
+  curtsy_lunge: {
+    start: require('../../../assets/exercise-pictures-own/curtsy_lunge__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/curtsy_lunge__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/curtsy_lunge__end.webp'),
   },
   decline_ez_bar_skull_crusher: {
     start: require('../../../assets/exercise-pictures-own/decline_ez_bar_skull_crusher__start.webp'),
@@ -124,6 +169,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/incline_barbell_skull_crusher__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/incline_barbell_skull_crusher__end.webp'),
   },
+  incline_bench_preacher_curl: {
+    start: require('../../../assets/exercise-pictures-own/incline_bench_preacher_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/incline_bench_preacher_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/incline_bench_preacher_curl__end.webp'),
+  },
   incline_cable_fly: {
     start: require('../../../assets/exercise-pictures-own/incline_cable_fly__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/incline_cable_fly__thumb.webp'),
@@ -154,6 +204,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/incline_treadmill_walk__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/incline_treadmill_walk__end.webp'),
   },
+  incline_y_raise: {
+    start: require('../../../assets/exercise-pictures-own/incline_y_raise__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/incline_y_raise__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/incline_y_raise__end.webp'),
+  },
   iso_lateral_low_row: {
     start: require('../../../assets/exercise-pictures-own/iso_lateral_low_row__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/iso_lateral_low_row__thumb.webp'),
@@ -174,6 +229,16 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/knee_plank__thumb.webp'),
     end: null,
   },
+  kneeling_cable_pulldown: {
+    start: require('../../../assets/exercise-pictures-own/kneeling_cable_pulldown__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/kneeling_cable_pulldown__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/kneeling_cable_pulldown__end.webp'),
+  },
+  kneeling_cable_triceps_extension: {
+    start: require('../../../assets/exercise-pictures-own/kneeling_cable_triceps_extension__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/kneeling_cable_triceps_extension__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/kneeling_cable_triceps_extension__end.webp'),
+  },
   l_sit: {
     start: require('../../../assets/exercise-pictures-own/l_sit__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/l_sit__thumb.webp'),
@@ -189,6 +254,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/low_to_high_cable_fly__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/low_to_high_cable_fly__end.webp'),
   },
+  lying_cable_curl: {
+    start: require('../../../assets/exercise-pictures-own/lying_cable_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/lying_cable_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/lying_cable_curl__end.webp'),
+  },
   lying_rope_triceps_extension: {
     start: require('../../../assets/exercise-pictures-own/lying_rope_triceps_extension__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/lying_rope_triceps_extension__thumb.webp'),
@@ -198,6 +268,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures-own/machine_lat_pulldown__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/machine_lat_pulldown__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/machine_lat_pulldown__end.webp'),
+  },
+  neutral_grip_lat_pulldown: {
+    start: require('../../../assets/exercise-pictures-own/neutral_grip_lat_pulldown__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/neutral_grip_lat_pulldown__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/neutral_grip_lat_pulldown__end.webp'),
   },
   overhead_cable_curl: {
     start: require('../../../assets/exercise-pictures-own/overhead_cable_curl__start.webp'),
@@ -284,6 +359,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/single_arm_cable_hammer_curl__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/single_arm_cable_hammer_curl__end.webp'),
   },
+  single_arm_cable_preacher_curl: {
+    start: require('../../../assets/exercise-pictures-own/single_arm_cable_preacher_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/single_arm_cable_preacher_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/single_arm_cable_preacher_curl__end.webp'),
+  },
   single_arm_cable_reverse_fly: {
     start: require('../../../assets/exercise-pictures-own/single_arm_cable_reverse_fly__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/single_arm_cable_reverse_fly__thumb.webp'),
@@ -319,10 +399,25 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     thumb: require('../../../assets/exercise-pictures-own/single_arm_lying_dumbbell_extension__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/single_arm_lying_dumbbell_extension__end.webp'),
   },
+  single_arm_machine_row: {
+    start: require('../../../assets/exercise-pictures-own/single_arm_machine_row__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/single_arm_machine_row__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/single_arm_machine_row__end.webp'),
+  },
+  single_arm_overhead_cable_extension: {
+    start: require('../../../assets/exercise-pictures-own/single_arm_overhead_cable_extension__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/single_arm_overhead_cable_extension__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/single_arm_overhead_cable_extension__end.webp'),
+  },
   single_arm_reverse_grip_pushdown: {
     start: require('../../../assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/single_arm_reverse_grip_pushdown__end.webp'),
+  },
+  single_arm_rope_pushdown: {
+    start: require('../../../assets/exercise-pictures-own/single_arm_rope_pushdown__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/single_arm_rope_pushdown__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/single_arm_rope_pushdown__end.webp'),
   },
   single_leg_calf_raise: {
     start: require('../../../assets/exercise-pictures-own/single_leg_calf_raise__start.webp'),
@@ -358,6 +453,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures-own/stationary_bike__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/stationary_bike__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/stationary_bike__end.webp'),
+  },
+  straight_bar_cable_row: {
+    start: require('../../../assets/exercise-pictures-own/straight_bar_cable_row__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/straight_bar_cable_row__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/straight_bar_cable_row__end.webp'),
   },
   suitcase_carry: {
     start: require('../../../assets/exercise-pictures-own/suitcase_carry__start.webp'),
@@ -413,6 +513,11 @@ export const OWN_PICTURES: Readonly<Record<string, ExercisePictures>> = {
     start: require('../../../assets/exercise-pictures-own/wide_grip_ez_bar_curl__start.webp'),
     thumb: require('../../../assets/exercise-pictures-own/wide_grip_ez_bar_curl__thumb.webp'),
     end: require('../../../assets/exercise-pictures-own/wide_grip_ez_bar_curl__end.webp'),
+  },
+  zottman_curl: {
+    start: require('../../../assets/exercise-pictures-own/zottman_curl__start.webp'),
+    thumb: require('../../../assets/exercise-pictures-own/zottman_curl__thumb.webp'),
+    end: require('../../../assets/exercise-pictures-own/zottman_curl__end.webp'),
   },
 };
 /* eslint-enable @typescript-eslint/no-require-imports */

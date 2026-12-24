@@ -94,6 +94,12 @@ https://claude.ai/artifact/1ZwD5CZb1LPZCK58DQ6huw)
 
 ## Run log (newest first)
 
+### 25 Dec 2026 (21 more pictures, look D; openspec exercises-and-pictures, design D10)
+- 21 exercises drawn in three batches (runs and tries in qa.json) and put in the app: 102 own pictures now, 378 of 421 exercises
+  have a picture, 43 have none. Zottman Curl, Cable Shrug, Cable Hip Adduction and 8 more had failed on 12 or 13 Nov and pass now.
+- Learned: try 4 to 8 camera angles in a sketch before the first cloud run; a short low-pulley tower (1.35 m) makes the man larger.
+- The phone test of the old drawing credit (qa/phase2-c.yaml) stands on Stomach Vacuum now. A unit test is red when that one gets a picture.
+
 ### 13 Nov 2026 (look D, R-490; renders 43473054345 all keys + fix round 43478713570)
 - New look D: the drawn man of the main set, made in Blender (toon two-tone material, Freestyle body lines, an
   inverted-hull outline on equipment) plus 2D finishing in export_pictures.py (floor ellipse, dark halo edge). Look
