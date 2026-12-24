@@ -12,8 +12,8 @@ Read design.md first. Tests first: red, then green. Laptop: one small test file 
 - [x] 2.3 In `apps/mobile/test/shop/gymReminders.test.ts` the case "leaving the gym cancels every one and forgets what was kept" expects every key except the history to be gone. Proof: `apps/mobile/test/shop/gymReminders.test.ts` and `apps/mobile/test/shop/gymRemindersErase.test.ts` green (serves "still works: leave cancels" and "still works: erase all data").
 
 ## 3. Papers and proof
-- [ ] 3.1 In `docs/system-map/features.json`, on the row F-phone-408 (the row F-phone-335 stays as it is): one-time notes live for each gym and stay after a leave; only Erase all data clears them; `wi` R-1144. In `PROGRESS.md`, waiting list: "R-1144 (F599): the welcome of a gym comes one time", with the What's new line "Your gym now welcomes you one time only, also when you leave and join again." Proof: the map test in CI.
-- [ ] 3.2 A fresh helper reviews the change; repair each real finding. Proof: review lines in verify.md.
+- [x] 3.1 In `docs/system-map/features.json`, on the row F-phone-408 (the row F-phone-335 stays as it is): one-time notes live for each gym and stay after a leave; only Erase all data clears them; `wi` R-1144. In `PROGRESS.md`, waiting list: "R-1144 (F599): the welcome of a gym comes one time", with the What's new line "Your gym now welcomes you one time only, also when you leave and join again." Proof: the map test in CI.
+- [x] 3.2 A fresh helper reviews the change; repair each real finding. Proof: review lines in verify.md.
 - [ ] 3.3 Join train 3 (or train 2 when it is ready in time and delays nothing); the CI run of that branch is green. Proof: the run id and the commit.
 - [ ] 3.4 Phone proof, with the next phone round of that train: part u763 of `scripts/ci/qa_dispatch.py` (it reads the line "gym reminders set") stays green. Proof: the run id.
 
