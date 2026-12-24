@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,879 app code files: 1,465 in the map, 352 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,882 app code files: 1,465 in the map, 355 linked, 62 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -18,18 +18,18 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Member app native modules | 29 | 20 | 2 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 27 | 25 | 0 | 2 |
-| Gym panel | 412 | 322 | 79 | 11 |
+| Gym panel | 414 | 322 | 81 | 11 |
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
-| Panel server | 47 | 39 | 8 | 0 |
+| Panel server | 48 | 39 | 9 | 0 |
 | HQ server | 26 | 23 | 2 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Database changes (Supabase) | 163 | 105 | 50 | 8 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1879 | 1465 | 352 | 62 |
+| All | 1882 | 1465 | 355 | 62 |
 
 ## Needs a person (62)
 
@@ -122,7 +122,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (352)
+## Linked: check, then add to the map (355)
 
 ### Member app (185)
 
@@ -317,12 +317,14 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WatchSignalRead.kt`: F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt`: F-phone-1212 Watch shows the live workout and the rest countdown (phone…; F-phone-1213 Watch buttons log on the phone (Complete set, Done, +15 s…; F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 
-### Gym panel (79)
+### Gym panel (81)
 
 - `apps/dashboard/src/crm/assistant/catalogue.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-900 Open the AI Assistant (floating button, side panel on a…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-914 Try saying examples and the What the AI Assistant can do…; F-panel-915 Helper cards: a question back with choices, Where to do it…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/assistant/context.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-917 Privacy: phone numbers and email addresses in the owner's…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/assistant/ui/useAssistantData.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-901 Ask a question about the gym and get an answer card (member…. Named in their sources, not in their entry list.
+- `apps/dashboard/src/crm/auth/CallMe.tsx`: F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-1004 Other ways back in when the PIN is forgotten (code from…. Used by `apps/dashboard/src/crm/auth/ForgotPin.tsx` (1 step away).
 - `apps/dashboard/src/crm/auth/GymPicker.tsx`: F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-1004 Other ways back in when the PIN is forgotten (code from…; F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1001 Set up a new gym online (Create my gym: gym name, your…. Used by `apps/dashboard/src/crm/auth/ForgotPin.tsx`, `apps/dashboard/src/crm/auth/SignInForms.tsx` (1 step away).
+- `apps/dashboard/src/crm/auth/callAsk.ts`: F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-1004 Other ways back in when the PIN is forgotten (code from…. Used by `apps/dashboard/src/crm/auth/ForgotPin.tsx` (2 steps away).
 - `apps/dashboard/src/crm/auth/changeNumber.ts`: F-panel-1007 Staff & sign-in screen: see who may open this gym's panel…; F-panel-1008 Add a person to the panel (Owner, Staff front desk…; F-panel-1009 Name a staff member's job (for example Manager); kept on…; F-panel-1010 Make a sign-in code for a person (or yourself) and read it…; F-panel-1011 Sign a person out everywhere (also clears that person's PIN); and 13 more. Used by `apps/dashboard/src/crm/auth/api.ts`, `apps/dashboard/src/crm/auth/PeopleScreen.tsx` (1 step away).
 - `apps/dashboard/src/crm/auth/gymPick.ts`: F-panel-1003 Forgot your PIN: check the number on WhatsApp, then choose…; F-panel-1002 Verify your mobile number with WhatsApp (send one message…; F-panel-1000 Sign in to the gym panel (mobile number + your PIN, or a…; F-panel-1001 Set up a new gym online (Create my gym: gym name, your…; F-panel-1005 Set or change my own 6-digit PIN (Staff & sign-in, You card); and 14 more. Used by `apps/dashboard/src/crm/auth/phoneCode.ts`, `apps/dashboard/src/crm/auth/api.ts`, `apps/dashboard/src/crm/auth/ForgotPin.tsx` and 1 more (1 step away).
 - `apps/dashboard/src/crm/branches/context.tsx`: F-panel-1104 Branches: All branches totals, branch switcher, add or…. Named in their sources, not in their entry list.
@@ -413,9 +415,10 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/migrations/0018_join_ref_index.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 - `deploy/panel/migrations/0019_feed_marks.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 
-### Panel server (8)
+### Panel server (9)
 
 - `deploy/panel/assistCatalogue.d.ts`: F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; F-web-124 AI Assistant for the gym owner: ask in words or by voice…. Named in their sources, not in their entry list.
+- `deploy/panel/callMe.js`: F-server-100 Send each web address to the right place: mettleup.fit…; F-server-101 Move a desk from the old admin address to app.mettleup.fit…; F-server-102 Block-proof gym server address: both apps reach the gym…; F-server-103 Phone pop-ups at once: after the admin app sends a message…; F-server-104 Gym invite link page (/j/CODE): shows "Join <gym>" with the…; and 55 more. Used by `deploy/panel/worker.js` (1 step away).
 - `deploy/panel/gymPage.d.ts`: F-server-141 Gym's own free web page (join.mettleup.fit/<gym>): the…; F-web-113 A gym's own free web page (join.mettleup.fit/<gym>): plans…. Named in their sources, not in their entry list.
 - `deploy/panel/once.js`: F-server-112 Send feedback: both apps post a message; it is kept in…; F-web-117 Send feedback from the member app or the admin app; F-server-107 Join online: the gym's "Become a member" page (/m/CODE)…; F-web-111 Become a member online (/m/CODE): see the gym's plans and…; F-server-verify-busy-network Verify with WhatsApp limit per network address: 60 starts…; and 61 more. Used by `deploy/panel/feedback.js`, `deploy/panel/selfJoin.js`, `deploy/panel/gymPageServe.js` and 2 more (1 step away).
 - `deploy/panel/phoneVisitors.mjs`: F-server-109 Smart app link (/app): Android goes to Google Play, an…; F-server-624 Gym link /j/CODE and /app: Android Chrome 100 or newer (QR…; F-web-105 Get the app: one smart link (/app) sends Android to Play…; F-web-108 Join your gym by invite link (/j/CODE): a page with the…; F-web-109 Check in at the gym by link or QR (/c/CODE): a page that…. Named in their sources, not in their entry list.

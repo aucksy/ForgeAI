@@ -24,6 +24,8 @@ import {
   flags,
   gymByCode,
   needsLook,
+  callMatches,
+  callRequest,
   needsLines,
   needsRose,
   needsTotal,
@@ -328,6 +330,31 @@ test('the landing page carries the prices the owner picked on 30 Oct 2026 (#30 A
   for (const gone of ['₹1,999', '₹19,990', '₹2,999', 'FIRST 50', 'पहले 50', 'first 50', '₹19,990 once', '₹4,990', 'Pro + AI', '₹24,990']) {
     assert.ok(!html.includes(gone), `landing page still says "${gone}"`);
   }
+});
+
+// R-1194: "Ask MettleUp to call me".
+test('an ask for a call is the first line, red, counted, and it rings', () => {
+  const d = { callsWaiting: 1, helpNeedsReply: 2 };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
+    ['calls', '1 person cannot sign in and asks for a call', '#feedback/call-me', 'bad'],
+    ['help', '2 help questions waiting for your reply', '#feedback/needs-reply', undefined],
+  ]);
+  assert.equal(needsLines({ callsWaiting: 2 })[0].words, '2 people cannot sign in and ask for a call');
+  assert.equal(needsTotal(d), 3);
+  assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
+  assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);
+});
+
+test('what the person typed, and every gym with that saved number', () => {
+  assert.deepEqual(callRequest('Gym: Iron: House\nNumber: 9829012345\nOther number: 9876543210\nBest time: Any time, 8 am to 10 pm'), {
+    gym: 'Iron: House', number: '9829012345', other: '9876543210', time: 'Any time, 8 am to 10 pm',
+  });
+  assert.deepEqual(callRequest('Gym: Number: 9999999999\nNumber: 9829012345\nBest time: x').number, '9829012345');
+  assert.deepEqual(callRequest(null), { gym: '', number: '', other: '', time: '' });
+  const gyms = [{ name: 'A', ownerPhone: '9829012345' }, { name: 'B', ownerPhone: '9829012345' }, { name: 'C', ownerPhone: null }];
+  assert.deepEqual(callMatches(gyms, '9829012345').map((g) => g.name), ['A', 'B']);
+  assert.deepEqual(callMatches(gyms, ''), []);
+  assert.deepEqual(callMatches(null, '9829012345'), []);
 });
 
 // R-319 item 8: HQ's Needs you.

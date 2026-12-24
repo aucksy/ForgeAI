@@ -153,8 +153,27 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
-    '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
+  '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    '3. Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can also email contact@mettleup.fit with your gym name and mobile number.': 'Aap apne gym ka naam aur mobile number contact@mettleup.fit par email bhi kar sakte hain.',
+  // R-1194: "Ask MettleUp to call me" (auth/callAsk.ts).
+  'Ask MettleUp to call me': 'MettleUp se call maango',
+  'Your gym’s name': 'Aapke gym ka naam',
+  'When can we call you?': 'Hum aapko kab call karein?',
+  'Any time, 8 am to 10 pm': 'Kabhi bhi, subah 8 se raat 10 baje tak',
+  'Morning, 8 am to 12 noon': 'Subah, 8 se 12 baje tak',
+  'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
+  'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
+  'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
+  'Type your gym’s name.': 'Apne gym ka naam likho.',
+  Send: 'Bhejo',
+  'We got your request.': 'Aapki request mil gayi.',
+  'We first call the mobile number that is saved for your gym. We call between 8 am and 10 pm. If it is late now, we call tomorrow.':
+    'Hum pehle us mobile number par call karenge jo aapke gym ke liye save hai. Hum subah 8 se raat 10 baje ke beech call karte hain. Agar abhi der ho gayi hai, toh hum kal call karenge.',
+  'We never ask for your PIN.': 'Hum aapka PIN kabhi nahi maangte.',
+  'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
+    'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
   'We send a 6-digit code to your mobile number on WhatsApp. Then you choose a new PIN.':

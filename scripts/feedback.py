@@ -49,8 +49,9 @@ def show(rows):
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "new"
     if cmd == "new":
+        # R-1194: an owner who asks for a call ('sign-in/call-me') is closed in HQ only, after the call.
         # R-441: watch screen logs ride with a member's message; they are read with `watch`, not sorted.
-        show(d1("SELECT * FROM feedback WHERE status = 'new' AND screen <> 'watch-diary' ORDER BY id"))
+        show(d1("SELECT * FROM feedback WHERE status = 'new' AND screen NOT IN ('watch-diary', 'sign-in/call-me') ORDER BY id"))
     elif cmd == "watch":
         # R-441: "Add my watch's screen log" (member app, Help and feedback). Each log is its own row,
         # screen 'watch-diary', sent right after the member's message (same sender, same minute).
@@ -64,7 +65,7 @@ def main(argv):
         fid, status, note = int(argv[2]), argv[3], " ".join(argv[4:])
         if status not in STATUSES:
             sys.exit(f"status must be one of {', '.join(STATUSES)}")
-        d1(f"UPDATE feedback SET status = {sql_text(status)}, note = {sql_text(note[:500])}, sorted_at = datetime('now') WHERE id = {fid}")
+        d1(f"UPDATE feedback SET status = {sql_text(status)}, note = {sql_text(note[:500])}, sorted_at = datetime('now') WHERE id = {fid} AND screen <> 'sign-in/call-me'")
         print(f"#{fid} -> {status}")
     elif cmd == "purge":
         d1("DELETE FROM feedback WHERE at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 year')")

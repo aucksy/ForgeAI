@@ -291,6 +291,7 @@ export async function handleApi(request, env, who, deps = {}) {
         }
       }
       return json(200, {
+        callsWaiting: web ? web.callsWaiting : null,
         leadsNew: web ? web.leadsNew : null,
         feedbackNew: web ? web.feedbackNew : null,
         helpNeedsReply: web ? web.helpNeedsReply : null,

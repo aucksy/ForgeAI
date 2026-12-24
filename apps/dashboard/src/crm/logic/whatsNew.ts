@@ -1007,6 +1007,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1194 (call-me-to-sign-in): moves to ADMIN_NEWS at the first admin panel deploy with the button (HQ first).
+    id: 'pending-call-me',
+    lines: [
+      {
+        text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
+      },
+    ],
+  },
+  {
     // R-1193 (F480, invite-iphone-words): moves to ADMIN_NEWS at the first admin panel deploy with the new words.
     id: 'pending-iphone-link',
     lines: [

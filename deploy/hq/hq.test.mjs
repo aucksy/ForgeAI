@@ -28,7 +28,8 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { callRequest } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -635,6 +636,28 @@ test('D1: AI use, cost, limits, delete requests in feedback, statuses', { skip: 
   assert.equal(await setFeedbackStatus(db, dr[0].feedbackId, 'deleted', '', new Date()), false);
 });
 
+// R-1194: "Ask MettleUp to call me" of the gym panel's sign-in page. The rows come from the real server part (callMe.js).
+test('an owner who cannot sign in: counted on its own, listed on its own, closed by its status, gone after 30 days', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const { handleCallMe } = await import('../panel/callMe.js');
+  const db = d1(['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql', '0004_ai_limits.sql', '0005_feedback_input.sql', '0006_hq_messages.sql', '0008_help_answers.sql', '0009_help_replies.sql']);
+  const now = new Date('2026-12-24T05:00:00Z');
+  const res = await handleCallMe(new Request('https://x/api/call-me', { method: 'POST', body: JSON.stringify({ gym: 'Iron House', phone: '9829012345', when: 'any' }) }), { WEB: db, FEEDBACK_SALT: 's' }, now);
+  assert.equal(res.status, 201);
+  db.raw.exec("INSERT INTO feedback (at, source, text) VALUES ('2026-12-24T05:00:00Z', 'member', 'Love the app')");
+  const needs = await webNeeds(db);
+  assert.deepEqual([needs.callsWaiting, needs.feedbackNew, needs.helpNeedsReply], [1, 1, 0]);
+  assert.deepEqual((await webTotals(db, now)).feedback, { all: 1, new: 1 }, 'not feedback on System');
+  const rows = await listFeedback(db, { status: 'call-me' });
+  assert.deepEqual(rows.map((r) => callRequest(r.text)), [{ gym: 'Iron House', number: '9829012345', other: '', time: 'Any time, 8 am to 10 pm' }]);
+  assert.equal(await setFeedbackStatus(db, rows[0].id, 'done', '', now), true);
+  assert.equal((await webNeeds(db)).callsWaiting, 0);
+  await nightlyWeb(db, new Date('2027-01-22T21:30:00Z'));
+  assert.equal((await listFeedback(db, { status: 'call-me' })).length, 1, 'day 29: still there');
+  await nightlyWeb(db, new Date('2027-01-23T21:30:00Z'));
+  assert.equal((await listFeedback(db, { status: 'call-me' })).length, 0, 'after 30 days it is deleted');
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, 1, 'feedback stays');
+});
+
 test('HQ messages (R-243): checked words and links', () => {
   assert.equal(checkMessage({ title: 'Hi', body: 'Some words' }).error, 'BAD_TITLE');
   assert.equal(checkMessage({ title: 'New: gym timings', body: '' }).error, 'BAD_BODY');
@@ -897,7 +920,7 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
 
   const needs = await (await api('GET', '/api/needs', null, e, n2)).json();
   // 2 help questions waiting; the answered one is the only other new feedback; 1 real new gym (not QA, not old).
-  assert.deepEqual(needs, { leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 
   assert.equal((await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: ' ' }, e, n2)).status, 400);
   const sent = await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Yes, up to 30 days. Ask at the desk.' }, e, n2);
@@ -980,7 +1003,7 @@ test('before panel migration 0009: Feedback still lists, a reply says it needs t
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: 'REPLY_NOT_READY' });
   const needs = await (await api('GET', '/api/needs', null, e, net)).json();
-  assert.deepEqual(needs, { leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 });
 
 // ------------------------------------------------------------------ F201 AI assistant credits (0071)

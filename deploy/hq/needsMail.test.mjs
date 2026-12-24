@@ -59,6 +59,7 @@ function hq() {
     return new Response(JSON.stringify(answer), { status: 200 });
   };
   w.ask = (text = 'How do I add a plan?') => sql.prepare("INSERT INTO feedback (at, source, text, status, covered) VALUES ('2026-12-24', 'admin', ?, 'question', 'no')").run(text);
+  w.call = () => sql.prepare("INSERT INTO feedback (at, source, text, screen) VALUES ('2026-12-24', 'admin', 'Gym: Iron Den\nNumber: 9876500003', 'sign-in/call-me')").run();
   w.idea = () => sql.prepare("INSERT INTO feedback (at, source, text, status) VALUES ('2026-12-24', 'member', 'More plans', 'new')").run();
   w.lead = () => sql.prepare("INSERT INTO leads (at, phone, gym, city) VALUES ('2026-12-24', '9876500001', 'Iron Den', 'Pune')").run();
   w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
@@ -88,6 +89,18 @@ test('a gym asks for help: one email with the words of HQ, and no name, number o
   }]);
   await w.run(T0 + 10 * MIN);
   assert.equal(w.mails.length, 1, 'the same questions again: no second email');
+});
+
+test('R-1194: an owner who cannot sign in stands first in the email, without the gym or the number; closed, it is told no more', async () => {
+  const w = hq();
+  w.ask();
+  w.call();
+  await w.run(T0);
+  assert.equal(w.mails[0].subject, 'MettleUp HQ: 1 person cannot sign in and asks for a call, 1 help question waiting for your reply');
+  assert.ok(!/Iron Den|98765/.test(JSON.stringify(w.mails[0])));
+  w.answerAll();
+  await w.run(T0 + HOUR);
+  assert.equal(w.mails.length, 1);
 });
 
 test('at most one email an hour; what came in meanwhile is in the next one', async () => {

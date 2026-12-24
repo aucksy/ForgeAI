@@ -730,12 +730,31 @@ export function newGymsToCheck(gyms, now = Date.now()) {
   });
 }
 
+/** The screen of "Ask MettleUp to call me" (R-1194; deploy/panel/callMe.js writes these rows). */
+export const CALL_ME_SCREEN = 'sign-in/call-me';
+
+/** What the person typed, from the four lines that our server wrote: { gym, number, other, time }. PURE. */
+export function callRequest(text) {
+  const line = (name) => (new RegExp(`^${name}: (.*)$`, 'm').exec(String(text || '')) || [])[1] || '';
+  return { gym: line('Gym'), number: line('Number'), other: line('Other number'), time: line('Best time') };
+}
+
+/** Every gym whose first owner has this number (the list of gyms holds the first owner only). PURE. */
+export function callMatches(gyms, number) {
+  return /^\d{10}$/.test(number) ? (Array.isArray(gyms) ? gyms : []).filter((g) => g && g.ownerPhone === number) : [];
+}
+
+/** What stands on the gym's page in HQ, and a stranger does not know. */
+export const CALL_CHECK = 'Before you give a code, ask what only the owner knows: the month the gym started here, how many members it has, and what came in last month. The gym’s page shows all three.';
+
 /**
  * The lines of HQ's "Needs you" list, from /api/needs: { leadsNew, gymsNew, helpNeedsReply, feedbackNew }
  * (a part that could not be read is null and left out). Each line: { key, n, words, href }. PURE.
  */
 export function needsLines(d, now = Date.now()) {
   const lines = [
+    // R-1194: first, and red: this gym cannot work until somebody calls.
+    ['calls', d && d.callsWaiting, (n) => (n === 1 ? '1 person cannot sign in and asks for a call' : `${n} people cannot sign in and ask for a call`), '#feedback/call-me', 'bad'],
     ['help', d && d.helpNeedsReply, (n) => `${count(n, 'help question')} waiting for your reply`, '#feedback/needs-reply'],
     ['leads', d && d.leadsNew, (n) => `${count(n, 'new lead')} to call`, '#leads'],
     ['gyms', d && d.gymsNew, (n) => `${count(n, 'new gym')} to check`, '#gyms'],
@@ -743,7 +762,7 @@ export function needsLines(d, now = Date.now()) {
     ['payments', d && d.paymentsWaiting, (n) => `${count(n, 'payment')} to confirm`, '#payments'],
     ['checks', d && d.paymentsToCheck, (n) => `${count(n, 'online payment')} to check (paid, but not added to a plan)`, '#payments'],
   ];
-  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
+  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
   return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown)];
@@ -987,7 +1006,7 @@ export function roomSystemLines(record) {
  */
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
-  return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
+  return [d.callsWaiting, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
     [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
@@ -1004,7 +1023,7 @@ export function needsRose(before, now) {
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
   const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
-    : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
+    : Number(before[{ calls: 'callsWaiting', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }
 

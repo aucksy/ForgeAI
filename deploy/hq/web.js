@@ -47,6 +47,11 @@ export function needsReply(r) {
   return r.covered === 'no' || r.covered === 'none' || r.helped === 'no' || (r.covered === '' && r.status === 'question');
 }
 
+/** R-1194: an owner who cannot sign in asks for a call (deploy/panel/callMe.js writes these rows). Not feedback. */
+export const CALL_ME_SCREEN = 'sign-in/call-me';
+/** They hold a mobile number: kept 30 days (privacy page). */
+const CALL_ME_DAYS = 30;
+
 /**
  * The same rule in SQL, for counting (keep it beside needsReply). F554 (R-1231): the open statuses by name, so the index
  * feedback_status finds them. "Needs you" asks every minute; with NOT IN it read every message, the finished ones too.
@@ -61,7 +66,7 @@ export function missingColumn(e) {
 }
 
 /**
- * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply. Before
+ * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call. Before
  * migrations 0008/0009 the rows come without the help columns (every row answer '' and so on).
  */
 export async function listFeedback(db, { status = null, limit = 200 } = {}) {
@@ -70,7 +75,8 @@ export async function listFeedback(db, { status = null, limit = 200 } = {}) {
     (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
   const where = status && FEEDBACK_STATUS.includes(status) ? ['WHERE status = ?', [status]] : ['', []];
   const help = async (cols) =>
-    status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
+    status === 'call-me' ? await read(cols, 'WHERE screen = ?', [CALL_ME_SCREEN])
+    : status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
   try {
     // R-452 (migration 0014): every reply the team sent, oldest first.
     return await help(`${FEEDBACK_COLS}, ${HELP_COLS}, replies`);
@@ -202,12 +208,14 @@ export async function webNeeds(db) {
       return null;
     }
   };
+  const notCall = `screen <> '${CALL_ME_SCREEN}'`;
   return {
+    callsWaiting: await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND screen = '${CALL_ME_SCREEN}'`),
     leadsNew: await count("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'"),
     // New feedback that is not already counted as a help question waiting for a reply.
     feedbackNew:
-      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND NOT (${NEEDS_REPLY_SQL})`)) ??
-      (await count("SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin')")),
+      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND ${notCall} AND NOT (${NEEDS_REPLY_SQL})`)) ??
+      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND ${notCall}`)),
     helpNeedsReply: await count(`SELECT COUNT(*) AS n FROM feedback WHERE ${NEEDS_REPLY_SQL}`),
   };
 }
@@ -377,7 +385,7 @@ export async function webTotals(db, now) {
     (a, g) => ({ calls: a.calls + g.calls, failed: a.failed + g.failed, rupees: a.rupees + g.rupees }),
     { calls: 0, failed: 0, rupees: 0 },
   );
-  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback").first();
+  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback WHERE screen <> ?").bind(CALL_ME_SCREEN).first();
   const ld = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM leads").first();
   return {
     aiThisMonth: totals,
@@ -387,12 +395,14 @@ export async function webTotals(db, now) {
 }
 
 /**
- * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), leads
+ * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), asks for a call older than 30 days, leads
  * older than 12 months without a deal (the lead form says so), AI usage older than 1 year.
  */
 export async function nightlyWeb(db, now) {
   const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
   const f = await db.prepare('DELETE FROM feedback WHERE at < ?').bind(yearAgo).run();
+  const callsBefore = new Date(now.getTime() - CALL_ME_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db.prepare('DELETE FROM feedback WHERE screen = ? AND at < ?').bind(CALL_ME_SCREEN, callsBefore).run();
   const l = await db.prepare("DELETE FROM leads WHERE at < ? AND status <> 'won'").bind(yearAgo).run();
   const a = await db.prepare('DELETE FROM ai_usage WHERE day < ?').bind(yearAgo.slice(0, 10)).run();
   return { feedback: f?.meta?.changes ?? 0, leads: l?.meta?.changes ?? 0, aiUsage: a?.meta?.changes ?? 0 };
