@@ -227,8 +227,10 @@ async function alertsBrowser(page, permission, { refuse = false } = {}) {
     window.Notification = FakeNotification;
     const sub = { endpoint: address, toJSON: () => ({ endpoint: address, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }), unsubscribe: async () => sessionStorage.setItem('e2e.ended', 'yes') };
     const pushManager = {
-      getSubscription: async () => sub,
+      // __oldAddress (R-1245): an address that was made with another key; it must be taken away before a new one is made.
+      getSubscription: async () => (window.__oldAddress ? { endpoint: window.__oldAddress, unsubscribe: async () => { window.__oldAddress = ''; } } : sub),
       subscribe: async (o) => {
+        if (window.__oldAddress) throw new DOMException('another key', 'InvalidStateError');
         if (no && !window.__allowNow) throw new Error('refused');
         window.__keyLength = o.applicationServerKey.length;
         return sub;
@@ -479,18 +481,7 @@ test('R-1245: the server does not answer about the phone: the card says so, and 
 
 test('R-1245: a browser with a new address tells HQ its old one', async ({ page }) => {
   const saved = [];
-  // The browser holds an address that was made with another key: it must be taken away before a new one can be made.
-  await page.addInitScript(() => {
-    void navigator.serviceWorker.ready.then((reg) => {
-      const { getSubscription, subscribe } = reg.pushManager;
-      let old = { endpoint: 'https://fcm.googleapis.com/fcm/send/old', unsubscribe: async () => { old = null; } };
-      reg.pushManager.getSubscription = async () => old ?? getSubscription();
-      reg.pushManager.subscribe = async (o) => {
-        if (old) throw new DOMException('another key', 'InvalidStateError');
-        return subscribe(o);
-      };
-    });
-  });
+  await page.addInitScript(() => { window.__oldAddress = 'https://fcm.googleapis.com/fcm/send/old'; });
   await openCard(page, appServer(), (b) => [200, { ok: true, isNew: saved.push(b) === 1, took: true, lastAt: NOW.getTime() }]);
   await expect.poll(() => saved[0]?.was).toBe('https://fcm.googleapis.com/fcm/send/old');
 });
