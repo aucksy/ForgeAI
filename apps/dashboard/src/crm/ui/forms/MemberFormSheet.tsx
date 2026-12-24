@@ -23,6 +23,7 @@ import { journeyForm, journeySale, JourneyPlanError, saveMemberJourney, type Jou
 import { noteJoinedHow, rememberJoined } from '../JoinedNote';
 import {
   DIAL_CODES,
+  memberEditPatch,
   memberToForm,
   formatPhone,
   normalizePhone,
@@ -148,6 +149,10 @@ export function MemberFormSheet({
   }, [sells, prepareOffline]);
   // The batches this gym already uses, most used first: the usual pick is one tap.
   const batches = useMemo(() => listBatches(memberViews.map((v) => v.member)), [memberViews]);
+  // member-edit-own-fields: the member at the moment this form opened. What this person changed is measured from here.
+  const [opened] = useState(() => editing);
+  // The details an earlier tap on "Save changes" sent from this open form (memberEditPatch).
+  const tried = useRef<(keyof MemberDraft)[]>([]);
   const [form, setForm] = useState<MemberFormDraft>(() => {
     if (editing) return memberToForm(editing);
     // R-978 ask A: the same boxes for every way in; a request or an enquiry only fills in what the person gave.
@@ -335,13 +340,21 @@ export function MemberFormSheet({
     // Note what is NOT passed on edit: `archived` and `photoUri` are lifecycle
     // state, changed by their own actions, never as a side effect of a save.
     const branchPart = canSetBranches ? { allBranches } : {};
-    const passPart = passFields(pass, passCompany, editing, today);
-    if (editing) {
+    if (editing && opened) {
+      const sentBefore = tried.current;
       try {
-        const saved = await updateMember(editing.id, { ...result.value, ...branchPart, ...passPart });
+        const patch = memberEditPatch(opened, result.value, {
+          ...branchPart,
+          passCompany: pass ? normalizePassCompany(passCompany) : null,
+        }, sentBefore);
+        tried.current = Object.keys(patch) as (keyof MemberDraft)[];
+        // Nothing was changed: nothing is sent, and the form closes as after a save.
+        const saved = Object.keys(patch).length > 0 ? await updateMember(opened.id, patch) : editing;
         onSaved?.(saved, null);
         onClose();
       } catch (e) {
+        // The number is on the list already: this tap sent nothing.
+        if (e instanceof DuplicatePhoneError) tried.current = sentBefore;
         if (e instanceof DuplicatePhoneError && !e.existing.archived) {
           setFieldErrors([{ field: 'phone', message: t('{name} already has this mobile number in Members.', { name: e.existing.fullName }) }]);
         } else if (e instanceof DuplicatePhoneError) {
@@ -358,6 +371,7 @@ export function MemberFormSheet({
     // R-978 ask A (owner, 10 Dec 2026): ONE journey. Steps 3 and 4 (the person, then the plan and its receipt) save
     // through saveMemberJourney for every way in; a request paid online runs the same save inside its Approve
     // (locked.approve), between the server's checks. Every box of the form is passed, More details included.
+    const passPart = passFields(pass, passCompany, undefined, today);
     const person: MemberDraft = {
       ...result.value,
       archived: false,
@@ -735,7 +749,7 @@ export function MemberFormSheet({
         {archivedBanner}
         {nameField}
         {numberFields}
-        {after !== null && after !== editing.phone && <NumberStopsLine member={editing} after={after} />}
+        {after !== null && opened && after !== opened.phone && <NumberStopsLine member={opened} after={after} />}
         {passField}
         {moreFields}
         {editing.archived && (
@@ -1194,6 +1208,8 @@ function PassField({
           <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>
             {t('Pass company')}
           </div>
+          {/* A long company name must not make the form wider than the phone: the row takes the width of the form and scrolls. */}
+          <div style={{ width: 0, minWidth: '100%' }}>
           <ChipToggle
             label={t('Pass company')}
             value={picked}
@@ -1208,6 +1224,7 @@ function PassField({
             }}
             options={[...choices.map((c) => ({ value: c, label: c })), { value: OTHER_PASS, label: t('+ Other company') }]}
           />
+          </div>
           {typing ? (
             <TextField
               label={t('Pass company name')}

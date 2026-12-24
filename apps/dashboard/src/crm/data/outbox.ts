@@ -28,6 +28,7 @@ import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { twoPlansNote } from '../logic/planRequests';
+import { passFields, samePass } from '../logic/passMembers';
 import { isPtMembership } from '../logic/pt';
 import type { Member, MemberDraft, Membership, Payment, Visit } from '../types';
 
@@ -59,6 +60,8 @@ export interface OutboxItem {
   baseUpdatedAt?: number;
   /** memberEdit: those fields as they were when the edit started (merged field by field when sent). */
   baseValues?: Record<string, unknown>;
+  /** memberEdit: those fields as an earlier save with no answer sent them. It may have reached the gym, or not. */
+  sentValues?: Record<string, unknown>;
   /** push: the version the push was built on. */
   base?: number;
   /** payment / sale / push: who took the money (null: no person, an old owner key). */
@@ -568,6 +571,11 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
+/** The same tick ("Can train at every branch"): absent, null and false are all "no". */
+function sameTick(a: unknown, b: unknown): boolean {
+  return (a === true) === (b === true);
+}
+
 // ---------------------------------------------------------------- sending one item
 
 export interface Replay {
@@ -634,18 +642,29 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
         const out: Record<string, unknown> = { ...s };
         let changes = 0;
         for (const [k, ours] of Object.entries(patch)) {
+          // The first pass day goes with the company (below), never on its own.
+          if (k === 'passSince') continue;
           const theirs = (s as unknown as Record<string, unknown>)[k];
-          if (same(theirs, ours)) continue;
-          if (same(theirs, item.baseValues[k])) {
-            out[k] = ours;
-            changes += 1;
-          } else if (item.at >= s.updatedAt) {
-            out[k] = ours;
-            changes += 1;
+          const was = item.baseValues[k];
+          // member-edit-own-fields: a save sends only what this person changed.
+          const eq = k === 'allBranches' ? sameTick : same;
+          const pass = k === 'passCompany';
+          const alike = pass ? samePass : eq;
+          // This desk's earlier save got no answer, and the gym has it: that is no change of another device.
+          const landed = item.sentValues !== undefined && !alike(item.sentValues[k], was) && alike(theirs, item.sentValues[k]);
+          if (eq(theirs, ours) || (eq(ours, was) && !landed)) continue;
+          // A new spelling is not a new company, and the same company from both desks is no clash.
+          if (pass && (samePass(ours, was) && !landed ? !samePass(theirs, was) : samePass(ours, theirs))) continue;
+          if (!alike(theirs, was) && !landed) {
+            if (item.at < s.updatedAt) {
+              if (clash !== 'ours') clash = 'theirs';
+              continue;
+            }
             clash = 'ours';
-          } else if (clash !== 'ours') {
-            clash = 'theirs';
           }
+          out[k] = ours;
+          changes += 1;
+          if (pass) Object.assign(out, passFields(typeof ours === 'string', typeof ours === 'string' ? ours : '', s, dateISOFromEpoch(item.at)));
         }
         if (changes === 0) {
           return clash ? { records: [], note: `${s.fullName}’s details were changed on another device later, so that newer change was kept.` } : { records: [] };
@@ -659,8 +678,8 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
         if (changedElsewhere) clash = 'ours';
         merged = { ...s, ...patch, updatedAt: Math.max(item.at, s.updatedAt + 1) };
       }
-      if (patch.phone && patch.phone !== s.phone) {
-        const dup = findDuplicatePhone(server.members, patch.phone, s.id);
+      if (merged.phone !== s.phone) {
+        const dup = findDuplicatePhone(server.members, merged.phone, s.id);
         if (dup) merged.duplicateOf = dup.id;
       }
       const note = merged.duplicateOf && merged.duplicateOf !== s.duplicateOf

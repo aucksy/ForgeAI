@@ -157,11 +157,14 @@ describe('how seldom it asks', () => {
   });
 
   it.each(['/', NEW])('no answer from %s within the time limit: unknown, and the next tap asks again', async (silent) => {
+    // The clock of beforeEach is on already, and a second useFakeTimers does nothing: take it off first.
+    vi.useRealTimers();
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(T0);
     Object.assign(site, { page: pageWith(NEW), silent });
     const answer = checkForUpdate(true);
-    await vi.advanceTimersByTimeAsync(0);
-    await vi.advanceTimersByTimeAsync(0);
+    // The page is read in real steps of the machine, not by the clock: let them pass, so the question that waits is asked.
+    for (let i = 0; i < 5; i += 1) await new Promise((done) => setImmediate(done));
     let known: string | null = null;
     void answer.then((a) => (known = a));
     await vi.advanceTimersByTimeAsync(ANSWER_MS - 1);

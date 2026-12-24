@@ -61,7 +61,7 @@ import { findDuplicatePhone } from '../logic/members';
 import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueOn } from '../logic/feeDue';
 import { normalizeBatch } from '../logic/batches';
 import { PAID_UPFRONT } from '../logic/selling';
-import { passCompanyOf } from '../logic/passMembers';
+import { passCompanyOf, passFields } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
@@ -389,7 +389,9 @@ export class LocalCrmData implements CrmData {
       }
 
       const clean = 'batch' in patch ? { ...patch, batch: normalizeBatch(patch.batch) } : patch;
-      Object.assign(member, clean, { updatedAt: this.now() });
+      // The first pass day follows the member on the list at this moment.
+      const passPart = 'passCompany' in patch ? passFields(Boolean(patch.passCompany), patch.passCompany ?? '', member, this.today()) : {};
+      Object.assign(member, clean, passPart, { updatedAt: this.now() });
       return { ...member };
     });
   }

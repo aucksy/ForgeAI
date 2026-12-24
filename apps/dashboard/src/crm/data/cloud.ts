@@ -1378,9 +1378,11 @@ export class CloudCrmData implements CrmData {
         const changes = diffSnapshots(before, await copy.load()).filter((c) => c.k !== 'gym');
         // Nothing new (the same check-in again, the same press again): what is on screen is the answer.
         if (changes.length === 0) return result;
-        const baseValues: Record<string, unknown> | undefined = extra.patch && baseMember
-          ? Object.fromEntries(Object.keys(extra.patch).map((k) => [k, (baseMember as unknown as Record<string, unknown>)[k] ?? null]))
-          : undefined;
+        const valuesOf = (m: Record<string, unknown>) => Object.fromEntries(Object.keys(extra.patch ?? {}).map((k) => [k, m[k] ?? null]));
+        const baseValues = extra.patch && baseMember ? valuesOf(baseMember as unknown as Record<string, unknown>) : undefined;
+        // An earlier save of this member that got no answer can still reach the gym, or never: what it holds is kept too.
+        const sentBefore = extra.patch ? this.pending?.changes.find((c) => c.k === 'member' && c.id === memberId)?.d : undefined;
+        const sentValues = isRecordObject(sentBefore) ? valuesOf(sentBefore) : undefined;
         const person = this.opts.person;
         const item: OutboxItem = {
           id: newPushId(),
@@ -1389,7 +1391,7 @@ export class CloudCrmData implements CrmData {
           memberId: memberId || (changes.find((c) => c.k === 'member')?.id ?? ''),
           records: changes,
           ...(kind === 'sale' && baseMember ? { memberName: baseMember.fullName } : {}),
-          ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues } : {}) } : {}),
+          ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues, ...(sentValues ? { sentValues } : {}) } : {}) } : {}),
           ...(extra.money ? { takenBy: person ? { staffId: person.staffId, name: person.name } : null } : {}),
         };
         const got = taken as { key: string; seq: number } | null;

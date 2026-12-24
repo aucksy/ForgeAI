@@ -7,6 +7,7 @@ import {
   formatPhone,
   initials,
   matchesQuery,
+  memberEditPatch,
   memberToForm,
   normalizeName,
   normalizePhone,
@@ -331,5 +332,61 @@ describe('emptyMembersCase: what an empty Members list says (R-540)', () => {
 
   it('only an empty gym with nothing picked says "No members yet"', () => {
     expect(pick('', false, false)).toBe('no-members');
+  });
+});
+
+describe('memberEditPatch: a save sends only what this person changed (member-edit-own-fields)', () => {
+  const opened = makeMember({ fullName: 'Riya Shah', phone: '+919829044444', address: 'Old street', notes: 'Knee', passCompany: 'FITPASS', passSince: '2026-07-01' });
+  /** The patch for these boxes, with the pass and the branch tick as they were unless given. */
+  const patch = (change: Partial<MemberFormDraft>, now: { allBranches?: boolean; passCompany?: string | null } = {}) => {
+    const typed = { ...memberToForm(opened), ...change };
+    const checked = validateMember(typed, TODAY);
+    if (!checked.ok) throw new Error(checked.message);
+    return memberEditPatch(opened, checked.value, { passCompany: 'FITPASS', ...now });
+  };
+
+  it('the address was changed: only the address is sent', () => {
+    expect(patch({ address: 'New street' })).toEqual({ address: 'New street' });
+  });
+
+  it('nothing was changed: nothing is sent, the pass too', () => {
+    expect(patch({})).toEqual({});
+  });
+
+  it('an extra space is no change', () => {
+    expect(patch({ address: 'Old street ' })).toEqual({});
+    expect(patch({ phone: '98290 44444' })).toEqual({});
+  });
+
+  it('the same batch in the gym’s own spelling is no change', () => {
+    const small = makeMember({ ...opened, batch: 'morning 6-8' });
+    const checked = validateMember({ ...memberToForm(small), batch: 'Morning 6-8' }, TODAY);
+    if (!checked.ok) throw new Error(checked.message);
+    expect(memberEditPatch(small, checked.value, { passCompany: 'FITPASS' })).toEqual({});
+  });
+
+  it('a box emptied on purpose is sent as empty', () => {
+    expect(patch({ notes: '' })).toEqual({ notes: null });
+  });
+
+  it('the country code and the number are one detail', () => {
+    expect(patch({ dialCode: '+971', phone: '501234567' })).toEqual({ phone: '+971501234567' });
+  });
+
+  it('the pass: a new company and an untick are sent, never the first pass day', () => {
+    expect(patch({}, { passCompany: 'cultpass' })).toEqual({ passCompany: 'cultpass' });
+    expect(patch({}, { passCompany: null })).toEqual({ passCompany: null });
+  });
+
+  it('still works: train at every branch: sent only when it changed, and never by a front desk', () => {
+    expect(patch({}, { allBranches: true })).toEqual({ allBranches: true });
+    expect(patch({}, { allBranches: false })).toEqual({});
+    expect(patch({ address: 'New street' })).not.toHaveProperty('allBranches');
+  });
+
+  it('after an error: a detail that an earlier tap sent is sent again as the form shows it', () => {
+    const checked = validateMember({ ...memberToForm(opened), notes: 'Back' }, TODAY);
+    if (!checked.ok) throw new Error(checked.message);
+    expect(memberEditPatch(opened, checked.value, { passCompany: 'FITPASS' }, ['address', 'passCompany'])).toEqual({ address: 'Old street', passCompany: 'FITPASS', notes: 'Back' });
   });
 });
