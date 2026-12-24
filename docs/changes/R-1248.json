@@ -66,8 +66,8 @@
       "evidence": "deploy/panel/helpArticles.test.mjs (2 tests R-1248), apps/dashboard/e2e/landing-lead.spec.mjs L6, apps/dashboard/test/crm/accessWords.test.ts R-1248"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 03459397f, landed on main with cf1f6dc8d; CI run 51588253610 green"
     },
     "G5_review": {
       "done": true,
@@ -75,8 +75,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/website-small-truths/verify.md: 10 PASS; CI run 51588253610 green"
     },
     "G7_delivered": {
       "done": false,
