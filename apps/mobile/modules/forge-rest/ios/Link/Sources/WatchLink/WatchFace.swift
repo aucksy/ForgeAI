@@ -36,7 +36,13 @@ struct SetFace: Equatable, Sendable {
   var heart: Heart?
   /// "Tap a box, turn the crown" stands in the place of the previous numbers.
   var tip: Bool = false
+  /// The set before this one is safe, for 2 seconds after it left when no rest came; nil = nothing is said. It stands
+  /// in the place of the previous numbers.
+  var saved: SavedLine? = nil
 }
+
+/// `phone` = the phone has the set: "Saved". `watch` = the phone is not near: "Saved on your watch".
+enum SavedLine: Equatable, Sendable { case phone, watch }
 
 struct EffortFace: Equatable, Sendable {
   /// "62.5 kg × 8"
