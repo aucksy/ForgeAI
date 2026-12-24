@@ -49,3 +49,5 @@ Example people and amounts are made up. Never read a real gym's records.
 - [ ] 6.4 A fresh agent runs openspec-verify-change and writes openspec/changes/receipt-link-on-whatsapp/verify.md: one row for each scenario with its exact title, built, proof, PASS. Then receipt-shows-plan is archived first, and this change after it. Proof: verify.md with PASS rows only.
 
 ## Open from build
+
+- [ ] 5.6 (24 Dec 2026, before 0177: list 3 at the end of verify.md) Written, not run yet; tick after the green cloud run. In e2e/f484-receipt-page.spec.mjs: the first opening with no internet, then "Try again". In e2e/f484-receipt-link.spec.mjs: the short message at most 5 seconds after the kept payment is on the server; a receipt in the demo gym; the receipt cancelled at another desk turns red on the same screen, with "Print"; a desk request approved with the link on. Proof: the run id and the pictures f484-*-12, 13, 14 and f484-page-*-13.
