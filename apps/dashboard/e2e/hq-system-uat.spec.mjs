@@ -284,7 +284,7 @@ for (const [what, setup, answer] of [
     await alertsBrowser(page, 'granted', setup);
     await serve(page, WEB, undefined, () => answer);
     await page.goto(`${HQ}/#needs`);
-    await expect(alertsCard(page)).toContainText('Alerts work on this device only while HQ is open.');
+    await expect(alertsCard(page)).toContainText('Alerts work on this device only while HQ is open. The set-up did not finish: the browser or our server did not answer. Tap "Try again".');
     if (!setup.refuse) return;
     await shot(page, 'r1238-4-only-open');
     await page.evaluate(() => { window.__allowNow = true; });
@@ -294,13 +294,25 @@ for (const [what, setup, answer] of [
   });
 }
 
+test('R-1243: a browser that can never show alerts for a closed HQ says so, with no "Try again"', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'granted');
+  await page.addInitScript(() => { void navigator.serviceWorker.ready.then((reg) => { delete reg.pushManager; }); });
+  const saved = [];
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await page.goto(`${HQ}/#needs`);
+  await expect(alertsCard(page)).toContainText('Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.');
+  await expect(alertsCard(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  expect(saved).toEqual([]);
+});
+
 test('R-1238: alerts blocked in the browser: how to allow them, and nothing is sent', async ({ page }) => {
   await fixClock(page, NOW);
   await alertsBrowser(page, 'denied');
   const saved = [];
   await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
   await page.goto(`${HQ}/#needs`);
-  await expect(alertsCard(page)).toContainText('Alerts are blocked in this browser.');
+  await expect(alertsCard(page)).toContainText('Alerts are blocked in this browser. To get them, tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer. Then open HQ again.');
   expect(saved).toEqual([]);
   await shot(page, 'r1238-5-blocked');
 });

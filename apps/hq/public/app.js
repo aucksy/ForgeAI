@@ -993,9 +993,10 @@ async function ringNoMore() {
 let ringTry = null;
 const ringHere = () => (ringTry ??= (async () => {
   try {
-    if (!('serviceWorker' in navigator)) return 'no';
+    if (!('serviceWorker' in navigator)) return 'cannot';
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 10_000))]);
-    if (!reg || !reg.pushManager) return 'no';
+    if (!reg) return 'no';
+    if (!reg.pushManager) return 'cannot';
     const res = await fetch('/push/web-key', { credentials: 'same-origin' });
     if (!res.ok) return 'no';
     // The first visit after a deploy: wait until the new service worker works, the old one may not know alerts.
@@ -1032,15 +1033,18 @@ const ringHere = () => (ringTry ??= (async () => {
 const RING_WORDS = {
   on: ['Alerts are on for this device, even when HQ is closed.', 'good'],
   new: ['Alerts are on for this device, even when HQ is closed. HQ is sending the first alert now.', 'good'],
-  no: ['Alerts work on this device only while HQ is open.', 'warn'],
+  no: ['Alerts work on this device only while HQ is open. The set-up did not finish: the browser or our server did not answer. Tap "Try again".', 'warn'],
+  cannot: ['Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.', 'warn'],
 };
 let ringKnown = null;
 function drawRing(out) {
   out.replaceChildren(note(...RING_WORDS[ringKnown]), ...(ringKnown === 'no' ? [action('Try again', async () => {
     ringTry = null;
+    out.replaceChildren(ringWait());
     await showRing(out);
   }, { out })] : []));
 }
+const ringWait = () => h('p', { class: 'muted' }, 'HQ is getting alerts ready on this device.');
 async function showRing(out) {
   ringKnown = await ringHere();
   drawRing(out);
@@ -1052,12 +1056,12 @@ function alertsControl() {
   if (Notification.permission === 'granted') {
     if (ringKnown) drawRing(out);
     else {
-      out.append(h('p', { class: 'muted' }, 'HQ is getting alerts ready on this device.'));
+      out.append(ringWait());
       void showRing(out);
     }
     return out;
   }
-  if (Notification.permission === 'denied') return note('Alerts are blocked in this browser. Allow notifications for this site in the browser’s settings to get them.', 'warn');
+  if (Notification.permission === 'denied') return note('Alerts are blocked in this browser. To get them, tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer. Then open HQ again.', 'warn');
   const box = h('div', {},
     h('p', { class: 'muted' }, 'HQ can alert you on this device when something new needs you, even when HQ is closed.'),
     action('Turn on alerts', async () => {
@@ -1076,6 +1080,12 @@ function alertsControl() {
 
 const NEEDS_ICONS = { outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
+/** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
+const needsBox = (l) => {
+  const kind = `card needs-line ${l.key} ${l.tone || ''}`;
+  return l.href === '#needs' ? ['div', { class: `${kind} still` }] : ['a', { class: kind, href: l.href }];
+};
+
 async function needsPage(withLoading = true) {
   if (withLoading) loading();
   if (!needsData || withLoading) await refreshNeeds();
@@ -1085,13 +1095,13 @@ async function needsPage(withLoading = true) {
     h('div', { class: 'hero' },
       h('h1', {}, 'Needs you'),
       h('p', { class: 'lead' }, total
-        ? `${count(total, 'thing')} to do. Tap one to open it.`
+        ? `${count(total, 'thing')} to do.${lines.some((l) => l.href !== '#needs') ? ' Tap one to open it.' : ''}`
         : lines.length ? 'Nothing to do. Only new feedback to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
     lines.length
-      ? h('div', { class: 'stack' }, lines.map((l) => h('a', { class: `card needs-line ${l.key} ${l.tone || ''}`, href: l.href },
+      ? h('div', { class: 'stack' }, lines.map((l) => h(...needsBox(l),
           h('span', { class: 'needs-ic' }, icon(NEEDS_ICONS[l.key] || 'needs')),
           h('span', { class: 'needs-words' }, l.words),
-          h('span', { class: 'needs-go' }, icon('next')))))
+          l.href === '#needs' ? null : h('span', { class: 'needs-go' }, icon('next')))))
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
     needsData && [needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,

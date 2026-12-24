@@ -187,6 +187,9 @@ test('AI questions on the credits: as before until 0078, then the price, who ask
   await expect(asked).not.toContainText('Gym page visitors');
   await expect(asked).toContainText('These questions used 2 credits. Each member can ask the AI 10 questions a day.');
   await expect(credits.getByRole('region', { name: 'Recently used' })).toContainText('20 AI questions');
+  // R-1243: each row has its day, and the sheet says what is free and that one message is 1 credit.
+  await expect(credits.getByRole('region', { name: 'Recently used' })).toContainText(/20 AI questions\d{1,2} [A-Z][a-z]{2} 20\d\d/);
+  await expect(credits).toContainText('Work that you do yourself is free. One message uses 1 credit, for any number of members.');
   await shots(page, '02-credits-sheet');
   await asked.scrollIntoViewIfNeeded();
   await shots(page, '03-credits-who-asked');
