@@ -20,9 +20,11 @@ Line numbers: main 77c48004c. "The step" = ci.yml, job `check`, step "Phone-test
 - **Fast YAML reader.** New function `_docs(yaml, text)` in `selector_check.py`, used by `flow_ids` (line 133): `yaml.CSafeLoader` when this
   Python has it, inside `try`; on any error, or without it, `yaml.SafeLoader` as today, so its words and its errors stay. The `try` holds
   `list(yaml.compose_all(...))`, because `compose_all` reads only when somebody asks. `flow_ids` uses only the node types, `value` and `start_mark.line`.
-  The one exception to "the same answer": a text that the fast reader takes and the slow one refuses (the critic names a tab after `tapOn:` and
-  an unquoted `?` inside braces). No flow of today holds one (task 1.4). A new flow is refused by the syntax check of the push and by the
-  step "Phone-test files check (flow syntax)", which keep the slow reader and read each changed flow.
+  The one exception to "the same answer": a text that the fast reader takes and the slow one refuses (a tab after `tapOn:`; an unquoted `?`
+  inside braces). No flow of today holds one (task 1.4). For an iPhone flow (`.maestro/`, about 20 small files) the slow reader stays the only
+  reader, so nothing changes. A broken Android flow is refused in the same push by "Phone-test scroll lint", which reads each Android flow
+  with the slow reader and is a check that a push must pass; in the cloud also by "Phone-test files check (flow syntax)". (Review find 1:
+  this laptop has no Maestro, so its syntax check before the push only prints a note.)
 - **Words.** `stale_flow_words.present` (memory: `lru_cache(maxsize=None)`, key = phrase and corpus; one run makes 2 corpus texts, so the memory stays small) first asks a set of all words. New function
   `_word_set(corpus)` (`lru_cache(maxsize=4)`) = `frozenset(corpus.split(" ")[1:-1])`: exactly the words that have a space on both sides, so `w in _word_set(c)`
   is `f" {w} " in c`. When every word is there, the old two lines decide. A phrase can only stand in the corpus when each of its words

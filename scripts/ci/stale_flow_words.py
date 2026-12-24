@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -353,15 +354,22 @@ def corpus_words(texts: list[str]) -> str:
     return " " + " ".join(" ".join(WORD.findall(norm(t).lower())) for t in texts) + " "
 
 
+@lru_cache(maxsize=4)
+def _word_set(corpus: str) -> frozenset[str]:
+    """PURE. Every word with a space on both sides in the corpus: `w in _word_set(c)` is `f" {w} " in c` (R-1174)."""
+    return frozenset(corpus.split(" ")[1:-1])
+
+
+@lru_cache(maxsize=None)
 def present(phrase: str, corpus: str) -> bool:
     """PURE. Every word of the phrase is in the corpus, and the phrase is there as consecutive words, allowing TWO
-    cuts (a template like `"${name}" is no longer in ${place}` splits a phrase where the app fills words in)."""
-    if f" {phrase} " in corpus:
-        return True
+    cuts (a template like `"${name}" is no longer in ${place}` splits a phrase where the app fills words in).
+    R-1174: the words first (one look in a set, not a read of the whole corpus), and each phrase once: the flows look
+    for 9,160 texts, 2,462 of them different."""
     words = phrase.split()
-    if any(f" {w} " not in corpus for w in words):
+    if not all(w in _word_set(corpus) for w in words):
         return False
-    return _cuts(words, corpus, 2)
+    return f" {phrase} " in corpus or _cuts(words, corpus, 2)
 
 
 def _cuts(words: list[str], corpus: str, cuts: int) -> bool:

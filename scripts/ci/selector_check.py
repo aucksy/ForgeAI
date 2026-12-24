@@ -31,6 +31,7 @@ import json
 import re
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -106,7 +107,19 @@ def id_ok(i: str, idx: tuple[set[str], set[str]]) -> bool:
     return False
 
 
-def flow_ids(text: str) -> list[tuple[int, str]]:
+def _docs(yaml, text: str, fast_first: bool) -> list:
+    """The flow's YAML documents as nodes. R-1174: PyYAML's C reader when this Python has it (the same nodes and lines,
+    about 10 times faster). When it cannot read the text, or is not there, PyYAML's own reader decides, in its words."""
+    fast = getattr(yaml, "CSafeLoader", None) if fast_first else None
+    if fast is not None:
+        try:
+            return list(yaml.compose_all(text, Loader=fast))  # list(): compose_all reads only when asked
+        except Exception:  # noqa: BLE001 the slow reader says what is wrong
+            pass
+    return list(yaml.compose_all(text, Loader=yaml.SafeLoader))
+
+
+def flow_ids(text: str, fast_first: bool = True) -> list[tuple[int, str]]:
     """PURE. (line, id) of every `id:` a step looks for, read with PyYAML at any depth."""
     import yaml
 
@@ -130,7 +143,7 @@ def flow_ids(text: str) -> list[tuple[int, str]]:
             for v in node.value:
                 walk(v)
 
-    for doc in yaml.compose_all(text, Loader=yaml.SafeLoader):
+    for doc in _docs(yaml, text, fast_first):
         walk(doc)
     return [(n, i) for n, i in out if isinstance(i, str) and i and "${" not in i]
 
@@ -257,7 +270,9 @@ def check(flows: dict[str, str], corpus: str, idx, catalog: dict[str, str], allo
             if miss:
                 bad.append((path, n, _line(path, n, t, removed_from(t, miss, removed))))
         try:
-            ids = flow_ids(text)
+            # The C reader takes a few broken texts that PyYAML's own reader refuses (a tab after `tapOn:`). The scroll
+            # lint stops such an Android flow before the push; for the few iPhone flows this line is the only one.
+            ids = flow_ids(text, fast_first=not path.startswith(".maestro/"))
         except Exception as e:  # a flow PyYAML cannot read: test_flow_syntax names it; said here too
             bad.append((path, 0, f"{path}: could not read its test ids ({type(e).__name__})"))
             ids = []
@@ -296,6 +311,7 @@ def _fixed_start(lit: str) -> str:
     return lit.split("${", 1)[0]
 
 
+@lru_cache(maxsize=None)
 def _to_regex(lit: str) -> re.Pattern:
     parts = re.split(r"\$\{[^}]*\}", lit)
     return re.compile(".+".join(re.escape(p) for p in parts), re.S)
@@ -366,7 +382,7 @@ def literal_index(files: dict[str, str]) -> dict[str, list[dict]]:
                                 continue
                             sibs.append({"fixed": _fixed_start(v), "when": cond, "file": fname, "line": k + 1})
                 idx.setdefault(fixed[:4], []).append(
-                    {"lit": lit, "fixed": fixed, "rx": _to_regex(lit), "sibs": sibs})
+                    {"lit": lit, "fixed": fixed, "sibs": sibs})
     return idx
 
 
@@ -377,7 +393,7 @@ def variants_of(text: str, idx: dict[str, list[dict]]) -> list[dict]:
     t = t[:-1] if t.endswith("$") and not t.endswith("\\$") else t
     t = t.replace("\\.", ".").replace("\\?", "?").replace("\\(", "(").replace("\\)", ")")
     for e in idx.get(t[:4], []):
-        if e["sibs"] and e["rx"].fullmatch(t):
+        if e["sibs"] and _to_regex(e["lit"]).fullmatch(t):
             seen, sibs = {e["fixed"].strip()}, []
             for x in e["sibs"]:  # a sibling with no words, or the same words as this form, is no other variant
                 if x["fixed"].strip() and x["fixed"].strip() not in seen:
@@ -474,9 +490,10 @@ def main(argv: list[str]) -> int:
         mine |= affected(texts, removed)
     flows = {p: texts[p] for p in sorted(mine) if p in texts}
     corpus = sfw.read_corpus(list(texts.values()))
-    idx = id_index(_read(ROOT, ID_DIRS, {".ts", ".tsx"}))
+    src = _read(ROOT, ID_DIRS, {".ts", ".tsx"})  # LITERAL_DIR is one of ID_DIRS: one read for both (R-1174)
+    idx = id_index(src)
     catalog = load_catalog(CATALOG.read_text(encoding="utf-8")) if CATALOG.is_file() else {}
-    lit_idx = literal_index(_read(ROOT, (LITERAL_DIR,), {".ts", ".tsx"}))
+    lit_idx = literal_index({p: t for p, t in src.items() if p.startswith(LITERAL_DIR + "/")})
     return run(flows, corpus, idx, catalog, sfw.load_allow(), load_allow_ids(), removed, lit_idx, opt("--variants"))
 
 
