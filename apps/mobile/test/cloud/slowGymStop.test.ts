@@ -293,3 +293,85 @@ describe('the workout of the day', () => {
     expect([count('exercises', SLED), count('plan_days')]).toEqual([0, 0]);
   });
 });
+
+/** Holds the write queue: what is asked for meanwhile waits behind it, in order. */
+async function queueHeld(): Promise<() => void> {
+  const { enqueueWrite } = await import('@/db/writeQueue');
+  let open = (): void => undefined;
+  const held = new Promise<void>((r) => { open = r; });
+  void enqueueWrite(() => held);
+  return open;
+}
+const soon = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
+
+describe('the plans of the gym', () => {
+  const sync = async (now = 1) => (await import('@/tracker/services/gymPlansSync')).syncGymPlans(LINK, { now });
+  const file = async () => {
+    const a = await plansAnswer(['p1']);
+    if (!a.data?.ok) throw new Error('no plan in the fixture');
+    return a.data.plans[0].file;
+  };
+
+  it('nothing happens: both plans, their links and the known list are kept', async () => {
+    expect(await during(sync, null)).toBe(true);
+    expect([count('plan_days'), count('exercises', SLED), h.store.has(P), JSON.parse(h.store.get(KNOWN) ?? '[]').length]).toEqual([2, 2, true, 2]);
+    await sync(2);
+    expect(h.asked).toHaveLength(1);
+  });
+
+  for (const [what, end] of ENDS) {
+    const erased = end === erase;
+    it(`${what} while the gym answers: nothing is kept, and the next look asks again`, async () => {
+      expect(await during(sync, end)).toBe(false);
+      expect([count('plan_days'), count('exercises', SLED), h.store.has(P), h.store.has(KNOWN)]).toEqual([0, 0, false, false]);
+      (await shop()).getState().setLink(LINK);
+      expect(await sync(2)).toBe(true);
+      expect(h.asked).toHaveLength(2);
+    });
+    it(`${what} after the first plan: the second is not saved`, async () => {
+      h.after.saved = end;
+      expect(await sync()).toBe(false);
+      expect([count('plan_days'), count('exercises', SLED), h.store.has(KNOWN)]).toEqual([erased ? 0 : 1, erased ? 0 : 1, false]);
+    });
+    it(`${what} between a plan's exercises and its folder: the folder is not saved`, async () => {
+      h.after.resolved = end;
+      expect(await sync()).toBe(false);
+      expect([count('plan_days'), h.store.has(KNOWN)]).toEqual([0, false]);
+    });
+    it(`${what} after the last plan: the known list is not written`, async () => {
+      h.answers['plans key-1'] = await plansAnswer(['p1']);
+      h.after.saved = end;
+      expect(await sync()).toBe(false);
+      expect(h.store.has(KNOWN)).toBe(false);
+    });
+  }
+
+  for (const erased of [false, true]) {
+    it(`exercises that wait for their turn, ${erased ? 'behind an erase: none is made' : 'no erase: both are made'}`, async () => {
+      const { resolveSharedRoutines } = await import('@/tracker/services/plansService');
+      const f = await file();
+      const open = await queueHeld();
+      const erasing = erased ? erase() : Promise.resolve();
+      await soon();
+      const job = resolveSharedRoutines(f).then(() => 'done', () => 'stopped');
+      await soon();
+      open();
+      await erasing;
+      expect([await job, count('exercises', SLED)]).toEqual(erased ? ['stopped', 0] : ['done', 1]);
+    });
+
+    it(`a folder that waits for its turn, ${erased ? 'behind an erase: it is not saved' : 'no erase: it is saved'}`, async () => {
+      const { saveImportedFolder } = await import('@/tracker/services/routineMerge');
+      // No exercise in it: an exercise that the erase took would stop the save by itself.
+      const routines = [{ name: 'Legs', dayType: 'legs' as const, exercises: [] }];
+      const open = await queueHeld();
+      const erasing = erased ? erase() : Promise.resolve();
+      await soon();
+      const job = saveImportedFolder(null, 'Shared', routines, {}, { follow: false, todayISO: '2026-10-01' }).then(() => 'done', () => 'stopped');
+      await soon();
+      open();
+      await erasing;
+      expect([await job, count('plan_days'), count('workout_plans', "name = 'Shared'")]).toEqual(erased ? ['stopped', 0, 0] : ['done', 1, 1]);
+    });
+  }
+});

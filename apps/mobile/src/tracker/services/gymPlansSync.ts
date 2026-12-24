@@ -15,9 +15,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { hasFeature } from '@forgeai/theme';
 
-import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
+import { beginGymJob, GymJobStopped } from '@/shop/gymJob';
 import type { GymPlan } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
@@ -93,7 +93,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   if (running) return running;
   lastAsked = { key: link.memberKey, at: now };
   const id = ++runId;
-  const mark = eraseMark();
+  const stillMine = beginGymJob(link.memberKey);
   const mine: Promise<boolean> = (async () => {
     try {
       const r = await apiGymPlans(link.memberKey);
@@ -109,7 +109,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       // "See the desk" answers (no check-in yet, a name that doesn't match): nothing to save.
       if (!r.data.ok) return false;
       const { gymId, gymName, plans } = r.data;
-      stopIfErased(mark); // R-1132: erased while the gym answered: its plans are not for the empty phone
+      await stillMine(); // R-1132: the phone, the account or the gym changed while the gym answered
       // F148: the trainer's video links in every plan sent now (a link taken off goes too).
       await saveTrainerVideos('plans', plans.flatMap((p) => p.videos));
       const folders = await listFolders();
@@ -122,20 +122,28 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       for (const step of steps) {
         if (step.kind === 'gone') continue;
         const { plan, before } = step;
+        await stillMine(); // it makes the exercises that this phone does not have
         const { routines } = await resolveSharedRoutines(plan.file);
         if (routines.every((x) => x.exercises.length === 0)) continue;
-        stopIfErased(mark);
+        await stillMine();
         const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
         await saveImportedFolder(before, before ? before.name : plan.name, routines, { ...(before?.settings ?? {}), fromGym }, { follow: false, todayISO: todayISO() });
         known.add(gymPlanKey(gymId, plan.id));
       }
       if (known.size !== knownAtStart) {
+        await stillMine();
         // Its own catch: a failed write must not hide the folders just saved (forgetWorkoutFolders below).
         await AsyncStorage.setItem(GYM_PLANS_KNOWN_KEY, JSON.stringify([...known])).catch((e: unknown) => console.warn('[ForgeErr] gym plans: saving the known list', e));
       }
       if (steps.length > 0) forgetWorkoutFolders();
       return steps.length > 0;
     } catch (e) {
+      if (e instanceof GymJobStopped) {
+        // The next look asks again; a folder that was already saved shows (a leave relabels it).
+        if (id === runId) lastAsked = null;
+        forgetWorkoutFolders();
+        return false;
+      }
       console.warn('[ForgeErr] gym plans: saving', e);
       return false;
     } finally {
