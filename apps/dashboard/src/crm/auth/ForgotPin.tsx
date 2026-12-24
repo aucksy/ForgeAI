@@ -10,6 +10,9 @@
  * 8 Nov 2026: while "Verify with WhatsApp" is on (mode 'inbound', WhatsAppVerify.tsx) the card is: the number ->
  * the green button -> the person sends us one WhatsApp message -> "Number checked" -> a new PIN. The code form
  * stays for the old way, hidden while inbound is on.
+ *
+ * R-1188 (0193): on a phone or computer that is new for the login the new PIN waits: both forms then show
+ * NewPinWaiting.tsx in place of signing in.
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -24,7 +27,8 @@ import { CallMe } from './CallMe';
 import { PinFields } from './PinForms';
 import { GymPicker } from './GymPicker';
 import { PickGymError, type GymChoice } from './gymPick';
-import { PhoneCodeFailure, phoneCodeMode, phoneCodeWords, resetPinWithProof, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
+import { NewPinWaiting, type Waiting } from './NewPinWaiting';
+import { PhoneCodeFailure, askNewPin, phoneCodeMode, phoneCodeWords, sendPhoneCode, verifyPhoneCode, type PhoneCodeMode } from './phoneCode';
 import { authErrorWords, CHECK_RAN_OUT, cleanCode, formatMobile, newPinError, normalizeMobile, OTHER_WAYS, SignInError, SUPPORT_EMAIL } from './signin';
 import { NumberChecked, SameNumberNote, WhatsAppButton, WhatsAppSteps, WhatsAppWaiting, beginInbound, inboundWords, type Begun } from './WhatsAppVerify';
 
@@ -150,6 +154,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
   // 0123: the login was not used for 90 days, so WhatsApp alone does not reset it.
   const [idle, setIdle] = useState(false);
+  // R-1188: this phone or computer is new for the login: the new PIN waits (NewPinWaiting.tsx).
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const verify = async () => {
@@ -175,7 +181,12 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
     setError(null);
     let pinSet = false;
     try {
-      await resetPinWithProof(checked.proof, pin, gymId);
+      const asked = await askNewPin(checked.proof, pin, gymId);
+      if (!asked.now) {
+        // The page of the waiting PIN comes in place of this form.
+        setBusy(false);
+        return setWaiting({ ten: checked.ten, pin, gymId, ask: asked });
+      }
       pinSet = true;
       const signed = await authApi.signIn(checked.ten, pin, gymId);
       homeAfterSignIn();
@@ -223,6 +234,8 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
       setBusy(false);
     }
   };
+
+  if (waiting) return <NewPinWaiting waiting={waiting} onBack={onBack} />;
 
   if (signInChoices) {
     return (
@@ -343,6 +356,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
   // reset's own list must never show after the PIN is already set).
   const [signInChoices, setSignInChoices] = useState<GymChoice[] | null>(null);
   const [idle, setIdle] = useState(false);
+  // R-1188: this phone or computer is new for the login: the new PIN waits (NewPinWaiting.tsx).
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const ask = async () => {
@@ -374,7 +389,12 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       // A refused PIN (too easy) keeps the proof, so the code is not asked for again.
       const p = proof ?? (await verifyPhoneCode(sentTo, 'pin', code));
       setProof(p);
-      await resetPinWithProof(p, pin, gymId);
+      const asked = await askNewPin(p, pin, gymId);
+      if (!asked.now) {
+        // The page of the waiting PIN comes in place of this form.
+        setBusy(false);
+        return setWaiting({ ten: sentTo, pin, gymId, ask: asked });
+      }
       pinSet = true;
       const signed = await authApi.signIn(sentTo, pin, gymId);
       homeAfterSignIn();
@@ -420,6 +440,8 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
       setBusy(false);
     }
   };
+
+  if (waiting) return <NewPinWaiting waiting={waiting} onBack={onBack} />;
 
   if (signInChoices) {
     return (

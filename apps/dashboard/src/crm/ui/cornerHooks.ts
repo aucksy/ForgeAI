@@ -109,7 +109,8 @@ export function useStandsOnButton(active: boolean, ref: RefObject<HTMLElement | 
       const under = (x: number, y: number): boolean =>
         document.elementsFromPoint(x, y).some((el) => {
           const tap = el.closest(TAPS);
-          return tap !== null && !own.contains(tap) && hiddenByCorner(tap.getBoundingClientRect().width, window.innerWidth);
+          // The question about a new PIN keeps its wide buttons free too: a wrong tap there costs more.
+          return tap !== null && !own.contains(tap) && (tap.closest('[data-keep-clear]') !== null || hiddenByCorner(tap.getBoundingClientRect().width, window.innerWidth));
         });
       let hit = false;
       for (let x = box.right - wide; x < box.right && !hit; x += 12) hit = [box.top + 2, box.top + box.height / 2, box.bottom - 2].some((y) => under(x, y));

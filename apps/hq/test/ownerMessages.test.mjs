@@ -58,6 +58,6 @@ test('family guard: every exported HQ message with a sign-in code carries the ad
 test('the HQ page passes the owner\'s number in both places that make a code', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /codeCard\(r\.name, r\.code, `Gym made: \$\{r\.name\}, gym code \$\{r\.joinCode\}\.`, cleanMobile\(mobile\.value\)\)/);
-  assert.match(app, /codeCard\(g\.name, r\.code, `For \$\{r\.name\}, \$\{r\.phone\}\.`, r\.phone\)/);
+  assert.match(app, /codeCard\(g\.name, r\.code, `For \$\{r\.name\}, \$\{r\.phone\}\.`, r\.phone, madeSure,/);
   assert.match(app, /const msg = codeMessage\(gymName, code, phone\);/);
 });

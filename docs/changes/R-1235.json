@@ -107,8 +107,8 @@
       "evidence": "openspec/changes/payment-answer-is-told/verify.md and docs/qa/second-look-2026-12-24.md: 16 rows: 15 pass, database test 0192 with 16 checks. Known: after a reload the card has no WhatsApp button (R-1243 makes its words true: write now, or write yourself that day). Run 51485305965"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Database step 0192 live 12:04 IST (0 payments before it, read back right), gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), HQ version 569e347d (24 Dec 2026, 11:59 IST); his yes \"1A\" of 09:19 IST. The first real payment answer is still to come."
     }
   },
   "escapes": []

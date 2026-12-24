@@ -103,6 +103,19 @@ test('a new made-up install id per clip still stops at the address cap', async (
   assert.equal(clips, PER_ADDRESS_PER_DAY);
 });
 
+test('one IPv6 network is one address: a new address of it for each clip stops at the address cap too', async () => {
+  const db = sqliteD1();
+  const g = groq();
+  const from = (i) => {
+    const r = clip(4000, 'audio/mp4', `fake-id-${String(i).padStart(4, '0')}`);
+    r.headers.set('CF-Connecting-IP', `2001:db8:1:2::${(i + 1).toString(16)}`);
+    return handleVoice(r, ENV(db), { now: NOW, fetchImpl: g.fetchImpl });
+  };
+  for (let i = 0; i < PER_ADDRESS_PER_DAY; i++) assert.equal((await from(i)).status, 200);
+  assert.equal((await from(PER_ADDRESS_PER_DAY)).status, 429);
+  assert.equal(g.calls.length, PER_ADDRESS_PER_DAY);
+});
+
 test('spoken clips never use up the AI import allowance of the gyms', async () => {
   const db = sqliteD1();
   db.sqlite.prepare("INSERT INTO ai_usage (day, gym_id, kind, calls) VALUES ('2026-10-30', 'v:x', 'voice', 5000), ('2026-10-30', 'v:ip:y', 'voice-ip', 5000)").run();

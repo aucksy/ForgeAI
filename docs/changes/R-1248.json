@@ -79,8 +79,8 @@
       "evidence": "openspec/changes/website-small-truths/verify.md: 10 PASS; CI run 51588253610 green"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Gym panel and websites version eb702ab1 (24 Dec 2026, 22:45 IST); HQ version 686dda50 (24 Dec 2026, 22:24 IST); his yes \"1A 2A 3A\" (24 Dec 2026, 16:37 IST). Read live at 22:47 IST: the terms, the gyms page and the delete page have the new words; HQ, Leads, says \"From pamphlets: 0 of 3\"."
     }
   },
   "escapes": []

@@ -1,7 +1,7 @@
 # Review: f467-robot-gyms-go
 
 Two fresh read-only reviewers, 23 Dec 2026: goldfish-critic (plan against code and system map) and goldfish-promises (owner
-promises, legal texts, money). Both: no blocker, no way found to delete or hide RAM Fitness Club or Crispy Curves. Every point
+promises, legal texts, money). Both: no blocker, no way found to delete or hide the real gym or Crispy Curves. Every point
 below was checked against the code by the managing chat before the plan changed.
 
 ## Critic
@@ -58,7 +58,7 @@ Landing run, 23 Dec 2026: CI 51240742061 green on 38ff3cba2 (database, check, pa
 10 parts. On main as d54b860c4 and 898a60d10, 06:49 UTC.
 
 Live reads before the change, 23 Dec 06:49 UTC, nothing changed: 175 gyms; 151 "QA ..." gyms over 1 hour old, 0 refused by the
-new rules; 0 other gyms matched; DAB8DE and 3A9DE2 there and not matched. Web database: 0 connected payment companies.
+new rules; 0 other gyms matched; the real gym and 3A9DE2 there and not matched. Web database: 0 connected payment companies.
 
 ## Live step (task 4.3), 23 Dec 2026
 
@@ -68,7 +68,7 @@ Owner's yes: "Yes", about 12:22 IST. Run about 12:25 IST from main 898a60d10, "S
 |---|---|---|
 | Gyms | 177 | 177 (applying deletes nothing) |
 | HQ list, time | 938 ms | 558 ms |
-| HQ list, shown / hidden | not read | 2 shown (DAB8DE, 3A9DE2), 175 hidden, every hidden one named "QA ..." |
+| HQ list, shown / hidden | not read | 2 shown (the real gym, 3A9DE2), 175 hidden, every hidden one named "QA ..." |
 | Timed job | none | mettleup-robot-gyms, 20 3,9,15,21 * * *, active |
 | Functions | 0172 versions | hashes match the file; anon and authenticated refused |
 | Dry run at 7 hours | - | 42 matched, 135 kept |
