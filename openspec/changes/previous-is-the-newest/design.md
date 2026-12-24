@@ -80,9 +80,9 @@ One exercise type falls outside `null` = "asks for the weight": an assisted mach
 
 **D7. The words under "Same routine"** (`PREVIOUS_FROM_CHOICES`, a plain `line` again):
 
-"Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout."
+"Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your newest other workout with this exercise. If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout. Applies from your next workout."
 
-The help article `more-workout-choices` in `deploy/panel/helpArticles.js`, in the same commit: `With "Same routine", an exercise that is new to a routine, or that you have not done there for 8 weeks but did somewhere else since then, gets its numbers from your latest other workout.` in place of `With "Same routine", an exercise new to a routine gets its target from your other workouts.`. It goes live with the next panel deploy after the release.
+The help article `more-workout-choices` in `deploy/panel/helpArticles.js`, in the same commit: `With "Same routine", an exercise that is new to a routine gets its numbers from your newest other workout with it. The same happens when you have not done it in this routine for 8 weeks but did it in another workout since then.` in place of `With "Same routine", an exercise new to a routine gets its target from your other workouts.`. It goes live with the next panel deploy after the release.
 
 **D8. Why 8 weeks.** A routine that is in use gives its own number every 1 or 2 weeks. After 8 weeks the number is no help for the next set. The Target already treats 6 weeks without an exercise as a long break. It is the example that row F350 gives.
 

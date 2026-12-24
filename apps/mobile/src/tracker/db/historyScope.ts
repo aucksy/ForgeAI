@@ -293,7 +293,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
   {
     value: 'routine',
     label: 'Same routine',
-    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout.',
+    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your newest other workout with this exercise. If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout. Applies from your next workout.',
   },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.

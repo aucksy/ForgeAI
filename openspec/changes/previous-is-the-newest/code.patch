@@ -71,9 +71,9 @@ index 82f3dc7f8..bbc4e62c7 100644
 - */
 -export const STALE_SCOPE_RULE: { on: boolean } = { on: false };
 -const ROUTINE_LINE =
--  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout.';
+-  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your newest other workout with this exercise. Applies from your next workout.';
 -const ROUTINE_LINE_8_WEEKS =
--  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, or when you have not done it in this routine for 8 weeks, Previous and Target come from your latest other workout. Applies from your next workout.';
+-  'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, or when you have not done it in this routine for 8 weeks, Previous and Target come from your newest other workout with this exercise. Applies from your next workout.';
 -
  /** Settings → Workouts → Previous values: each choice and the line under it. */
  export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: string; line: string }[] = [
@@ -89,7 +89,7 @@ index 82f3dc7f8..bbc4e62c7 100644
 -    get line(): string {
 -      return STALE_SCOPE_RULE.on ? ROUTINE_LINE_8_WEEKS : ROUTINE_LINE;
 -    },
-+    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout.',
++    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your newest other workout with this exercise. If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout. Applies from your next workout.',
    },
    // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
    // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.

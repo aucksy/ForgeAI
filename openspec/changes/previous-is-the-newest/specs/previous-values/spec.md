@@ -110,7 +110,7 @@ The line under "Same routine" SHALL say when the numbers and the note come from 
 
 #### Scenario: The member opens "Previous numbers"
 - **WHEN** the member reads the choice "Same routine"
-- **THEN** the line says "The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout."
+- **THEN** the line says "The first time in a routine, Previous and Target come from your newest other workout with this exercise. If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout."
 
 ### Requirement: Neighbours of PREVIOUS stay as they are
 The change SHALL NOT alter the numbers of "Any workout" and empty workouts, records, charts or reports.
