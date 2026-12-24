@@ -26,6 +26,7 @@ import {
   requestMark,
   requestWhat,
   sortRequests,
+  staffPause,
   type PlanRequestRow,
 } from '../../src/crm/logic/planRequests';
 import { decidePlanRequest, listPlanRequests, planRequestServer, resetPlanRequestsForTest } from '../../src/crm/shop/planRequestApi';
@@ -89,7 +90,7 @@ describe('approving a pause: the freeze tool on the plan that ends last', () => 
     const other = makeMembership({ id: 'other', memberId: 'mem_2', endsOn: '2028-01-01' });
     expect(planToPause([old, queued, cancelled, pt, other], 'mem_1')?.id).toBe('queued');
     expect(planFreeze(freezeRow(), [old, queued, cancelled, pt, other])).toEqual({
-      ok: true, membershipId: 'queued', days: 7, reason: freezeReason(ID), alreadyDone: false,
+      ok: true, membershipId: 'queued', days: 7, reason: freezeReason(ID), alreadyDone: false, pause: { from: '2026-11-03', to: '2026-11-09' },
     });
   });
 
@@ -101,6 +102,67 @@ describe('approving a pause: the freeze tool on the plan that ends last', () => 
   it('no gym plan: says so', () => {
     expect(planFreeze(freezeRow(), [makeMembership({ ptSessions: 10 })])).toEqual({ ok: false, problem: PLAN_REQUEST_DESK_WORDS.nothingToPause });
     expect(planFreeze(renewRow(), [])).toEqual({ ok: false, problem: PLAN_REQUEST_DESK_WORDS.notAPause });
+  });
+});
+
+// R-1201 (D3): the days of a pause that starts when no plan runs were added to a plan that was over by then.
+describe('a pause with no plan is not approved', () => {
+  const pause = (over: Partial<PlanRequestRow> = {}) => freezeRow({ from: '2027-01-20', to: '2027-01-30', ...over });
+  const plan = makeMembership({ id: 'now', startsOn: '2026-10-11', endsOn: '2027-01-10' });
+  const W1 = 'No gym plan runs on 20 Jan 2027, when this pause starts. Decline it, or sell a plan first.';
+  const W1B = 'No gym plan runs on 20 Jan 2027, when this pause starts. Give the days with “Freeze / extra days” on their page, or decline it.';
+
+  it('the plan ends first: no days, and it says why (also when the plan is over already)', () => {
+    expect(planFreeze(pause(), [plan])).toEqual({ ok: false, problem: W1 });
+  });
+
+  it('a next plan is booked for that day: the days go on it', () => {
+    const next = makeMembership({ id: 'next', startsOn: '2027-01-11', endsOn: '2027-02-10' });
+    expect(planFreeze(pause(), [plan, next])).toMatchObject({ ok: true, membershipId: 'next', days: 11, alreadyDone: false });
+  });
+
+  it('between two plans: it names the button that gives the days by hand', () => {
+    const later = makeMembership({ id: 'later', startsOn: '2027-02-01', endsOn: '2027-02-28' });
+    expect(planFreeze(pause(), [plan, later])).toEqual({ ok: false, problem: W1B });
+  });
+
+  it('a plan with sessions covers that day: the desk gives the days by hand and sells nothing', () => {
+    const withPt = makeMembership({ startsOn: '2027-01-11', endsOn: '2027-12-31', ptSessions: 48 });
+    expect(planFreeze(pause(), [plan, withPt])).toEqual({ ok: false, problem: W1B });
+    // The member's only plan is "Annual + PT".
+    expect(planFreeze(pause(), [withPt])).toEqual({ ok: false, problem: W1B });
+    // Not when it is cancelled, another member's, over by then, or has no session left (its page has no such button).
+    for (const over of [{ cancelled: true }, { memberId: 'mem_2' }, { endsOn: '2027-01-19' }, { ptSessions: 1, ptLog: ['2027-01-12'] }]) {
+      expect(planFreeze(pause(), [plan, { ...withPt, ...over }]), JSON.stringify(over)).toEqual({ ok: false, problem: W1 });
+      expect(planFreeze(pause(), [{ ...withPt, ...over }]), JSON.stringify(over)).toEqual({ ok: false, problem: PLAN_REQUEST_DESK_WORDS.nothingToPause });
+    }
+  });
+
+  it('a cancelled plan, a booked training pack or another member’s plan does not count', () => {
+    const covers = { startsOn: '2027-01-11', endsOn: '2027-03-10' };
+    const booked = { startsOn: '2027-02-01', endsOn: '2027-03-10' };
+    for (const dates of [covers, booked]) {
+      const others = [makeMembership({ ...dates, cancelled: true }), makeMembership({ ...booked, ptSessions: 10 }), makeMembership({ ...dates, memberId: 'mem_2' })];
+      expect(planFreeze(pause(), [plan, ...others])).toEqual({ ok: false, problem: W1 });
+    }
+  });
+
+  it('the pause starts on the last day, or on the first day, of a plan: all its days are added', () => {
+    expect(planFreeze(pause({ from: '2027-01-10', to: '2027-01-20' }), [plan])).toMatchObject({ ok: true, membershipId: 'now', days: 11 });
+    expect(planFreeze(pause({ from: '2026-10-11', to: '2026-10-12' }), [plan])).toMatchObject({ ok: true, membershipId: 'now', days: 2 });
+  });
+
+  it('a late answer: the pause started while the plan ran, so all its days are added after the plan ended', () => {
+    expect(planFreeze(pause({ from: '2027-01-05', to: '2027-01-15' }), [plan])).toMatchObject({ ok: true, membershipId: 'now', days: 11 });
+  });
+
+  it('still works: a second tap finds the days and adds nothing', () => {
+    const done = { ...plan, notes: `+11 days (${freezeReason(ID)}): 2026-12-30 -> 2027-01-10` };
+    expect(planFreeze(pause(), [done])).toMatchObject({ ok: true, membershipId: 'now', alreadyDone: true });
+  });
+
+  it('the front desk has Decline only, as before', () => {
+    expect(staffPause(pause(), [plan])).toBe('owner');
   });
 });
 

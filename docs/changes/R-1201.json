@@ -1,0 +1,93 @@
+{
+  "id": "R-1201",
+  "title": "True amounts and true requests at the desk",
+  "lane": "full",
+  "family": "The same fact with two rules, and words written for the good case only (proposal.md, Root cause)",
+  "findings": [
+    "openspec/changes/desk-lists-and-amounts"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST). The Gate of the plan uses this yes for all audit fixes; it holds no yes that names this plan. The panel deploy needs its own yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-lists-and-amounts.spec.mjs",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/importMembers.ts",
+    "apps/dashboard/src/crm/logic/messageTemplates.ts",
+    "apps/dashboard/src/crm/logic/money.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/renewOffer.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/importMembers.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/messageTemplates.test.ts",
+    "apps/dashboard/test/crm/money.test.ts",
+    "apps/dashboard/test/crm/oneRupeeReader.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1201.json",
+    "docs/system-map/**",
+    "openspec/changes/desk-lists-and-amounts/**"
+  ],
+  "screens": [
+    "AI Assistant",
+    "Messages & offers",
+    "Plan requests on Today",
+    "WhatsApp box",
+    "Import members"
+  ],
+  "neighbour_screens": [
+    "Sell a plan",
+    "Collect payment",
+    "Member page"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words and rules on screens that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md: two critic readings on 24 Dec 2026. Part A (this card's files): ready after small repairs, every find answered. Part B (days of a freeze): not ready, not built"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "money, importMembers, messageTemplates, planRequests, launchFixes, planExecute, oneRupeeReader tests and e2e/desk-lists-and-amounts.spec.mjs; first cloud run follows"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Part A is built (tasks 1.1 to 2.3). Part B (days of a freeze) is not part of this card yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "9eba8e794",
+    "e89525ef1",
+    "9a9f090ed",
+    "b89e39755",
+    "7286ad41a"
+  ]
+}

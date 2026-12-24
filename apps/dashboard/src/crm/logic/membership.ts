@@ -13,6 +13,7 @@
 
 import { countOf } from './plural';
 import type {
+  Freeze,
   Member,
   Membership,
   MembershipState,
@@ -23,7 +24,7 @@ import type {
   Plan,
   Visit,
 } from '../types';
-import { addDays, addMonths, diffDays, formatDay, isValidDateISO, type DateISO } from './dates';
+import { addDays, addMonths, dateISOFromEpoch, diffDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { sumPaise, type Paise } from './money';
 import { isPassMember } from './passMembers';
 import { gymTerms, isPtMembership } from './pt';
@@ -375,6 +376,40 @@ export function extensionLine(line: string): ExtensionLine | null {
   const ext = /^\+(\d+) days \((.*)\): (\d{4}-\d{2}-\d{2}) -> (\d{4}-\d{2}-\d{2})$/.exec(line.trim());
   if (!ext) return null;
   return { days: Number(ext[1]), reason: ext[2]!, from: ext[3]!, to: ext[4]! };
+}
+
+/** R-1201: extra days that are a present, not a freeze. Every other reason is a freeze, also free words ("was ill"). PURE. */
+export function isGiftReason(reason: string): boolean {
+  return /^(Gift|Reward)\b/i.test(reason.trim());
+}
+
+/** Extra days the SERVER gave (0025, 0047): it writes the line and leaves `extraDaysAt` as it was. */
+const SERVER_REWARD = /^Reward - (Workout offer|Gym challenge)/;
+
+/**
+ * R-1201 (D1): the freezes of a plan: the saved rows, and after them the one that stands only in `extraDaysAt` (given
+ * before the rows were saved, or by an old open tab): it begins on the India day it was given. PURE.
+ */
+export function freezesOf(m: Pick<Membership, 'freezes' | 'extraDaysAt' | 'extraDays' | 'notes'>): Freeze[] {
+  const rows = [...(m.freezes ?? [])];
+  const at = m.extraDaysAt;
+  if (typeof at !== 'number' || rows.some((f) => f.at >= at)) return rows;
+  let given: ExtensionLine | null = null;
+  for (const line of (m.notes ?? '').split('\n')) {
+    const ext = extensionLine(line);
+    if (ext && !SERVER_REWARD.test(ext.reason)) given = ext;
+  }
+  const from = dateISOFromEpoch(at);
+  if (!given || isGiftReason(given.reason) || !from) return rows;
+  return [...rows, { at, from, to: addDays(from, m.extraDays ?? given.days), app: false }];
+}
+
+/** R-1201: how many freezes a plan keeps. */
+export const FREEZES_KEPT = 10;
+
+/** R-1201: the rows to save: oldest first, the newest FREEZES_KEPT. PURE. */
+export function keptFreezes(rows: readonly Freeze[]): Freeze[] {
+  return [...rows].sort((a, b) => a.at - b.at).slice(-FREEZES_KEPT);
 }
 
 /**

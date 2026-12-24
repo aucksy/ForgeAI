@@ -457,10 +457,13 @@ const NOT_MONEY_HEADER = / (id|no|nos|sr|s no|sno|serial|code|roll|receipt|invoi
 /**
  * A fees cell as paise (admin audit C7-5, 16 Oct 2026): "Rs. 1,500/-", "Rs 1500", "INR 1500",
  * "₹1,500", "1500 (paid)", "1500/- only", "1.5k", "1.2 lakh". Null when it is not an amount. PURE.
+ * R-1201: "1499,50" has a decimal comma (₹1,499.50); a comma that groups ("150,000", "1,00,000") goes, as before.
  */
 export function parseImportMoney(raw: string): number | null {
   let t = raw.normalize('NFKC').toLowerCase();
-  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ').replace(/[₹,]/g, '');
+  t = t.replace(/\([^)]*\)/g, ' ').replace(/\/-/g, ' ');
+  t = t.replace(/^(\D*\d{3,}),(\d{1,2})(?!\d|,)/, '$1.$2');
+  t = t.replace(/[₹,]/g, '');
   t = t.replace(/rupees|rupee|rs\.?|inr|only|paid/g, ' ').replace(/\s+/g, '');
   if (!t) return null;
   const scaled = /^(\d+(?:\.\d+)?)(k|l|lakh|lakhs|lac|lacs)$/.exec(t);

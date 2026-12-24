@@ -144,6 +144,7 @@ for (const size of SIZES) {
       await expect(newPlans(page)).toContainText(CORRECT);
       await expect(newPlans(page)).not.toContainText('more');
       await expect(main(page)).toContainText('2 members come with their plan and its dates (2 plan names), and ₹2,500 already paid as receipts.');
+      await expect(page.getByTestId('import-new-plans-failed')).toHaveCount(0);
       expect(savedSince(server, from)).toEqual([]); // only a preview
       await shot(page, `${size}-import-new-plans`);
     });

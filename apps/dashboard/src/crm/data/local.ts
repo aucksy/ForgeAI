@@ -48,7 +48,7 @@ import type {
   WorkoutPlanDraft,
 } from '../types';
 import { addDays, diffDays, formatDay, isValidDateISO, minDate, todayISO, type DateISO } from '../logic/dates';
-import { endDateForPlan, movedEndDate, moveStartProblem, unpaidForMembership } from '../logic/membership';
+import { endDateForPlan, freezesOf, isGiftReason, keptFreezes, movedEndDate, moveStartProblem, unpaidForMembership } from '../logic/membership';
 import {
   overDueProblem,
   priceProblem,
@@ -1014,7 +1014,7 @@ export class LocalCrmData implements CrmData {
     });
   }
 
-  async extendMembership(id: string, days: number, reason: string): Promise<Membership> {
+  async extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership> {
     return this.update((db) => {
       const membership = db.memberships.find((m) => m.id === id);
       if (!membership) throw new NotFoundError('That membership');
@@ -1052,6 +1052,8 @@ export class LocalCrmData implements CrmData {
       if (!Number.isInteger(days) || days < 1 || days > 365) {
         throw new Error('Days must be a whole number from 1 to 365.');
       }
+      // R-1201 (D1): read before the notes and `extraDaysAt` change: a freeze that stands only there moves into the list now.
+      const rows = freezesOf(membership);
       const before = membership.endsOn;
       membership.endsOn = addDays(membership.endsOn, days);
       membership.notes = appendNote(membership.notes, `+${days} days (${reason.trim() || 'extra days'}): ${before} -> ${membership.endsOn}`);
@@ -1059,12 +1061,17 @@ export class LocalCrmData implements CrmData {
       // R-1182: when, and how many: a pause asked in the app is then not given a second time without a question.
       membership.extraDaysAt = ts;
       membership.extraDays = days;
+      if (!isGiftReason(reason)) {
+        const today = this.today();
+        rows.push({ at: ts, ...(pause ?? { from: today, to: addDays(today, days) }), app: Boolean(pause) });
+      }
+      if (rows.length > 0) membership.freezes = keptFreezes(rows);
       membership.updatedAt = ts;
       return { ...membership };
     });
   }
 
-  async markPauseByHand(membershipId: string, requestId: string): Promise<Membership> {
+  async markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership> {
     return this.update((db) => {
       const membership = db.memberships.find((m) => m.id === membershipId);
       if (!membership) throw new NotFoundError('That membership');
@@ -1074,8 +1081,17 @@ export class LocalCrmData implements CrmData {
       const mark = requestMark(requestId);
       // The first tap was saved and its answer was lost: the mark is there already.
       if ((membership.notes ?? '').includes(mark)) return { ...membership };
+      // R-1201 (D1): the days given by hand WERE this pause, so its own days take their place: one pause, one freeze.
+      const rows = freezesOf(membership);
       membership.notes = appendNote(membership.notes, `Pause given by hand (${mark})`);
-      membership.updatedAt = this.now();
+      const ts = this.now();
+      if (pause) {
+        // Never before `extraDaysAt`: with a slow clock here, `freezesOf` would read the replaced freeze from the notes again.
+        const own = { at: Math.max(ts, membership.extraDaysAt ?? 0), ...pause, app: true };
+        const i = rows.findIndex((f) => !f.app && f.at === membership.extraDaysAt);
+        membership.freezes = keptFreezes(i < 0 ? [...rows, own] : rows.map((f, n) => (n === i ? own : f)));
+      }
+      membership.updatedAt = ts;
       return { ...membership };
     });
   }

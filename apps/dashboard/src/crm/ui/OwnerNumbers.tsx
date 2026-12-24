@@ -745,7 +745,7 @@ function ListEmpty({ id, registerUsed }: { id: NumberId; registerUsed: boolean }
       return <EmptyState title="Nobody owes money" body="Every plan is fully paid." />;
     case 'stopped':
       return registerUsed ? (
-        <EmptyState title="Everybody is coming" body="Every member with a running plan is coming as usual." />
+        <EmptyState title="Nobody has stopped coming" body="Every member with a running plan is coming as usual, or is on a freeze." />
       ) : (
         <EmptyState title="Start checking members in" body="After a few days of check-ins, this fills in by itself." />
       );

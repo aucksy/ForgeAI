@@ -14,6 +14,7 @@ const SRC = fileURLToPath(new URL('../../src', import.meta.url));
 
 const ALLOWED: Record<string, string> = {
   'forgeai.getStarted.': 'a copy only: the gym server keeps the choices too (R-1000, owner_save_setup_state)',
+  'forgeai.feeAsks.': 'requests to pay that this device still has to close on the server, 30 days at most (a device fact, R-1199)',
   'forgeai.sendQueue.': 'which members this device already sent a message to (a device fact)',
   'forgeai.staffJobs.v1.': 'a copy only until 0079 is live: the typed job is then sent to the gym server (R-522)',
   'forgeai.messageLang.': "the language this desk last wrote member messages in (this person's choice; a later card)",

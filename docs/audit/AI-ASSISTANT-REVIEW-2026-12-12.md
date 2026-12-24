@@ -156,3 +156,14 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1243: the "AI credits" sheet says that work without the AI is free, that one message is 1 credit for any
   number of members, and the day of each use. A broken answer of the help AI is logged with no letter of it. No new data goes
   to any AI.
+- 24 Dec 2026, R-1199: when a "Gym closed" message is the third or later of the day, its card says "This is your 3rd message
+  today. A “Gym closed” message still shows a phone pop-up." Before the assistant saves money for a plan, the open request
+  to pay in the member's app is closed; when the member paid online a moment ago, nothing is saved, the card says so and the
+  credits come back. No new data goes to any AI.
+- 24 Dec 2026, R-1201: when another plan is picked on a card of the assistant, price and joining fee both come from that plan
+  (before: the joining fee of the first plan stayed). The money boxes of the cards keep the text as typed and read it with the
+  panel's one reader of rupees; an amount that cannot be read blocks the save and the card says so. All of this is on the
+  device. No new data goes to any AI.
+- 24 Dec 2026, R-1201, part B: "no visit in 10 days" and "stopped coming" follow the panel's one rule: a member on a freeze is
+  not named while it runs, and a member with a new plan after a gap is counted from its first day. The line still says the
+  true days since the last visit. No new data goes to any AI.

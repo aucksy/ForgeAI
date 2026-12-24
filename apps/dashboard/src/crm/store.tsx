@@ -87,6 +87,8 @@ interface CrmContextValue {
    * newest records (the `snapshot` of the running tap is an old one). Throws when the server cannot be reached.
    */
   freshSnapshot: () => Promise<CrmSnapshot>;
+  /** R-1199: the same, with the ids of the records that still wait on this device (the server does not have them). */
+  freshRecords: () => Promise<{ snapshot: CrmSnapshot; waitingIds: ReadonlySet<string> }>;
   createMember: (draft: MemberDraft) => Promise<Member>;
   /** Import: many members in one save (see CrmData.createMembers). */
   createMembers: (drafts: readonly MemberDraft[]) => Promise<Member[]>;
@@ -113,9 +115,10 @@ interface CrmContextValue {
   updateEnquiry: (id: string, patch: EnquiryPatch) => Promise<void>;
   addExpense: (draft: ExpenseDraft) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
-  extendMembership: (id: string, days: number, reason: string) => Promise<void>;
+  /** R-1201: `pause` = the days a member asked for in the app (data/adapter.ts). */
+  extendMembership: (id: string, days: number, reason: string, pause?: { from: string; to: string }) => Promise<void>;
   /** R-1182: the days given by hand were this pause request (its mark in the plan's notes; no change of days). */
-  markPauseByHand: (membershipId: string, requestId: string) => Promise<void>;
+  markPauseByHand: (membershipId: string, requestId: string, pause?: { from: string; to: string }) => Promise<void>;
   moveMembershipStart: (id: string, newStart: string) => Promise<void>;
   /** R-893: "Remind me later" on the Due amount reminders card. */
   snoozeFeeDue: (id: string, day: DateISO, who: { id: string | null; name: string | null }) => Promise<void>;
@@ -283,7 +286,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     await reload();
   }, [db, reload]);
 
-  const freshSnapshot = useCallback(async () => {
+  const freshRecords = useCallback(async () => {
     try {
       if (db.refresh) {
         await db.refresh();
@@ -291,11 +294,12 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       }
       const snap = await db.load();
       setSnapshot(snap);
-      return snap;
+      return { snapshot: snap, waitingIds: new Set(db.deskState?.().waitingIds ?? []) };
     } finally {
       syncOffline();
     }
   }, [db, syncOffline]);
+  const freshSnapshot = useCallback(async () => (await freshRecords()).snapshot, [freshRecords]);
 
   // Online records: pick up what other devices saved — every few seconds while this tab is in
   // front, and at once when it comes back. Only a real change redraws the screens.
@@ -424,6 +428,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       reload,
       refreshNow,
       freshSnapshot,
+      freshRecords,
       createMember: (draft) => mutate((a) => a.createMember(draft)),
       createMembers: (drafts) => mutate((a) => a.createMembers(drafts)),
       importTerms: (items, importId) => mutate((a) => a.importTerms(items, importId)),
@@ -460,11 +465,11 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       updateEnquiry: async (id, patch) => void (await mutate((a) => a.updateEnquiry(id, patch))),
       addExpense: async (draft) => void (await mutate((a) => a.addExpense(draft))),
       removeExpense: async (id) => void (await mutate((a) => a.removeExpense(id))),
-      extendMembership: async (id, days, reason) => {
-        await mutate((a) => a.extendMembership(id, days, reason));
+      extendMembership: async (id, days, reason, pause) => {
+        await mutate((a) => a.extendMembership(id, days, reason, pause));
         noteAccessChange({ membershipId: id });
       },
-      markPauseByHand: async (membershipId, requestId) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId))),
+      markPauseByHand: async (membershipId, requestId, pause) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId, pause))),
       moveMembershipStart: async (id, newStart) => {
         await mutate((a) => a.moveMembershipStart(id, newStart));
         noteAccessChange({ membershipId: id });
@@ -501,7 +506,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         }
       },
     };
-  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, freshSnapshot, mutate, db, desk, syncOffline, prepareOffline]);
+  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, freshSnapshot, freshRecords, mutate, db, desk, syncOffline, prepareOffline]);
 
   const sendAgain = useCallback(async () => {
     try {

@@ -4,9 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Action, ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { executeTask, resetExecuteMemory, saveTask, type AssistWriter, type ExecuteDeps } from '../../../src/crm/assistant/execute';
-import { checkDraft, messageReach, messageWords, planAction, type Draft, type MessageDraftA, type PlanData } from '../../../src/crm/assistant/plan';
+import { UNREAD_AMOUNT, UNREAD_AMOUNT_WORDS, checkDraft, messageReach, messageWords, pickedPlan, planAction, type AddMemberDraft, type Draft, type MessageDraftA, type PlanData, type RenewDraft } from '../../../src/crm/assistant/plan';
+import { unpaidForMembership } from '../../../src/crm/logic/membership';
+import { formatINR } from '../../../src/crm/logic/money';
+import type { PayRequest } from '../../../src/crm/pay/payApi';
 import { whenWords, type SentMessage } from '../../../src/crm/shop/messages';
-import { NOW, planData, TODAY } from './gym';
+import { makePlan } from '../fixtures';
+import { fixtureGym, NOW, planData, TODAY } from './gym';
 
 const d = planData();
 
@@ -102,6 +106,78 @@ describe('drafts', () => {
   });
 });
 
+// R-1201 (D4): price and joining fee come from the picked plan, by the rule of the Sell form.
+describe('another plan brings its own fee', () => {
+  const s = fixtureGym();
+  const gold = makePlan({ id: 'plan_gold', name: 'Gold', priceP: 200_000, joiningFeeP: 50_000, sortOrder: 4 });
+  const silver = makePlan({ id: 'plan_silver', name: 'Silver', priceP: 150_000, joiningFeeP: 0, sortOrder: 5 });
+  const off = makePlan({ id: 'plan_off', name: 'Old Gold', priceP: 90_000, joiningFeeP: 10_000, active: false, sortOrder: 6 });
+  const data = planData({ snapshot: { ...s, plans: [...s.plans, gold, silver, off] } });
+  const add = (plan: string) =>
+    draftOf({ tool: 'add_member', input: { name: 'Ravi Jain', phone: '9829033333', gender: '', plan, months: 0, start: '', amount_paid: 1000, method: 'upi', batch: '', notes: '' } }, data) as AddMemberDraft;
+  const renew = (member: string) => draftOf({ tool: 'renew', input: { member, plan: 'Silver', months: 0, amount_paid: 0, method: 'cash' } }, data) as RenewDraft;
+
+  it('new member, another plan: Gold with a fee of ₹500, then Silver with none', () => {
+    const dr = add('Gold');
+    expect(dr).toMatchObject({ planId: 'plan_gold', priceP: 200_000, joiningFeeP: 50_000 });
+    const next = pickedPlan(dr, 'plan_silver', data);
+    // The day, the money received and the way of paying stay as he said them.
+    expect(next).toEqual({ ...dr, planId: 'plan_silver', priceP: 150_000, joiningFeeP: 0 });
+    expect(fields(next, data)).toEqual([]);
+  });
+
+  it('new member, a plan with a fee: Gold in place of Silver', () => {
+    expect(pickedPlan(add('Silver'), 'plan_gold', data)).toMatchObject({ planId: 'plan_gold', priceP: 200_000, joiningFeeP: 50_000 });
+  });
+
+  it('a renewal: no joining fee is added', () => {
+    const dr = renew('Preeti');
+    expect(pickedPlan(dr, 'plan_gold', data)).toEqual({ ...dr, planId: 'plan_gold', priceP: 200_000, joiningFeeP: 0 });
+  });
+
+  it('no plan, or a plan that is not on sale: price and joining fee are 0', () => {
+    for (const id of ['', 'plan_off', 'nonsense']) {
+      expect(pickedPlan(add('Gold'), id, data), id).toMatchObject({ planId: null, priceP: 0, joiningFeeP: 0 });
+    }
+  });
+});
+
+// R-1201 (D5): a typed amount that cannot be read blocks the save, and the card says it one time.
+describe('an amount that cannot be read', () => {
+  const amountProblems = (dr: Draft) => checkDraft(dr, d).problems.filter((p) => p.field === 'collectNowP' || p.field === 'amountP');
+
+  it('each of the four drafts with money: exactly one amount problem', () => {
+    const add = draftOf({ tool: 'add_member', input: { name: 'Ravi Jain', phone: '9829033333', gender: '', plan: 'Monthly', months: 0, start: '', amount_paid: 500, method: 'cash', batch: '', notes: '' } });
+    const renew = draftOf({ tool: 'renew', input: { member: 'Preeti', plan: '', months: 0, amount_paid: 1200, method: 'cash' } });
+    const pay = draftOf({ tool: 'record_payment', input: { member: 'pooja', amount: 2000, method: 'upi', note: '' } });
+    const spend = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'upi', note: '' } });
+    const bad: [Draft, string][] = [
+      [{ ...add, collectNowP: UNREAD_AMOUNT, amountText: '1500 cash' } as Draft, 'collectNowP'],
+      [{ ...renew, collectNowP: UNREAD_AMOUNT, amountText: '1499.' } as Draft, 'collectNowP'],
+      [{ ...pay, amountP: UNREAD_AMOUNT, amountText: '15,00' } as Draft, 'amountP'],
+      [{ ...spend, amountP: UNREAD_AMOUNT, amountText: '500 500' } as Draft, 'amountP'],
+    ];
+    for (const [dr, field] of bad) {
+      expect(amountProblems(dr), dr.tool).toEqual([{ field, message: { text: 'This amount cannot be read. Type it like 1500 or 1499.50.' } }]);
+      expect(fields(dr), dr.tool).toEqual([field]);
+    }
+    expect(UNREAD_AMOUNT_WORDS).toBe('This amount cannot be read. Type it like 1500 or 1499.50.');
+  });
+
+  it('a new member with no plan: the amount is still named', () => {
+    const add = draftOf({ tool: 'add_member', input: { name: 'Ravi Jain', phone: '9829033333', gender: '', plan: '', months: 0, start: '', amount_paid: 0, method: 'none', batch: '', notes: '' } });
+    expect(fields(add)).toEqual([]);
+    expect(fields({ ...add, collectNowP: UNREAD_AMOUNT } as Draft)).toEqual(['collectNowP']);
+  });
+
+  it('it is never saved: no credit is spent and nothing is written', async () => {
+    const pay = { ...draftOf({ tool: 'record_payment', input: { member: 'pooja', amount: 2000, method: 'upi', note: '' } }), amountP: UNREAD_AMOUNT } as Draft;
+    const { deps, calls } = fakeDeps();
+    expect(await executeTask({ id: 't-unread', drafts: [pay] }, d, deps)).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('message drafts and the server limits', () => {
   it('the words for the chosen language; "gym" follows the Messages page', () => {
     const i = (message({ title_hi: 'Plan khatam', body_hi: 'Is hafte renew karein' }).input as ToolInputs['draft_message']);
@@ -140,6 +216,9 @@ describe('message drafts and the server limits', () => {
     const third = checkDraft({ ...dr, kind: 'reminder' }, { ...d, sent: today(2) });
     expect(third.problems).toEqual([]);
     expect(third.warnings[0].text).toMatch(/3rd message today/);
+    // R-1199: "Gym closed" still rings, and the card says so.
+    const closed = checkDraft({ ...dr, kind: 'closed', day: TODAY }, { ...d, sent: today(2) });
+    expect(closed.warnings[0].text).toBe('This is your 3rd message today. A “Gym closed” message still shows a phone pop-up.');
   });
 
   it('a group with nobody in it is refused', () => {
@@ -173,6 +252,8 @@ function fakeDeps(over: Partial<ExecuteDeps> = {}) {
     }),
     saveDiet: vi.fn(async () => { calls.push('saveDiet'); return { id: 'diet_new' }; }),
     queueWhatsApp: vi.fn(() => { calls.push('queueWhatsApp'); }),
+    // R-1199: the open "please pay" request is closed; nobody paid online a moment ago.
+    beforeDeskMoney: vi.fn(async () => null),
     key: 'owner-key-123456789',
     taker: { id: 'u1', name: 'Owner' },
     ...over,
@@ -194,6 +275,53 @@ describe('doing a confirmed task', () => {
     expect(calls).toEqual(['owner_ai_spend', 'recordPayment']);
     expect(deps.rpc).toHaveBeenCalledWith('owner_ai_spend', expect.objectContaining({ p_key: deps.key, p_task_id: 't1', p_credits: 1 }));
     expect(writer.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ memberId: 'm_pooja', membershipId: 'ms_pooja', amountP: 200_000, method: 'upi', paidOn: TODAY, requestId: 'req-record_payment' }));
+  });
+
+  // R-1199: the request in the member's app is closed before the cash is saved, as Collect payment does.
+  it('a payment closes the open request for that plan first, with the amount and what is due', async () => {
+    const { deps, calls } = fakeDeps();
+    (deps.beforeDeskMoney as ReturnType<typeof vi.fn>).mockImplementation(async () => { calls.push('beforeDeskMoney'); return null; });
+    const pay = draftOf({ tool: 'record_payment', input: { member: 'pooja', amount: 1000, method: 'cash', note: '' } });
+    const plan = d.snapshot.memberships.find((m) => m.id === 'ms_pooja')!;
+    const dueP = unpaidForMembership(plan, d.snapshot.payments);
+    expect(dueP).toBeGreaterThan(0);
+    expect(await executeTask({ id: 't-ask-1', drafts: [pay] }, d, deps)).toMatchObject({ ok: true });
+    expect(calls).toEqual(['owner_ai_spend', 'beforeDeskMoney', 'recordPayment']);
+    expect(deps.beforeDeskMoney).toHaveBeenCalledWith('fee', 'ms_pooja', { amountP: 100_000, dueP });
+  });
+
+  it('she paid online a moment ago: nothing is saved, the owner is told, and the credits come back', async () => {
+    const paid = { id: 'pr_1', status: 'paid', paidP: 150_000, amountP: 200_000, testMode: false } as unknown as PayRequest;
+    const { deps, calls, writer } = fakeDeps({ beforeDeskMoney: vi.fn(async () => paid) });
+    const pay = draftOf({ tool: 'record_payment', input: { member: 'pooja', amount: 1500, method: 'cash', note: '' } });
+    const r = await executeTask({ id: 't-ask-2', drafts: [pay] }, d, deps);
+    expect(r).toMatchObject({ ok: false, reason: 'failed', refunded: true });
+    expect(r.steps[0]).toMatchObject({ tool: 'record_payment', ok: false });
+    expect(r.steps[0].words.text).toBe(
+      '{name} has just paid {amount} online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.',
+    );
+    const pooja = d.allViews.find((v) => v.member.id === 'm_pooja')!.member.fullName;
+    expect(r.steps[0].words.vars).toEqual({ name: pooja, amount: formatINR(150_000) });
+    expect(writer.recordPayment).not.toHaveBeenCalled();
+    expect(calls).toEqual(['owner_ai_spend', 'owner_ai_refund']);
+  });
+
+  it('a payment that saved is not asked about again when the task is done again', async () => {
+    let online = false;
+    const { deps, writer } = fakeDeps({
+      rpc: vi.fn(async (fn: string) => {
+        if (fn === 'owner_ai_refund' && !online) throw new Error('offline');
+        return (fn === 'owner_ai_spend' ? { balance: 41 } : { ok: true }) as never;
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    (writer.addExpense as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => { throw new Error('offline'); });
+    const pay = draftOf({ tool: 'record_payment', input: { member: 'pooja', amount: 500, method: 'cash', note: '' } });
+    const expense = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
+    expect(await executeTask({ id: 't-ask-3', drafts: [pay, expense] }, d, deps)).toMatchObject({ ok: false, paid: true });
+    online = true;
+    expect(await executeTask({ id: 't-ask-3', drafts: [pay, expense] }, d, deps)).toMatchObject({ ok: true });
+    expect(deps.beforeDeskMoney).toHaveBeenCalledTimes(1);
+    expect(writer.recordPayment).toHaveBeenCalledTimes(1);
   });
 
   // R-687 G0 family (30 Nov 2026): Enquiries opens on "Follow up today". The Assistant's new enquiry is called back

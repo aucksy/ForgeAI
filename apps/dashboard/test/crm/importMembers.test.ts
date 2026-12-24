@@ -16,6 +16,7 @@ import {
   MAX_IMPORT_ROWS,
   parseCsv,
   parseGender,
+  parseImportMoney,
   parseImportPhone,
   parseSheetDate,
   pastYear,
@@ -32,6 +33,23 @@ import {
 import { makeMember } from './fixtures';
 
 const TODAY = '2026-10-15';
+
+// R-1201 (D5): every comma was removed, so "1499,50" was read as ₹1,49,950.
+describe('parseImportMoney: a decimal comma', () => {
+  it('"1499,50" is ₹1,499.50', () => {
+    expect(parseImportMoney('1499,50')).toBe(149_950);
+    expect(parseImportMoney('Rs. 1499,50')).toBe(149_950);
+    expect(parseImportMoney('1499,5')).toBe(149_950);
+  });
+
+  it('still works: commas that group, "/-" and "k"', () => {
+    expect(parseImportMoney('1,500')).toBe(150_000);
+    expect(parseImportMoney('150,000')).toBe(15_000_000);
+    expect(parseImportMoney('1,00,000')).toBe(10_000_000);
+    expect(parseImportMoney('Rs. 1,500/-')).toBe(150_000);
+    expect(parseImportMoney('1.5k')).toBe(150_000);
+  });
+});
 
 describe('guessColumns', () => {
   it('reads plain English headers', () => {
