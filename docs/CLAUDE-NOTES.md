@@ -7,6 +7,10 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1261. Is it worth moving to AWS for its bigger free plan? - 24 Dec 2026
+
+He asked: research the new AWS $0 plan; is moving from Supabase worth it now, how much work, how much risk, with launch close. Done: answered in chat (do not move), F603 added as Idea. Nothing changed in code or on live. Facts: Amplify Basic = 1 GB database, 100 BCU-hours, awake minimum 0.5 BCU, sleeps after 5 idle minutes, pauses at the limit; our HQ server calls the database every minute. Supabase that day: 73 of 500 MB; log query 366% of the free allowance (not enforced yet), log ingestion 94%.
+
 ## Admin Panel and HQ chat: state on 24 Dec 2026, 04:32 IST
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Private work and the full log: STATE-admin.md in the hand-over folder on the laptop.
