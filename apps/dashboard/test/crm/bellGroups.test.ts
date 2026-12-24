@@ -39,6 +39,8 @@ describe('payment notices', () => {
   });
 
   it('everything else is not about money', () => {
+    expect(paymentTone({ kind: 'plan_paid' })).toBe('paid');
+    expect(paymentTone({ kind: 'plan_payment_refused' })).toBe('problem');
     expect(paymentTone({ kind: 'member_question', line: 'Asha asked a workout question.' })).toBeNull();
     expect(paymentTone({ kind: 'member_joined', line: 'Ravi joined your gym.' })).toBeNull();
     expect(paymentTone({ kind: 'shop_order', line: 'Asha ordered a shaker from the shop.' })).toBeNull();
@@ -214,6 +216,9 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.BELL_BAND?.fee_due).toBe('now');
     expect(g.BELL_BAND?.phone_link).toBe('now');
     expect(g.BELL_BAND?.pin_reset).toBe('now');
+    expect(g.BELL_BAND?.support_open).toBe('now');
+    expect(g.BELL_BAND?.plan_payment_refused).toBe('now');
+    expect(g.BELL_BAND?.plan_paid).toBe('info');
     expect(g.BELL_BAND?.trainer_question).toBe('today');
     expect(g.BELL_BAND?.plan_request).toBe('today');
     expect(g.BELL_BAND?.paid_online).toBe('info');
@@ -242,6 +247,9 @@ describe('R-1007: one kind table for the bell groups', () => {
     }
     expect(g.BELL_VERB?.member_question).toBe('Reply');
     expect(g.BELL_VERB?.online_join).toBe('See request');
+    expect(g.BELL_VERB?.support_open).toBe('See why');
+    expect(g.BELL_VERB?.plan_payment_refused).toBe('See why');
+    expect(g.BELL_VERB?.plan_paid).toBeNull();
   });
 
   it('splits a list into the groups in board order, keeping each group in the list\'s order, leaving empty ones out', () => {

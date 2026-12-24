@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Action, ToolInputs } from '../../../src/crm/assistant/catalogue';
 import { executeTask, resetExecuteMemory, saveTask, type AssistWriter, type ExecuteDeps } from '../../../src/crm/assistant/execute';
 import { checkDraft, messageReach, messageWords, planAction, type Draft, type MessageDraftA, type PlanData } from '../../../src/crm/assistant/plan';
-import type { SentMessage } from '../../../src/crm/shop/messages';
+import { whenWords, type SentMessage } from '../../../src/crm/shop/messages';
 import { NOW, planData, TODAY } from './gym';
 
 const d = planData();
@@ -222,6 +222,19 @@ describe('doing a confirmed task', () => {
     expect((deps.queueWhatsApp as ReturnType<typeof vi.fn>).mock.calls[0][0].map((v: { member: { id: string } }) => v.member.id)).toEqual(['m_pooja']);
   });
 
+  it('R-1235 D: a message for later says when it goes out, never "Sent"', async () => {
+    const { deps } = fakeDeps();
+    const audience = (names: string[]) => ({ group: 'members' as const, days: 0, plan: '', batch: '', trainer: '', names });
+    const later = (id: string, names: string[]) => ({ ...(draftOf(message({ audience: audience(names) })) as MessageDraftA), requestId: id, sendAt: '2026-11-13T08:00' });
+    const both = await executeTask({ id: 't-later', drafts: [later('r-later', ['Preeti', 'Pooja'])] }, d, deps);
+    expect(both.steps[0].words.text).toBe('Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.');
+    expect(both.steps[0].words.vars).toMatchObject({ when: whenWords(Date.parse('2026-11-13T08:00:00+05:30')) });
+    const one = await executeTask({ id: 't-later-1', drafts: [later('r-later-1', ['Preeti'])] }, d, deps);
+    expect(one.steps[0].words.text).toBe('Goes out {when} to {app} in the app.');
+    const now = await executeTask({ id: 't-now', drafts: [{ ...later('r-now', ['Preeti']), sendAt: '' }] }, d, deps);
+    expect(now.steps[0].words.text).toBe('Sent to {app} in the app.');
+  });
+
   it('gives the credits back when a step fails, and says it calmly (the error is logged)', async () => {
     const { deps, calls } = fakeDeps();
     (deps.writer.addExpense as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('Failed to fetch'));
@@ -230,6 +243,61 @@ describe('doing a confirmed task', () => {
     expect(r).toMatchObject({ ok: false, reason: 'failed', refunded: true, words: { text: 'This did not save. Check the internet and try again.' } });
     expect(calls).toEqual(['owner_ai_spend', 'owner_ai_refund']);
     expect(console.warn).toHaveBeenCalled();
+  });
+
+  // R-1235 E (F571): the internet drops while it saves, so the give-back fails too.
+  it('the credits could not be given back: the same task again finishes the work and takes no new credit', async () => {
+    let online = true;
+    const asked: string[] = [];
+    const { deps, writer } = fakeDeps({
+      rpc: vi.fn(async (fn: string) => {
+        asked.push(fn);
+        if (!online) throw new Error('Failed to fetch');
+        return { balance: 41 };
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    (writer.addExpense as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {
+      online = false;
+      throw new Error('Failed to fetch');
+    });
+    const dr = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
+    expect(await executeTask({ id: 't-drop', drafts: [dr] }, d, deps)).toMatchObject({ ok: false, reason: 'failed', refunded: false, paid: true });
+    online = true;
+    expect(await executeTask({ id: 't-drop', drafts: [dr] }, d, deps)).toMatchObject({ ok: true });
+    expect(asked).toEqual(['owner_ai_spend', 'owner_ai_refund']);
+    expect(writer.addExpense).toHaveBeenCalledTimes(2);
+  });
+
+  it('the answer of the give-back was lost: when the next try fails too, the server says the credit is back', async () => {
+    let n = 0;
+    const { deps, writer } = fakeDeps({
+      rpc: vi.fn(async (fn: string) => {
+        if (fn === 'owner_ai_spend') return { balance: 41 };
+        n += 1;
+        throw new Error(n === 1 ? 'Failed to fetch' : 'ALREADY_REFUNDED');
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    (writer.addExpense as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Failed to fetch'));
+    const dr = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
+    expect(await executeTask({ id: 't-back', drafts: [dr] }, d, deps)).toMatchObject({ refunded: false, paid: true });
+    expect(await executeTask({ id: 't-back', drafts: [dr] }, d, deps)).toMatchObject({ refunded: true, paid: false });
+  });
+
+  it('the spend got no answer but the server took the credit: the next try saves, and does not say "done already"', async () => {
+    let n = 0;
+    const { deps, writer } = fakeDeps({
+      rpc: vi.fn(async () => {
+        n += 1;
+        throw new Error(n === 1 ? 'Failed to fetch' : 'ALREADY_SPENT');
+      }) as unknown as ExecuteDeps['rpc'],
+    });
+    const dr = draftOf({ tool: 'add_expense', input: { amount: 1500, category: 'repairs', date: '', method: 'none', note: '' } });
+    expect(await executeTask({ id: 't-lost', drafts: [dr] }, d, deps)).toMatchObject({ ok: false, reason: 'spend_failed' });
+    expect(writer.addExpense).not.toHaveBeenCalled();
+    expect(await executeTask({ id: 't-lost', drafts: [dr] }, d, deps)).toMatchObject({ ok: true });
+    expect(writer.addExpense).toHaveBeenCalledTimes(1);
+    // Another task that was really done before still says so.
+    expect(await executeTask({ id: 't-other', drafts: [dr] }, d, deps)).toMatchObject({ ok: false, reason: 'already' });
   });
 
   it('no credits: nothing runs', async () => {

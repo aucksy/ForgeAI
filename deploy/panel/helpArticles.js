@@ -22,7 +22,8 @@ export const ALL_HELP_ARTICLES = [
       'Today is the first page of the admin app. It shows what needs doing now. ' +
       'At the top, "Quick actions" holds your most-used buttons. Tap "Change buttons" to pick them. ' +
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approving a renewal adds the fee to what they owe; they pay at the desk. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" on a card for the full list. ' +
+      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'Under "Latest from your members", tap the X to remove a news line. ' +
       '"Last week at your gym" can be sent to yourself or a partner with "Share on WhatsApp".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
@@ -74,6 +75,17 @@ export const ALL_HELP_ARTICLES = [
       'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
       'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. Undo brings it back. ' +
       '"History" keeps the last 7 days. Each person has their own list.',
+  },
+  {
+    // R-1235 (F569): "Pay MettleUp" is live since 7 Nov 2026 (0060) and had no help.
+    id: 'pay-mettleup-plan',
+    who: 'owner',
+    title: 'How to pay MettleUp for your gym plan',
+    text:
+      'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
+      '3. Send the reference number. The page shows "Waiting for confirmation". When MettleUp confirms the payment, you see the date that your plan is paid until. ' +
+      'If MettleUp could not confirm it, your plan does not change. The page says why, and you can send the details again.',
+    screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
   },
   {
     id: 'add-a-member',
@@ -453,11 +465,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put up the join poster so members join in the app',
     text:
-      '1. Tap More, then "Invite members". ' +
+      '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
-      '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
-      'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
-      'If a member cannot install the app, give them your gym code or add them at the desk. ' +
+      '3. To send the link, tap "Send on WhatsApp" or "Copy link". ' +
+      'Members scan the poster, get the MettleUp app, and tap Join. ' +
+      'An iPhone gets it from TestFlight, Apple\'s free app; after the install, they scan again. ' +
+      'If a member cannot install the app, add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',
@@ -482,8 +495,8 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). It has three tabs. ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how many members, memberships sold, payments and check-ins are saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access" is on Help and feedback.',
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -987,7 +1000,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account backs up your data. When you sign in, MettleUp saves your workouts, routines and body weight automatically. ' +
+      'When you sign in, MettleUp backs up your workouts, routines and body weight automatically. ' +
       'On a new phone, sign in with the same account, and your workouts come back. ' +
       'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
       '"Download my data" saves one file with everything. ' +
@@ -1025,7 +1038,7 @@ export const ALL_HELP_ARTICLES = [
     unreleased: 'R-372: switched off 5 Nov 2026',
     title: 'See which muscles are ready for your next workout, and build a quick workout',
     text:
-      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting from the workouts you logged. Tap it to open "Ready for your next workout": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
+      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting. Tap it: the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
       'It uses only the workouts you logged; sleep and soreness are not counted. ' +
       'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from your previous workouts. Tap "Start this workout".',
     screens: ['apps/mobile/src/app/ready.tsx', 'apps/mobile/src/app/quick.tsx'],
@@ -1076,10 +1089,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Member app: tap the small round button on the edge of any screen, or open Profile, tap Settings, then "Help and feedback". ' +
       'Type, or tap Speak and talk in Hindi or English, then tap Send. ' +
-      'To hide the round button, turn off "Show the feedback button on every screen" on that page. You can also drag it up or down. ' +
-      'Admin app: tap More, then "Help and feedback", type your message, then tap Send. ' +
-      'A question may get an answer at once. Tap Yes or No to say if it helped. Every message is read. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists every time they looked.',
+      'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
+      'Admin app: tap More, then "Help and feedback". ' +
+      'A question may get an answer at once. Every message is read. ' +
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {
@@ -1113,7 +1126,6 @@ export function helpArticlesFor(env) {
 
 export const NO_HELP_SCREENS = {
   'apps/dashboard/src/crm/ui/screens/MettleUpReceipt.tsx': 'Not live yet (billing step 3: one MettleUp receipt, opened from Pay MettleUp; server 0063 is not applied). Its help goes in the Pay MettleUp article when that goes live.',
-  'apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx': 'Not live yet (T79 Pay MettleUp: server 0060 is not applied and MettleUp has not added its payment details); the screen says so itself. Its help article is written when it goes live.',
   'apps/dashboard/src/crm/ui/screens/EntryMachines.tsx': 'Not live yet (F103 entry machines: server 0059 and the gate are not switched on); the screen says so itself. Its help article is written when it goes live.',
   'apps/mobile/src/app/_layout.tsx': 'The app frame around every screen; nothing to tap.',
   'apps/mobile/src/app/(tabs)/_layout.tsx': 'The bottom tab bar frame; each tab has its own article.',

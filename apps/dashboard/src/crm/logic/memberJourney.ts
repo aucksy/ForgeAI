@@ -18,11 +18,13 @@ import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
 import { formatINR } from './money';
+import { hasRealName } from './oneForm';
 import { receiptMessage, type GymWords } from './whatsapp';
 
 /**
  * Step 3's boxes as the form opens: empty when added by hand, or filled with what the person already gave (a request
- * from the app or the join page, an enquiry, an app member). The only difference between the ways in. PURE.
+ * from the app or the join page, an enquiry, an app member). The only difference between the ways in. R-1189: the
+ * server's "App member" (their app sent no name) is no name: the box is empty, so Next asks for the real one. PURE.
  */
 export function journeyForm(initial: { fullName?: string; phone?: string; gender?: Gender } | null | undefined, today: DateISO): MemberFormDraft {
   const blank = emptyMemberForm(today);
@@ -30,7 +32,7 @@ export function journeyForm(initial: { fullName?: string; phone?: string; gender
   const phone = initial.phone ? splitE164(initial.phone) : null;
   return {
     ...blank,
-    fullName: initial.fullName ?? '',
+    fullName: hasRealName(initial.fullName) ? (initial.fullName ?? '') : '',
     gender: initial.gender ?? blank.gender,
     dialCode: phone?.dialCode ?? blank.dialCode,
     phone: phone?.national ?? '',
@@ -64,11 +66,14 @@ export interface JourneyResult {
 export class JourneyPlanError extends Error {
   readonly member: Member;
   readonly reason: unknown;
-  constructor(member: Member, reason: unknown) {
+  /** F593: this press made the member. Their photo is not saved yet: the press that sells the plan saves it. */
+  readonly created: boolean;
+  constructor(member: Member, reason: unknown, created = false) {
     super(reason instanceof Error ? reason.message : 'The plan was not saved.');
     this.name = 'JourneyPlanError';
     this.member = member;
     this.reason = reason;
+    this.created = created;
   }
 }
 
@@ -93,7 +98,7 @@ export async function saveMemberJourney(deps: JourneyDeps, input: JourneyInput):
     const sold = await deps.sellMembership({ ...input.sale, memberId: member.id });
     return { member, created, sold };
   } catch (e) {
-    throw new JourneyPlanError(member, e);
+    throw new JourneyPlanError(member, e, created);
   }
 }
 

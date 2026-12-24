@@ -100,7 +100,10 @@ export function namesFor(source) {
   for (const a of arts) {
     for (const m of String(a.text).matchAll(/"([^"]{2,40})"/g)) {
       // A worked example ("Next: 42.5 kg x 7") or a placeholder ("Add ... members") is not a name.
-      if (!/\d|\.\.\./.test(m[1])) names.add(m[1].trim());
+      // A name that a topic title already says (alone, or in brackets or quotes) is not said again: the list stays small.
+      const name = m[1].trim();
+      const inTitle = arts.some((x) => x.title === name || x.title.includes(`(${name})`) || x.title.includes(`("${name}")`));
+      if (!/\d|\.\.\./.test(name) && !inTitle) names.add(name);
     }
   }
   return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${[...names].join(' | ')}`;

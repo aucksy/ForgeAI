@@ -221,9 +221,9 @@ appId: com.mettleup.app
     visible: "^Sign in to join ${TGYM}$"
     timeout: 30000
 - takeScreenshot: rel-r1131-7-after-erase-gym-kept
-# Now a new account.
+# Now a new account. The box "I'm 18 or older" keeps its tick through the erase (TF-305): no sub-agree.yaml here, its tap
+# would take the tick away.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
-- runFlow: sub-agree.yaml
 - runFlow:
     file: sub-see-id.yaml
     env:

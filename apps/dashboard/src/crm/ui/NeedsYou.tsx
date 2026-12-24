@@ -25,7 +25,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
-import { ALERT_WORDS, alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
+import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
 import { useCrm } from '../store';
@@ -49,7 +49,7 @@ import {
   type NeedsLine,
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
-import { cardRoute, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
+import { canRemoveOnToday, cardRoute, INBOX_WORDS, keepHere, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox, type HereChange } from '../logic/alertInbox';
 import { turnOnPush } from '../shop/webPushApi';
 import { PUSH_WORDS } from '../logic/webPush';
 import { usePushLost } from '../logic/pushKeepAlive';
@@ -62,9 +62,12 @@ import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessag
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
 import { landOn, ringRow } from './landOn';
+import { openFromAlert } from './alertTaps';
 import { askRow, openPanelRoute } from './openRequest';
 import { navigate, useAddressChanges } from './router';
-import { Button, Card, color, font, radius, space } from './kit';
+import { t } from '../lang/lang';
+import { CrossMark } from './BellInbox';
+import { Button, Card, color, font, radius, space, TOUCH, UndoBar } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
 import { paymentTone } from '../logic/bellGroups';
 
@@ -101,9 +104,9 @@ export interface InboxDo {
   read: (ids: readonly string[]) => void;
   /** Its page was opened (bell or Today). */
   opened: (id: string) => void;
-  /** The X, and its Undo. */
-  remove: (id: string) => void;
-  undo: (id: string) => void;
+  /** The X, and its Undo. `onFail`: it was not saved, and the list shows again what the server has. */
+  remove: (id: string, onFail?: () => void) => void;
+  undo: (id: string, onFail?: () => void) => void;
 }
 
 const NO_INBOX_DO: InboxDo = { read: () => undefined, opened: () => undefined, remove: () => undefined, undo: () => undefined };
@@ -152,7 +155,7 @@ function notify(title: string, body: string, route: string, tag: string): void {
     const n = new Notification(title, { body, tag });
     n.onclick = () => {
       window.focus();
-      openPanelRoute(route);
+      openFromAlert(route);
       n.close();
     };
   } catch (e) {
@@ -213,6 +216,19 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   };
   const changedRef = useRef(changed);
   changedRef.current = changed;
+  // F588: one counter for the reads of the alerts list and for each X or Undo made here, so an answer that is older than
+  // the tap never puts a removed line back (a full read waits for the other lists, so it can come seconds later).
+  const step = useRef(0);
+  const here = useRef(new Map<string, HereChange>());
+  const lastRead = useRef(0);
+  /** The list as it may show now; null when a newer read was already shown. */
+  const freshInbox = useRef((box: AlertInbox, startedAt: number): AlertInbox | null => {
+    if (startedAt < lastRead.current) return null;
+    lastRead.current = startedAt;
+    const out = keepHere(box, here.current, startedAt, Date.now());
+    for (const [id, c] of here.current) if (c.savedAt !== null && c.savedAt < startedAt) here.current.delete(id);
+    return out;
+  });
 
   /** Read the lists named (all of them when none are named). */
   const readParts = useCallback(
@@ -326,6 +342,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       let show: (() => void) | null = null;
       try {
         // R-604: this person's list from the server (0098) when it has one; else 0075's list, as before.
+        const startedAt = ++step.current;
         const box = await getAlertInbox(key);
         const r = box !== 'missing' ? box.open : await getAlerts(key);
         if (r !== 'missing') {
@@ -342,8 +359,10 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
         // The server's clock moves on every answer: left out of the signature (only a real change redraws).
         const nextBox = box === 'missing' ? null : { ...box, now: 0 };
         show = () => {
+          const mine = box === 'missing' ? null : freshInbox.current(box, startedAt);
+          if (box !== 'missing' && mine === null) return;
           if (changedRef.current('alerts', next)) setAlerts(next);
-          if (changedRef.current('inbox', nextBox)) setInbox(box === 'missing' ? null : box);
+          if (changedRef.current('inbox', nextBox)) setInbox(mine);
         };
       } catch (e) {
         ok = false;
@@ -371,9 +390,12 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   const reloadInbox = useCallback(async () => {
     if (!key) return;
     try {
+      const startedAt = ++step.current;
       const box = await getAlertInbox(key);
       if (box === 'missing') return;
-      if (changedRef.current('inbox', { ...box, now: 0 })) setInbox(box);
+      const mine = freshInbox.current(box, startedAt);
+      if (mine === null) return;
+      if (changedRef.current('inbox', { ...box, now: 0 })) setInbox(mine);
       if (changedRef.current('alerts', box.open)) setAlerts(box.open);
     } catch (e) {
       console.warn('[ForgeErr] needs you: alerts list again', e);
@@ -385,11 +407,36 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   const inboxDo = useMemo<InboxDo>(() => {
     // One after another, in the order they were made: an X and its quick Undo must reach the server in that order.
     let queue: Promise<void> = Promise.resolve();
-    const send = (what: string, job: () => Promise<void>) => {
+    const send = (what: string, job: () => Promise<void>, onFail?: () => void) => {
       queue = queue
         .then(job)
-        .catch((e: unknown) => console.warn(`[ForgeErr] alerts: ${what} not saved`, e))
+        .catch((e: unknown) => {
+          console.warn(`[ForgeErr] alerts: ${what} not saved`, e);
+          onFail?.();
+        })
         .finally(() => void reloadRef.current());
+    };
+    // F588: the X and its Undo show at once. When the server did not take the last tap on this line, the line goes back.
+    const put = (b: AlertInbox | null, id: string, removed: boolean) =>
+      b ? (removed ? markRemoved(b, id, Date.now()) : undoRemoved(b, id)) : b;
+    const setRemoved = (id: string, removed: boolean, onFail?: () => void) => {
+      if (!key) return;
+      const change: HereChange = { removed, savedAt: null };
+      here.current.set(id, change);
+      setInbox((b) => put(b, id, removed));
+      send(
+        removed ? 'remove' : 'undo',
+        async () => {
+          await removeAlertOnServer(key, id, removed);
+          change.savedAt = ++step.current;
+        },
+        () => {
+          if (here.current.get(id) !== change) return;
+          here.current.delete(id);
+          setInbox((b) => put(b, id, !removed));
+          onFail?.();
+        },
+      );
     };
     return {
       read: (ids) => {
@@ -402,19 +449,12 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
         setInbox((b) => (b ? markOpened(b, id, Date.now()) : b));
         send('opened', () => markAlertOpenedOnServer(key, id));
       },
-      remove: (id) => {
-        if (!key) return;
-        setInbox((b) => (b ? markRemoved(b, id, Date.now()) : b));
-        send('remove', () => removeAlertOnServer(key, id, true));
-      },
-      undo: (id) => {
-        if (!key) return;
-        setInbox((b) => (b ? undoRemoved(b, id) : b));
-        send('undo', () => removeAlertOnServer(key, id, false));
-      },
+      remove: (id, onFail) => setRemoved(id, true, onFail),
+      undo: (id, onFail) => setRemoved(id, false, onFail),
     };
   }, [key]);
   useEffect(() => {
+    here.current.clear();
     setInbox(null);
   }, [key]);
 
@@ -691,18 +731,55 @@ export function LatestAlertsCard() {
   useEffect(() => {
     if (gymId && newsShown) markInfoShown(gymId, visit, newsShown.split(','));
   }, [gymId, visit, newsShown]);
-  if (list.length === 0) return null;
+  // F588 (owner, 23 Dec 2026): "a card that just kept sitting there ... And there was no way to remove it." A news line
+  // has the X of the bell, with the same Undo. A request has none: it is still not done, so it stays until it is.
+  const [undo, setUndo] = useState<{ id: string; line: string } | null>(null);
+  const [notSaved, setNotSaved] = useState(false);
+  const lastX = useRef(0);
+  useEffect(() => {
+    setUndo(null);
+    setNotSaved(false);
+  }, [gymId]);
+  const failed = () => {
+    setUndo(null);
+    setNotSaved(true);
+  };
+  useEffect(() => {
+    if (!undo) return undefined;
+    const timer = window.setTimeout(() => setUndo(null), 7_000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
+  const undoBar = undo ? (
+    <UndoBar
+      message={t(INBOX_WORDS.removed)}
+      undoLabel={t(INBOX_WORDS.undoLabel, { line: undo.line })}
+      onUndo={() => {
+        setNotSaved(false);
+        inboxDo.undo(undo.id, failed);
+        setUndo(null);
+      }}
+    />
+  ) : null;
+  const notSavedLine = notSaved ? (
+    <p role="alert" style={{ margin: `${space.xs}px 0 0`, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.criticalText }}>
+      {t('Not saved. Check your internet and try again.')}
+    </p>
+  ) : null;
+  if (list.length === 0) return notSavedLine ? <Card style={{ marginBottom: space.lg }}>{notSavedLine}</Card> : undoBar;
   return (
     <Card style={{ marginBottom: space.lg }}>
-      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{ALERT_WORDS.latest}</h2>
+      {undoBar}
+      <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{latestTitle(list)}</h2>
+      {notSavedLine}
       <ul data-testid="latest-alerts" style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0, display: 'grid', gap: space.xs }}>
         {list.map((a) => {
           const shown = alertShown(a, orders);
           // R-561: a payment line in its own colour, with its mark and "Payment" label (as in the bell panel).
           const tone = paymentTone(a);
           const pay = tone ? paymentRowLook(tone) : null;
+          const canRemove = inbox !== null && canRemoveOnToday(a);
           return (
-          <li key={a.id}>
+          <li key={a.id} style={{ display: 'flex', alignItems: 'stretch' }}>
             <button
               type="button"
               data-testid="latest-alert-line"
@@ -714,7 +791,8 @@ export function LatestAlertsCard() {
                 openPanelRoute(oneRoute(a, shown.route));
               }}
               style={{
-                width: '100%',
+                flex: '1 1 auto',
+                minWidth: 0,
                 minHeight: 44,
                 textAlign: 'left',
                 background: pay ? pay.background : 'none',
@@ -727,6 +805,7 @@ export function LatestAlertsCard() {
                 fontSize: 14,
                 lineHeight: 1.45,
                 color: color.ink,
+                overflowWrap: 'anywhere',
               }}
             >
               {tone ? (
@@ -737,6 +816,37 @@ export function LatestAlertsCard() {
               <span style={{ fontWeight: a.urgent && !shown.done ? 600 : 400 }}>{shown.line}</span>{' '}
               <span style={{ color: color.inkSecondary, fontSize: 13 }}>{alertAge(a.at, now)}</span>
             </button>
+            {canRemove ? (
+              <button
+                type="button"
+                className="tap-icon"
+                data-testid="latest-alert-remove"
+                aria-label={t(INBOX_WORDS.removeLabel, { line: shown.line })}
+                title={t(INBOX_WORDS.removeTitle)}
+                onClick={() => {
+                  // The next line moves up under the finger: the second tap of a double tap must not remove it too.
+                  if (Date.now() - lastX.current < 500) return;
+                  lastX.current = Date.now();
+                  setNotSaved(false);
+                  inboxDo.remove(a.id, failed);
+                  setUndo({ id: a.id, line: shown.line });
+                }}
+                style={{
+                  flex: '0 0 auto',
+                  width: TOUCH,
+                  minHeight: TOUCH,
+                  display: 'grid',
+                  placeItems: 'center',
+                  padding: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  color: color.inkSecondary,
+                  cursor: 'pointer',
+                }}
+              >
+                <CrossMark />
+              </button>
+            ) : null}
           </li>
           );
         })}

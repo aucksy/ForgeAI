@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formNext, installAlertInbox, openApp, see, settle, sheet, startOnlineGym } from './support.mjs';
+import { TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formStep, installAlertInbox, openApp, requestOpensAt, see, settle, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -159,19 +159,18 @@ for (const size of Object.keys(SIZES)) {
       await tapLine(page, DESK_ONE);
       const form = sheet(page, 'Add member');
       await see(form, { timeout: 15_000 });
-      await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?88002/);
-      await expect(form).toContainText('This number is verified with WhatsApp.');
+      await requestOpensAt(form, 'plan', { phone: /90000\s?88002/, name: 'Neha Singh' });
       if (size === 'phone') await expectFitsPhone(page, 'in the form a line opened');
       await shot(page, size, '2-clean-form');
-      await formNext(form);
-      await expect(form.getByLabel('Full name')).toHaveValue('Neha Singh');
+      await formStep(form, 'number');
+      await expect(form).toContainText('This number is verified with WhatsApp.');
       await closeForm(form);
       await expect(row(page, 'ask-neha')).toHaveCount(1);
 
       // The bell, with one waiting: the same form.
       await seeRequest(page, 1);
       await see(form, { timeout: 15_000 });
-      await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?88002/);
+      await requestOpensAt(form, 'plan', { phone: /90000\s?88002/ });
       await closeForm(form);
       expect(savedSoFar(server)).toEqual(before);
       expect(enquiryOf(server, 'ask-neha').status).toBe('open');
@@ -260,7 +259,7 @@ for (const size of Object.keys(SIZES)) {
       await seeRequest(page, 4);
       const form = sheet(page, 'Add member');
       await see(form, { timeout: 15_000 });
-      await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?88003/);
+      await requestOpensAt(form, 'plan', { phone: /90000\s?88003/ });
       await shot(page, size, '8-bell-of-three');
       await closeForm(form);
 
@@ -272,7 +271,7 @@ for (const size of Object.keys(SIZES)) {
       await expect(page).toHaveURL(/#\/$/);
       await settle(page);
       await expect(anyForm(page)).toHaveCount(1);
-      await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?88002/);
+      await requestOpensAt(form, 'plan', { phone: /90000\s?88002/ });
       await closeForm(form);
       await expect(row(page, 'ask-kiran')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
       await noForm(page);
@@ -332,7 +331,7 @@ for (const size of Object.keys(SIZES)) {
       await tapLine(page, '1 online join request to review');
       const form = sheet(page, 'Membership request');
       await see(form, { timeout: 15_000 });
-      await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
+      await requestOpensAt(form, 'payment', { phone: /90000\s?77005/ });
       await shot(page, size, '9-join-form');
       await closeForm(form);
 

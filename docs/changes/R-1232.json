@@ -1,0 +1,74 @@
+{
+  "id": "R-1232",
+  "title": "A push company that does not answer holds no other pop-up up (F562)",
+  "lane": "standard",
+  "family": "Outside calls without a time limit: the newer HQ jobs have one, the five older calls of the pop-up job had none; a test now reads every call in both files",
+  "findings": [
+    "openspec/changes/pop-ups-do-not-wait-forever",
+    "F562"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1232.json",
+    "deploy/hq/push.js",
+    "deploy/hq/webpush.js",
+    "deploy/hq/panelPush.js",
+    "deploy/hq/pushWait.test.mjs",
+    "openspec/changes/pop-ups-do-not-wait-forever"
+  ],
+  "screens": [
+    "none: a server job"
+  ],
+  "neighbour_screens": [
+    "none"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/pop-ups-do-not-wait-forever/proposal.md, root cause; the last test of deploy/hq/pushWait.test.mjs"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/pop-ups-do-not-wait-forever/review.md: 6 finds, all repaired"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/pushWait.test.mjs: 9 of 9; red before (no time limit; 10 at once)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "the same review.md, plan and code",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

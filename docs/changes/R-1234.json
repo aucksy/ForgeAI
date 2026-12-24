@@ -1,0 +1,91 @@
+{
+  "id": "R-1234",
+  "title": "Alerts that fail are written down, and HQ tells it; HQ also tells when pop-ups to phones stop (F567, F568)",
+  "lane": "standard",
+  "family": "a function hides its error so that a save goes on; nobody was told",
+  "findings": [
+    "openspec/changes/failed-alerts-are-seen",
+    "FN-L16-server-database-3-01",
+    "FN-B-run-server-database-2-b-01",
+    "FN-L16-server-database-2-03",
+    "FN-B-run-phone-shop-2-a-01",
+    "FN-B-run-panel-logic-2-a-02",
+    "F567",
+    "F568"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1234.json",
+    "supabase/migrations/0191_failed_alerts.sql",
+    "supabase/tests/0191_failed_alerts.sql",
+    "deploy/hq/pushHealth.js",
+    "deploy/hq/failedAlerts.test.mjs",
+    "deploy/hq/push.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/room.js",
+    "deploy/hq/api.js",
+    "deploy/hq/needsMail.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "docs/system-map/features.json",
+    "openspec/changes/failed-alerts-are-seen"
+  ],
+  "screens": [
+    "HQ > Needs you",
+    "HQ > System"
+  ],
+  "neighbour_screens": [
+    "HQ > menu count"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/failed-alerts-are-seen/proposal.md, root cause"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/failed-alerts-are-seen/review.md: 11 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/failedAlerts.test.mjs: 12 of 12; twelve faults put in on purpose are caught"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "the same review.md, plan and code",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

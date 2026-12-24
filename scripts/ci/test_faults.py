@@ -65,6 +65,8 @@ CAUSES = {
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
     "test-flags-designed-app-line": "a phone-test scan rule failed a line the app writes by design (the server "
                                     "fallback); lock: the exact allow line and its test",
+    "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
+                            "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",

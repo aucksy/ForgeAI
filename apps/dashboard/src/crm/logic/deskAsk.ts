@@ -285,6 +285,29 @@ export async function markEnquiryJoined(
   }
 }
 
+/**
+ * The internet is off when a saved person's request is to be marked joined (their plan waits on this device): tried again
+ * every 10 seconds, for one hour, while the panel is open. Any other answer ends it. True = marked.
+ */
+export async function markJoinedLater(
+  mark: () => Promise<void>,
+  isOffline: (e: unknown) => boolean,
+  wait: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<boolean> {
+  for (let i = 0; i < 360; i += 1) {
+    await wait(10_000);
+    try {
+      await mark();
+      return true;
+    } catch (e) {
+      if (isOffline(e)) continue;
+      console.warn('[ForgeErr] request not marked joined after the internet came back', e);
+      return false;
+    }
+  }
+  return false;
+}
+
 /** "Close as not a member" -> "Close request": the usual decline, no reason, no note (refused when already handled). */
 export async function closeAsNotMember(
   saves: Pick<DeskAskSaves, 'updateEnquiry'>,
