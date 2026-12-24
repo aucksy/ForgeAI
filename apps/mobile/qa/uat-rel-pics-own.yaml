@@ -111,7 +111,9 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Clear the search'
-- tapOn: "Clear the search"
+# in-view: the X sits in the search box, seen just above
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
 - inputText: " zottman curl"
 - hideKeyboard
