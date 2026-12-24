@@ -14,6 +14,8 @@ import {
   JOIN_QUIET_WORDS,
   joinQuietFace,
   joinQuietStack,
+  keptNumberFill,
+  keptNumberTyped,
   nameCheck,
   parseHeldJoin,
   quietJoinShown,
@@ -221,6 +223,29 @@ describe('verifiedFace: the verified Quiet list only with a fresh proof for this
     expect(verifiedFace({ ...fresh, foundCode: 'OTHER' }).phone).toBe('');
     expect(verifiedFace({ ...fresh, inGym: true }).verified).toBe(false);
     expect(verifiedFace({ ...fresh, foundMobile: null })).toEqual({ verified: false, phone: '', shown: '' });
+  });
+});
+
+describe('join-one-journey B2: the number that she verified a moment ago fills the box, and needs no WhatsApp', () => {
+  const ME = '9876543210';
+  it('the exact words of the small line, and the button is "Join <gym>"', () => {
+    expect(JOIN_QUIET_WORDS.proofKept).toBe('You verified this number a moment ago. You do not need WhatsApp again.');
+    expect(JOIN_QUIET_WORDS.title('Crispy Fitness')).toBe('Join Crispy Fitness');
+  });
+  it('fills an empty box only: a typed number stays, and with no kept proof the box stays empty', () => {
+    expect(keptNumberFill('', ME)).toBe(ME);
+    expect(keptNumberFill('  ', ME)).toBe(ME);
+    expect(keptNumberFill('9000000001', ME)).toBeNull();
+    expect(keptNumberFill('9', ME)).toBeNull();
+    expect(keptNumberFill('', null)).toBeNull();
+  });
+  it('the line and the button only while the typed number is the verified one', () => {
+    expect(keptNumberTyped(ME, ME)).toBe(true);
+    expect(keptNumberTyped('98765 43210', ME)).toBe(true);
+    expect(keptNumberTyped('9000000001', ME)).toBe(false);
+    expect(keptNumberTyped('987654321', ME)).toBe(false);
+    expect(keptNumberTyped('', ME)).toBe(false);
+    expect(keptNumberTyped(ME, null)).toBe(false);
   });
 });
 

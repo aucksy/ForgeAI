@@ -144,3 +144,22 @@ export function pushOnGymChannel(raw: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * R-1136: the gym that a tapped or arrived push names (deploy/hq/push.js puts gymId beside `push`): the same walk as
+ * noteKindFromTap, the `gymId` text of the record that holds `push`. '' when it names none. PURE.
+ */
+export function gymIdFromTap(raw: unknown): string {
+  const seen = new Set<unknown>();
+  const queue: unknown[] = [raw];
+  while (queue.length > 0) {
+    const r = asRecord(queue.shift());
+    if (!r || seen.has(r)) continue;
+    seen.add(r);
+    if (typeof r.push === 'string' && /^[a-z_]{1,30}$/.test(r.push)) return typeof r.gymId === 'string' ? r.gymId : '';
+    for (const k of ['data', 'body', 'dataString', 'content', 'request', 'notification']) {
+      if (k in r) queue.push(r[k]);
+    }
+  }
+  return '';
+}

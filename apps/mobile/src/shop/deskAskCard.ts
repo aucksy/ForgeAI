@@ -4,11 +4,52 @@
  * with "Try again" and "Use a different number"; these are its rules, tested without a screen. PURE.
  */
 import { COME_BACK_WORDS } from './comeBack';
+import { FRONT_DESK_WORDS, type AskDeskAnswer } from './frontDesk';
 import type { DeskRead, MembershipAnswer } from './membership';
 
 /** Her desk request waits: the card shows Try again and Use a different number (E12). PURE. */
 export function deskAskWaiting(a: MembershipAnswer | null | undefined): boolean {
   return !!a && !a.ok && a.problem === 'NOT_ON_ROSTER' && !!a.deskAsk;
+}
+
+/**
+ * join-one-journey B5 (S15): the plain "Your number is not on the list" card offers "Ask the desk to add me": adults
+ * only (the server keeps no number for under 18), and never while a request waits or after one was declined. PURE.
+ */
+export function deskAskOffered(a: MembershipAnswer | null | undefined, adult: boolean): boolean {
+  return adult && !!a && !a.ok && a.problem === 'NOT_ON_ROSTER' && !a.joinWaiting && !a.joinDeclined && !a.deskAsk && !a.deskAskDeclined;
+}
+
+/** What the answer to "Ask the desk to add me" does on the Gym tab card. */
+export interface DeskAskStep {
+  /** The card to show at once (her request waits, or was declined), also kept for no signal; null = this card stays. */
+  answer: MembershipAnswer | null;
+  /** Read the membership again (the server's own words, or her plan). */
+  reload: boolean;
+  /** The words on this card; null = none. */
+  line: string | null;
+  /** Another ask cannot help now: the ask goes, the verify button stays. */
+  blocked: boolean;
+}
+
+/** The same answers and words as the verify screen (gymFirstApi.askDesk): every one shows what happened. PURE. */
+export function deskAskStep(r: AskDeskAnswer, gymName: string, nowMs: number): DeskAskStep {
+  const card = (extra: Pick<Extract<MembershipAnswer, { ok: false }>, 'joinWaiting' | 'deskAsk' | 'deskAskDeclined'>): DeskAskStep => ({
+    answer: { ok: false, problem: 'NOT_ON_ROSTER', gymName, ...extra },
+    reload: true,
+    line: null,
+    blocked: false,
+  });
+  if (r.ok) {
+    if (r.linked) return { answer: null, reload: true, line: null, blocked: false };
+    return r.joinWaiting ? card({ joinWaiting: { planName: '', startsOn: null } }) : card({ deskAsk: { at: nowMs } });
+  }
+  if (r.problem === 'DECLINED') return card({ deskAskDeclined: true });
+  const says = (line: string, blocked: boolean): DeskAskStep => ({ answer: null, reload: false, line, blocked });
+  if (r.problem === 'NO_PROOF') return says(FRONT_DESK_WORDS.askNoProof, true);
+  if (r.problem === 'GYM_CLOSED') return says(FRONT_DESK_WORDS.askGymClosed(gymName), true);
+  if (r.problem === 'TOO_MANY') return says(FRONT_DESK_WORDS.askTooMany, true);
+  return says(FRONT_DESK_WORDS.askFailed, false);
 }
 
 /** What one "Try again" (apiDeskRead) does on the card: read the card again, or a line in place of its line. */

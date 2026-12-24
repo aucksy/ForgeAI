@@ -57,6 +57,7 @@ export function FeatureSwitch({
   title,
   more,
   value,
+  disabled,
   onChange,
   open,
   onToggle,
@@ -65,6 +66,7 @@ export function FeatureSwitch({
   title: string;
   more: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (on: boolean) => void;
   open: boolean;
   onToggle: () => void;
@@ -76,6 +78,7 @@ export function FeatureSwitch({
         <Text style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>{title}</Text>
         <Switch
           value={value}
+          disabled={disabled}
           accessibilityLabel={title}
           onValueChange={(v) => {
             tap();

@@ -1,0 +1,47 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1136: open the phone's list of pop-ups and stop when FIND (a
+# regex for the words of a pop-up that must be there) shows in it. FIND is also the proof that the list is open: only
+# after it may a caller say that another pop-up is gone. A new pop-up first drops over the app for some seconds with
+# the same words, so this waits until that one has gone. The caller's app page must not show FIND itself.
+#   - runFlow:
+#       file: sub-r1136-list.yaml
+#       env:
+#         FIND: "^QA gym news$"
+# Close the list with sub-r1136-list-close.yaml (the same FIND). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "${FIND}"
+    timeout: 6000
+    optional: true
+- extendedWaitUntil:
+    notVisible: "${FIND}"
+    timeout: 30000
+- swipe:
+    start: 50%, 1%
+    end: 50%, 75%
+    duration: 600
+- waitForAnimationToEnd:
+    timeout: 3000
+# The swipe sometimes does not open the list (v0261-h.yaml, run 38038041222): try twice more.
+- runFlow:
+    when:
+      notVisible: "${FIND}"
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+      - waitForAnimationToEnd:
+          timeout: 3000
+- runFlow:
+    when:
+      notVisible: "${FIND}"
+    commands:
+      - swipe:
+          start: 50%, 0%
+          end: 50%, 80%
+          duration: 800
+# in-view: the pop-ups of this app are the newest in the list, at its top
+- extendedWaitUntil:
+    visible: "${FIND}"
+    timeout: 15000

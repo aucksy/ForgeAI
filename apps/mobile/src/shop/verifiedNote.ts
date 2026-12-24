@@ -108,16 +108,6 @@ export async function shopTapLanding(data: unknown, waitMs: number = TAP_WAIT_MS
   return 'workout';
 }
 
-/**
- * R-1099 F445 (design W3): the app's verify screen after a join with no Find my gym proof. Opened from the Gym tab's
- * remembered-gym card (1a's `from=door`): `from=gym`, so a verify that completes goes back to the Gym tab. The
- * check-in poster's `then=checkin` rides along. PURE.
- */
-export function verifyPathAfterJoin(o: { checkIn: boolean; fromDoor: boolean }): string {
-  if (o.fromDoor) return o.checkIn ? '/verify-gym?from=gym&then=checkin' : '/verify-gym?from=gym';
-  return o.checkIn ? '/verify-gym?then=checkin' : '/verify-gym';
-}
-
 /** Tests only: a fresh app run. */
 export function resetVerifiedNoteForTests(): void {
   shownThisRun.clear();

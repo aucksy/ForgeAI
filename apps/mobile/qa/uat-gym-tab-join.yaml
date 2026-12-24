@@ -1,0 +1,497 @@
+# R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a member with no gym joins from the Gym tab, with a
+# number that is on no list. Run by part u1131g (run-device-qa.sh) with the run's shop gym (TCODE / TGYM).
+# Pictures rel-r1131g-*.png.
+#  1. A set-up app with no gym. Gym tab, "Verify with my phone number", a number on no list: "Which gym do you train at?".
+#  2. "Type a gym code" opens the code box on the Gym tab; the gym's code opens "Join <gym>".
+#  3. The number is filled in and needs no second WhatsApp message; the button says "Join <gym>".
+#  4. "Your number is not on the list" with "Become a member" and "Ask the desk to add me". NEGATIVE: no waiting card and
+#     no "Send the message in WhatsApp" (on the app before R-1131 the waiting card opens here, so this flow is red there).
+#  5. "Skip for now", then the Gym tab: the card and its button. The server never got the made-up number, so its own
+#     answer is "Verify your membership"; mship=notlisted (test builds only) shows the card of a number not on the list.
+#  6. She is in a gym now: Find my gym with the same number says "Your number is not on the list" and gives two ways on.
+#  7. A new phone that remembers a gym ("Verify later"): the Gym tab's card opens "Join <gym>" (S14); "Join a different
+#     gym", then steps 1 to 4 again: the code box opens over the remembered gym.
+# Review point 1 (the page is never empty while it joins) is covered by verifyShows.test.ts, not here: the join is the
+# real one and ends in a moment, so no made-up answer can hold that page for a picture.
+# The number is made up, and no server is ever asked about it. The made-up sign-in stores no account, and a gym is
+# remembered only for an account, so step 7 stores the stand-in account of qa-backup (uat-rel-r942-backup-stopped.yaml).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1 to 4. A set-up app with no gym
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- openLink: "mettleup://qa-plan?find=none"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501131"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible: "^Which gym do you train at[?]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- takeScreenshot: rel-r1131g-1-which-gym
+# The made-up answer goes off; the page stays under the link. The number that she verified is kept.
+- openLink: "mettleup://qa-plan?find=off"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- tapOn:
+    id: "find-gym-none-code"
+# The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- assertNotVisible:
+    id: "join-gym-card-set-typing"
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- inputText: "${TCODE}"
+- runFlow:
+    when:
+      notVisible: "^${TCODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${TCODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${TCODE}$"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join with this code$"
+- tapOn: "^Join with this code$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# The number is filled in, and the page says that WhatsApp is not needed again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876501131$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-proof-kept"
+- takeScreenshot: rel-r1131g-2-join-number-kept
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- takeScreenshot: rel-r1131g-2b-join-button
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The join is the real one; "not on the list" after it is the made-up answer. The old app opened the waiting card here.
+# in-view: the card's title, read where the member lands
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- takeScreenshot: rel-r1131g-3-not-on-the-list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-skip"
+    timeout: 15000
+# ================================================================ 5. The Gym tab card
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the Gym tab's own sub-tab, at its top
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your membership$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify"
+- takeScreenshot: rel-r1131g-4-gym-tab-verify
+- openLink: "mettleup://qa-plan?mship=notlisted"
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify-again"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-ask-desk"
+- assertNotVisible:
+    id: "membership-verify"
+- takeScreenshot: rel-r1131g-5-gym-tab-not-on-the-list
+- openLink: "mettleup://qa-plan?mship=off"
+# ================================================================ 6. Find my gym for a member who has a gym
+- openLink: "mettleup://qa-plan?find=none"
+# inside-ok: only the look of the page for a member who is in a gym; steps 1 to 4 walk the real start
+- openLink: "mettleup://find-gym"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501131"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-none-in-gym"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+- assertNotVisible: "^Which gym do you train at[?]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-in-gym-another"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-ask-desk"
+- takeScreenshot: rel-r1131g-6-find-gym-in-a-gym
+- openLink: "mettleup://qa-plan?find=off"
+# ================================================================ 7. A new phone that remembers a gym
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# A gym is remembered for the account on the phone (pendingGym.ts), so the stand-in account comes first.
+- openLink: "mettleup://qa-backup?lost=1"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- tapOn:
+    id: "join-quiet-later"
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 15000
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-door-pending-verify"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible:
+    id: "join-gym-card-verify"
+- takeScreenshot: rel-r1131g-7-remembered-gym
+# S14: the card opens the join of that gym; "Verify later" there comes back to the card.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-door-pending-verify"
+- tapOn:
+    id: "gym-door-pending-verify"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- tapOn:
+    id: "join-quiet-later"
+# in-view: the remembered gym's card is the first card of the Gym tab
+- extendedWaitUntil:
+    visible:
+      id: "gym-door-pending-verify"
+    timeout: 20000
+- openLink: "mettleup://qa-plan?find=none"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-door-other-gym"
+- tapOn:
+    id: "gym-door-other-gym"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501131"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible: "^Which gym do you train at[?]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- takeScreenshot: rel-r1131g-7b-which-gym
+# The made-up answer goes off; the page stays under the link. The number that she verified is kept.
+- openLink: "mettleup://qa-plan?find=off"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- tapOn:
+    id: "find-gym-none-code"
+# The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- assertNotVisible:
+    id: "join-gym-card-set-typing"
+# The box is open although a gym is remembered: its card is on the same page.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-door-pending-verify"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- takeScreenshot: rel-r1131g-8-code-box-remembered-gym
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- inputText: "${TCODE}"
+- runFlow:
+    when:
+      notVisible: "^${TCODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${TCODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${TCODE}$"
+- hideKeyboard
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join with this code$"
+- tapOn: "^Join with this code$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# The number is filled in, and the page says that WhatsApp is not needed again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876501131$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-proof-kept"
+- takeScreenshot: rel-r1131g-9-join-number-kept
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The join is the real one; "not on the list" after it is the made-up answer. The old app opened the waiting card here.
+# in-view: the card's title, read where the member lands
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- takeScreenshot: rel-r1131g-10-not-on-the-list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-skip"
+    timeout: 15000

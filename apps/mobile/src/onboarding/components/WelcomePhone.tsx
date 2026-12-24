@@ -66,7 +66,9 @@ import {
 import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSignInWait, straightInHeld } from '../phoneSignInApi';
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
-import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
+import { VerifyTapButton } from './VerifyTapButton';
+import { useWaCheck, WaCheckWaiting } from './WaCheckWaiting';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step =
@@ -151,6 +153,8 @@ export function WelcomePhone({
   // The 18+ words are drawn under the 18+ box, not by the button a screen below it.
   const [tickError, setTickError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** verify-tap-answers (D1): this tap opens WhatsApp. */
+  const [opens, setOpens] = useState(false);
   const tap = useOneAtATime();
   const [qa, setQa] = useState(false);
   /** F237: one line about the backup (brought back, or not on yet). Never blocks the gym. */
@@ -262,6 +266,7 @@ export function WelcomePhone({
     if (!mobile) return setError(SIGN_IN_PHONE_ERROR);
     const first = firstNameOf(name);
     if (!first) return setError(SIGN_IN_NAME_ERROR);
+    setOpens(false);
     setBusy(true);
     setError(null);
     setTickError(null);
@@ -276,6 +281,7 @@ export function WelcomePhone({
       if (qaSignInWait()) {
         // R-658 QA only: the real waiting screen with a made-up code and no server (said on screen).
         setQa(true);
+        setOpens(true);
         const start = qaWaitStart(Date.now());
         setStep({ kind: 'waiting', start });
         openWa(start);
@@ -295,6 +301,7 @@ export function WelcomePhone({
         setStep(stand.length > 0 ? { kind: 'found', matches: stand, proof: null } : { kind: 'none' });
         return;
       }
+      setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
@@ -317,7 +324,11 @@ export function WelcomePhone({
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
+  // the one that she verifies: it is read again when the proof arrives.
+  const formShown = step.kind === 'form' || here;
+  const wait = busy || here;
   useEffect(() => {
     // The QA made-up check (R-658) asks no server: the screen just waits.
     if (!waiting || waiting.id === QA_WAIT_ID) return;
@@ -390,18 +401,21 @@ export function WelcomePhone({
     <View style={{ gap: space.lg }} testID="welcome-phone">
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{SIGN_IN.testBuild}</Text> : null}
 
-      {step.kind === 'form' ? (
+      {formShown ? (
         <Card style={{ gap: space.sm }}>
           <Text style={label}>{SIGN_IN.phoneLabel}</Text>
           <TextInput
             value={phone}
+            editable={!wait}
             onChangeText={(t) => {
+              if (wait) return;
               // R-580: the keyboard's own-number suggestion ("+91 98765 43210") becomes the 10 digits. No
               // maxLength: it cut a long autofill before this line saw it; mobileInput is the limit.
               setPhone(mobileInput(phone, t));
               setError(null);
             }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('welcome-phone') : undefined}
             placeholder={SIGN_IN.phoneHint}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={SIGN_IN.phoneLabel}
@@ -454,15 +468,15 @@ export function WelcomePhone({
               <Text style={[sheetText(), { color: color.inkMuted }]}>{REASK_WORDS.stay}</Text>
             </View>
           )}
-          <InlineError message={error} />
-          <PrimaryButton label={SIGN_IN.go} loading={busy} onPress={() => void go()} testID="welcome-phone-go" />
+          <VerifyTapButton label={SIGN_IN.go} busy={wait} opensWhatsApp={opens || here} error={error} onPress={() => void go()} testID="welcome-phone-go" />
           <Text style={small}>{SIGN_IN.how}</Text>
           <Text style={small}>{SIGN_IN.privacy}</Text>
           <GhostButton label={SIGN_IN.skip} onPress={onSkip} />
+          <NumberPadDone id={doneBarId('welcome-phone')} />
         </Card>
       ) : null}
 
-      {step.kind === 'waiting' ? (
+      {step.kind === 'waiting' && !here ? (
         <WaCheckWaiting
           phase={phase}
           start={step.start}
@@ -531,7 +545,7 @@ export function WelcomePhone({
         <NotFound card={notFoundCard(restored)} heading={heading} body={body} onSetUp={() => void setUp()} onTryAgain={restart} />
       ) : null}
 
-      {onBackupFile && (step.kind === 'form' || step.kind === 'none') ? (
+      {onBackupFile && (formShown || step.kind === 'none') ? (
         <TextLink label={SIGN_IN.backupFile} onPress={onBackupFile} testID="welcome-phone-backup-file" />
       ) : null}
     </View>

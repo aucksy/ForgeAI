@@ -75,7 +75,9 @@ describe('the backup-file link (iPhone side and Android side)', () => {
     expect(src).toMatch(/goView\(bringBack\)/);
     const phone = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomePhone.tsx'), 'utf8');
     // G2 A2: never while a WhatsApp check waits, saves, checks or opens the gym.
-    expect(phone).toMatch(/onBackupFile && \(step\.kind === 'form' \|\| step\.kind === 'none'\)/);
+    // verify-tap-answers: it stays with the form for the moment that WhatsApp opens; never beside the waiting card.
+    expect(phone).toContain("const formShown = step.kind === 'form' || here;");
+    expect(phone).toContain("onBackupFile && (formShown || step.kind === 'none')");
   });
 });
 

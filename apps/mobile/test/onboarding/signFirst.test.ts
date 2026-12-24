@@ -306,7 +306,8 @@ describe('R-1054: a store build from a gym link signs in first', () => {
   it('canSignIn never reads the store (the store was never loaded on a gym link in 0.84)', () => {
     const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
     expect(screen).not.toContain('canSignIn: configured');
-    expect(screen).toContain('accountReady,');
+    // F394 (23 Dec 2026): "Sign in again" on a stuck read ends the wait too, so the input is no longer only the store's.
+    expect(screen).toContain('accountReady: accountReady || accountGaveUp,');
     expect(screen).toMatch(/if \(!useAccount\.getState\(\)\.ready\) void useAccount\.getState\(\)\.init\(\)/);
     expect(screen).toContain('testID="welcome-account-wait"');
   });

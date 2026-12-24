@@ -15,6 +15,8 @@
  * Review fix: a routine with NO remembered fingerprints (built by hand, or copied before they
  * were remembered) is entirely the member's: every row stays exactly as it is, in their order,
  * and only Hevy's exercises it does not have yet are added.
+ * R-1136: a row that stays, or takes new values, keeps its id: an editor that is open meanwhile saves its next change on
+ * that row. Only an exercise that is new to the routine gets a new id.
  */
 import { getDb, getMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -64,6 +66,8 @@ export function readMarks(raw: string | null | undefined): Marks {
 
 /** A stored routine row, as the fingerprint reads it. */
 export interface RowFacts {
+  /** The row's id (R-1136): never part of the fingerprint. */
+  id?: string;
   exerciseId: string;
   targetSets: number;
   repMin: number;
@@ -108,8 +112,8 @@ export function reorderedByMember(current: readonly RowFacts[], marks: readonly 
   return was.join('\u0000') !== now.join('\u0000');
 }
 
-/** A row in the merge: either the member's (kept as it is) or one to write. */
-export type MergedRow = { keep: RowFacts } | { write: NewRoutine['exercises'][number] };
+/** A row in the merge: either the member's (kept as it is) or one to write (`id`: over this row; none = a new row). */
+export type MergedRow = { keep: RowFacts } | { write: NewRoutine['exercises'][number]; id?: string };
 
 /**
  * One routine copied again: Hevy's rows (`next`) over the member's current rows (`current`),
@@ -158,7 +162,7 @@ export function mergeRows(
     if (editedByMember(current[i], marks)) {
       row = { keep: current[i] };
       keptEdits = true;
-    } else row = { write: x };
+    } else row = { write: x, id: current[i].id };
     forCurrent.set(i, row);
     hevyOrder.push({ row, current: i });
   }
@@ -197,6 +201,7 @@ export function mergeRows(
 }
 
 interface PeRow {
+  id: string;
   plan_day_id: string;
   exercise_id: string;
   target_sets: number;
@@ -208,6 +213,7 @@ interface PeRow {
   note: string | null;
 }
 const factsOf = (r: PeRow): RowFacts => ({
+  id: r.id,
   exerciseId: r.exercise_id,
   targetSets: r.target_sets,
   repMin: r.rep_range_min,
@@ -220,7 +226,7 @@ const factsOf = (r: PeRow): RowFacts => ({
 
 export async function rowsOfDay(dayId: string): Promise<RowFacts[]> {
   const rows = await getDb().getAllAsync<PeRow>(
-    `SELECT plan_day_id, exercise_id, target_sets, rep_range_min, rep_range_max, sets_json, rest_sec, superset_group, note
+    `SELECT id, plan_day_id, exercise_id, target_sets, rep_range_min, rep_range_max, sets_json, rest_sec, superset_group, note
        FROM plan_exercises WHERE plan_day_id = ? ORDER BY ex_order ASC, rowid ASC`,
     [dayId],
   );
@@ -232,7 +238,7 @@ async function writeKeptRow(dayId: string, r: RowFacts, order: number): Promise<
     `INSERT INTO plan_exercises(id, plan_day_id, exercise_id, ex_order, target_sets, rep_range_min, rep_range_max,
                                 sets_json, rest_sec, superset_group, note)
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [uuid(), dayId, r.exerciseId, order, r.targetSets, r.repMin, r.repMax, r.setsJson, r.restSec, r.supersetGroup, r.note],
+    [r.id ?? uuid(), dayId, r.exerciseId, order, r.targetSets, r.repMin, r.repMax, r.setsJson, r.restSec, r.supersetGroup, r.note],
   );
 }
 
@@ -273,15 +279,22 @@ export async function saveImportedFolder(
      * after the one they did last, not the folder's first. Default: today.
      */
     startISO?: string | null;
+    /**
+     * R-1136: a gym plan's new version: the folder's `fromGym.keptIn` says in which routines the member's own changes
+     * were kept (their ids: a routine can be renamed or deleted later); none kept takes the old ones away.
+     */
+    noteKept?: boolean;
   },
 ): Promise<ImportSaveResult> {
   const db = getDb();
   const marks = readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null));
   const keptEdits: string[] = [];
+  const keptIn: string[] = [];
   let folderId = before?.id ?? uuid();
   await enqueueWrite(() =>
     db.withTransactionAsync(async () => {
       keptEdits.length = 0;
+      keptIn.length = 0;
       // R-721: the member's own routines may not grow past Basic's 4 (RoutineLimitError rolls the whole copy back;
       // the same routines again, or fewer, are always fine). A gym folder ("fromGym") never counts, so the gym's
       // plans and workout of the day are never refused.
@@ -348,7 +361,10 @@ export async function saveImportedFolder(
         if (keep[d]) {
           const merged = mergeRows(await rowsOfDay(dayId), r.exercises, marks[dayId]);
           rows = merged.rows;
-          if (merged.keptEdits) keptEdits.push(r.name);
+          if (merged.keptEdits) {
+            keptEdits.push(r.name);
+            keptIn.push(dayId);
+          }
           await db.runAsync('UPDATE plan_days SET plan_id = ?, day_type = ?, day_order = ?, name = ? WHERE id = ?', [folderId, r.dayType, order, finalName, dayId]);
           await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [dayId]);
         } else {
@@ -358,7 +374,7 @@ export async function saveImportedFolder(
         for (let i = 0; i < rows.length; i++) {
           const row = rows[i];
           if ('keep' in row) await writeKeptRow(dayId, row.keep, i);
-          else await insertRoutineRow(dayId, row.write, i);
+          else await insertRoutineRow(dayId, row.write, i, row.id);
         }
         written.set(dayId, r.exercises.map(newRowPrint));
       }
@@ -370,11 +386,21 @@ export async function saveImportedFolder(
           const rows = await rowsOfDay(o.id);
           if (rows.some((r) => editedByMember(r, marks[o.id]))) {
             keptEdits.push(o.name);
+            keptIn.push(o.id);
             await db.runAsync('UPDATE plan_days SET day_order = ? WHERE id = ?', [end++, o.id]);
           } else {
             await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [o.id]);
             await db.runAsync('DELETE FROM plan_days WHERE id = ?', [o.id]);
           }
+        }
+      }
+      if (opts.noteKept && before) {
+        const now = await db.getFirstAsync<{ settings: string | null }>('SELECT settings FROM workout_plans WHERE id = ?', [folderId]);
+        const settings = parseFolderSettings(now?.settings ?? null);
+        if (settings.fromGym) {
+          if (keptIn.length > 0) settings.fromGym.keptIn = keptIn.slice(0, 20);
+          else delete settings.fromGym.keptIn;
+          await db.runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), folderId]);
         }
       }
       for (const id of insertedByMember) await noteOwnRoutineUnqueued(id, folderId);

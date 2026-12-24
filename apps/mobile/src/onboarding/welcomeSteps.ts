@@ -81,3 +81,11 @@ export function stepLabel(step: WelcomeStep, skipName = false): string {
   const first = firstStep(skipName);
   return `Step ${Math.max(step, first) - first + 1} of ${stepCount(skipName)}`;
 }
+
+/**
+ * G27 (join-one-journey 8.3): "Skip for now" / "Verify later" on the older verify view (a join that is done already).
+ * 'skipAsk' = "Skip backup?" first; 'finish' = the welcome ends and the app opens on the Workout tab (R-1103 #9). PURE.
+ */
+export function skipForNowAction(i: { configured: boolean; signedIn: boolean }): 'skipAsk' | 'finish' {
+  return i.configured && !i.signedIn ? 'skipAsk' : 'finish';
+}

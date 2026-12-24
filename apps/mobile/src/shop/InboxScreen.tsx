@@ -3,9 +3,9 @@
  * tab. Opening it marks what it shows as seen (the gym's panel counts "seen by"), and the bell's
  * number goes. Pull to refresh. A phone in no gym has no inbox: it goes back to the Shop tab.
  */
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { AppState, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { EmptyState, Screen } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -15,6 +15,7 @@ import { inboxFor, useGymInbox } from './inboxStore';
 import { markInboxSeen, refreshInbox } from './gymActions';
 import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
+import { clearReadPopups, shownPopupIds } from './trayClear';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
 export function InboxScreen() {
@@ -41,11 +42,23 @@ export function InboxScreen() {
     }, [refresh]),
   );
 
-  // What is on screen is seen: the bell's number goes, and the gym hears.
+  // R-1136: this page can stay open under another page or with the app put away, and a new message still lands in its
+  // list then. That one is not read: it is marked, and its pop-up goes, when the member is back on this page.
+  const focused = useIsFocused();
+  const [front, setFront] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => setFront(st === 'active'));
+    return () => sub.remove();
+  }, []);
+
+  // What is on screen is seen: the bell's number goes, the gym hears, and its pop-up leaves the phone's list (also offline).
   const unseen = messages.filter((m) => !m.seen).map((m) => m.id).join(',');
   useEffect(() => {
-    if (unseen) void markInboxSeen(unseen.split(','));
-  }, [unseen]);
+    if (!unseen || !focused || !front) return;
+    const ids = unseen.split(',');
+    void markInboxSeen(ids);
+    void shownPopupIds().then((shown) => clearReadPopups('news', ids, shown));
+  }, [unseen, focused, front]);
 
   return (
     <Screen title="Messages" subtitle={link ? `From ${link.gymName}` : undefined} onBack={() => leave(router, '/shop')} scroll={false} noPad>

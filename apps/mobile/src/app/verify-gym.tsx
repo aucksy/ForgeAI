@@ -17,7 +17,7 @@ import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
 import { showVerifiedNote } from '@/shop/verifiedNote';
 import { VerifyMembership } from '@/shop/VerifyMembership';
-import { backToNumber, openVerify, restartVerify, useGymFirst } from '@/onboarding/gymFirstApi';
+import { backToNumber, joinedPageClosed, openVerify, restartVerify, useGymFirst } from '@/onboarding/gymFirstApi';
 
 export default function VerifyGymScreen() {
   const router = useRouter();
@@ -31,6 +31,9 @@ export default function VerifyGymScreen() {
     if (link) openVerify(link.gymName, firstNameOf(link.name), link.joinCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [link?.memberId]);
+  // The iPhone's swipe back runs no leave(): a message that is still being made stops here, so WhatsApp never opens
+  // over the next page (the join page does the same, InviteScreen).
+  useEffect(() => joinedPageClosed, []);
 
   /**
    * Later: where a join went before (the Workout tab, or the check-in). Found (R-1099 F445, design W3): the Workout

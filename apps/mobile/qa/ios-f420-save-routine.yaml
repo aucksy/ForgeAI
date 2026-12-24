@@ -1,0 +1,273 @@
+# iPhone F420 and C-50 (openspec change routine-save-number-boxes, R-1133). Run by .github/workflows/ios.yml (trial name
+# ios-f420-save-routine) on the big and the small iPhone at normal text. TAG = big | small.
+# 1. The iPhone twin of uat-f420-save-routine.yaml: fresh install, demo, "New routine" in "My routines". Negative: both
+#    buttons are off with no exercises. Dumbbell Curl and Treadmill Run added: "Save routine" with "Start routine"
+#    under it; the tap goes back to the Workout tab and the routine is there, its folder open with no tap. Regression:
+#    Push Day A's edit page still shows only "Start routine".
+# 2. The saved routine is started. The treadmill's Incline box: 4, then 5 (45 is over the top of 40): the box keeps 4.
+#    The set is ticked straight from the Incline box, which closes the number pad ("Done" of the pad is on screen before
+#    the tick and gone after it, picture 05b), and the workout's page in History says "incline 4%".
+# Pictures ios-f420-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen just opened; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+# in-view: the first screen just opened and its Skip sits at the top
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+# in-view: the question is a sheet over the page; it does not scroll
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+# in-view: the same sheet's own button
+- tapOn: "(?i)^load demo$"
+# in-view: the tab bar is always on screen on the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: the home screen offer is a pop-up over the page and does not scroll
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the home screen offer is a pop-up over the page and does not scroll
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# ---------------------------------------------------------------- a new routine, empty
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+# in-view: the step above centred this button by its words, and nothing scrolled since
+- tapOn:
+    id: "workout-new-routine"
+# The demo follows its plan, so the app asks where the routine goes: "My routines", not the plan.
+# in-view: the folder picker is a sheet over the page; "My routines" is its first row
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?'
+    timeout: 20000
+# in-view: the same sheet; its rows do not scroll away
+- tapOn: "^My routines, Not in your plan$"
+# in-view: the new routine's page opens at its top with nothing in it
+- extendedWaitUntil:
+    visible: "No exercises yet"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+# in-view: Save routine sits right above Start routine, which the step above brought on screen
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: false
+# in-view: the step above brought Start routine on screen, and nothing scrolled since
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: false
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: ios-f420-${TAG}-01-new-routine-empty
+# ---------------------------------------------------------------- two exercises, then Save routine
+- runFlow:
+    file: ios-sub-r791-add.yaml
+    env:
+      SEARCH: "dumbbell curl"
+      EX: "Dumbbell Curl"
+- runFlow:
+    file: ios-sub-r791-add.yaml
+    env:
+      SEARCH: "treadmill run"
+      EX: "Treadmill Run"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+# in-view: Save routine sits right above Start routine, which the step above brought on screen
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: true
+# in-view: the step above brought Start routine on screen, and nothing scrolled since
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: true
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: ios-f420-${TAG}-02-new-routine-save-first
+# in-view: Save routine is on screen (checked just above) and nothing scrolled since
+- tapOn:
+    id: "routines-save-routine"
+# in-view: the tab bar is always on screen on the tabs, and the routine's page has none
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- assertNotVisible:
+    id: "routines-save-routine"
+- runFlow: sub-f420-new-routine-card.yaml
+- takeScreenshot: ios-f420-${TAG}-03-saved-on-workout-tab
+# ---------------------------------------------------------------- regression: an existing routine is unchanged
+# The demo's plan folder is above "My routines", so look UP, and centre the card before the tap.
+- scrollUntilVisible:
+    element: "^Push Day A, .*"
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- tapOn: "^Push Day A, .*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+# in-view: DAY TYPE is near the top of the edit page just opened; the page before it has no such line
+- extendedWaitUntil:
+    visible: "^DAY TYPE$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+- assertNotVisible:
+    id: "routines-save-routine"
+- takeScreenshot: ios-f420-${TAG}-04-existing-routine-start-only
+# ---------------------------------------------------------------- the saved routine is started (the app opened again)
+- launchApp
+# R-1060: the sign-in ask shows once after a restart on a phone with no account.
+- runFlow: ios-sub-not-now.yaml
+# in-view: the tab bar is always on screen on the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# in-view: the tab bar's own button
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-f420-new-routine-card.yaml
+- tapOn: "^Start routine New routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the simulator can pass that tap to the box under it and open the number pad (run 46402014826), pinned below
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      # in-view: the number pad's own button
+      - tapOn: "^Done$"
+# in-view: the workout's top bar, on the page just opened
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+# ---------------------------------------------------------------- a refused number leaves the box (C-50)
+# A treadmill set needs a distance or a time before its tick, so the distance goes in first.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Treadmill Run set 1 distance, kilometres$"
+# Centring can park a row under the top bar on iPhone (run 47042792015): pull the page down a little first.
+- swipe:
+    start: "50%, 45%"
+    end: "50%, 53%"
+    duration: 600
+- tapOn: "^Treadmill Run set 1 distance, kilometres$"
+- inputText: "2"
+# The number pad is open now. On the small iPhone it can cover the Incline box, and a tap there types a digit: close it
+# first with its own "Done".
+# in-view: the number pad's own button
+- tapOn: "^Done$"
+- extendedWaitUntil:
+    notVisible: "^Done$"
+    timeout: 5000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- tapOn: "^Incline for set 1$"
+- inputText: "4"
+- runFlow: sub-r709-pause.yaml
+- inputText: "5"
+- runFlow: sub-r709-pause.yaml
+# in-view: the app keeps the box with the cursor above the number pad
+- assertVisible: "^4$"
+- assertNotVisible: "^45$"
+- takeScreenshot: ios-f420-${TAG}-05-incline-keeps-4
+# ---------------------------------------------------------------- the tick, straight from the Incline box
+# The number pad is open and the cursor is in Incline. The tick is in the row right above that box: sub-see moves
+# nothing when it is in view, and nothing else is tapped. The tick must close the pad: "Done" sits on the pad, so it
+# shows before the tick and is gone after it, also when In use has opened over the page and was closed.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Mark Treadmill Run set 1 complete$"
+# in-view: the number pad's own button
+- assertVisible: "^Done$"
+- tapOn:
+    id: "set-tick-Treadmill Run-set 1"
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: ios-f420-${TAG}-05b-right-after-the-tick
+- extendedWaitUntil:
+    notVisible: "^Done$"
+    timeout: 5000
+- runFlow: sub-popup-gone.yaml
+# In use opens by itself after a set on a machine, and late on a slow simulator: give it its time, then close it.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 10000
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+- assertNotVisible: "^Done$"
+- runFlow:
+    when:
+      visible: "Skip rest"
+    commands:
+      # in-view: the rest bar is pinned over the page
+      - tapOn:
+          text: "Skip rest"
+          waitToSettleTimeoutMs: 300
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Treadmill Run set 1 complete[.] Tap to undo$"
+- takeScreenshot: ios-f420-${TAG}-06-set-ticked
+- runFlow: ios-sub-r858-finish.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^View history$"
+- tapOn:
+    text: "^View history$"
+    waitToSettleTimeoutMs: 300
+# in-view: Profile's own button, at the top of the page just opened
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+# The demo has no treadmill, so only the workout just finished can name it. Profile is long: look down for up to 60 s.
+- scrollUntilVisible:
+    element: ".*1 set Treadmill Run.* Open$"
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: ".*1 set Treadmill Run.* Open$"
+- tapOn: ".*1 set Treadmill Run.* Open$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Set 1: 2 km · incline 4%(, a record: .*)?$"
+- takeScreenshot: ios-f420-${TAG}-07-history-incline-4

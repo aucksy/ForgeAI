@@ -7,24 +7,27 @@
  * so a gym-colour redraw or the WhatsApp return never loses it. Shared code: Android and iPhone alike.
  */
 import { mobileInput } from '@forgeai/theme';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
-import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
+import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
+import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { askDesk, becomeMember, contactDesk, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { askDesk, becomeMember, contactDesk, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
-import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
+import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
@@ -51,14 +54,25 @@ export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: str
   );
 }
 
-/** `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title. */
-export function VerifyMembership({ gymName, onLater, title }: { gymName: string; onLater: () => void; title?: string }) {
+/**
+ * `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title.
+ * `joinCode`: join-one-journey B2: the gym of the app's held join (InviteScreen, "Switch to <gym>"): a number that she
+ * verified a moment ago needs no WhatsApp. Never from /verify-gym: she comes there to verify another number.
+ */
+export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymName: string; onLater: () => void; title?: string; joinCode?: string }) {
   const step = useGymFirst((s) => s.step);
   const start = useGymFirst((s) => s.start);
+  const error = useGymFirst((s) => s.error);
+  const openedAt = useGymFirst((s) => s.openedAt);
+  const { phase, here } = useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt);
+  // verify-tap-answers (D2): the form stays until the app has left for WhatsApp. Only for what is drawn.
+  const shownStep = here ? 'form' : step;
+  // join-one-journey B2: what this step draws; a join with a kept number has no WhatsApp message (`start` is null).
+  const shows = verifyShows(shownStep, start != null);
   const number = useGymFirst((s) => s.number);
+  const noWhatsApp = keptNumberTyped(number, joinCode ? (keptProof(joinCode)?.mobile ?? null) : null);
   const tried = useGymFirst((s) => s.triedNumber);
   const attempt = useGymFirst((s) => s.attempt);
-  const error = useGymFirst((s) => s.error);
   const noAnswer = useGymFirst((s) => s.noAnswer);
   const qa = useGymFirst((s) => s.qa);
   const notOnList = useGymFirst((s) => s.notOnList);
@@ -89,8 +103,12 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const signedIn = useAccount((s) => s.account != null);
   const [under18, setUnder18] = useState(false);
   const [busy, setBusy] = useState(false);
-  const openedAt = useGymFirst((s) => s.openedAt);
-  const phase = useWaCheckPhase(step === 'waiting', error !== null, openedAt);
+  /** A tap at work; a ref, so a second tap in the same frame does nothing. */
+  const working = useRef(false);
+  /** verify-tap-answers (D1): this tap opens WhatsApp. */
+  const [opens, setOpens] = useState(false);
+  /** The page waits: nothing starts a second time, and the number stays the one that she verifies. */
+  const wait = busy || here;
 
   useEffect(() => {
     let live = true;
@@ -117,11 +135,14 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   }
 
   const go = async (): Promise<void> => {
-    if (busy) return;
+    if (working.current || wait) return;
+    working.current = true;
+    setOpens(verifyNumber(number).ok && joinAsksWhatsApp(null, number));
     setBusy(true);
     try {
       await startVerify();
     } finally {
+      working.current = false;
       setBusy(false);
     }
   };
@@ -132,21 +153,27 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
           {title ?? GYM_FIRST_WORDS.verifyTitle}
         </WholeWordsText>
-        {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype). */}
+        {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype); also on a join that
+            needs no WhatsApp message. */}
         <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
-          {verifyView(step) === 'notOnList' ? gymName : GYM_FIRST_WORDS.verifyBody(gymName)}
+          {verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
         </Text>
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
-      {step === 'form' ? (
+      {shows === 'form' ? (
         <Card style={{ gap: space.sm }}>
           {attempt > 1 ? <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.verifyOther(gymName)}</Text> : null}
           <Text style={label}>{GYM_FIRST_WORDS.numberLabel}</Text>
           <TextInput
             value={number}
-            onChangeText={(t) => setVerifyNumber(mobileInput(number, t))}
+            editable={!wait}
+            onChangeText={(t) => {
+              if (wait) return;
+              setVerifyNumber(mobileInput(number, t));
+            }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('verify-membership') : undefined}
             placeholder="e.g. 98765 43210"
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
@@ -155,17 +182,29 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
             testID="verify-membership-number"
             style={inputStyle()}
           />
-          <InlineError message={error} />
-          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} loading={busy} onPress={() => void go()} testID="verify-membership-go" />
-          <Text style={small}>{FIND_GYM.how}</Text>
+          {noWhatsApp ? (
+            <Text style={small} testID="verify-membership-proof-kept">
+              {JOIN_QUIET_WORDS.proofKept}
+            </Text>
+          ) : null}
+          <VerifyTapButton
+            label={noWhatsApp ? JOIN_QUIET_WORDS.title(gymName) : GYM_FIRST_WORDS.verifyButton}
+            busy={wait}
+            opensWhatsApp={opens || here}
+            error={error}
+            onPress={() => void go()}
+            testID="verify-membership-go"
+          />
+          {noWhatsApp ? null : <Text style={small}>{FIND_GYM.how}</Text>}
           <Text style={small} testID="verify-membership-privacy">
             {verifyPrivacyLine(signsInToo)}
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
+          <NumberPadDone id={doneBarId('verify-membership')} />
         </Card>
       ) : null}
 
-      {(step === 'waiting' || step === 'saving' || step === 'checking') && start ? (
+      {shows === 'whatsapp' && start ? (
         <WaCheckWaiting
           phase={step === 'waiting' ? phase : 'checking'}
           start={start}
@@ -182,7 +221,19 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         />
       ) : null}
 
-      {verifyView(step) === 'notOnList' ? (
+      {/* join-one-journey B2: the join uses the number that she verified a moment ago: WhatsApp never opened. */}
+      {shows === 'checking' ? (
+        <View testID="verify-membership-checking">
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={color.accent} />
+              <Text style={{ ...body, flex: 1, color: color.ink }}>{GYM_FIRST_WORDS.checking}</Text>
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
+      {shows === 'notOnList' ? (
         <NotOnListCard
           tried={tried}
           under18={under18}
@@ -207,7 +258,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         />
       ) : null}
 
-      {step === 'found' ? (
+      {shows === 'opening' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={color.accent} />
           <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.opening(gymName)}</Text>

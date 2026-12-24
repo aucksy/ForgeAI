@@ -4,6 +4,7 @@
 // Fake numbers only (+91 90000 0000x); the business number here is a made-up one.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
@@ -279,12 +280,26 @@ test('F465: the 61st member start on one network is refused with BUSY_HERE', qui
   assert.equal((await startFor(s, nthNumber(99), 'member', { now: T0 + 70_000, ip: '10.1.1.1' })).status, 200);
 }));
 
-test('F465: the "Become a member" page (join) gets 60 an hour and keeps its own TOO_MANY words', quiet(async () => {
+// Changed 23 Dec 2026 (join-one-journey design B4): wave 1 answered TOO_MANY here because the page had no words yet.
+test('F465: the "Become a member" page (join) gets 60 an hour and then BUSY_HERE, for which the page has words', quiet(async () => {
   const s = setup();
   const r = await startsFrom(s, 'join', 61);
   assert.equal(r[10].status, 200);
   assert.equal(r[60].status, 429);
-  assert.deepEqual(r[60].body, { error: 'TOO_MANY' });
+  assert.deepEqual(r[60].body, { error: 'BUSY_HERE' });
+  // The page and this Worker go live in one deploy: the page maps the answer, in English and in Hindi.
+  const page = readFileSync(new URL('../../apps/dashboard/public/join-online.html', import.meta.url), 'utf8');
+  assert.ok(page.includes("BUSY_HERE: 'Many people joined from this network in the last hour. Wait a few minutes and try again, or switch to mobile data.'"));
+  assert.ok(page.includes("BUSY_HERE: 'पिछले एक घंटे में इस नेटवर्क से बहुत लोग जुड़े हैं। कुछ मिनट रुककर फिर कोशिश करें, या मोबाइल डेटा पर जाएं।'"));
+  assert.ok(page.includes("else if (e === 'BUSY_HERE') say('phone-err', 'BUSY_HERE');"));
+}));
+
+test('F465 negative: one number tried too often on the page is still TOO_MANY, never BUSY_HERE', quiet(async () => {
+  const s = setup();
+  for (let i = 0; i < 3; i++) assert.equal((await startFor(s, OWNER, 'join', { now: T0 + i * 61_000 })).status, 200);
+  const r = await startFor(s, OWNER, 'join', { now: T0 + 3 * 61_000 });
+  assert.equal(r.status, 429);
+  assert.deepEqual(r.body, { error: 'TOO_MANY' });
 }));
 
 test('F465 still works: owner PIN reset and gym sign-up keep 10 an hour per address', quiet(async () => {

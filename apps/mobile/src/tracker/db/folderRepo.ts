@@ -82,6 +82,8 @@ export interface FromGym {
   gymName: string;
   byName: string | null;
   gone?: boolean;
+  /** R-1136: the routines in which the newest version kept the member's own changes (up to 20 routine ids); absent = none. */
+  keptIn?: string[];
 }
 
 /** Audit Phase 4 (RP-19): what a routine row keeps besides sets and reps. */
@@ -131,7 +133,8 @@ export function parseFolderSettings(raw: string | null | undefined): FolderSetti
     if (Array.isArray(s.pageOrder) && s.pageOrder.length <= 500 && s.pageOrder.every((n) => typeof n === 'string')) out.pageOrder = s.pageOrder as string[];
     const g = s.fromGym as Partial<FromGym> | null | undefined;
     if (g && typeof g === 'object' && typeof g.gymId === 'string' && typeof g.planId === 'string' && typeof g.version === 'number' && typeof g.gymName === 'string') {
-      out.fromGym = { gymId: g.gymId, planId: g.planId, version: g.version, gymName: g.gymName, byName: typeof g.byName === 'string' ? g.byName : null, ...(g.gone === true ? { gone: true } : {}) };
+      const keptIn = (Array.isArray(g.keptIn) ? (g.keptIn as unknown[]) : []).filter((n): n is string => typeof n === 'string' && n !== '').slice(0, 20);
+      out.fromGym = { gymId: g.gymId, planId: g.planId, version: g.version, gymName: g.gymName, byName: typeof g.byName === 'string' ? g.byName : null, ...(g.gone === true ? { gone: true } : {}), ...(keptIn.length > 0 ? { keptIn } : {}) };
     }
     const e = s.easy as Partial<EasySchedule> | null | undefined;
     if (e && typeof e.every === 'number' && e.every >= 2 && typeof e.base === 'number' && Number.isFinite(e.base)) {
@@ -716,14 +719,14 @@ export function routineRowValues(x: NewRoutine['exercises'][number]): {
   };
 }
 
-/** One routine row (inside the caller's transaction / queued job). */
-export async function insertRoutineRow(dayId: string, x: NewRoutine['exercises'][number], order: number): Promise<void> {
+/** One routine row (inside the caller's transaction / queued job). `id` (R-1136): the row it is a new version of. */
+export async function insertRoutineRow(dayId: string, x: NewRoutine['exercises'][number], order: number, id?: string): Promise<void> {
   const v = routineRowValues(x);
   await getDb().runAsync(
     `INSERT INTO plan_exercises(id, plan_day_id, exercise_id, ex_order, target_sets, rep_range_min, rep_range_max,
                                 sets_json, rest_sec, superset_group, note)
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [uuid(), dayId, x.exerciseId, order, v.targetSets, v.repMin, v.repMax, v.setsJson, v.restSec, v.supersetGroup, v.note],
+    [id ?? uuid(), dayId, x.exerciseId, order, v.targetSets, v.repMin, v.repMax, v.setsJson, v.restSec, v.supersetGroup, v.note],
   );
 }
 

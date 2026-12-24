@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-r1132 (R-1132 the earlier workout is saved and opens again, big iPhone, normal text; alone), ios-r1131-gym (R-1131: a join from the Gym tab with a number on no list; alone), ios-f580 (R-1134: pictures of the wait between the tap on Join and verify with WhatsApp and WhatsApp, and of the way back, small iPhone), ios-r1136-gym-change (R-1136: a tap on the gym's pop-up shows the changed plan, and the member's own change is kept), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -64,7 +64,7 @@ concurrency:
 # R-1099 12a A3.1: the trial switches, in ONE table ("<trial>:<switch> ..."). A trial named here gets that stand-in in
 # its test build and the same switch in its app key; both read scripts/ci/ios_switches.py, never a name of their own.
 env:
-  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail"
+  TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan"
 
 jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
@@ -110,7 +110,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-r1131 ios-r1132 ios-update"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f420-save-routine ios-r1131 ios-r1132 ios-r1131-gym ios-f580 ios-r1136-gym-change ios-update"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -146,6 +146,10 @@ jobs:
           case ",$only," in *,ios-r1132,*)
             [ "$only" = "ios-r1132" ] || { echo "::error::ios-r1132 runs alone (its test build differs)"; bad=1; } ;;
           esac
+          # R-1131: the same build as ios-r1014 (mettleup://qa-plan?mship=notlisted), so it runs alone too.
+          case ",$only," in *,ios-r1131-gym,*)
+            [ "$only" = "ios-r1131-gym" ] || { echo "::error::ios-r1131-gym runs alone (its test build differs)"; bad=1; } ;;
+          esac
           # R-1099 (D14): the deleted-workout proof is for ios-update alone.
           if [ "${{ inputs.update_without_workout }}" = true ] && [ "$only" != ios-update ]; then
             echo "::error::update_without_workout goes with only=ios-update alone"; bad=1
@@ -163,16 +167,16 @@ jobs:
           import json, os
           groups = [
               ("launch", ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert", "ios-store-shots"]),
-              ("workout", ["ios-full-workout", "ios-r791", "ios-r985"]),
+              ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-f580", "ios-r1136-gym-change"]),
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               ("update", ["ios-update"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-r1131", "ios-r1132"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-f580", "ios-r1136-gym-change"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -302,7 +306,9 @@ jobs:
           # sign-in buttons, so flows reach the old ways in without Apple, Google or a server account.
           # R-1059 (D1): 'joinProof' lets only the made-up WhatsApp answer (mettleup://qa-plan?find=...) in, for every
           # join (qa/ios-sub-join-gym.yaml); it opens no plan pages, so it is in every iPhone test build.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof'] + [s for s in os.environ.get('TRIAL_SW', '').split(',') if s]
+          # R-1136 (24 Dec 2026): 'gymNote' lets mettleup://qa-gym-note?step=<n> stand in for a gym that changes a plan
+          # (qa/ios-r1136-gym-change.yaml); it does nothing unless that link is opened.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof', 'gymNote'] + [s for s in os.environ.get('TRIAL_SW', '').split(',') if s]
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY
@@ -1970,6 +1976,57 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # F420, C-50 (R-1133, 23 Dec 2026): a new routine shows "Save routine" first; an existing one only "Start routine"; the
+      # treadmill's Incline box keeps 4 when 45 is typed. Big and small iPhone, ios-f420-save-routine.yaml. No server
+      # call. Trial only.
+      - name: F420 Save routine and the Incline box on the small and big iPhone (Maestro)
+        id: f420
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f420-save-routine,')
+        continue-on-error: true
+        timeout-minutes: 50
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "F420 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          bad=0
+          set +e
+          run_f420() {  # $1 device, $2 tag
+            maestro --device "$1" test -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-f420-save-routine.yaml" \
+              --test-output-dir "$OUT/maestro-f420-$2" --debug-output "$OUT/maestro-f420-$2" > "$OUT/maestro-f420-$2.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      ios-f420-save-routine ($2)"; else echo "::error::ios-f420-save-routine ($2) failed, see maestro-f420-$2.log"; bad=1; fi
+            tail -25 "$OUT/maestro-f420-$2.log"
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          run_f420 "$UDID" big
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          run_f420 "$SMALL" small
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f420-* -name 'ios-f420-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-f420" || true
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-985 G5 (11 Dec 2026): the Exercises title and an exercise page's tabs keep whole words, on the big iPhone at
       # normal text and the small iPhone at normal text, both light (R-1050: no largest-text runs),
       # ios-r985-whole-words.yaml. No server call. Trial only.
@@ -2333,6 +2390,183 @@ jobs:
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           ls -la "$OUT/shots" | grep "ios-r1132" || true
           if [ $rc -ne 0 ]; then echo "::error::ios-saved-workout failed (exit $rc), see maestro-r1132.log"; fi
+          exit $rc
+
+      # R-1131 (join-one-journey, task 5.1; design B1, B2, B4, B5): a join from the Gym tab with a number on no list, then
+      # the same over a remembered gym: ios-gym-tab-join.yaml. The big iPhone at normal text. Its test build has the
+      # stand-in of TRIAL_SWITCHES (mettleup://qa-plan?mship=notlisted), as ios-r1014. Trial only, alone.
+      - name: R-1131 a join from the Gym tab with a number on no list (Maestro)
+        id: r1131g
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1131-gym,')
+        continue-on-error: true
+        timeout-minutes: 35
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the R-1131 Gym tab test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "R-1131 Gym tab test gym $code"
+          set +e
+          xcrun simctl ui "$UDID" content_size large || true
+          # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
+          # in 10 s) while the small one, opened once and left 30 s first, passed. The big one gets the same warm-up.
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
+          wait_trust "$UDID"
+          maestro --device "$UDID" test -e CODE="$code" -e TGYM="QA Invite Gym" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-gym-tab-join.yaml" \
+            --test-output-dir "$OUT/maestro-r1131g" --debug-output "$OUT/maestro-r1131g" > "$OUT/maestro-r1131g.log" 2>&1
+          rc=$?
+          set -e
+          export TREE_HIDE="$(printf '%s\n%s\n%s' "$code" "$sess" "$key")"
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-gym-tab-join $rc
+          tail -40 "$OUT/maestro-r1131g.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r1131g" -name 'ios-r1131g-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r1131g" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-gym-tab-join failed (exit $rc), see maestro-r1131g.log"; fi
+          exit $rc
+
+      # R-1134 (verify-tap-answers, task 2.3; F580): pictures from the tap on "Join and verify with WhatsApp" until the member
+      # is back from WhatsApp: ios-verify-tap-answers.yaml. A small iPhone at normal text (the page is longer than the screen
+      # there). JUDGE=1: right after the tap the button must still be there and answer. Trial only.
+      - name: F580 the wait between the tap and WhatsApp, on the small iPhone (Maestro)
+        id: f580
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f580,')
+        continue-on-error: true
+        timeout-minutes: 35
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "F580 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the F580 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "F580 test gym $code"
+          # TF-244: a fresh number per run, as for ios-r866 (one fixed number hit the live server's daily limit).
+          num=$(python3 -c "import sys,zlib;print('98765001'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%100).zfill(2))" "$GITHUB_RUN_ID" f580)
+          set +e
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          # F382: opened once and left 30 s first, or the first server call can stall.
+          xcrun simctl launch "$SMALL" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$SMALL" com.mettleup.app || true
+          wait_trust "$SMALL"
+          maestro --device "$SMALL" test -e CODE="$code" -e NUM="$num" -e JUDGE=1 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-verify-tap-answers.yaml" \
+            --test-output-dir "$OUT/maestro-f580" --debug-output "$OUT/maestro-f580" > "$OUT/maestro-f580.log" 2>&1
+          rc=$?
+          set -e
+          tail -40 "$OUT/maestro-f580.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-f580" -name 'ios-r1134-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r1134" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-verify-tap-answers failed (exit $rc), see maestro-f580.log"; fi
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $rc
+
+      # R-1136 (alerts-and-changes-in-time, task 3.2; design D6, D15): what a tap on "Your gym changed your workout plan"
+      # shows, and "Your own changes in Push 1 are kept.": ios-r1136-gym-change.yaml. The big iPhone at normal text. Its
+      # stand-ins ('joinProof', 'gymNote') are in every iPhone test build, so it can run beside other names. Trial only.
+      - name: R-1136 the gym changes a workout plan (Maestro)
+        id: r1136
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1136-gym-change,')
+        continue-on-error: true
+        timeout-minutes: 35
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the R-1136 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "R-1136 test gym $code"
+          set +e
+          xcrun simctl ui "$UDID" content_size large || true
+          # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
+          # in 10 s) while the small one, opened once and left 30 s first, passed. The big one gets the same warm-up.
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
+          wait_trust "$UDID"
+          maestro --device "$UDID" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r1136-gym-change.yaml" \
+            --test-output-dir "$OUT/maestro-r1136" --debug-output "$OUT/maestro-r1136" > "$OUT/maestro-r1136.log" 2>&1
+          rc=$?
+          set -e
+          export TREE_HIDE="$(printf '%s\n%s\n%s' "$code" "$sess" "$key")"
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-r1136-gym-change $rc
+          tail -40 "$OUT/maestro-r1136.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r1136" -name 'ios-r1136-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r1136" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-r1136-gym-change failed (exit $rc), see maestro-r1136.log"; fi
           exit $rc
 
       # R-1099 12a A1.4 (task 1.10 c): the try-out round's tried iPhone flows that have no trial name (trial name
@@ -2736,6 +2970,10 @@ jobs:
           O_R1023: ${{ steps.r1023.outcome }}
           O_R1131: ${{ steps.r1131.outcome }}
           O_R1132: ${{ steps.r1132.outcome }}
+          O_R1131G: ${{ steps.r1131g.outcome }}
+          O_F580: ${{ steps.f580.outcome }}
+          O_R1136: ${{ steps.r1136.outcome }}
+          O_F420: ${{ steps.f420.outcome }}
           O_UPDATE: ${{ steps.ios_update.outcome }}
           O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
@@ -2745,7 +2983,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-r1131:$O_R1131" "ios-r1132:$O_R1132" "ios-r1131-gym:$O_R1131G" "ios-f580:$O_F580" "ios-r1136-gym-change:$O_R1136" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2798,6 +3036,10 @@ jobs:
           F_R1023: ${{ steps.r1023.outcome }}
           F_R1131: ${{ steps.r1131.outcome }}
           F_R1132: ${{ steps.r1132.outcome }}
+          F_R1131G: ${{ steps.r1131g.outcome }}
+          F_F580: ${{ steps.f580.outcome }}
+          F_R1136: ${{ steps.r1136.outcome }}
+          F_F420: ${{ steps.f420.outcome }}
           F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
           F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
@@ -2837,6 +3079,10 @@ jobs:
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
                    "r1131|ios-r1131|maestro-r1131.log|$F_R1131" \
                    "r1132|ios-r1132|maestro-r1132.log|$F_R1132" \
+                   "r1131g|ios-r1131-gym|maestro-r1131g.log|$F_R1131G" \
+                   "f580|ios-f580|maestro-f580.log|$F_F580" \
+                   "r1136|ios-r1136-gym-change|maestro-r1136.log|$F_R1136" \
+                   "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \
                    "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \

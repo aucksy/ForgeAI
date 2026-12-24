@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { COME_BACK_WORDS } from '@/shop/comeBack';
 import { pendingGymWords } from '@/onboarding/pendingGym';
-import { DESK_DECLINED_WORDS, deskAskLines, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from '@/shop/deskAskCard';
+import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from '@/shop/deskAskCard';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 import { membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
 
@@ -158,6 +158,56 @@ describe('still works: the Gym tab for a verified member', () => {
   });
 });
 
+describe('join-one-journey B5 (S15): "Ask the desk to add me" on the plain "not on the list" card', () => {
+  const plain: MembershipAnswer = { ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM };
+  const row = (extra: Record<string, unknown>) => membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: GYM, ...extra })!;
+
+  it('adults only; never on another problem, a waiting, asked or declined request, or a member', () => {
+    expect(deskAskOffered(plain, true)).toBe(true);
+    expect(deskAskOffered(plain, false)).toBe(false);
+    for (const problem of ['NO_PHONE', 'NAME_MISMATCH', 'SHARED_NUMBER', 'GYM_NOT_ONLINE'] as const) {
+      expect(deskAskOffered({ ok: false, problem, gymName: GYM }, true)).toBe(false);
+    }
+    expect(deskAskOffered(row({ joinWaiting: { planName: 'Monthly', startsOn: null } }), true)).toBe(false);
+    expect(deskAskOffered(waiting, true)).toBe(false);
+    expect(deskAskOffered(row({ deskAskDeclined: true }), true)).toBe(false);
+    expect(deskAskOffered(row({ joinDeclined: { at: null } }), true)).toBe(false);
+    expect(deskAskOffered(member, true)).toBe(false);
+  });
+
+  it('sent: the card with "Your request is with the {gym} desk" at once, kept for no signal, then read again', () => {
+    const s = deskAskStep({ ok: true, linked: false }, GYM, 1_766_000_000_000);
+    expect(s).toEqual({ answer: waiting, reload: true, line: null, blocked: false });
+    expect(membershipView(s.answer!).title).toBe('Your request is with the Crispy Curves desk');
+    expect(membershipFromRow(membershipToRow(s.answer!))).toEqual(waiting);
+  });
+
+  it('her join form waits already: that card; the desk closed her request: the declined card; both read again', () => {
+    const j = deskAskStep({ ok: true, linked: false, joinWaiting: true }, GYM, 1);
+    expect(j.reload).toBe(true);
+    expect(membershipView(j.answer!)).toMatchObject({ title: 'Waiting for Crispy Curves to confirm', lines: ['The front desk confirms your membership soon.'] });
+    expect(membershipFromRow(membershipToRow(j.answer!))).toEqual(j.answer);
+    const d = deskAskStep({ ok: false, problem: 'DECLINED' }, GYM, 1);
+    expect(d.reload).toBe(true);
+    expect(membershipView(d.answer!).title).toBe('Crispy Curves could not find your membership');
+    expect(deskDeclinedButtons(d.answer)).toEqual({ become: false, otherGym: true });
+  });
+
+  it('the desk added her a moment ago: the card reads her plan', () => {
+    expect(deskAskStep({ ok: true, linked: true }, GYM, 1)).toEqual({ answer: null, reload: true, line: null, blocked: false });
+  });
+
+  it('every refusal says what happened; no second ask where it cannot help (the verify button stays)', () => {
+    const step = (problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'OFFLINE' | 'OTHER') => deskAskStep({ ok: false, problem }, GYM, 1);
+    const says = (line: string, blocked: boolean) => ({ answer: null, reload: false, line, blocked });
+    expect(step('NO_PROOF')).toEqual(says('Your number verification has expired. Verify your number again to send your request.', true));
+    expect(step('GYM_CLOSED')).toEqual(says('Crispy Curves cannot take requests in the app right now. Please talk to the front desk.', true));
+    expect(step('TOO_MANY')).toEqual(says('You have sent this request many times today. Please talk to the front desk.', true));
+    expect(step('OTHER')).toEqual(says('We could not send your request. Please try again.', false));
+    expect(step('OFFLINE')).toEqual(says('We could not send your request. Please try again.', false));
+  });
+});
+
 describe('MembershipCard.tsx (source: no screen renderer in these tests)', () => {
   const c = read('shop/MembershipCard.tsx');
 
@@ -167,6 +217,28 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
     expect(c).toContain('testID="gym-desk-ask-other-number"');
     expect(c).toContain('const deskWaiting = deskAskWaiting(shown.answer);');
     expect(c).toMatch(/\{deskWaiting \? \(\s*<View/);
+  });
+
+  it('join-one-journey B5: the plain card has the verify button, and under it the ask with what it sends', () => {
+    const verify = c.indexOf("{v.action === 'verifyAgain' ? (");
+    expect(verify).toBeGreaterThan(0);
+    expect(c).toContain(`<PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="membership-verify-again" />`);
+    expect(c.indexOf('testID="membership-ask-desk"')).toBeGreaterThan(verify);
+    expect(c).toContain('{deskAskOffered(shown.answer, adult) && !askNote?.blocked ? (');
+    expect(c).toContain('label={deskSending ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk}');
+    expect(c).toContain('disabled={deskSending}');
+    expect(c).toContain('{FRONT_DESK_WORDS.askWhat(shown.answer.gymName)}');
+    // The age is not known yet: no ask (never shown to under 18 and then taken away).
+    expect(c).toContain('const [adult, setAdult] = useState(false);');
+  });
+
+  it('join-one-journey B5: a sent request is kept on the phone before the card reads again, and an older read never undoes it', () => {
+    const ask = c.slice(c.indexOf('const askTheDesk = async'), c.indexOf('if (!shown) return null;'));
+    expect(ask).toContain('if (deskSendBusy.current) return;');
+    expect(ask).toMatch(/latest\.current\.next\(\);\s*setShown\(\{ answer: step\.answer, keptAt: null \}\);\s*await keepMembership\(link\.memberId, step\.answer, \{ quiet: true \}\);/);
+    expect(ask.indexOf('setTries')).toBeGreaterThan(ask.indexOf('await keepMembership'));
+    // F450: the notification question only after a sent request, never after a refusal.
+    expect(ask).toContain('if (r.ok && !r.linked) askWhenDrawn();');
   });
 
   it('Refresh reads the request (apiDeskRead), says "Refreshing…" and is off while it runs; a second tap does nothing', () => {

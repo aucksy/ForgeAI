@@ -68,9 +68,12 @@ export function routineTag(r: Pick<RoutineLite, 'id'>, up: UpNextRef): 'Next' | 
   return up.nextId != null && r.id === up.nextId ? 'Next' : null;
 }
 
-/** What a screen reader says for a folder row: "Push Pull Legs folder, 6 routines, open, Following". */
-export function folderA11y(f: Pick<FolderLite, 'name' | 'routines'>, open: boolean, tag: FolderTag | null): string {
-  return [`${f.name} folder`, countWord(f.routines.length, 'routine'), open ? 'open' : 'shut', tag].filter((x): x is string => !!x).join(', ');
+/**
+ * What a screen reader says for a folder row: "Push Pull Legs folder, 6 routines, open, Following". `kept` (R-1136): the
+ * line about the member's own changes (shop/gymPlans.keptLine), which the row draws too.
+ */
+export function folderA11y(f: Pick<FolderLite, 'name' | 'routines'>, open: boolean, tag: FolderTag | null, kept: string | null = null): string {
+  return [`${f.name} folder`, countWord(f.routines.length, 'routine'), open ? 'open' : 'shut', tag, kept].filter((x): x is string => !!x).join(', ');
 }
 
 /** What a screen reader says for a routine card: "Pull 1, next, Lat Pulldown, Seated Row". */

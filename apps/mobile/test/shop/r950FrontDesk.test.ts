@@ -101,8 +101,8 @@ describe('R-950 the Gym tab', () => {
     expect(v.title).toBe('Waiting for Rams Gym to confirm');
     expect(v.lines).toEqual(['The front desk confirms your membership soon.', 'Your plan: Monthly, starting 10 Dec.']);
     expect(v.action).toBeUndefined();
-    // NEGATIVE: without a request, NOT_ON_ROSTER is as before.
-    expect(membershipView(membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'Rams Gym' })!).title).toBe('Your gym has a different number');
+    // NEGATIVE: without a request, the plain "not on the list" card (join-one-journey B5).
+    expect(membershipView(membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'Rams Gym' })!).title).toBe('Your number is not on the list');
     expect(joinWaitingFrom({ planName: 'Monthly', startsOn: 'soon' })).toEqual({ planName: 'Monthly', startsOn: null });
   });
   it('a plan that ended offers the desk with the gym’s number; none when the gym saved none', () => {

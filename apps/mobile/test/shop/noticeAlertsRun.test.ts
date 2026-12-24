@@ -35,10 +35,17 @@ vi.mock('@/shop/askReplySync', () => ({ checkReplyAlerts: async () => [], rememb
 const rem = vi.hoisted(() => ({ refreshes: 0 }));
 // A plain stand-in: the real module pulls in react-native, which this file's storage stand-in replaces.
 vi.mock('@/shop/gymReminders', () => ({ refreshGymRemindersIfOld: async () => void (rem.refreshes += 1) }));
+// The server's count of unread gym replies in "Message your gym"; null: no internet.
+const talk = vi.hoisted(() => ({ unread: null as number | null }));
+vi.mock('@/shop/gymApi', async (orig) => ({
+  ...((await orig()) as object),
+  apiTalkUnread: async () => (talk.unread === null ? { ok: false, error: { kind: 'offline' } } : { ok: true, data: talk.unread }),
+}));
 
 import { useGymShop } from '@/shop/gymStore';
+import { talkUnreadFor, useGymTalk } from '@/shop/gymTalkStore';
 import { useGymInbox } from '@/shop/inboxStore';
-import { afterInboxRefresh, forgetNoticeAlerts, GYM_NOTICE_ALERTS_KEY, GYM_NOTICE_CHANNEL, runNoticeCheck, setNoticeAppInFrontForTest, setNoticeNotificationsForTest } from '@/shop/noticeAlertsRun';
+import { afterInboxRefresh, forgetNoticeAlerts, GYM_NOTICE_ALERTS_KEY, GYM_NOTICE_CHANNEL, onPushArrived, runNoticeCheck, setNoticeAppInFrontForTest, setNoticeNotificationsForTest } from '@/shop/noticeAlertsRun';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 const LINK = { memberKey: 'k1', memberId: 'm1', gymId: 'g1', gymName: "RAM'S FITNESS", joinCode: 'ABC123', name: 'Asha', brand: null };
@@ -74,6 +81,8 @@ beforeEach(() => {
   gym.calls = 0;
   gym.demo = false;
   rem.refreshes = 0;
+  talk.unread = null;
+  useGymTalk.setState({ memberId: null, unread: 0, mode: null });
   setNoticeNotificationsForTest(fake);
   usePhonePrefs.setState({ gymMessagesOn: true, gymRemindersOn: true });
   useGymShop.setState({ link: LINK });
@@ -191,5 +200,27 @@ describe('the background check', () => {
     usePhonePrefs.setState({ gymRemindersOn: true });
     await runNoticeCheck();
     expect(rem.refreshes).toBe(1);
+  });
+});
+
+describe('R-1136: a gym reply while the member has the app open (holds the repair of R-764)', () => {
+  const REPLY = { kind: 'gym-message', route: '/shop/message', push: 'gym_reply', gymId: 'g1' };
+
+  it('the red count on the Gym tab goes to the server\'s count at once, with no tap', async () => {
+    setNoticeAppInFrontForTest(true);
+    talk.unread = 1;
+    expect(talkUnreadFor(useGymTalk.getState(), 'm1')).toBe(0);
+    await onPushArrived({ data: { body: JSON.stringify(REPLY) } });
+    expect(talkUnreadFor(useGymTalk.getState(), 'm1')).toBe(1);
+  });
+
+  it('with no internet the count stays as it was, and the next check does not pop the same reply again', async () => {
+    setNoticeAppInFrontForTest(true);
+    await onPushArrived({ data: { body: JSON.stringify(REPLY) } });
+    expect(talkUnreadFor(useGymTalk.getState(), 'm1')).toBe(0);
+    setNoticeAppInFrontForTest(false);
+    talk.unread = 1;
+    await runNoticeCheck();
+    expect(shown).toEqual([]);
   });
 });

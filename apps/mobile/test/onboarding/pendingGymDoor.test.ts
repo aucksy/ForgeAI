@@ -77,8 +77,9 @@ describe('1.8 the Gym tab door with a remembered gym (doorParts, per user state)
     expect(door).toContain('const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });');
     expect(door).toContain('{parts.addedYou ? <GymAddedYouCard /> : null}');
     expect(door).toContain('{parts.pending && remembered ? <PendingGymCard gym={remembered} /> : null}');
-    expect(door).toMatch(/\{parts\.otherLink && remembered \? \(\s*<TextLink label=\{pendingGymWords\(remembered\.gymName\)\.otherGym\} onPress=\{\(\) => setOtherOpen\(true\)\} testID="gym-door-other-gym" \/>/);
-    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan /> : null}');
+    expect(door).toMatch(/\{parts\.otherLink && remembered \? \(\s*<TextLink label=\{pendingGymWords\(remembered\.gymName\)\.otherGym\} onPress=\{openOther\} testID="gym-door-other-gym" \/>/);
+    expect(door).toContain('const openOther = useCallback(() => setOtherOpen(true), []);');
+    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}');
     expect(door).toContain('{parts.perks ? (');
     expect(door).toContain('{parts.recommend ? (');
     expect(door).toContain('{parts.notice && notice ? <DemoNote text={notice} /> : null}');
@@ -86,9 +87,9 @@ describe('1.8 the Gym tab door with a remembered gym (doorParts, per user state)
     const at = (t: string) => door.indexOf(t);
     expect(at('<GymAddedYouCard />')).toBeLessThan(at('<PendingGymCard gym='));
     expect(at('<PendingGymCard gym=')).toBeLessThan(at('testID="gym-door-other-gym"'));
-    expect(at('testID="gym-door-other-gym"')).toBeLessThan(at('<JoinGymCard scan />'));
+    expect(at('testID="gym-door-other-gym"')).toBeLessThan(at('<JoinGymCard scan '));
     // Negative: no part of the door draws outside doorParts (today both cards drew together).
-    expect(door).not.toMatch(/^\s*<JoinGymCard scan \/>\s*$/m);
+    expect(door).not.toMatch(/^\s*<JoinGymCard scan [^>]*\/>\s*$/m);
     expect(door).not.toMatch(/^\s*<GymAddedYouCard \/>\s*$/m);
   });
 });

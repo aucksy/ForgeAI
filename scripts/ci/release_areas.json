@@ -231,6 +231,7 @@
         "apps/mobile/src/lib/alertRoute.ts",
         "apps/mobile/src/lib/workoutNotices.ts",
         "apps/mobile/src/app/qa-push.tsx",
+        "apps/mobile/src/app/qa-gym-note.tsx",
         "apps/mobile/src/app/qa-sleep.tsx"
       ],
       "flows": [

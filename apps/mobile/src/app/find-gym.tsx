@@ -3,9 +3,10 @@
  * one message from their own phone; we send nothing), and the app shows the MettleUp gym that has them on its
  * list. R-1060 (approved onboarding prototype): a found gym opens its join screen straight away (several gyms:
  * "Pick your gym"). After the join the same proof links the gym's list (findGymApi.claimIfJoined).
- * Not found: "Your gym is not on MettleUp yet" -> "Recommend MettleUp to my gym" (the member's own share menu),
- * "Try another number" or "Not now" (the Gym tab door). The found card, "Tell my gym" and the gym name and city
- * boxes are gone (D24).
+ * Not found (join-one-journey B1, F482): "Which gym do you train at?" -> "Scan the QR code at your gym", "Type a gym
+ * code", "Try another number", "Recommend MettleUp to my gym" (the member's own share menu) or "Not now" (the Gym tab
+ * door). The number that she just verified joins the gym of that QR or code with no second WhatsApp. The found card,
+ * "Tell my gym" and the gym name and city boxes are gone (D24).
  * Opened from the Gym tab's no-gym screen and from MettleUp Plus -> "Find my gym". QA builds with the 'memberPlan'
  * stand-in can answer without WhatsApp (mettleup://qa-plan?find=found|none, said on screen).
  * Shared code: Android and iPhone alike (WhatsApp opens the same way on both).
@@ -16,12 +17,12 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Share, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
-import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
-import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
+import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
+import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
 import { backPickList } from '@/onboarding/backPick';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
@@ -40,22 +41,31 @@ import {
   type CheckStart,
   type FoundGym,
 } from '@/shop/findGym';
-import { checkStatus, findGyms, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { checkStatus, findGyms, keepLooseProof, noteQaProof, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
-import { CONNECT_GYM, findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
+import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
+import { adultHere, askWhenDrawn } from '@/onboarding/gymFirstApi';
+import { askDeskAfterFind } from '@/shop/askDeskAfterFind';
+import { deskAskStep } from '@/shop/deskAskCard';
+import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+import { requestGymSection } from '@/shop/gymSectionRequest';
+import { useGymShop } from '@/shop/gymStore';
+import { membershipView } from '@/shop/membership';
+import { keepMembership } from '@/shop/membershipKept';
 import { askForCodeBox } from '@/shop/scanPoster';
 import { shownNumber } from '@/shop/verifyMembership';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberCheckNow } from '@/onboarding/numberTakenApi';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
-type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
+type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string; mobile: string | null } | { kind: 'none' };
 
 const POLL_MS = 3000;
 
@@ -85,7 +95,7 @@ export default function FindGymScreen() {
   // R-1060 (P, D15), join-one-journey A3: from=iphonecode = the iPhone's own ask after a sign-in with no gym (the App
   // Store passes no gym on): "Find your gym", scan, "Type a gym code" and "Skip". Skip and Back open the Workout tab.
   // Final-merge item 5: pick=back = welcome-back mode found her number at several gyms: "Pick your gym" at once,
-  // with the list and proof the back mode already has (no second WhatsApp). No list (expired, restart) = the form.
+  // with the list, proof and number the back mode already has (no second WhatsApp). No list (expired, restart) = the form.
   const { from, pick } = useLocalSearchParams<{ from?: string; pick?: string }>();
   const iphoneCode = from === 'iphonecode';
   // A Gym-tab page: back, or (opened alone or from a link) the Gym tab itself. The iPhone's own ask: the Workout tab.
@@ -104,7 +114,7 @@ export default function FindGymScreen() {
   );
   const [step, setStep] = useState<Step>(() => {
     const l = pick === 'back' ? backPickList<FoundGym>() : null;
-    return l && l.gyms.length > 1 ? { kind: 'found', gyms: l.gyms, proof: l.proof } : { kind: 'form' };
+    return l && l.gyms.length > 1 ? { kind: 'found', gyms: l.gyms, proof: l.proof, mobile: l.mobile } : { kind: 'form' };
   });
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
@@ -113,9 +123,26 @@ export default function FindGymScreen() {
   const [nameCheck, setNameCheck] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** verify-tap-answers (D1): this tap opens WhatsApp. */
+  const [opens, setOpens] = useState(false);
   const [qa, setQa] = useState(false);
   const asking = useRef(false);
   const tap = useOneAtATime();
+  // join-one-journey B1, B5: she has a gym and no gym has her number: the ask to that gym's desk, and its words.
+  const link = useGymShop((s) => s.link);
+  const [adult, setAdult] = useState(false);
+  const [askSending, setAskSending] = useState(false);
+  const [askNote, setAskNote] = useState<{ line: string; blocked: boolean } | null>(null);
+  const askTap = useOneAtATime();
+  useEffect(() => {
+    let live = true;
+    void adultHere().then((yes) => {
+      if (live) setAdult(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The number and first name the member already gave the app (both can be changed here).
   useEffect(() => {
@@ -149,7 +176,7 @@ export default function FindGymScreen() {
     };
   }, []);
 
-  const search = useCallback(async (proof: string, first: string): Promise<void> => {
+  const search = useCallback(async (proof: string, first: string, mobile: string | null): Promise<void> => {
     setStep({ kind: 'checking' });
     // Final-merge item 7 (D18, G6): the proven number signs in ANOTHER MettleUp account: nothing is searched or
     // joined; "This number is on another account" (J's screen) offers another number or Verify later.
@@ -173,6 +200,8 @@ export default function FindGymScreen() {
       return;
     }
     setError(null);
+    // join-one-journey B2: no gym found: the proof waits 15 minutes for the gym whose QR or code she uses next.
+    if (a.gyms.length === 0) keepLooseProof(proof, mobile);
     // R-1060 (G3): on a list under another first name: ask for it once, then she verifies again.
     if (a.gyms.length === 0 && a.nameCheck) {
       setNameCheck(true);
@@ -180,7 +209,7 @@ export default function FindGymScreen() {
       setStep({ kind: 'form' });
       return;
     }
-    setStep(a.gyms.length > 0 ? { kind: 'found', gyms: a.gyms, proof } : { kind: 'none' });
+    setStep(a.gyms.length > 0 ? { kind: 'found', gyms: a.gyms, proof, mobile } : { kind: 'none' });
   }, []);
 
   // R-1060 (D8): while the number is being verified, Back waits (no way out half-way). Both phones: Android's
@@ -200,15 +229,18 @@ export default function FindGymScreen() {
     if (!mobile) return setError(FIND_PHONE_ERROR);
     const first = firstNameOf(name);
     if (!first) return setError(FIND_NAME_ERROR);
+    setOpens(false);
     setBusy(true);
     setError(null);
     try {
       const stand = qaFindAnswer();
       if (stand) {
         setQa(true);
-        setStep(stand.gyms.length > 0 ? { kind: 'found', gyms: stand.gyms, proof: 'qa' } : { kind: 'none' });
+        noteQaProof(mobile);
+        setStep(stand.gyms.length > 0 ? { kind: 'found', gyms: stand.gyms, proof: 'qa', mobile } : { kind: 'none' });
         return;
       }
+      setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
@@ -231,7 +263,11 @@ export default function FindGymScreen() {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
+  // the one that she verifies: it is read again when the proof arrives.
+  const formShown = step.kind === 'form' || here;
+  const wait = busy || here;
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -246,7 +282,7 @@ export default function FindGymScreen() {
         if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
-          await search(s.proof, firstNameOf(name));
+          await search(s.proof, firstNameOf(name), mobile10(phone));
           return;
         }
         if (s.state === 'verified') {
@@ -270,12 +306,13 @@ export default function FindGymScreen() {
       clearInterval(timer);
       sub.remove();
     };
-    // `name` is read when the proof arrives; a change while waiting is fine.
+    // `name` is read when the proof arrives; a change while waiting is fine. The number box takes no change (`wait`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, search]);
 
-  const join = (proof: string, gym: FoundGym): void => {
-    if (proof !== 'qa') rememberFound(proof, gym, mobile10(phone));
+  // `mobile` = the number that the proof is for (never the box: on "Pick your gym" the profile can fill another one in).
+  const join = (proof: string, gym: FoundGym, mobile: string | null): void => {
+    if (proof !== 'qa') rememberFound(proof, gym, mobile);
     // R-782 review: `from=find` tells the Join screen this came from Find my gym, not the gate QR, so a member
     // already in this gym (the verify pop-up's usual case) is not offered "Check in now" from home.
     // R-1060 (approved prototype, G and P): the join screen REPLACES this page, so Back there never shows the search.
@@ -285,7 +322,7 @@ export default function FindGymScreen() {
   // R-1060 (D24): one gym found = its join screen straight away (no "You are a member of <gym>" card in between).
   const onlyGym = step.kind === 'found' && step.gyms.length === 1 ? step : null;
   useEffect(() => {
-    if (onlyGym) join(onlyGym.proof, onlyGym.gyms[0]);
+    if (onlyGym) join(onlyGym.proof, onlyGym.gyms[0], onlyGym.mobile);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlyGym]);
 
@@ -294,16 +331,47 @@ export default function FindGymScreen() {
     Share.share({ message: recommendMessage() }).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
   };
 
+  // join-one-journey B1: the scanner takes the place of this page, so the old question never stays under the join.
+  const scan = (): void => router.replace('/scan');
+
   const typeCode = (): void => {
     // G1: the code box opens on the Gym tab door (the App Store reviewer types the demo gym's code there).
-    askForCodeBox();
+    askForCodeBox(link != null);
     router.replace('/shop');
   };
 
   const restart = (): void => {
+    // An ask that still runs never moves her away from the number box.
+    askTap.drop();
+    setAskSending(false);
+    setAskNote(null);
     setError(null);
     setStep({ kind: 'form' });
   };
+
+  /**
+   * join-one-journey B1, B5: "Ask the desk to add me", with the answers and words of the Gym tab card (deskAskStep). A
+   * sent, waiting or closed request is kept and opens the Gym tab, whose card shows it; else the words show here.
+   */
+  const askTheDesk = (): Promise<void> =>
+    askTap.go(async (stillHere) => {
+      if (!link) return;
+      setAskSending(true);
+      setAskNote(null);
+      try {
+        const r = await askDeskAfterFind();
+        if (!r) return;
+        const s = deskAskStep(r, link.gymName, Date.now());
+        if (s.answer) await keepMembership(link.memberId, s.answer, { quiet: true });
+        if (!stillHere()) return;
+        if (s.line) return setAskNote({ line: s.line, blocked: s.blocked });
+        requestGymSection('gym');
+        router.replace('/shop');
+        if (r.ok && !r.linked) askWhenDrawn();
+      } finally {
+        if (stillHere()) setAskSending(false);
+      }
+    });
 
   // Item 7: "Use another number" on the taken card: an empty number box (the taken number would only be refused again).
   const anotherNumber = (): void => {
@@ -311,6 +379,9 @@ export default function FindGymScreen() {
     setError(null);
     setStep({ kind: 'form' });
   };
+
+  const none = findNoneShows({ from, inGym: link != null, adult, askBlocked: askNote?.blocked === true });
+  const notListed = link ? membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: link.gymName }) : null;
 
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
@@ -322,18 +393,21 @@ export default function FindGymScreen() {
       <View style={{ gap: space.lg, paddingBottom: space.xxl }} testID="find-gym-screen">
         {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
-        {step.kind === 'form' ? (
+        {formShown ? (
           <Card style={{ gap: space.sm }}>
             <Text style={body}>{iphoneCode ? FIND_GYM.introIphoneCode : FIND_GYM.intro}</Text>
             <Text style={label}>{FIND_GYM.phoneLabel}</Text>
             <TextInput
               value={phone}
+              editable={!wait}
               onChangeText={(t) => {
+                if (wait) return;
                 // R-580: "+91 98765 43210" from the keyboard -> 9876543210 (mobileInput is the limit, no maxLength).
                 setPhone(mobileInput(phone, t));
                 setError(null);
               }}
               {...phoneBoxProps()}
+              inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('find-gym') : undefined}
               placeholder={FIND_GYM.phonePlaceholder}
               placeholderTextColor={color.inkFaint}
               accessibilityLabel={FIND_GYM.phoneLabel}
@@ -361,22 +435,22 @@ export default function FindGymScreen() {
                 />
               </>
             ) : null}
-            <InlineError message={error} />
-            <PrimaryButton label={FIND_GYM.go} loading={busy} onPress={() => void go()} testID="find-gym-go" />
+            <VerifyTapButton label={FIND_GYM.go} busy={wait} opensWhatsApp={opens || here} error={error} onPress={() => void go()} testID="find-gym-go" />
             <Text style={small}>{FIND_GYM.how}</Text>
             <Text style={small}>{FIND_GYM.privacy}</Text>
+            <NumberPadDone id={doneBarId('find-gym')} />
           </Card>
         ) : null}
 
-        {step.kind === 'form' && iphoneCode ? (
+        {formShown && iphoneCode ? (
           <View style={{ gap: space.sm }}>
-            <GhostButton label={FIND_GYM.scanAgain} icon="camera" onPress={() => router.push('/scan')} testID="find-gym-scan-again" />
+            <GhostButton label={FIND_GYM.scanAgain} icon="camera" onPress={scan} testID="find-gym-scan-again" />
             <GhostButton label={CONNECT_GYM.typeCode} onPress={typeCode} testID="find-gym-type-code" />
             <GhostButton label={FIND_GYM.skip} onPress={leave} testID="find-gym-skip" />
           </View>
         ) : null}
 
-        {step.kind === 'waiting' ? (
+        {step.kind === 'waiting' && !here ? (
           <WaCheckWaiting
             phase={phase}
             start={step.start}
@@ -411,7 +485,7 @@ export default function FindGymScreen() {
             </Text>
             <Text style={body}>{FIND_GYM.pickBody}</Text>
             {step.gyms.map((g) => (
-              <PrimaryButton key={g.gymId} label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g)} testID="find-gym-join" />
+              <PrimaryButton key={g.gymId} label={FIND_GYM.join(g.gymName)} onPress={() => join(step.proof, g, step.mobile)} testID="find-gym-join" />
             ))}
           </Card>
         ) : null}
@@ -425,17 +499,46 @@ export default function FindGymScreen() {
             <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} testID="find-gym-restart" />
             <GhostButton label={FIND_GYM.skip} onPress={leave} />
           </Card>
+        ) : step.kind === 'none' && none.card === 'inGym' && link && notListed ? (
+          <Card style={{ gap: space.sm }}>
+            {/* join-one-journey B1, B5: she has a gym: the title and line of the Gym tab card, and its two ways on. */}
+            <View style={{ gap: space.sm }} testID="find-gym-none-in-gym">
+              <Text accessibilityRole="header" style={heading}>
+                {notListed.title}
+              </Text>
+              {notListed.lines.map((line) => (
+                <Text key={line} style={body}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+            {askNote ? (
+              <Text accessibilityLiveRegion="polite" style={{ ...body, color: color.ink }} testID="find-gym-ask-note">
+                {askNote.line}
+              </Text>
+            ) : null}
+            <PrimaryButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-in-gym-another" />
+            {none.ask ? (
+              <View style={{ gap: space.xs }}>
+                <GhostButton label={askSending ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk} disabled={askSending} onPress={() => void askTheDesk()} testID="find-gym-ask-desk" />
+                <Text style={{ ...small, textAlign: 'center' }}>{FRONT_DESK_WORDS.askWhat(link.gymName)}</Text>
+              </View>
+            ) : null}
+          </Card>
         ) : step.kind === 'none' ? (
           <Card style={{ gap: space.sm }}>
             <Text accessibilityRole="header" style={heading}>
               {FIND_GYM.noneTitle}
             </Text>
             <Text style={body}>{FIND_GYM.noneBody(showMobile(phone))}</Text>
-            <PrimaryButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />
+            {/* join-one-journey B1: the gym's QR or code first: the number she verified joins that gym. */}
+            <PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={scan} testID="find-gym-none-scan" />
+            <GhostButton label={CONNECT_GYM.typeCode} onPress={typeCode} testID="find-gym-none-code" />
             <GhostButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-try-another" />
+            <GhostButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />
             {/* Prototype findNone: "Not now" is a text link, as "Type a gym code" on the door. */}
             <View style={{ alignItems: 'center' }}>
-              <TextLink label={FIND_GYM.notNow} onPress={() => router.replace('/shop')} testID="find-gym-not-now" />
+              <TextLink label={FIND_GYM.notNow} onPress={() => router.replace(iphoneCode ? '/workout' : '/shop')} testID="find-gym-not-now" />
             </View>
             <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
