@@ -9,7 +9,7 @@ Read design.md first (D1 to D11). "Red first" = the test is seen red before the 
 
 ## 2. iPhone part (apps/mobile)
 - [x] 2.1 (cloud proof open) New `apps/mobile/modules/forge-crash/ios/ForgeCrash.podspec` and `ForgeCrashModule.swift` as D4, with the separate class `CrashSubscriber: NSObject`. `testCrash` does nothing on iPhone. Proof: the cloud build of 3.1.
-- [ ] 2.2 `.github/workflows/ios-release.yml`: after the archive step, keep `MettleUp.xcarchive/dSYMs` as artifact `iphone-dsyms`, retention-days 90. Proof: scripts/ci tests of the workflows in CI; the artifact is read after the next iPhone upload.
+- [x] 2.2 (artifact proof open) `.github/workflows/ios-release.yml`: after the archive step, keep `MettleUp.xcarchive/dSYMs` as artifact `iphone-dsyms`, retention-days 90. Proof: scripts/ci tests of the workflows in CI; the artifact is read after the next iPhone upload.
 - [ ] 2.3 `docs/ios/PARITY.yaml`: new entry `crash-reports-phone-part`, android done, ios done, covers `forge-crash.collect`, `forge-crash.done`, `forge-crash.testCrash`, reason: "iPhone reads Apple's own crash reports. Not seen on iPhone: the app closed because memory is full." Proof: scripts/ci/ios_parity.py in CI.
 
 ## 3. First cloud build (compile only, before any other work)
