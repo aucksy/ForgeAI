@@ -17,6 +17,8 @@ final class WatchModel {
   private static let early: Int64 = 100
   /// So long after a failure the watch's own files are tried again.
   private static let retryMs: Int64 = 2000
+  /// A longer rest gets a new plan after this time.
+  private static let longestPlan: Int64 = 600_000
 
   /// Goes up when the page may have changed. The only thing that SwiftUI watches.
   private var change = 0
@@ -68,28 +70,65 @@ final class WatchModel {
   // MARK: - The page
 
   /// The page for this tick of the timeline.
-  func face(at date: Date) -> WatchFace {
+  func face(at date: Date, dim: Bool) -> WatchFace {
     _ = change
     guard let pages else { return Self.notReady }
-    return pages.page(now: moment(date))
+    let face = pages.page(now: moment(date))
+    return dim ? Self.withoutSaved(face) : face
   }
 
   /// When the page is drawn: now, and then the moments up to the next change that comes by itself. No moment after now
-  /// = nothing runs.
-  func moments() -> [Date] {
+  /// = nothing runs. Bright: a rest each second, in step with its end; the effort question and "Rest over" four times a
+  /// second. Dim: the full minutes of a rest, its end and 5 seconds after it.
+  func moments(dim: Bool) -> [Date] {
     _ = change
     let now = moment()
+    until = nil
     guard let pages else {
+      if dim { return Self.dates([now]) }
       until = now + Self.retryMs
       return Self.dates([now, now + Self.retryMs])
     }
-    _ = pages.page(now: now)
-    guard let last = pages.nextChange(now: now) else {
-      until = nil
-      return Self.dates([now])
-    }
+    if dim { return Self.dates([now] + pages.dimMoments(now: now)) }
+
+    // The page first: `nextChange` speaks of the page in front.
+    let face = pages.page(now: now)
+    guard let next = pages.nextChange(now: now) else { return Self.dates([now]) }
+    let last = min(next, now + Self.longestPlan)
     until = last
-    return Self.dates([now, last])
+
+    let beat: Int64
+    var tick: Int64
+    switch face {
+    case .rest(let rest):
+      beat = 1000
+      tick = rest.endsAt - (LogRules.secondsLeft(now: now, endsAt: rest.endsAt) - 1) * 1000
+    case .effort, .restOver:
+      beat = 250
+      tick = now + beat
+    default:
+      return Self.dates([now, last])
+    }
+    var all = [now]
+    while tick < last {
+      all.append(tick)
+      tick += beat
+    }
+    return Self.dates(all + [last])
+  }
+
+  /// The dim screen draws so seldom that "Saved" would stay in the place of the name for up to a minute.
+  private static func withoutSaved(_ face: WatchFace) -> WatchFace {
+    switch face {
+    case .rest(var rest):
+      rest.pill = .none
+      return .rest(rest)
+    case .set(var set):
+      set.saved = nil
+      return .set(set)
+    default:
+      return face
+    }
   }
 
   /// A tick was drawn. The last one of a plan asks for the next plan.

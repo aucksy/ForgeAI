@@ -14,8 +14,8 @@ struct WatchRoot: View {
   private var isAwake: Bool { phase == .active && !dim }
 
   var body: some View {
-    TimelineView(.explicit(model.moments())) { timeline in
-      let face = model.face(at: timeline.date)
+    TimelineView(.explicit(model.moments(dim: dim))) { timeline in
+      let face = model.face(at: timeline.date, dim: dim)
       WatchPageView(face: face, actions: actions(on: face))
         .onChange(of: timeline.date) { _, date in model.drew(at: date) }
     }
