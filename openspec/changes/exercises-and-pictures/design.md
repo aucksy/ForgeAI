@@ -311,6 +311,33 @@ the pictures and the library rows land in one commit (task 2.8).
 
 Both late = do both tables. Then 2.8 and 4.3 have nothing to bring in: write "both pictures late" there.
 
+## D10. 21 more own pictures (added 25 Dec 2026)
+Drawn by us with the cloud Blender recipe of `tools/exercise-anim` (look D, the dark style of the main set), Rs 0, no outside source. Each has a start, an end and a
+list picture. No row, name, step or search word changes, so the library version stays 3. The code does not change: `ownPictures.ts` is written by
+`export_pictures.py --index` from the files in the folder.
+
+- Older, had the old grey line drawing (11): `barbell_spider_curl`, `cable_hip_adduction`, `cable_preacher_curl`, `cable_shrug`, `cable_skull_crusher`,
+  `chest_supported_reverse_fly`, `incline_bench_preacher_curl`, `lying_cable_curl`, `single_arm_overhead_cable_extension`, `straight_bar_cable_row`, `zottman_curl`
+- Older, had steps only (6): `cable_woodchop`, `curtsy_lunge`, `incline_y_raise`, `kneeling_cable_pulldown`, `kneeling_cable_triceps_extension`, `single_arm_cable_preacher_curl`
+- New in this change (4): `cable_side_bend`, `neutral_grip_lat_pulldown`, `single_arm_machine_row`, `single_arm_rope_pushdown`
+
+**The picture numbers. This table wins over the numbers of D5, D8, D9 and "Who sees what", which were written before these 21.**
+| | Both T-bar pictures ready | Only chest-supported ready | Only standing ready | None ready (today) |
+|---|---|---|---|---|
+| Exercises in the library | 422 | 421 | 422 | 421 |
+| New pictures (29 to 31 of D9, and 21) | 52 | 51 | 51 | 50 |
+| Of these start and end / single | 39 / 13 | 38 / 13 | 38 / 13 | 37 / 13 |
+| With the current pictures | 380 | 379 | 379 | 378 |
+| Without | 42 | 42 | 43 | 43 |
+| Old grey line drawing / steps only | 14 / 28 | 14 / 28 | 14 / 29 | 14 / 29 |
+| Still to draw: part 2 / part 3 | 17 / 25 | 17 / 25 | 18 / 25 | 18 / 25 |
+
+6 of the 21 were on the list of part 2 and 15 on the list of part 3.
+
+**A phone test that this breaks.** `qa/phase2-c.yaml` proves the drawing credit on Zottman Curl, which now has our picture and no credit. It moves to Stomach Vacuum,
+one of the 14 that keep the line drawing (the tool cannot draw a belly that pulls in, so it stays longest). A unit test reads the name from that flow and is red
+as soon as the exercise gets a picture, so the next batch finds it before a cloud run does.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |

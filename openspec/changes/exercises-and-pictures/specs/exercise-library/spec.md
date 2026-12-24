@@ -156,13 +156,19 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
   without our picture
 
 ### Requirement: Exercises show how to do them with start and end pictures
-29 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5. The pictures of the Chest-Supported T-Bar
-Row and the Standing T-Bar Row Machine are late. 357 of 421 exercises then have a picture. Of the other 64, the 25 older ones with the old
-grey line drawing SHALL keep it, and 39 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
+50 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the 17 older and 4 new ones with our own
+pictures listed in design D10. The pictures of the Chest-Supported T-Bar Row and the Standing T-Bar Row Machine are late. 378 of 421
+exercises then have a picture. Of the other 43, the 14 older ones with the old grey line drawing SHALL keep it, and 29 SHALL show their written steps and no empty picture frame. A late picture SHALL NOT hold up the exercises.
 
 #### Scenario: a new picture pair
 - **WHEN** a member opens Smith Machine Romanian Deadlift
 - **THEN** the first picture shows the man standing tall with the label "Start", and the second shows him bent with "End"
+
+#### Scenario: an exercise that had no picture shows its own start and end picture
+- **WHEN** a member opens Zottman Curl, or any of the 21 exercises in design D10, online or offline
+- **THEN** the page shows our own picture of the start with the label "Start" and our own picture of the end with the label "End"
+- **AND** the exercise list shows the small picture of the same man, not the old grey line drawing
+- **AND** the exercise pop-up shows both pictures in turn, a screen reader says "Moving demo of the exercise", and there is no drawing credit
 
 #### Scenario: the picture of the chest-supported machine is late
 - **WHEN** the release is built and the picture of Chest-Supported T-Bar Row is not ready (design D9)

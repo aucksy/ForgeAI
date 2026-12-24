@@ -302,6 +302,32 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   **Before the first push, 25 Dec 2026: not run on the laptop, because pushes ran: the push checks of the flows (scroll, direction, fault, whole run, tap, selector, syntax), `test_qa_shards.py`
   and `test_release_checks.py` with the four new tests. The flows were checked against the scroll and direction rules by reading only. The scroll check alone needs more than 2 minutes on this laptop.**
 
+## Part 2: 21 more own pictures (docs, apps/mobile, tools)
+
+Added 25 Dec 2026. Read design D10 first. The 21 keys:
+`barbell_spider_curl`, `cable_hip_adduction`, `cable_preacher_curl`, `cable_shrug`, `cable_side_bend`,
+`cable_skull_crusher`, `cable_woodchop`, `chest_supported_reverse_fly`, `curtsy_lunge`, `incline_bench_preacher_curl`,
+`incline_y_raise`, `kneeling_cable_pulldown`, `kneeling_cable_triceps_extension`, `lying_cable_curl`, `neutral_grip_lat_pulldown`,
+`single_arm_cable_preacher_curl`, `single_arm_machine_row`, `single_arm_overhead_cable_extension`, `single_arm_rope_pushdown`, `straight_bar_cable_row`,
+`zottman_curl`.
+Source: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready/`, 63 files. New numbers: 378 of 421 with a current picture, 43 without (14 old grey line drawing, 29 steps only).
+
+- [ ] P2.1 (red before P2.3) `test/tracker/exercisePictures.test.ts`: `WITH_PICTURE` 357 -> 378, `WITHOUT_PICTURE` 64 -> 43; the 21 keys in `EXPECTED`; new tests, exact names:
+  - `43 without: 14 keep the old line drawing and 29 show steps only`
+  - `<key>: start and end 384 x 384, list picture 144 x 144` (one for each of the 21, the size read from the file)
+  - `<key>: two different frames, so the pop-up says "Moving demo of the exercise"` (one for each of the 21, `demoFrames` and `thumbChoice`, no drawing)
+- [ ] P2.2 (red before the flow changes) `test/tracker/onePictureLook.test.ts`: `the phone test of the drawing credit uses an exercise that still has only the line drawing` (reads the name from
+  `qa/phase2-c.yaml`). `qa/phase2-c.yaml`: " zottman" -> " stomach vacuum", "Show how to do Zottman Curl" -> "Show how to do Stomach Vacuum", "one of the 26" -> "one of the 14".
+  `qa/uat-rel-pics-own.yaml`: a block for Zottman Curl like the one for Wide-Grip Barbell Curl (Start, End, picture `rel-pics-03e-zottman`).
+- [ ] P2.3 Copy the 63 files with the same names to `assets/exercise-pictures-own/`. Run `python tools/exercise-anim/export_pictures.py --index`: it writes `src/tracker/catalog/ownPictures.ts`
+  and prints "102 exercises". Never edit that file by hand. `tools/exercise-anim/qa.json`: the 21 keys with look D, "pass", date, cloud run and tries. One line in `tools/exercise-anim/DAILY-LOG.md`.
+  Proof: the tests of P2.1 and P2.2 green.
+- [ ] P2.4 (proof: `git diff`) Sources and words: `docs/exercise-library/LICENSES.md` ("Pictures: our own"), `picture-sources.csv` (note of the 21 rows), `PROGRESS.md` (50 new pictures; the draft line says
+  "38 more exercises now have new pictures": 21 of D5 and 17 of D10; the 4 new ones are in "19 new exercises"), the tracker texts of 5.5 and the numbers of 9.4. No help article, store text or AI review has a picture number.
+- [ ] P2.5 App size: 63 files, 364,474 bytes = 356 KB more in the app (own pictures 1,172 KB -> 1,528 KB).
+- [ ] P2.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P2.3. Then `phase2-c` (part C) and `upic` on the phone in the next try-out round: Zottman Curl shows Start and End, and
+  the pop-up of Stomach Vacuum shows the drawing with its credit. The owner sees the 21 in the preview of 7.2.
+
 ## 7. Preview for the owner (then his try)
 
 - [ ] 7.1 Fresh-eyes review of the pictures of 6.6 (fresh-eyes-screens helper): right man, right machine, nothing cut off, caption true. Fix every real finding.
