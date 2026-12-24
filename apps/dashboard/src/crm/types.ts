@@ -352,6 +352,8 @@ export interface Visit extends GymScoped {
   checkedInAt: number;
   /** 'machine' (F103): an entry machine at the door (eSSL / ZKTeco ADMS; crm/machines). */
   source: 'desk' | 'app' | 'import' | 'machine';
+  /** F221: 'near' = saved by the member's app at the gym's spot, with no scan (source 'app'). Absent = any other way. */
+  how?: 'near';
   /**
    * F123: the pass company of a pass member's visit, written when the desk checks them in (the QR
    * check-in on the server leaves it out; logic/passMembers.ts then reads the member's own). Absent =

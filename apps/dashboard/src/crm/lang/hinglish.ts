@@ -2432,4 +2432,44 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nothing due now': 'Abhi kuch baaki nahi',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // F221, check-in by location (words: openspec checkin-by-location, design.md)
+  'Check-in by location': 'Location se check-in',
+  'Set the spot of {gym} once. After that, a member who starts a workout at your gym is checked in by itself. Members can always use the QR poster too.':
+    '{gym} ki jagah ek baar set karein. Uske baad jo member aapke gym mein workout shuru karega, uska check-in apne aap ho jayega. Members QR poster bhi hamesha use kar sakte hain.',
+  'Members need the newest MettleUp app. These visits count for attendance. For free days, members check in at the desk or with the QR poster.':
+    'Members ke paas sabse naya MettleUp app hona chahiye. Yeh visits hazri mein gini jaati hain. Free din ke liye members desk par ya QR poster se check-in karein.',
+  'Use this spot': 'Yahi jagah use karein',
+  'Finding this spot…': 'Jagah dhoondh rahe hain…',
+  'Paste it from Google Maps': 'Google Maps se paste karein',
+  'Stand inside your gym with your phone, then tap.': 'Phone lekar apne gym ke andar khade rahein, phir tap karein.',
+  'Spot from Google Maps': 'Google Maps wali jagah',
+  'In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.':
+    'Google Maps mein apne gym par ungli daba kar rakhein. Dono numbers copy karke yahan paste karein.',
+  Next: 'Aage',
+  'Is this {gym}?': 'Kya yeh {gym} hai?',
+  'Open the map first. If the pin is on your gym, tap “Yes, save”.': 'Pehle map kholein. Agar pin aapke gym par hai, toh “Haan, save karein” tap karein.',
+  'See the spot on Google Maps': 'Google Maps par jagah dekhein',
+  'No, go back': 'Nahi, wapas jayein',
+  'Members check in by location at {gym}. Saved on {day}. Visits by location in 7 days: {n}.':
+    '{gym} mein members ka check-in location se hota hai. {day} ko save hua. 7 din mein location se visits: {n}.',
+  'Set the spot again': 'Jagah phir se set karein',
+  'Check-in by location is off. Your spot is saved.': 'Location se check-in off hai. Aapki jagah save hai.',
+  'Check-in by location is for gyms with one branch for now. Members of your branches use the QR poster or the desk.':
+    'Location se check-in abhi sirf ek branch wale gyms ke liye hai. Aapki branches ke members QR poster ya desk se check-in karein.',
+  'Turn off check-in by location?': 'Location se check-in off karna hai?',
+  'Members then check in at the desk or with the QR poster.': 'Phir members desk par ya QR poster se check-in karenge.',
+  'This device cannot find the exact spot. Stand inside your gym with your phone, near a window, and tap again. Or paste the spot from Google Maps.':
+    'Is device ko sahi jagah nahi mil rahi. Phone lekar gym ke andar, khidki ke paas khade rahein aur phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.':
+    'Aapka browser is page ko apni location nahi de raha. Is page ke liye location allow karein, phir se tap karein. Ya Google Maps se jagah paste karein.',
+  'We cannot read a spot in this text. In Google Maps, hold your finger on your gym. Then copy the two numbers, for example 19.0760, 72.8777.':
+    'Is text mein jagah samajh nahi aayi. Google Maps mein apne gym par ungli daba kar rakhein. Phir dono numbers copy karein, jaise 19.0760, 72.8777.',
+  'Please paste the two numbers, not a link. In Google Maps, hold your finger on your gym to see them.':
+    'Link nahi, dono numbers paste karein. Unhe dekhne ke liye Google Maps mein apne gym par ungli daba kar rakhein.',
+  'This spot is not in India. Please copy the two numbers again.':
+    'Yeh jagah India mein nahi hai. Dono numbers phir se copy karein.',
+  'Could not save. Check your internet, then tap again.': 'Save nahi hua. Internet dekhein, phir se tap karein.',
+  'We could not load this. Check your internet.': 'Yeh load nahi hua. Internet dekhein.',
+  'In by location': 'Location se aaye',
+  'Checked in by location with the MettleUp app': 'MettleUp app se, location se check-in hua',
 };

@@ -347,6 +347,8 @@ const KNOWN: Record<string, string> = {
   'shop/ShopScreen.tsx setProductActive x1': 'one setting',
   'shop/ShopScreen.tsx setProductPhoto x1': 'one setting',
   'ui/AlertsCards.tsx saveAlertSettings x1': 'own changes',
+  'ui/CheckinSpotCard.tsx saveCheckinSpot x1': 'a new spot takes the place of the old one, after a yes',
+  'ui/CheckinSpotCard.tsx setCheckinSpotOn x2': 'one setting',
   'ui/EntryMachineJob.tsx setMachineNumbers x1': 'one setting for each member',
   'ui/GetStartedCard.tsx saveSetupState x1': 'the server puts both together',
   'ui/TrainerParts.tsx setTrainer x1': 'one setting',
