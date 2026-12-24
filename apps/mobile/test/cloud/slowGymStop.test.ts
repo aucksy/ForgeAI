@@ -57,6 +57,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     multiRemove: async (keys: string[]) => keys.forEach((k) => h.store.delete(k)),
   },
 }));
+// The server's client brings a web address package that needs a real phone; no test here asks a server.
+vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no server in this test'); }, hasSupabase: () => false }));
 vi.mock('@/shop/gymApi', () => {
   const ask = (what: string) => async (key: string) => {
     h.asked.push(`${what} ${key}`);
@@ -92,62 +94,69 @@ vi.mock('@/shop/gymApi', () => {
     },
   };
 });
-vi.mock('@/tracker/services/historyFeed', async (orig) => {
-  const real = (await orig()) as typeof import('@/tracker/services/historyFeed');
-  return {
-    ...real,
-    getHistoryPage: async (...a: Parameters<typeof real.getHistoryPage>) => {
-      const r = await real.getHistoryPage(...a);
-      await step('history');
-      return r;
-    },
-  };
-});
-vi.mock('@/tracker/services/volumeService', async (orig) => {
-  const real = (await orig()) as typeof import('@/tracker/services/volumeService');
-  return {
-    ...real,
-    getSessionTotalsBetween: async (...a: Parameters<typeof real.getSessionTotalsBetween>) => {
-      const r = await real.getSessionTotalsBetween(...a);
-      await step('totals');
-      return r;
-    },
-  };
-});
-vi.mock('@/tracker/services/plansService', async (orig) => {
-  const real = (await orig()) as typeof import('@/tracker/services/plansService');
-  return {
-    ...real,
-    resolveSharedRoutines: async (...a: Parameters<typeof real.resolveSharedRoutines>) => {
-      const r = await real.resolveSharedRoutines(...a);
-      await step('resolved');
-      return r;
-    },
-  };
-});
-vi.mock('@/tracker/services/routineMerge', async (orig) => {
-  const real = (await orig()) as typeof import('@/tracker/services/routineMerge');
-  return {
-    ...real,
-    saveImportedFolder: async (...a: Parameters<typeof real.saveImportedFolder>) => {
-      const r = await real.saveImportedFolder(...a);
-      await step('saved');
-      return r;
-    },
-  };
-});
-vi.mock('@/tracker/db/folderRepo', async (orig) => {
-  const real = (await orig()) as typeof import('@/tracker/db/folderRepo');
-  return {
-    ...real,
-    listFolders: async () => {
-      const r = await real.listFolders();
-      await step('folders');
-      return r;
-    },
-  };
-});
 vi.mock('@/tracker/services/todayStart', () => ({ startShownWorkout: async (_nav: unknown, id: string | null) => void h.started.push(id) }));
+
+/**
+ * A step after each of these, around the real module of THIS start of the app: a vi.mock factory runs one time for the
+ * whole file, so it would keep the first test's database.
+ */
+function wrapSteps(): void {
+  vi.doMock('@/tracker/services/historyFeed', async (orig) => {
+    const real = (await orig()) as typeof import('@/tracker/services/historyFeed');
+    return {
+      ...real,
+      getHistoryPage: async (...a: Parameters<typeof real.getHistoryPage>) => {
+        const r = await real.getHistoryPage(...a);
+        await step('history');
+        return r;
+      },
+    };
+  });
+  vi.doMock('@/tracker/services/volumeService', async (orig) => {
+    const real = (await orig()) as typeof import('@/tracker/services/volumeService');
+    return {
+      ...real,
+      getSessionTotalsBetween: async (...a: Parameters<typeof real.getSessionTotalsBetween>) => {
+        const r = await real.getSessionTotalsBetween(...a);
+        await step('totals');
+        return r;
+      },
+    };
+  });
+  vi.doMock('@/tracker/services/plansService', async (orig) => {
+    const real = (await orig()) as typeof import('@/tracker/services/plansService');
+    return {
+      ...real,
+      resolveSharedRoutines: async (...a: Parameters<typeof real.resolveSharedRoutines>) => {
+        const r = await real.resolveSharedRoutines(...a);
+        await step('resolved');
+        return r;
+      },
+    };
+  });
+  vi.doMock('@/tracker/services/routineMerge', async (orig) => {
+    const real = (await orig()) as typeof import('@/tracker/services/routineMerge');
+    return {
+      ...real,
+      saveImportedFolder: async (...a: Parameters<typeof real.saveImportedFolder>) => {
+        const r = await real.saveImportedFolder(...a);
+        await step('saved');
+        return r;
+      },
+    };
+  });
+  vi.doMock('@/tracker/db/folderRepo', async (orig) => {
+    const real = (await orig()) as typeof import('@/tracker/db/folderRepo');
+    return {
+      ...real,
+      listFolders: async () => {
+        const r = await real.listFolders();
+        await step('folders');
+        return r;
+      },
+    };
+  });
+}
 
 const MEMBER: OnboardingInput = {
   name: 'Gym Member',
@@ -216,6 +225,7 @@ beforeEach(async () => {
   h.after = {};
   h.started = [];
   h.left = [];
+  wrapSteps();
   db = await bootRealApp();
   await (await import('@/onboarding/db/dataActions')).completeOnboarding(MEMBER);
   await accountIs('user-1');

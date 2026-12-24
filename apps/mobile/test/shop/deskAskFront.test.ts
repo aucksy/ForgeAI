@@ -24,15 +24,24 @@ const h = vi.hoisted(() => ({
   letGo: [] as (string | null)[],
   membership: null as unknown,
 }));
-// react-native and AsyncStorage resolve to ONE stub file in this lane (vitest.config.ts): one mock for both.
+// react-native, AsyncStorage and the file system resolve to ONE stub file in this lane (vitest.config.ts): one mock for all.
 vi.mock('@react-native-async-storage/async-storage', () => {
   const storage = {
     getItem: async (k: string) => h.mem.get(k) ?? null,
     setItem: async (k: string, v: string) => void h.mem.set(k, v),
     removeItem: async (k: string) => void h.mem.delete(k),
   };
-  return { default: storage, ...storage, AppState: { addEventListener: () => ({ remove: () => undefined }) } };
+  return {
+    default: storage,
+    ...storage,
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+    documentDirectory: 'file:///docs/',
+    cacheDirectory: 'file:///cache/',
+  };
 });
+// The server's client brings a web address package that needs a real phone; no test here asks a server.
+vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no server in this test'); }, hasSupabase: () => false }));
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ demo: false }) } }));
 vi.mock('@/plan/memberPlanStore', () => ({ noteMembership: () => undefined }));
 vi.mock('@/shop/gymStore', () => ({

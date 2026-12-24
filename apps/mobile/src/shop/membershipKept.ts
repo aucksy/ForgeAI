@@ -48,10 +48,11 @@ export async function keepMembership(memberId: string, answer: MembershipAnswer,
     await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now() }));
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');
-    const { showVerifiedNote } = await import('./verifiedNote');
+    // The card's module brings most of the app with it: only when there is a card to show, and before the last look.
+    const card = deskAddedHer(before?.answer, answer) ? await import('./verifiedNote') : null;
     await opts?.stillMine?.();
     noteMembership(memberId, answer);
-    if (deskAddedHer(before?.answer, answer)) showVerifiedNote(answer.gymName);
+    card?.showVerifiedNote(answer.gymName);
   } catch (e) {
     if (e instanceof GymJobStopped) return; // not a fault: the next look asks for the one that is there now
     console.warn('[ForgeErr] membership: keeping the answer', e);

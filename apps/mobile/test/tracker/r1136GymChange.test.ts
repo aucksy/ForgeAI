@@ -14,15 +14,15 @@ const store = vi.hoisted(() => ({
   setItem: async (k: string, v: string) => void mem.set(k, v),
   removeItem: async (k: string) => void mem.delete(k),
 }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: store }));
-// vitest aliases react-native and async-storage to ONE stub file: this stand-in carries both.
-vi.mock('react-native', () => ({
+// vitest aliases react-native and async-storage to ONE stub file: this one stand-in carries both.
+vi.mock('@react-native-async-storage/async-storage', () => ({
   default: store,
   Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
 }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
-vi.mock('@/db', () => ({ initDb: async () => undefined }));
+// No account on this phone (gymJob.ts asks whose answer it is).
+vi.mock('@/db', () => ({ initDb: async () => undefined, getMeta: async () => null }));
 vi.mock('@forgeai/theme', async (orig) => ({ ...((await orig()) as object), hasFeature: () => true }));
 
 /** The gym's answers: each ask takes the next one of its list, or the standing one. A function decides when it lands. */
@@ -115,6 +115,8 @@ beforeEach(() => {
   phone.folders = [];
   phone.saves = [];
   phone.failSave = false;
+  // R-1132: an answer is kept only while the phone is still in the gym that was asked.
+  useGymShop.setState({ link: LINK });
 });
 
 describe('where the mark is set (D2)', () => {

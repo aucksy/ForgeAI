@@ -43,7 +43,8 @@ type TodayWod = Extract<GymWodAnswer, { ok: true }>;
 let missing = false;
 let kept: { key: string; day: string; at: number; answer: TodayWod | null } | null = null;
 /** The read on its way, for one gym link: another link starts its own. */
-let running: { key: string; job: Promise<TodayWod | null> } | null = null;
+let running: { key: string; id: number; job: Promise<TodayWod | null> } | null = null;
+let runId = 0;
 
 /** Today's workout at the member's gym, or null (none, not linked yet, no 0051, a Starter gym, off-line with nothing kept). */
 export function readGymWod(link: GymLink | null, opts: { force?: boolean; now?: number } = {}): Promise<TodayWod | null> {
@@ -54,6 +55,7 @@ export function readGymWod(link: GymLink | null, opts: { force?: boolean; now?: 
   if (mine && !opts.force && now - mine.at < GYM_WOD_EVERY_MS) return Promise.resolve(mine.answer);
   if (running?.key === link.memberKey) return running.job;
   const stillMine = beginGymJob(link.memberKey);
+  const id = ++runId;
   const job = (async (): Promise<TodayWod | null> => {
     try {
       const r = await apiGymWod(link.memberKey);
@@ -80,10 +82,10 @@ export function readGymWod(link: GymLink | null, opts: { force?: boolean; now?: 
       console.warn('[wod] read failed', e);
       return mine?.answer ?? null;
     } finally {
-      if (running?.job === job) running = null;
+      if (running?.id === id) running = null;
     }
   })();
-  running = { key: link.memberKey, job };
+  running = { key: link.memberKey, id, job };
   return job;
 }
 

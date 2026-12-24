@@ -6,14 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = vi.hoisted(() => ({ getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined }));
 const phone = vi.hoisted(() => ({ OS: 'android' }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: store }));
-vi.mock('react-native', () => ({
+// vitest aliases react-native and async-storage to ONE stub file: this one stand-in carries both.
+vi.mock('@react-native-async-storage/async-storage', () => ({
   default: store,
   Platform: phone,
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
 }));
 vi.mock('@/db', () => ({ initDb: async () => undefined, getDb: () => ({}) }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
+// The server's client brings a web address package that needs a real phone; no test here asks a server.
+vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no server in this test'); }, hasSupabase: () => false }));
 const gym = vi.hoisted(() => ({ questions: [] as unknown[] }));
 vi.mock('@/shop/gymApi', async (orig) => ({ ...((await orig()) as object), apiAskQuestions: async () => ({ ok: true, data: gym.questions }) }));
 
