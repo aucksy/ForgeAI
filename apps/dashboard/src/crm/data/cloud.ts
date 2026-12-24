@@ -1581,11 +1581,15 @@ export class CloudCrmData implements CrmData {
     // R-1189: the same answer to the same request that failed before (closed, or joined) and lands now: it is done. Without
     // this the row went away with no word, because the card of a last request leaves with it.
     const answer = patch.status === 'lost' || patch.status === 'joined' ? patch.status : null;
+    // desk-day-fixes: the same new day tapped again after no answer is that same save, not a second one.
+    const day = patch.status === undefined && typeof patch.followUpOn === 'string' ? patch.followUpOn : null;
+    const isIt = (e: { status?: unknown; followUpOn?: unknown } | null): boolean =>
+      (answer !== null && e?.status === answer) || (day !== null && e?.status === 'open' && e.followUpOn === day);
     return this.run((d) => d.updateEnquiry(id, patch), {
       lateSaveIsSafe: patch.status === 'joined',
       sameAnswer: {
-        waits: (p) => answer !== null && p.changes.some((c) => c.k === 'enquiry' && c.id === id && (c.d as { status?: unknown } | null)?.status === answer),
-        done: (now) => now.enquiries.find((e) => e.id === id && e.status === answer),
+        waits: (p) => p.changes.some((c) => c.k === 'enquiry' && c.id === id && isIt(c.d as { status?: unknown; followUpOn?: unknown } | null)),
+        done: (now) => now.enquiries.find((e) => e.id === id && isIt(e)),
       },
     });
   }
