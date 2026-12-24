@@ -34,12 +34,18 @@ object RestText {
     return left.coerceIn(0f, 1f)
   }
 
-  /** The line under the countdown: "Next: Bench Press, set 3", or nothing. */
+  /** The line of the watch's own rest cards: "Next: Bench Press" (the phone sends "Bench Press, set 3"), or nothing. */
   fun nextLine(next: String?): String? {
     val n = next?.trim().orEmpty()
     if (n.isEmpty()) return null
-    return if (n.startsWith("All sets done")) n else "Next: $n"
+    return if (n.startsWith("All sets done")) n else "Next: ${withoutNumber(n)}"
   }
+
+  private val NUMBER = Regex(", (?:set|(warm-up|drop set)) [0-9]+$")
+
+  /** R-1177 (F604): "Bench Press, set 3" -> "Bench Press"; "Squat, warm-up 1" -> "Squat, warm-up". Only at the end. PURE. */
+  fun withoutNumber(next: String): String =
+    NUMBER.replace(next) { m -> m.groupValues[1].let { if (it.isEmpty()) "" else ", $it" } }
 
   /** The heart-rate number: "—" until a reading arrives (or it is not a real one). */
   fun bpm(value: Double?): String {

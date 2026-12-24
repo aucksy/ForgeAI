@@ -200,11 +200,7 @@ object LogMath {
     return if (snap.row.isBlank() && !e.wOn && !e.rOn) WatchCopy.TICK_IT_ON_YOUR_PHONE else null
   }
 
-  /** R-674 item 11: the "Warm-up" chip, unless the set line already says it ("Warm-up 1 of 2"). PURE. */
-  fun showsWarmChip(e: SetEntry, setLabel: String): Boolean =
-    e.warm && !setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)
-
-  /** R-674 feel review: the set line itself is the warm-up pill when it says so ("Warm-up 1 of 2"). PURE. */
+  /** R-674 feel review: does the phone's label name a warm-up ("Warm-up 1 of 2")? The page then shows the "Warm-up" pill. PURE. */
   fun warmLabelPill(setLabel: String): Boolean = setLabel.trim().startsWith(WatchCopy.WARM_UP_CHIP, ignoreCase = true)
 
   /*
@@ -564,7 +560,7 @@ object LogFlow {
     return ui.copy(exercise = ExerciseNow(was.of, name, LogMath.setName(snap.next.set), was.seen + name, isNew))
   }
 
-  /** R-873: does the set line say "New exercise"? On the first set of an exercise that comes after another one. PURE. */
+  /** R-873: does the page say "New exercise"? On the first set of an exercise that comes after another one. PURE. */
   fun newExercise(ui: LogUi, snap: WatchState.Snapshot): Boolean =
     ui.exercise.isNew && ui.exercise.name == snap.title.trim() && LogMath.firstSet(snap.next.set) &&
       LogMath.setName(snap.next.set) == ui.exercise.first
@@ -588,7 +584,7 @@ object LogFlow {
     }
   }
 
-  /** "Saved" on the rest timer: the phone confirmed under [LogMath.SAVED_MS] ago. */
+  /** "Saved" on the rest timer, and over the boxes when no rest comes (R-1177): the phone confirmed under [LogMath.SAVED_MS] ago. */
   fun showSaved(ui: LogUi, now: Long): Boolean = ui.savedAt > 0L && now - ui.savedAt in 0L until LogMath.SAVED_MS
 
   /** The share of the effort ring still left (1 at the start, 0 after [LogMath.EFFORT_MS]). */

@@ -37,6 +37,7 @@
  ],
  "file_boundary": [
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",

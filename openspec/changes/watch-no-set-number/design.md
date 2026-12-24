@@ -71,6 +71,8 @@ Bright, the screen adds " ›" as today. The size (24), the place and the tap ar
 
 No text size changes. The group stands in the middle of its box; today it stands at the bottom. The name of a normal set stays at its height (101, today 103). "Previous workout ..." moves up by 23, away from the boxes.
 
+**Corrected in the build (24 Dec 2026):** a line really takes the font's own height, about 27.3 in place of 25. So the free spaces in this table are a little smaller, and the last line is held by a line with no words (`EmptyLine`), not by a box of 25: "Saved", the words and the empty line are exactly as high. See "Open from build" in tasks.md.
+
 **The limit.** A kind line, the tip and "Set reps first" together are 111.2 high with a name on one line: the boxes go down by 4.2. With a name on two lines it is 135.4: they go down by 28.4. Both happen today too, on each first set; now only with a kind line.
 
 **The kind line** (`KindLine`, also on "Rest over"):
@@ -159,16 +161,19 @@ The inner column gets `verticalArrangement = Arrangement.spacedBy(px.dp(LogLayou
         Line(WatchCopy.DIAL_TIP, px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 360f, tag = "dialTip", minSize = 14f)
       }
       if (saved) {
-        // The chip may stand out of its line, so nothing moves when it comes and goes.
-        Box(Modifier.height(px.dp(small * lh)).wrapContentHeight(unbounded = true), contentAlignment = Alignment.Center) {
-          SavedChip(px, ink, k, LogLayout.SAVED_H_SET, tag = "savedLine")
+        // The chip stands out of its line a little, so nothing moves when it comes and goes: its own box is 0 high.
+        Box(contentAlignment = Alignment.Center) {
+          EmptyLine(px, small, lh)
+          Box(Modifier.height(0.dp).wrapContentHeight(unbounded = true)) {
+            SavedChip(px, ink, k, LogLayout.SAVED_H_SET, tag = "savedLine")
+          }
         }
       } else if (sub.isNotEmpty()) {
         val loud = hint || need != null
         Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = lh, tabular = true, maxWidth = 360f, tag = if (need != null) "missing" else "previous")
       } else if (!tipHere) {
         // The empty last line: the name stays where it is when words come.
-        Spacer(Modifier.height(px.dp(small * lh)))
+        EmptyLine(px, small, lh)
       }
 ```
 The comments of today over the tip and over `need` move with their values. The small chip for a very old phone app (14 px) goes: the pill does the same work. `LogMath.showsWarmChip` has no caller then: delete it, with its 3 lines in `WatchR674Test.theWarmUpIsWrittenOut`. `warmLabelPill` stays.

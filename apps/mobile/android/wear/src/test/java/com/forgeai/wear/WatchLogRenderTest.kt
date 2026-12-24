@@ -349,10 +349,10 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Shot(
         nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")),
         clear = true,
-        whole = listOf("exercise", "setLabel"),
+        whole = listOf("exercise", "setKind"),
       ),
     )
-    assertEquals("Set 4 of 4 · drop", TextFit.shown["setLabel"])
+    assertEquals("Drop set", TextFit.shown["setKind"])
   }
 
   @Test fun adjustWeight() = both("L03-adjust-weight", Shot(nextSet(), editing.copy(adjust = Adjust.WEIGHT)))
@@ -412,18 +412,22 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun saved() = both("L08-saved", Shot(resting(), LogUi(savedAt = now - 600L), ring = true))
 
-  // R-674 feel review (30 Nov 2026): the rest ends on the same row the rest screen named ("Next: set 3 of 4"), as on a
-  // real watch (both read the phone's next row). The picture used set 2 and looked like it went back a set.
+  // R-674 feel review (30 Nov 2026): the rest ends on the same row whose numbers the rest screen said, as on a real
+  // watch (both read the phone's next row). R-1177: a normal set of the same exercise has no line over its numbers.
   @Test fun restOver() = both(
     "L09-rest-over",
-    Shot(nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L), edgeRing = true),
+    Shot(
+      nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L),
+      edgeRing = true,
+      absent = listOf("newExercise", "setKind"),
+    ),
   )
 
   /** R-873 (F309, F585): the watch's own notes when the phone names [title] at [set] after Bench Press. */
   private fun after(title: String, set: String) =
     LogUi(exercise = ExerciseNow(name = title, first = LogMath.setName(set), seen = setOf("Bench Press", title), isNew = true))
 
-  /** The first set of the next exercise is at its boxes, with "New exercise" in the set line (before: a screen with an arrow). */
+  /** The first set of the next exercise is at its boxes, with "New exercise" under its name (before: a screen with an arrow). */
   @Test fun newExercise() {
     both(
       "L10-new-exercise",
@@ -431,11 +435,11 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
         after("Incline Dumbbell Press", "Set 1 of 3"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel", "previous"),
+        whole = listOf("exercise", "newExercise", "previous"),
       ),
     )
     assertEquals("New exercise", TextFit.shown["newExercise"])
-    assertEquals("Set 1 of 3", TextFit.shown["setLabel"])
+    assertNull(TextFit.shown["setKind"])
   }
 
   /** It starts with a warm-up: the words stand beside the pill, never on it. */
@@ -446,12 +450,106 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet("Squat", entry.copy(w = 40.0, r = 10, warm = true), NextSet("Warm-up 1 of 2", "40 kg × 10", "40 kg × 10")),
         after("Squat", "Warm-up 1 of 2"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel"),
+        whole = listOf("exercise", "newExercise", "setKind"),
       ),
     )
     val words = TextFit.box["newExercise"]!!
-    val pill = TextFit.box["setLabel"]!!
+    val pill = TextFit.box["setKind"]!!
     assertTrue("\"New exercise\" $words touches the warm-up line $pill", words.right < pill.left)
+    assertEquals("Warm-up", TextFit.shown["setKind"])
+  }
+
+  // R-1177 (F604, owner, 24 Dec 2026: "remove the phrase set x of x"): the page of the boxes with no set number.
+
+  /** The boxes stand where they stood, with one line under the name, with two, and with a long name. */
+  @Test fun theBoxesKeepTheirPlace() {
+    val design = RingMath.DESIGN_PX / size.px
+    val shots = listOf(
+      "normal" to Shot(nextSet()),
+      "warm-up" to Shot(nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12"))),
+      "long-name" to Shot(nextSet("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)")),
+      "new-exercise" to Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 3"),
+      ),
+      "drop-set" to Shot(nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10"))),
+    )
+    for ((name, s) in shots) {
+      shot("L68-place-$name", s, ambient = false)
+      assertEquals("${size.name}, $name: the middle of the weight box", 234.4f, TextFit.box.getValue("weightValue").center.y * design, 2.5f)
+      if (name == "normal") {
+        val space = (TextFit.box.getValue("previous").top - TextFit.box.getValue("exercise").bottom) * design
+        assertEquals("${size.name}: the space between the name and the previous line", 12f, space, 2.5f)
+      }
+    }
+  }
+
+  @Test fun newExerciseDropSet() {
+    both(
+      "L69-new-exercise-drop-set",
+      Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 2 · drop", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 2 · drop"),
+        clear = true,
+        whole = listOf("exercise", "newExercise", "setKind", "previous"),
+      ),
+    )
+    assertEquals("New exercise", TextFit.shown["newExercise"])
+    assertEquals("Drop set", TextFit.shown["setKind"])
+    val words = TextFit.box.getValue("newExercise")
+    val kind = TextFit.box.getValue("setKind")
+    assertTrue("\"New exercise\" $words stands left of \"Drop set\" $kind", words.right < kind.left)
+  }
+
+  @Test fun restDropSet() = both(
+    "L70-rest-drop-set",
+    Shot(resting(n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")), ring = true, line = "Next: drop set, 40 kg × 10"),
+  )
+
+  /**
+   * N8: no rest comes (rest "Off", or a drop set is next), so the page of the boxes says "Saved" for 2 seconds in the
+   * place of the previous line. Red when it does not go, or when the name or the boxes move.
+   */
+  @Test fun savedWithNoRest() {
+    val long = "Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"
+    val cases = listOf(
+      Triple("normal", nextSet(), LogUi()),
+      Triple("warm-up", nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12")), LogUi()),
+      Triple("drop-set", nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 5 · drop", "40 kg × 10", "40 kg × 10")), LogUi()),
+      Triple("long-name", nextSet(long, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")), after(long, "Set 1 of 3")),
+      Triple("no-previous", nextSet(n = NextSet("Set 2 of 4", "", "20 kg × 16")), LogUi()),
+    )
+    for ((name, snap, ui) in cases) for (ambient in listOf(false, true)) {
+      val file = "L71-saved-$name"
+      val dim = if (ambient) "-ambient" else ""
+      shot("$file$dim", Shot(snap, ui.copy(savedAt = now - 600L), whole = listOf("exercise", "savedLine")), ambient)
+      assertEquals("${size.name}-$file$dim", "Saved", TextFit.shown["savedLine"])
+      assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of the previous line", TextFit.shown["previous"])
+      val nameTop = TextFit.box.getValue("exercise").top
+      val boxTop = TextFit.box.getValue("weightValue").top
+      shot("$file-gone$dim", Shot(snap, ui.copy(savedAt = now - 2_000L)), ambient)
+      assertNull("${size.name}-$file$dim: \"Saved\" goes after 2 seconds", TextFit.shown["savedLine"])
+      assertEquals("${size.name}-$file$dim: the previous line is back", name != "no-previous", TextFit.shown["previous"] != null)
+      assertEquals("${size.name}-$file$dim: the name moves", nameTop, TextFit.box.getValue("exercise").top, 1f)
+      assertEquals("${size.name}-$file$dim: the boxes move", boxTop, TextFit.box.getValue("weightValue").top, 1f)
+    }
+  }
+
+  /** N7: the rest ends at another exercise: "Rest over" says it, by the rule of the page of the boxes. */
+  @Test fun restOverNewExercise() {
+    val incline = nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11"))
+    both(
+      "L72-rest-over-new-exercise",
+      Shot(incline.copy(overAt = now - 1_500L), after("Incline Dumbbell Press", "Set 1 of 3"), edgeRing = true, whole = listOf("newExercise"), absent = listOf("setKind")),
+    )
+    assertEquals("New exercise", TextFit.shown["newExercise"])
+    val squat = nextSet("Squat", entry.copy(w = 40.0, r = 10, warm = true), NextSet("Warm-up 1 of 2", "40 kg × 10", "40 kg × 10"))
+    both(
+      "L72-rest-over-new-exercise-warm-up",
+      Shot(squat.copy(overAt = now - 1_500L), after("Squat", "Warm-up 1 of 2"), edgeRing = true, whole = listOf("newExercise", "setKind")),
+    )
+    assertEquals("Warm-up", TextFit.shown["setKind"])
+    assertTrue("\"Warm-up\" stands right of \"New exercise\"", TextFit.box.getValue("newExercise").right < TextFit.box.getValue("setKind").left)
   }
 
   /** The tip for a new member keeps its line under it. */
@@ -462,7 +560,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       after("Incline Dumbbell Press", "Set 1 of 3"),
       tip = true,
       clear = true,
-      whole = listOf("exercise", "newExercise", "setLabel", "dialTip"),
+      whole = listOf("exercise", "newExercise", "dialTip"),
       absent = listOf("previous"),
     ),
   )
@@ -794,7 +892,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
         nextSet(name, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
         after(name, "Set 1 of 3"),
         clear = true,
-        whole = listOf("exercise", "newExercise", "setLabel"),
+        whole = listOf("exercise", "newExercise"),
       ),
     )
   }

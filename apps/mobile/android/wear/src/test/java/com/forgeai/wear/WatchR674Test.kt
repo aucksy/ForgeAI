@@ -104,15 +104,10 @@ class WatchR674Test {
 
   @Test fun theWarmUpIsWrittenOut() {
     assertEquals("Warm-up", WatchCopy.WARM_UP_CHIP)
-    val warm = e.copy(warm = true, rpe = false)
-    assertTrue(LogMath.showsWarmChip(warm, "Set 1 of 4"))
-    // The set line already says it ("Warm-up 1 of 2"): no second "Warm-up" on the same screen.
-    assertFalse(LogMath.showsWarmChip(warm, "Warm-up 1 of 2"))
-    // R-674 feel review (30 Nov 2026): then the set line itself is drawn as the pill; a working set is not.
+    // R-674 feel review (30 Nov 2026): a warm-up is drawn as a pill; a working set is not.
     assertTrue(LogMath.warmLabelPill("Warm-up 1 of 2"))
     assertFalse(LogMath.warmLabelPill("Set 1 of 4"))
     assertFalse(LogMath.warmLabelPill(""))
-    assertFalse(LogMath.showsWarmChip(e, "Set 1 of 4"))
   }
 
   @Test fun theRepsBoxAndDoneHaveNames() {

@@ -284,11 +284,15 @@ object WatchCopy {
 
   /** R-455: the one-time tip on the first set of an exercise, in place of "Previous ..." ([LogMath.showsTip]). */
   const val DIAL_TIP = "Tap a number, then turn the crown"
-  /** R-873: in the set line, on the first set of an exercise that comes after another one ([LogFlow.newExercise]). */
+  /** R-873: over the boxes and on "Rest over", on the first set of an exercise that comes after another one ([LogFlow.newExercise]). */
   const val NEW_EXERCISE = "New exercise"
   const val NEXT = "Next"
   /** R-674 item 11: written out (a lone "W" read as "weight"). */
   const val WARM_UP_CHIP = "Warm-up"
+  /** R-1177 (F604): a drop set, on the set page and on "Rest over". */
+  const val DROP_SET = "Drop set"
+  /** R-1177: the orange line of the rest screen when the next set is known but has no numbers. */
+  const val NEXT_SET = "Next set"
   /** R-674 item 11: the rest buttons say they are seconds. */
   const val MINUS_15 = "−15s"
   const val PLUS_15 = "+15s"
@@ -374,6 +378,16 @@ object WatchCopy {
     return i to n
   }
 
+  /**
+   * R-1177 (F604, owner, 24 Dec 2026: "remove the phrase set x of x"): the kind of the set, "Warm-up" or "Drop set"; ""
+   * for a normal set. Never which set it is: the phone shows that. [label] is the phone's ("Set 4 of 4 · drop"). PURE.
+   */
+  fun kindOfSet(label: String, warm: Boolean): String = when {
+    warm || LogMath.warmLabelPill(label) -> WARM_UP_CHIP
+    label.contains("drop", ignoreCase = true) -> DROP_SET
+    else -> ""
+  }
+
   fun card(snap: WatchState.Snapshot): SetCard = card(snap.title, snap.next)
 
   fun card(exercise: String, next: NextSet): SetCard {
@@ -391,19 +405,15 @@ object WatchCopy {
   }
 
   /**
-   * R-674 item 11: the rest screen's line names the set that comes next and its numbers: "Next: set 3 of 4,
-   * 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; the numbers alone when the phone sent no set
-   * count; null when it sent no numbers ([restLine] then says the set's place alone).
+   * R-674 item 11: the rest screen's line says the numbers of the set that comes next: "Next: 62.5 kg × 8", "Next:
+   * warm-up, 20 kg × 10", "Next: drop set, 40 kg × 10". R-1177 (F604): never which set it is ([kindOfSet]). null when
+   * the phone sent no numbers ([restLine] then says what is known).
    */
   fun restNext(c: SetCard, warm: Boolean): String? {
     val goal = c.next?.removePrefix("Next ")?.trim().orEmpty()
     if (goal.isEmpty()) return null
-    return when {
-      warm -> "Next: warm-up, $goal"
-      c.setCount > 0 && c.setIndex == c.setCount -> "Next: final set, $goal"
-      c.setCount > 0 -> "Next: set ${c.setIndex} of ${c.setCount}, $goal"
-      else -> "Next: $goal"
-    }
+    val kind = kindOfSet(c.setLabel, warm).lowercase()
+    return if (kind.isEmpty()) "Next: $goal" else "Next: $kind, $goal"
   }
 
   /** F378: the orange line of the rest screen when it cannot name a set, and what a screen reader says for its tap. */
@@ -418,18 +428,18 @@ object WatchCopy {
 
   /**
    * F378: the orange line of the rest screen; a tap on it ends the rest, so a rest always gets one. [restNext] when
-   * the next set has numbers; without numbers its place in the exercise ("Next: warm-up", "Next: final set", "Next:
-   * set 1 of 3"); [END_REST] when no set is left or its place is unknown. While the phone has not named the next
+   * the next set has numbers; without numbers its kind ("Next: warm-up", "Next: drop set"), else [NEXT_SET] (R-1177);
+   * [END_REST] when no set is left or the phone named none. While the phone has not named the next
    * set ([nextKnown] false) the card still holds the set just done: null, then [END_REST] once [waitedMs] (since the
    * set was sent) reaches [REST_LINE_WAIT_MS]. More than that below 0 (the watch's clock went back) counts as waited
    * too, so a rest can always be ended. PURE.
    */
   fun restLine(card: SetCard, warm: Boolean, nextKnown: Boolean, waitedMs: Long): String? {
     if (!nextKnown) return if (waitedMs in -REST_LINE_WAIT_MS until REST_LINE_WAIT_MS) null else END_REST
+    val kind = kindOfSet(card.setLabel, warm).lowercase()
     return restNext(card, warm) ?: when {
-      warm -> "Next: warm-up"
-      card.setCount > 0 && card.setIndex == card.setCount -> "Next: final set"
-      card.setCount > 0 -> "Next: set ${card.setIndex} of ${card.setCount}"
+      kind.isNotEmpty() -> "Next: $kind"
+      card.setLabel.isNotEmpty() -> NEXT_SET
       else -> END_REST
     }
   }

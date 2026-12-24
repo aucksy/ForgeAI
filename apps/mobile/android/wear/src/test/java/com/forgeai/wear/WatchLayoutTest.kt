@@ -329,6 +329,24 @@ class WatchLayoutTest {
     assertTrue(LogLayout.nextSetTop(1f) >= LogLayout.topBarBottom(1f))
   }
 
+  /** R-1177 (F604): the kind of a set, never which set it is. */
+  @Test
+  fun theKindOfASet() {
+    assertEquals("Drop set", WatchCopy.kindOfSet("Set 4 of 4 · drop", false))
+    assertEquals("Warm-up", WatchCopy.kindOfSet("Warm-up 1 of 2", false))
+    assertEquals("Warm-up", WatchCopy.kindOfSet("Set 1 of 4", true))
+    assertEquals("", WatchCopy.kindOfSet("Set 4 of 4", false))
+    assertEquals("", WatchCopy.kindOfSet("", false))
+  }
+
+  /** R-1177: more space with only the name and one line over the boxes. */
+  @Test
+  fun theSpaceOverTheBoxes() {
+    assertEquals(12f, LogLayout.nextSetGap(1f, 1), 0f)
+    assertEquals(4f, LogLayout.nextSetGap(1f, 2), 0f)
+    assertEquals(2f, LogLayout.nextSetGap(1.2f, 2), 0f)
+  }
+
   // R-368 (owner, 5 Nov 2026): bigger -15 / +15 he can hit mid-workout, mirrored, on the glass, clear of the digits.
   @Test
   fun restStepButtonsAreBiggerMirroredAndClearOfTheCountdown() {
