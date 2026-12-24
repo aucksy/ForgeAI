@@ -164,7 +164,7 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
 | # | State | Words (draft) | Controls |
 | --- | --- | --- | --- |
 | S1 | Ask | Small line on top: "Your request is with the {gym} desk." Heading: "Help the desk know it is you". Text: "Add a clear, recent photo of your face. This is optional. Your request is already sent." Then, above the hints, so it is never under the buttons: "Only the staff at {gym} can see this photo. Other members never see it. If {gym} adds you, they keep it in your member record. If not, we delete it." Hints: "Be alone in the photo.", "Stand in good light.", "Show your whole face." | "Take a photo" (main), "Choose from gallery", "Skip for now" |
-| S2 | Getting ready | "Getting your photo ready…" | none; over 10 s: S7 |
+| S2 | Getting ready | "Getting your photo ready…" | none; over 20 s: S7, and the report names the step (never the picture) |
 | S3 | Preview | The square photo, large. Heading: "Is your face clear?" Text: "When you tap “Use this photo”, we send it to the {gym} front desk with your request." | "Use this photo" (main), "Take another" (from the gallery: "Choose another"), "Skip for now" |
 | S4 | Sending | "Sending your photo…" The photo stays | "Sending…" (off); Back closes |
 | S5 | Sent | "Your photo is added. The staff at {gym} can see it with your request." | "Done" |

@@ -2,7 +2,10 @@
 // the files and the server: our copy is 320 x 320, small, and has nothing but the picture in it (design D7); the
 // picker's own file goes and a file outside the app's cache never; one send at a time; a failed send keeps the copy;
 // nothing stays on the phone after the page (design D14).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The kit gets its server calls as stand-ins; the real file needs a phone to load.
+vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no server in this test'); } }));
 
 import type { AskDeskAnswer } from '@/shop/frontDesk';
 import { DESK_PHOTO_MAX_BYTES, DESK_PHOTO_SIDE, deskPhotoKit, drawSquareWith, middleSquare, type DeskPhotoDeps, type DeskPhotoKit } from '@/shop/deskPhotoSend';
@@ -74,7 +77,7 @@ function world(over: Partial<DeskPhotoDeps> = {}): Made {
     },
     shown: async () => null,
     keepShown: async (v) => void w.calls.push(`shown ${v}`),
-    report: (where) => void w.reports.push(where),
+    report: (where, e) => void w.reports.push(/^desk-photo\/(prepare|too-slow)/.test(where) ? `${where}: ${(e as Error).message}` : where),
     newId: () => `n${++id}`,
     prepareMs: 10_000,
     ...over,
@@ -167,9 +170,12 @@ describe('the size (design D7)', () => {
     t = drawing({ '0.7': 90_000, '0.5': 70_000 });
     expect(await t.kit.pick('gallery')).toEqual({ kind: 'cannotUse' });
     expect([...t.w.files.keys()]).toEqual([]);
+    // The report says why, with sizes and steps only.
+    expect(t.w.reports).toEqual(['desk-photo/prepare (read 0.5): the drawn picture is too big: 70000 bytes']);
     const broken = world({ draw: async () => { throw new Error('cannot read this picture'); } });
     expect(await broken.kit.pick('gallery')).toEqual({ kind: 'cannotUse' });
     expect([...broken.w.files.keys()]).toEqual([]);
+    expect(broken.w.reports).toEqual(['desk-photo/prepare (draw 0.7): cannot read this picture']);
   });
 
   it('getting it ready takes too long: cannot use it; the copy that comes later is deleted', async () => {
@@ -177,6 +183,7 @@ describe('the size (design D7)', () => {
     const slow = new Promise<void>((r) => (go = r));
     const s: Made = world({ prepareMs: 5, draw: async () => { await slow; const uri = `${CACHE}ImageManipulator/late.jpg`; s.w.files.set(uri, jpegOf(900)); return uri; } });
     expect(await s.kit.pick('camera')).toEqual({ kind: 'cannotUse' });
+    expect(s.w.reports).toEqual(['desk-photo/too-slow: not ready after 5 ms, at: draw 0.7']);
     go();
     await new Promise((r) => setTimeout(r, 10));
     expect([...s.w.files.keys()]).toEqual([]);

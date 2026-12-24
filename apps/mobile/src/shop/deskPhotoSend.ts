@@ -14,6 +14,7 @@ import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { reportCaught } from '@/lib/reportCaught';
 import { SHARE_FOLDER } from '@/lib/tempPictures';
 import { uuid } from '@/lib/uuid';
+import { isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPlanStore';
 
 import { deskPhotoDue, deskPhotoKey, type DeskPhotoAnswer, type DeskPhotoNext } from './deskPhoto';
 import type { AskDeskAnswer } from './frontDesk';
@@ -27,8 +28,8 @@ export const DESK_PHOTO_SHOWN_KEY = 'mettleup.deskPhotoShown';
 export const DESK_PHOTO_SIDE = 320;
 const QUALITIES = [0.7, 0.5] as const;
 export const DESK_PHOTO_MAX_BYTES = 58_000;
-/** S2 "Getting your photo ready…" ends after this long. */
-const PREPARE_MS = 10_000;
+/** S2 "Getting your photo ready…" ends after this long (a slow phone draws two pictures one after the other). */
+const PREPARE_MS = 20_000;
 
 export type DeskPhotoHow = 'camera' | 'gallery';
 export type DeskPhotoPick = { kind: 'photo'; uri: string } | { kind: 'closed' | 'cameraRefused' | 'noCamera' | 'galleryFailed' | 'cannotUse' };
@@ -100,12 +101,15 @@ export function deskPhotoKit(d: DeskPhotoDeps): DeskPhotoKit {
   };
 
   /** The picked picture as our small copy, or null when it cannot be one (not a picture, too big). */
-  async function prepare(from: string, mine: number): Promise<string | null> {
+  async function prepare(from: string, mine: number, at: (step: string) => void): Promise<string | null> {
+    at('folder');
     const dir = folder();
     if (!dir) throw new Error('no cache folder');
     let small: ReturnType<typeof cleanJpeg> = null;
     for (const quality of QUALITIES) {
+      at(`draw ${quality}`);
       const drawn = await d.draw(from, quality);
+      at(`read ${quality}`);
       try {
         small = cleanJpeg(await d.read(drawn));
       } finally {
@@ -113,7 +117,9 @@ export function deskPhotoKit(d: DeskPhotoDeps): DeskPhotoKit {
       }
       if (!small || small.bytes <= DESK_PHOTO_MAX_BYTES) break;
     }
-    if (!small || small.bytes > DESK_PHOTO_MAX_BYTES) return null;
+    if (!small) throw new Error('the drawn picture is not a whole JPEG');
+    if (small.bytes > DESK_PHOTO_MAX_BYTES) throw new Error(`the drawn picture is too big: ${small.bytes} bytes`);
+    at('save');
     await d.mkdir(dir);
     // A new name each time: the phone keeps a drawn picture in memory by its name.
     const to = `${dir}${d.newId()}.jpg`;
@@ -169,16 +175,21 @@ export function deskPhotoKit(d: DeskPhotoDeps): DeskPhotoKit {
         return { kind: 'closed' };
       }
       onGot?.();
+      // The step only, for the report when it fails or takes too long; never a name, a file or the picture.
+      let step = 'start';
       let timer: ReturnType<typeof setTimeout> | undefined;
       const slow = new Promise<null>((done) => {
         timer = setTimeout(() => {
-          if (turn === mine) turn += 1;
+          if (turn === mine) {
+            turn += 1;
+            d.report('desk-photo/too-slow', new Error(`not ready after ${d.prepareMs} ms, at: ${step}`));
+          }
           done(null);
         }, d.prepareMs);
       });
-      const ready = prepare(from, mine)
+      const ready = prepare(from, mine, (s) => (step = s))
         .catch((e: unknown) => {
-          d.report('desk-photo/prepare', e);
+          d.report(`desk-photo/prepare (${step})`, e);
           return null;
         })
         .finally(() => dropPicked(from));
@@ -310,7 +321,11 @@ const phone = deskPhotoKit({
   unsend: (key) => apiRemoveDeskPhoto(key),
   shown: () => AsyncStorage.getItem(DESK_PHOTO_SHOWN_KEY),
   keepShown: (value) => AsyncStorage.setItem(DESK_PHOTO_SHOWN_KEY, value),
-  report: (where, e) => reportCaught(where, e),
+  report: (where, e) => {
+    reportCaught(where, e);
+    // An iPhone release build writes only errors to the phone's log: a cloud test build says it there too.
+    if (isQaPlanBuild() || isQaJoinProofBuild()) console.error(`[desk-photo] ${where}: ${e instanceof Error ? e.message : 'failed'}`);
+  },
   newId: () => uuid(),
   prepareMs: PREPARE_MS,
 });
