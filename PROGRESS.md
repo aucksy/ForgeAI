@@ -26,6 +26,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1178 watch-heart-rate-is-now (openspec/changes/watch-heart-rate-is-now, audit rows C-80 and D-88; Wear OS watch only, NOT on
   main yet): a heart rate that the sensor itself marks as bad no longer shows as a good one. No What's new line: the member has nothing
   to do.
+- R-1179 watch-small-faults-2 (openspec/changes/watch-small-faults-2; Android phone and Wear OS watch, NOT on main yet):
+  "In pounds, a planned set logged on the watch keeps its exact weight."
 - R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
   "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
   No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.
