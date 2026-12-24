@@ -15,6 +15,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
 import { COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
@@ -334,12 +335,14 @@ export async function forgetCopiedState(tx: Tx): Promise<void> {
 /** Forget every copy record on this phone (another account signs in, erase, delete account). Through the write queue. */
 export async function clearCopyTables(): Promise<void> {
   await initCloudCopySchema();
-  await enqueueWrite(async () => {
-    await getDb().runAsync('DELETE FROM cloud_copy_queue');
-    await getDb().runAsync('DELETE FROM cloud_copy_state');
-    // R-1132: what the last scan and bring-back noted for the account that goes.
-    await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);
-  });
+  await enqueueWrite(() =>
+    inOneStep(async () => {
+      await getDb().runAsync('DELETE FROM cloud_copy_queue');
+      await getDb().runAsync('DELETE FROM cloud_copy_state');
+      // R-1132: what the last scan and bring-back noted for the account that goes.
+      await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);
+    }),
+  );
 }
 
 // ------------------------------------------------------------------ bringing a copy back

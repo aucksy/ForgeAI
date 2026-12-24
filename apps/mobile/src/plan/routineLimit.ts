@@ -126,7 +126,9 @@ async function ownInGymUnqueued(): Promise<string[]> {
 export async function noteOwnRoutineUnqueued(dayId: string, folderId: string): Promise<void> {
   try {
     if ((await folderKind(folderId)) !== 'gym') return;
-    const ids = await ownInGymUnqueued();
+    // Read here, not with ownInGymUnqueued(): a list that cannot be read is not written over (R-1132, D-87).
+    const row = await getDb().getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [OWN_IN_GYM_KEY]);
+    const ids = readOwnInGym(row?.value);
     if (ids.includes(dayId)) return;
     // Only ids still in a routine table row are kept (a deleted routine drops out here).
     const live = new Set(

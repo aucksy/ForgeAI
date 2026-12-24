@@ -440,6 +440,15 @@ describe('sharing a routine as a file or text', () => {
     expect(routineFileName('Push/Pull: Week #1')).toBe('push-pull-week-1.mettleup.json');
   });
 
+  it('R-1145: opens the old and the new inside name, and still writes the old one', () => {
+    const file = makeRoutineFile('Summer plan', routines);
+    expect(file.kind).toBe('forgeai-routines');
+    for (const kind of ['forgeai-routines', 'mettleup-routines']) {
+      expect(parseRoutineFile(JSON.stringify({ ...file, kind }))).toEqual({ ok: true, file });
+    }
+    expect(parseRoutineFile(JSON.stringify({ ...file, kind: 'other-routines' }))).toEqual({ ok: false, reason: 'That file is not a MettleUp routine file.' });
+  });
+
   it('refuses what it cannot use, in plain words', () => {
     const bad = (text: string) => {
       const r = parseRoutineFile(text);

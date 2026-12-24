@@ -1065,7 +1065,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Ask an AI app about your workouts',
     text:
       'Open Profile, tap Settings, then "Ask an AI about your workouts" under Your data. ' +
-      'The page shows a short text of your last 4 weeks of workouts: each exercise, your best set and how it is going, with a question at the end. ' +
+      'The page shows a short text of your workouts of the last 4 weeks, or since you started: each exercise, your best set and how it is going, with a question at the end. ' +
       'Tap "Share to an AI app" and pick ChatGPT, Gemini or any app on your phone. MettleUp sends nothing itself; you choose where the text goes. Your name, phone number and body weight are left out.',
     screens: ['apps/mobile/src/app/settings/ask-ai.tsx'],
   },

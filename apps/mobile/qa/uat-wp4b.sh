@@ -201,6 +201,12 @@ part_uf() {
   log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 60 s in (app uid ${uid:-unknown})"
   uat_part uf4 uat-f4.yaml || true
   wait "$fill_pid" 2>/dev/null
+  # R-1132 (D-14): what a really full phone answers to one big write (app/qa-backup.tsx room=write).
+  if uat_saw uf4 '\[QA\] full phone: full'; then
+    log "UAT UF: $(grep -rhoE '\[QA\] full phone: .*' "$OUT/part-uf4" 2>/dev/null | head -1)"
+  else
+    uat_fail UF "a full phone was not told as full (part-uf4.log)"
+  fi
   if grep -q "full: a 6-byte write is refused" "$OUT/uat-uf-fill.txt"; then
     log "UAT UF: the phone was full for the app ($(tr -d '\r' < "$OUT/uat-uf-fill.txt" | grep -E '^filled|^fill done' | tr '\n' ' ' | cut -c1-200))"
   else

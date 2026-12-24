@@ -20,6 +20,7 @@ import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
 import { backupStarts, phoneContents, restoreBackup, undoRestore, type RestoreMode, type RestoreProgress, type UndoToken } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
+import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import {
   ADD_LABEL,
   choiceHelp,
@@ -43,6 +44,8 @@ import {
   UNDO_DONE,
   UNDO_FAILED,
 } from '@/backup/backupText';
+import { RestoreRunningError } from '@/cloud/backupWords';
+import { useHoldLeave } from '@/components/settings/SettingsPage';
 import { Card, ConfirmSheet, GhostButton, PrimaryButton } from '@/components/ui';
 import { success, warn } from '@/lib/haptics';
 import { isDemoData } from '@/onboarding/db/dataActions';
@@ -75,6 +78,7 @@ const appVersion = (): string => Constants.expoConfig?.version ?? '';
 
 /** Refresh what the screens show after the data changed (best effort). Also the welcome's Google restore (R-131). */
 export async function refreshAfterRestore(): Promise<void> {
+  void renewPhotoCopies(); // R-1153: the small copies follow the restored photos; the result never waits for them
   const [{ useDashboard }, { useChat }, { useOnboarding }] = await Promise.all([
     import('@/store/dashboardStore'),
     import('@/store/chatStore'),
@@ -163,6 +167,7 @@ export function RestoreBackupPanel({
 }) {
   const [phase, setPhase] = useState<Phase>('pick');
   useEffect(() => onBusy?.(phase === 'working'), [phase, onBusy]);
+  useHoldLeave(phase === 'working'); // R-1153: the Settings page stays while a restore or its undo runs, like the welcome
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [phone, setPhone] = useState({ workouts: 0, folders: 0, measurements: 0 });
   const [demo, setDemo] = useState(false);
@@ -245,7 +250,7 @@ export function RestoreBackupPanel({
         const o = r.outcome;
         setNote({
           text:
-            restoredText({ mode, workouts: o.workouts, routines: o.routines, measurements: o.measurements, photos: r.photos, photosFailed: r.photosFailed, alreadyHere: o.alreadyHere }) +
+            restoredText({ mode, workouts: o.workouts, routines: o.routines, measurements: o.measurements, photos: r.photos, photosFailed: r.photosFailed, alreadyHere: o.alreadyHere, photosOtherWorkout: o.photosOtherWorkout }) +
             (r.healthConnectWasOn ? ` ${HEALTH_AGAIN}` : ''),
           tone: 'good',
         });
@@ -256,7 +261,7 @@ export function RestoreBackupPanel({
         console.warn('[ForgeErr] backup: the restore failed', e);
         warn();
         setPhase('chosen');
-        setNote({ text: RESTORE_FAILED, tone: 'error' });
+        setNote({ text: e instanceof RestoreRunningError ? e.message : RESTORE_FAILED, tone: 'error' });
       } finally {
         setProgress(null);
       }

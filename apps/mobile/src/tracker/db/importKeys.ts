@@ -53,7 +53,7 @@ export async function rememberOriginalStart(sessionId: string, original: Origina
  * extra "already here" keys, each with the workout's id.
  */
 export async function originalStarts(): Promise<(OriginalStart & { id: string })[]> {
-  const all = parse(await getMeta(KEY).catch(() => null));
+  const all = parse(await getMeta(KEY));
   const ids = Object.keys(all);
   if (ids.length === 0) return [];
   const alive = new Set<string>();

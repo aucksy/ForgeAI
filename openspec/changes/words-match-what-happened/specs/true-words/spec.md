@@ -34,6 +34,14 @@ A line SHALL say "Check your internet" or "No internet" for a send or a search o
 - **WHEN** the phone has internet, she writes back in a conversation and no clear answer comes
 - **THEN** she reads "We could not confirm that this was sent. Pull down, and look at the conversation before you send it again.", the app reads the conversation again by itself, and her text stays in the box
 
+#### Scenario: writing back with no internet
+- **WHEN** the phone has no internet, or loses it while she writes back in a conversation
+- **THEN** she reads "We could not confirm that this was sent. Check your internet. Then look at the conversation before you send it again.", and her text stays in the box
+
+#### Scenario: a paused gym
+- **WHEN** the gym's account is paused and she sends a message, a question or a reply
+- **THEN** she reads "Messages to your gym are paused for now. Please ask at the front desk."
+
 #### Scenario: a question that could not be taken back
 - **WHEN** she taps "Take back my question" and it does not work, with or without internet
 - **THEN** she reads "We could not take your question back. Try again in a moment." and the button stays
@@ -116,17 +124,21 @@ A line that explains a feature SHALL say what the feature does for this member.
 - **WHEN** the question is saved and no quick answer comes
 - **THEN** she reads "Thanks! We read every message. When we reply, you see it under \"Your questions\"."
 
+#### Scenario: an answer from the help pages
+- **WHEN** the question is saved and the help pages answer it, not the AI
+- **THEN** Help and feedback shows that answer, and not the plain thanks
+
 #### Scenario: the way to Muscle tips
 - **WHEN** she opens "Why we suggest this" on a muscle tip
 - **THEN** it names Settings, "More workout choices", "Muscle tips", and this path opens the page
 
 #### Scenario: routines from Hevy or Strong
 - **WHEN** she is about to pick the file
-- **THEN** the line says that routines come from workouts she did 3 times or more
+- **THEN** the line says that routines come from workouts that have their own name and that she did 3 times or more
 
 #### Scenario: an import with no routine
-- **WHEN** the import is done and no workout was done 3 times
-- **THEN** she reads "We made no routines, because no workout in the file was done 3 times or more. You can make one on the Workout tab."
+- **WHEN** the import is done and no workout with its own name was done 3 times, also when the file has 60 "Evening workout"
+- **THEN** she reads "We made no routines. We make one from a workout that has its own name and was done 3 times or more. You can make one on the Workout tab."
 
 #### Scenario: badges
 - **WHEN** she opens a big-day badge or the early badge
@@ -197,6 +209,10 @@ A date or an age SHALL name the day when it is not from today, and the year when
 #### Scenario: a workout open since another day
 - **WHEN** the open workout was started on an earlier day
 - **THEN** the card "Workout in progress" says "Started 3 Mar" before the name, with the year when it is another year
+
+#### Scenario: a past workout being logged
+- **WHEN** she logs a workout of an earlier day and goes back to the Workout tab
+- **THEN** the card has no "Started"
 
 #### Scenario: still works: a workout from today
 - **WHEN** the open workout was started today

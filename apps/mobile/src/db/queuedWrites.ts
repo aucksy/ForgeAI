@@ -12,6 +12,7 @@
  */
 import { deleteMeal as deleteMealRow, logMeal as logMealRow } from '@/db/repos/nutritionRepo';
 import { logBodyWeight as logBodyWeightRow, updateProfile as updateProfileRow } from '@/db/repos/userRepo';
+import { inOneStep } from '@/db/oneStep';
 import { deleteSession as deleteSessionRow } from '@/db/repos/workoutRepo';
 import { enqueueWrite } from '@/db/writeQueue';
 
@@ -31,7 +32,7 @@ export function updateProfile(...args: Parameters<typeof updateProfileRow>): Ret
   return enqueueWrite(() => updateProfileRow(...args));
 }
 
-/** A workout's delete (its records go with it; its sets cascade). */
+/** A workout's delete (its records go with it; its sets cascade): all of it in one step, or nothing (C-67). */
 export function deleteSession(...args: Parameters<typeof deleteSessionRow>): ReturnType<typeof deleteSessionRow> {
-  return enqueueWrite(() => deleteSessionRow(...args));
+  return enqueueWrite(() => inOneStep(() => deleteSessionRow(...args)));
 }

@@ -38,14 +38,23 @@ describe('the WhatsApp check', () => {
     expect(checkStatusFrom({ state: 'waiting', hint: 'no_code' })).toEqual({ state: 'waiting', hint: 'no_code' });
     expect(checkStatusFrom('x')).toEqual({ state: 'waiting' });
   });
-  it('a Worker without the member check (400 BAD_REQUEST, 404, 503) is "not open yet"', () => {
+  it('a Worker without the member check (400 BAD_REQUEST, 404, NOT_AVAILABLE) is "not open yet"', () => {
     expect(checkProblemFrom(400, { error: 'BAD_REQUEST' })).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(503, { error: 'NOT_AVAILABLE' })).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(404, null)).toBe('NOT_AVAILABLE');
     expect(checkProblemFrom(400, { error: 'BAD_PHONE' })).toBe('BAD_PHONE');
     expect(checkProblemFrom(429, { error: 'TOO_SOON', retryAfter: 40 })).toBe('TOO_SOON');
-    expect(checkProblemFrom(500, {})).toBe('TRY_AGAIN');
+    expect(checkProblemFrom(500, {})).toBe('NO_ANSWER');
     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
+  });
+  it('R-1145: a fault with no known word is "did not answer", never "not open yet"', () => {
+    expect(checkProblemFrom(503, null)).toBe('NO_ANSWER');
+    expect(checkProblemFrom(502, null)).toBe('NO_ANSWER');
+    expect(checkProblemFrom(503, { error: 'TRY_AGAIN' })).toBe('TRY_AGAIN');
+    expect(checkProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
+    expect(signInProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
+    expect(findProblemWords('NO_ANSWER')).toBe('MettleUp did not answer. Try again in a few minutes.');
+    expect(findProblemWords('OFFLINE')).toBe('No internet. Connect and try again.');
   });
   // F465 (join-one-journey design B4): the 61st start of an hour on one network. The number is fine, so the words
   // never say "this number", never "tomorrow", and name the fastest way on.
@@ -125,7 +134,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
       FIND_GYM.noneBody('98765 43210'),
-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
+      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'NO_ANSWER', 'TRY_AGAIN'] as const).map(checkProblemWords),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });

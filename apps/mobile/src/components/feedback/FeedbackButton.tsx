@@ -26,7 +26,7 @@ import { useWatchLog, WatchLogSwitch } from '@/components/feedback/WatchLogSwitc
 import { sendWatchLog, WATCH_LOG_WORDS } from '@/lib/watchDiag';
 import { useKeyboardFrame } from '@/components/KeyboardRoom';
 import { GhostButton, Icon, PrimaryButton, Sheet } from '@/components/ui';
-import { FEEDBACK_WORDS, senderId, sendFeedback, type HelpReply as HelpReplyData } from '@/lib/feedback';
+import { FEEDBACK_WORDS, quickAnswer, senderId, sendFeedback, type HelpReply as HelpReplyData } from '@/lib/feedback';
 import { HelpConversation } from '@/components/feedback/HelpConversation';
 import { HelpReply } from '@/components/feedback/HelpReply';
 import { dotNumber, HELP_HISTORY_WORDS, unreadQuestions, unreadReplies, unreadWords } from '@/lib/helpHistory';
@@ -337,7 +337,8 @@ function FeedbackSheet({ screen, onClose }: { screen: string | null; onClose: ()
       setText('');
       setInput('typed');
       if (log === 'sent') watchLog.setOn(false);
-      setNote({ ok: true, words: FEEDBACK_WORDS.sent, reply: r.reply });
+      const quick = quickAnswer(r.reply);
+      setNote({ ok: true, words: quick ? FEEDBACK_WORDS.sent : FEEDBACK_WORDS.sentNoAnswer, reply: quick });
       setLogNote(log === 'sent' ? { ok: true, words: WATCH_LOG_WORDS.sent } : log === 'failed' ? { ok: false, words: WATCH_LOG_WORDS.notSent } : null);
     } else {
       setNote({ ok: false, words: r.words });

@@ -23,7 +23,7 @@ import { MUSCLE_LABEL } from '@/tracker/catalog/muscles';
 import { MonthGrid } from '@/tracker/components/MonthGrid';
 import { ShareSheet } from '@/tracker/components/ShareSheet';
 import { ShareTextRow } from '@/tracker/components/ShareTextRow';
-import { liftsBeatingBest, liftsUpText } from '@/tracker/engine/headline';
+import { liftsBeatingBest, liftsUpText, weightChangeShown } from '@/tracker/engine/headline';
 import { RECORD_LABEL } from '@/tracker/engine/records';
 import { changeText, emptyReportText, heroLine, type MonthReport, type YearReview } from '@/tracker/engine/reports';
 import { setsText } from '@/tracker/engine/volume';
@@ -102,6 +102,8 @@ function Favourites({ items }: { items: MonthReport['topExercises'] }) {
 function BodyweightLine({ change }: { change: MonthReport['bodyweight'] }) {
   const units = useUnits(); // v0.27.0: kg or lb
   if (!change) return null;
+  // A-32: the difference of the two weights in this line, the same as on the Body page.
+  const diff = weightChangeShown({ changeKg: change.change, fromKg: change.start, toKg: change.end }, units);
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <Icon name="scale" size={20} color={color.accent} />
@@ -110,8 +112,8 @@ function BodyweightLine({ change }: { change: MonthReport['bodyweight'] }) {
         {trimNum(kgToShown(change.start, units))} → {trimNum(kgToShown(change.end, units))} {weightUnitOf(units)}
       </Text>
       <Text style={{ fontFamily: type.mono, fontSize: type.size.sub, color: color.inkMuted }}>
-        ({change.change > 0 ? '+' : change.change < 0 ? '−' : ''}
-        {trimNum(Math.abs(kgToShown(change.change, units)))})
+        ({diff > 0 ? '+' : diff < 0 ? '−' : ''}
+        {trimNum(Math.abs(diff))})
       </Text>
     </Card>
   );

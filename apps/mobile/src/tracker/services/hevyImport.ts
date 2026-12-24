@@ -29,6 +29,7 @@ import * as XLSX from 'xlsx';
 
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { createExercise } from '@/db/repos/exerciseRepo';
 import { originalStarts } from '@/tracker/db/importKeys';
@@ -960,21 +961,23 @@ export async function exerciseIdsCreating(
   items: readonly { title: string; timed: boolean; logType?: LogType | null }[],
   matches?: ReadonlyMap<string, string>,
 ): Promise<{ ids: Map<string, string>; created: number }> {
+  // Read before anything is made: when it cannot be read, no exercise is made and "Nothing was changed" is true.
+  const before = readIds(await getMeta(GUESSED_TYPE_KEY));
   const library = await readLibrary();
   const ids = new Map<string, string>();
+  // IM-15: "Same as ForgeAI's …" — the member's pick for a name ForgeAI did not know; else the name's own match.
+  const here = (title: string): string | null => {
+    const picked = matches?.get(title);
+    return picked && library.some((e) => e.id === picked) ? picked : (matchTitle(title, library)?.id ?? null);
+  };
   const madeNow: string[] = [];
   let created = 0;
+  const findOrMake = async (): Promise<void> => {
   for (const { title, timed, logType: known } of items) {
     if (ids.has(title)) continue;
-    // IM-15: "Same as ForgeAI's …" — the member's pick for a name ForgeAI did not know.
-    const picked = matches?.get(title);
-    if (picked && library.some((e) => e.id === picked)) {
-      ids.set(title, picked);
-      continue;
-    }
-    const hit = matchTitle(title, library);
-    if (hit) {
-      ids.set(title, hit.id);
+    const has = here(title);
+    if (has) {
+      ids.set(title, has);
       continue;
     }
     // Hevy's own type when the link said it (its page data); else a guess from the name.
@@ -988,10 +991,11 @@ export async function exerciseIdsCreating(
     if (!known) madeNow.push(made.id);
     created += 1;
   }
-  if (madeNow.length > 0) {
-    const before = readIds(await getMeta(GUESSED_TYPE_KEY).catch(() => null));
-    await setMeta(GUESSED_TYPE_KEY, JSON.stringify([...new Set([...before, ...madeNow])])).catch(() => undefined);
-  }
+  if (madeNow.length > 0) await setMeta(GUESSED_TYPE_KEY, JSON.stringify([...new Set([...before, ...madeNow])]));
+  };
+  // One step (R-1132, C-67): every new exercise with its type and the note of the guesses, or none. Nothing new = no save.
+  if (items.some((x) => !here(x.title))) await enqueueWrite(() => inOneStep(findOrMake));
+  else await findOrMake();
   return { ids, created };
 }
 
@@ -1086,9 +1090,7 @@ export function matchKnown(file: readonly KnownWorkout[], existing: readonly (Kn
 async function knownWorkouts(): Promise<(KnownWorkout & { id: string })[]> {
   const sessions = await getSessionsBetween(MIN_ISO, MAX_ISO);
   // The workout's own name is a tracker column (schema v9), not in the frozen session shape.
-  const named = await getDb()
-    .getAllAsync<{ id: string; title: string | null }>('SELECT id, title FROM workout_sessions WHERE title IS NOT NULL')
-    .catch(() => [] as { id: string; title: string | null }[]);
+  const named = await getDb().getAllAsync<{ id: string; title: string | null }>('SELECT id, title FROM workout_sessions WHERE title IS NOT NULL');
   const titleOf = new Map((named ?? []).map((r) => [r.id, r.title]));
   const out: (KnownWorkout & { id: string })[] = sessions.map((r) => ({
     id: r.id,
@@ -1099,7 +1101,7 @@ async function knownWorkouts(): Promise<(KnownWorkout & { id: string })[]> {
     dayType: r.dayType ?? null,
   }));
   // HI-03: a workout moved to another day since it was imported is still "already here".
-  for (const o of await originalStarts().catch(() => [])) out.push({ id: o.id, dateISO: o.dateISO, startedAt: o.startedAt });
+  for (const o of await originalStarts()) out.push({ id: o.id, dateISO: o.dateISO, startedAt: o.startedAt });
   return out;
 }
 
@@ -1122,7 +1124,8 @@ function setsOfTitle(parsed: ParsedHevy, title: string): ParsedSet[] {
 /** Analyze a parse against the current library + history — no DB writes. */
 export async function previewImport(parsed: ParsedHevy): Promise<ImportPreview> {
   // IM-07: workouts imported before are compared on the same footing (real moments).
-  await repairImportedClockTimes().catch(() => 0);
+  // A failure is only logged here: the import itself runs the repair again and stops before it writes.
+  await repairImportedClockTimes().catch((e: unknown) => console.warn('[ForgeErr] start-up repair: imported times failed (tries again next start)', e));
   const library = await readLibrary();
   // Count how many exercises will actually be CREATED — dedupe by normalized name
   // so the "N new" figure matches runImport (which creates once per unique norm).
@@ -1225,16 +1228,18 @@ export async function runImport(
     extendedSessionIds: [],
   };
   const total = parsed.workouts.length;
-  const backfillDone = (await getMeta(TIMED_BACKFILL_KEY).catch(() => null)) === '1';
-  const guessed = new Set(readIds(await getMeta(GUESSED_TYPE_KEY).catch(() => null)));
+  const backfillDone = (await getMeta(TIMED_BACKFILL_KEY)) === '1';
+  const guessed = new Set(readIds(await getMeta(GUESSED_TYPE_KEY)));
   const guessedBefore = guessed.size;
 
   // DS-04: the import runs in the ONE app-wide write queue, so a finish / edit / routine save
   // made while it runs (e.g. after Back) waits its turn instead of nesting a BEGIN on the
   // shared connection, whose ROLLBACK would undo the import half-way.
-  await enqueueWrite(async () => {
+  const { withRecordsNote } = await import('./prRebuild');
+  const recordsDone = await enqueueWrite(async () => {
   stopIfErased(mark); // R-1132: erased while the import waited for its turn
-  await getDb().withTransactionAsync(async () => {
+  // The records note stands before the import, so a close right after it leaves no record wrong.
+  return withRecordsNote(() => getDb().withTransactionAsync(async () => {
     // 1. Replace mode: clear all existing workouts (their records too; sets cascade). Audit
     //    Phase 8: in chunks of ids (was two statements per workout before the first progress tick).
     if (mode === 'replace') {
@@ -1461,16 +1466,22 @@ export async function runImport(
     }
     // Audit Phase 8: the last buffered rows and every record earned, still inside the transaction.
     await writer.finish();
-  });
-
-  await setMeta(TIMED_BACKFILL_KEY, '1').catch(() => undefined);
-  if (guessed.size !== guessedBefore) await setMeta(GUESSED_TYPE_KEY, JSON.stringify([...guessed])).catch(() => undefined);
+    // R-1132 (C-67): the marks belong to the same step as the workouts.
+    await setMeta(TIMED_BACKFILL_KEY, '1');
+    if (guessed.size !== guessedBefore) await setMeta(GUESSED_TYPE_KEY, JSON.stringify([...guessed]));
+  }));
   });
   // Audit Phase 9 review (v14): the import's own record pass compares with every workout ever, so
   // an exercise whose records count from a day gets its record log rebuilt from that day. Queued
-  // after the import, never inside it; a failure leaves it for the next save of that exercise.
+  // after the import, never inside it; it never throws, and a failure is made good later (the outbox).
   await import('./prRebuild')
     .then((m) => m.reconcileAllRecordStarts())
-    .catch(() => undefined);
+    .then(
+      () => recordsDone(),
+      (e: unknown) => {
+        console.warn('[ForgeErr] import: the records step could not start', e);
+        return recordsDone(false);
+      },
+    );
   return result;
 }

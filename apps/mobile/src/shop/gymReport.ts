@@ -84,7 +84,7 @@ export const GYM_REPORT_WORDS = {
   sent: 'Report sent to the gym.', // member-words
   declined: 'OK. Nothing was sent to the gym.', // member-words
   tryAgain: 'Try again', // member-words
-  failed: "Couldn't send it. Check your internet and try again.", // member-words
+  failed: "Couldn't send it. Try again in a moment. If it still does not work, tell the desk.", // member-words
   ownCopy: 'Want your own copy? Go to Settings and save all your workouts.', // member-words
 } as const;
 

@@ -30,7 +30,7 @@ import { Text, View } from 'react-native';
 
 import { accountOffered } from '@/cloud/accountGate';
 import { ACCOUNT_WORDS } from '@/cloud/accountWords';
-import { RestoredUntidyError, shownBackupError } from '@/cloud/backupWords';
+import { RestoredUntidyError, welcomeDriveError } from '@/cloud/backupWords';
 import { isDriveConfigured, peekNewestDriveBackup, signOutDrive, type DriveBackupFile } from '@/cloud/drive';
 import { refreshAfterRestore } from '@/components/settings/BackupFilePanels';
 import { ConfirmSheet, GhostButton, PrimaryButton } from '@/components/ui';
@@ -169,7 +169,7 @@ export function WelcomeGoogle({
     } catch (e) {
       thud();
       setPhase({ kind: 'idle' });
-      setError(shownBackupError(e, ACCOUNT_WORDS.couldNotSignIn, 'welcome Google sign-in'));
+      setError(welcomeDriveError(e, ACCOUNT_WORDS.couldNotSignIn, 'welcome Google sign-in').words);
     }
   };
 
@@ -239,8 +239,10 @@ export function WelcomeGoogle({
         return;
       }
       thud();
-      setPhase({ kind: 'found', file });
-      setError(shownBackupError(e, 'Could not restore your backup. Please try again.', 'welcome Drive restore'));
+      const said = welcomeDriveError(e, 'Could not restore your backup. Please try again.', 'welcome Drive restore');
+      // R-1145: a new sign-in needs the button "Continue with Google", which only the first state has.
+      setPhase(said.signInAgain ? { kind: 'idle' } : { kind: 'found', file });
+      setError(said.words);
     } finally {
       inFlight.current = false;
     }

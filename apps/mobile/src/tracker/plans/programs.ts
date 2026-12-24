@@ -333,7 +333,7 @@ export const PROGRAMS: readonly Program[] = [
     level: 'intermediate',
     daysPerWeek: 4,
     style: 'muscle',
-    summary: 'Body weight and a pull-up bar. Pull-ups, push-ups and single-leg work, four days a week.',
+    summary: 'Body weight, a pull-up bar, a low bar for rows and a sturdy chair. Pull-ups, push-ups and single-leg work, four days a week.',
     routines: [
       {
         name: 'Upper A',
@@ -364,7 +364,7 @@ export const PROGRAMS: readonly Program[] = [
     level: 'advanced',
     daysPerWeek: 4,
     style: 'muscle',
-    summary: 'Hard body-weight skills with a pull-up bar and two sturdy chairs for dips. The three days rotate.',
+    summary: 'Hard body-weight skills with a pull-up bar, a low bar for rows and two sturdy chairs for dips. Four days a week: Pull, Push and Legs take turns.',
     routines: [
       {
         name: 'Pull',

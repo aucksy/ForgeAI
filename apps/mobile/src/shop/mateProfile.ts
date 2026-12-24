@@ -261,7 +261,7 @@ export const MATE_WORDS = {
   from: (name: string): string => `${name} shares these workouts with members of your gym. You see the last 60 days.`,
   empty: 'No workouts in the last 60 days.',
   closed: 'This member is not sharing their workouts right now.',
-  failed: "Couldn't load their workouts. Check your internet and try again.",
+  failed: "Couldn't load their workouts. Try again in a moment.",
   tryAgain: 'Try again',
   stats: { time: 'Time', kg: 'Kg lifted', lb: 'Lb lifted', exercises: 'Exercises' },
 } as const;

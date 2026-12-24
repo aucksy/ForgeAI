@@ -5,6 +5,8 @@
  */
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 
+import { filesGone } from '@/tracker/services/filesGone';
+
 export interface ReadHandle {
   size: number;
   readAt(offset: number, length: number): Uint8Array;
@@ -22,8 +24,10 @@ export interface BackupIo {
   docDir: string;
   /** Free space on the phone, or null when it can't be told. */
   freeBytes(): number | null;
-  /** A file's size, or null when it is not there. */
+  /** A file's size, or null when it is not there OR could not be read: never proof that it is gone (see `gone`). */
   fileSize(uri: string): number | null;
+  /** R-1153: the files that are surely not there any more; a file the phone could not look at is not among them. Never throws. */
+  gone(uris: readonly string[]): Promise<Set<string>>;
   openRead(uri: string): ReadHandle;
   /** A new, empty file (an old one of that name is replaced). */
   openWrite(uri: string): WriteHandle;
@@ -58,6 +62,7 @@ export const deviceBackupIo: BackupIo = {
       return null;
     }
   },
+  gone: filesGone,
   openRead(uri) {
     const f = new File(uri);
     const size = f.size;

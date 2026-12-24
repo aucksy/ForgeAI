@@ -16,6 +16,9 @@ export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOri
 /** `meta` keys left out, and why. */
 export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
+  restore_new_files: 'R-1153: files or mark of a restore on this phone',
+  restore_old_files: 'R-1153: files or mark of a restore on this phone',
+  restore_done: 'R-1153: files or mark of a restore on this phone',
   // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
   // workout, and the member can still save it from the workout's menu.
   routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
@@ -79,6 +82,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   watch_update_later: '"Later" on the watch update pop-up (R-438; 24 hours, about the watch paired to this phone)',
   qa_watch_standin: 'QA builds only: the made-up watch for the cloud phone test (R-438)',
   qa_draft_reads: 'QA builds only: how many of the next reads of the running workout fail on purpose (R-1132, app/qa-draft.tsx)',
+  qa_room: 'QA builds only: a big write on a full phone (app/qa-backup.tsx)',
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',

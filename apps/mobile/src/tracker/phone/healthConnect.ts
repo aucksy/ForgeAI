@@ -28,7 +28,7 @@
 import { FIRST_RUN_KEY, getDb, getMeta } from '@/db';
 import { clockTime, relativeDay, tinyDateWithYear, toISO, todayISO } from '@/lib/date';
 import { fmtInt } from '@/lib/format';
-import { keepOutbox, type OutboxSendResult } from '@/lib/outbox';
+import { keepOutbox, settleOutbox, type OutboxSendResult } from '@/lib/outbox';
 import { isDemoData } from '@/onboarding/db/dataActions';
 
 import { dayTypeLabel } from '../services/finishSummary';
@@ -681,10 +681,17 @@ export async function sendAllWorkoutsToHealth(onProgress?: SendProgress, since: 
  * (Google Health, Samsung Health) after the member deleted it here. Tried only when this phone
  * has sent before and Health Connect still lets MettleUp manage its workouts.
  */
-export async function removeWorkoutFromHealth(sessionId: string): Promise<void> {
+export function removeWorkoutFromHealth(sessionId: string): Promise<void> {
+  return removeWorkoutsFromHealth([sessionId]);
+}
+
+/** The same for many workouts (an import with Replace): ONE note names them all before the first is taken out (R-1132). */
+export async function removeWorkoutsFromHealth(sessionIds: readonly string[]): Promise<void> {
+  if (sessionIds.length === 0) return;
+  const leaving = new Set(sessionIds);
   const p = usePhonePrefs.getState();
   const owed = p.healthUnsent ?? [];
-  if (owed.includes(sessionId)) p.setHealthUnsent(owed.filter((id) => id !== sessionId));
+  if (owed.some((id) => leaving.has(id))) p.setHealthUnsent(owed.filter((id) => !leaving.has(id)));
   const n = phoneNative();
   if (!n) return;
   if (!p.healthConnect) {
@@ -694,21 +701,27 @@ export async function removeWorkoutFromHealth(sessionId: string): Promise<void> 
     if (a === 'error') {
       // R-764: could not tell now; the outbox asks again later.
       console.warn('[ForgeErr] Health Connect: access unreadable for a deleted workout; kept to try again');
-      await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
+      await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [...leaving] }, { merge: mergeIds });
       return;
     }
     if (!a.exercise) return;
   }
-  try {
-    const ok = await n.healthDelete(sessionId);
-    if (ok === false) {
-      console.warn('[ForgeErr] Health Connect: deleted workout not removed (refused); kept to try again');
-      await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
+  // R-1132 (C-67): the note first, so a close of the app during the removal does not leave the workout there.
+  await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [...leaving] }, { merge: mergeIds });
+  const gone = new Set<string>();
+  for (const id of leaving) {
+    try {
+      if ((await n.healthDelete(id)) === false) console.warn('[ForgeErr] Health Connect: deleted workout not removed (refused); kept to try again');
+      else gone.add(id);
+    } catch (e) {
+      console.warn('[ForgeErr] Health Connect: deleted workout not removed; kept to try again', e);
     }
-  } catch (e) {
-    console.warn('[ForgeErr] Health Connect: deleted workout not removed; kept to try again', e);
-    await keepOutbox(HEALTH_DELETE_KIND, 'all', { ids: [sessionId] }, { merge: mergeIds });
   }
+  if (gone.size === 0) return;
+  await settleOutbox(HEALTH_DELETE_KIND, 'all', (old) => {
+    const ids = idsOf(old).filter((id) => !gone.has(id));
+    return ids.length > 0 ? { ids } : null;
+  });
 }
 
 /** R-764 (D-46 row 3): the outbox kind for Health removals that failed. One item: a list of workout ids. */

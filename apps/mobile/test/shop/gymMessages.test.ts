@@ -317,6 +317,25 @@ describe('R-586: what is sent', () => {
     // With 0096 there is no "A trainer" side (0053): every message goes to the gym's conversations with its recipient.
     expect(page).toMatch(/const trainerOpen = !toMode && /);
   });
+  it('R-1145: a take-back reads the questions first, then speaks; a reply with no clear answer reads the conversation again', () => {
+    const page = read('shop', 'GymTalkScreen.tsx');
+    const back = page.slice(page.indexOf('const takeBack = async'), page.indexOf('const replaced ='));
+    expect(back.indexOf('await fetchAll(false)')).toBeGreaterThan(0);
+    expect(back.indexOf('await fetchAll(false)')).toBeLessThan(back.indexOf('ASK_WORDS.takeBackFailed'));
+    expect(back).toMatch(/x\.id === q\.id && x\.withdrawn/);
+    // Busy until the read has ended, on the button too: a second tap starts nothing.
+    expect(back.indexOf('setTakingBack(true)')).toBeLessThan(back.indexOf('await withdrawAskQuestion('));
+    expect(back.match(/busy\.current = false/g)).toHaveLength(1);
+    expect(back.indexOf('busy.current = false')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
+    expect(back.indexOf('setTakingBack(false)')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
+    expect(page.match(/<GhostButton label=\{ASK_WORDS\.takeBack\} loading=\{takingBack\}/g)).toHaveLength(2);
+    const ghost = read('components', 'ui', 'GhostButton.tsx');
+    expect(ghost).toContain('disabled={disabled || loading}');
+    expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
+    expect(ghost).toMatch(/\{loading \? <ActivityIndicator /);
+    expect(page).toMatch(/if \(r\.look\) onLook\(\);/);
+    expect(page).toMatch(/onLook=\{\(\) => void fetchAll\(false\)\}/);
+  });
   it('a send with a recipient never falls back to a send without one (that could reach more people)', () => {
     const sync = read('shop', 'gymTalkSync.ts');
     const body = sync.slice(sync.indexOf('export async function sendTalkTo'), sync.indexOf('/** Write back in a thread.'));

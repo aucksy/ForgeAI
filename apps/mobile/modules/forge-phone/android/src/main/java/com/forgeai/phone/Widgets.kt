@@ -17,6 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Home-screen widgets (v0.27.0, tracker plan Phase 5): "Today" (today's workout from the plan)
@@ -53,7 +54,8 @@ import java.util.Locale
  *    entry, e.g. "Bench Press 60 kg × 8 last time · try 62.5 × 8"). No lines: the views are gone.
  *  - A third widget, "Gym right now" ([GymWidget]): how busy the gym is ("gym" in the data: name,
  *    word, line, and "at", when it was read). Within 30 minutes of "at" it shows the word and
- *    "as of 18:05"; older, it never claims "now": "Last checked 18:05" and asks to open the app.
+ *    "as of 18:05"; older, it never claims "now": "Last checked 18:05" (with its day when it is not
+ *    from today: GymReading) and asks to open the app.
  *    The 30-minute update redraws it, so the switch happens without the app. Tap: the check-in
  *    scanner (forgeai://scan); a phone in no gym ("gym": null) opens the Gym tab to join.
  */
@@ -300,7 +302,7 @@ object Widgets {
       // Never claim "now" with an old reading.
       word2 = "Check again"
       line2 = "Open MettleUp to see how busy it is now"
-      time = "Last checked " + clockOf(ctx, at)
+      time = "Last checked " + GymReading.whenWords(at, System.currentTimeMillis(), clockOf(ctx, at), TimeZone.getDefault())
     }
     v.setTextViewText(R.id.forge_gym_name, name)
     v.setTextViewText(R.id.forge_gym_word, word2)

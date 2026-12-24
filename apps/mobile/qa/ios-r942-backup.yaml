@@ -83,6 +83,16 @@ appId: com.mettleup.app
 # No Google sign-in on iPhone (R-715), so the words name only the number.
 - assertNotVisible: ".*Google account you used.*"
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
+# R-1132 (D-14): the line about a full phone. The link signs the stand-in member in and names the storage as the reason.
+- openLink: "mettleup://qa-backup?room=show"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the first line under the title of the account card, at the top of the screen
+- extendedWaitUntil:
+    visible: ".*Your phone.s storage is full, so your newest changes are not saved.*"
+    timeout: 15000
+- takeScreenshot: ios-r947-storage-full
 - openLink: "mettleup://qa-backup?lost=0"
 - tapOn:
     text: "^Open$"

@@ -607,11 +607,13 @@ export async function apiTrainerHelp(key: string): Promise<TrainerCall<'sent' | 
 
 // ------------------------------------------------------------------ ask a trainer + recent workouts (0053, R-319)
 
-/** `refused`: the server said no on purpose (OPEN_QUESTION, TOO_MANY, NOT_TRAINER, INVALID, NOT_FOUND); `message` is its code. */
-export type AskCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; error: GymError; message?: string };
+/** `refused`: the server said no on purpose (OPEN_QUESTION, TOO_MANY, NOT_TRAINER, INVALID, NOT_FOUND); `message` is its code. `unreached` (R-1145): no server was reached. */
+export type AskCall<T> = { ok: true; data: T } | { ok: false; missing: true } | { ok: false; error: GymError; message?: string; unreached?: boolean };
 
-const askFail = (r: CallResult): { ok: false; missing: true } | { ok: false; error: GymError; message?: string } =>
-  r.noSuchFunction ? { ok: false, missing: true } : { ok: false, error: r.ok ? { kind: 'other' } : r.error, message: r.message?.trim() };
+const askFail = (r: CallResult): { ok: false; missing: true } | { ok: false; error: GymError; message?: string; unreached?: boolean } =>
+  r.noSuchFunction
+    ? { ok: false, missing: true }
+    : { ok: false, error: r.ok ? { kind: 'other' } : r.error, message: r.message?.trim(), ...(!r.ok && r.unreached ? { unreached: true } : {}) };
 
 /** The trainers to pick from and the member's own (member_ask_choices). `missing`: 0053 is not live yet. */
 export async function apiAskChoices(key: string): Promise<AskCall<AskChoices>> {
@@ -748,15 +750,22 @@ export async function apiTalkReply(key: string, threadId: string, text: string):
   return t ? { ok: true, data: t } : { ok: false, error: { kind: 'other' } };
 }
 
+/** R-1145: a search that failed: no server reached, no answer in time, or a refusal. */
+function noAnswerProblem(r: { error: GymError; unreached?: boolean }): { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' | 'OTHER' } {
+  if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+  return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
+}
+
 /**
  * "Find my gym with my number" (R-458 + F56, 0068): which MettleUp gyms list this PROVEN number with the member's
- * first name and a plan running today (or a pass). `proof` = the WhatsApp check's proof (purpose 'member').
+ * first name and a plan running today (or a pass). `proof` = the WhatsApp check's proof (purpose 'member'). R-1145:
+ * 'OFFLINE' only when the call reached no server; else no answer is 'NO_ANSWER' (also apiPhoneSignIn).
  */
-export async function apiFindGyms(proof: string, firstName: string): Promise<FindAnswer | { ok: false; problem: 'OFFLINE' }> {
+export async function apiFindGyms(proof: string, firstName: string): Promise<FindAnswer | { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' }> {
   const r = await call('member_find_gyms', { p_proof: proof, p_name: firstName }, READ_MS);
   if (!r.ok) {
     console.warn('[gym] find my gym failed', r.error.kind, r.noSuchFunction ? '(no 0068 on this server)' : '');
-    return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: 'OTHER' };
+    return noAnswerProblem(r);
   }
   return findAnswerFrom(r.data);
 }
@@ -766,17 +775,17 @@ export async function apiFindGyms(proof: string, firstName: string): Promise<Fin
  * whom (owner, trainer, desk staff, member). A server without 0093 (PGRST202: not applied yet) answers with 0068's
  * member search instead (members only, no brand), logged. Never throws.
  */
-export async function apiPhoneSignIn(proof: string, firstName: string): Promise<SignInAnswer | { ok: false; problem: 'OFFLINE' }> {
+export async function apiPhoneSignIn(proof: string, firstName: string): Promise<SignInAnswer | { ok: false; problem: 'OFFLINE' | 'NO_ANSWER' }> {
   const r = await call('phone_sign_in_find', { p_proof: proof, p_name: firstName }, READ_MS);
   if (r.ok) return signInAnswerFrom(r.data);
   if (r.noSuchFunction) {
     console.warn('[gym] phone sign-in: no 0093 on this server; the member search (0068) answers instead');
     const a = await apiFindGyms(proof, firstName);
     if (a.ok) return { ok: true, matches: matchesFromFoundGyms(a.gyms) };
-    return a.problem === 'OFFLINE' || a.problem === 'BAD_PROOF' || a.problem === 'TOO_MANY' ? { ok: false, problem: a.problem } : { ok: false, problem: 'OTHER' };
+    return a.problem === 'OFFLINE' || a.problem === 'NO_ANSWER' || a.problem === 'BAD_PROOF' || a.problem === 'TOO_MANY' ? { ok: false, problem: a.problem } : { ok: false, problem: 'OTHER' };
   }
   console.warn('[gym] phone sign-in failed', r.error.kind);
-  return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: 'OTHER' };
+  return noAnswerProblem(r);
 }
 
 /**

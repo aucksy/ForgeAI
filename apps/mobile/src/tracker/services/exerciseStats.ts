@@ -8,7 +8,7 @@
  * best pace. PURE builders + one reader.
  */
 import { estimatedOneRepMax } from '@/lib/e1rm';
-import { kgToShown, weightUnitOf } from '@/lib/units';
+import { fmtW, weightUnitOf } from '@/lib/units';
 import type { ExerciseProgressPoint, ExerciseStats } from '@/types/models';
 
 import { getBoundedExerciseHistory, type ExerciseHistoryEntry } from '../db/exerciseHistory';
@@ -207,7 +207,7 @@ export function typedOverview(
     const most = Math.max(0, ...all.map((s) => s.reps));
     return {
       tiles: [
-        { label: 'Least help', value: least ? `${round1(kgToShown(helpOf(least.weightKg)))} ${weightUnitOf()} × ${least.reps}` : '—' },
+        { label: 'Least help', value: least ? `${fmtW(helpOf(least.weightKg))} × ${least.reps}` : '—' },
         { label: 'Most reps', value: `${most}` },
         workouts,
       ],

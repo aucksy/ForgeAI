@@ -52,12 +52,12 @@ import { matchesFrom, suggestMatches, type NameSuggestion } from '@/tracker/serv
 import { allHereText, answerReadProblemText, dateRangeText, doneTitle, importButtonLabel, unitsQuestion } from '@/tracker/services/importWords';
 import { forgetKeptTrainingData } from '@/tracker/services/keptData';
 import { findRoutines } from '@/tracker/services/routineRebuild';
-import { IMPORT_FLOW_WORDS, exportSteps, routinesAheadText, routinesOfferText } from '@/tracker/services/importFlowWords';
+import { IMPORT_FLOW_WORDS, NO_ROUTINES_BUILT, exportSteps, routinesAheadText, routinesOfferText } from '@/tracker/services/importFlowWords';
 import { readProblemText } from '@/tracker/services/importProblem';
 import { looksLikeStrong, parseStrongText, strongFileInfo, unitsExample, type FileUnits } from '@/tracker/services/strongImport';
 import { NewNamesCard, RenamedList } from '@/tracker/components/NewNamesCard';
 import { RoutineImportSteps } from '@/tracker/components/RoutineImportSteps';
-import { removeWorkoutFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
+import { removeWorkoutsFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
 import { shareProblemText, sharedFileKind } from '@/tracker/phone/sharedImport';
 import { STORE_SAMPLE_NAME, storeSampleOn, storeSampleUri } from '@/tracker/services/storeSample';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -208,7 +208,7 @@ export default function ImportScreen() {
     undoCopy.current = null;
     if (gone.length === 0 && add.length === 0) return;
     void (async () => {
-      for (const id of gone) await removeWorkoutFromHealth(id);
+      await removeWorkoutsFromHealth(gone);
       await sendWorkoutsToHealth(add);
     })();
   };
@@ -953,6 +953,7 @@ export default function ImportScreen() {
             </View>
           ) : (
             <View style={{ gap: space.md }}>
+              {result.imported > 0 ? <Text style={{ ...CAPTION(), color: color.inkSecondary }}>{NO_ROUTINES_BUILT}</Text> : null}
               <PrimaryButton label="See your workouts" icon="calendar" onPress={() => router.dismissTo('/profile')} testID="import-see-your-workouts" />
               <GhostButton label="Done" icon="check" onPress={close} />
             </View>

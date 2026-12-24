@@ -79,7 +79,7 @@ function GymOrders() {
     if (!memberKey) return;
     const asked = payNews.current;
     const a = await apiPayMine(memberKey);
-    if (mounted.current && asked === payNews.current) setPay((old) => mergePayAnswer(old, a));
+    if (mounted.current && asked === payNews.current) setPay((old) => mergePayAnswer(old, a === 'missed' ? null : a));
   }, [memberKey]);
   const onPayChange = useCallback((r: MemberPayRequest) => {
     payNews.current += 1;

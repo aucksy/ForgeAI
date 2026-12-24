@@ -38,8 +38,7 @@ import {
   type RecordSet,
   type RepLadder,
 } from '@/tracker/engine/records';
-import { kgToDisplay, trimNum, weightUnit } from '@/lib/format';
-import { displayUnits } from '@/lib/units';
+import { displayUnits, fmtW } from '@/lib/units';
 
 import { recordToastLabel, type RecordTextContext } from './recordText';
 
@@ -319,6 +318,6 @@ export function wasText(prev: { weightKg: number; reps: number }, set: Pick<Reco
   const plus = ctx.logType === 'weighted' ? '+' : '';
   // Review fix: "each" on a per-dumbbell move, as the set's own words say it.
   const each = ctx.logType === 'weight_reps' && weightIsEach(set.loadMode ?? ctx.loadMode) ? ' each' : '';
-  const kg = `${plus}${trimNum(kgToDisplay(prev.weightKg, units))} ${weightUnit(units)}${each}`;
+  const kg = `${plus}${fmtW(prev.weightKg, units)}${each}`;
   return `before: ${kg} × ${prev.reps}`;
 }

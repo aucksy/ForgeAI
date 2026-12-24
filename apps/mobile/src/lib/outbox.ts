@@ -140,6 +140,26 @@ export async function keepOutbox(
   }
 }
 
+/**
+ * Work that was kept BEFORE it was tried is done now: `rest(old)` gives what is still to do, null = nothing (the item goes).
+ * No item = nothing happens. Never throws: an item that stays is only done once more.
+ */
+export async function settleOutbox(kind: string, key: string, rest: (old: unknown) => unknown): Promise<void> {
+  try {
+    await locked(async () => {
+      const list = await read();
+      const i = list.findIndex((x) => x.kind === kind && x.key === key);
+      if (i < 0) return;
+      const left = rest(list[i].data);
+      if (left == null) list.splice(i, 1);
+      else list[i] = { ...list[i], data: left };
+      await write(list);
+    });
+  } catch (e) {
+    console.warn(`[ForgeErr] outbox: could not settle ${kind}`, e);
+  }
+}
+
 /** The owner of a kind says how to send it. `maxTries`: give up (logged) after that many tries. */
 export function registerOutboxSender(kind: string, send: (data: unknown) => Promise<OutboxSendResult>, opts: { maxTries?: number } = {}): void {
   senders.set(kind, { send, maxTries: opts.maxTries });
@@ -191,10 +211,10 @@ async function drainOnce(now: number, force: boolean, kinds: readonly string[] |
     } catch (e) {
       result = 'retry';
       error = why(e);
-    } finally {
-      inFlight.delete(marked.id);
     }
     const outcome = await locked(async () => {
+      // Under the lock: a keep that runs just now still sees the send, and gives the item a new id.
+      inFlight.delete(marked.id);
       const list = await read();
       const i = list.findIndex((x) => x.id === marked.id);
       if (i < 0) return 'gone' as const; // erased meanwhile, or kept again with new data (new id)

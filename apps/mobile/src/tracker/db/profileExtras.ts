@@ -59,6 +59,15 @@ export async function getProfileExtras(): Promise<ProfileExtras> {
   return { photoUri: row.photo_uri ?? null, bio: row.bio ?? null, link: row.link ?? null };
 }
 
+/**
+ * R-1153: a new address for the profile photo, only while the row still names `from`. False = the photo changed
+ * meanwhile, and the row stays as it is (queued — never call from inside another queued job).
+ */
+export async function turnProfilePhoto(uri: string, from: string): Promise<boolean> {
+  const r = await enqueueWrite(() => getDb().runAsync('UPDATE user_profile SET photo_uri = ? WHERE photo_uri = ?', [uri, from]));
+  return r.changes > 0;
+}
+
 const COLUMN: Record<keyof ProfileExtras, string> = { photoUri: 'photo_uri', bio: 'bio', link: 'link' };
 
 /** Save some of them (queued — never call from inside another queued job). */

@@ -60,8 +60,8 @@ export default function AskAiPage() {
   return (
     <SettingsPage title="Ask an AI">
       <Text style={{ fontFamily: type.body, fontSize: type.size.body, color: color.inkSecondary, lineHeight: 21 }}>
-        Get advice on your training from an AI app you already use, like ChatGPT or Gemini. This makes a short text of your last 4 weeks of
-        workouts with a question at the end. Tap “Share to an AI app” and pick the app.
+        Get advice on your training from an AI app you already use, like ChatGPT or Gemini. This makes a short text of your workouts
+        of the last 4 weeks, or since you started, with a question at the end. Tap “Share to an AI app” and pick the app.
       </Text>
       <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, lineHeight: 19 }}>
         MettleUp sends nothing. You choose where the text goes. Your name, phone number and body weight are left out.

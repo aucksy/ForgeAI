@@ -85,9 +85,9 @@ export function bodyWeightTypo(
 
 /** "765 kg — that's 10× your last. Keep it?" in the member's units. */
 export function bodyWeightTypoText(hit: BodyWeightTypo, kg: number, u: UnitSystem): string {
-  const what = showWU(kg, u);
+  const what = showWU(kg, u, 1); // body weight: 1 decimal
   if (hit.kind === 'high') return `${what} — that's ${trimNum(hit.times ?? 0)}× your last. Keep it?`;
-  if (hit.kind === 'low') return `${what} — that's far below your last (${showWU(hit.lastKg ?? 0, u)}). Keep it?`;
+  if (hit.kind === 'low') return `${what} — that's far below your last (${showWU(hit.lastKg ?? 0, u, 1)}). Keep it?`;
   return `${what} — that's not a usual body weight. Keep it?`;
 }
 
@@ -104,7 +104,7 @@ export function shouldAskReplace(dayISO: string, today: string, existing: unknow
 
 /** "Replace 76.2 kg on Tue, 3 Oct?" */
 export function replaceWeighInQuestion(existing: { dateISO: string; weightKg: number }, u: UnitSystem, today: string): string {
-  return `Replace ${showWU(existing.weightKg, u)} on ${dateWithYear(existing.dateISO, today)}?`;
+  return `Replace ${showWU(existing.weightKg, u, 1)} on ${dateWithYear(existing.dateISO, today)}?`;
 }
 
 /** "Replace Waist 82 cm and Chest 100 cm on Tue, 3 Oct?" — `parts` already in the member's units. */

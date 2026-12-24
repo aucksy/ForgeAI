@@ -13,7 +13,7 @@
  */
 import { create } from 'zustand';
 
-import { AccountError, ACCOUNT_WORDS, copyFailureWords } from '@/cloud/accountWords';
+import { AccountError, ACCOUNT_WORDS, bringBackFailureWords, copyFailureWords } from '@/cloud/accountWords';
 import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud/accountMeta';
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
@@ -25,6 +25,7 @@ import {
   copyNow,
   copyStatus,
   forgetCopyStamp,
+  onCopyEnded,
   pullCopy,
   restoreMarks,
   setCopyPaused,
@@ -278,7 +279,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       if (await ended()) return { kind: 'cancelled' };
       if (!pulled.ok) {
         // Signed in; the bring-back is still pending, so the copy tries it again before sending anything.
-        const note = copyFailureWords(pulled.failure);
+        const note = bringBackFailureWords(pulled.failure);
         set({ note });
         return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note, copyFailed: true, nameParts: googleParts() };
       }
@@ -292,7 +293,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const first = await bringBackCopy(Date.now, pulled.data, { sitting });
       if (await ended()) return { kind: 'cancelled' };
       if (!first.ok) {
-        const note = copyFailureWords(first.failure);
+        const note = bringBackFailureWords(first.failure);
         set({ note });
         return { kind: 'signed-in', broughtBack: 0, setUp: Boolean(opts.fromWelcome), name: account.name, note, copyFailed: true, nameParts: googleParts() };
       }
@@ -381,7 +382,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
     try {
       forgetCopyStamp();
       const r = await bringBackCopy(Date.now, undefined, { settles: true });
-      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : copyFailureWords(r.failure);
+      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : bringBackFailureWords(r.failure);
       if (r.ok) {
         ok = true;
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
@@ -392,7 +393,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       return note;
     } catch (e) {
       console.warn('[account] bring-back failed', e);
-      const note = copyFailureWords('offline');
+      const note = ACCOUNT_WORDS.bringBackFailed;
       set({ note });
       return note;
     } finally {
@@ -493,4 +494,9 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
     void copyNow('restored after a restart', { force: true });
     void useAccount.getState().refreshStatus();
   }
+}
+
+/** While Settings shows the backup line: it is read again at the end of each copy. Returns "stop following". */
+export function followCopyStatus(): () => void {
+  return onCopyEnded(() => void useAccount.getState().refreshStatus());
 }

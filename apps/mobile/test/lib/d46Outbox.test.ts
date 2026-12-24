@@ -99,6 +99,7 @@ type Outbox = {
   OUTBOX_MAX_AGE_MS: number;
   outboxWaitMs: (tries: number) => number;
   keepOutbox: (kind: string, key: string, data: unknown, opts?: { now?: number; merge?: (old: unknown, add: unknown) => unknown }) => Promise<void>;
+  settleOutbox: (kind: string, key: string, rest: (old: unknown) => unknown) => Promise<void>;
   registerOutboxSender: (kind: string, send: (data: unknown) => Promise<SendResult>, opts?: { maxTries?: number }) => void;
   drainOutbox: (opts?: { now?: number; force?: boolean; kinds?: readonly string[] }) => Promise<{ sent: number; left: number; dropped: number }>;
   readOutbox: () => Promise<Item[]>;
@@ -130,6 +131,39 @@ beforeEach(async () => {
   } catch {
     // Not built yet: every test below fails on its own import.
   }
+});
+
+describe('R-1132: work that was kept before it was tried is taken out when it is done', () => {
+  const without = (id: string) => (old: unknown): unknown => {
+    const ids = (old as { ids: string[] }).ids.filter((x) => x !== id);
+    return ids.length > 0 ? { ids } : null;
+  };
+
+  it('a part that is done goes, the rest stays as it was', async () => {
+    const o = await outbox();
+    await o.keepOutbox('list', 'all', { ids: ['a', 'b'] }, { now: T0 });
+    const [before] = await o.readOutbox();
+    await o.settleOutbox('list', 'all', without('a'));
+    expect(await o.readOutbox()).toEqual([{ ...before, data: { ids: ['b'] } }]);
+  });
+
+  it('the last part that is done removes the item', async () => {
+    const o = await outbox();
+    await o.keepOutbox('list', 'all', { ids: ['a'] }, { now: T0 });
+    await o.settleOutbox('list', 'all', without('a'));
+    expect(await o.readOutbox()).toEqual([]);
+    await o.settleOutbox('list', 'all', without('a')); // nothing waits: nothing happens
+    expect(await o.readOutbox()).toEqual([]);
+  });
+
+  it('an item of another kind, or with another key, stays', async () => {
+    const o = await outbox();
+    await o.keepOutbox('list', 'all', { ids: ['a'] }, { now: T0 });
+    await o.keepOutbox('other', 'all', { ids: ['a'] }, { now: T0 });
+    await o.keepOutbox('list', 'two', { ids: ['a'] }, { now: T0 });
+    await o.settleOutbox('list', 'all', without('a'));
+    expect((await o.readOutbox()).map((x) => `${x.kind} ${x.key}`)).toEqual(['other all', 'list two']);
+  });
 });
 
 describe('the outbox keeps what failed and tries it again', () => {
@@ -230,6 +264,39 @@ describe('the outbox keeps what failed and tries it again', () => {
     await kept;
     const items = await o.readOutbox();
     expect(items.map((x) => x.kind)).toEqual(['other']);
+  });
+
+  it('one lock: the same item kept again at the moment its send ends keeps the new data (R-1132)', async () => {
+    const o = await outbox();
+    let release: () => void = () => undefined;
+    o.registerOutboxSender('slow', () => new Promise<SendResult>((r) => (release = () => r('sent'))));
+    await o.keepOutbox('slow', 'a', 1, { now: T0 });
+    const draining = o.drainOutbox({ now: T0 + 31 * S });
+    await new Promise((r) => setTimeout(r, 0));
+    const read = store.getItem;
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (open = r));
+    store.getItem = async (k: string) => {
+      const v = await read(k);
+      await gate;
+      return v;
+    };
+    try {
+      const kept = o.keepOutbox('slow', 'a', 2, { now: T0 + 31 * S }); // it reads while the send ends
+      await new Promise((r) => setTimeout(r, 0));
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+      open();
+      await kept;
+      await draining;
+    } finally {
+      store.getItem = read;
+    }
+    expect((await o.readOutbox()).map((x) => x.data)).toEqual([2]);
+    // The send is over: a later keep and send work as always.
+    o.registerOutboxSender('slow', async () => 'sent');
+    await o.drainOutbox({ now: T0 + 5 * MIN });
+    expect(await o.readOutbox()).toEqual([]);
   });
 
   it('Erase all data during a send: the send never writes the list back', async () => {
@@ -525,7 +592,7 @@ describe('family guard: background work goes through the outbox and is never dro
   });
 
   it('a Health removal and a help rating keep their work when they fail', () => {
-    expect(body(read('tracker/phone/healthConnect.ts'), 'removeWorkoutFromHealth')).toMatch(/keepOutbox\(/);
+    expect(body(read('tracker/phone/healthConnect.ts'), 'removeWorkoutsFromHealth')).toMatch(/keepOutbox\(/);
     expect(body(read('lib/feedback.ts'), 'rateHelp')).toMatch(/keepOutbox\(/);
   });
 

@@ -2,6 +2,9 @@
  * F61 "Ask your own AI": the shared text — best sets and how they go, the few-set muscles, the
  * question; never a name, a phone number, body weight or a banned word.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
@@ -82,5 +85,43 @@ describe('best set when the estimate ties (UAT run 41903972952: 35 kg x 12 beat 
       '2026-11-04',
     );
     expect(text).toMatch(/Best set 35 kg × 14 \(3 Nov\)/);
+  });
+});
+
+describe("D-38 (R-1147): the text counts the member's own days", () => {
+  const day = (id: string, iso: string): SummaryWorkout => w(id, iso, [BENCH([[60, 8]])]);
+  it('started 5 days ago: the days, and no rate', () => {
+    const text = aiSummaryText([day('1', '2026-12-20'), day('2', '2026-12-22'), day('3', '2026-12-24')], '2026-12-24', '2026-12-20');
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('My gym workouts since I started to log them (20 Dec to 24 Dec).');
+    expect(lines[1]).toBe('3 workouts in 5 days.');
+    expect(text).toMatch(/Muscles with under 4 sets so far: .*Quads.*\./);
+    expect(text).not.toMatch(/4 weeks \(|in 4 weeks|these 4 weeks|a week/);
+  });
+  it('started 16 days ago: a rate over those days', () => {
+    const days = ['2026-12-09', '2026-12-12', '2026-12-15', '2026-12-18', '2026-12-21', '2026-12-24'];
+    const lines = aiSummaryText(days.map((d, i) => day(String(i), d)), '2026-12-24', '2026-12-09').split('\n');
+    expect(lines[1]).toBe('6 workouts in 16 days, about 2.6 a week.');
+  });
+  it('one workout on its first day, and the 13 and 14 day edge', () => {
+    expect(aiSummaryText([day('1', '2026-12-24')], '2026-12-24', '2026-12-24').split('\n')[1]).toBe('1 workout in 1 day.');
+    expect(aiSummaryText([day('1', '2026-12-12')], '2026-12-24', '2026-12-12').split('\n')[1]).toBe('1 workout in 13 days.');
+    expect(aiSummaryText([day('1', '2026-12-11')], '2026-12-24', '2026-12-11').split('\n')[1]).toBe('1 workout in 14 days, about 0.5 a week.');
+  });
+  it('a first day 27 days back or earlier, or not known: the text of a longer log', () => {
+    const list = [day('1', '2026-11-27'), day('2', '2026-12-10'), day('3', '2026-12-24')];
+    for (const first of ['2026-11-27', '2025-03-01', null]) {
+      const lines = aiSummaryText(list, '2026-12-24', first).split('\n');
+      expect(lines[0]).toBe('My gym workouts from the last 4 weeks (27 Nov to 24 Dec).');
+      expect(lines[1]).toBe('3 workouts in 4 weeks, about 0.8 a week.');
+    }
+  });
+  it('the page and the help article say the same', () => {
+    const root = join(__dirname, '../../../../..');
+    for (const f of ['apps/mobile/src/app/settings/ask-ai.tsx', 'deploy/panel/helpArticles.js']) {
+      const words = readFileSync(join(root, f), 'utf8').replace(/\s+/g, ' ');
+      expect(words).toContain('your workouts of the last 4 weeks, or since you started');
+      expect(words).not.toContain('your last 4 weeks of workouts');
+    }
   });
 });

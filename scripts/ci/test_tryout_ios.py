@@ -20,12 +20,12 @@ import flows_to_check as F  # noqa: E402
 
 IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
 
-# The 32 trial names (R-1131 added ios-r1131, ios-r1131-gym and ios-r1131c, R-1132 ios-r1132, R-1140 ios-r1140, R-1142 ios-r1142, R-1134 ios-f580, R-1133 ios-f420-save-routine, R-1136 ios-r1136-gym-change and ios-r1136-undo) test_r874_test_guards.py pins (still works).
+# The 33 trial names (R-1131 added ios-r1131, ios-r1131-gym and ios-r1131c, R-1132 ios-r1132, R-1140 ios-r1140, R-1142 ios-r1142, R-1134 ios-f580, R-1133 ios-f420-save-routine, R-1136 ios-r1136-gym-change and ios-r1136-undo, R-1145 ios-r1145-words) test_r874_test_guards.py pins (still works).
 TRIAL22 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
            "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1140", "ios-r1142", "ios-f580", "ios-f420-save-routine",
-           "ios-r1136-gym-change", "ios-r1136-undo", "ios-update"]
+           "ios-r1136-gym-change", "ios-r1136-undo", "ios-r1145-words", "ios-update"]
 
 
 def wf_text():
