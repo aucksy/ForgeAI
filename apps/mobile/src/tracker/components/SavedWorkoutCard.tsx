@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Card, InlineError, PrimaryButton } from '@/components/ui';
+import { Card, PrimaryButton } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
 import { thud } from '@/lib/haptics';
 import { color, space, type } from '@/theme/tokens';
 

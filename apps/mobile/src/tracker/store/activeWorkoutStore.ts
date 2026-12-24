@@ -62,7 +62,6 @@ import type { PriorBests } from '@/tracker/services/liveRecords';
 import { getRoutine } from '@/tracker/db/routineRepo';
 import { saveSessionEditsUnqueued } from '@/tracker/db/sessionEdit';
 import { easySets } from '@/tracker/plans/easyWeek';
-import { qaDraftRead } from '@/tracker/services/qaDraft';
 import { typesOf, type PlanSet, type PlanSetType } from '@/tracker/plans/routineSets';
 import type { RoutineExerciseExtras } from '@/tracker/db/folderRepo';
 import { getPlanNow, isEasyForRoutine } from '@/tracker/services/planState';
@@ -754,6 +753,12 @@ async function readKeptDraft(): Promise<string | null | undefined> {
   }
 }
 
+/** QA builds only (services/qaDraft.ts): set by the root layout, because this file stays free of expo-constants. */
+let readStandIn: (() => Promise<void>) | null = null;
+export function setDraftReadStandIn(standIn: (() => Promise<void>) | null): void {
+  readStandIn = standIn;
+}
+
 /**
  * Read the saved workout: at once, after 300 ms, after 1,000 ms. 'failed' = it could not be read (never "there is
  * none"); 'busy' = a workout was begun during a wait.
@@ -761,7 +766,7 @@ async function readKeptDraft(): Promise<string | null | undefined> {
 async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | 'failed' | 'busy'> {
   for (let i = 0; ; i += 1) {
     try {
-      await qaDraftRead();
+      await readStandIn?.();
       const raw = await getMeta(DRAFT_KEY);
       if (!raw) return { raw, kept: await getMeta(KEPT_DRAFT_KEY) };
       // Not read: the workout in `raw` still opens.
@@ -785,7 +790,7 @@ async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | 'failed
  */
 async function keepUnreadDraft(): Promise<void> {
   if (!draftUnread) return;
-  await qaDraftRead();
+  await readStandIn?.();
   const raw = await getMeta(DRAFT_KEY);
   if (raw) {
     await getDb().withTransactionAsync(async () => {
