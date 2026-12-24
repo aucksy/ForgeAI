@@ -181,11 +181,25 @@ async function openAndUpgrade(): Promise<void> {
     await initWorkoutPhotoSchema(); // additive: photos on a workout (15 Oct 2026)
     await initCloudCopySchema(); // additive: the cloud copy's two tables (tracker #50)
   });
+  // R-1152: an iPhone may move the app's folder (an update, a new iPhone): the photo rows follow it, before any photo
+  // is read or removed. Never blocks start-up; a failure tries again next launch.
+  const placesRight = await import('@/tracker/services/photoPaths')
+    .then(({ rebasePhotoPaths }) => rebasePhotoPaths())
+    .then(
+      () => true,
+      (e: unknown) => {
+        repairFailed('photo addresses', e);
+        return false;
+      },
+    );
   // Photos whose workout is gone (an import's Replace, Remove demo data, an older restore): rows
-  // and files go. Never blocks start-up; it logs and tries again next launch.
-  await import('@/tracker/services/workoutPhotos')
-    .then(({ sweepOrphanWorkoutPhotos }) => sweepOrphanWorkoutPhotos())
-    .catch((e: unknown) => console.warn('[ForgeErr] workout photo', e));
+  // and files go. Never blocks start-up; it logs and tries again next launch. Not over old addresses
+  // (R-1152): the row would go and its file would stay on the phone for ever.
+  if (placesRight) {
+    await import('@/tracker/services/workoutPhotos')
+      .then(({ sweepOrphanWorkoutPhotos }) => sweepOrphanWorkoutPhotos())
+      .catch((e: unknown) => console.warn('[ForgeErr] workout photo', e));
+  }
   // History's paging index (Phase 3). Speed only — History is correct without it — so a failure
   // never blocks start-up. Not inside initTrackerSchema: that returns early once its version is
   // stored, so existing installs would never get the index.

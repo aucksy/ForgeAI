@@ -36,6 +36,7 @@ import { DB_NAME, getDb, getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
 import { backupName, idOfBackupName, photoBudgetBytes, pickNewestThatFit, shrunkBackupName } from './photoBackupPlan';
+import { rebasePath } from './photoPaths';
 import { getProgressPhotos } from './progressPhotos';
 
 export const PHOTO_BACKUP_FOLDER = 'photo-backup/';
@@ -425,7 +426,10 @@ async function relinkNow(fs: BackupFs): Promise<number> {
     const name = byId.get(row.id);
     if (!name) continue;
     if ((await fs.size(row.uri)) != null) continue;
-    const to = `${photosDir}${name}`;
+    // R-1152: the address step at the start failed: the photo itself, in the app's present folder, goes before its small copy.
+    const here = rebasePath(row.uri, fs.docDir);
+    const kept = here !== row.uri && (await fs.size(here)) != null;
+    const to = kept ? here : `${photosDir}${name}`;
     try {
       if ((await fs.size(to)) == null) {
         await fs.mkdir(photosDir);

@@ -71,6 +71,7 @@ import { buildEditDraft, previousExcludingSession } from '@/tracker/services/edi
 import type { ExerciseKinds, PreviousByExercise } from '@/tracker/services/editDraft';
 import { computeEditedTiming, dayDeltaMs } from '@/tracker/services/sessionTiming';
 import { NO_PAUSE, pauseAt, pauseFromDraft, resumeAt, savedEnd, type PauseSpan } from '@/tracker/services/workoutPause';
+import { withPresentMedia } from '@/tracker/services/photoPaths';
 import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuild';
 import { checkMinutes, checkStartTime } from '@/tracker/services/editFields';
 import { correctionRows, draftToRichSets, hasWorkingSet, isCommittable } from '@/tracker/services/draftSets';
@@ -2432,7 +2433,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             previousFrom: snap.previousFrom ?? null,
             easyWeek: snap.easyWeek === true,
             // LW-26: a draft saved by an older version may hold a superset of one.
-            exercises: tidySupersets(snap.exercises),
+            // R-1152: an own exercise photo is looked for in the app's present folder.
+            exercises: tidySupersets(withPresentMedia(snap.exercises)),
             // Pre-W4 drafts have none of these — they restore as a new workout.
             editingSessionId: snap.editingSessionId ?? null,
             editDateISO: snap.dateISO ?? null,
