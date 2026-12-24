@@ -10,6 +10,7 @@ import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.DataType
 import androidx.health.services.client.data.DataTypeAvailability
 import androidx.health.services.client.data.DeltaDataType
+import androidx.health.services.client.data.HeartRateAccuracy
 
 /**
  * Live heart rate from the watch's own sensor (Health Services MeasureClient). Registered only
@@ -33,23 +34,18 @@ class HeartRate(
   /** Does this watch measure heart rate? null = not asked yet (asked once per screen object). */
   private var supported: Boolean? = null
 
+  /** C-80: the log gets the word of the sensor's mark, never the heart rate. */
+  private val marks = HeartMarks { Log.i(TAG, "heart: mark $it") }
+
   private val callback = object : MeasureCallback {
     override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
       if (!wanted || availability !is DataTypeAvailability) return
-      onStatus(
-        when (availability) {
-          DataTypeAvailability.AVAILABLE -> Status.READING
-          DataTypeAvailability.ACQUIRING -> Status.WAITING
-          DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY -> Status.OFF_WRIST
-          else -> Status.UNAVAILABLE
-        },
-      )
+      onStatus(heartStatus(availability))
     }
 
     override fun onDataReceived(data: DataPointContainer) {
       if (!wanted) return
-      val last = data.getData(DataType.HEART_RATE_BPM).lastOrNull() ?: return
-      onBpm(last.value)
+      marks.values(data).forEach(onBpm)
     }
 
     override fun onRegistrationFailed(throwable: Throwable) {
@@ -117,5 +113,37 @@ class HeartRate(
 
   private companion object {
     const val TAG = "ForgeWear"
+  }
+}
+
+/** The sensor's own state as the screen knows it. PURE. */
+internal fun heartStatus(availability: DataTypeAvailability): HeartRate.Status = when (availability) {
+  DataTypeAvailability.AVAILABLE -> HeartRate.Status.READING
+  DataTypeAvailability.ACQUIRING -> HeartRate.Status.WAITING
+  DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY -> HeartRate.Status.OFF_WRIST
+  else -> HeartRate.Status.UNAVAILABLE
+}
+
+/**
+ * C-80: the readings of one delivery as the screen may use them, oldest first. [say] gets the word of the mark of a
+ * number above 0, only when the word changes.
+ */
+internal class HeartMarks(private val say: (String) -> Unit) {
+  private var said = ""
+
+  fun values(data: DataPointContainer): List<Double> = data.getData(DataType.HEART_RATE_BPM).takeLast(1).map { point ->
+    val word = when ((point.accuracy as? HeartRateAccuracy)?.sensorStatus) {
+      HeartRateAccuracy.SensorStatus.NO_CONTACT -> "no contact"
+      HeartRateAccuracy.SensorStatus.UNRELIABLE -> "unreliable"
+      HeartRateAccuracy.SensorStatus.ACCURACY_LOW,
+      HeartRateAccuracy.SensorStatus.ACCURACY_MEDIUM,
+      HeartRateAccuracy.SensorStatus.ACCURACY_HIGH -> "good"
+      else -> "none"
+    }
+    if (point.value > 0.0 && word != said) {
+      said = word
+      say(word)
+    }
+    point.value
   }
 }
