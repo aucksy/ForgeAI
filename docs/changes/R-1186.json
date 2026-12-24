@@ -126,7 +126,33 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/desk-money-true/review.md: critic 23 Dec 2026, second look, and fresh eyes on 49 pictures of run 51428461687, 24 Dec 2026; real finds fixed"
+      "evidence": "openspec/changes/desk-money-true/review.md: critic 23 Dec 2026, second look, and fresh eyes on 49 pictures of run 51428461687, 24 Dec 2026; real finds fixed",
+      "feel_findings": [
+        {
+          "screen": "Collect payment (admin panel)",
+          "what": "it said \"do not take it again\" and still filled in the full amount",
+          "status": "fixed",
+          "fix": "the box is empty then: \"Type only the money that you take now.\""
+        },
+        {
+          "screen": "Messages (admin panel)",
+          "what": "the fee message asked for money that was taken already",
+          "status": "fixed",
+          "fix": "\"Open their page\" stands in place of \"Send on WhatsApp\" for that member"
+        },
+        {
+          "screen": "Collect payment (admin panel)",
+          "what": "\"Send to their app\" left \"Paid by\" on Cash",
+          "status": "fixed",
+          "fix": "it turns to UPI, as with the QR"
+        },
+        {
+          "screen": "Dues (admin panel)",
+          "what": "\"Dues 2\" stands beside 3 rows",
+          "status": "not_a_problem",
+          "why": "a booked plan is not due yet, and its row says so"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
