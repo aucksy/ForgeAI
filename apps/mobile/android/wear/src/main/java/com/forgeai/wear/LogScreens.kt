@@ -271,7 +271,7 @@ internal object LogLayout {
   /** Large text (x1.1 and up): the Next set stack sits tighter so it fits above Done. */
   fun tight(k: Float): Boolean = k > 1.1f
 
-  /** Effort: the line over "How hard was it?" + the title; then the 2 x 4 grid, the scale line and Skip. */
+  /** Effort: the line over "How hard was it?" + the title; then the grid of 4 and 5, the scale line and Skip. */
   fun effortTop(k: Float): Float = topBarBottom(k) + 2f
 
   fun effortGridTop(k: Float): Float = maxOf(146f, effortTop(k) + grown(20f, 18f, k) * 1.15f + 2f + 26f * k * 1.15f + 4f)
@@ -279,6 +279,10 @@ internal object LogLayout {
   fun effortScaleTop(k: Float): Float = effortGridTop(k) + 134f + 6f
 
   fun effortSkipTop(k: Float): Float = effortScaleTop(k) + grown(18f, 16f, k) * 1.2f + 8f
+
+  /** R-1170: button [i] of the effort grid: its left edge, its line and its width. Four on the first line, five on the second. */
+  fun effortPill(i: Int): Triple<Float, Int, Float> =
+    if (i < 4) Triple(51f + i * 90f, 0, 84f) else Triple(22f + (i - 4) * 84f, 1, 76f)
 
   /**
    * R-370 (owner, 5 Nov 2026: too much empty space under Skip): the rest screen's whole stack (name, timer with
@@ -755,12 +759,11 @@ private fun EffortScreen(
   }
   val gridTop = LogLayout.effortGridTop(k)
   for ((i, v) in LogMath.RPE.withIndex()) {
-    val col = i % 4
-    val row = i / 4
+    val (left, row, width) = LogLayout.effortPill(i)
     val shape = RoundedCornerShape(px.dp(32f))
     Box(
       Modifier
-        .at(px, 51f + col * 90f, gridTop + row * 70f, 84f, 64f)
+        .at(px, left, gridTop + row * 70f, width, 64f)
         .clip(shape)
         .background(ink.surf)
         .border(px.dp(2f), ink.line, shape)

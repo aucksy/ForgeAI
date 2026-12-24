@@ -90,6 +90,8 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     val askSteps: Boolean = false,
     /** F378: tagged lines and the exact words they must show. */
     val words: Map<String, String> = emptyMap(),
+    /** R-1171: the number on a question; null = no number. */
+    val askStep: String? = null,
   )
 
   /** Each screen in its active and its ambient form. */
@@ -118,6 +120,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           askHeartRate = s.askHeartRate,
           askAlerts = s.askAlerts,
           alertsAlarmOnly = s.alertsAlarmOnly,
+          askStep = s.askStep,
           phoneConnected = s.phoneConnected,
           phoneAppMissing = s.phoneAppMissing,
           phoneAppRequest = s.phoneAppRequest,
@@ -216,9 +219,29 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
 
   @Test fun nothingOpen() = both("07-nothing-open", Shot(idle, ring = false, bpm = null))
 
-  @Test fun permissionHeartRate() = both("08-permission-heart-rate", Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true))
+  // R-1171: the three pages with the numbers of a new watch where "Alarms & reminders" are off.
+  @Test fun permissionHeartRate() = both(
+    "08-permission-heart-rate",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3", words = mapOf("step" to "1 of 3", "title" to "Heart rate")),
+  )
 
-  @Test fun permissionAlerts() = both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true))
+  /** R-1171: one question only has no number. */
+  @Test fun permissionHeartRateAlone() = both(
+    "08b-permission-heart-rate-alone",
+    Shot(idle, ring = false, hrAllowed = false, askHeartRate = true, present = listOf("title", "reason"), absent = listOf("step")),
+  )
+
+  /** R-1171: both questions are left and a set is open: the set, and nothing of a question ("step", "title", "reason"). */
+  @Test fun questionsLeftInAWorkout() = both(
+    "08c-questions-left-in-a-workout",
+    Shot(
+      workout("Bench Press", betweenSet), ring = true, bpm = null, hrAllowed = false, askHeartRate = true, askAlerts = true, askStep = "1 of 3",
+      present = listOf("exercise"), absent = listOf("step", "title", "reason"),
+    ),
+  )
+
+  @Test fun permissionAlerts() =
+    both("09-permission-alerts", Shot(idle, ring = false, askAlerts = true, askStep = "2 of 3", words = mapOf("step" to "2 of 3", "title" to "Rest alerts")))
 
   @Test fun heartRateDeclined() = both("10-heart-rate-declined", Shot(resting(), ring = true, bpm = null, hrAllowed = false))
 
@@ -243,7 +266,10 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // R-269: right after Finish on the phone (saved 1 s ago).
   @Test fun workoutSaved() = both("14-workout-saved", Shot(idle.copy(savedAt = now - 1_000L), ring = false, bpm = null))
 
-  @Test fun permissionAlarmsOnly() = both("09b-permission-alarms", Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true))
+  @Test fun permissionAlarmsOnly() = both(
+    "09b-permission-alarms",
+    Shot(idle, ring = false, askAlerts = true, alertsAlarmOnly = true, askStep = "3 of 3", words = mapOf("step" to "3 of 3")),
+  )
 
   @Test fun allSetsDoneResting() = both(
     "x10-all-sets-done-resting",

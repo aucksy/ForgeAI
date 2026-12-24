@@ -1,0 +1,65 @@
+package com.forgeai.rest
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * R-1170 (openspec watch-small-faults), scenario X7, the phone's native part: a set of an older workout waits with its
+ * note, a new workout starts, and the app lets the old set go. restDoneRun.ts does that with [RestCard.takePending]
+ * (restDone.test.ts "X7" proves that it is called at once). Here the real function runs on Android 14.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RestCardNoteTest {
+  private val ctx: Context = RuntimeEnvironment.getApplication()
+  private val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+  private fun title(id: Int): String? = shadowOf(nm).getNotification(id)?.extras?.getString(Notification.EXTRA_TITLE)
+
+  @Test
+  fun theOldSetIsLetGoItsNoteLeavesAndTheCardOfTheNewWorkoutShows() {
+    // A set of an older workout came too late: it waits, and its note is up.
+    val done = Intent()
+      .putExtra(RestCard.EXTRA_DONE_WORKOUT, 1_000_000L)
+      .putExtra(RestCard.EXTRA_DONE_EX, "a")
+      .putExtra(RestCard.EXTRA_DONE_SET, "s2")
+      .putExtra(RestCard.EXTRA_DONE_LABEL, "Bench Press, set 2")
+      .putExtra(RestCard.EXTRA_DONE_LOG, """{"w":82.5,"r":7,"rpe":9.5,"unit":"kg"}""")
+    assertNotNull(RestCard.doneTapped(ctx, done))
+    RestCard.noteQueued(ctx, "Bench Press, set 2")
+    assertEquals("Open MettleUp to save Bench Press, set 2", title(RestCard.NOTE_ID))
+
+    // The new workout's card has its words (the names of WorkoutCard.keep, which would also call Google Play services).
+    ctx.getSharedPreferences("forgeai_workout_card", Context.MODE_PRIVATE).edit()
+      .putString("title", "Squat").putString("text", "Set 1 of 3").commit()
+    WorkoutCard.restore(ctx)
+    assertTrue("the note counts as up", RestCard.restUp(ctx))
+    assertNull("the card stays away while the note is up", title(WorkoutCard.ID))
+    // Only a look at the waiting set takes nothing away.
+    assertEquals("s2", RestCard.peekPending(ctx)?.setKey)
+    assertNotNull(title(RestCard.NOTE_ID))
+
+    val taken = RestCard.takePending(ctx)
+
+    assertEquals("the app gets the old set one time", "s2", taken?.setKey)
+    assertEquals(1_000_000L, taken?.workout)
+    assertNull("the old set no longer waits", RestCard.peekPending(ctx))
+    assertNull("and it does not come back", RestCard.takePending(ctx))
+    assertNull("its note left the phone", title(RestCard.NOTE_ID))
+    assertFalse("nothing keeps the card away", RestCard.restUp(ctx))
+    assertEquals("the card of the new workout shows", "Squat", title(WorkoutCard.ID))
+  }
+}

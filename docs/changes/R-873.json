@@ -46,7 +46,8 @@
     "docs/system-map/FIX-QUEUE.json",
     "PROGRESS.md",
     "openspec/changes/watch-weight-reps-always/tasks.md",
-    "docs/changes/R-873.json"
+    "docs/changes/R-873.json",
+    "docs/designs/R-873.md"
   ],
   "gates": {
     "G0_family": {
@@ -62,20 +63,20 @@
       "evidence": "openspec/changes/watch-weight-reps-always/review.md (10 finds, all answered, 23 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "wear-build 51406654018 on the old code: exactly 2 tests red, theNextExerciseOpensAtItsWeightAndReps and setsTickedOnThePhoneLeadToTheNextBoxes"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built; wear-build 51430108458 (1,100 watch tests, 0 failures) and ci 51430116050 on 053378ab9. The run of the joined branch build/watch-questions-wait is still to do"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/f378-watch-rest-screen/code-review.md (fresh review of both watch changes, 23 Dec 2026); pictures L10, L22, L48, L49 read"
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "openspec/changes/watch-weight-reps-always/verify.md: 19 scenarios, 18 PASS, 1 not proven (W5: the grey Done while the set is on its way has no picture). The run of the joined branch is still to do"
     },
     "G7_delivered": {
       "done": false,

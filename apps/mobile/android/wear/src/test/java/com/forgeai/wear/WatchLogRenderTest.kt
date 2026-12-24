@@ -48,7 +48,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   private fun resting(title: String = "Bench Press", n: NextSet = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")) =
     nextSet(title, entry, n).copy(rest = WatchState.Rest(startedAt = now - 37_000L, endsAt = now + 83_000L, next = ""))
 
-  private class Shot(
+  private data class Shot(
     val snap: WatchState.Snapshot,
     val ui: LogUi = LogUi(),
     val ring: Boolean = false,
@@ -587,6 +587,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.OFF_WRIST, stepsCan = true, steps = 6_420L, present = heart + steps, greyHeart = true, steadyRow = true, words = mapOf("heart" to "Check strap")),
   )
 
+  /** The watch's own dim screen switches the heart sensor off: the left side is empty, the steps stay at their place. */
+  @Test fun restHeartSensorOff() {
+    val off = Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.UNAVAILABLE, stepsCan = true, steps = 6_420L, line = nextLine, words = mapOf("steps" to "6,420"))
+    shot("L66-rest-heart-off", off.copy(present = heart + steps, greyHeart = true), ambient = false)
+    val bright = TextFit.box.getValue("steps")
+    shot("L66-rest-heart-off-ambient", off.copy(present = steps, absent = heart), ambient = true)
+    val dim = TextFit.box.getValue("steps")
+    assertEquals("the steps move sideways when the heart rate goes", bright.center.x, dim.center.x, 1.5f)
+    assertEquals("the steps move up or down when the heart rate goes", bright.top, dim.top, 1.5f)
+  }
+
   /** The widest numbers there are, on every watch. */
   @Test fun restBigNumbers() = both(
     "L57-rest-big-numbers",
@@ -711,6 +722,12 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val noReps = seen("L44-first-time-no-reps", nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow))
     assertEquals("Set reps first", noReps.line)
     assertNull(noReps.tapDone)
+  }
+
+  /** R-873, W5: while a set is on its way (no rest runs), Done is grey, so a second tap can log nothing. */
+  @Test fun doneIsGreyWhileASetIsOnItsWay() {
+    assertNotNull("Done is a button before", seen("L67-before-sending", nextSet()).tapDone)
+    assertNull("Done is grey", seen("L67-sending", nextSet(), waitingFor(300L)).tapDone)
   }
 
   /** F1, F5: with his numbers in the boxes there is no line, and Done is a button. */

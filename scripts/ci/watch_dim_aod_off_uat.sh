@@ -737,7 +737,7 @@ elif [ "$TD_LEFT" -lt 0 ] || [ "$TD_DIM" != "0" ] || [ "$(rest_saved)" != "1" ] 
 elif [ "$TD_N" -lt 5 ]; then
   result T-draws INFO "too few pictures, the screen may be off ($TD_N in 10 s, rest left ${TD_LEFT} s)"
 elif [ "$TD_N" -le 25 ]; then
-  result T-draws PASS "the bright rest screen drew $TD_N pictures in 10 s, about one a second (rest left ${TD_LEFT} s)"
+  result T-draws PASS "the bright rest screen drew $TD_N pictures in 10 s, 25 or less: it counts every new picture, not only those of the seconds (rest left ${TD_LEFT} s)"
 else
   result T-draws FAIL "the bright rest screen drew $TD_N pictures in 10 s, more than 25 (rest left ${TD_LEFT} s)"
 fi

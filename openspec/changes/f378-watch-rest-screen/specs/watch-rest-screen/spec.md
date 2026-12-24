@@ -161,7 +161,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: A new watch
 - **WHEN** a member installs the watch app for the first time
-- **THEN** the questions come in this order: heart rate (1 of 2), rest alerts (2 of 2), and then steps, with no number
+- **THEN** the questions come in this order: heart rate, rest alerts and, where it is off, Alarms & reminders, with a true number (watch-questions-wait), and at the next opening steps, with no number
 
 ### Requirement: Steps stay private
 Steps MUST NOT go into any log, any file on the watch, any message to the phone, any backup, or any server. The words in the privacy notice and in the Google

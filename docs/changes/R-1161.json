@@ -8,7 +8,10 @@
     "F318",
     "F378",
     "F510",
-    "R-825"
+    "R-825",
+    "D-54 (FIX-QUEUE item 58)",
+    "FN-A3-notes-claude-2-02",
+    "FN-B-time-watch-app-01"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
   "status": "active",

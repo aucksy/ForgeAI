@@ -15,14 +15,20 @@ import feel_facts  # noqa: E402
 
 
 def above(views, word):
-    """PURE. The nearest view with words right above the view that says [word]; None = no such name, or nothing there."""
+    """PURE. The view with words that stands on the view that says [word]; None = no such name, or nothing stands there.
+
+    Its MIDDLE is above the name, and it reaches the name: on a real watch the box of the number is higher than its digits
+    and lies 7 px over the name (first cloud round, 24 Dec 2026: a rule on its lower edge took "Previous workout ...").
+    """
     views = [v for v in views if v["text"].strip()]
     name = next((v for v in views if v["text"].strip() == word), None)
     if name is None:
         return None
-    left, top, right, _ = name["box"]
-    over = [v for v in views if v is not name and v["box"][3] <= top + 4 and v["box"][0] < right and v["box"][2] > left]
-    return max(over, key=lambda v: v["box"][3]) if over else None
+    left, top, right, low = name["box"]
+    reach = (low - top) // 2  # half the name's height: a number that stands on its name has no larger gap
+    over = [v for v in views if v is not name and v["box"][1] + v["box"][3] < 2 * top and v["box"][3] >= top - reach
+            and v["box"][0] < right and v["box"][2] > left]
+    return max(over, key=lambda v: v["box"][1] + v["box"][3]) if over else None
 
 
 if __name__ == "__main__":

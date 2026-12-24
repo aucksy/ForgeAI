@@ -68,6 +68,8 @@ class SetSenderTest {
       ui = LogFlow.notSaved(ui, clock, keepKey)
     },
     awake = { on -> awakes.add(on) },
+    keep = { HeldStore.save(ctx, it) },
+    drop = { HeldStore.drop(ctx, it) },
   )
 
   private val sender = newSender()
@@ -113,6 +115,7 @@ class SetSenderTest {
   /** Nothing saved, nothing on screen. The screen's copy lives in an object, so what a test left there goes too. */
   private fun startOver() {
     ctx.getSharedPreferences("forgeai_watch", Context.MODE_PRIVATE).edit().clear().commit()
+    HeldStore.drop(ctx)
     WatchState.load(ctx)
     snap()
     LogBus.waiting = false
@@ -657,6 +660,259 @@ class SetSenderTest {
     assertNull(ui.held)
     assertTrue(phone.sent.isEmpty())
     assertTrue(awakes.isEmpty())
+  }
+
+  // ---- R-1170 (openspec watch-small-faults): 9.5, and a set that outlives the app. X1, X5 and X6 are its scenarios.
+
+  /** The phone names one set of 137.5 lb × 5, and he taps Done on it at 0 s. */
+  private fun askedInPounds() {
+    val s = FakePhone.PhoneSet("lb-1", "Bench Press", "Set 1 of 3", 137.5, 5)
+    phone.sets = listOf(s)
+    val lb = SetEntry(wOn = true, rOn = true, w = 137.5, r = 5, unit = "lb", step = 2.5, warm = false, rpe = true, rest = 60, wNeed = true)
+    phone.workout(title = s.exercise, text = s.label, done = phone.row(s), lines = NextSet(s.label, "", ""), entry = lb)
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+  }
+
+  /** The system ended the app: its memory is gone. It starts again at [ms] and has read the phone's stored items. */
+  private fun startAgain(ms: Long) {
+    ui = LogUi()
+    after(ms)
+    newSender().resume(HeldStore.read(ctx, clock))
+  }
+
+  private fun kept(): HeldSet? = HeldStore.read(ctx, clock)
+
+  /** What is really on the storage, read or not. */
+  private fun onStorage(): Boolean = ctx.getSharedPreferences("forgeai_watch_done", Context.MODE_PRIVATE).contains("held")
+
+  private fun assertNothingWent(what: String) {
+    assertTrue("$what: nothing is sent", phone.sent.isEmpty())
+    assertTrue("$what: no rest", rests.isEmpty())
+    assertTrue("$what: no \"Not saved\"", whyNot.isEmpty())
+    assertEquals(what, LogPhase.IDLE, ui.phase)
+    assertFalse("$what: the storage is empty", onStorage())
+  }
+
+  /** X1 */
+  @Test
+  fun nineAndAHalfIsSavedOnThePhone() {
+    askedOnSetTwo()
+    after(2_000L)
+    sender.send(9.5)
+    assertSentOnce("bench-2", 60.0, 8, 9.5)
+    assertEquals(9.5, phone.set("bench-2").effort!!, 1e-9)
+
+    startOver()
+    askedInPounds()
+    after(2_000L)
+    sender.send(9.5)
+    assertSentOnce("lb-1", 137.5, 5, 9.5)
+    assertEquals("lb", logOf(phone.sent[0]).getString("unit"))
+    assertEquals(9.5, phone.set("lb-1").effort!!, 1e-9)
+  }
+
+  /** X5, with kg, with lb, and with a box that is empty on the phone. */
+  @Test
+  fun theAppIsEndedDuringTheQuestion() {
+    askedOnSetTwo()
+    assertTrue("kept from Done", onStorage())
+    startAgain(60_000L)
+    assertSentOnce("bench-2", 60.0, 8, null)
+    assertTrue(phone.set("bench-2").ticked)
+    assertFalse("set 3 stays open", phone.set("bench-3").ticked)
+    assertEquals("the rest counts from Done", listOf(60 to t0), rests)
+    assertNotEquals("no question comes back", LogPhase.EFFORT, ui.phase)
+    assertFalse("it reached the phone", onStorage())
+    startAgain(70_000L)
+    assertEquals("once", 1, phone.sent.size)
+
+    startOver()
+    askedInPounds()
+    startAgain(60_000L)
+    assertSentOnce("lb-1", 137.5, 5, null)
+    assertEquals("lb", logOf(phone.sent[0]).getString("unit"))
+    assertFalse(onStorage())
+
+    startOver()
+    phone.sets = (1..3).map { FakePhone.PhoneSet("new-$it", "Bench Press", "Set $it of 3", null, null) }
+    phone.name()
+    dial(60.0, 8)
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+    startAgain(60_000L)
+    assertSentOnce("new-1", 60.0, 8, null)
+    assertFalse(onStorage())
+  }
+
+  /** X5: the phone is away at the next start. */
+  @Test
+  fun theAppIsEndedAndThePhoneIsAway() {
+    phone.sets = benchSets()
+    phone.name()
+    dial(62.5, 9)
+    sender.doneTapped()
+    reachable = false
+    startAgain(60_000L)
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    assertEquals(listOf("not sent"), whyNot)
+    assertBoxes("bench-2", 62.5, 9)
+    assertTrue("it stays kept", onStorage())
+    startAgain(120_000L)
+    assertEquals("tried again", listOf("not sent", "not sent"), whyNot)
+    // As MainActivity: OK on "Not saved".
+    ok()
+    HeldStore.drop(ctx)
+    reachable = true
+    startAgain(180_000L)
+    assertTrue("after OK nothing goes", phone.sent.isEmpty())
+  }
+
+  /** X5: the phone was away as his arm went down; then the app was ended; at the next start the phone is near. */
+  @Test
+  fun aFailureKeepsTheSet() {
+    askedOnSetTwo()
+    reachable = false
+    after(1_500L)
+    sender.onStop(rebuild = false)
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    assertTrue(onStorage())
+    reachable = true
+    startAgain(60_000L)
+    assertSentOnce("bench-2", 60.0, 8, null)
+    assertFalse(onStorage())
+  }
+
+  /** X6: too old, its workout closed (the closing item came with this start), or another workout open. */
+  @Test
+  fun nothingGoesTooLateOrIntoAnotherWorkout() {
+    askedOnSetTwo()
+    startAgain(LogMath.DONE_AT_MAX_MS + 1L)
+    assertNothingWent("10 minutes and 1 ms")
+
+    startOver()
+    askedOnSetTwo()
+    assertTrue("the watch's own copy says open", snap().workoutActive)
+    phone.close()
+    startAgain(60_000L)
+    assertNothingWent("closed")
+
+    startOver()
+    askedOnSetTwo()
+    phone.start(t0 + 2_000L, listOf(squat()))
+    startAgain(60_000L)
+    assertNothingWent("another workout")
+    assertFalse(phone.set("squat-1").ticked)
+  }
+
+  /** X6: a set that went already does not go again. */
+  @Test
+  fun nothingGoesTwice() {
+    askedOnSetTwo()
+    after(2_000L)
+    sender.send(8.0)
+    assertFalse("it reached the phone", onStorage())
+    startAgain(60_000L)
+    assertSentOnce("bench-2", 60.0, 8, 8.0)
+  }
+
+  /** The phone names [s] next, whatever is open before it (the real phone goes on after the newest tick). */
+  private fun phoneNames(s: FakePhone.PhoneSet) {
+    val entry = SetEntry(wOn = true, rOn = true, w = s.w, r = s.r, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60, wNeed = true)
+    phone.workout(title = s.exercise, text = s.label, done = phone.row(s), lines = NextSet(s.label, "", ""), entry = entry)
+  }
+
+  /** X6: he went on with the phone before the app started again, so the phone asks for another set: the kept one goes away. */
+  @Test
+  fun aKeptSetIsLetGoWhenThePhoneWentOn() {
+    val wentOn = mapOf<String, () -> Unit>(
+      "he logged that set on the phone" to { phone.tick("bench-2") },
+      "he logged set 3 and left this one open" to {
+        phone.set("bench-3").ticked = true
+        phoneNames(phone.set("bench-4"))
+      },
+      "he deleted the row" to {
+        phone.sets = phone.sets.filter { it.setKey != "bench-2" }
+        phone.name()
+      },
+    )
+    for ((what, act) in wentOn) {
+      startOver()
+      askedOnSetTwo()
+      act()
+      startAgain(60_000L)
+      assertNothingWent(what)
+      assertEquals("$what: no \"Saved\"", 0L, ui.savedAt)
+    }
+  }
+
+  /** X6: the phone still names the set (a superset can do that), but a rest that began after Done runs: it is left alone. */
+  @Test
+  fun aKeptSetNeverTouchesANewerRest() {
+    askedOnSetTwo()
+    phone.rest(startedAt = t0 + 2_000L, endsAt = t0 + 62_000L)
+    startAgain(30_000L)
+    assertNothingWent("a newer rest runs")
+    assertEquals("the rest runs on", t0 + 62_000L, WatchState.rest(ctx)?.endsAt)
+
+    // The rest before this set, and the rest that the watch started itself at this Done, do not stop it.
+    for (startedAt in listOf(t0 - 30_000L, t0)) {
+      startOver()
+      askedOnSetTwo()
+      phone.rest(startedAt = startedAt, endsAt = t0 + 62_000L)
+      startAgain(30_000L)
+      assertSentOnce("bench-2", 60.0, 8, null)
+    }
+  }
+
+  /** X6: the answer for set 2 comes when set 3 is kept already. A question that is open is left alone at a start. */
+  @Test
+  fun aLateAnswerLeavesTheNextSetKept() {
+    holdAnswer = true
+    askedOnSetTwo()
+    after(2_000L)
+    sender.send(null)
+    phoneSpoke()
+    after(5_000L)
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+    answers.single()(true)
+    assertEquals("bench-3", kept()?.key)
+    sender.resume(kept())
+    assertEquals("the question goes on", LogPhase.EFFORT, ui.phase)
+    assertEquals(1, phone.sent.size)
+  }
+
+  /** X5: the watch's clock went back 5 seconds between Done and the next start: the set goes, with the time of now. */
+  @Test
+  fun aClockThatWentBackALittleLosesNothing() {
+    askedOnSetTwo()
+    startAgain(-5_000L)
+    assertEquals(listOf("bench-2"), phone.sent.map { keyOf(it) })
+    assertEquals("the time of now", clock, logOf(phone.sent[0]).getLong("at"))
+    assertEquals(listOf(60 to clock), rests)
+    assertFalse(onStorage())
+  }
+
+  /** The storage gives back the set as it was, and deletes what it refuses. */
+  @Test
+  fun whatTheStorageKeeps() {
+    askedOnSetTwo()
+    val held = ui.held!!.copy(wMine = true)
+    HeldStore.save(ctx, held)
+    assertEquals(held, HeldStore.read(ctx, t0 + LogMath.DONE_AT_MAX_MS))
+    // The watch's clock was set back: up to a minute it is the same Done, beyond that it is deleted.
+    assertEquals(held, HeldStore.read(ctx, t0 - 60_000L))
+    assertNull("a Done more than a minute after now", HeldStore.read(ctx, t0 - 60_001L))
+    assertFalse(onStorage())
+    val empty = held.copy(weight = null, entry = held.entry!!.copy(w = null, r = null))
+    HeldStore.save(ctx, empty)
+    assertEquals("an empty number stays empty", empty, HeldStore.read(ctx, t0))
+    for (bad in listOf("", "no set", "{}", "{\"row\":\"{}\",\"at\":$t0}")) {
+      ctx.getSharedPreferences("forgeai_watch_done", Context.MODE_PRIVATE).edit().putString("held", bad).commit()
+      assertNull(bad, HeldStore.read(ctx, t0))
+      assertFalse("$bad is deleted", onStorage())
+    }
   }
 
   // ---- R-1164 (openspec watch-first-sets): "Not saved" keeps his numbers. F9, F14 and F16 are its scenarios.

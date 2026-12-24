@@ -65,9 +65,22 @@ object RestText {
   fun buzzOnLateArrival(nowMs: Long, endsAtMs: Long): Boolean =
     endsAtMs > 0L && nowMs >= endsAtMs && nowMs - endsAtMs <= LATE_MS
 
+  /**
+   * R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 7.5 s after ours).
+   * "+15 s" gives a later end. PURE.
+   */
+  fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Boolean =
+    startedAt > 0L && startedAt == overStart && endsAt - overEnd <= SAME_END_MS
+
+  /** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
+  const val SAME_END_MS = 7_500L
+
   /** How near the watch's own clock the phone's end must be for [buzzOnPhoneEnd]. */
   const val RECENT_MS = 60_000L
 
   /** How late a rest may arrive and still buzz ([buzzOnLateArrival]). */
   const val LATE_MS = 5_000L
+
+  /** R-1171: how late the rest's own alarm may come and still buzz ([WatchState.onAlarm]); later it is quiet. */
+  const val LATE_ALARM_MS = 5 * 60_000L
 }

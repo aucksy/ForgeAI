@@ -123,8 +123,8 @@ object LogMath {
   /** One crown detent's worth of scroll (px); a turn moves one step per this much. */
   const val CROWN_PX = 36f
 
-  /** The effort choices, two rows of four (design). */
-  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 10.0)
+  /** The phone's effort choices (rpe.ts RPE_CHOICES; watchContract.test.ts compares them): four, then five on a line. */
+  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)
 
   /** Highest weight and reps the crown goes to (the phone's own boxes allow no more). */
   const val MAX_WEIGHT = 2000.0
@@ -425,9 +425,12 @@ object LogFlow {
     return u.copy(adjustAt = now)
   }
 
-  /** Done: the effort question first when the phone asks for it (not for a warm-up), else straight to sending. */
+  /**
+   * Done: the effort question first when the phone asks for it, else straight to sending. Not for a warm-up, and not
+   * for a timed or distance set: it has no number on the watch, so its effort could not travel ([LogMath.withLog]).
+   */
   fun done(ui: LogUi, e: SetEntry?, now: Long): LogUi {
-    val ask = e != null && e.rpe && !e.warm
+    val ask = e != null && e.rpe && !e.warm && (e.wOn || e.rOn)
     return ui.copy(adjust = Adjust.NONE, phase = if (ask) LogPhase.EFFORT else ui.phase, phaseAt = now)
   }
 
@@ -483,6 +486,13 @@ object LogFlow {
    */
   fun startsOwnRest(held: HeldSet, snap: WatchState.Snapshot): Boolean =
     !LogMath.confirmed(held.key, snap.row, snap.workoutActive) && (snap.rest == null || snap.rest.startedAt < held.at)
+
+  /**
+   * R-1170: does the phone still ask for the kept set, minutes after Done? It names the same row, and no rest that began
+   * after Done runs. Else he went on (logged it, deleted it, or left it open for another one). PURE.
+   */
+  fun stillAsked(held: HeldSet, snap: WatchState.Snapshot): Boolean =
+    LogMath.setKeyOf(snap.row) == held.key && (snap.rest == null || snap.rest.startedAt <= held.at)
 
   /** R-1160: the kept set's workout is closed: the question goes, nothing was sent. */
   fun closed(ui: LogUi, now: Long): LogUi =
@@ -587,4 +597,8 @@ object LogFlow {
 
   /** The share of the "Rest is over" ring still left (5 s). */
   fun overLeft(overAt: Long, now: Long): Float = (1f - (now - overAt).toFloat() / LogMath.OVER_MS).coerceIn(0f, 1f)
+
+  /** Milliseconds that "Rest is over" still has on the screen; 0 when no rest ended or its 5 s are over. PURE. */
+  fun overWait(overAt: Long, now: Long): Long =
+    if (overAt <= 0L) 0L else (overAt + LogMath.OVER_MS - now).coerceIn(0L, LogMath.OVER_MS)
 }

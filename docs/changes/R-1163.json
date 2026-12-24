@@ -5,7 +5,8 @@
  "family": "A screen loop that wakes on a fixed short time and not on the moment when its number changes",
  "findings": [
   "openspec/changes/watch-first-sets",
-  "docs/system-map/FIX-QUEUE.md item 57"
+  "docs/system-map/FIX-QUEUE.md item 57",
+  "FN-L7-watch-app-02"
  ],
  "touches": [
   "watch",

@@ -21,7 +21,13 @@ import android.provider.Settings
  * the wrist goes down, the screen drops to the lowest brightness and draws the same black, outlined dim screens
  * as the watch's dim state. A tap, a crown turn or a wrist raise (accelerometer, face turned up) makes it bright
  * again; that first tap only wakes, it never presses a button. When the workout ends the screen is let go and
- * turns fully off by the watch's own timeout. With Always-on ON nothing changes: the watch's dim state is used.
+ * turns fully off by the watch's own timeout. With Always-on ON the watch's dim state is used, but see R-1171.
+ *
+ * R-1171 (24 Dec 2026): alerts not allowed (not asked yet, or "Not now"): the app holds and dims the screen itself with
+ * ANY Always-on setting. The watch then shows no "Workout in progress" sign for MettleUp, and nothing else would keep
+ * the workout in front of the watch face. Once alerts are allowed the hold ends at the next check.
+ * A workout that ends on the app's own dim screen makes it bright one time ([finishBrightens]): "Workout saved" and a
+ * question that is left would stand there at the lowest brightness, and the wrist sensor stops with the hold.
  *
  * Battery Saver: left alone on purpose (the watch is low, at 15 % on a Pixel Watch, and switches its own dim
  * screen off to last longer); the diary names it.
@@ -76,10 +82,24 @@ object SelfDim {
    * Does the app keep the screen on and dim it itself now? [workoutOpen]: a workout is open (phone spoke of it
    * in the last 4 h). [onScreen]: MettleUp is the screen in front. [aodOn]: [aodOn]. [saverOn]: Battery Saver.
    * [blackedOut]: this workout already had a black screen instead of a dim one while the setting could not be
-   * read (a watch that names the setting differently). PURE.
+   * read (a watch that names the setting differently). [canPost]: alerts are allowed ([Bridging.canPost]); without
+   * them only this hold keeps MettleUp in front, with any Always-on setting (R-1171). PURE.
    */
-  fun wanted(workoutOpen: Boolean, onScreen: Boolean, aodOn: Boolean?, saverOn: Boolean?, blackedOut: Boolean): Boolean =
-    workoutOpen && onScreen && saverOn != true && (aodOn == false || (aodOn == null && blackedOut))
+  fun wanted(
+    workoutOpen: Boolean,
+    onScreen: Boolean,
+    aodOn: Boolean?,
+    saverOn: Boolean?,
+    blackedOut: Boolean,
+    canPost: Boolean = true,
+  ): Boolean =
+    workoutOpen && onScreen && saverOn != true && (aodOn == false || !canPost || (aodOn == null && blackedOut))
+
+  /**
+   * R-1171: the app stops holding the screen. Is it made bright? Only when the workout is over ([workoutOpen] false) and
+   * the app had dimmed the screen itself ([selfDim]); let go in a workout it stays dim, as before. PURE.
+   */
+  fun finishBrightens(workoutOpen: Boolean, selfDim: Boolean): Boolean = !workoutOpen && selfDim
 
   /**
    * R-557 (14 Nov 2026, owner: "Watch screen is turning off. Log switch was enabled"): his diary had about 20
@@ -165,11 +185,19 @@ object SelfDim {
    * G5 round 6 (30 Nov 2026, fresh code review): the sensor also says "off the body" for a moment when a strap is loose
    * or shifts, so off the wrist stops a change counting only after [OFF_WRIST_GRACE_MS] in a row ([offWristMs]: how
    * long the sensor has said so; the default = long ago). A watch left on a bench goes dark a minute later than
-   * before; a phone change during a strap's blip is no longer dropped. PURE.
+   * before; a phone change during a strap's blip is no longer dropped.
+   * R-1171: while the heart rate question is still left ([heartLeft]) every change counts: a new member who logs on the
+   * phone only would lose MettleUp after 12 minutes of his first workout. After his answer the rule above stands. PURE.
    */
-  fun countsChange(status: HeartRate.Status, heartAllowed: Boolean, offWristMs: Long = Long.MAX_VALUE): Boolean =
-    heartAllowed && status != HeartRate.Status.NO_SENSOR &&
-      (status != HeartRate.Status.OFF_WRIST || offWristMs < OFF_WRIST_GRACE_MS)
+  fun countsChange(
+    status: HeartRate.Status,
+    heartAllowed: Boolean,
+    offWristMs: Long = Long.MAX_VALUE,
+    heartLeft: Boolean = false,
+  ): Boolean =
+    heartLeft ||
+      (heartAllowed && status != HeartRate.Status.NO_SENSOR &&
+        (status != HeartRate.Status.OFF_WRIST || offWristMs < OFF_WRIST_GRACE_MS))
 
   /** G5 round 6: off the wrist this long in a row before a workout change stops counting ([countsChange]). */
   const val OFF_WRIST_GRACE_MS = 60_000L

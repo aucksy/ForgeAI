@@ -425,7 +425,7 @@
       "saved": { "exKey": "press", "setKey": "l1", "weightKg": 30, "reps": 12, "rpe": 8, "doneAt": 1764400120000 }
     },
     "timedHold": {
-      "about": "A hold of 60 seconds with its own time: logged as today. It has no boxes, so the message has no 'log' and the picked effort does not travel.",
+      "about": "A hold of 60 seconds with its own time: logged as today. It has no boxes, so the message has no 'log', and the watch does not ask for the effort (R-1170, X8).",
       "input": {
         "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
         "exercises": [

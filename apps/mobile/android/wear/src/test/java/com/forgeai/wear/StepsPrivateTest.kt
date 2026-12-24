@@ -160,9 +160,15 @@ class StepsPrivateTest {
   @Test
   fun noTouchCountsWhenTheQuestionComesAndWhenItGoes() {
     val code = flat("MainActivity.kt")
+    // R-1171: the same for the questions about heart rate, alerts and "Alarms & reminders".
     assertTrue(
-      code.contains("DisposableEffect(stepsQuestion) { if (stepsQuestion) dropTouches() onDispose { if (stepsQuestion) dropTouches() } }"),
+      code.contains(
+        "DisposableEffect(question, alertsAlarmOnly) { if (question != null) dropTouches() onDispose { if (question != null) dropTouches() } }",
+      ),
     )
+    for (page in listOf("PERMISSION_HEART_RATE", "PERMISSION_ALERTS", "PERMISSION_STEPS")) {
+      assertTrue("$page is not one of the questions", code.substringAfter("val question =").substringBefore("DisposableEffect").contains("it == WatchScreenKind.$page"))
+    }
     assertTrue(code.contains("fun dropTouches() { dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS }"))
   }
 

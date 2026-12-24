@@ -47,16 +47,17 @@ object ScreenSelector {
     // R-730: the lock first. Before the permission asks (the locked app uses neither) and before "phone not
     // connected" (the words came from the phone and stay true while it is away).
     locked -> WatchScreenKind.LOCKED
-    // 1. Unasked permissions: heart rate first, then alerts.
-    askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
-    askAlerts -> WatchScreenKind.PERMISSION_ALERTS
-    // 2. Rest running, then rest ended and the set after it not logged yet. Before "phone not
+    // 1. Rest running, then rest ended and the set after it not logged yet. Before "phone not
     //    connected" (0.61.0 review): the watch runs the countdown and the buzz itself, so a phone left
     //    in a locker mid-rest must not hide them.
     workoutOpen && restRunning -> WatchScreenKind.REST_TIMER
     workoutOpen && restOver -> WatchScreenKind.REST_IS_OVER
     // R-269: the workout was just saved on the phone: "Workout saved" for a few seconds.
     !workoutOpen && saved -> WatchScreenKind.WORKOUT_SAVED
+    // 2. Unasked permissions: heart rate first, then alerts. R-1171: never while a workout is open (they stood over
+    //    a new member's first set), and after "Workout saved".
+    !workoutOpen && askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
+    !workoutOpen && askAlerts -> WatchScreenKind.PERMISSION_ALERTS
     // R-723 (owner, 30 Nov 2026): "New on your watch" once after an update, never during a workout. Before
     // "phone not connected": the news is the watch's own and needs no phone; it waits behind "Workout saved".
     !workoutOpen && news -> WatchScreenKind.WHATS_NEW
@@ -69,7 +70,7 @@ object ScreenSelector {
     !workoutOpen && phoneAppMissing -> WatchScreenKind.PHONE_APP_MISSING
     // 4. No workout open.
     !workoutOpen -> WatchScreenKind.NOTHING_OPEN
-    // 6. Otherwise.
+    // 5. Otherwise.
     else -> WatchScreenKind.BETWEEN_RESTS
   }
 
@@ -304,8 +305,6 @@ object WatchCopy {
   const val GOT_IT = "Got it"
   const val ALLOW = "Allow"
   const val NOT_NOW = "Not now"
-  const val STEP_HEART_RATE = "1 of 2"
-  const val STEP_ALERTS = "2 of 2"
   const val TITLE_HEART_RATE = "Heart rate"
   const val TITLE_ALERTS = "Rest alerts"
   const val REASON_HEART_RATE = "Shows how hard your heart works while you rest."

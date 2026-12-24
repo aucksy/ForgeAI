@@ -21,7 +21,7 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
   rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
-  (task 2.6). In the release: delete the `unreleased` line of the help article watch-rest-steps, and copy the 8 files of
+  (task 2.6). In the release: copy the 8 files of
   openspec/changes/f378-watch-rest-screen/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
 - R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
@@ -29,6 +29,16 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
   rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
   asks. To end a rest, tap the bottom line."
+- R-1170 watch-small-faults (openspec/changes/watch-small-faults; Wear OS watch, and the old note on the Android phone; NOT on main yet):
+  "The watch now has 9.5 for how hard a set was."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: one buzz after -15s near the end of a rest; a set outlives the watch app for 10 minutes;
+  a new workout takes away the note of an older watch set; no effort question for a timed or distance set (the answer was lost).
+- R-1171 watch-questions-wait (openspec/changes/watch-questions-wait; Wear OS watch only, NOT on main yet):
+  "On your watch, your first set shows at once. MettleUp asks its questions after your workout."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: MettleUp stays in front in a workout while alerts are not allowed; a late rest alarm
+  still buzzes up to 5 minutes after the end.
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

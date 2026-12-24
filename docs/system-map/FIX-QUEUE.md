@@ -158,7 +158,7 @@ iPhone: 245 shared, 21 redo, 49 check.
 
 | # | What | How often | Hurts | State | iPhone | Sources |
 |---|---|---|---|---|---|---|
-| 56 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Every workout (effort) | S3 (smaller) | to fix | Redo | C-73 |
+| 56 | The watch keeps its own copy of set-entry rules (required weight, effort choices) instead of getting them from the phone. | Every workout (effort) | S3 (smaller) | in progress R-1170 (in progress) | Redo | C-73 |
 | 58 | The watch keeps its own copies of phone settings and workout state with no sync rule, so switches and dedupe windows drift from the phone. | Weekly (sync) | S3 (smaller) | to fix | Redo | D-54 |
 | 59 | The phone-watch link rests on assumptions (one install signal, the newest row, a counter that only rises) that break in real use. | Setup (install) | S3 (smaller) | to fix | Redo | A-58 |
 

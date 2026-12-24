@@ -15,9 +15,23 @@ class WatchLayoutTest {
   // ---------------------------------------------------------------- screen choice
 
   @Test
-  fun permissionsComeFirstHeartRateBeforeAlerts() {
-    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(open.copy(rest = rest), true, true, false))
-    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(open.copy(rest = rest), false, true, false))
+  fun noQuestionWhileAWorkoutIsOpen() {
+    // R-1171, T1: a new watch still has both questions, and the workout's own page shows in every state.
+    assertEquals("rest", WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), true, true, true))
+    assertEquals("Rest over", WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), true, true, true))
+    assertEquals("between sets", WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, true, true, true))
+    assertEquals("phone away", WatchScreenKind.PHONE_NOT_CONNECTED, ScreenSelector.select(open, true, true, false))
+    // Only the alerts question left: the same.
+    assertEquals("alerts left", WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, true, true))
+  }
+
+  @Test
+  fun workoutSavedComesBeforeTheQuestions() {
+    // R-1171, T2: "Workout saved" has its 4 seconds, then the first question that is left.
+    val saved = WatchState.Snapshot(null, false, "", savedAt = 100_000L)
+    assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, true, true, true, now = 103_999L))
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(saved, true, true, true, now = 104_000L))
+    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(saved, false, true, true, now = 104_000L))
   }
 
   @Test
@@ -50,7 +64,9 @@ class WatchLayoutTest {
     assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, false, true, news = true))
     assertEquals(WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), false, false, true, news = true))
     assertEquals(WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), false, false, true, news = true))
-    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(open, true, true, true, news = true))
+    // R-1171: with a workout open the questions wait too; with none open they come before the news.
+    assertEquals(WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, true, true, true, news = true))
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(WatchState.Snapshot(null, false, ""), true, true, true, news = true))
     assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(WatchState.Snapshot(null, false, ""), false, true, true, news = true))
     val saved = WatchState.Snapshot(null, false, "", savedAt = 1_000L)
     assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, false, false, true, now = 2_000L, news = true))
@@ -69,11 +85,11 @@ class WatchLayoutTest {
     val b = listOf(false, true)
     for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) for (nw in b) for (st in b) {
       val want = when {
-        hr -> WatchScreenKind.PERMISSION_HEART_RATE
-        al -> WatchScreenKind.PERMISSION_ALERTS
         wo && re -> WatchScreenKind.REST_TIMER
         wo && ov -> WatchScreenKind.REST_IS_OVER
         !wo && sv -> WatchScreenKind.WORKOUT_SAVED
+        !wo && hr -> WatchScreenKind.PERMISSION_HEART_RATE
+        !wo && al -> WatchScreenKind.PERMISSION_ALERTS
         !wo && nw -> WatchScreenKind.WHATS_NEW
         !wo && st -> WatchScreenKind.PERMISSION_STEPS
         !ph -> WatchScreenKind.PHONE_NOT_CONNECTED
@@ -368,6 +384,38 @@ class WatchLayoutTest {
     }
     // The grid (2 rows, 134 px) is centred on the screen at the normal text size.
     assertEquals(RingMath.DESIGN_PX / 2f, LogLayout.effortGridTop(1f) + 134f / 2f, 16f)
+  }
+
+  /** R-1170 (openspec watch-small-faults), X2: 6 to 7.5 where they stood before, 8 to 10 under them; whole on each watch. */
+  @Test
+  fun theEffortGrid() {
+    val pills = LogMath.RPE.indices.map { LogLayout.effortPill(it) }
+    val first = pills.filter { it.second == 0 }
+    val second = pills.filter { it.second == 1 }
+    assertEquals(listOf(4, 5), listOf(first.size, second.size))
+    assertEquals("the first line is the first four", first, pills.take(4))
+    assertEquals("the first line, as before", listOf(51f, 141f, 231f, 321f), first.map { it.first })
+    assertTrue("its width, as before", first.all { it.third == 84f })
+    assertEquals("the second line starts", 22f, second.first().first, 0f)
+    assertEquals("and ends", 434f, second.last().first + second.last().third, 0f)
+    fun gaps(line: List<Triple<Float, Int, Float>>) = line.zipWithNext { a, b -> b.first - (a.first + a.third) }.toSet()
+    assertEquals(setOf(6f), gaps(first))
+    assertEquals(setOf(8f), gaps(second))
+
+    // The ends of the second line are half circles of 32; the ring's inner edge is 218 less half its line of 4.
+    val middle = RingMath.DESIGN_PX / 2f
+    val sizes = with(WatchSizes) { listOf(SMALL, GALAXY_40_OLD, PIXEL3_41, GALAXY_44_OLD, GALAXY_44_NEW, LARGE, WIDE) }
+    for (step in 0..24) {
+      val k = 1f + step / 100f
+      val dy = LogLayout.effortGridTop(k) + 70f + 32f - middle
+      for (centre in listOf(second.first().first + 32f, second.last().first + second.last().third - 32f)) {
+        val free = 216f - (kotlin.math.hypot(centre - middle, dy) + 32f)
+        for (s in sizes) {
+          val px = free * s.px / RingMath.DESIGN_PX
+          assertTrue("k=$k, ${s.name}: $px px to the ring", px >= 6f)
+        }
+      }
+    }
   }
 
   // ---------------------------------------------------------------- ring
@@ -845,8 +893,6 @@ class WatchLayoutTest {
     assertEquals("Open settings", WatchCopy.OPEN_SETTINGS)
     assertEquals("Allow", WatchCopy.ALLOW)
     assertEquals("Not now", WatchCopy.NOT_NOW)
-    assertEquals("1 of 2", WatchCopy.STEP_HEART_RATE)
-    assertEquals("2 of 2", WatchCopy.STEP_ALERTS)
     assertEquals("Heart rate", WatchCopy.TITLE_HEART_RATE)
     assertEquals("Rest alerts", WatchCopy.TITLE_ALERTS)
     assertEquals("Shows how hard your heart works while you rest.", WatchCopy.REASON_HEART_RATE)

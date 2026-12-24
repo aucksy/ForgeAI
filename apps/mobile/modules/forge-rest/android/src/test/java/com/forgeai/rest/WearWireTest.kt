@@ -170,6 +170,8 @@ class WearWireTest {
     assertEquals(16L, log.getLong("r"))
     assertEquals(8.0, log.getDouble("rpe"), 1e-9)
     assertEquals("kg", log.getString("unit"))
+    // R-1170, scenario X1: an effort of 9.5 stays 9.5, never 9 or 10.
+    assertEquals(9.5, JSONObject(WearWire.watchLog(JSONObject("""{"w":60,"r":8,"rpe":9.5,"unit":"kg"}"""))!!).getDouble("rpe"), 1e-9)
     // Reps only, pounds; an effort out of range is dropped, the set still goes.
     val r = JSONObject(WearWire.watchLog(JSONObject("""{"r":20,"rpe":12,"unit":"lb"}"""))!!)
     assertTrue(!r.has("w") && !r.has("rpe"))
