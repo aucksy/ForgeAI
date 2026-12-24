@@ -202,7 +202,7 @@ async function numbersOf(card: Card, units: 'metric' | 'imperial' = 'metric') {
     box: fill(card, open)?.weightKg ?? 'empty',
     boxNoTarget: fillForSet(card, open, null)?.weightKg ?? 'empty',
     notification: live.text,
-    watchBox: live.watch?.entry.w ?? 'empty',
+    watchBox: live.watch?.entry?.w ?? 'empty',
     watchGoal: live.watch?.goal ?? '',
   };
 }

@@ -25,7 +25,7 @@ vi.mock('@/db', () => ({
   getMeta: async () => null,
   setMeta: async () => undefined,
 }));
-vi.mock('@/tracker/db/exerciseHistory', () => ({ getBoundedExerciseHistory: async () => [] }));
+vi.mock('@/tracker/db/exerciseHistory', () => ({ getBoundedExerciseHistory: async () => [], getBoundedExerciseHistories: async () => new Map() }));
 vi.mock('@/tracker/db/exercisePrefs', () => ({
   getCarriedNote: async () => null,
   getExerciseRestSec: async () => null,

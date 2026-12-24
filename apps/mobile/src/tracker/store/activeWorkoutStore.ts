@@ -1514,7 +1514,7 @@ async function targetsBeforeHints(
   planDayId: string | null,
   exercises: DraftExercise[],
   easy: boolean,
-  previousFrom?: PreviousFrom | null,
+  previousFrom: PreviousFrom | null | undefined,
   /** R-698 (H2): the routine PREVIOUS reads (routine day, else the one it counts as); null = every workout. */
   historyRoutineId: string | null,
   /** The one limit of the whole restore (`RESTORE_TARGETS_WAIT_MS`). */
