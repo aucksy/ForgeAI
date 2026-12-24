@@ -10,9 +10,10 @@
  * - It sets --assist-fab-space (and --assist-panel-space when the panel is open), which AppShell adds to the page's
  *   bottom (right) padding, so the last row is never hidden.
  */
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { t } from '../../lang/lang';
+import { useOverlayShowing, useScrollingDown, useTyping } from '../../ui/cornerHooks';
 import { color, font, useIsCompact } from '../../ui/kit';
 import { navigate, useRoute } from '../../ui/router';
 import { useAssistant } from '../useAssistant';
@@ -20,69 +21,6 @@ import { AssistantHome } from './AssistantHome';
 import { SparkleIcon, setPanelOpen, useOpener } from './parts';
 
 export const PANEL_WIDTH = 420;
-
-/** Something on top of the page that the button must not cover or sit over: a sheet, a dialog, a toast. */
-function overlayShowing(): boolean {
-  return document.querySelector('[aria-modal="true"], [data-floating]') !== null;
-}
-
-function useOverlayShowing(active: boolean): boolean {
-  const [showing, setShowing] = useState(false);
-  useEffect(() => {
-    if (!active) return undefined;
-    let frame = 0;
-    const check = (): void => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setShowing(overlayShowing()));
-    };
-    check();
-    const watch = new MutationObserver(check);
-    watch.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-    };
-  }, [active]);
-  return showing;
-}
-
-/** A phone's keyboard is up: a text box has the focus. */
-function useTyping(active: boolean): boolean {
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    if (!active) return undefined;
-    const isField = (el: Element | null): boolean =>
-      !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((el as HTMLInputElement).type)) || (el as HTMLElement).isContentEditable);
-    const update = (): void => setTyping(isField(document.activeElement));
-    // Focus leaving a box lands on the next one a moment later: check after it settles.
-    const later = (): void => void window.setTimeout(update, 0);
-    document.addEventListener('focusin', update);
-    document.addEventListener('focusout', later);
-    return () => {
-      document.removeEventListener('focusin', update);
-      document.removeEventListener('focusout', later);
-    };
-  }, [active]);
-  return typing;
-}
-
-/** True while the page is scrolling down (the phone's button shrinks), false when it goes back up. */
-function useScrollingDown(active: boolean): boolean {
-  const [down, setDown] = useState(false);
-  useEffect(() => {
-    if (!active) return undefined;
-    let last = window.scrollY;
-    const onScroll = (): void => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 6) return;
-      setDown(y > last && y > 80);
-      last = y;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [active]);
-  return down;
-}
 
 export function AssistantFab() {
   const { on, key, wallet } = useAssistant();

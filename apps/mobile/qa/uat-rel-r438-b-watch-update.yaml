@@ -135,6 +135,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "Your watch is not connected"
     timeout: 10000
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 # ---------------------------------------------------------------- 5. negative: never during a workout
 - runFlow: sub-workout-fresh.yaml
 - runFlow:

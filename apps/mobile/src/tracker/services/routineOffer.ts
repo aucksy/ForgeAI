@@ -4,6 +4,9 @@
  * routineDiff), and returns the prompt text — or null when nothing changed, the
  * workout was not from a routine, or the routine has since been deleted.
  */
+import { getDb, getMeta, setMeta } from '@/db';
+import { enqueueWrite } from '@/db/writeQueue';
+
 import type { DraftExercise } from '../store/activeWorkoutStore';
 import { getRoutine, syncRoutineToWorkout, type RoutineSyncItem } from '../db/routineRepo';
 import type { PlanSetType } from '../plans/routineSets';
@@ -133,4 +136,83 @@ export function takeRoutineOffer(sessionId: string): RoutineOffer | null {
   const offer = pending.get(sessionId) ?? null;
   pending.delete(sessionId);
   return offer;
+}
+
+// F438 part B (design D4): "Save as routine and finish" hands the save to the summary the same way, by the saved
+// workout's id, and also keeps it in `meta` (ROUTINE_SAVE_KEY) so a routine is still made when the app was closed
+// between the save and the summary: the Workout tab takes it on its next open. Taken ONCE across both places.
+export const ROUTINE_SAVE_KEY = 'routine_save_pending_v1';
+
+export interface RoutineSaveHold {
+  sessionId: string;
+  name: string;
+}
+
+const pendingSave = new Map<string, string>();
+/** Sessions whose save was taken already (by the summary or the tab), so the other place never takes it again. */
+const takenSave = new Set<string>();
+
+/** Read the key; anything damaged = none. PURE. */
+export function parseRoutineSave(raw: string | null | undefined): RoutineSaveHold | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { v?: unknown; s?: unknown; n?: unknown };
+    if (!o || o.v !== 1 || typeof o.s !== 'string' || o.s === '' || typeof o.n !== 'string') return null;
+    return { sessionId: o.s, name: o.n };
+  } catch {
+    return null;
+  }
+}
+
+async function clearRoutineSaveKey(): Promise<void> {
+  await getDb().runAsync('DELETE FROM meta WHERE key = ?', [ROUTINE_SAVE_KEY]);
+}
+
+/** Hand "Save as routine and finish" to the summary of workout `sessionId` (memory and the meta key). */
+export async function holdRoutineSave(sessionId: string, name: string): Promise<void> {
+  pendingSave.set(sessionId, name);
+  takenSave.delete(sessionId);
+  try {
+    await enqueueWrite(() => setMeta(ROUTINE_SAVE_KEY, JSON.stringify({ v: 1, s: sessionId, n: name })));
+  } catch (e) {
+    // The summary still has it in memory; only a closed app would lose it.
+    console.warn('[finish] could not keep the routine save on the phone', e);
+  }
+}
+
+/** The summary's take for `sessionId`: memory, else the key; clears both; once. */
+export async function takeRoutineSave(sessionId: string): Promise<RoutineSaveHold | null> {
+  if (takenSave.has(sessionId)) return null;
+  const inMemory = pendingSave.get(sessionId);
+  pendingSave.delete(sessionId);
+  if (inMemory !== undefined) takenSave.add(sessionId);
+  const fromKey = await enqueueWrite(async () => {
+    const held = parseRoutineSave(await getMeta(ROUTINE_SAVE_KEY));
+    if (!held || held.sessionId !== sessionId) return null;
+    await clearRoutineSaveKey();
+    return held;
+  }).catch((e: unknown) => {
+    // Memory still answers when it has the save; a read failure here only loses the after-a-restart copy.
+    console.warn('[finish] could not read the routine save kept on the phone', e);
+    return null;
+  });
+  if (inMemory !== undefined) return { sessionId, name: inMemory };
+  if (!fromKey || takenSave.has(sessionId)) return null;
+  takenSave.add(sessionId);
+  return fromKey;
+}
+
+/** The Workout tab's take: the key only (any session, as after the app was closed); clears it; once. */
+export async function takePendingRoutineSave(): Promise<RoutineSaveHold | null> {
+  return enqueueWrite(async () => {
+    const held = parseRoutineSave(await getMeta(ROUTINE_SAVE_KEY));
+    if (!held) return null;
+    await clearRoutineSaveKey();
+    if (takenSave.has(held.sessionId) || pendingSave.has(held.sessionId)) return null;
+    takenSave.add(held.sessionId);
+    return held;
+  }).catch((e: unknown) => {
+    console.warn('[routines] could not read the routine save kept on the phone', e);
+    return null;
+  });
 }

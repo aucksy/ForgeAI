@@ -26,7 +26,8 @@ import { shopInputStyle } from '@/shop/ShopParts';
 import { color, space, type } from '@/theme/tokens';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
-export function JoinGymCard({ scan = false }: { scan?: boolean }) {
+/** `onCodeBox`: this card opened its code box because another screen asked for it; the Gym tab door then keeps it shown. */
+export function JoinGymCard({ scan = false, onCodeBox }: { scan?: boolean; onCodeBox?: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +36,10 @@ export function JoinGymCard({ scan = false }: { scan?: boolean }) {
   // R-878 G5: back from a scanner that could not start, via its "Type a gym code": the code box opens.
   useFocusEffect(
     useCallback(() => {
-      if (takeCodeBoxAsk()) setTyping(true);
-    }, []),
+      if (!takeCodeBoxAsk()) return;
+      setTyping(true);
+      onCodeBox?.();
+    }, [onCodeBox]),
   );
 
   const next = (): void => {

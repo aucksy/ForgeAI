@@ -12,7 +12,8 @@
 - **Admin app:** More → Send feedback (live 21 Oct 2026).
 - **The box:** `POST https://app.mettleup.fit/api/feedback` (the old `https://forgeai.aakashpahuja.in/api/feedback` keeps working) (deploy/panel/feedback.js), kept in
   Cloudflare D1 `forgeai-web`, table `feedback`. Free plan. Not the gym server: no live gym data is
-  touched. 20 messages a day per network address; 2000 letters each.
+  touched. 100 messages a day per network address; from 800 messages in all that day, the first 3 of each address; 1,000 in all.
+  "Delete our gym" requests: 3 a day per address, also on a full day. 2000 letters each.
 - **Kept:** message, app version, phone or browser, screen, how it was written (voice / typed; column
   `input`, migrations/0005, blank from older apps), gym code, a random install id, a one-way
   hash of the network address. No name, no mobile number. 1 year (privacy notice table).

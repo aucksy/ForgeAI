@@ -391,9 +391,10 @@ export function SettingsScreen({ section }: { section?: string }) {
         {/* R-449: MettleUp access moved to Help and feedback; an owner who looks for it here is told where. */}
         {online && canErase && (
           <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>
-            MettleUp support can look at your records only if you let them. To let them, or to see when they looked, open{' '}
+            MettleUp support can look at your records when you let them, or in an emergency, for up to one hour. To let
+            them, or to see when they looked, open{' '}
             <Link to="/feedback" style={{ color: color.accent, textDecoration: 'underline', fontWeight: 600 }}>
-              Help and feedback → MettleUp access
+              Help and feedback, MettleUp access
             </Link>
             .
           </p>

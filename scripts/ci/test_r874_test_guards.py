@@ -135,7 +135,7 @@ class IphoneList(unittest.TestCase):
 
     def test_changed_numpad_step_lists_gate_qr(self):
         rep = F.report("", "", ["apps/mobile/qa/step-ios-numpad-close.yaml"])
-        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r866"])
+        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r1131-gym", "ios-r1142", "ios-r866"])
 
     def test_env_values_are_filled_into_a_sub_flow(self):
         self.assertEqual(F.expand_env("Mark ${EX} ${ROW} complete", {"EX": "Dips", "ROW": "set 1"}),
@@ -155,7 +155,18 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1014",  # R-1014: the declined and no-plan cards (trial only, alone)
          "ios-r998",  # R-998: the returning member's backup-file link (trial only)
          "ios-r985",  # R-985: whole-word titles and tabs at large text (trial only)
+         "ios-update",  # R-1099: today's app over the previous release (trial only, never in a whole run)
          "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
+         "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
+         "ios-r1132",  # R-1132: the earlier workout is saved and opens again (trial only, alone)
+         "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
+         "ios-r1131c",  # R-1131: every answer of the desk to a member who waits (trial only, alone)
+         "ios-r1140",  # R-1140: a later try links a found member; the terms page comes first (trial only)
+         "ios-r1142",  # R-1142: a check-in and a how-to on a stalled line (trial only)
+         "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
+         "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
+         "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-undo",  # R-1136: Undo after a removed set, and Reminders on an iPhone (trial only)
          "ios-f444"]  # F444: a gym's pop-up on iPhone (trial only, join group)
 
 

@@ -64,20 +64,21 @@
       "evidence": "review.md (goldfish-critic 20 Dec 2026: 2 A, 6 B, 4 C; all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "last_word_check.py listed 8 old lines before the change and none after (tasks.md 2.5); previousNotLast.test.ts flags a sample 'Last: 12 Oct' line"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main as abe51673a, 0c46afa61, 20544bf92, 28da2699c; land CI 50653373231 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Pictures read 22 Dec 2026 from whole run 50694545460 (main c3644b50f): r-09b-statistics-main-exercises.png shows 'Previous: 21 Dec' and r-10-exercises.png shows 'Previous: 21 Dec' on every row; no cut text, no 'Last' for a workout. The two hidden screens and the two number lines are held by unit tests, not pictures",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "land CI 50653373231 (previousNotLast, redesignR5, phase5ProgressTop, r660OtherRoutine, historyScopeReal tests); phone runs 50621666005 (default) and 50621667486 (owner) and iPhone run 50621669027 green"
     },
     "G7_delivered": {
       "done": false,

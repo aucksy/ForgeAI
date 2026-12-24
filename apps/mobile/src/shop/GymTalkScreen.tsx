@@ -23,7 +23,7 @@
  */
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Chip, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -55,6 +55,7 @@ import { readTalkChoices, readTalkThreads, replyTalk, sendTalk, sendTalkTo, talk
 import { useGymShop } from './gymStore';
 import { useGymHydrated } from './shopSource';
 import { askServerKnownMissing, readAskChoices, readAskQuestions, sendAskQuestion, withdrawAskQuestion } from './trainerSync';
+import { clearReadPopups, shownPopupIds } from './trayClear';
 import type { GymLink } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
@@ -100,6 +101,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
+  /** This page is the one in front (R-1136: a member who left before the gym answered read nothing). */
+  const onPage = useRef(false);
   // R-505: may this member ask a trainer now? null = not answered yet ("A trainer" not offered until it is).
   const [access, setAccess] = useState<AskAccess | null>(null);
   // The server said NO_PLAN on this visit: "A trainer" goes until the page is opened again.
@@ -111,6 +114,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const fetchAll = useCallback(
     async (byPull: boolean) => {
       if (byPull) setPulling(true);
+      // R-1136: the phone's list BEFORE the read: a reply that lands during the read keeps its pop-up.
+      const shown = await shownPopupIds();
       const [talk, choices, questions, a, to] = await Promise.all([
         readTalkThreads(link),
         readAskChoices(link),
@@ -137,6 +142,11 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         return { state: 'ready', talk: talk ?? keep?.talk ?? null, ask: ask ?? keep?.ask ?? null };
       });
       if (ask) void saveAskSeen(link.memberId, ask.list);
+      // R-1136: the replies are on the screen, so their pop-ups leave the phone's list.
+      if (onPage.current && AppState.currentState === 'active') {
+        if (talk) void clearReadPopups('gym', [], shown);
+        if (ask) void clearReadPopups('trainer', ask.list.filter((q) => q.answeredAt).map((q) => q.id), shown);
+      }
       if (byPull && (!talk || !ask) && !(talkKnownMissing() || askServerKnownMissing())) setNote({ ok: false, words: TALK_WORDS.failedRead });
     },
     [link],
@@ -144,7 +154,11 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
 
   useFocusEffect(
     useCallback(() => {
+      onPage.current = true;
       void fetchAll(false);
+      return () => {
+        onPage.current = false;
+      };
     }, [fetchAll]),
   );
 

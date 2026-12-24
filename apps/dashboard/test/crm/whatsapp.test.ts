@@ -13,6 +13,8 @@ function view(over: Partial<MemberView> = {}): MemberView {
     state: 'expiring',
     daysRemaining: 2,
     outstandingP: 150000,
+    dueNowP: over.outstandingP ?? 150000,
+    renewsOn: null,
     lastVisitOn: null,
     daysSinceVisit: null,
     ...over,
@@ -46,7 +48,9 @@ describe('WhatsApp messages', () => {
     expect(t).toMatch(/₹999/);
     expect(t).toMatch(/UPI/);
     expect(t).toMatch(/2026-27\/0042/);
-    expect(t.split('\n')[0]).toBe('Hi Rahul, we received your ₹999 on 15 Oct 2026 (UPI). Receipt no. 2026-27/0042. Thank you!');
+    expect(t.split('\n')[0]).toBe('Hi Rahul, we received your ₹999 on 15 Oct 2026 (UPI). Receipt no. 2026-27/0042.');
+    // F455: the thanks close the message, after any plan lines.
+    expect(t.split('\n').slice(1)).toEqual(['Thank you!', '– Iron Temple']);
   });
 
   it('greeting and first sentence share one line, so no line starts with a small letter', () => {

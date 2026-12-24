@@ -21,9 +21,11 @@ appId: com.mettleup.app
     timeout: 10000
     optional: true
 # Trial 47161235395 (big iPhone, first open after the camera was allowed): the first tap left the Gym tab as it was.
+# TF-242 (small iPhone, slow Mac): the iPhone's camera question can come up right here, over the title. It proves the
+# scanner is open, so it counts as open too.
 - runFlow:
     when:
-      notVisible: "^Scan the gym poster$"
+      notVisible: "^Scan the gym poster$|.*[Ww]ould [Ll]ike to [Aa]ccess the [Cc]amera.*"
     commands:
       - runFlow:
           file: sub-find.yaml
@@ -31,8 +33,9 @@ appId: com.mettleup.app
             FIND: "^Scan the QR code at your gym$"
       - tapOn: "^Scan the QR code at your gym$"
 # in-view: the title of a page just opened
+# removed-check: TF-242, the iPhone's camera question covers the title; only the open scanner asks it
 - extendedWaitUntil:
-    visible: "^Scan the gym poster$"
+    visible: "^Scan the gym poster$|.*[Ww]ould [Ll]ike to [Aa]ccess the [Cc]amera.*"
     timeout: 20000
 - waitForAnimationToEnd:
     timeout: 3000

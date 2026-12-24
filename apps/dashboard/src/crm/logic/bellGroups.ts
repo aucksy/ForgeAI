@@ -10,8 +10,8 @@
  *    the tone in words for a screen reader, so the colour is never the only sign.
  *
  * R-1007 (owner, 12 Dec 2026, "yes to all 5, start building"; plan docs/plans/notifications-complaints-door.md slice 1):
- * the colour and the group come from the alert's KIND only, never a guess from its words. Today only 'paid_online'
- * (0075 hq_paid_alerts) is about money. A future money kind adds a line to PAY_TONE_BY_KIND. PURE.
+ * the colour and the group come from the alert's KIND only, never a guess from its words. 'paid_online' (0075
+ * hq_paid_alerts) and MettleUp's answer to the gym's own payment (0192) are about money. A future money kind adds a line to PAY_TONE_BY_KIND. PURE.
  */
 import { todayISO } from './dates';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
@@ -19,7 +19,12 @@ import type { GymAlert, GymAlertKind } from './gymAlerts';
 export type PayTone = 'paid' | 'check' | 'problem';
 
 /** The kinds that are about money, and how. */
-const PAY_TONE_BY_KIND: Readonly<Partial<Record<GymAlertKind, PayTone>>> = { paid_online: 'paid' };
+const PAY_TONE_BY_KIND: Readonly<Partial<Record<GymAlertKind, PayTone>>> = {
+  paid_online: 'paid',
+  // R-1235: the gym's own payment to MettleUp.
+  plan_paid: 'paid',
+  plan_payment_refused: 'problem',
+};
 
 /** Is this alert about money, and how is it? null: not about money. By its kind only. PURE. */
 export function paymentTone(a: Pick<GymAlert, 'kind'> & { line?: string }): PayTone | null {
@@ -40,6 +45,10 @@ export type BellBand = 'now' | 'today' | 'info';
 export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   phone_link: 'now',
   pin_reset: 'now',
+  // R-1224: MettleUp opened the gym's records.
+  support_open: 'now',
+  // R-1235: until the owner sends the payment again, the plan will end.
+  plan_payment_refused: 'now',
   shop_order: 'now',
   online_join: 'now',
   // R-1097 1b (E15): a member is at the counter or waiting in the app to be added.
@@ -57,6 +66,7 @@ export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   member_joined: 'info',
   ai_credits_low: 'info',
   ai_members_limit: 'info',
+  plan_paid: 'info',
 };
 
 /** The groups in panel order, with their headings (English; drawn through t()). */
@@ -73,10 +83,12 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   // Fresh eyes (12 Dec 2026): the card says "Confirm it on Today"; its button says the same verb.
   phone_link: 'Confirm number',
   pin_reset: 'Check staff',
+  support_open: 'See why',
+  plan_payment_refused: 'See why',
   shop_order: 'See order',
   // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
   online_join: 'See request',
-  // R-1097 1b (E15): opens Today at "Members not on your list" (BELL_ANCHOR).
+  // R-1124: each verb whose card opens Today opens that ONE request there (logic/openRequest.ts REQUEST_KINDS).
   desk_ask: 'See request',
   member_complaint: 'Reply',
   fee_due: 'See who',
@@ -91,6 +103,7 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   member_joined: null,
   ai_credits_low: null,
   ai_members_limit: null,
+  plan_paid: null,
 };
 
 type Placed = Pick<GymAlert, 'kind' | 'route'> & { at?: number };
@@ -105,17 +118,6 @@ export function bellBand(a: Placed, now: number = Date.now(), feesClear = false)
   if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
   if (a.kind === 'fee_due' && (feesClear || (typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))))) return 'info';
   return BELL_BAND[a.kind] ?? 'today';
-}
-
-/**
- * R-1097 1b (E15): the place on Today a card's tap lands on, for kinds whose card sits below the top of Today: the
- * section's element id. Only while the card still opens Today ('/'); a finished request opens Enquiries instead
- * (alertInbox.ts cardRoute), so no place. PURE.
- */
-export const BELL_ANCHOR: Readonly<Partial<Record<GymAlertKind, string>>> = { desk_ask: 'needs-desk-asks' };
-
-export function bellAnchor(a: Pick<GymAlert, 'kind'>, route: string): string | null {
-  return route === '/' ? (BELL_ANCHOR[a.kind] ?? null) : null;
 }
 
 /** This alert's verb, or null for news. PURE. */

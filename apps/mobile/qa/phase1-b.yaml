@@ -106,7 +106,7 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: 13b-finish-sheet
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 # LW-11: "Update routine?" is now the app's own sheet over the summary, asked once it shows.

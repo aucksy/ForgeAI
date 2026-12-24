@@ -17,6 +17,8 @@ import { PlanRequestsCard } from '../PlanRequestsCard';
 import { SetupSlotProvider } from '../SetupSlot';
 import { JoinedOnlineCard } from '../JoinedOnlineCard';
 import { DeskAskCard } from '../DeskAskCard';
+import type { JoinToOpen } from '../openRequest';
+import { RequestLander } from '../RequestLander';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
 import { getsAutoWish } from '../../assistant/answer';
@@ -39,7 +41,7 @@ import { ShopTodayCard } from '../../shop/ShopTodayCard';
 import { useCrm } from '../../store';
 import { atRiskList, isRegisterInUse, riskReasonShort } from '../../logic/attendance';
 import { formatDay, monthKey, relativeDay } from '../../logic/dates';
-import { compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
+import { bookedP, compareByAttention, needsAttentionToday, WINBACK_WINDOW_DAYS } from '../../logic/membership';
 import { formatINR, sumPaise } from '../../logic/money';
 import { formatPhone, initials, phoneDigits } from '../../logic/members';
 import type { Member } from '../../types';
@@ -59,7 +61,7 @@ import {
   font,
   space,
 } from '../kit';
-import { WaitingMoneyLine } from '../offline';
+import { HeldMoneyMark, WaitingMoneyLine } from '../offline';
 import { NumbersSection } from '../OwnerNumbers';
 import { WhatsAppSheet } from '../WhatsAppSheet';
 import { cameInWithProblem, type CameInRow } from '../../logic/cameInToday';
@@ -84,7 +86,7 @@ function FeesDueTodayLine() {
   );
   if (total === 0) return null;
   return (
-    <Card>
+    <Card style={{ marginBottom: space.lg }}>
       <div data-testid="fees-due-today" style={{ display: 'flex', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 180px', minWidth: 0, fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>
           {`Fees due today: ${total === 1 ? '1 member' : `${total} members`}`}
@@ -97,7 +99,12 @@ function FeesDueTodayLine() {
   );
 }
 
-export function TodayScreen() {
+/** `request`: the alert id of the address `/request/<id>` (R-1124), a push alert that names one request. */
+export function TodayScreen({ request }: { request?: string } = {}) {
+  // R-1124: the join request a tap on its alert opened: its form opens by itself (JoinedOnlineCard).
+  const [joinToOpen, setJoinToOpen] = useState<JoinToOpen | null>(null);
+  // F478: the same for a request to be added as a member (DeskAskCard).
+  const [deskToOpen, setDeskToOpen] = useState<JoinToOpen | null>(null);
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
   const compact = useIsCompact();
   const numbersOn = useHasFeature('yourNumbers');
@@ -113,7 +120,8 @@ export function TodayScreen() {
     const expired = memberViews.filter((v) => v.state === 'expired');
     // Over EVERY member, archived included: archiving someone who owes ₹5,000
     // must not quietly remove ₹5,000 from what the gym is owed.
-    const dues = allMemberViews.filter((v) => v.outstandingP > 0);
+    // R-1186: what is due now. The money for plans that have not started stands beside it, never in it.
+    const dues = allMemberViews.filter((v) => v.dueNowP > 0);
 
     const thisMonth = monthKey(today);
     const collectedThisMonth = sumPaise(
@@ -127,7 +135,8 @@ export function TodayScreen() {
       expired,
       recentlyLapsed: expired.filter((v) => needsAttentionToday(v)).length,
       dues,
-      duesTotalP: sumPaise(dues.map((v) => v.outstandingP)),
+      duesTotalP: sumPaise(dues.map((v) => v.dueNowP)),
+      bookedTotalP: sumPaise(allMemberViews.map((v) => bookedP(v))),
       collectedThisMonth,
       visitsToday,
     };
@@ -146,7 +155,7 @@ export function TodayScreen() {
   );
 
   const duesList = useMemo(
-    () => [...stats.dues].sort((a, b) => b.outstandingP - a.outstandingP).slice(0, 6),
+    () => [...stats.dues].sort((a, b) => b.dueNowP - a.dueNowP).slice(0, 6),
     [stats.dues],
   );
 
@@ -182,6 +191,9 @@ export function TodayScreen() {
         title={t('Today')}
         subtitle={formatDay(today)}
       />
+
+      {/* R-1124: opens the request a bell card, an alert or a line of "Needs you" names; a small card only when that cannot be done. */}
+      <RequestLander request={request} onJoin={setJoinToOpen} onDesk={setDeskToOpen} />
 
       {/* R-97 (0030): the owner's free trial, in words (nothing locks when it ends). */}
       {/* R-319 item 8a: everything waiting for the desk or the owner, at the top (hidden when nothing waits). */}
@@ -228,13 +240,14 @@ export function TodayScreen() {
       {/* R-513: people who filled the gym's "Become a member" page, one tap to make them a member (owner and
           desk). Hidden when nobody is waiting. */}
       <div id="needs-online-joins">
-        <JoinedOnlineCard />
+        <JoinedOnlineCard open={joinToOpen} />
       </div>
 
       {/* R-1082: members whose verified number is not on the list asked the desk from the app (owner and desk).
-          Hidden when nobody is waiting. The bell's "See request" scrolls here. */}
+          Hidden when nobody is waiting. The bell's "See request" opens the person's row and, when nothing
+          else must be decided first, the Add member form (RequestLander, F478). */}
       <div id="needs-desk-asks">
-        <DeskAskCard />
+        <DeskAskCard open={deskToOpen} />
       </div>
 
       {/* 0048 (R-287): numbers members typed at the poster check-in, waiting for the desk's yes (owner
@@ -314,11 +327,20 @@ export function TodayScreen() {
         />
         {seeTotals && (
           <StatTile
+            data-testid="today-fees-due"
             label={t('Fees due')}
             value={formatINR(stats.duesTotalP)}
             tone={stats.duesTotalP > 0 ? 'warn' : undefined}
             onClick={() => navigate('/money/dues')}
-            sub={stats.dues.length === 1 ? t('1 member') : t('{n} members', { n: stats.dues.length })}
+            sub={
+              stats.bookedTotalP > 0
+                ? stats.dues.length === 1
+                  ? t('1 member. Booked, not started: {amount}', { amount: formatINR(stats.bookedTotalP) })
+                  : t('{n} members. Booked, not started: {amount}', { n: stats.dues.length, amount: formatINR(stats.bookedTotalP) })
+                : stats.dues.length === 1
+                  ? t('1 member')
+                  : t('{n} members', { n: stats.dues.length })
+            }
           />
         )}
         <StatTile
@@ -373,18 +395,20 @@ export function TodayScreen() {
           ) : (
             <div style={{ display: 'grid', gap: space.sm }}>
               {renewals.slice(0, 6).map((v) => (
-                <PersonRow
-                  key={v.member.id}
-                  member={v.member}
-                  detail={
-                    v.current
-                      ? `${v.current.planName} · ${
-                          v.state === 'expired' ? 'expired' : 'ends'
-                        } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
-                      : t('No membership')
-                  }
-                  tone={v.state === 'expired' ? color.criticalText : color.warning}
-                />
+                <div key={v.member.id}>
+                  <PersonRow
+                    member={v.member}
+                    detail={
+                      v.current
+                        ? `${v.current.planName} · ${
+                            v.state === 'expired' ? 'expired' : 'ends'
+                          } ${relativeDay(v.coversUntil ?? v.current.endsOn, today)}`
+                        : t('No membership')
+                    }
+                    tone={v.state === 'expired' ? color.criticalText : color.warning}
+                  />
+                  <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
+                </div>
               ))}
             </div>
           )}
@@ -404,18 +428,20 @@ export function TodayScreen() {
           </SectionTitle>
           {duesList.length === 0 ? (
             <EmptyState
-              title={t('Everyone has paid')}
+              title={stats.bookedTotalP > 0 ? t('Nothing to collect now') : t('Everyone has paid')}
               body={t('No member has dues.')}
             />
           ) : (
             <div style={{ display: 'grid', gap: space.sm }}>
               {duesList.map((v) => (
-                <PersonRow
-                  key={v.member.id}
-                  member={v.member}
-                  detail={t('{amount} due', { amount: formatINR(v.outstandingP) })}
-                  tone={color.warning}
-                />
+                <div key={v.member.id}>
+                  <PersonRow
+                    member={v.member}
+                    detail={t('{amount} due', { amount: formatINR(v.dueNowP) })}
+                    tone={color.warning}
+                  />
+                  <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
+                </div>
               ))}
             </div>
           )}
@@ -503,6 +529,7 @@ function CameInCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: r.noPlan ? color.criticalText : color.warning, textWrap: 'pretty' }}>
                     {cameInDetail(r)}
                   </div>
+                  <HeldMoneyMark memberId={r.view.member.id} />
                 </div>
               </span>
             </Link>
@@ -602,7 +629,7 @@ function MessageNudges() {
       to: '/messages/birthday',
     },
     counts.ending > 0 && {
-      text: counts.ending === 1 ? t('1 plan ends this week') : t('{n} plans end this week', { n: counts.ending }),
+      text: counts.ending === 1 ? t('1 plan ends in the next 7 days') : t('{n} plans end in the next 7 days', { n: counts.ending }),
       action: t('Remind them'),
       to: '/messages/ending',
     },

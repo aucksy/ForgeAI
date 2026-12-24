@@ -14,9 +14,9 @@ import { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { t } from '../../lang/lang';
-import { formatDay } from '../../logic/dates';
+import { formatDay, type DateISO } from '../../logic/dates';
 import { DECLINE_REASONS, DECLINE_WORDS, declineMessage, declinePatch, firstName, isAlreadyDone } from '../../logic/decline';
-import { isRealMoney, openJoinPays, paidWhileClosing } from '../../logic/joinPay';
+import { isRealMoney, joinSince, openJoinPays, paidWhileClosing, SOLD_SINCE_JOIN_ASK, soldSinceJoin } from '../../logic/joinPay';
 import { formatINR } from '../../logic/money';
 import { methodLabel } from '../../logic/payments';
 import { ONE_FORM_WORDS } from '../../logic/oneForm';
@@ -24,7 +24,7 @@ import { memberPrefill, selfJoinOf, sellPlanFor, sellStartFor } from '../../logi
 import { cancelRequest, type JoinPay } from '../../pay/payApi';
 import { whatsAppHref } from '../../shop/invite';
 import { useCrm } from '../../store';
-import type { Enquiry, EnquirySelfJoin, Member } from '../../types';
+import type { Enquiry, EnquirySelfJoin, Member, Membership } from '../../types';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, Sheet, TextField, color, font, space } from '../kit';
 import { gradients } from '../../../theme';
 import { MemberFormSheet, type OneFormOptions } from './MemberFormSheet';
@@ -37,6 +37,8 @@ export const PAID_WORDS = {
   paidBy: 'Paid by', // member-words
   check: 'Check that {amount} shows in your bank or UPI app, then approve.', // member-words
   saidCheck: 'They say they paid {amount} by UPI. Check that it shows in your bank or UPI app, then approve.', // member-words
+  test: 'This online payment was a test, so no money came in. Press "Approve and make member" first, then take {amount} from them at the desk.', // member-words
+  testBy: 'test payment', // member-words
 } as const;
 
 /**
@@ -188,7 +190,11 @@ export function DeclineFlow({
 /** Paid online: Plan and Payment as locked text (the plan and price they paid; only the person can be edited). */
 export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay }) {
   const paidP = pay.status === 'paid' ? pay.paidP || pay.amountP : join.totalP;
-  const dueP = Math.max(0, join.totalP - (isRealMoney(pay) ? paidP : 0));
+  const real = isRealMoney(pay);
+  const dueP = Math.max(0, join.totalP - (real ? paidP : 0));
+  // Money that really came in is said as paid; a test payment or "they say they paid" never is (R-1189 pictures).
+  const came = real && pay.status === 'paid';
+  const by = methodLabel(pay.method ?? 'upi');
   const label: React.CSSProperties = { fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 };
   const value: React.CSSProperties = { minHeight: 44, display: 'flex', alignItems: 'center', fontFamily: font.mono, fontSize: 15, color: color.ink };
   const title: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
@@ -220,25 +226,25 @@ export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t('Discount (optional)')}</div>
             <div style={value}>{formatINR(0)}</div>
-            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t(PAID_WORDS.alreadyPaid)}</div>
+            {came ? <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t(PAID_WORDS.alreadyPaid)}</div> : null}
           </div>
           <div style={{ marginTop: space.md }}>
-            <div style={label}>{t('Total to pay')}</div>
-            <div style={{ ...value, fontSize: 22, fontWeight: 700 }}>{formatINR(join.totalP)}</div>
+            <div style={label}>{t(came && dueP === 0 ? PAID_WORDS.paidOnline : 'Total to pay')}</div>
+            <div style={{ ...value, fontSize: 22, fontWeight: 700 }}>{formatINR(came && dueP === 0 ? paidP : join.totalP)}</div>
           </div>
         </Grid>
         <Grid min={180}>
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t(PAID_WORDS.received)}</div>
-            <div style={value}>{isRealMoney(pay) ? formatINR(paidP) : formatINR(0)}</div>
+            <div style={value}>{formatINR(real ? paidP : 0)}</div>
           </div>
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t(PAID_WORDS.paidBy)}</div>
-            <div style={{ ...value, fontFamily: font.body }}>{`${methodLabel(pay.method ?? 'upi')}, ${t(PAID_WORDS.paidOnline).toLowerCase()}`}</div>
+            <div style={{ ...value, fontFamily: font.body }}>{came ? `${by}, ${t(PAID_WORDS.paidOnline).toLowerCase()}` : real ? by : `${by}, ${t(PAID_WORDS.testBy)}`}</div>
           </div>
         </Grid>
         <p style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.ink, overflowWrap: 'anywhere' }}>
-          {t(pay.status === 'paid' ? PAID_WORDS.check : PAID_WORDS.saidCheck, { amount: formatINR(paidP) })}
+          {real ? t(came ? PAID_WORDS.check : PAID_WORDS.saidCheck, { amount: formatINR(paidP) }) : t(PAID_WORDS.test, { amount: formatINR(dueP) })}
         </p>
         <Row>
           {dueP > 0 ? (
@@ -259,6 +265,16 @@ export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay
 }
 
 /**
+ * R-1182 (design D8): the desk may have added this person and sold them a plan by hand after they joined online
+ * (`since`). Then the desk is asked before one more plan is sold. False: Cancel was tapped, so nothing may be saved.
+ */
+export function sellAlsoAfterDesk(o: { member: Member | null | undefined; since: number; memberships: readonly Membership[]; today: DateISO; ownRequestId: string | null }): boolean {
+  const sold = o.member ? soldSinceJoin(o.member.id, o.since, o.memberships, o.today, o.ownRequestId) : null;
+  if (!o.member || !sold) return true;
+  return window.confirm(t(SOLD_SINCE_JOIN_ASK, { name: o.member.fullName, plan: sold.planName, day: formatDay(sold.endsOn) }));
+}
+
+/**
  * A membership request (app or web page) in the one member form, with Decline. `locked`: paid online (Approve
  * keeps the server's money path). Not paid: the person, the plan they picked and the payment are saved together.
  */
@@ -272,7 +288,8 @@ export function RequestSheet({
   onDeclined,
 }: {
   enquiry: Enquiry;
-  money: { amountP: number } | null;
+  /** `said`: they only say that they paid. */
+  money: { amountP: number; said?: boolean } | null;
   beforeDecline?: () => Promise<void>;
   locked?: OneFormOptions['locked'];
   onClose: () => void;
@@ -297,8 +314,9 @@ export function RequestSheet({
       />
     );
   }
+  // "paid online" only for real money that came in: not in test mode, and not when they only say that they paid.
   const intro = locked
-    ? t(ONE_FORM_WORDS.requestPaid, { name })
+    ? t(money && !money.said ? ONE_FORM_WORDS.requestPaid : ONE_FORM_WORDS.requestIntro, { name })
     : join?.paid
       ? t(ONE_FORM_WORDS.requestIntro, { name })
       : t(ONE_FORM_WORDS.requestNotPaid, { name });
@@ -317,7 +335,12 @@ export function RequestSheet({
         footerLeft: <DeclineButton onClick={() => setDeclining(true)} data-testid="r978-decline" />,
         closeWords: 'Not now',
         // Two desks on one request: refused before anything is saved when another desk already handled it.
-        beforeSave: () => updateEnquiry(enquiry.id, { onlyIfOpen: true }),
+        // R-1182: first the question when the desk sold them a plan by hand already (paid online: asked at Approve).
+        beforeSave: async ({ linked, sale }) => {
+          const go = !sale || sellAlsoAfterDesk({ member: linked, since: joinSince(null, enquiry.createdAt), memberships: snapshot.memberships, today, ownRequestId: sale.requestId ?? null });
+          if (!go) throw new Error(t('Nothing was saved.'));
+          await updateEnquiry(enquiry.id, { onlyIfOpen: true });
+        },
       }}
       onClose={onClose}
       onSaved={onSaved}

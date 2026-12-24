@@ -1,0 +1,78 @@
+{
+  "about": [
+    "Every key and every message path between the MettleUp phone app and its Wear OS watch app (R-1161, spec watch-phone-link).",
+    "test/tracker/watchContract.test.ts reads the Kotlin of both sides and fails when the code and this list differ.",
+    "A phone and its watch are often on different versions, so a key is only ever added. A key that is here never changes its name, type or meaning.",
+    "To add a key: write it here with 'absentMeans' (what the other side does when the key is not there), and make sure an older app on the other side still works.",
+    "since: '0.81.0' = written by the app before the change watch-and-phone-agree (the link did not change from 0.81.0 to 0.86.0). 'this change' = new in watch-and-phone-agree.",
+    "type: 'number' = Long in the item, 'text' = String, 'yes/no' = Boolean.",
+    "writer: the Kotlin function that puts the key in the item."
+  ],
+  "items": {
+    "/forge/rest": [
+      { "key": "startedAt", "type": "number", "writer": ["WearSync.rest", "WearSync.restGone"], "absentMeans": "0 = not known: the watch counts the rest from now", "since": "0.81.0" },
+      { "key": "endsAt", "type": "number", "writer": ["WearSync.rest", "WearSync.restGone"], "absentMeans": "0 = no rest runs", "since": "0.81.0" },
+      { "key": "next", "type": "text", "writer": ["WearSync.rest", "WearSync.restGone"], "absentMeans": "empty = the watch names no next set", "since": "0.81.0" },
+      { "key": "ended", "type": "yes/no", "writer": ["WearSync.rest", "WearSync.restGone"], "absentMeans": "no = the rest was skipped or cleared, so the watch does not buzz", "since": "0.81.0" },
+      { "key": "ringThroughDnd", "type": "yes/no", "writer": ["WearSync.rest"], "absentMeans": "no = the buzz of this rest stays quiet in Do Not Disturb", "since": "0.81.0" },
+      { "key": "done", "type": "text", "writer": ["WearSync.rest", "WearSync.restGone"], "absentMeans": "empty = the countdown has no Done button", "since": "0.81.0" },
+      { "key": "seq", "type": "number", "writer": ["WearSync.flush"], "absentMeans": "0 = always apply the item (a test push)", "since": "0.81.0" },
+      { "key": "link", "type": "text", "writer": ["WearSync.flush"], "absentMeans": "empty = an older phone app: only the higher seq counts", "since": "this change" }
+    ],
+    "/forge/workout": [
+      { "key": "active", "type": "yes/no", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "no = no workout is open", "since": "0.81.0" },
+      { "key": "title", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = no exercise name to show", "since": "0.81.0" },
+      { "key": "text", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = no set line to show", "since": "0.81.0" },
+      { "key": "done", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = there is no set that a tap can save", "since": "0.81.0" },
+      { "key": "set", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = an older phone app: the watch shows 'text'", "since": "0.81.0" },
+      { "key": "last", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = no numbers of the previous time to show", "since": "0.81.0" },
+      { "key": "goal", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = no goal to show", "since": "0.81.0" },
+      { "key": "accent", "type": "text", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "empty = MettleUp orange", "since": "0.81.0" },
+      { "key": "saved", "type": "yes/no", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "no = not closed with Finish, so the watch does not show 'Workout saved'", "since": "0.81.0" },
+      { "key": "logFlow", "type": "yes/no", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "no = the phone app takes no sets logged on the watch: the watch only shows the workout", "since": "0.81.0" },
+      { "key": "locked", "type": "yes/no", "writer": ["WearWire.lockedItem"], "absentMeans": "no = a workout as usual; the phone writes this key only when MettleUp Plus is needed", "since": "0.81.0" },
+      { "key": "eOn", "type": "yes/no", "writer": ["WearSync.workout", "WearWire.lockedItem"], "absentMeans": "no = the set has no boxes; the other e... keys are then not there", "since": "0.81.0" },
+      { "key": "eWOn", "type": "yes/no", "writer": ["WearSync.workout"], "absentMeans": "no = the set has no weight box", "since": "0.81.0" },
+      { "key": "eROn", "type": "yes/no", "writer": ["WearSync.workout"], "absentMeans": "no = the set has no reps box", "since": "0.81.0" },
+      { "key": "eW", "type": "text", "writer": ["WearSync.workout"], "absentMeans": "empty = the weight box is empty", "since": "0.81.0" },
+      { "key": "eR", "type": "number", "writer": ["WearSync.workout"], "absentMeans": "-1 = the reps box is empty", "since": "0.81.0" },
+      { "key": "eUnit", "type": "text", "writer": ["WearSync.workout"], "absentMeans": "kg", "since": "0.81.0" },
+      { "key": "eStep", "type": "text", "writer": ["WearSync.workout"], "absentMeans": "2.5 for each step of the dial", "since": "0.81.0" },
+      { "key": "eWarm", "type": "yes/no", "writer": ["WearSync.workout"], "absentMeans": "no = not a warm-up set", "since": "0.81.0" },
+      { "key": "eRpe", "type": "yes/no", "writer": ["WearSync.workout"], "absentMeans": "no = the watch does not ask for the effort", "since": "0.81.0" },
+      { "key": "eRest", "type": "number", "writer": ["WearSync.workout"], "absentMeans": "0 = the watch starts no rest by itself", "since": "0.81.0" },
+      { "key": "eWNeed", "type": "yes/no", "writer": ["WearSync.workout"], "absentMeans": "no = Done works also with an empty weight box", "since": "0.81.0" },
+      { "key": "seq", "type": "number", "writer": ["WearSync.flush"], "absentMeans": "0 = always apply the item (a test push)", "since": "0.81.0" },
+      { "key": "link", "type": "text", "writer": ["WearSync.flush"], "absentMeans": "empty = an older phone app: only the higher seq counts", "since": "this change" },
+      { "key": "workoutStart", "type": "number", "writer": ["WearSync.settings"], "absentMeans": "0 = an older phone app: the 10-minute rule joins the two start signals. A closing item names the workout that it closes", "since": "this change" },
+      { "key": "openOnWatch", "type": "yes/no", "writer": ["WearSync.settings"], "absentMeans": "the watch keeps the last value; never heard = on", "since": "this change" },
+      { "key": "ringThroughDnd", "type": "yes/no", "writer": ["WearSync.settings"], "absentMeans": "the watch keeps the last value; never heard = off", "since": "this change" }
+    ]
+  },
+  "watchItems": {
+    "/forge/watch-version": [
+      { "key": "versionName", "type": "text", "writer": ["WatchVersion.publish"], "absentMeans": "the phone does not know the version: it treats the watch app as an older one", "since": "0.81.0" },
+      { "key": "versionCode", "type": "number", "writer": ["WatchVersion.publish"], "absentMeans": "0 = the phone does not know the version: it treats the watch app as an older one", "since": "0.81.0" }
+    ],
+    "/forge/diag": [
+      { "key": "log", "type": "text", "writer": ["AmbientDiag.presenceItem", "AmbientDiag.push", "DiagSend.answer"], "absentMeans": "the phone skips this screen log", "since": "0.81.0" },
+      { "key": "at", "type": "number", "writer": ["AmbientDiag.presenceItem", "AmbientDiag.push", "DiagSend.answer"], "absentMeans": "0 = the time of the screen log is not known", "since": "0.81.0" }
+    ]
+  },
+  "messages": [
+    {
+      "path": "/forge/act/done", "from": "watch", "writer": "WatchActions.logSet, WatchActions.complete", "type": "text (JSON)",
+      "row": ["endsAt", "exKey", "label", "open", "setKey", "values", "workout"],
+      "log": ["at", "r", "rpe", "unit", "w"],
+      "data": "the row exactly as the phone sent it in 'done'; a set logged on the watch also has 'log' with its numbers",
+      "absentMeans": "no 'log' = the phone saves its own numbers; no 'rpe' = no effort; no 'at' = the rest starts when the message comes", "since": "0.81.0"
+    },
+    { "path": "/forge/act/add", "from": "watch", "writer": "WatchActions.send", "type": "empty", "data": "15 seconds more rest", "absentMeans": "the rest stays as it is", "since": "0.81.0" },
+    { "path": "/forge/act/sub", "from": "watch", "writer": "WatchActions.send", "type": "empty", "data": "15 seconds less rest", "absentMeans": "the rest stays as it is", "since": "0.81.0" },
+    { "path": "/forge/act/skip", "from": "watch", "writer": "WatchActions.send", "type": "empty", "data": "the rest ends now", "absentMeans": "the rest stays as it is", "since": "0.81.0" },
+    { "path": "/forge/open", "from": "phone", "writer": "WearSync.askToOpen", "type": "text (a number in ms)", "data": "the start time of the workout that just started", "absentMeans": "the open switch is off, or the message got lost: then the workout item decides if the watch opens", "since": "0.81.0" },
+    { "path": "/forge/nack/done", "from": "phone", "writer": "WearActionService.nack", "type": "the data of the 'done' message, sent back", "data": "the phone could not read that row; the watch does not read the data", "absentMeans": "the phone read the row; with no new row in 10 seconds the watch says 'Not saved' itself", "since": "0.81.0" },
+    { "path": "/forge/watch-version-ask", "from": "phone", "writer": "WearSync.askForVersions", "type": "empty", "data": "write /forge/watch-version now", "absentMeans": "the watch writes it at its next start", "since": "0.81.0" },
+    { "path": "/forge/diag-ask", "from": "phone", "writer": "WearSync.watchDiag", "type": "empty", "data": "write /forge/diag now", "absentMeans": "the phone reads the last copy", "since": "0.81.0" }
+  ]
+}

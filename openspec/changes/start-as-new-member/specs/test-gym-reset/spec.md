@@ -19,6 +19,7 @@ their edits are still saving.
 #### Scenario: still works: Remove test member
 - WHEN the owner of Crispy Curves removes a test member with "Remove test member"
 - THEN the person and their gym rows go as before, and their app account stays
+- AND Members says so: "You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code." (build, 3.2 review)
 
 ### Requirement: Start as a new member
 
@@ -39,9 +40,10 @@ happens or not at all.
 - WHEN a number has two phone accounts (an old one and a newer one)
 - THEN only the newer one is looked at; the old one stays, whatever happens to the newer one
 
-#### Scenario: an account older than the test is kept
-- WHEN the found account was made more than 1 day before the person first joined this gym (a personal account)
-- THEN it stays untouched and the panel says "because it was made before they joined this gym"
+#### Scenario: an account older than the test is reset too (0166)
+- WHEN the found account was made more than 1 day before the person first joined this gym (for example a parent's own account on the test phone)
+- THEN it is reset like any other found account, unless a keep rule (staff, Plus, real gym, another gym member) holds
+- AND the pop-up no longer says an account made before they joined is kept (owner, 17 Dec 2026: "Yes, delete it")
 
 #### Scenario: an account shared with another test member is kept
 - WHEN the found account is also linked to another gym member
@@ -129,7 +131,8 @@ happens or not at all.
 
 #### Scenario: the panel says why an account was kept
 - WHEN an account was kept and none reset
-- THEN Members shows the kept line with the first reason in the order staff, Plus, real gym, another gym member, older
+- THEN Members shows the kept line with the first reason in the order staff, Plus, real gym, another gym member (older only for a stored answer from before 0166)
+- AND that line, the mixed line and the no-account line have the amber warning border; a full reset keeps the plain border (build, 3.2 review)
 
 #### Scenario: Hinglish
 - WHEN the panel is in Hinglish
@@ -156,3 +159,14 @@ happens or not at all.
 #### Scenario: still works: real gyms never see or run it
 - WHEN a real gym's owner opens a member page
 - THEN neither button shows and the server refuses the call
+
+### Requirement: The owner's own test numbers start fresh every time
+The system SHALL treat a number on the owner's test list as free to join with, and SHALL reset its Google or Apple test account even when the number is also a staff number. It SHALL never delete a phone sign-in account that a staff or real-gym rule protects.
+
+#### Scenario: the owner restarts himself on the test gym
+- **WHEN** the owner taps "Start as a new member" on a person proven with a listed number that is also his staff number
+- **THEN** that person's Google account and saved copy are gone, and the phone sign-in account of the number keeps its workouts
+
+#### Scenario: a listed number is the sign-in of another account
+- **WHEN** a signed-in member proves a listed number
+- **THEN** the join goes on and "This number is on another account" does not show

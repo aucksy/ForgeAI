@@ -74,6 +74,6 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
 - assertNotVisible: "^QA UAT Gym added you as a member\\.$"
 - takeScreenshot: rel-f239-a-4-card-gone

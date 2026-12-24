@@ -19,11 +19,14 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Use the Today page',
     text:
-      'Today is the first page of the admin app. It shows what needs doing now. ' +
-      'At the top, "Quick actions" holds your most-used buttons. Tap "Change buttons" to pick them. ' +
-      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approving a renewal adds the fee to what they owe; they pay at the desk. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" on a card for the full list. ' +
-      '"Last week at your gym" can be sent to yourself or a partner with "Share on WhatsApp".',
+      'Today shows what needs doing now. ' +
+      'At the top, tap "Change buttons" to pick your "Quick actions". ' +
+      // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
+      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
+      'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
+      'Cards below show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'Tap the X to remove a line of "Latest from your members". ' +
+      '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {
@@ -45,11 +48,24 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See what is waiting for you (Needs you)',
     text:
-      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
-      'At the top of Today, the "Needs you" card lists them; tap a line to go to it. ' +
-      'The page title in the browser tab also shows the number. ' +
-      'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on that card and allow notifications. ' +
-      'Alerts work while the admin app is open in a tab.',
+      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, requests to join online, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
+      // R-1180 (F478, join-answer-fixes 3.6): a line opens its one request. The alert words moved to the next article.
+      'At the top of Today, the "Needs you" card lists what waits. A tap on a line opens that person\'s request. If several people wait, it shows their list. ' +
+      'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. ' +
+      'The page title in the browser tab also shows the number.',
+  },
+  {
+    // R-1180 (F482, supabase 0175): its own article, because one article holds at most 120 words. The panel deploy that
+    // ships it runs right after migration 0175.
+    id: 'alerts-when-someone-joins',
+    who: 'owner',
+    title: 'Alerts when someone joins',
+    text:
+      'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
+      'Alerts also come when the admin app is closed. ' +
+      'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
+      'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
+      'If many people join in one hour, the alerts come together every 10 minutes.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -58,10 +74,21 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'The bell: what is waiting for you',
     text:
-      'In the admin app, the bell at the top right lists what is waiting for you. Its number counts messages, questions and requests nobody has handled yet, and news you have not seen. ' +
-      'A message or request stays until someone handles it in its own page, with a reply or Approve. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. Tap the X beside a line to take it off your list. It still waits in its page and on Today. Tap Undo to put it back. ' +
-      '"History" at the top keeps the last 7 days. Each person has their own list.',
+      'The bell at the top right of the admin app lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
+      'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. Undo brings it back. ' +
+      '"History" keeps the last 7 days. Each person has their own list.',
+  },
+  {
+    // R-1235 (F569): "Pay MettleUp" is live since 7 Nov 2026 (0060) and had no help.
+    id: 'pay-mettleup-plan',
+    who: 'owner',
+    title: 'How to pay MettleUp for your gym plan',
+    text:
+      'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
+      '3. Send the reference number. The page shows "Waiting for confirmation". When MettleUp confirms the payment, you see the date that your plan is paid until. ' +
+      'If MettleUp could not confirm it, your plan does not change. The page says why, and you can send the details again.',
+    screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
   },
   {
     id: 'add-a-member',
@@ -85,8 +112,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the amount in "Received now", pick "Paid by", then tap "Confirm". ' +
       'A member with no plan shows "Sell membership" instead of "Renew". ' +
-      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows only when money is due). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
-      'To see who still owes money, open Money, then Dues. Never enter a payment twice to test it.',
+      'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
+      'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
+      // R-1183 (offline-money-said 3.1): there is no article of its own on work without internet; this is where the desk looks.
+      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money.',
   },
   {
     id: 'online-payments',
@@ -119,11 +148,11 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See payments, dues and receipts (Money)',
     text:
-      'Open Money. It has two tabs. ' +
-      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". ' +
-      '"Dues" shows "Who has dues" and how long each amount has been due. Tap "Collect" to take a payment. ' +
+      'Open Money. ' +
+      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
+      '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
-      'A wrong payment can be undone with "Cancel receipt". The amount goes back into the member\'s dues. "Show cancelled receipts" lists them.',
+      '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',
     screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx', 'apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
   },
   {
@@ -134,7 +163,7 @@ export const ALL_HELP_ARTICLES = [
       'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
       'You can also open the member\'s page and tap "Check in". ' +
       'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
-      'A member scans it with the MettleUp app. The app finds them by their mobile number, so that number must be in your Members list. ' +
+      'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
       'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
       'The "Losing the habit" tab lists members who stopped coming.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],
@@ -275,8 +304,8 @@ export const ALL_HELP_ARTICLES = [
       'Type and tap the arrow, or tap the microphone and speak in Hindi or English. ' +
       'Questions, like "Who has not paid?", are free. ' +
       'A task, like a message or a payment, becomes a card. Nothing is sent or saved until you tap its button, which shows the credits it uses. ' +
-      'It can also write a workout plan for a member from your gym\'s exercises, for free. ' +
-      'The plan opens in Workout plans for you to change; saving it uses 3 credits. ' +
+      'It can also write a workout plan for a member from your gym\'s exercises. Writing it is free. ' +
+      'The plan opens in Workout plans for you to change. Saving it uses 3 credits. ' +
       'It cannot write diet plans yet. ' +
       'The credits at the top show how many you have.',
     screens: ['apps/dashboard/src/crm/ui/screens/Assistant.tsx'],
@@ -443,10 +472,12 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put up the join poster so members join in the app',
     text:
-      '1. Tap More, then "Invite members". ' +
+      '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
-      '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
-      'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
+      '3. To send the link, tap "Send on WhatsApp" or "Copy link". ' +
+      'Members scan the poster, get the MettleUp app, and tap Join. ' +
+      'An iPhone gets it from TestFlight, Apple\'s free app; after the install, they scan again. ' +
+      'If a member cannot install the app, add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',
@@ -471,8 +502,8 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). It has three tabs. ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how many members, memberships sold, payments and check-ins are saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access" is on Help and feedback.',
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -547,8 +578,9 @@ export const ALL_HELP_ARTICLES = [
       'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
-      'If nobody has signed in with your number in the last 90 days, verifying with WhatsApp alone cannot reset your PIN. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
-      'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
+      'If nobody has signed in with your number for 90 days, WhatsApp alone cannot reset your PIN. Ask an owner of your gym for a sign-in code ("Staff & sign-in"), or contact MettleUp help. ' +
+      'No WhatsApp? Make yourself a code where you are still signed in. ' +
+      'Not signed in anywhere? Tap "Can’t use WhatsApp? Other ways back in", then "Ask MettleUp to call me".',
   },
   {
     id: 'your-growth-report',
@@ -573,8 +605,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Verify with my phone number", "Scan the QR code at your gym" or "Type a gym code". ' +
       '3. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, then come back. Already verified? Tap the join button. ' +
-      'The join screen asks you to verify your gym membership. If Google or Apple shared your name, it is filled in. ' +
-      'If you leave before verifying, the Gym tab keeps your gym\'s card. Tap "Verify with WhatsApp" to carry on. ' +
+      'If the app shows "Which gym do you train at?", tap "Scan the QR code at your gym" or "Type a gym code". ' +
+      'If you leave before verifying, tap "Verify with WhatsApp" on your gym\'s card in the Gym tab. ' +
       'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
@@ -714,16 +746,17 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Log a workout and see your previous numbers',
     text:
-      '1. Open the Workout tab. Tap "Start routine" on a routine, or "Start empty workout". ' +
+      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Empty workout". ' +
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
-      '4. When you are done, tap "Finish workout". ' +
-      'The PREVIOUS column shows what you did the previous time for each set. ' +
-      'Tap an exercise name to open its page. Its History shows every time you did it. ' +
-      'To choose where your previous numbers come from, open Profile, tap Settings, then "More workout choices", then "Previous numbers": "Any workout" or "Same routine".',
+      '4. When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout. ' +
+      // R-1088: the F438 steps took this past the 120-word cap; the exercise History tip and the "Previous numbers"
+      // setting moved out, as both are already in "exercises-and-your-own" and "more-workout-choices".
+      'The PREVIOUS column shows what you did the previous time for each set.',
     screens: [
       'apps/mobile/src/app/(tabs)/workout.tsx',
       'apps/mobile/src/app/session/active.tsx',
+      'apps/mobile/src/app/session/pick.tsx',
       'apps/mobile/src/app/session/add-exercise.tsx',
       'apps/mobile/src/app/session/finish.tsx',
     ],
@@ -733,7 +766,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'The kg to beat box on each exercise',
     text:
-      'Each exercise has a box above its sets with your previous total (weight times reps, added up) and today\'s target. ' +
+      'Each exercise has a box above its sets with your previous total (weight times reps) and your target for this workout. ' +
       'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
       'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
       'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
@@ -747,11 +780,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Make, edit and start a routine',
     text:
       '1. Open the Workout tab and tap "New routine". ' +
-      '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
+      '2. Type a name, tap "Add exercise" and pick exercises. ' +
       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
-      '4. Tap "Start routine" to begin. ' +
-      'Tap a routine on the Workout tab to see it; "Edit routine" changes it. ' +
-      'The Up next card shows your next routine. Tap "See exercises" to check it before you tap Start. ' +
+      '4. Changes save as you go. Tap "Start routine" to begin, or go back and use it later. ' +
+      'Tap a routine to see it; "Edit routine" changes it. ' +
+      'If you follow a plan or start most workouts from a routine, the Up next card shows your next routine. Tap "See exercises" to see them first. ' +
       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',
@@ -760,6 +793,14 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/routines/first.tsx',
       'apps/mobile/src/app/today.tsx',
     ],
+  },
+  {
+    // F438 part B (R-1088): its own article, because the routines article went over 120 words with it (CI 18 Dec).
+    id: 'save-workout-as-routine',
+    who: 'member',
+    title: 'Save a workout as a routine',
+    text:
+      'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.',
   },
   {
     id: 'find-a-plan',
@@ -886,7 +927,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
       '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise new to a routine gets its target from your other workouts. ' +
-      '"Muscle tips": now and then, Up next suggests a few sets for a muscle group you left out.',
+      '"Muscle tips": now and then, when Up next shows a routine, it suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
       'apps/mobile/src/app/settings/next-weight.tsx',
@@ -967,7 +1008,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account backs up your data. When you sign in, MettleUp saves your workouts, routines and body weight automatically. ' +
+      'When you sign in, MettleUp backs up your workouts, routines and body weight automatically. ' +
       'On a new phone, sign in with the same account, and your workouts come back. ' +
       'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
       '"Download my data" saves one file with everything. ' +
@@ -1002,11 +1043,12 @@ export const ALL_HELP_ARTICLES = [
   {
     id: 'ready-today-and-quick-workout',
     who: 'member',
-    title: 'See which muscles are ready today, and build a quick workout',
+    unreleased: 'R-372: switched off 5 Nov 2026',
+    title: 'See which muscles are ready for your next workout, and build a quick workout',
     text:
-      'On the Workout tab, the "Muscles ready today" card names the muscles still resting from the workouts you logged. Tap it to open "Ready today": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
+      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting. Tap it: the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
       'It uses only the workouts you logged; sleep and soreness are not counted. ' +
-      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from last time. Tap "Start this workout".',
+      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from your previous workouts. Tap "Start this workout".',
     screens: ['apps/mobile/src/app/ready.tsx', 'apps/mobile/src/app/quick.tsx'],
   },
   {
@@ -1026,11 +1068,12 @@ export const ALL_HELP_ARTICLES = [
     title: 'Find your gym with your mobile number',
     text:
       'On the Gym tab, tap "Verify with my phone number". Type the number your gym has, then tap "Verify with WhatsApp". ' +
-      'Send the WhatsApp message from that number, then come back to the app. You pay nothing. ' +
-      'If your gym has your number, its join screen opens. If more than one gym has it, pick the gym where you train. ' +
-      'If the app asks for your first name, type it the way your gym has it and tap "Verify with WhatsApp" again. ' +
-      'If the app finds no gym, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
-      'You can also tap "Scan the QR code at your gym" or "Type a gym code".',
+      'Send the WhatsApp message from that number, then come back. You pay nothing. ' +
+      'If your gym has your number, its join screen opens. If more than one has it, pick yours. ' +
+      'If no gym has it, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
+      'If the app asks for your first name, type the one your gym has and tap "Verify with WhatsApp" again. ' +
+      'If your Wi-Fi is busy, use mobile data or wait a few minutes. ' +
+      'Or tap "Scan the QR code at your gym" or "Type a gym code".',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
   {
@@ -1054,10 +1097,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Member app: tap the small round button on the edge of any screen, or open Profile, tap Settings, then "Help and feedback". ' +
       'Type, or tap Speak and talk in Hindi or English, then tap Send. ' +
-      'To hide the round button, turn off "Show the feedback button on every screen" on that page. You can also drag it up or down. ' +
-      'Admin app: tap More, then "Help and feedback", type your message, then tap Send. ' +
-      'A question may get an answer at once. Tap Yes or No to say if it helped. Every message is read. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists every time they looked.',
+      'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
+      'Admin app: tap More, then "Help and feedback". ' +
+      'A question may get an answer at once. Every message is read. ' +
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {
@@ -1069,7 +1112,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'All your questions are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: the same list, "Your questions", is on More → "Help and feedback" in the browser you asked from.',
+      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own questions there, and signing out clears them from that browser.',
   },
 ];
 
@@ -1091,7 +1134,6 @@ export function helpArticlesFor(env) {
 
 export const NO_HELP_SCREENS = {
   'apps/dashboard/src/crm/ui/screens/MettleUpReceipt.tsx': 'Not live yet (billing step 3: one MettleUp receipt, opened from Pay MettleUp; server 0063 is not applied). Its help goes in the Pay MettleUp article when that goes live.',
-  'apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx': 'Not live yet (T79 Pay MettleUp: server 0060 is not applied and MettleUp has not added its payment details); the screen says so itself. Its help article is written when it goes live.',
   'apps/dashboard/src/crm/ui/screens/EntryMachines.tsx': 'Not live yet (F103 entry machines: server 0059 and the gate are not switched on); the screen says so itself. Its help article is written when it goes live.',
   'apps/mobile/src/app/_layout.tsx': 'The app frame around every screen; nothing to tap.',
   'apps/mobile/src/app/(tabs)/_layout.tsx': 'The bottom tab bar frame; each tab has its own article.',
@@ -1101,6 +1143,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-watch.tsx': 'Redirect: a test-build link that fakes a missing or paired watch for the watch card pictures (R-1099 F446); goes straight back.',
   'apps/mobile/src/app/qa-update.tsx': 'Redirect: a test-build link for the update screen pictures; opens the Workout tab.',
   'apps/mobile/src/app/qa-sleep.tsx': 'Redirect: a test-build link for the sleep line pictures (R-344); goes straight back.',
+  'apps/mobile/src/app/qa-draft.tsx': 'Redirect: a test-build link that makes the next reads of the running workout fail, for the "Your earlier workout is saved" pictures (R-1132); goes straight back.',
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
   'apps/mobile/src/app/qa-dots.tsx': 'Redirect: a test-build link for the new-feature dot pictures (F198); goes straight back.',
   'apps/mobile/src/app/qa-backup.tsx': 'Redirect: a test-build link that marks the sign-in as lost for the Home backup card pictures (R-942); goes straight back.',
@@ -1110,7 +1153,8 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',
   'apps/mobile/src/app/qa-help.tsx': 'Redirect: a test-build link that adds a made-up answered question for the reply pictures (R-452); goes straight back.',
   'apps/mobile/src/app/qa-push.tsx': 'Redirect: a test-build link that makes the gym message channels for the cloud pop-up check (R-501); goes straight back.',
-  'apps/mobile/src/app/qa-fail.tsx': 'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',
+  'apps/mobile/src/app/qa-gym-note.tsx': 'Redirect: a test-build link that gives a phone test a made-up plan change, gym message and trainer reply (R-1136); goes straight back.',
+  'apps/mobile/src/app/qa-fail.tsx':'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',
   'apps/mobile/src/app/analytics.tsx': 'Redirect: an old link that opens Charts.',
   'apps/mobile/src/app/bodyweight.tsx': 'Redirect: an old link that opens Body.',
   'apps/mobile/src/app/library/index.tsx': 'Redirect: an old link that opens Exercises.',

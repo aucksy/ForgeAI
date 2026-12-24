@@ -15,7 +15,7 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { formatDay, isValidDateISO } from '../../logic/dates';
-import { isChased, unpaidForMembership } from '../../logic/membership';
+import { bookedP, isBooked, isChased, unpaidForMembership } from '../../logic/membership';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodOptions } from '../../logic/payments';
 import { DESK_BACKDATE_DAYS, receiptDateProblem } from '../../logic/receiptRules';
@@ -23,20 +23,32 @@ import type { MemberView, Payment, PaymentMethod } from '../../types';
 import { EARLIEST_DATE as EARLIEST_SENSIBLE_DAY } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
 import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
+import { HeldMoneyLine } from '../offline';
+import { useOffline } from '../offlineContext';
 import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import type { PayRequest } from '../../pay/payApi';
 import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
-import { upiToFor } from '../../logic/oneForm';
+import { referenceLabel, referenceToSave, upiToFor } from '../../logic/oneForm';
+import { t } from '../../lang/lang';
+
+/** R-1183: the amount box while money of this member waits on this device. */
+export const HELD_AMOUNT_WORDS = {
+  hint: 'Type only the money that you take now.', // member-words
+  missing: 'Type the amount that you take now.', // member-words
+} as const;
 
 export function CollectPaymentSheet({
   view,
+  startWith,
   onClose,
   onCollected,
 }: {
   view: MemberView;
+  /** R-1186: the plan of the row that was pressed, so "Collect" on a booked row takes that plan's money. */
+  startWith?: string;
   onClose: () => void;
   /** Handed the written receipt so the caller can offer to print it. */
   onCollected?: (payment: Payment) => void;
@@ -60,12 +72,22 @@ export function CollectPaymentSheet({
       .sort((a, b) => a.membership.startsOn.localeCompare(b.membership.startsOn));
   }, [snapshot, view.member.id]);
 
-  const [membershipId, setMembershipId] = useState<string>(owing[0]?.membership.id ?? '');
+  const [membershipId, setMembershipId] = useState<string>(
+    (owing.find((o) => o.membership.id === startWith) ?? owing[0])?.membership.id ?? '',
+  );
   const selected = owing.find((o) => o.membership.id === membershipId) ?? null;
+
+  const laterP = bookedP(view);
 
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const [reference, setReference] = useState('');
+  const referenceBox = referenceLabel(method);
+  // Card digits must never be saved as a UPI number, or the other way round.
+  const payBy = (next: PaymentMethod) => {
+    if (next !== method) setReference('');
+    setMethod(next);
+  };
   const [paidOn, setPaidOn] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -73,8 +95,12 @@ export function CollectPaymentSheet({
   // refresh sends it later); pressing again then finds that receipt instead of making a second.
   const [requestId] = useState(newRequestId);
 
+  // R-1183: some of this member's money is on this device and not saved, so what they owe is not sure. The full amount is
+  // never filled in then: the desk types what it got now.
+  const held = useOffline().heldMoney.some((h) => h.memberId === view.member.id && h.amountP > 0);
   // Default to settling the balance in full — the common case at a counter.
-  const amountP = amountText.trim() === '' ? (selected?.unpaidP ?? null) : parseRupeeInput(amountText);
+  const blank = amountText.trim() === '';
+  const amountP = blank ? (held ? null : (selected?.unpaidP ?? null)) : parseRupeeInput(amountText);
   // UAT A-29 (30 Oct 2026): an amount above the due (refused on save) no longer shows "clears all dues".
   const remainingP =
     selected && amountP !== null && amountP > 0 && amountP <= selected.unpaidP ? selected.unpaidP - amountP : null;
@@ -107,6 +133,7 @@ export function CollectPaymentSheet({
 
   const submit = async () => {
     if (!selected) return setError('Pick the membership this payment is for.');
+    if (held && blank) return setError(HELD_AMOUNT_WORDS.missing);
     if (amountP === null) return setError('That amount looks wrong. Type it again.');
     if (amountP <= 0) return setError('Type an amount more than zero.');
     if (amountP > selected.unpaidP) {
@@ -143,7 +170,8 @@ export function CollectPaymentSheet({
         amountP,
         method,
         paidOn,
-        reference: reference.trim() || null,
+        // F470: cash has no reference box, so a number typed before switching to cash is never saved.
+        reference: referenceToSave(method, reference),
         // R-978: a desk UPI payment keeps the gym's UPI ID it went to (shown to the desk only).
         ...(() => {
           const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
@@ -193,8 +221,15 @@ export function CollectPaymentSheet({
 
       <div style={{ fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         From <strong style={{ color: color.ink }}>{view.member.fullName}</strong> ·{' '}
-        {formatINR(view.outstandingP)} due in total
+        {/* R-1186: money for a plan that has not started is not called due. */}
+        {[
+          view.dueNowP > 0 ? `${formatINR(view.dueNowP)} due in total` : null,
+          laterP > 0 ? `${formatINR(laterP)} booked, not started` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </div>
+      <HeldMoneyLine memberId={view.member.id} style={{ marginTop: space.sm }} />
 
       <SelectField
         label="For which membership"
@@ -206,7 +241,7 @@ export function CollectPaymentSheet({
         }}
         options={owing.map((o) => ({
           value: o.membership.id,
-          label: `${o.membership.planName} (${formatDay(o.membership.startsOn)}) — ${formatINR(o.unpaidP)} due`,
+          label: `${o.membership.planName} (${formatDay(o.membership.startsOn)}) — ${formatINR(o.unpaidP)} ${isBooked(o.membership, today) ? 'booked, not started' : 'due'}`,
         }))}
       />
 
@@ -218,8 +253,8 @@ export function CollectPaymentSheet({
           setError(null);
         }}
         inputMode="decimal"
-        placeholder={selected ? formatINR(selected.unpaidP) : ''}
-        hint="Leave blank to collect the full amount due."
+        placeholder={selected && !held ? formatINR(selected.unpaidP) : ''}
+        hint={held ? HELD_AMOUNT_WORDS.hint : 'Leave blank to collect the full amount due.'}
       />
 
       {/* F79 (R-328): a UPI QR (and a payment link once a company is connected) for this amount. */}
@@ -233,7 +268,7 @@ export function CollectPaymentSheet({
           note={upiReceiptNote(nextReceiptNo(snapshot.payments, today, snapshot.gym.receiptPrefix))}
           memberName={view.member.fullName}
           phone={view.member.phone}
-          onUpiShown={() => setMethod('upi')}
+          onUpiShown={() => payBy('upi')}
           onPaid={savePaidOnline}
         />
       )}
@@ -242,15 +277,10 @@ export function CollectPaymentSheet({
         <SelectField
           label="Paid by"
           value={method}
-          onChange={(v) => setMethod(v as PaymentMethod)}
+          onChange={(v) => payBy(v as PaymentMethod)}
           options={methodOptions()}
         />
-        <TextField
-          label="Reference (optional)"
-          value={reference}
-          onChange={setReference}
-          placeholder={method === 'upi' ? 'UPI ref no.' : 'Cheque / card last 4'}
-        />
+        {referenceBox && <TextField label={t(referenceBox)} value={reference} onChange={setReference} />}
       </Grid>
 
       <DayField
@@ -263,7 +293,7 @@ export function CollectPaymentSheet({
         hint={role === 'staff' ? `Today, or up to ${DESK_BACKDATE_DAYS} days back.` : undefined}
       />
 
-      {remainingP !== null && (
+      {remainingP !== null && !held && (
         <Row>
           <span
             style={{

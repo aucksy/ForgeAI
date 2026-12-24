@@ -39,10 +39,14 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
     'Mohit Gupta · 17 Oct 2026',
     'Iron Temple Fitness',
     'MI Road, Jaipur',
-    'Payment receipt',
-    'Annual Premium membership',
-    '17 Oct 2026 to 16 Oct 2027',
-    'Includes a one-time joining fee of ₹5,000',
+    'Receipt 2026-27/0001 for Mohit Gupta',
+    'Payment received₹1,00,000',
+    '₹1,00,000paid of ₹1,25,000',
+    '₹25,000 dueby Sat, 24 Oct 2026',
+    'MembershipAnnual Premium',
+    'Starts17 Oct 2026',
+    'Ends16 Oct 2027',
+    'Plan total₹1,20,000 + ₹5,000 joining fee = ₹1,25,000',
     '₹1,00,000',
     'One Lakh',
     'UPI',
@@ -51,7 +55,7 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
     await expect(main).toContainText(text);
   }
   await expect(main.getByRole('button', { name: 'Print' })).toBeVisible();
-  await expect(main).not.toContainText('CANCELLED');
+  await expect(main).not.toContainText(/cancelled/i);
 
   // Money: the receipt in full figures (lakh grouping), and the Rs 25,000 still due.
   await open(page, 'Money');

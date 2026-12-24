@@ -16,15 +16,23 @@
 //                off, and for a wrong code, the gym page (R-911) as before.
 //   android in-app browser (Instagram, Facebook, the Google app, any app's WebView)  the gym page, always: a WebView may
 //                load Play's web page, which can lose the gym code, so the page's own button is the safer way (prototype
-//                scenario O).
+//                scenario O). F480: an app's OWN VIEW (ownView: a scanner that shows the page itself, all of these but
+//                Instagram, Facebook and the Google app) also gets the page on /app, and is told so (inApp): there a tap
+//                never replaces the page (openInApp in the page's PHONE block).
 //   ios (iPhone, iPad, iPod)  R-1080 F398 (owner decision, 17 Dec 2026): one 302 to iphoneTarget(env), Safari and in-app
 //                browsers alike, before any gym lookup (a wrong code goes there too; the app's own gym search handles it):
 //                the App Store once APP_STORE_URL is set, else the TestFlight public link in IPHONE_TEST_URL (set only by
 //                task 4.3, after Apple's beta review approves a build). Both empty (today): a "coming soon" page, with the
-//                gym when the code is known. An iPad that asks for the computer site says "Macintosh"; the page itself
-//                spots it by touch.
+//                gym when the code is known. An iPhone or iPad that asks for the computer site says "Macintosh"; the page
+//                itself spots it by touch and goes to the same address (`iphone` in window.__APP__).
 //   other (a computer, anything else)  a page with a QR code to open on the phone, and both stores (App Store "coming soon"
 //                until APP_STORE_URL is set).
+// F480 (R-1220, 23 Dec 2026; openspec/changes/phone-in-computer-mode, D1 to D10): a phone whose browser asks for computer
+// pages ("Desktop site") sends a computer's name, so the Worker answers "other". The Worker cannot see touch; the PAGE asks the
+// phone itself (phoneKind in the PHONE block of join.html, get-app.html and checkin.html) and shows the phone way: on Android
+// one button that opens the app or the Google Play app, never the QR code. Every kind of visitor and its answer for every gym
+// link: phoneVisitors.mjs (appLink.test.mjs crosses the whole list with the links). An Android Chrome under SKIP_FROM_CHROME
+// gets the page with the button too (D13): our 302 opens Google Play as a web page inside it, a tap opens the Play app.
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
 
@@ -65,11 +73,33 @@ export function inAppBrowser(userAgent) {
 }
 
 /**
- * R-1013: does /j/<CODE> skip the gym page for this visitor? Only an Android phone's real browser, and only while the Worker
- * var JOIN_LINK_PLAY is exactly "on". PURE.
+ * F480: an Android app's own view of our page (a phone maker's scanner, any app's WebView), where a tap must never replace
+ * the page. Not Instagram, Facebook and the Google app: their link handling works today, so they keep today's way. PURE.
+ */
+export function ownView(userAgent) {
+  return inAppBrowser(userAgent) && !/Instagram|FB_IAB|FBAN\/|FBAV\/|\bGSA\//i.test(String(userAgent ?? ''));
+}
+
+/**
+ * F480 D13: from this Chrome version on, a phone's browser hands our 302 to the Google Play app. An older one opens Google
+ * Play as a web page inside itself, where nobody can install; after a TAP it does open the app, so it gets the page with the
+ * button. Cloud phones, plain scans (runs 51337929530 and 51344012423): 69 and 74 never open the app, 83 did 8 of 8, 91 did 7 of
+ * 8, and 109, 113, 120 and 133 always. So the line is 100: above the one miss and below every version that always worked.
+ */
+export const SKIP_FROM_CHROME = 100;
+
+/** F480: an Android browser too old for the 302, by the "Chrome/<n>" in its name (Samsung Internet, Edge... carry one). PURE. */
+export function oldChrome(userAgent) {
+  const m = /\bChrome\/(\d+)/.exec(String(userAgent ?? ''));
+  return !!m && Number(m[1]) < SKIP_FROM_CHROME;
+}
+
+/**
+ * R-1013: does /j/<CODE> skip the gym page for this visitor? Only an Android phone's real browser, not too old for it
+ * (oldChrome), and only while the Worker var JOIN_LINK_PLAY is exactly "on". PURE.
  */
 export function joinSkipsPage(env, userAgent) {
-  return env?.JOIN_LINK_PLAY === 'on' && deviceOf(userAgent) === 'android' && !inAppBrowser(userAgent);
+  return env?.JOIN_LINK_PLAY === 'on' && deviceOf(userAgent) === 'android' && !inAppBrowser(userAgent) && !oldChrome(userAgent);
 }
 
 /**
@@ -110,9 +140,13 @@ export function iphoneTarget(env) {
   return appStoreUrl(env) || iphoneTestUrl(env);
 }
 
-/** What the pages get written into them (window.__APP__): the visitor's kind as the Worker saw it, and the stores. PURE. */
-export function appBoot(env, device) {
-  const json = JSON.stringify({ device, play: PLAY_URL, appStore: appStoreUrl(env) }).replace(/</g, '\\u003c');
+/**
+ * What the pages get written into them (window.__APP__): the visitor's kind as the Worker saw it, and the stores. F480:
+ * `iphone` = where every iPhone goes (for an iPhone that calls itself a computer; `appStore` never holds the TestFlight
+ * link, so a computer never shows it as "App Store"); `inApp` = an app's own view (ownView). PURE.
+ */
+export function appBoot(env, device, inApp = false) {
+  const json = JSON.stringify({ device, play: PLAY_URL, appStore: appStoreUrl(env), iphone: iphoneTarget(env), inApp }).replace(/</g, '\\u003c');
   return `<script>window.__APP__=${json};</script>`;
 }
 
@@ -134,19 +168,22 @@ export function joinRedirect(env, userAgent) {
 
 /**
  * GET /app (and /app/): the smart link without a gym. Android: Google Play. iPhone: iphoneTarget once one is set (App
- * Store, else TestFlight). Everyone else (iPhone today, a computer, a link preview): public/get-app.html with
+ * Store, else TestFlight). Everyone else (an Android app's own view, an old Chrome (F480 D13), a computer, a link preview): public/get-app.html with
  * window.__APP__ written in.
  */
 export async function handleAppLink(request, env) {
-  const device = deviceOf(request.headers.get('User-Agent'));
-  if (device === 'android') return goTo(PLAY_URL);
+  const userAgent = request.headers.get('User-Agent');
+  const device = deviceOf(userAgent);
+  const inApp = ownView(userAgent);
+  const needsTap = oldChrome(userAgent) && !inAppBrowser(userAgent);
+  if (device === 'android' && !inApp && !needsTap) return goTo(PLAY_URL);
   const iphone = iphoneTarget(env);
   if (device === 'ios' && iphone) return goTo(iphone);
   // html_handling serves /get-app.html at /get-app. Never a "not modified": the page differs by phone.
   const ask = new Request(new URL('/get-app', request.url), { headers: { Accept: 'text/html' } });
   const page = await env.ASSETS.fetch(ask);
   if (!page.ok) return goTo(PLAY_URL);
-  const html = (await page.text()).replace('</head>', `${appBoot(env, device)}</head>`);
+  const html = (await page.text()).replace('</head>', `${appBoot(env, device, inApp)}</head>`);
   return new Response(html, {
     status: 200,
     headers: {

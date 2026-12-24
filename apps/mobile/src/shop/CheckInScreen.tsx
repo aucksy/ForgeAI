@@ -13,12 +13,14 @@
  *  - "You're checked in" then offers the workout (OWNER-INBOX #12 step 1, 18 Oct 2026): "Start <today's
  *    routine>" from the Workout tab's own Today answer, "Back to your workout" when one is open, or
  *    "Add Push Pull Legs" with no routines yet (opens the program, which asks follow or keep).
+ *  - another gym's poster makes a new page, and a check-in of another day goes back to "Check in" when the app comes to
+ *    the front (R-1142): the page shows only today's check-in at the gym of this poster.
  * The words are all in checkIn.ts (tested); this file only lays them out.
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -37,6 +39,7 @@ import {
   ASK_PHONE_TEXT,
   checkInCodeFromUrl,
   checkInErrorText,
+  checkInIsOld,
   checkInStanding,
   checkInTitle,
   declinedCheckInText,
@@ -59,12 +62,13 @@ import { readKeptMembership } from './membershipKept';
 import { qaMembershipAnswer } from './membershipQa';
 import { useGymShop } from './gymStore';
 import { GymNotFoundCard } from './GymNotFoundCard';
-import { takePendingCheckIn } from './pendingInvite';
+import { notePageTook, takePendingCheckIn } from './pendingInvite';
 import { takeCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
@@ -82,10 +86,17 @@ type View_ =
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
 export function CheckInScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ code?: string | string[]; go?: string | string[] }>();
   // Exactly 6 letters or digits (review, 15 Oct 2026): /c/RAMS01XYZ is not RAMS01's poster.
   const code = checkInCodeFromUrl(`forgeai://c/${Array.isArray(params.code) ? params.code[0] ?? '' : params.code ?? ''}`);
+  // R-1142: a poster scanned with the phone's camera while this page is open comes to this same page. Another code makes a
+  // new one, so nothing of the first gym stays, and a late answer for it reaches only the page that is gone.
+  return <CheckInPage key={code ?? 'none'} code={code} go={params.go} />;
+}
+
+function CheckInPage(params: { code: string | null; go?: string | string[] }) {
+  const router = useRouter();
+  const { code } = params;
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const standing = code && hydrated ? checkInStanding(link, code) : null;
@@ -95,6 +106,8 @@ export function CheckInScreen() {
   const [phone, setPhone] = useState('');
   const [next, setNext] = useState<AfterCheckIn>({ kind: 'none' });
   const startGuard = useRef(false);
+  /** The phone's day at the tap that started the last check-in. */
+  const dayOfRun = useRef('');
 
   // Checked in: what to do next, from the same Today answer as the Workout tab (#12 step 1).
   const checkedIn = view.state === 'done';
@@ -124,6 +137,17 @@ export function CheckInScreen() {
     };
   }, [checkedIn]);
 
+  // R-1142: the page was left open and it is another day now: back to "Check in". The tap stays hers (goFired below).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !checkInIsOld(checkedIn, dayOfRun.current, todayISO())) return;
+      setView({ state: 'ready' });
+      setNext({ kind: 'none' });
+      setLook({ state: 'loading' });
+    });
+    return () => sub.remove();
+  }, [checkedIn]);
+
   const goNext = (): Promise<unknown> =>
     runGuarded(
       startGuard,
@@ -140,7 +164,7 @@ export function CheckInScreen() {
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
   useEffect(() => {
-    takePendingCheckIn();
+    notePageTook('c', takePendingCheckIn());
   }, []);
 
   // R-1014 (lead, 12 Dec 2026): "not on the list" for a person whose join request this gym declined. Her Gym tab's
@@ -165,6 +189,7 @@ export function CheckInScreen() {
   const run = useCallback(
     async (typed: string | null) => {
       if (!code) return;
+      dayOfRun.current = todayISO();
       setView({ state: 'working' });
       const out = await checkInAtGym(code, typed);
       if (out.kind === 'not-joined' || out.kind === 'unlinked') {
@@ -307,6 +332,7 @@ export function CheckInScreen() {
               if (view.error) setView({ state: 'ask-phone', error: null });
             }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('check-in') : undefined}
             returnKeyType="go"
             onSubmitEditing={sendPhone}
             placeholder="98290 12345"
@@ -318,6 +344,7 @@ export function CheckInScreen() {
         </View>
         <InlineError message={view.error} />
         <PrimaryButton testID="check-in" label="Check in" onPress={sendPhone} />
+        <NumberPadDone id={doneBarId('check-in')} />
       </Card>
     );
   } else if (view.state === 'problem') {

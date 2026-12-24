@@ -182,6 +182,17 @@ test(`${PER_DAY} sends a day from one network address, then TOO_MANY; another ad
   assert.ok(rows.every((x) => /^[0-9a-f]{24}$/.test(x.ip_hash) && !x.ip_hash.includes('3.3.3.3')));
 }));
 
+test('F465: web join on gym Wi-Fi: the 11th send from one address in a day is accepted; the 101st is refused', quiet(async () => {
+  assert.equal(PER_DAY, 100);
+  const WEB = sqliteD1();
+  const { rpc } = fakeRpc();
+  const codes = [];
+  for (let i = 0; i < 101; i++) codes.push((await handleSelfJoin(post(good, '5.5.5.5'), env(WEB), rpc)).status);
+  assert.equal(codes[10], 201, 'the 11th send (refused before F465)');
+  assert.deepEqual(codes.slice(0, 100), Array(100).fill(201));
+  assert.equal(codes[100], 429, 'the 101st send');
+}));
+
 test('no D1 (or no salt): the send still goes, the gym server’s limits hold', quiet(async () => {
   const { calls, rpc } = fakeRpc();
   assert.equal((await handleSelfJoin(post(good), {}, rpc)).status, 201);

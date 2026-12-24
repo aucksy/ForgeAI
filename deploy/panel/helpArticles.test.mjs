@@ -9,8 +9,10 @@ import { ALL_HELP_ARTICLES, HELP_ARTICLES, NO_HELP_SCREENS } from './helpArticle
 
 const WHO = new Set(['member', 'owner', 'both']);
 const MAX_WORDS = 120;
-// The whole library goes into one cached prompt (help.js): keep it well under ~45,000 characters.
-const MAX_TOTAL_CHARS = 45000;
+// The whole library goes into one cached prompt (help.js): keep it under this many characters.
+// Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
+// about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
+const MAX_TOTAL_CHARS = 46500;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -106,6 +108,20 @@ test('no personal data: no phone numbers or email addresses', () => {
   }
 });
 
+// R-1180 (F478, F482, join-answer-fixes 3.6): what a tap on a waiting request opens, and the alert when someone joins.
+test('R-1180: "Needs you", the bell and the join alert say what opens, and that opening saves nothing', () => {
+  const text = (id) => HELP_ARTICLES.find((a) => a.id === id).text;
+  const desk = 'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it.';
+  assert.ok(text('needs-you-alerts').includes(desk));
+  assert.ok(text('bell-to-do-list').includes(desk));
+  assert.ok(text('needs-you-alerts').includes("A tap on a line opens that person's request. If several people wait, it shows their list."));
+  const join = text('alerts-when-someone-joins');
+  for (const w of ['you get one alert, even if you chose "Once a day"', 'on your member list, it comes within about 2 minutes', 'waits about 5 minutes', 'only the alert for that request', 'every 10 minutes']) {
+    assert.ok(join.includes(w), `the join alert article misses ${w}`);
+  }
+  assert.equal(matchPages('alert when someone joins my gym', 'admin')[0].id, 'alerts-when-someone-joins');
+});
+
 // F220 (15 Nov 2026): "Message your gym" is live (0069 + 0087; it leads the 0.78.0 What's new), but the help said it was
 // not, so the help box had no answer to "How do I message my gym?". Members and the gym each get a live article, no
 // line calls it not live, and plain English and Hinglish questions find it (also without the AI, helpPages.js).
@@ -152,4 +168,10 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
   assert.match(who, /Trainers never see feedback or complaints\./);
   assert.match(member, /Trainers never see feedback or a complaint\./);
   assert.doesNotMatch(who, /no Complaints button/);
+});
+
+// R-1194: the article names each way back in, with the words of the buttons on the sign-in page.
+test('the article "Forgot your PIN" names every way back in', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'forgot-pin');
+  for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
 });

@@ -35,6 +35,7 @@ import { refreshWidgets } from '../phone/widgets';
 import { REST_SOUND_CHOICES, restSoundFootnote } from '../services/restSounds';
 import { previewRestSound } from '../services/workoutSounds';
 import { fmtRest } from '../services/restRules';
+import { moveOldQuiet } from '../services/balanceCheck';
 import { setEasyWeeks } from '../services/planState';
 import {
   choiceDetail,
@@ -480,6 +481,10 @@ export function MuscleTipsCard() {
   const setTipsOn = useMuscleTips((s) => s.setOn);
   const tipMuted = useMuscleTips((s) => s.muted);
   const tipSnoozed = useMuscleTips((s) => s.snoozedUntil);
+  // R-1143: "Not now" on Charts from before the update joins this list, so the row names it and brings it back.
+  useEffect(() => {
+    moveOldQuiet().catch((e: unknown) => console.warn('[ForgeErr] muscle tips: the old "Not now" list could not be moved', e));
+  }, []);
   const skipped = putAwayGroups({ muted: tipMuted, snoozedUntil: tipSnoozed }, todayISO());
   const names = skipped.map((g) => GROUP_WORDS[g].your).join(', ');
   return (
@@ -487,11 +492,13 @@ export function MuscleTipsCard() {
       <ToggleRow
         icon="dumbbell"
         title="Muscle tips"
-        caption="Now and then, Up next suggests one change when your routines leave out a muscle group or train one much less than the others"
+        // F438 (promises.md item 7): full-card members see no routine on Up next, so the caption says when tips show.
+        // Its old words: "Now and then, Up next suggests one change when your routines leave out a muscle group or train one much less than the others"
+        caption="Now and then, when Up next shows a routine, it suggests one change if your routines leave out a muscle group or train one much less than the others"
         value={tipsOn}
         onChange={setTipsOn}
       />
-      {tipsOn && skipped.length > 0 ? (
+      {skipped.length > 0 ? (
         <Pressable
           onPress={() => {
             tap();

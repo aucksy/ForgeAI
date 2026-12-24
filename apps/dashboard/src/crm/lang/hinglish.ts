@@ -153,8 +153,29 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
-    '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
+  '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    '3. Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can also email contact@mettleup.fit with your gym name and mobile number.': 'Aap apne gym ka naam aur mobile number contact@mettleup.fit par email bhi kar sakte hain.',
+  // R-1194: "Ask MettleUp to call me" (auth/callAsk.ts).
+  'Ask MettleUp to call me': 'MettleUp se call maango',
+  'Your gym’s name': 'Aapke gym ka naam',
+  'When can we call you?': 'Hum aapko kab call karein?',
+  'Mobile number you sign in with': 'Jis mobile number se aap sign in karte hain',
+  'Any time, 8 am to 10 pm': 'Kabhi bhi, 8 am se 10 pm',
+  'Morning, 8 am to 12 noon': 'Subah, 8 se 12 baje tak',
+  'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
+  'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
+  'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
+  Send: 'Bhejo',
+  'We got your request. We will call you.': 'Aapki request mil gayi. Hum aapko call karenge.',
+  'You chose: {when}. If that time is over for today, we call tomorrow.': 'Aapne chuna: {when}. Agar aaj ka woh time nikal gaya hai, toh hum kal call karenge.',
+  'We first call the mobile number that is saved for your gym.': 'Hum pehle us mobile number par call karenge jo aapke gym ke liye save hai.',
+  'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.':
+    'Hum aapke gym ke baare mein kuch sawaal poochhenge. Hum PIN, OTP ya paise kabhi nahi maangte.',
+  'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
+    'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj humein bahut saari request mili hain. contact@mettleup.fit par email karo.',
+  'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
   'We send a 6-digit code to your mobile number on WhatsApp. Then you choose a new PIN.':
@@ -396,6 +417,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Fees due': 'Baaki fees',
   '1 member': '1 member',
   '{n} members': '{n} members',
+  '1 member. Booked, not started: {amount}': '1 member. Book hua, shuru nahi hua: {amount}',
+  '{n} members. Booked, not started: {amount}': '{n} members. Book hua, shuru nahi hua: {amount}',
   'Birthdays today': 'Aaj ke birthday',
   'Send a wish': 'Wish bhejo',
   'Came in today': 'Aaj ke check-in',
@@ -426,14 +449,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Pichhle hafte ka paisa, bike plan aur check-in WhatsApp par khud ko ya partner ko bhejo.',
   'Share on WhatsApp': 'WhatsApp par bhejo',
   'Everyone has paid': 'Sabne paise de diye',
+  'Nothing to collect now': 'Abhi kuch lena baaki nahi',
   'No member has dues.': 'Kisi member ki fees baaki nahi hai.',
   '{amount} due': '{amount} baaki',
   'Messages to send': 'Bhejne wale messages',
   '1 birthday today': 'Aaj 1 birthday hai',
   '{n} birthdays today': 'Aaj {n} birthday hain',
   'Send wishes': 'Wish bhejo',
-  '1 plan ends this week': 'Is hafte 1 plan khatam ho raha hai',
-  '{n} plans end this week': 'Is hafte {n} plan khatam ho rahe hain',
+  '1 plan ends in the next 7 days': 'Agle 7 din mein 1 plan khatam ho raha hai',
+  '{n} plans end in the next 7 days': 'Agle 7 din mein {n} plan khatam ho rahe hain',
+  'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',
   Message: 'Message karo',
 
@@ -818,8 +843,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Back to Settings': 'Settings par wapas',
   'Turn on the member app first': 'Pehle member app chalu karo',
   'Your gym’s link': 'Aapke gym ka link',
-  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code {code}.':
-    'Member apne phone par ise tap kare. MettleUp app “Join {gym}” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code {code} dein.',
+  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. On an iPhone the link opens TestFlight, Apple’s free app for apps that are not in the App Store yet. They install MettleUp there, then tap your link again. Gym not showing in their app? Give them code {code}.':
+    'Member apne phone par ise tap kare. MettleUp app “Join {gym}” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone par link TestFlight kholta hai. Yeh Apple ki free app hai, un apps ke liye jo abhi App Store mein nahi hain. Member wahan MettleUp install kare, phir aapke link par dobara tap kare. App mein gym nahi dikh raha? Unhe code {code} dein.',
   'Send on WhatsApp': 'WhatsApp par bhejo',
   'Message copied.': 'Message copy ho gaya.',
   'Copy message': 'Message copy karo',
@@ -888,6 +913,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
+  '{first} can now use the app as your member. We changed the number on the record.':
+    '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
+  "You closed {first}'s request. They see it in their MettleUp app.":
+    'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'Next request: {first}': 'Agli request: {first}',
+  'Next request: {first} ({n} from today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.
@@ -896,6 +930,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member with their plan. Nothing is saved as paid.': 'Approve karne par yeh plan ke saath member ban jaate hain. Kuch bhi paid save nahi hota.',
   'Can you see {amount} from {name} in your bank or UPI app? Approve saves it as paid.':
     'Kya aapke bank ya UPI app mein {name} ke {amount} dikh rahe hain? Approve karne par yeh paid save hoga.',
+  '{name} already has a plan that was sold at the desk: {plan}, until {day}. If you approve, they get one more plan. Do you want one more plan?':
+    '{name} ke paas pehle se desk par becha hua plan hai: {plan}, {day} tak. Approve karne par unhe ek aur plan milega. Kya aap ek aur plan dena chahenge?',
   '{name} paid {paid}, but the plan is {total}. Approve saves {paid} as paid; the rest stays due.':
     '{name} ne {paid} pay kiya, par plan {total} ka hai. Approve karne par {paid} paid save hoga; baaki due rahega.',
   '{total} paid by UPI, they say · Check your bank before approving': 'Inke hisaab se {total} UPI se pay kiya · Approve se pehle apna bank check karo',
@@ -1048,6 +1084,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send to their app': 'Unke app mein bhejo',
   'Sent. They see it under My membership in the MettleUp app. Tap Save payment when the money shows.':
     'Bhej diya. Unhe MettleUp app mein My membership mein dikhega. Paisa dikhe tab Save payment dabao.',
+  'Sent. If {name} has the MettleUp app, they see it under My membership. Tap Save payment when the money shows.':
+    'Bhej diya. Agar {name} ke paas MettleUp app hai, to unhe yeh My membership mein dikhega. Paisa dikhe tab Save payment dabayein.',
+  'This cannot reach {name} in the MettleUp app. Show the UPI QR, or take the payment here.':
+    'Yeh {name} tak MettleUp app mein nahi pahunch sakta. UPI QR dikhayein, ya payment yahin lein.',
   'Add your gym’s UPI ID in Settings to show a UPI QR here.': 'Yahan UPI QR dikhane ke liye Settings mein apne gym ka UPI ID daalo.',
   'Open payments': 'Payments kholo',
   'UPI QR code to pay {amount}': '{amount} pay karne ka UPI QR code',
@@ -1308,9 +1348,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'What uses credits': 'Credits kismein lagte hain',
   'Questions, voice, drafts': 'Sawaal, voice, drafts',
   Free: 'Free',
-  'Message sent, member or payment saved': 'Message bheja, member ya payment save kiya',
+  'Message sent, or member, renewal, extension, payment, enquiry or expense saved': 'Message bheja, ya member, renewal, extension, payment, enquiry ya expense save kiya',
   'Write to MettleUp in Help and feedback and say how many credits you want. MettleUp adds them to your gym.': 'Help aur feedback mein MettleUp ko likho ki aapko kitne credits chahiye. MettleUp unhe aapke gym mein jod dega.',
   'Recently used': 'Haal mein',
+  'Work that you do yourself, without the AI, is free. One message uses 1 credit, for any number of members.':
+    'Jo kaam aap AI ke bina khud karte hain, woh free hai. Ek message mein 1 credit lagta hai, chahe kitne bhi members hon.',
   'Starter credits': 'Shuruaati credits',
   'Free credits for this month': 'Is mahine ke free credits',
   'Unused free credits ended': 'Bache free credits khatam hue',
@@ -1340,6 +1382,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No more free questions today. Ask again tomorrow.': 'Aaj ke free sawaal khatam. Kal phir poochhiye.',
   'The AI Assistant did not understand. Say it another way.': 'AI Assistant samjha nahi. Doosre tareeke se bolo.',
   '{words} Your credit was given back.': '{words} Aapka credit wapas mil gaya.',
+  '{words} Your next try here will not use another credit.': '{words} Yahan dobara try karne par aur credit nahi lagega.',
   'That did not work. Check the internet and try again.': 'Yeh nahi hua. Internet check karke phir try karo.',
   '{name} is added.': '{name} jud gaye.',
   'Plan renewed.': 'Plan renew ho gaya.',
@@ -1353,6 +1396,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Sent to {app} in the app. 1 member without the app is ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wala 1 member WhatsApp par ready hai.',
   'Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wale {wa} members WhatsApp par ready hain.',
   'Sent to {app} in the app.': 'App mein {app} ko bheja.',
+  'Goes out {when} to {app} in the app.': 'App mein {app} ko {when} ko jayega.',
+  'Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
+  'Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
@@ -1382,7 +1430,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{festival} is expected tomorrow (the moon decides the day)': '{festival} kal hone ki ummeed hai (din chaand se tay hota hai)',
   '{festival} is around {days} days away': '{festival} lagbhag {days} din mein hai',
   '{festival} is in {days} days': '{festival} {days} din mein hai',
-  'Plans ending this week: {n}': 'Is hafte khatam hone wale plans: {n}',
+  'Plans ending in the next 7 days: {n}': 'Agle 7 din mein khatam hone wale plans: {n}',
   'Fees due: {n} members, {amount}': 'Fees baaki: {n} members, {amount}',
   'Fees due: 1 member, {amount}': 'Fees baaki: 1 member, {amount}',
   'Not seen for {days}+ days: {n}': '{days}+ din se nahi aaye: {n}',
@@ -1531,6 +1579,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Save plan · {credits} credits': 'Plan save karo · {credits} credits',
   'The AI wrote a plan that could not be used. Try again.': 'AI ka likha plan kaam ka nahi tha. Phir try karo.',
   '{words} Your credits were given back.': '{words} Aapke credits wapas mil gaye.',
+  '{words} Your next try here will not use any more credits.': '{words} Yahan dobara try karne par aur credits nahi lagenge.',
   'Only a plan the AI wrote uses credits.': 'Sirf AI ke likhe plan mein credits lagte hain.',
   'Workout plan saved for {name}. It is in Workout plans.': '{name} ka workout plan save ho gaya. Yeh Workout plans mein hai.',
   'Workout plan saved. It is in Workout plans, ready to send to members.': 'Workout plan save ho gaya. Yeh Workout plans mein hai, members ko bhejne ke liye ready.',
@@ -1766,6 +1815,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Abhi aapke liye kuch baaki nahi hai. Members ke naye messages aur requests yahan dikhenge.',
   'Removed from your list.': 'Aapki list se hata diya.',
   Opened: 'Khol liya',
+  Seen: 'Dekh liya',
   'Removed · Not done yet': 'Hataya · Abhi hua nahi',
   'Not opened': 'Khola nahi gaya',
   // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number (R-1007: now the bell's groups).
@@ -1775,11 +1825,22 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Do today': 'Aaj karo',
   'For your info': 'Aapki jaankari ke liye',
   'See request': 'Request dekho',
+  // R-1124: Today's small card about a request opened from the bell (logic/openRequest.ts REQUEST_WORDS).
+  'Opening the request…': 'Request khul rahi hai…',
+  'This request is already finished.': 'Yeh request pehle hi poori ho chuki hai.',
+  'We could not find this request. It may be old, or from another branch. Look for the person in Enquiries.':
+    'Yeh request nahi mili. Shayad yeh purani hai, ya kisi aur branch ki hai. Is vyakti ko Enquiries mein dhoondo.',
+  'We could not load your requests. Check your internet, then tap "Try again".':
+    'Aapki requests load nahi hui. Internet check karo, phir "Phir se try karo" dabao.',
+  'You have no internet, so we cannot open this request. Connect to the internet, then tap "Try again".':
+    'Internet nahi hai, isliye yeh request nahi khul sakti. Internet se judo, phir "Phir se try karo" dabao.',
+  'Open Enquiries': 'Enquiries kholo',
   Reply: 'Jawab do',
   Review: 'Dekho aur faisla karo',
   'Confirm number': 'Number confirm karo',
   'Fees were due on {day}. Open Dues on Money to see who still has to pay.': '{day} ko fees due thi. Kaun abhi baaki hai, Money ke Dues mein dekho.',
   'Check staff': 'Staff check karo',
+  'See why': 'Kyun, dekho',
   'See order': 'Order dekho',
   'Open enquiry': 'Enquiry kholo',
   '{verb}: {line}': '{verb}: {line}',
@@ -1788,6 +1849,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Done {when}': 'Kiya gaya: {when}',
   'Opened {when}': 'Khola gaya: {when}',
   'Removed {when}': 'Hataya gaya: {when}',
+  'Seen {when}': 'Dekha gaya: {when}',
   'Came in {when}': 'Aaya: {when}',
   'What was done, opened or removed in the last 7 days, and older news you did not open. Tap a line to open it.':
     'Pichhle 7 din mein jo ho gaya, khola gaya ya hataya gaya, aur purani khabar jo aapne kholi nahi. Kholne ke liye line par tap karein.',
@@ -1823,7 +1885,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Joined {when}': 'Join kiya {when}',
   // R-915 "Remove test member" (5 Dec 2026, English approved with the board; words: owner checks at UAT).
   'Remove test member': 'Test member hatao',
-  'This button only shows on your test gym.': 'Yeh button sirf aapke test gym par dikhta hai.',
+  'These buttons only show on your test gym.': 'Ye buttons sirf aapke test gym par dikhte hain.',
   'Remove {name} completely?': '{name} ko poori tarah hatana hai?',
   'This removes {name} from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.':
     '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi: memberships, payments aur receipts, check-ins, enquiries, app link, messages, shop orders aur alerts.',
@@ -1837,8 +1899,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Keep member': 'Member rakho',
   'Remove member': 'Member hatao',
   'Removing…': 'Hata rahe hain…',
-  'You removed {name} completely. They can now join again as a new member.':
-    'Aapne {name} ko poori tarah hata diya. Ab woh naye member ki tarah phir se join kar sakte hain.',
+  'You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.':
+    'Aapne {name} aur unki saari gym jaankari hata di. Unka MettleUp app account aur workouts rahenge, aur woh aapke gym code se naye member ki tarah phir se join kar sakte hain.',
   'We could not remove {name}. Check your internet connection and try again.':
     '{name} ko hata nahi paaye. Apna internet check karke phir try karein.',
   'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.':
@@ -1847,6 +1909,39 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Test member sirf gym owner hata sakte hain. Owner se sign in karke phir try karne ko kahein.',
   'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.':
     '{name} ke kuch badlav is computer se abhi internet par save ho rahe hain. Thoda rukiye, save hone ke baad phir try karein.',
+  // F476 the lock and the result pop-up (words: openspec/changes/join-answer-fixes/design.md D4).
+  '{name} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.':
+    '{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Humne kuch delete nahi kiya. Naye member ki tarah test karne ke liye apne test number se join karein.',
+  '{name} has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE.':
+    '{name} ka phone number nahi hai, isliye hum nahi bata sakte ki woh test person hain ya asli member. Abhi kuch delete nahi hua hai. Aage badhne par unka MettleUp account aur is gym ke unke records hamesha ke liye delete kar diye jayenge. Aage badhne ke liye REMOVE type karein.',
+  '{name} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE.':
+    '{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Remove karne par is gym mein unke payments, receipts aur visits hamesha ke liye delete kar diye jayenge. Record rakhne ke liye "Archive member" use karein. Remove karne ke liye REMOVE type karein.',
+  'Type REMOVE': 'REMOVE type karein',
+  'You removed {name}': 'Aapne {name} ko remove kar diya',
+  // F395 "Start as a new member" (17 Dec 2026; words: openspec/changes/start-as-new-member/design.md E7).
+  'Start as a new member': 'Naye member ki tarah shuru karein',
+  'Start {name} again as a new member?': '{name} ko naye member ki tarah dobara shuru karein?',
+  'This removes {name} from this gym and deletes everything about them here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it.':
+    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul "Test member hatao" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge.',
+  'We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.':
+    'Jo app account kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge.',
+  'Start as new': 'Naye sire se shuru karein',
+  'Starting again…': 'Dobara shuru ho raha hai…',
+  "To clear the app on an Android phone, press and hold the app's icon, tap \"App info\", then \"Storage\", then \"Clear storage\" (some phones say \"Clear data\"). On an iPhone, delete the app and install it again.":
+    'Android phone par app clear karne ke liye app ke icon ko dabakar rakhein, "App info" dabayein, phir "Storage", phir "Clear storage" (kuch phones par "Clear data"). iPhone par app delete karke dobara install karein.',
+  '{name} can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.':
+    '{name} ab naye member ki tarah shuru kar sakte hain. Humne unka MettleUp app account delete kar diya. Ab unke phone par app clear karein.',
+  'You removed {name} from this gym. We kept their MettleUp app account, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.':
+    'Aapne {name} ko is gym se hata diya. Unka MettleUp app account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein.',
+  'You removed {name} from this gym and deleted {count} of their MettleUp app accounts. We kept another one, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.':
+    'Aapne {name} ko is gym se hata diya aur unke {count} MettleUp app account delete kar diye. Ek aur account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein.',
+  'You removed {name} from this gym. We could not find a MettleUp app account to delete from here. If they used the app on a test phone, open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account".':
+    'Aapne {name} ko is gym se hata diya. Hum yahan se delete karne ke liye koi MettleUp app account nahi dhoondh paaye. Agar unhone test phone par app use kiya tha, to wahan app kholein. "Profile" tab par jaayein, "Settings" dabayein (upar daayein gear), "Your data" ke neeche "Erase or start over" dabayein, "Erase all data" dabayein aur "Delete my account" chunein.',
+  'is also used by gym staff': 'gym staff ke liye bhi use hota hai',
+  'was used for MettleUp Plus': 'MettleUp Plus ke liye use hua tha',
+  'is also used at a real gym': 'kisi asli gym mein bhi use hota hai',
+  'is also used by another gym member': 'kisi aur gym member ke liye bhi use hota hai',
+  'was made before they joined this gym': 'is gym ko join karne se pehle bana tha',
   // R-916: an app member with no confirmed number, added from their row and shown as one person (5 Dec 2026).
   'Could not save. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
   'Is this the {name} on your list?': 'Kya yeh aapki list wale {name} hain?',
@@ -1900,6 +1995,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Ask them for their own mobile number and type it here. Two members cannot share one number yet.': 'Unse unka apna mobile number poochhkar yahan type karein. Abhi do members ek number share nahi kar sakte.',
   'The plan goes on {name}’s page. No second member is made, and their name is not changed.': 'Plan {name} ke page par jayega. Doosra member nahi banega, aur unka naam nahi badlega.',
   '{name} is saved, but the plan was not. Check the plan and press the button again.': '{name} save ho gaye, lekin plan save nahi hua. Plan check karke button phir se dabayein.',
+  '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.':
+    '{name} ka naam save ho gaya. Plan aur payment save karte waqt internet chala gaya. Dono is device par rakhe hain aur internet aate hi chale jayenge. Paise dobara mat lijiye. Aap yeh form band kar sakte hain.',
+  '{name} is on the member list already. Keep this page open: their request closes by itself when the internet is back.':
+    '{name} member list mein aa chuke hain. Yeh page khula rakhiye: internet aate hi unki request apne aap band ho jayegi.',
+  // R-1189: who asked, above the first step of an "Ask the desk to add me" form.
+  '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.':
+    '{name} ne aapke gym se kaha hai ki unhe member bana lijiye. Unka number WhatsApp se verify ho chuka hai.',
+  'This person asked your gym to add them as a member. Their number is verified with WhatsApp.':
+    'Is person ne aapke gym se kaha hai ki unhe member bana lijiye. Unka number WhatsApp se verify ho chuka hai.',
   '{name} asked to become a member.': '{name} ne member banne ke liye kaha hai.',
   '{name} asked to become a member and paid online.': '{name} ne member banne ke liye kaha hai aur online pay kar diya hai.',
   '{name} asked to become a member. They have not paid yet.': '{name} ne member banne ke liye kaha hai. Abhi pay nahi kiya hai.',
@@ -1941,10 +2045,19 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Already paid online': 'Pehle hi online pay kiya',
   'Check that {amount} shows in your bank or UPI app, then approve.': 'Check karein ki {amount} aapke bank ya UPI app mein dikh raha hai, phir approve karein.',
   'They say they paid {amount} by UPI. Check that it shows in your bank or UPI app, then approve.': 'Woh kehte hain ki {amount} UPI se pay kiye. Check karein ki yeh aapke bank ya UPI app mein dikh raha hai, phir approve karein.',
+  'This online payment was a test, so no money came in. Press "Approve and make member" first, then take {amount} from them at the desk.': 'Yeh online payment sirf test tha, isliye paise nahi aaye. Pehle "Approve and make member" dabayein, phir desk par unse {amount} lijiye.',
+  'test payment': 'test payment',
+  'The person chose this plan online, and you cannot change it here.': 'Yeh plan unhone online chuna hai. Aap ise yahan nahi badal sakte.',
   'Total to pay': 'Kul dena hai',
   '+ {fee} joining fee': '+ {fee} joining fee',
   'Paid in full': 'Poora pay ho gaya',
   'Nothing due': 'Kuch baaki nahi',
+  'This plan is paid in full': 'Is plan ka poora pay ho gaya',
+  'Still due on this plan': 'Is plan par abhi baaki',
+  'Still due on their other plans': 'Unke doosre plans par abhi baaki',
+  'Booked, not started': 'Book hua, shuru nahi hua',
+  'To take this money, save this plan first. Then tap "Collect payment" on their page.':
+    'Yeh paisa lene ke liye pehle yeh plan save karein. Phir unke page par "Collect payment" dabayein.',
   'Goes to {upi}. Saved with this payment for the desk.': '{upi} par jayega. Desk ke liye is payment ke saath save hota hai.',
   'Nothing was saved.': 'Kuch save nahi hua.',
   'Checking…': 'Check ho raha hai…',
@@ -1972,6 +2085,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Change {part}': '{part} badliye',
   'Check': 'Check',
   'Check and save': 'Check karke save kariye',
+  // R-1189: a tap on an alert while a form is open (ui/alertTaps.ts).
+  'A form is open on this page. Open the alert now? What you typed in the form will be lost.':
+    'Is page par ek form khula hai. Alert abhi kholna hai? Form mein jo likha hai woh mit jayega.',
   'Comes with a pass: {company}': 'Pass ke saath aate hain: {company}',
   'Discount': 'Discount',
   'Full {amount}': 'Poora {amount}',

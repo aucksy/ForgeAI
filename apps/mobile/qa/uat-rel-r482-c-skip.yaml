@@ -65,6 +65,27 @@ appId: com.mettleup.app
 - assertNotVisible: 'None of your routines.*'
 - assertNotVisible: 'Your routines give.*'
 - takeScreenshot: rel-r482-c3-restart-still-gone
+# ---------------------------------------------------------------- R-1143: Charts is quiet about the calves too
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Charts"
+- extendedWaitUntil:
+    visible: "Last 7 days"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Last 7 days'
+# The Balance check sits between the body map and this title: with the title in the middle, a card would be in view.
+- scrollUntilVisible:
+    element: "^Sets per muscle group$"
+    centerElement: true
+    timeout: 20000
+- assertNotVisible: '^Calves: .* a week.*'
+- takeScreenshot: rel-r1143-charts-quiet
+- runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- Settings: bring it back
 - runFlow:
     file: sub-settings-page.yaml

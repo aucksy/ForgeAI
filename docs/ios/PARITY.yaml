@@ -88,14 +88,14 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.setWatchAccent, forge-rest.openWatch, forge-rest.watchAppState, forge-rest.installOnWatch, forge-rest.watchVersions, forge-rest.updateOnWatch, forge-rest.watchDiag,
-                  forge-rest.setWatchLock]
+                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout]
       gradle: [com.google.android.gms:play-services-wearable, androidx.wear:wear-remote-interactions, com.google.guava:listenablefuture]
 
   - id: watch-app
     name: The watch app (Wear OS today) [3]
     android: done
     ios: todo
-    reason: React Native cannot run on Apple Watch; a SwiftUI watch app through @bacons/apple-targets, speaking the same protocol. It must match the Wear OS logging screens, including R-455 (12 Nov 2026) - the Digital Crown changes the reps with nothing tapped (the weight on a weight-only set), each number has a thin outline, the crown's arc shows dim at rest, the first wake turn changes nothing, and the one-time tip "Tap a number, then turn the dial" replaces Previous on an exercise's first set until used 3 times (or shown on 10 exercises). R-723 (30 Nov 2026) - the Wear OS app shows a one-time "New on your watch" card after an update (at most 2 lines, the watch lines of this version's What's new); the Apple Watch app must show the same, from the same lines. Until it exists an iPhone member misses nothing, as there is no watch app to update. The phone's "Your watch is updated" line rides on watch-link-phone-side (it needs forge-rest.watchVersions).
+    reason: React Native cannot run on Apple Watch; a SwiftUI watch app through @bacons/apple-targets, speaking the same protocol. It must match the Wear OS logging screens, including R-455 (12 Nov 2026) - the Digital Crown changes the reps with nothing tapped (the weight on a weight-only set), each number has a thin outline, the crown's arc shows dim at rest, the first wake turn changes nothing, and the one-time tip "Tap a number, then turn the dial" replaces Previous on an exercise's first set until used 3 times (or shown on 10 exercises). R-723 (30 Nov 2026) - the Wear OS app shows a one-time "New on your watch" card after an update (at most 2 lines, the watch lines of this version's What's new); the Apple Watch app must show the same, from the same lines. Until it exists an iPhone member misses nothing, as there is no watch app to update. The phone's "Your watch is updated" line rides on watch-link-phone-side (it needs forge-rest.watchVersions). It follows openspec/specs/watch-phone-link - settings as settings, a start time for each workout, a saved counter with an install id, and Done keeps the set.
     blocking: false
     covers:
       paths: [android/wear]
@@ -179,7 +179,7 @@ features:
     reason: On iPhone every feature is open (R-721, Apple 3.1.1), so there is nothing to connect for. The gym QR poster sends iPhone people to a coming-soon page; a gym code still arrives through the universal invite link. The connect-gym screen redirects and the verify pop-up never draws on iPhone.
     blocking: false
     covers:
-      functions: [forge-phone.installReferrer, forge-phone.installReferrerDetails]
+      functions: [forge-phone.installReferrer, forge-phone.installReferrerDetails, forge-phone.installReferrerAnswer]
       gradle: [com.android.installreferrer:installreferrer]
       # R-917: the app frame reads Play's install link at every start (Android only; iPhone has no Play referrer).
       # R-1060: connect-gym.tsx is only a redirect to the Gym tab now (same on both phones), so it left this line.
@@ -196,6 +196,15 @@ features:
       gradle: [com.android.billingclient:billing]
       # R-899: the iPhone app's In-App Purchase capability (prebuild makes ios/ fresh, so it comes from app config).
       plugins: [./modules/forge-billing/ios/withInAppPurchase.js]
+
+  - id: crash-reports-phone-part
+    name: Crashes that the screen code cannot see are reported (R-1139)
+    android: done
+    ios: done
+    reason: "iPhone reads Apple's own crash reports. Not seen on iPhone: the app closed because memory is full."
+    blocking: false
+    covers:
+      functions: [forge-crash.collect, forge-crash.done, forge-crash.testCrash]
 
   - id: shared-file-import
     name: A Hevy/Strong export shared to the app from the share menu [1a]
@@ -223,7 +232,7 @@ features:
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,
               src/shop/noticeTaskSync.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts,
-              src/lib/catchUpSync.ts]
+              src/lib/catchUpSync.ts, src/shop/trayClear.ts]
       functions: [forge-rest.ringIfMuted]
       plugins: [expo-notifications]
       app_json_android: [googleServicesFile]

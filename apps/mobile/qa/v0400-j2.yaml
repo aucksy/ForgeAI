@@ -16,9 +16,15 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 try-out 50607538547 (owner phone, text 1.3, part J2R at-failure.png): with "Pull A" centred, "Push A" below it
+# was off the screen's edge. Scroll down to each card in turn (no centring): the lower one ends near the bottom
+# and the upper one shows just above it, in either order. Both must then be on screen for the drag.
 - scrollUntilVisible:
     element: "Start routine Pull A"
-    centerElement: true
     timeout: 30000
+- scrollUntilVisible:
+    element: "Start routine Push A"
+    timeout: 30000
+- assertVisible: "Start routine Pull A"
 - assertVisible: "Start routine Push A"
 - takeScreenshot: j2-before-drag

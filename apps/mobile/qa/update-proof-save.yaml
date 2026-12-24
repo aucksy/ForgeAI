@@ -1,0 +1,110 @@
+# R-1099 (faster-release-check D12): the release run's update proof (scripts/ci/update_proof.py), step 1 of 2. On the
+# PREVIOUS published release, freshly installed, one real workout is saved: Barbell Bench Press 62.5 kg x 8 (500 kg).
+# The published app has no test shortcuts: its first screen asks for a sign-in. With no internet it offers "Start a
+# workout" (R-1011, D5), the one way in with no account, so the script turns airplane mode on first and leaves it on.
+# This file may run against an OLDER app than the one in this checkout: update_proof.py takes that release's own copy
+# of the flows (its words), and this one only while that release has none.
+appId: com.mettleup.app
+---
+- launchApp:
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install (the intro screens first)
+- extendedWaitUntil:
+    visible: "^Skip$|^You.re offline$"
+    timeout: 180000
+# in-view: the intro's Skip sits at the top of its screen
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You.re offline$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Start a workout$"
+- takeScreenshot: update-01-old-first-screen
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-offline-go"
+- tapOn:
+    id: "sign-first-offline-go"
+# in-view: the step label is the top of the page just opened
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Your name"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: "Your name"
+- eraseText
+- inputText: "QA Member"
+- hideKeyboard
+# Next is found and tapped by its id, never its words (the keyboard has a Next of its own).
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+# in-view: the question is the top of step 2 just opened
+- extendedWaitUntil:
+    visible: "Kilograms or pounds\\?"
+    timeout: 30000
+- tapOn: "^Kilograms$"
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+# in-view: the step label is the top of step 3 just opened
+- extendedWaitUntil:
+    visible: "Step 3 of 3"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Build muscle'
+- tapOn: "Build muscle"
+# below: the levels sit under the goals on step 3
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Intermediate"
+- tapOn: "Intermediate"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Start training"
+- tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 120000
+- runFlow:
+    file: xc-sub-bench.yaml
+    env:
+      WEIGHT: " 62.5"
+      REPS: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+# in-view: a question that floats over the workout; it does not scroll
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: update-02-old-set-done
+- runFlow: sub-uat-r439-finish.yaml
+# The previous version itself shows the workout: only then is a missing one after the update the update's fault.
+- runFlow: update-proof-read.yaml

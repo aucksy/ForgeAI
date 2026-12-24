@@ -73,6 +73,23 @@ describe('page changes are counted from the browser events (R-670)', () => {
     expect(addressChangeCount() - before).toBe(2);
   });
 
+  it('R-1124: a request opened on Today is still Today: going there and back counts nothing', () => {
+    const w = fakeWindow('#/');
+    stop = subscribeAddress(() => undefined);
+    const before = addressChangeCount();
+    w.location.hash = '#/request/0b8c1c1e';
+    w.dispatchEvent(hashChange('#/', '#/request/0b8c1c1e'));
+    w.location.hash = '#/';
+    w.dispatchEvent(Object.assign(new Event('hashchange'), { oldURL: '', newURL: '' }));
+    expect(addressChangeCount() - before).toBe(0);
+    // From another page it is a move to Today.
+    w.location.hash = '#/money';
+    w.dispatchEvent(hashChange('#/', '#/money'));
+    w.location.hash = '#/request/0b8c1c1e';
+    w.dispatchEvent(hashChange('#/money', '#/request/0b8c1c1e'));
+    expect(addressChangeCount() - before).toBe(2);
+  });
+
   it('an event for the page already on screen counts nothing', () => {
     const w = fakeWindow('#/money');
     stop = subscribeAddress(() => undefined);

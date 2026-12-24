@@ -14,6 +14,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 - runFlow: sub-workout-fresh.yaml
 - runFlow:
     file: sub-see.yaml

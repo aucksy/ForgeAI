@@ -126,7 +126,7 @@ export const REASK_WORDS = {
       more: 'When "Messages" is on and your phone allows notifications, your gym\'s news and offers, like new opening hours, a holiday or a discount, and its replies to you pop up on your phone.',
     },
   ],
-  stay: 'You stay in your gym even if you leave these off. You can change them anytime in Settings.',
+  stay: 'You stay in your gym even if you switch these off. You can change them anytime in Settings.',
   /** The required box: "I'm 18 or older and agree to the Terms and Privacy notice", the two names are links. */
   agreeLead: "I'm 18 or older and agree to the ",
   agreeTerms: 'Terms',

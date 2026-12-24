@@ -16,7 +16,7 @@ import { color } from './kit';
 
 const GAP = 8;
 /** The person's own scroll, tap or typing: from then on the page is theirs. */
-const HANDS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+export const HANDS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
 
 /** How far down the sticky or fixed bars cover the top of the screen, and from where they cover the bottom. */
 function covers(): { top: number; bottom: number } {
@@ -90,7 +90,10 @@ export function landOn(row: HTMLElement, anchor: HTMLElement | null): () => void
  * came back wrong. Now the ring is only an attribute, and the colours are the theme's own (they follow a switch).
  * A row whose look is drawn by a child (Joined in the app: a button holding a card) says so with data-ring-child,
  * and the child gets the same tint (feel review 4: Vikram got a thin outline where everyone else got a filled box). */
+// R-1124 (picture review, 22 Dec 2026): a request row has no padding of its own, so its ring sits 5 px outside it; inside,
+// it covered the first letters ("Is it their number?").
 const RING_CSS = `[data-found-ring]{outline:2px solid ${color.accent}!important;outline-offset:-2px!important;background-color:${color.accentSoft}!important}
+[data-found-ring][data-request-row]{outline-offset:5px!important;border-radius:4px;box-shadow:0 0 0 5px ${color.accentSoft}}
 [data-found-ring][data-ring-child]{background-color:transparent!important}
 [data-found-ring][data-ring-child]>*{box-shadow:inset 0 0 0 100vmax ${color.accentSoft}!important}`;
 

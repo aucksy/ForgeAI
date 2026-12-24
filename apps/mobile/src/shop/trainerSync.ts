@@ -22,6 +22,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { termsPaused } from './termsReask';
 import { askErrorWords, type AskChoices, type AskQuestion } from './askTrainer';
+import { hasGymNoteStandIn } from './gymNoteStandIn';
 import {
   apiAskChoices,
   apiAskQuestions,
@@ -36,8 +37,9 @@ import {
   apiTrainerStop,
   type TrainerCall,
 } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
-import { createMateSharer, type MateOutcome, type MateSendResult, type MateTrigger } from './mateShare';
+import { createMateSharer, type MateOutcome, type MateSendResult, type MateTrigger, type StillMine } from './mateShare';
 import { ONE_YEAR, SHARE_A_YEAR, THREE_MONTHS, recentFrom, sharingSinceDay, threeMonthsOf, trainerRecentFrom, type RecentWorkout } from './trainerRecent';
 import { TRAINER_RECORD_DAYS, trainerFrom, trainerSummaryFrom, type TrainerStatus, type TrainerSummary } from './trainerShare';
 import type { GymLink } from './types';
@@ -62,15 +64,17 @@ let joinDayAskedFor: string | null = null;
 /**
  * F218: the member's start date on the gym's own list, for a phone that kept no join day (joined before R-86). Kept on
  * the phone once the gym gives it. Without 0092, or with no day on the gym's list, or offline: null, and the share
- * goes exactly the 0.78.0 way (from the first day this phone shared). Never throws; never shows the member anything.
+ * goes exactly the 0.78.0 way (from the first day this phone shared). Throws only GymJobStopped (`stillMine`, R-1132:
+ * nothing is kept then); never shows the member anything.
  */
-async function gymJoinDay(memberId: string, memberKey: string | null): Promise<string | null> {
+async function gymJoinDay(memberId: string, memberKey: string | null, stillMine?: StillMine): Promise<string | null> {
   const { keepGymJoinDay, keptGymJoinDay } = await import('./gymReminders');
   const kept = await keptGymJoinDay(memberId);
   if (kept) return kept;
   if (!memberKey || joinDayMissing || joinDayAskedFor === memberId) return null;
   try {
     const r = await apiMemberJoinDay(memberKey);
+    await stillMine?.();
     if (!r.ok) {
       if ('missing' in r) {
         joinDayMissing = true;
@@ -88,6 +92,7 @@ async function gymJoinDay(memberId: string, memberKey: string | null): Promise<s
     await keepGymJoinDay(memberId, r.data);
     return r.data;
   } catch (e) {
+    if (e instanceof GymJobStopped) throw e;
     console.warn('[trainer] reading the gym start date failed; sharing from the first day this phone shared', e);
     return null;
   }
@@ -98,23 +103,26 @@ async function gymJoinDay(memberId: string, memberKey: string | null): Promise<s
  * joined before R-86 kept no day) F218 the member's start date on the gym's own list, else the first day it shared,
  * kept. No link: today. The 12-month cap still applies after this. Exported for its test (trainerJoinDay.test.ts).
  */
-export async function sharingSince(today: string): Promise<string> {
+export async function sharingSince(today: string, stillMine?: StillMine): Promise<string> {
   const link = useGymShop.getState().link;
   const memberId = link?.memberId;
   if (!memberId) return today;
   const { appJoinedOn, shareFirstSeenOn } = await import('./gymReminders');
   const joined = await appJoinedOn(memberId);
   if (joined) return sharingSinceDay(joined, today, today);
-  const gym = await gymJoinDay(memberId, link?.memberKey ?? null);
+  const gym = await gymJoinDay(memberId, link?.memberKey ?? null, stillMine);
+  await stillMine?.();
   // The first share day is kept either way, so a later failed read never moves the start.
   return sharingSinceDay(null, await shareFirstSeenOn(memberId, today), today, gym);
 }
 
 /**
- * This phone's working sets of the last 12 weeks (never before `since`, R-551), and each exercise's heaviest
- * weight from before the last 30 days (only to tell a new best; never sent).
+ * This phone's working sets of the last 12 weeks (never before `since`, R-551), and its new bests of the last 30
+ * days: the phone's own "Heaviest weight" records (R-1143), so "Start records fresh", easy weeks and a first
+ * workout count for the trainer as they do on the phone. A failed read of the records stops this send.
+ * Exported for its test (r1143NewBests.test.ts).
  */
-async function buildSummary(since: string): Promise<TrainerSummary> {
+export async function buildSummary(since: string): Promise<TrainerSummary> {
   const today = todayISO();
   const from = since > trainerFrom(today) ? since : trainerFrom(today);
   const recordFrom = addDays(today, -(TRAINER_RECORD_DAYS - 1));
@@ -127,17 +135,17 @@ async function buildSummary(since: string): Promise<TrainerSummary> {
       WHERE ws.date_iso >= ? AND ws.date_iso <= ?`,
     [from, today],
   );
-  const prior = await db.getAllAsync<{ exercise_id: string; w: number }>(
-    `SELECT se.exercise_id, MAX(se.weight_kg) AS w
-       FROM set_entries se
-       JOIN workout_sessions ws ON ws.id = se.session_id
-      WHERE ws.date_iso < ? AND se.is_warmup != 1
-      GROUP BY se.exercise_id`,
-    [recordFrom],
-  );
+  const bestsFrom = recordFrom > from ? recordFrom : from;
+  const ids = [...new Set(rows.filter((r) => r.date_iso >= bestsFrom).map((r) => r.exercise_id))];
+  const { flattenEvents, getRecordsByExercise } = await import('@/tracker/services/recordsService');
+  const events = ids.length > 0 ? flattenEvents(await getRecordsByExercise(ids)) : [];
   return trainerSummaryFrom(
     rows.map((r) => ({ workoutId: r.sid, dateISO: r.date_iso, exerciseId: r.exercise_id, name: r.name, weightKg: r.weight_kg, reps: r.reps })),
-    new Map(prior.map((p) => [p.exercise_id, p.w])),
+    events.flatMap((e) =>
+      e.kind === 'weight' && e.set != null && e.set.weightKg > 0 && e.dateISO >= bestsFrom && e.dateISO <= today
+        ? [{ exerciseId: e.exerciseId, name: e.exerciseName, weightKg: e.set.weightKg, reps: e.set.reps, dateISO: e.dateISO }]
+        : [],
+    ),
     today,
   );
 }
@@ -177,18 +185,21 @@ let v3Missing = false;
 
 type TrainerShare = { summary: TrainerSummary; recent: RecentWorkout[] | null };
 
-async function sendShare(key: string, s: TrainerShare): Promise<MateSendResult> {
+/** `stillMine` before each shorter share: the gym's answer came in between (the first one was looked at by the caller). */
+async function sendShare(key: string, s: TrainerShare, stillMine: StillMine): Promise<MateSendResult> {
   if (SHARE_A_YEAR && !v3Missing && !v2Missing && s.recent) {
     const r3 = await apiTrainerShare3(key, s.summary, s.recent);
     if (!(!r3.ok && 'missing' in r3)) return asSend(r3);
     v3Missing = true;
     console.log('[trainer] the gym server has no 12-month progress yet (0084 not live); sending 3 months');
+    await stillMine();
   }
   if (!v2Missing && s.recent) {
     const r = await apiTrainerShare2(key, s.summary, threeMonthsOf(s.recent, todayISO()));
     if (!(!r.ok && 'missing' in r)) return asSend(r);
     v2Missing = true;
     console.log('[trainer] the gym server has no recent-workouts view yet (0053 not live); sending the weekly summary only');
+    await stillMine();
   }
   return asSend(await apiTrainerShare(key, s.summary));
 }
@@ -217,8 +228,9 @@ const sharer = createMateSharer<TrainerShare>({
   shareOn: () => usePhonePrefs.getState().shareWithTrainers,
   pending: () => usePhonePrefs.getState().trainerSharePending,
   clearPending: () => usePhonePrefs.getState().setTrainerSharePending(false),
-  build: async () => {
-    const since = await sharingSince(todayISO());
+  begin: beginGymJob,
+  build: async (stillMine) => {
+    const since = await sharingSince(todayISO(), stillMine);
     const summary = await buildSummary(since);
     // A failed read of the recent workouts never stops the weekly summary.
     const recent = v2Missing ? null : await buildRecent(since).catch((e: unknown) => {
@@ -326,12 +338,20 @@ export async function readAskChoices(link: GymLink): Promise<AskChoices | null> 
   }
 }
 
+/** QA builds only (R-1136 D14, tracker/services/qaGymNote.ts): one made-up question beside the server's; null in every store build. */
+let qaQuestion: AskQuestion | null = null;
+export function setAskQuestionForQa(q: AskQuestion, extra: unknown): boolean {
+  if (!hasGymNoteStandIn(extra)) return false;
+  qaQuestion = q;
+  return true;
+}
+
 /** The member's questions (newest first); null when unknown or not live. Never throws. */
 export async function readAskQuestions(link: GymLink): Promise<AskQuestion[] | null> {
   if (askMissing) return null;
   try {
     const r = await apiAskQuestions(link.memberKey);
-    if (r.ok) return r.data;
+    if (r.ok) return qaQuestion ? [qaQuestion, ...r.data] : r.data;
     if ('missing' in r) {
       askMissing = true;
       return null;

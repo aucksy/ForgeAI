@@ -7,6 +7,7 @@ import { DemoApp } from './crm/demo/DemoApp';
 import { installDemoLockdown } from './crm/demo/lockdown';
 import { listenForInstall } from './crm/install';
 import { readCloudGym } from './crm/shop/cloudGym';
+import { listenForAlertTaps } from './crm/ui/alertTaps';
 import { isDemoAddress, lockForDemo } from './lib/demoLock';
 import { applyTheme, savedTheme } from './theme';
 import './index.css';
@@ -29,6 +30,8 @@ if (demo) {
 } else {
   // Chrome's install offer can arrive before React draws anything: catch it first.
   listenForInstall();
+  // R-1189: a tap on an alert is answered by the open page (public/sw.js openPanel).
+  listenForAlertTaps();
 }
 // The saved dark | light choice, before the first frame, so a light panel never flashes dark.
 applyTheme(savedTheme());

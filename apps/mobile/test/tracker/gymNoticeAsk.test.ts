@@ -165,6 +165,17 @@ describe('F444 D8 / R9: the iPhone shows a gym pop-up with the app open', () => 
     });
   });
 
+  it('a changed diet plan: the page that shows it reads the gym again; a message changes no page', async () => {
+    const show = await handler();
+    const { freshNumber } = await import('@/shop/gymFresh');
+    const before = freshNumber('diet_plan');
+    await show({ aps: {}, body: { kind: 'gym-message', route: '/shop', push: 'diet_plan', gymId: 'g1' } });
+    await vi.waitFor(() => expect(freshNumber('diet_plan')).toBe(before + 1));
+    await show({ kind: 'gym-message', route: '/shop/inbox', push: 'message' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(freshNumber('diet_plan')).toBe(before + 1);
+  });
+
   it('NEGATIVE: anything that is not a gym, rest or hold alert still shows nothing', async () => {
     const show = await handler();
     expect((await show({ kind: 'something-else' })).shouldShowBanner).toBe(false);

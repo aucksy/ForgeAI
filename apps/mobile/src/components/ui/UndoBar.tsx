@@ -1,16 +1,18 @@
 /**
  * The one Undo bar (Appendix B: "Undo for deletes, rather than 'Are you sure?'"). It stays at
  * least 6 s, stands still while a finger is on it, and goes when the time is up or the action
- * is tapped. Place it yourself (e.g. absolute, above the bottom safe area); give it
+ * is tapped. With a screen reader on it stays 20 s, and never shorter than the phone's own setting for short
+ * messages asks (R-1136). Place it yourself (e.g. absolute, above the bottom safe area); give it
  * `key={thing.id}` so a new delete starts a fresh clock.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
+import { onIphone } from '@/lib/onIphone';
 import { color, radius, shadow, space, type } from '@/theme/tokens';
 
-import { undoClock } from './undoClock';
+import { UNDO_MIN_MS, undoClock, undoStayMs } from './undoClock';
 import { useReduceMotion } from './useReduceMotion';
 
 export interface UndoBarProps {
@@ -21,7 +23,7 @@ export interface UndoBarProps {
   onAction: () => void;
   /** Called once when the time runs out (not after the action). */
   onDismiss: () => void;
-  /** How long it stays; never less than 6000 ms. */
+  /** How long it stays at least; never less than 6000 ms. */
   durationMs?: number;
 }
 
@@ -40,6 +42,33 @@ export function UndoBar({ message, actionLabel = 'Undo', onAction, onDismiss, du
     }, undoClock.left(clock.current, Date.now()));
     return () => clearTimeout(t);
   });
+
+  // Once, when the bar opens (a new change opens a new bar: its `key`).
+  useEffect(() => {
+    let live = true;
+    // The live region below speaks on Android only.
+    if (onIphone()) AccessibilityInfo.announceForAccessibility(message);
+    const failed = (what: string, e: unknown) => console.warn('[undo bar] the phone did not say', what, e);
+    void Promise.all([
+      AccessibilityInfo.isScreenReaderEnabled().catch((e: unknown) => {
+        failed('if a screen reader is on', e);
+        return false;
+      }),
+      AccessibilityInfo.getRecommendedTimeoutMillis(UNDO_MIN_MS).catch((e: unknown) => {
+        failed('how long a message stays', e);
+        return UNDO_MIN_MS;
+      }),
+    ]).then(([readerOn, phoneMs]) => {
+      const extra = undoStayMs(durationMs, phoneMs, readerOn) - undoStayMs(durationMs, UNDO_MIN_MS, false);
+      if (!live || finished.current || extra <= 0) return;
+      clock.current = undoClock.stretch(clock.current, extra);
+      setTick((n) => n + 1);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hold = () => {
     clock.current = undoClock.pause(clock.current, Date.now());

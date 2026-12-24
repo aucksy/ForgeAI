@@ -20,8 +20,11 @@
   never sees it (the Worker sends Android straight to Google Play), and an iPhone never sees it once APP_STORE_URL is set
   (straight to the App Store). Who does: an iPhone today ("coming soon"), a computer (a QR code to open on the phone, and
   both stores), and link previews (WhatsApp, Facebook: the og: lines above). The Worker writes window.__APP__ in:
-  {device, play, appStore}. The page checks the phone itself too: an iPad asking for the computer site says "Macintosh",
-  and an in-app browser the Worker took for a preview still gets to the right store.
+  {device, play, appStore, iphone, inApp}. The page checks the phone itself too: an iPad asking for the computer site says
+  "Macintosh", and an in-app browser the Worker took for a preview still gets to the right store.
+  F480 (R-1220, 23 Dec 2026): an Android phone in computer mode, an old Chrome and a scanner's own view see "Get the MettleUp app" with one
+  button, Google Play. It opens the Google Play app; when nothing opens, it becomes the web address and the page says how to
+  install by hand.
   R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html; with no saved choice, Hinglish
   when the phone's first language is Hindi). Link previews read the English in the page as sent. Words: member-words
   (step 0) and Gemini, 5 Dec 2026.
@@ -32,7 +35,7 @@
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:440px; margin:0 auto; padding:28px 16px 40px; }
+  main { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
   .mark { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
   .mark img { width:56px; height:56px; }
   h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 6px; text-wrap:balance; }
@@ -42,8 +45,8 @@
   .note { color:var(--muted); font-size:14px; line-height:1.45; margin:0; }
   .note + .note { margin-top:10px; }
   .stores { display:grid; gap:10px; margin-top:16px; }
-  .store { display:flex; align-items:center; gap:12px; min-height:60px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:10px 16px; }
-  .store svg { width:26px; height:26px; flex:0 0 auto; }
+  .store { display:flex; align-items:center; min-height:60px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:10px 16px; }
+  .store svg { width:26px; height:26px; flex:0 0 auto; margin-right:12px; } /* no flex gap: an old Chrome (under 84) has none */
   .store span { display:flex; flex-direction:column; line-height:1.15; }
   .store small { font-size:12px; opacity:.8; }
   .store b { font-size:18px; }
@@ -52,9 +55,10 @@
   .qr { width:220px; height:220px; margin:12px auto 4px; background:#fff; border-radius:12px; padding:8px; }
   .qr svg { width:100%; height:100%; display:block; }
   .addr { text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:15px; color:var(--ink); margin:8px 0 0; word-break:break-all; }
-  .bar { display:flex; justify-content:flex-end; margin-bottom:12px; }
+  .bar { display:flex; justify-content:flex-end; margin-bottom:20px; }
   .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .pill:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .store.busy { opacity:.6; }
   .hide { display:none !important; }
   @media (min-width:900px) { main { max-width:520px; padding-top:56px; } }
 </style>
@@ -106,6 +110,9 @@
       <span class="tag" data-t="storeSoon">Coming soon</span>
     </div>
   </div>
+  <!-- F480: an Android phone on which the button opened nothing. -->
+  <p class="lead hide" id="by-hand" data-t="byHand"></p>
+  <p class="lead hide" id="old-phone" data-t="oldPhone"></p>
 </main>
 <script>
 (function () {
@@ -120,6 +127,8 @@
       langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       plainTitle: 'Get the MettleUp app',
       plainLead: 'The free MettleUp app tracks your workouts and connects you with your gym.',
+      byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then ask the gym\'s front desk for the gym code, so you can join your gym in the app.',
+      oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
       iosTitle: 'iPhone app coming soon',
       iosLead: 'When the iPhone app is out, this link will open it in the App Store.',
       nowTitle: 'What you can do now',
@@ -134,6 +143,8 @@
       langBtn: 'English', langAria: 'Show in English',
       plainTitle: 'MettleUp app download karein',
       plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai aur aapko aapke gym se jodta hai.',
+      byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir gym ke front desk se gym code maangein aur app mein apna gym join karein.',
+      oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
       iosTitle: 'iPhone app jald aa raha hai',
       iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
       nowTitle: 'Abhi aap kya kar sakte hain',
@@ -146,6 +157,123 @@
     }
   };
   /* /WORDS */
+  /* PHONE */
+  // F480 (R-1220): which phone is this, and what a tap on an app button does. The same text in join.html, get-app.html and
+  // checkin.html (deploy/panel/linkPages.test.mjs compares them). The name that a browser sends can be a computer's name
+  // ("Desktop site"), so the phone itself is asked too: touch, the pointer, the chip, the size. Every kind of phone and its
+  // answer: deploy/panel/phoneVisitors.mjs.
+  function phoneKind(nav, coarse, shortSide) {
+    var ua = nav.userAgent || '';
+    if (/Android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    // A computer has no touch screen; a Chromebook has one and stays a computer.
+    if (!(nav.maxTouchPoints > 0) || /CrOS/.test(ua)) return 'computer';
+    // Android in computer mode keeps the name of its chip. A small computer with that chip has a mouse and a big screen.
+    if (/^Linux (arm|aarch)/i.test(nav.platform || '') && (coarse || shortSide < 600)) return 'android';
+    // An iPhone or iPad in computer mode says "Macintosh", and no Mac has a touch screen: navigator.maxTouchPoints > 1.
+    if (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) return 'ios';
+    // The main pointer is a finger (on a laptop with a touch screen it is the mouse).
+    if (coarse && (/Linux/.test(ua) || shortSide < 500)) return 'android';
+    return 'computer';
+  }
+  // A scanner (or another app) on Android that shows this page itself: the Worker saw it (app.inApp), or it calls itself a
+  // computer and has no window.chrome, which every real Chrome has.
+  function inOwnView(app, kind, ua, hasChrome) {
+    if (kind !== 'android') return false;
+    return app.inApp === true || (!/Android|Firefox|SamsungBrowser|EdgA?\/|OPR\//i.test(ua) && !hasChrome);
+  }
+  // Google Play's app on MettleUp, with the gym when there is one. The first address names the Google Play app, so a phone
+  // maker's own store cannot take it.
+  function playAppLinks(code) {
+    var about = 'details?id=com.mettleup.app' + (code ? '&referrer=' + encodeURIComponent('gym=' + code) : '');
+    return ['intent://' + about + '#Intent;scheme=market;package=com.android.vending;end', 'market://' + about];
+  }
+  // What happens after a tap, one step after the other. A new tap ends the older tap's steps. Once the person left the page
+  // (another app opened) no step runs any more. While the phone asks "Open with?" the page loses the focus (blur): the next
+  // step waits for the focus, and for 600 ms after it no step runs, so Google Play never opens over the question or over the
+  // app that starts. A page that never had the focus gets no blur: it does not wait, so its steps and its help still come.
+  var tap = { on: false, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
+  function newTap() {
+    clearTimeout(tap.timer);
+    tap = { on: true, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
+  }
+  function runStep(mine) {
+    if (mine !== tap || mine.left) return;
+    if (mine.blurred && !document.hasFocus()) {
+      window.addEventListener('focus', function back() {
+        window.removeEventListener('focus', back);
+        if (mine === tap && !mine.left) mine.timer = setTimeout(function () { runStep(mine); }, 600);
+      });
+      return;
+    }
+    var rest = mine.focusAt ? mine.focusAt + 600 - Date.now() : 0;
+    if (rest > 0) { mine.timer = setTimeout(function () { runStep(mine); }, rest); return; }
+    var step = mine.steps.shift();
+    mine.at = step[0];
+    step[1]();
+    nextStep(mine);
+  }
+  function nextStep(mine) {
+    if (mine !== tap || mine.left || !mine.steps.length) return;
+    mine.timer = setTimeout(function () { runStep(mine); }, mine.steps[0][0] - mine.at);
+  }
+  // `ms` after the tap, run `fn`. Call newTap() first, then this in the order of the times.
+  function afterTap(ms, fn) {
+    tap.steps.push([ms, fn]);
+    if (tap.steps.length === 1) nextStep(tap);
+  }
+  function leftPage() {
+    tap.left = true;
+    clearTimeout(tap.timer);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leftPage(); });
+  window.addEventListener('pagehide', leftPage);
+  window.addEventListener('blur', function () { tap.blurred = true; });
+  window.addEventListener('focus', function () { if (tap.blurred) { tap.blurred = false; tap.focusAt = Date.now(); } });
+  // In an app's own view: each address goes into one hidden frame, so an address that the app refuses never replaces the
+  // page. steps = [[address, ms], ...]; `late` runs when the page is still in front after lateMs.
+  function openInApp(steps, lateMs, late) {
+    var frame = document.getElementById('app-frame');
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = 'app-frame';
+      frame.style.display = 'none';
+      frame.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(frame);
+    }
+    newTap();
+    steps.forEach(function (s) {
+      if (s[1] === 0) frame.src = s[0];
+      else afterTap(s[1], function () { frame.src = s[0]; });
+    });
+    afterTap(lateMs, late);
+  }
+  // "Desktop site" draws the page for a wide screen and then shrinks it to the phone: the words get too small to read, and the
+  // button goes below the screen. This draws the page as big as on the phone. A computer, and a phone that shows the page in
+  // its own size, get no change.
+  function phoneSize(kind, main) {
+    var wide = document.documentElement.clientWidth;
+    // Android turns screen.width with the phone. An iPhone always gives its upright width, so the page's own shape says which
+    // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
+    var turned = kind === 'ios' && wide > window.innerHeight;
+    var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
+    var by = kind === 'computer' || !(across > 0) ? 1 : wide / across; // a browser can hide the size (0)
+    main.style.zoom = by > 1.4 ? by : '';
+    main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
+  }
+  function keepPhoneSize(kind) {
+    var main = document.querySelector('main');
+    var fit = function () { phoneSize(kind, main); };
+    fit();
+    // A newer Chrome gives the page its wide size after this line, and then sends no 'resize'. So the page is watched too.
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    window.addEventListener('pageshow', fit);
+    // A turned phone can give its new width a moment after the page's: look once more.
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
+  }
+  /* /PHONE */
   var LANG = 'mettleup.site.lang';
   var lang = 'en';
   var saved = null;
@@ -167,23 +295,70 @@
     $('qr').setAttribute('aria-label', W.qrAria);
   }
   var ua = navigator.userAgent || '';
-  // The phone, as this browser says it. An iPad asking for the computer site says "Macintosh" but has a touch screen.
-  var device = /Android/i.test(ua) ? 'android'
-    : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios'
-    : 'other';
-  if (device === 'android') { location.replace(PLAY); return; }
-  if (device === 'ios' && STORE) { location.replace(STORE); return; }
+  var kind = phoneKind(navigator, !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches, Math.min(screen.width, screen.height));
+  keepPhoneSize(kind);
+  var inApp = inOwnView(APP, kind, ua, !!window.chrome);
+  // F480: where the Worker sends every iPhone (TestFlight now, the App Store once it is set). An iPhone that calls itself a
+  // computer gets the page, so the page sends it there. Only Apple's own addresses count.
+  var IPHONE = typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
+  // A phone that the Worker took for something else: straight to Google Play. When the Worker itself says 'android', it gave
+  // the page on purpose (an old Chrome opens Google Play as a web page without a tap, appLink.js SKIP_FROM_CHROME).
+  if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
+  if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
+  if (kind === 'ios' && STORE) { location.replace(STORE); return; }
+  function changeLang() {
+    lang = lang === 'hinglish' ? 'en' : 'hinglish';
+    try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
+    drawWords();
+  }
+  // F480: every other Android phone: one button that opens the Google Play app (a browser needs a tap for that).
+  function playApp(fallback) {
+    return playAppLinks('')[0].replace(/;end$/, ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end');
+  }
+  if (kind === 'android') {
+    var busy = function (on) {
+      $('play').classList.toggle('busy', on);
+      if (on) $('play').setAttribute('aria-busy', 'true');
+      else $('play').removeAttribute('aria-busy');
+    };
+    var failed = false;
+    // Nothing opened: from now on the button is the plain web address of Google Play. Not in a scanner's own view: Google's
+    // page jumps to an intent:// address there, which can end on an error page. Its button keeps trying the apps.
+    var tapFailed = function () {
+      busy(false);
+      if (!inApp) { failed = true; $('play').href = PLAY; }
+      show('by-hand', true);
+      show('old-phone', true);
+    };
+    var cameBack = function () { if (tap.on && tap.left && document.visibilityState === 'visible') busy(false); };
+    document.addEventListener('visibilitychange', cameBack);
+    window.addEventListener('pageshow', cameBack);
+    $('play').href = inApp ? playAppLinks('')[0] : playApp(PLAY);
+    $('play').addEventListener('click', function (e) {
+      if (failed) return;
+      busy(true);
+      if (inApp) {
+        e.preventDefault();
+        var play = playAppLinks('');
+        openInApp([[play[0], 0], [play[1], 600]], 2000, tapFailed);
+        return;
+      }
+      newTap();
+      afterTap(2000, tapFailed);
+    });
+    show('appstore-soon', false);
+    show('lang', true);
+    drawWords();
+    $('lang').addEventListener('click', changeLang);
+    return;
+  }
   $('play').href = PLAY;
   if (STORE) { $('appstore').href = STORE; show('appstore', true); show('appstore-soon', false); }
   show('plain', false);
   show('lang', true);
   drawWords();
-  $('lang').addEventListener('click', function () {
-    lang = lang === 'hinglish' ? 'en' : 'hinglish';
-    try { localStorage.setItem(LANG, lang); } catch (e) { /* quiet: the choice just isn't kept */ }
-    drawWords();
-  });
-  if (device === 'ios') {
+  $('lang').addEventListener('click', changeLang);
+  if (kind === 'ios') {
     show('ios', true);
     // On an iPhone, Google Play is no use; the App Store line says "coming soon".
     show('play', false);

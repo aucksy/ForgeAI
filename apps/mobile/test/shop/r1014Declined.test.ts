@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { declinedCheckInText, problemText } from '@/shop/checkIn';
 import { deskMessage, FRONT_DESK_WORDS, notOnListBody } from '@/shop/frontDesk';
+import { deskAskOffered } from '@/shop/deskAskCard';
 import { dietProblemWords } from '@/shop/gymBody';
 import { isJoinDeclined, membershipFromRow, membershipToRow, membershipView, type MembershipAnswer } from '@/shop/membership';
 import { qaMembershipAnswer, qaMembershipOn, qaPlanRequestsAnswer, setQaMembership } from '@/shop/membershipQa';
@@ -152,6 +153,21 @@ describe('R-1014 QA builds only: a made-up Gym tab answer for the phone tests', 
     // NEGATIVE: a store or GitHub build (QA off) never takes a made-up answer.
     setQaMembership({ mship: 'declined' }, false);
     expect(qaMembershipAnswer('QA Gym')).toBeNull();
+  });
+
+  it('R-1131: "notlisted" gives the plain card "Your number is not on the list" with its two buttons', () => {
+    setQaMembership({ mship: 'notlisted' }, true);
+    const a = qaMembershipAnswer('QA Gym');
+    expect(a).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'QA Gym' });
+    expect(membershipView(a!)).toMatchObject({ title: 'Your number is not on the list', action: 'verifyAgain' });
+    expect(deskAskOffered(a, true)).toBe(true);
+    expect(qaMembershipOn()).toBe(true);
+    setQaMembership({ mship: 'off' }, true);
+    expect(qaMembershipAnswer('QA Gym')).toBeNull();
+    // NEGATIVE: a store or GitHub build (QA off) ignores it.
+    setQaMembership({ mship: 'notlisted' }, false);
+    expect(qaMembershipAnswer('QA Gym')).toBeNull();
+    expect(qaMembershipOn()).toBe(false);
   });
 
   it('QA "noplan" gives the plan panel one test plan, so the phone test can open "Become a member"', () => {

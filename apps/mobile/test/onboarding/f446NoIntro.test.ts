@@ -1,6 +1,6 @@
 /**
  * F446 (R-1099, owner 18 Dec 2026, design X1-X3): no watch welcome screen. The welcome shows at once at first open,
- * with no "We found your watch" screen and no wait for Wear OS; the intro's files, its QA link and its picture tour
+ * with no "We found your watch" screen and no wait for Wear OS; the intro's files, its QA link and its picture tour (old words on purpose)
  * are gone, and the watch drawing lives on in components/WatchPicture.tsx for the watch cards. Read as text.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ describe('F446 the welcome shows at once (no watch screen before it)', () => {
   });
 
   it('the intro files are gone', () => {
-    for (const f of ['onboarding/components/IntroSlides.tsx', 'onboarding/introSlides.ts', 'onboarding/qaIntro.ts']) {
+    for (const f of ['onboarding/components/IntroSlides.tsx', 'onboarding/introSlides.ts', 'onboarding/qaIntro.ts']) { // old words on purpose
       expect(existsSync(resolve(SRC, f)), f).toBe(false);
     }
   });

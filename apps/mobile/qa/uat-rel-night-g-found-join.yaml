@@ -93,6 +93,7 @@ appId: com.mettleup.app
     when:
       platform: Android
     commands:
+      # removed-check: D3 gives Android and iPhone different headings, so each wait sits under its platform's when:
       # in-view: the join screen just opened at its top, where this heading is
       # removed-check: R-1081 D3: the join heading differs on Android and iPhone, so each is checked under its own platform
       - extendedWaitUntil:
@@ -164,8 +165,9 @@ appId: com.mettleup.app
       - tapOn: "I'm 18 or older.*"
       - tapOn:
           id: "join-quiet-go"
+# The gym's own opening, not the "Opening WhatsApp…" of the tapped button (R-1134).
 - extendedWaitUntil:
-    visible: "^Opening .*"
+    visible: "^Opening ${TGYM}.*"
     timeout: 10000
     optional: true
 - takeScreenshot: ${SHOT}-4-opening

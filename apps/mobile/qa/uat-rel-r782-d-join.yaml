@@ -79,7 +79,12 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "join-quiet-go"
-# in-view: the button just brought into view by the look right above
+# TF-101: the look above passes on the button's top edge alone; its words can still be below the screen (runs
+# 50981708865 and 51010032162). Look for the words themselves, so the page moves until they show.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Join and verify with WhatsApp$'
 - assertVisible: '^Join and verify with WhatsApp$'
 - runFlow:
     file: sub-see-id.yaml

@@ -164,3 +164,26 @@ the card for this summary.
 #### Scenario: not now
 - **WHEN** the member taps "Not now"
 - **THEN** the card closes, no routine is made, and the workout stays saved
+
+### Requirement: One orange card on the finish screen of every workout
+(Owner yes, 19 Dec 2026, his finds R-1103 #10/#11, pick A "every workout".) The workout summary SHALL show the kg lifted
+once, inside the orange card: the workout's name with "done", "Your first workout" (first workout only), the kg lifted
+in large type, the comparison line, and time and sets. The separate grey "Kg lifted today" card SHALL NOT show, and the
+orange card's facts line SHALL NOT repeat the kg. The "Saved as a routine" card SHALL show the routine name in a box with
+"Rename" beside it, as agreed board 8.
+
+#### Scenario: first workout
+- **WHEN** a member finishes their first workout (1,240 kg lifted)
+- **THEN** one orange card shows "<parts> done", "Your first workout", "1,240 kg", "Your number to beat next time." and the time and sets, and no other card shows the kg
+
+#### Scenario: later workout, more than the previous one
+- **WHEN** a member finishes a workout that lifted 45 kg more than the previous one of its kind
+- **THEN** the orange card shows the kg, "+45 kg more than previous", the "Previous: <kg> in <workout>" line that opens that workout, and "See each exercise"
+
+#### Scenario: a lighter day
+- **WHEN** a member finishes a lighter workout than the previous one
+- **THEN** the orange card shows the kind line the kg card shows today, never red
+
+#### Scenario: still works: saved as a routine
+- **WHEN** a member taps "Save as routine and finish"
+- **THEN** under the orange card, "Saved as a routine" shows the routine name in a box with "Rename" beside it, the exercises, and "Next time, find it in "My routines" on the Workout tab."

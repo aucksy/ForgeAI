@@ -1,0 +1,63 @@
+# R-1099 (faster-release-check D12): the phone half of the update proof. One place for it, because two workflows run
+# it: release-apk.yml (the previous published release -> this build) and update-proof-try.yml (the newest published
+# release onto itself, a 6-minute try-out of the test itself, no release needed). Everything it proves is in
+# scripts/ci/update_proof.py.
+name: Update proof on an emulator
+description: Installs OLD, saves a workout on its screens, updates to NEW in place and reads the workout back.
+inputs:
+  old:
+    description: The previous release's phone APK
+    required: true
+  old_tag:
+    description: Its tag (its own phone-test flows drive its screens)
+    required: true
+  new:
+    description: The new phone APK
+    required: true
+  out:
+    description: Folder for the evidence
+    required: true
+  wipe:
+    description: Try-out only. "true" empties the app after the update; the proof must then go red.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: The previous release's own phone-test flows (its screens, its words)
+      shell: bash
+      env:
+        OLD_TAG: ${{ inputs.old_tag }}
+      run: |
+        set -euo pipefail
+        for i in 1 2 3; do git fetch --quiet --depth=1 origin "refs/tags/$OLD_TAG" && break; echo "fetch failed (try $i)"; sleep 10; done
+        rm -rf "$RUNNER_TEMP/old-release" && mkdir -p "$RUNNER_TEMP/old-release"
+        git archive FETCH_HEAD apps/mobile/qa | tar -x -C "$RUNNER_TEMP/old-release"
+
+    - name: Enable KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    - name: Install Maestro
+      uses: ./.github/actions/install-maestro
+
+    # google_apis (not playstore) so `adb root` can write a marker into the app's data and unpack the release APK's
+    # ARM libraries (update_proof.py unpack_libs). Android 11+ x86_64 images translate ARM code.
+    - name: Update the previous release in place on an Android 14 emulator
+      uses: reactivecircus/android-emulator-runner@v2
+      env:
+        OLD_APK: ${{ inputs.old }}
+        NEW_APK: ${{ inputs.new }}
+        OUT_DIR: ${{ inputs.out }}
+        WIPE: ${{ inputs.wipe == 'true' && '--wipe' || '' }}
+      with:
+        api-level: 34
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        disable-animations: true
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        script: python3 scripts/ci/update_proof.py device --old "$OLD_APK" --new "$NEW_APK" --out "$OUT_DIR" --old-flows "$RUNNER_TEMP/old-release/apps/mobile/qa" $WIPE

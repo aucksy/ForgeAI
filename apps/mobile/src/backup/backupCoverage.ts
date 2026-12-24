@@ -7,12 +7,18 @@
  * in neither list — so a new setting can't be added and forgotten by the backup.
  */
 
-/** `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p' item 'empty'. */
-export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1'];
+/**
+ * `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p'
+ * item 'empty'. F438 part B: routine_from_workout_v1 rides in the packed 'p' item 'rfrom'.
+ */
+export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1', 'routine_from_workout_v1'];
 
 /** `meta` keys left out, and why. */
 export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
+  // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
+  // workout, and the member can still save it from the workout's menu.
+  routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
   machineTipHidden: 'gym busy-machine tips hidden with "Not now" (30 days; a new phone may show one again)',
   demo_until: 'demo flag',
   // R-942: the Home card's Not now belongs to this phone, like the lost sign-in it is about.
@@ -26,6 +32,9 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_schema_version: 'database version',
   cloud_copy_last_at: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_too_long: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_setup_weight: 'gym sign-in: cloud copy bookkeeping (the set-up weight of another account, until the bring-back)',
   member_account: 'gym sign-in of this phone',
   // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
   last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',
@@ -69,6 +78,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   watch_install_start: 'one-off watch card at the first workout start (R-248; about the watch paired to this phone)',
   watch_update_later: '"Later" on the watch update pop-up (R-438; 24 hours, about the watch paired to this phone)',
   qa_watch_standin: 'QA builds only: the made-up watch for the cloud phone test (R-438)',
+  qa_draft_reads: 'QA builds only: how many of the next reads of the running workout fail on purpose (R-1132, app/qa-draft.tsx)',
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',
@@ -77,6 +87,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   gym_added_you: '"A gym added you" card: the last check, its gyms and the "Not now" of each gym (F239; asked again on each phone)',
   backup_moved_seen: 'the one-off "Backups now go to your MettleUp account" card was closed (R-320; about the Drive link of this phone)',
   activeWorkoutDraft: 'a workout in progress (a restore waits until it is finished)',
+  activeWorkoutDraftKept: 'an older workout in progress that this phone could not read at the start (R-1132; it opens from the card on the Workout tab or at the next start with no workout open)',
   phoneReminderSchedule: 'notification schedule of this phone (rebuilt from the reminder settings)',
   link_guessed_exercise_types: 'import bookkeeping (row ids of this phone)',
   hevy_timed_backfill_done: 'one-time repair mark',
@@ -107,12 +118,15 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-pending-link': 'gym invite in progress',
   'forgeai-gym-join-try': 'gym join in progress',
   'forgeai-gym-first': 'R-917: "joined, verify next" on the welcome (24 h; this phone only, the gym link itself is in the backup)',
-  'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice; 24 h at most; this phone only, dropped when it ends)',
+  'forgeai-gym-held-join': 'R-1023: the gym join held until the WhatsApp check proves the number (code, gym name, name, benefit choice, where the join goes on to; 24 h at most; this phone only, dropped when it ends)',
   'forgeai-gym-left': 'R-1055: she left for the gym\'s join page or front desk (gym code, kind, time; never a number; 24 h at most; this phone only)',
   'forgeai-gym-first-check': 'R-917: the running WhatsApp check (about 70 minutes at most; this phone only, deleted when it ends)',
   'forgeai-proven-phone': 'R-966: the number the gym WhatsApp check proved, waiting up to 24 h for setup to finish (this phone only; dropped after 24 h)',
   'forgeai-phone-removed': 'R-966: she removed her number in Profile, so a later WhatsApp check never puts it back (this phone only)',
   'forgeai-play-referrer-read': 'R-917: when this install last read the Play install link (this install only; a new install reads it again)',
+  'forgeai-play-referrer-done': 'join-one-journey A2: Play really answered on this install, or the member joined, left or erased (this install only)',
+  'mettleup-qa-play-stand-in': 'join-one-journey A2: test builds only, the made-up answer of Google Play',
+  'forgeai-find-gym-ask': 'join-one-journey A3: when the iPhone first opened "Find your gym" by itself (7 days at most; this phone only, removed when she leaves the page, joins or erases)',
   'forgeai-gym-shortcut-offered': 'one-off "add the gym logo" offer',
   'forgeai-gym-shortcut-art': 'which drawing the home-screen gym icon was last redrawn with (T74; this phone\'s icon)',
   'forgeai-membership': 'gym membership',
@@ -137,7 +151,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-hours': 'gym opening hours (from the gym\'s server)',
   'mettleup-push-forget': "R-632: the date of an erase made offline, until this phone's pop-up address is dropped (this phone only)",
   'mettleup-erase-left': 'R-680: what an erase could not finish, done at the next start (this phone only; never anything about the person)',
-  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild); tried again on this phone",
+  'mettleup-outbox-v1': "R-764: this phone's work still to send (a Health Connect removal, a help rating, a records rebuild, a gym link); tried again on this phone",
   'mettleup-talk-alerted': 'R-764: how many gym conversations were unread at the last check, so a reply pops up once (bookkeeping)',
 };
 

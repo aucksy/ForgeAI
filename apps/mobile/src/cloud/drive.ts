@@ -32,6 +32,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { onIphone } from '@/lib/onIphone';
+import { fetchWithTimeout, orStopped } from '@/lib/fetchTimeout';
 import { isPreviewBuild } from '@/lib/installSource';
 
 import {
@@ -180,10 +181,15 @@ export async function signOutDrive(): Promise<void> {
   }
 }
 
+/** R-1142: the limit of Google's own silent sign-in and key together, and of each small Drive call. Files go another way. */
+const DRIVE_CALL_MS = 15_000;
+
 /** Get a fresh access token, refreshing the silent session first. */
 async function accessToken(): Promise<string> {
   ensureReady();
-  try {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), DRIVE_CALL_MS);
+  const ask = async (): Promise<string> => {
     // On google-signin v16 signInSilently() RESOLVES with a non-'success' type
     // (e.g. 'noSavedCredentialFound') instead of throwing when there's no session,
     // so we must inspect the result — matching getCurrentDriveUser above — and map
@@ -194,19 +200,24 @@ async function accessToken(): Promise<string> {
     const { accessToken: token } = await GoogleSignin.getTokens();
     if (!token) throw new DriveError(DRIVE_SIGN_IN_AGAIN, 'getTokens returned no access token');
     return token;
+  };
+  try {
+    return await orStopped(ask(), ctrl.signal);
   } catch (e) {
     if (e instanceof DriveError) throw e;
+    // R-1142: a line that is silent is not a lost sign-in.
+    if ((e as { name?: string })?.name === 'AbortError') throw new DriveError(DRIVE_NO_INTERNET, 'google sign-in gave no answer');
     throw new DriveError(DRIVE_SIGN_IN_AGAIN, `token refresh failed: ${(e as { message?: string })?.message ?? String(e)}`);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 async function api(token: string, url: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(url, {
-      ...init,
-      headers: { Authorization: `Bearer ${token}`, ...(init?.headers ?? {}) },
-    });
+    const headers = { Authorization: `Bearer ${token}`, ...(init?.headers ?? {}) };
+    res = await fetchWithTimeout(url, { ...init, headers }, DRIVE_CALL_MS);
   } catch (e) {
     throw new DriveError(DRIVE_NO_INTERNET, `fetch failed: ${(e as { message?: string })?.message ?? String(e)}`);
   }

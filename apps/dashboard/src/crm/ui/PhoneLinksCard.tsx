@@ -76,7 +76,7 @@ export function PhoneLinksCard() {
         <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>{W.why}</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
           {rows.map((r) => (
-            <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div key={r.id} data-request-row={r.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <Row gap={space.md}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{linkWho(r)}</div>

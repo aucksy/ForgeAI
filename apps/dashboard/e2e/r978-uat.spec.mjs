@@ -31,6 +31,8 @@ import {
   startOnlineGym,
   personSteps,
   formNext,
+  formStep,
+  requestOpensAt,
   toCheck,
   sell,
   secondPhone,
@@ -376,26 +378,37 @@ for (const size of ['phone', 'computer']) {
       /**
        * The steps as the desk sees them, the same both ways: Number, Name, Plan, Payment (Discount behind "Give a
        * discount", the joining fee box closed, Payment reference once money is typed), Check (More details closed).
-       * `typed`: what the desk types on Number and Name (a request comes filled in).
+       * `typed`: what the desk types on Number and Name. A request comes filled in and opens at the payment (R-1189).
        */
       async function sameSteps(form, typed, shotName) {
-        await see(form.getByRole('heading', { name: 'What is their mobile number?' }));
-        if (typed) await form.getByLabel('Mobile number').fill(typed.phone);
-        await tap(form.getByTestId('r978-next'));
-        await see(form.getByRole('heading', { name: 'What is their name?' }));
-        if (typed) await form.getByLabel('Full name').fill(typed.name);
-        await tap(form.getByTestId('r978-next'));
+        if (typed) {
+          await see(form.getByRole('heading', { name: 'What is their mobile number?' }));
+          await form.getByLabel('Mobile number').fill(typed.phone);
+          await tap(form.getByTestId('r978-next'));
+          await see(form.getByRole('heading', { name: 'What is their name?' }));
+          await form.getByLabel('Full name').fill(typed.name);
+          await tap(form.getByTestId('r978-next'));
+        } else {
+          await requestOpensAt(form, 'payment', { name: 'Riya Sharma' });
+          await formStep(form, 'plan');
+        }
         await see(form.getByRole('heading', { name: 'Which plan do they want?' }));
         // R-1103 #6: by hand the desk picks the plan; a request comes with the plan the member picked.
         if (typed) await tap(form.getByRole('radio', { name: 'Monthly' }));
         await expect(form.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
-        await tap(form.getByTestId('r978-next'));
+        if (typed) await tap(form.getByTestId('r978-next'));
+        else await formStep(form, 'payment');
         await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
         await expect(form.getByLabel('Discount (optional)')).toHaveCount(0);
         await tap(form.getByTestId('sale-give-discount'));
         await see(form.getByLabel('Discount (optional)'));
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
         await form.getByLabel('Received now').fill('2000');
+        // F470: another way of paying empties the box: card digits never become a UPI number.
+        await tap(form.getByTestId('tile-sale-paid-by-card'));
+        await form.getByLabel('Card: last 4 digits (optional)').fill('4411');
+        await tap(form.getByTestId('tile-sale-paid-by-upi'));
+        await expect(form.getByLabel('UPI ref no. (optional)')).toHaveValue('');
         await tap(form.getByTestId('tile-sale-paid-by-cash'));
         // R-995 item 3: cash has no reference box and no online collect box; nit: "Received on: Today".
         await expect(form.getByLabel(/ref no|Payment number|Payment reference|Card: last 4/)).toHaveCount(0);
@@ -450,8 +463,12 @@ for (const size of ['phone', 'computer']) {
       const fromRequest = await sameEnd('Riya Sharma', `r995-${size}-saved-request`);
       await shot(page, `r978-${size}-11-request-done`, false);
 
-      // The same message to the member, whichever way she joined (only the name and the receipt number differ).
-      expect(fromRequest).toBe(byHand);
+      // F455: the message names the plan's days. By hand it starts today; Riya's own request asked for 20 Oct.
+      expect(byHand).toContain('Your plan: Monthly, 17 Oct 2026 to 16 Nov 2026.');
+      expect(fromRequest).toContain('Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026.');
+      // The same message to the member, whichever way she joined (only the name, the receipt number and the days differ).
+      const noDays = (text) => text.replace(/^(Your plan: Monthly), .*$/m, '$1');
+      expect(noDays(fromRequest)).toBe(noDays(byHand));
     });
 
     test(`${size}: Renew uses the same steps (Plan, Payment, Check and save) and the same live bill`, async ({ page }) => {
@@ -617,11 +634,7 @@ test('R-978 life event: two desks on one request; a decline at one desk stops th
   await go(page, '/enquiries');
   await page.getByRole('main').getByRole('button', { name: 'Make Riya Sharma a member' }).tap();
   const req = sheet(page, 'Membership request');
-  await see(req.getByRole('heading', { name: 'What is their mobile number?' }));
-  await req.getByTestId('r978-next').tap();
-  await req.getByTestId('r978-next').tap();
-  await see(req.getByRole('heading', { name: 'Which plan do they want?' }));
-  await req.getByTestId('r978-next').tap();
+  await requestOpensAt(req, 'payment');
   await req.getByLabel('Received now').fill('2000');
   await req.getByTestId('tile-sale-paid-by-cash').tap();
   await req.getByTestId('r978-next').tap();

@@ -69,13 +69,19 @@ key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['ex
 demo=$(curl -s -X POST "$url/rest/v1/rpc/demo_start_gym" -H "apikey: $key" -H "Content-Type: application/json" -d '{"p_name":"Iron Temple Fitness"}')
 code=$(printf '%s' "$demo" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null)
 log "demo gym: ${code:-none} ($(printf '%s' "$demo" | head -c 60))"
-# R-653: mark it as a test gym, so the night job deletes it after a day (needs QA_GYM_KEY; without it, it stays).
-[ -n "$code" ] && python3 "$QA_DIR/qa_gyms.py" mark "$code" 2>&1 | sed 's/^/[qa gyms] /' || true
 if [ -n "$code" ]; then
   demo_bar
   adb shell am start -W -a android.intent.action.VIEW -d "https://app.mettleup.fit/j/$code" -p "$PKG" >/dev/null 2>&1 || true
   sleep 3
   run_flow store-d
+  # F467: the picture needs this name, the website demo uses it too, so the server's clean-up must not know it. Once
+  # the pictures are taken the gym gets a robot name, and the server deletes it once 7 hours old (0174).
+  owner_key=$(printf '%s' "$demo" | python3 -c "import json,sys;print(json.load(sys.stdin).get('ownerKey',''))" 2>/dev/null)
+  [ -n "$owner_key" ] && echo "::add-mask::$owner_key"
+  renamed=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/rest/v1/rpc/owner_rename_gym" -H "apikey: $key" -H "Content-Type: application/json" \
+    -d "$(printf '{"p_key":"%s","p_name":"QA Test Gym"}' "$owner_key")")
+  log "demo gym $code renamed to QA Test Gym: answer $renamed (200 = the server deletes it later; else it stays on HQ's list)"
+  [ "$renamed" = 200 ] || echo "::warning::Demo gym $code kept the name Iron Temple Fitness (answer $renamed). Delete it on HQ by hand."
 else
   status=1
 fi

@@ -4,6 +4,91 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 24 Dec 2026 - the slow words check stopped three good pushes (Watch chat, R-1174)
+- About 35 minutes: pushes of Watch (04:27) and Mobile (04:53, 05:11) were refused, because "Phone-test words still in the app (TF-031)" did not end in 600 seconds. No run went red; nothing was wrong in the pushes.
+- Cause: the step had grown from 3 lines to 27. One of its self-tests (test_tryout_results.py) needs 2 seconds in the cloud and 166 on this laptop: it started git about 230 times to make small repos. The lines ran one after another, beside 3 other checks. Gap type STEP-GROWS-UNMEASURED.
+- Fix: the repos are made once and copied, the check does the same work once, the step is two steps that run side by side, and a step that uses over half of its limit now says so in the push log.
+
+## 24 Dec 2026 (night of 23-24 Dec, IST): gym panel, HQ and server landings, main manager chat
+- PROCESS, about 60 min of the panel line: land/night-all went red two times (51438653287, 7 reds; 51448660265, 3 reds). Causes: test rules only (a news line too long, a web address without a row in the data list, help texts over the word limit, a type in a new test). No app bug. The invite batch went first, so only this batch and the desk money batch behind it waited.
+- PROCESS, small: lab/desk-money-true red at the type check (51424964696). No landing waited.
+- REAL BUGS, caught before main: 51419730508 (gym panel, 3 app faults; 2 wrong tests came after them in 51427925281), 51415576417 and 51421512078 (two faults in the restore of the new night copy). All repaired.
+- PROCESS, Store screens on main, started by hand: 51448405677 red because the test app file was missing on the machine; 51450325085 red too: the 4 picture tests are older than the new first screen (tracker row F572). No landing waited.
+- PROCESS, the push line of the laptop, 05:39 to 06:04: three pushes of one HQ batch did not go up. Two stopped at a local test (a fixed date; an old sentence in a test), one ran beside another chat's push. Each try of this batch took 4 to 6 minutes, and 330 seconds of the last one were ONE step, "Phone-test words still in the app": this laptop needs 13 thousandths of a second to open one file, and the step opens thousands. It runs only when a push touches scripts/ci. Stops next time: run fixed_dates_guard.py and changed_words_guard.py alone (4 seconds) before the push.
+- PROCESS, code commits stopped at 00:00 to 00:15: the plan check became stricter by a date in its own code, and no chat knew it.
+- Slow, not red: Android part 8 on both phones ran 4 h 15 min, and three test branches started phone rounds that nobody needed. All were stopped.
+- Phone app and watch: their own entries of this day come with the notes of those chats.
+- Stops next time: the text and list tests of the panel run alone on the laptop (one file each) before a panel landing; one order of landings is written at the start of the night; a run is written down only after it was looked up.
+
+## 23 Dec 2026 (morning): the iPhone test cloud stopped two tests in the landing run, testing chat
+- Run 51226561325 (land/framework-final), TF-248: 122 machine minutes of two red groups; the landing waits about 90 min for a new run of only those two tests (51245768707). The other four groups were green and are not run again.
+- The new run 51245768707 went red too: a slow Mac met the 30 min limit in the last of 4 rest tests (31 machine minutes, about 40 min more wait).
+- The full workout on the small iPhone in that run: Apple's driver did not start again (42 machine minutes). Third run 51253076689: the dropped touch again (19 machine minutes, about 20 min more wait).
+- Fourth run 51253497236: the full workout lost its tap on "Start" the same way (43 machine minutes). No more repeats: the fixes land together with the new release check (land/frc).
+- Causes: the test tool dropped its touch during a tap (5th time in the same test), and Apple's test driver died before the app opened. No app fault.
+- Try-out only, no landing waited: the new iPhone update test did not know the app's sign-in question after an update (TF-249, 25 min).
+- Prevention (de89ba6fe, lands with the new release check): the phone log proves a dropped touch, so that one test runs again by itself in the same job.
+
+## 23 Dec 2026 (night of 22-23 Dec, IST): slow cloud Macs stopped the iPhone tests, testing chat
+- About 100 min of iPhone tests run again at night (red run 51155939165 on land/after-086; new run 51179421660, which was red too, about 95 min: the tool died once more in plus-monthly, and one test looked too early, TF-243). A third run (51200830341) cost about 40 min more: two faulty tests, TF-244. It did not touch the launch. No app bug. The faulty test of the same run is in time-lost-to-faulty-tests.md (TF-242).
+- CLOUD, tool died: Apple's test tool waited about 98 s for one picture and ended itself, in ios-rest-alert, plus-monthly (light) and ios-r951-active. Two more rest-alert flows then had no demo data. Same fault as TF-236 and TF-237.
+- CLOUD, certificate: the new small iPhone could not verify the server's certificate for almost 5 minutes, so the app said "You're offline".
+- The step that let it through: the runner gave a protected test no new run, even when the test tool itself had ended.
+- Stops next time (built, not landed or proven on a cloud iPhone yet: 717d2b11e on fix/framework-final): one new run only when the tool's own log says it died and no step failed; more "Try again" taps while the certificate is not ready.
+
+## 22 Dec 2026: the first iPhone run of 0.86.0 was refused at once, release chat
+- About 5 min of my time; the run (50977008222) stopped after 1 minute, before any iPhone started. PROCESS, no app bug. The testing chat writes the fault row.
+- Cause: I gave ios.yml the list that flows_to_check.py --json prints. That list puts ios-r950 and ios-r1014 with the other flows, and ios.yml lets those two run only alone. Started again as 3 runs: 50977171002, 50977171271, 50977171340.
+- Stops next time: the list prints the run-alone flows apart (testing chat, 25 Dec batch).
+- Also: my lab/ branch started a try-out run and I started a second copy of the journeys, both by mistake; both were cancelled. A landed release commit starts its Android and journey runs by itself: look first, then start only what is missing.
+
+## 22 Dec 2026: the 0.86.0 land stopped at the "old tests read" check, release chat
+- About 20 min: one more laptop push and one land run (50973382121). Only the job "check" was red, step "Stale-test guards (R-1050)", rule TF-193. The app's unit tests were green in the same run. PROCESS, not an app bug and not a faulty test.
+- Cause: 41 old tests call app parts that the release changes, and the commit had no "Old tests read:" line. All 41 were then read; none expects an old rule.
+- The step that let it through: the pre-push. prepush_fast.py counts R-1050 as a quick step, so extra_plan() leaves it out; then the quick step says "over 60 s here; land CI runs it". The rule runs in neither place on a big push. Run alone, changed_words_guard.py takes 45 s on this laptop. Gap type: CHECK-FALLS-BETWEEN-TWO-LISTS.
+- Fix for the testing chat (its tool): when the R-1050 step passes 60 s, still run `changed_words_guard.py --base <base>` alone.
+
+## 22 Dec 2026: the release push stopped at the laptop's 10-minute limit, release chat (row by the testing chat)
+- About 10 min of laptop time for each stopped push; no cloud run was lost. The pre-push word check (R-895) passed its 600 s limit on the release commit, which changes 429 files.
+- Cause: flows_to_check.py read the same phone-test lines again for every changed file. Gap type: PREPUSH-SLOW-ON-BIG-PUSH.
+- Fix: each line is now read once, with the same rules (in the release commit d96aa36d9; the 60 flow-gate tests pass). The same check also found 9 test lines with old words; those were real finds, fixed before the push.
+
+## 22 Dec 2026 (night of 21-22 Dec, IST): nightly backup restart, one app bug, a wrong go-ahead, main chat
+- F463 backup, night 1 of the fix failed (PROCESS, SERIOUS, not a test): 21 Dec 21:31-21:32 UTC the copy ran about 72 s and
+  the live database server restarted, very likely out of memory. About 1 minute down; 4 other calls failed. Cause: about 3,000
+  unmarked robot-test gyms made the copy big, and the new 55 s limit let it run on. Stops next time: 0170 (back to 8 s), then
+  the robot gyms go (F463 section 6), then F467 marks them.
+- Red Android run 50858034600 on land/first-day-w1-panel (128.5 min, ended 21 Dec 22:28 UTC): REAL APP BUG on main, not a
+  faulty test (TF-210). "Verify later" can hit "database is locked" and then ask the setup questions. Fix 216e5f067, not
+  landed yet. The first-day panel part waits for it.
+- Wrong go-ahead (PROCESS, a few minutes, no cloud time): the testing chat allowed a re-run of that red with no fix. The
+  guard refused it. Stops next time: read why a test failed before allowing any new run.
+
+## 22 Dec 2026: R-1112 "Previous" words land, F443/R-1112 chat
+- CORRECTED 22 Dec: this line first said no run had gone red. That was wrong: my own TF-211 row (70a51ceb8, `fix` left empty) had already turned CI on main red at 03:14 UTC. 6 red runs (50960780436 to 50962572392), 18.8 min, fault row TF-212 (PROCESS; the time is counted once, in the testing chat's own TF-212 line in this file). The testing chat fixed it in 499a40a66.
+- Stops it next time: before any fault-log push run `test_faults.py check --ref WORKTREE` and `test_test_faults.py`, and read CI on main after a docs push too.
+- An old red sorted late: iPhone trial 50658322744 of 20 Dec, fault row TF-211 (faulty test, 280.9 min; counted in `time-lost-to-faulty-tests.md`, not here). It had no row for 2 days, and I first gave a wrong cause (the app "not on the screen") from a one-line log label. The time-lost hook caught the missing row.
+- 2 CI runs stopped, about 3 min in all: 50957877833 (the rename of hold/previous-family back to land/ started CI on the old known-red commit) and 50957956196 (the robot rebased that old commit before my push arrived).
+- A wait: TF-187 was open for more than 2 days, so the pre-push refused land pushes from every chat until its verdict landed (dbd9c9709).
+- Real app bugs found by these runs: none.
+- What stops it next time: read the failure picture before writing a cause (one picture can be pulled from the big file by range reads); log a red the day it happens; to bring a parked branch back, push the fixed commit to a new land/ name instead of renaming the old one first (proposal, testing chat).
+
+## 22 Dec 2026: main red from one bad fault record, testing chat (R-1099)
+- Red CI on main, 6 runs from 50960780436 to 50962572392 (TF-212, PROCESS), 22 Dec: a new fault record (TF-211) went to
+  main with an empty field. 18.8 min of CI, main red about 15 min, no owner time. The push check read main's old copy, so
+  it let the record through. Fix 499a40a66. Stage fix: the check reads the pushed copy (25 Dec batch).
+
+## 21 Dec 2026: F463 backup fix refused once by the card check (owner's other app; row by the testing chat)
+- Red CI 50822210845 on land/f463-backup-in-time (7e07f5ac6), about 12 min; fault row TF-206 (PROCESS, card-paperwork). No app bug.
+- Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
+- Fix: R-1122 named in the subject (2939d1833). Fix to the stage: the pre-push card check on app-file pushes (in land/tf-batch-21dec); a copy without the hooks still needs its own fix (owed, R-1099).
+
+## 21 Dec 2026: my 3 test-only fixes refused twice by the card check, testing chat (R-1099)
+- Red CI 50797801739, 50797809810, 50797819663 (12:11 UTC) and 50810958459, 50810966654, 50810976244 (13:26 UTC, after the robot rebased them), about 175 min in all; fault row TF-205 (PROCESS, card-paperwork). No owner wait: the fixes were test-only.
+- Cause: the commit subjects named no carded R-<n> (R-1098 and R-1088 have no card). The pre-push printed clean because the card check read no app path. This is the TF-186 gap of 20 Dec, and its fix was mine to build: I had not built it.
+- Fix: R-1099 named in each subject; the 3 land as one batch (land/tf-batch-21dec, one CI run instead of 6). Fix to the stage: the card check step now READS apps/, deploy/, supabase/ and packages/, so the pre-push runs it (about 5 s) on every app-file push (585c8809f, the lock of TF-186 and TF-205).
+- Also today: the 1a chat and I both took TF-204 within minutes; the new row-by-row fault-log merge refused the clash, as designed, and I renumbered mine to TF-205.
+
 ## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
@@ -17,8 +102,36 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50737687408 (TF-194, PROCESS, same family): the partial land took the 19 Dec notice without the app tick
   version that moves with it (task 3.7) and without the "Old tests read" line. About 20 min of CI, no owner time.
   Fix 80956a229 (both dated 21 Dec, the deploy day).
+- 1b panel land, robot clash (PROCESS, about 1 h, owner waiting for the panel): CI 50774526723 was green at 11:35 UTC,
+  but sweep 50800641694 (12:31) stopped on a CONFLICT in docs/qa/test-faults.jsonl between the robot's own lock-id
+  commits on the branch and on main. I rebased by hand (fcbe2e8b1). Family fix by the testing chat: the fault log
+  merges row by row in the robot's rebase (land/faultlog-merge 722246c2e).
 - Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+- Red partial run 50812457897 (PROCESS, about 32 cloud minutes, no owner time): to learn if F444's UATGT red also
+  happens on main, I started qa_dispatch.py --only uatgt. 'uatgt' is a step inside the 'uat' part, not a part, so the
+  phone job ran nothing and went red ('UNKNOWN PART'); its retry was cancelled. The answer came free from old runs:
+  gym talk passed on main (50694557458, 01:33 UTC), on main + 1b panel (50742143291, 07:35 UTC) and on the combined
+  1a + 1b app (50655137858). Family fix asked of the testing chat: qa_dispatch.py refuses a name run-device-qa.sh
+  does not know, and says which part holds a step.
+- F438 runs cancelled as 'stuck' (PROCESS, about 3.5 h of cloud on 2 runs, no owner time): try-out 50747989840 and
+  partial run 50792008938 on lab/f438-routines-first were cancelled at about 15:30 UTC, because 'Run the workout QA
+  on an emulator' had run 3.5 h. They were not stuck: parts finished every few minutes until 15:27-15:28 (part log
+  times in the qa-out zips); the last steps (ulookd, uatr917a) had started 2-3 min before the cancel, and their last
+  pictures show normal screens. Stage fix: judge 'stuck' by the newest part's finish time (the part-*.log times or
+  timeline.txt), never by the step's age.
+- F438 try-out 50747989840, its 4 owner-phone 'old check' reds (FAULTY TEST, no app fault; found 22 Dec on the
+  run's logs and pictures; no extra cloud time, the run was already counted above):
+  - uat-rel-f194-b-steps and uat-rel-r401-whats-new: the try-out softener's fault. Three skipped 'when:' blocks in a
+    row in sub-settings-open.yaml counted as three misses, so the rest of the section (the 'Settings' tap) was
+    skipped; and a missed `optional: true` tap (r401 'Later', allowed to miss) was reported as a red. Stage fix (for
+    the testing chat's softener, scripts/ci/tryout_soften.py): a skipped 'when:' block and a missed optional step
+    are not misses. Land runs do not soften, so neither flow needs a change; r401's tap is now a 'when:' anyway.
+  - phase9-p: the optional 'Skip rest' tap waited 10 s to settle, the rest ended, the list moved up and the tap
+    opened the finish sheet; the next text tap hit the sheet's own button. Fixed on try/f438-land-ready (id tap,
+    only while the sheet is shut). Family: any optional tap on a bar that may vanish while Maestro waits.
+  - j3-end: every look during the swipes missed a link in plain view (passed in F438 run 50686681954 and on main);
+    a second no-centring look (sub-see) now runs before the tap.
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
 - Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and
@@ -378,3 +491,16 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 50613850693 on land/f443-photo-check (ci.yml, job check, step "No Gaps card check"), about 9 min; fault row TF-186 (PROCESS, card-paperwork).
 - Cause: the fix commit's title named F443 and TF-138 but no R-<n> card, and no card existed. The laptop pre-push check printed clean because it does not run the card check. Gap type PREPUSH-MISSES-CARD-CHECK.
 - Fix: card R-1110, commits reworded (CI 50615143630 green, main 69ae73740). Fix to the stage (owed, testing chat): the pre-push check runs card_check.py on the pushed commits.
+
+## 22 Dec 2026 - release 0.86.0: two short refusals and one old unit test (testing chat, F406)
+- Runs: 50977008222 (iPhone, 1 min, refused: ios-r950 and ios-r1014 must run alone; my list did not say so), 50973382121 (CI, 11 min: the commit had no "Old tests read:" line), 50981686374 (CI, 12 min, fault row TF-219).
+- Also about 25 min of Mac time: iPhone name trials I approved twice, which the TestFlight check never counts for this release.
+- Cause: nobody asked the release check for its whole list before the first run, and it did not name the iPhone tests. Gap type RELEASE-LIST-NOT-READ-FIRST.
+- Fix (built, lands after the 0.86.0 tag): release_preflight.py also names what TestFlight needs; it runs before any release test starts.
+
+## 22 Dec 2026 - "See request" (R-1124): the landing robot hid the "Phones-skip:" line
+- About 45 min later on main, and 6 phone and iPhone runs started for a branch that changes the gym panel only (cancelled by hand: 51081179136, 51081183940, 51081189346, 51081194584, 51081200039, 51081209272).
+- Cause: the branch carried a fault row that names its own commit. After the rebase the robot wrote the new commit ids in a commit of its own (fd5e3046e). That commit became the tip, and land.py reads "Phones-skip:" from the tip only.
+- Way round used: the fault row was taken out of the branch and corrected on main after the landing.
+- Fix (proposed, not built): land.py reads "Phones-skip:" from the newest commit that is not the robot's own. Sent to the testing chat.
+- Also about 5 min: the first deploy try stopped at bundling, because the worktree had no @anthropic-ai/sdk. Install that one package with the versions of package-lock.json before "wrangler deploy".

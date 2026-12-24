@@ -25,11 +25,17 @@ import { handleApi, json } from './api.js';
 import { rpc } from './db.js';
 import { nightlyWeb } from './web.js';
 import { handlePushKick, runPush } from './push.js';
+import { notePushRun } from './pushHealth.js';
 import { feedCalls, feedFeeRequests, feedPaidOnline } from './payFeed.js';
 import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
+import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
+import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
+import { roomStatus, runRoom } from './room.js';
+import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
 import { runUsageWeekly } from './usage.js';
 
@@ -159,7 +165,7 @@ export async function handle(request, env, deps = {}) {
     return redirect('/signed-out', [`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`]);
   }
   if (url.pathname === '/signed-out') {
-    return page(200, 'Signed out', 'You are signed out of MettleUp HQ.', google ? { href: '/auth/login', text: 'Sign in again' } : null);
+    return page(200, 'Signed out', url.searchParams.get('all') === '1' ? 'This device is signed out of HQ. Your other devices are out in a minute or two.' : 'You are signed out of MettleUp HQ.', google ? { href: '/auth/login', text: 'Sign in again' } : null);
   }
 
   const who = await whoIsIt(request, env, { fetchImpl, nowSec });
@@ -191,6 +197,7 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date(), backup
       web = { error: 'failed' };
     }
   }
+  const codes = env.WEB ? await panelLeftovers(env.WEB, now) : null; // R-1236: the panel's own clean-up, seen by its result
   try {
     const out = await rpc(env, 'hq_nightly_cleanup', { p_detail: web }, { fetchImpl });
     console.log('[hq-cron] clean-up done', JSON.stringify(out));
@@ -241,8 +248,10 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date(), backup
         out.keepRules = { error: 'failed' };
       }
     }
+    await noteCleanup(env, failedParts(out, web, codes), now);
     return out;
   } catch (e) {
+    await noteCleanup(env, failedParts(null, web, codes), now);
     console.error('[hq-cron] gym server clean-up failed', e instanceof Error ? e.message : 'error');
     throw e;
   }
@@ -270,6 +279,8 @@ export default {
     // R-601: the direct-read record's health, no sign-in: on or off, failing for an hour or not, the key's end date
     // (readLogAlert.js). The watch workflow reads it and emails the owner through a GitHub issue.
     if (url.pathname === '/readlog/status' && request.method === 'GET') return secure(await readLogStatus(env));
+    // R-1187 HQ: storage line, no sign-in: two yes or no values (room.js). The watch workflow reads it.
+    if (url.pathname === '/room/status' && request.method === 'GET') return secure(await roomStatus(env));
     // Billing step 3 (billing.js, OFF until its settings exist): the owner's online purchase (forwarded by the
     // gym panel) and the payment company's webhook. No HQ sign-in: a signature or the owner's key proves them.
     if (url.pathname.startsWith('/billing/')) return secure(await handleBilling(request, env));
@@ -302,10 +313,10 @@ export function webKey(env) {
  * then the gym's alerts go to the staff's browsers (panelPush.js, at most PANEL_PUSH_SUBREQUESTS calls, also taken
  * off the pop-ups' budget). Never throws.
  */
-export async function everyMinute(env, deps = {}) {
+async function minuteJobs(env, deps, firstSpent) {
   const feedDeps = { fetchImpl: deps.fetchImpl, now: deps.now ? deps.now() : Date.now() };
   if (!feedDeps.fetchImpl) delete feedDeps.fetchImpl;
-  let spent = 0;
+  let spent = firstSpent;
   for (const [name, feed] of [
     ['fee request', feedFeeRequests],
     ['online payment', feedPaidOnline],
@@ -329,11 +340,59 @@ export async function everyMinute(env, deps = {}) {
     }
     await noteReadLogRun(env, pulled, feedDeps.now);
   }
+  // R-1187 HQ: storage line: once an hour, how full our storage is (room.js; at most 1 call, never throws).
+  try {
+    spent += (await runRoom(env, feedDeps)).calls;
+  } catch (e) {
+    console.error('[hq-cron] storage check failed', e instanceof Error ? e.message : 'error');
+  }
   try {
     const panel = await runPanelPush(env, feedDeps);
     spent += Number(panel && panel.calls) || 0;
   } catch (e) {
     console.error('[hq-cron] admin app alerts failed', e instanceof Error ? e.message : 'error');
   }
-  return runPush(env, { ...deps, spent });
+  // F551: every 10 minutes, does WhatsApp still work? (whatsappAlarm.js: it emails the owner). Its one call is taken off the
+  // pop-ups' budget here, but it runs after them, so a slow or failed alarm never holds a pop-up back.
+  const alarm = whatsappAlarmDue(feedDeps.now) && whatsappAlarmOn(env);
+  if (alarm) spent += 2; // one more: two WhatsApp alarms in one check ring 3 devices each (R-1238)
+  // F565: every 10 minutes, does somebody wait for MettleUp? (needsMail.js: it emails the owner). After the pop-ups too.
+  const needs = needsMailDue(feedDeps.now) && needsMailOn(env);
+  if (needs) spent += NEEDS_CALLS;
+  try {
+    const run = await runPush(env, { ...deps, spent });
+    // F568: before the email below, so it knows of this run too.
+    await notePushRun(env, run, feedDeps.now);
+    return run;
+  } finally {
+    if (needs) await runNeedsMail(env, feedDeps);
+    if (alarm) {
+      try {
+        await runWhatsappAlarm(env, feedDeps);
+      } catch (e) {
+        console.error('[hq-cron] WhatsApp alarm failed', e instanceof Error ? e.message : 'error');
+      }
+    }
+  }
+}
+
+/** The outage check starts after the pop-ups, but never later than this: a gym server that hangs cannot hold it back. */
+const OUTAGE_WAIT_MS = 20_000;
+
+/**
+ * The every-minute run: the jobs above, and every 10 minutes the outage check (F559, outageAlarm.js: it emails the owner). Its
+ * calls are taken off the pop-ups' budget before, and it runs after them. Never throws.
+ */
+export async function everyMinute(env, deps = {}) {
+  const now = deps.now ? deps.now() : Date.now();
+  if (!outageAlarmDue(now) || !outageAlarmOn(env)) return minuteJobs(env, deps, 0);
+  let check = null;
+  const start = () => (check ??= runOutageAlarm(env, { ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}), now }));
+  const timer = setTimeout(start, deps.outageWaitMs ?? OUTAGE_WAIT_MS);
+  try {
+    return await minuteJobs(env, deps, OUTAGE_CALLS);
+  } finally {
+    clearTimeout(timer);
+    await start();
+  }
 }

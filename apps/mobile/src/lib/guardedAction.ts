@@ -60,3 +60,9 @@ export function navigateOnce(guard: { current: boolean }, go: () => void, ms = 7
   }
   return true;
 }
+
+/** Runs with `work`, but never ends sooner than `ms`; a failure ends at once, so the member can try again. */
+export async function holdAtLeast<T>(ms: number, work: Promise<T>): Promise<T> {
+  const [r] = await Promise.all([work, new Promise<void>((done) => setTimeout(done, ms))]);
+  return r;
+}

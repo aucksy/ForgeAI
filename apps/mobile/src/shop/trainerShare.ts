@@ -2,8 +2,8 @@
  * F109 "Trainers see their members' progress" (OWNER-INBOX #46, DECIDED 24 Oct 2026: no tick box; one line on
  * the join screen and an off switch, on by default; supabase/migrations/0050_trainer_view.sql). The PURE half:
  *  - the weekly summary this phone sends while "Share my workouts with my trainers" is on (`trainerSummaryFrom`):
- *    workouts and kg lifted per week (12 weeks), the best set of the 5 most-done exercises, new heaviest weights
- *    of the last 30 days, and the day of the last workout. Never body weight, photos, notes or food, and no list
+ *    workouts and kg lifted per week (12 weeks), the best set of the 5 most-done exercises, the new bests of the
+ *    last 30 days (the phone's own "Heaviest weight" records, R-1143), and the day of the last workout. Never body weight, photos, notes or food, and no list
  *    of sets. The kg counts only the weight on the bar or in the hands (as mateProfile.ts sharedKg does), so no
  *    one can divide a pull-up's kg back into a body weight;
  *  - the gym's answers read defensively;
@@ -53,6 +53,16 @@ export interface TrainerSetRow {
   name: string;
   weightKg: number;
   reps: number;
+}
+
+/** One "Heaviest weight" record that the phone itself shows (recordsService), with the set that made it. */
+export interface TrainerRecordRow {
+  exerciseId: string;
+  name: string;
+  weightKg: number;
+  reps: number;
+  /** "YYYY-MM-DD". */
+  dateISO: string;
 }
 
 export interface TrainerWeek {
@@ -106,13 +116,12 @@ export function trainerFrom(today: string): string {
 }
 
 /**
- * The summary. `rows`: working sets from `trainerFrom(today)` to today. `before`: per exercise id, the heaviest
- * working weight from before the last 30 days (so "new best" means heavier than ever before; a first-ever
- * exercise is not a record). PURE.
+ * The summary. `rows`: working sets from `trainerFrom(today)` to today. `newBests`: the phone's own "Heaviest
+ * weight" records of the last 30 days, newest first (trainerSync.ts reads them), so the trainer and the member
+ * always see the same new bests. PURE.
  */
-export function trainerSummaryFrom(rows: readonly TrainerSetRow[], before: ReadonlyMap<string, number>, today: string): TrainerSummary {
+export function trainerSummaryFrom(rows: readonly TrainerSetRow[], newBests: readonly TrainerRecordRow[], today: string): TrainerSummary {
   const from = trainerFrom(today);
-  const recordFrom = addDays(today, -(TRAINER_RECORD_DAYS - 1));
   const ok = rows.filter((r) => ISO_DAY.test(r.dateISO) && r.dateISO >= from && r.dateISO <= today && r.workoutId && r.exerciseId);
 
   // Weeks: every week of the 12, newest first, even an empty one (the trainer sees the gap).
@@ -132,8 +141,8 @@ export function trainerSummaryFrom(rows: readonly TrainerSetRow[], before: Reado
     weeks.push({ w, n: Math.min(21, weekWorkouts.get(w)?.size ?? 0), kg: Math.min(2000000, Math.round(weekKg.get(w) ?? 0)) });
   }
 
-  // Per exercise: workouts it was in, its best set over the 12 weeks, and its sets of the last 30 days by day.
-  type Ex = { name: string; workouts: Set<string>; best: { w: number; r: number } | null; days: Map<string, { w: number; r: number }> };
+  // Per exercise: workouts it was in and its best set over the 12 weeks.
+  type Ex = { name: string; workouts: Set<string>; best: { w: number; r: number } | null };
   const byEx = new Map<string, Ex>();
   for (const r of ok) {
     const name = clean(r.name ?? '');
@@ -142,15 +151,11 @@ export function trainerSummaryFrom(rows: readonly TrainerSetRow[], before: Reado
     if (!name || (w === 0 && rp === 0)) continue;
     let e = byEx.get(r.exerciseId);
     if (!e) {
-      e = { name, workouts: new Set(), best: null, days: new Map() };
+      e = { name, workouts: new Set(), best: null };
       byEx.set(r.exerciseId, e);
     }
     e.workouts.add(r.workoutId);
     if (!e.best || w > e.best.w || (w === e.best.w && rp > e.best.r)) e.best = { w, r: rp };
-    if (r.dateISO >= recordFrom && w > 0) {
-      const d = e.days.get(r.dateISO);
-      if (!d || w > d.w || (w === d.w && rp > d.r)) e.days.set(r.dateISO, { w, r: rp });
-    }
   }
 
   const best: TrainerBest[] = [...byEx.values()]
@@ -159,22 +164,16 @@ export function trainerSummaryFrom(rows: readonly TrainerSetRow[], before: Reado
     .slice(0, TRAINER_BEST)
     .map((e) => ({ n: e.name, w: e.best!.w, r: e.best!.r, t: Math.min(500, e.workouts.size) }));
 
-  // New heaviest weights: each exercise's last day in the 30 that beat everything before it.
-  const records: TrainerRecord[] = [];
-  for (const [id, e] of byEx) {
-    const prior = finite(before.get(id));
-    if (prior <= 0) continue;
-    let top = prior;
-    let rec: TrainerRecord | null = null;
-    for (const d of [...e.days.keys()].sort()) {
-      const s = e.days.get(d)!;
-      if (s.w > top) {
-        top = s.w;
-        rec = { n: e.name, w: s.w, r: s.r, d };
-      }
-    }
-    if (rec) records.push(rec);
+  // New bests: the newest record of each exercise. On one day the first of the list wins (it is newest first).
+  const newest = new Map<string, TrainerRecord>();
+  for (const b of newBests) {
+    const n = clean(b.name ?? '');
+    const w = kg1(b.weightKg);
+    if (!n || w <= 0) continue;
+    const have = newest.get(b.exerciseId);
+    if (!have || b.dateISO > have.d) newest.set(b.exerciseId, { n, w, r: reps(b.reps), d: b.dateISO });
   }
+  const records = [...newest.values()];
   records.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.n.localeCompare(b.n)));
 
   return { weeks, best, records: records.slice(0, TRAINER_RECORDS), last };

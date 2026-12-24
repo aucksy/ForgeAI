@@ -87,6 +87,7 @@ screens:
   - {route: "apps/mobile/src/app/session/active.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/session/add-exercise.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/session/finish.tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/session/pick.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/settings/about.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/settings/ask-ai.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/settings/backup.tsx", scrolls: true}

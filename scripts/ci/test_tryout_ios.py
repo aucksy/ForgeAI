@@ -20,11 +20,12 @@ import flows_to_check as F  # noqa: E402
 
 IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
 
-# The trial names test_r874_test_guards.py pins (still works; 21, then 22 with ios-f444).
-TRIAL21 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
+# The 33 trial names (R-1131 added ios-r1131, ios-r1131-gym and ios-r1131c, R-1132 ios-r1132, R-1140 ios-r1140, R-1142 ios-r1142, R-1134 ios-f580, R-1133 ios-f420-save-routine, R-1136 ios-r1136-gym-change and ios-r1136-undo, F444 ios-f444) test_r874_test_guards.py pins (still works).
+TRIAL22 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
-           "ios-r1023", "ios-f444"]
+           "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1140", "ios-r1142", "ios-f580", "ios-f420-save-routine",
+           "ios-r1136-gym-change", "ios-r1136-undo", "ios-update", "ios-f444"]
 
 
 def wf_text():
@@ -119,18 +120,18 @@ class TrialNames(unittest.TestCase):
     def setUp(self):
         self.text = wf_text()
 
-    def test_still_works_the_21_trial_names(self):
-        self.assertEqual(sorted(F.IOS_TRIAL), sorted(TRIAL21))
-        for name in TRIAL21:
+    def test_still_works_the_22_trial_names(self):
+        self.assertEqual(sorted(F.IOS_TRIAL), sorted(TRIAL22))
+        for name in TRIAL22:
             for f in F.IOS_TRIAL[name]:
                 self.assertEqual(F.ios_trial_name(f), name, f)
         self.assertIsNone(F.ios_trial_name("tryout-samples/good.yaml"))
 
-    def test_trial_names_value_holds_exactly_21_and_no_tryout(self):
+    def test_trial_names_value_holds_exactly_the_list_and_no_tryout(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         names = m.group(1).split()
-        self.assertEqual(len(names), len(TRIAL21))  # 21, then 22 with ios-f444 (F444)
-        self.assertEqual(sorted(names), sorted(TRIAL21))
+        self.assertEqual(len(names), 33)
+        self.assertEqual(sorted(names), sorted(TRIAL22))
         self.assertNotIn("ios-tryout", names)
 
     def test_name_check_lets_ios_tryout_through_only_in_a_round(self):

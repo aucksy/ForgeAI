@@ -18,6 +18,7 @@ appId: com.mettleup.app
     timeout: 60000
 # The first picture is taken before anything is tapped: on the dark run it shows the switch was live.
 - takeScreenshot: rel-look-${LOOK}-00-as-opened
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before each "Start empty workout" look.
 - runFlow: sub-workout-fresh.yaml
 - scrollUntilVisible:
     element: "Start empty workout"

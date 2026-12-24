@@ -1,0 +1,66 @@
+name: Update proof try-out (no release)
+
+# R-1099 (faster-release-check D12): tries the release run's update proof (.github/actions/update-proof,
+# scripts/ci/update_proof.py, apps/mobile/qa/update-proof-*.yaml) without a release and without a build: the newest
+# published phone APK is the previous version AND the new one. So a change to the proof, or to the screens it walks
+# through, is tried in minutes on a lab/update-proof... branch, never for the first time inside a release.
+#  1. it must pass: the published app runs, a workout is saved, the in-place update keeps it;
+#  2. it must fail when the workout is gone (the app is emptied after the update).
+# It publishes nothing, holds no secret, and stays offline towards the live server.
+on:
+  push:
+    branches: ['lab/update-proof**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-proof-try-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [kept, gone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the newest published release's APK
+        id: newest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci/update_proof.py fetch --dest "$RUNNER_TEMP/newest.apk"
+
+      - name: The update proof
+        id: proof
+        # The "gone" case must be red here; the next step turns that into the verdict.
+        continue-on-error: ${{ matrix.case == 'gone' }}
+        uses: ./.github/actions/update-proof
+        with:
+          old: ${{ runner.temp }}/newest.apk
+          old_tag: ${{ steps.newest.outputs.tag }}
+          new: ${{ runner.temp }}/newest.apk
+          out: update-proof-out
+          wipe: ${{ matrix.case == 'gone' }}
+
+      - name: A missing workout turned the proof red
+        if: matrix.case == 'gone'
+        run: |
+          grep -q "NOT SHOWN after the update" update-proof-out/verdict.txt || { echo "::error::The workout was wiped and the proof did not say so."; exit 1; }
+          grep -q "^launch-new PASS" update-proof-out/verdict.txt || { echo "::error::The proof was red for another reason."; exit 1; }
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-proof-try-${{ matrix.case }}
+          path: update-proof-out
+          if-no-files-found: ignore
+          retention-days: 14

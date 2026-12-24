@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
 import { DECLINE_WORDS, declinePatch } from '../../src/crm/logic/decline';
 import { ENQUIRY_FILTERS, filterCounts, filterEnquiries } from '../../src/crm/logic/enquiries';
 import { SAVED_WORDS, savedView, type SavedLine } from '../../src/crm/logic/memberJourney';
-import { formTitle, joiningFeeOffered, ONE_FORM_WORDS, referenceLabel } from '../../src/crm/logic/oneForm';
+import { formTitle, hasRealName, joiningFeeOffered, ONE_FORM_WORDS, referenceLabel } from '../../src/crm/logic/oneForm';
 import type { Enquiry } from '../../src/crm/types';
+import { firstStep, type FirstStepFacts, type StepKey } from '../../src/crm/ui/forms/MemberSteps';
 
 const TODAY = '2026-12-12';
 const say = (l: SavedLine | null): string | null =>
@@ -148,5 +149,34 @@ describe('nit: a request names the person in its title', () => {
     expect(formTitle('request', '  ')).toBe('Membership request');
     expect(formTitle('add', 'Riya Sharma')).toBe('Add member');
     expect(formTitle('enquiry')).toBe('Add member');
+  });
+});
+
+// R-1189 (F583, owner, 23 Dec 2026): a request opens at the first step that is not known yet.
+describe('R-1189: the step a request opens at', () => {
+  /** A request to pay at the desk: a verified number of nobody on the list, a name, and a plan that is sold. */
+  const clean: FirstStepFacts = { request: true, verified: true, numberOk: true, nameOk: true, onList: false, locked: false, sells: true, planPicked: true };
+  const cases: [string, Partial<FirstStepFacts>, StepKey][] = [
+    ['pay at the desk, the plan is picked', {}, 'payment'],
+    ['a new member by hand', { request: false, verified: false, numberOk: false, nameOk: false, planPicked: false }, 'number'],
+    ['by hand, also when every box is known', { request: false }, 'number'],
+    ['an enquiry with no verified number', { verified: false }, 'number'],
+    ['a number that is not valid', { numberOk: false }, 'number'],
+    ['somebody on the list has the number', { onList: true }, 'number'],
+    ['somebody on the list has the number, and it is paid online', { onList: true, locked: true }, 'number'],
+    ['no name', { nameOk: false }, 'name'],
+    ['no name, and it is paid online', { nameOk: false, locked: true }, 'name'],
+    ['paid online: the desk sees the money before it can approve', { locked: true }, 'plan'],
+    ['paid online, also when the gym sells no plans', { locked: true, sells: false, planPicked: false }, 'plan'],
+    ['the gym sells no plans', { sells: false, planPicked: false }, 'check'],
+    ['no plan is picked, or the picked one is not sold any more', { planPicked: false }, 'plan'],
+  ];
+  it.each(cases)('%s', (_what, over, step) => {
+    expect(firstStep({ ...clean, ...over })).toBe(step);
+  });
+  it('"App member", which the server writes for a person with no name, is no name', () => {
+    for (const none of ['App member', ' app  member ', '', '  ', null, undefined]) expect(hasRealName(none), String(none)).toBe(false);
+    for (const name of ['Asha', 'Asha Rao', 'App Membery']) expect(hasRealName(name), name).toBe(true);
+    expect(firstStep({ ...clean, nameOk: hasRealName('App member') })).toBe('name');
   });
 });

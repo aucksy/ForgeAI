@@ -30,16 +30,17 @@ appId: com.mettleup.app
     visible: "Search exercises"
     timeout: 20000
 - scrollUntilVisible:
-    element: '.*Barbell Bench Press.*'
+    # TF-233: the row's own name on the iPhone, as ios-r985-whole-words.yaml taps it; the loose pattern could take
+    # another element first, and the exercise page never opened (run 51012690461).
+    element: '^View Barbell Bench Press$'
     centerElement: true
-    timeout: 20000
-- tapOn:
-    text: '.*Barbell Bench Press.*'
-    index: 0
+    timeout: 60000
+- tapOn: '^View Barbell Bench Press$'
 # in-view: the exercise page's tabs, at its top.
 - extendedWaitUntil:
-    visible: "^Summary$"
-    timeout: 15000
+    # removed-check: "Summary" was only the wait for the page; "History", tapped next, is the same row of tabs
+    visible: "^History$"
+    timeout: 60000
 - tapOn: "^History$"
 - waitForAnimationToEnd:
     timeout: 5000

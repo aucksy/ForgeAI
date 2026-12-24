@@ -484,6 +484,9 @@ def label_job(job, log_text):
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # (?!\w), not \b: "\b" never matches after the "?" of "DOWN?" when a space follows; every other alternative ends
 # in a word character, so for them (?!\w) is exactly \b (landing-train build answer, 18 Dec 2026).
+# A part's own red end line in the runner (oldpart_end), and the lines a part begins with.
+PART_END = re.compile(r"PART ([\w-]+) FAILED$")
+PART_BEGINS = re.compile(r"(?:gate )?part \S+ (?:start|begins)\b")
 SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR|CAUGHT ERROR|DROPBOX REPORT|MAESTRO CRASH/ANR REPORT|SERVER OR NETWORK DOWN\?)(?!\w)(.*)")
 # A copy of apps/mobile/qa/qa_report.py's pattern (qa_label cannot import apps/mobile/qa); a test locks them equal.
 OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
@@ -607,10 +610,19 @@ def label_dir(root, steps=(), platform="android"):
         rows.append(row(APP_BUG, "crash report", "the app crashed on the iPhone: " + os.path.basename(cr)))
     # every other failed check in the timeline (never silently dropped)
     timeline = read_text(os.path.join(root, "timeline.txt")).splitlines()
+    told = False  # R-1099: a FAILED line since the last part began that already has its row
     for l in timeline:
         t = l.split("[qa] ", 1)[-1].strip()
+        if PART_BEGINS.match(t):
+            told = False
+        end = PART_END.match(t)
+        if end and (told or any(w.lower().startswith("part-" + end.group(1).lower()) for w in labelled)):
+            continue  # the part's own end line (oldpart_end) repeats the row above it
+        if t.startswith("SCAN FOUND "):
+            continue  # the scan's findings have their rows already
         if "FAILED" not in t or "(try 1)" in t or t.startswith(("WHY ", "FLAKY ", "RETRY ", "FAIL FAST")):
             continue
+        told = True
         yamls = re.findall(r"([\w.-]+)\.yaml", t)
         parts = re.findall(r"part-([\w-]+)\.log", t)
         if any(y in labelled for y in yamls) or any("part-" + p in labelled for p in parts):

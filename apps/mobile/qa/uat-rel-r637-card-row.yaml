@@ -27,6 +27,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 - runFlow:
     file: sub-find.yaml
     env:
@@ -197,8 +200,10 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Skip rest"
     timeout: 10000
+# Also red on main (run 50694557458, 7-uat-d): after the tick the button sits near the top, where sub-find's centring
+# can never place it, so it timed out with the button in plain view. It is not tapped here: sub-see (no centring).
 - runFlow:
-    file: sub-find.yaml
+    file: sub-see.yaml
     env:
       FIND: "More for .*Leg Extension.*"
 - takeScreenshot: rel-637-08-rest-running

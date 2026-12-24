@@ -1,0 +1,90 @@
+# Sub-flow (called with runFlow; not a part of its own): F438 part B. Right after "Remove demo" or "Erase
+# everything": the intro screens, the welcome with no account (QA Member, kilograms, Build muscle, Intermediate),
+# ending on the Workout tab. The same steps as uat-rel-f438a-pick.yaml STEP=main. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# R-248: the intro screens come first after the demo goes or an erase. Skip them.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+# R-587: the other ways in sit under "Other ways to start".
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Use without an account$"
+- tapOn: "^Use without an account$"
+# in-view: the step label is the top of the page just opened
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Your name"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: "Your name"
+- eraseText
+- inputText: "QA Member"
+- hideKeyboard
+# As uat-d.yaml (run 47740051953): Next is found and tapped by its id, never its words (the keyboard's Next).
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+# in-view: the question is the top of step 2 just opened
+- extendedWaitUntil:
+    visible: "Kilograms or pounds\\?"
+    timeout: 15000
+- tapOn: "^Kilograms$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Next$"
+- tapOn:
+    id: "onboard-next"
+# in-view: the step label is the top of step 3 just opened
+- extendedWaitUntil:
+    visible: "Step 3 of 3"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Build muscle'
+- tapOn: "Build muscle"
+# below: the levels sit under the goals on step 3
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Intermediate"
+- tapOn: "Intermediate"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Start training"
+- tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0

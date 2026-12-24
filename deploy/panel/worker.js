@@ -27,6 +27,7 @@
 //  - /api/links  R-539: {join}: the address the admin app and the member app make those two links with (hosts.js
 //               joinOrigin: join.mettleup.fit once the var JOIN_HOST says so, else app.mettleup.fit).
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
+//  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
 //  - /api/feedback/voice  a spoken feedback clip -> text, via Groq Whisper (voice.js, R-206). Clip not kept.
 //  - /api/crash     both apps' uncaught errors, no personal data (crash.js, #34 alerts).
@@ -50,10 +51,12 @@
 //               page with a QR code and both stores, a link preview to a proper preview. Posters, pages and old
 //               messages all use /app. With a gym, /j/<CODE> is the smart link (same rules, joinPage below).
 //  - /app/apk   the newest MettleUp APK (whatever the latest GitHub release is), for a phone without Google Play.
-// Android's link check (/.well-known/assetlinks.json) is a plain static file.
+// The app-link files (/.well-known/assetlinks.json, /.well-known/apple-app-site-association):
+// wellKnown.js, answered first (F396).
 
 import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
+import { handleCallMe } from './callMe.js';
 import { handleFeedback } from './feedback.js';
 import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
@@ -73,9 +76,11 @@ import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
 import { deleteOldInbound } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
+import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
-import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage } from './appLink.js';
+import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
+import { wellKnownResponse } from './wellKnown.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 // The public, read-only app key (the same one in the panel and the app).
@@ -87,6 +92,9 @@ const PAY_CRON = '*/10 * * * *';
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // F396 (R-1085): the app-link files, before any host rule (wellKnown.js).
+    const known = wellKnownResponse(url.pathname, request.method);
+    if (known) return known;
     // MettleUp (R-105): which address shows what (hosts.js). Redirects first, then the landing page.
     const where = routeFor(url.hostname, url.pathname, url.search, request.method, { moveOld: env.MOVE !== 'off' });
     if (where.kind === 'redirect') return new Response(null, { status: where.status, headers: { Location: where.to, 'Cache-Control': 'max-age=3600' } });
@@ -110,7 +118,7 @@ export default {
     if (url.pathname === '/api/move') return url.hostname === APP_HOST ? handleMove(request) : new Response('Not found', { status: 404 });
     // R-55: the block-proof address for the gym server (proxy.js).
     // R-153 step 2: a message sent or an offer started goes to members' phones at once (deploy/hq/push.js).
-    if (isProxyPath(url.pathname)) return pushAfter(request, url, env, ctx, await handleProxy(request, url));
+    if (isProxyPath(url.pathname)) return pushAfter(request, url, env, ctx, await handleProxy(request, url, env));
     const invite = /^\/j\/([A-Za-z0-9]{6})\/?$/.exec(url.pathname);
     // R-579: the gym's link is the smart app link with a gym: an iPhone goes straight to the App Store once it is set.
     const toStore = invite ? joinRedirect(env, request.headers.get('User-Agent')) : null;
@@ -147,6 +155,7 @@ export default {
     const storeArt = /^\/dl\/(v[0-9]+\.[0-9]+\.[0-9]+)\/(store-[a-z0-9-]+\.png)$/.exec(url.pathname);
     if (storeArt) return playBundle(request, storeArt[1], storeArt[2], 'image/png');
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
+    if (url.pathname === '/api/call-me') return handleCallMe(request, env);
     if (url.pathname === '/api/help') return handleHelp(request, env);
     if (url.pathname === '/api/help/rate') return handleHelpRate(request, env);
     // R-319 item 10: the answer and the team's reply, for the app that asked (its install id + secret).
@@ -169,6 +178,8 @@ export default {
     if (url.pathname.startsWith('/api/phone-code/')) return handlePhoneCode(request, env, url, rpc, { ctx });
     // R-392: Meta's news about each WhatsApp message (delivered / failed + why). Logs only (whatsappHook.js).
     if (url.pathname === '/api/whatsapp/hook') return handleWhatsAppHook(request, env, url);
+    // F551: do WhatsApp messages still reach us? HQ's alarm and the outage watch read it (whatsappStatus.js).
+    if (url.pathname === '/api/whatsapp/status') return handleWhatsAppStatus(request, env);
     // R-539: where the friend invite and "Become a member" links point (join.mettleup.fit once JOIN_HOST is set).
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
@@ -340,9 +351,10 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const gym = code ? await preview(code, ctx, kind.fn) : null;
   let rw = new HTMLRewriter();
   // R-579: the invite page shows each kind of phone its own way to the app (the visitor's kind and the stores).
-  // R-911: the check-in page too (its iPhone line follows the App Store).
+  // R-911: the check-in page too (R-1239: an iPhone sees where to get the app).
   const byDevice = kind === JOIN || kind === CHECKIN;
-  if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(request.headers.get('User-Agent'))), { html: true }) });
+  const ua = request.headers.get('User-Agent');
+  if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });
   if (gym !== undefined) {
     // Inside a <script>: "<" escaped so a gym name can never close the tag.
     const json = JSON.stringify(gym).replace(/</g, '\\u003c');

@@ -148,5 +148,9 @@
       "C": 0
     }
   ],
+  "disowned_commits": [
+    "1a0dc33fd"
+  ],
+  "commits_note": "22 Dec 2026: commit 1a0dc33fd names R-850 in its subject, but R-1123 (first-day-fixes) planned and built it. It is only the browser part of the C-08 help-questions row: help questions kept per gym and person in the browser and cleared at sign-out. The rest of R-850 (server copy, quick buttons, alerts, shop key, member app) is not approved and not built.",
   "escapes": []
 }

@@ -11,10 +11,13 @@ tests run every night on main, so a test broken by an app change shows up the ne
           Phone runs start only through qa_dispatch.py --nightly, so a nightly run NEVER cancels a running whole run
           (it skips that phone for the night) and never repeats a commit whose whole run already finished. The
           journeys follow the same two rules here. The iPhone whole run already runs daily by itself (ios.yml,
-          03:17 UTC = 08:47 IST) and is not started here.
+          03:17 UTC = 08:47 IST) and is not started here,
+            - the iPhone tests that the whole iPhone run leaves out (IOS_NIGHT, R-1099 D7), one run per line.
   report  (a step of .github/workflows/red-flows.yml, 02:30 UTC = 08:00 IST): one table in that run's summary with
           the newest whole run on main of each of the four, its result, commit and start time (IST). The step (and so
           the 08:00 run) turns RED when any of them is red, so a red night is visible in the Actions list.
+          Under the table: what is not working on main, in plain words (R-1099 D13, not_working.py), ready before
+          the owner asks for a release.
 
 A nightly run is a normal whole run on main: a green one counts for the release gate exactly like a whole run
 started by hand on that commit (phone_gate.py reads the run name, not who started it). A red one guards main like
@@ -38,6 +41,9 @@ sys.path.insert(0, HERE)
 RED = ("failure", "timed_out", "startup_failure")
 IOS_WORKFLOW = "ios.yml"
 IOS_WHOLE_TITLE = "iPhone build (simulator)"
+# R-1099 D7: must-pass iPhone names that ios.yml runs only as trials (its trial_only set), so no whole iPhone run has
+# them. One `only` value per run; r950 and r1014 run alone. ios-update has its own job in the last one.
+IOS_NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942,ios-update")
 # lane -> (plain name, workflow file)
 LANES = (
     ("default", "Phone tests, default phone (Android 14)", "qa-device.yml"),
@@ -88,6 +94,25 @@ def journeys_decision(runs, sha):
     return True, "started"
 
 
+def night_title(only):
+    """PURE. The run name ios.yml gives a night set (its run-name line)."""
+    return f"iPhone trial only={only}"
+
+
+def ios_night_decision(runs, sha, only):
+    """PURE. (start?, why) for one iPhone night set on `sha`, from ios.yml runs: the journeys' two rules."""
+    import qa_dispatch as qd
+    mine = [r for r in runs if (r.get("display_title") or "") == night_title(only)]
+    for r in mine:
+        if r.get("status") in qd.RUNNING:
+            return False, f"skipped: run {r['id']} is still running"
+    for r in mine:
+        if (r.get("head_sha") == sha and r.get("status") == "completed"
+                and r.get("conclusion") not in ("cancelled", "skipped")):
+            return False, f"skipped: this commit was already tested (run {r['id']}, {r.get('conclusion')})"
+    return True, "started"
+
+
 def ist(stamp):
     """PURE. '2026-12-13T20:11:04Z' -> '14 Dec 01:41 IST'."""
     try:
@@ -101,8 +126,12 @@ def report_rows(runs, head):
     """PURE. (markdown lines, any_red) for the newest run of each lane. `head` = the branch's head commit now."""
     lines = ["| Test | Result | Commit | Started | Run |", "|---|---|---|---|---|"]
     red = False
-    for lane, name, _ in LANES:
-        r = newest(runs, lane)
+    rows = [(name, newest(runs, lane)) for lane, name, _ in LANES]
+    for only in IOS_NIGHT:
+        mine = [r for r in runs if (r.get("display_title") or "") == night_title(only)]
+        rows.append((f"iPhone night set: {only.replace(',', ', ')}",
+                     max(mine, key=lambda r: r.get("created_at") or "") if mine else None))
+    for name, r in rows:
         if not r:
             lines.append(f"| {name} | no run found | | | |")
             continue
@@ -166,10 +195,32 @@ def start(ref):
     if go:
         pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{pg.JOURNEY_WORKFLOW}/dispatches", {"ref": ref})
     out.append(f"- Cross-role journeys: {why}")
+    ios = pg.api(f"/repos/{pg.REPO}/actions/workflows/{IOS_WORKFLOW}/runs?branch="
+                 f"{urllib.parse.quote(ref, safe='')}&per_page=60").get("workflow_runs", [])
+    for only in IOS_NIGHT:
+        go, why = ios_night_decision(ios, head, only)
+        if go:
+            try:
+                pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{IOS_WORKFLOW}/dispatches",
+                            {"ref": ref, "inputs": {"only": only}})
+            except Exception as e:  # noqa: BLE001 one set's error must not stop the other sets
+                why, bad = f"ERROR ({e})", True
+        out.append(f"- iPhone night set {only}: {why}")
     out += ["", "Results: the 08:00 IST run of 'Red phone flows (daily)' lists them and turns red if any is red."]
     print("\n".join(out))
     _summary(out)
     return 1 if bad else 0
+
+
+def not_working_lines(sha, pg):
+    """R-1099 D13. The owner's list for `sha`, as markdown lines; a list that could not be made says so."""
+    import not_working
+    try:
+        got = not_working.list_now(sha, pg)
+        body = [got["text"], "", got["read"]]
+    except Exception as e:  # noqa: BLE001 said in the summary; the table above still stands
+        body = [f"The list could not be made: {e}"]
+    return ["", "## What is not working on main (R-1099)", "", *body]
 
 
 def report(ref):
@@ -180,7 +231,7 @@ def report(ref):
     for wf in sorted({w for _, _, w in LANES}):
         runs += pg.api(f"/repos/{pg.REPO}/actions/workflows/{wf}/runs?branch={b}&per_page=60").get("workflow_runs", [])
     lines, red = report_rows(runs, head)
-    out = [f"## Last night's release tests on {ref} (R-1044)", ""] + lines
+    out = [f"## Last night's release tests on {ref} (R-1044)", ""] + lines + not_working_lines(head, pg)
     print("\n".join(out))
     _summary(out)
     return 1 if red else 0

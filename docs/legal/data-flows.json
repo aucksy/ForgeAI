@@ -11,12 +11,16 @@
   "not_flows": {
     "hosts": [
       { "host": "wa.me", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx", "deploy/panel/gymPage.js", "apps/dashboard/public/member-site", "apps/mobile/src/onboarding", "apps/mobile/src/shop/frontDesk.ts"], "kind": "link", "why": "A share or contact button: it opens the person's own WhatsApp with a gym's page link or a gym's number. In the member app, Contact the front desk (R-950) also fills in a message with the person's own name and number; they choose whether to send it, it goes from their WhatsApp to the gym's, and MettleUp never receives it." },
+      { "host": "testflight.apple.com", "in": ["deploy/panel/wrangler.jsonc"], "kind": "link", "why": "Apple's page to install the iPhone app before it is in the App Store (R-1080 F398). An iPhone browser that opens a gym's link or /app is sent there. The address is the same for everyone: no gym code and nothing about the person is in it." },
       { "host": "play.google.com", "in": ["apps/mobile/src/lib/updateStore.ts", "deploy/panel/appLink.js", "deploy/panel/worker.js", "apps/dashboard/public/get-app.html", "apps/dashboard/public/join.html", "apps/dashboard/public/checkin.html"], "kind": "link", "why": "The app's Play Store page, opened when the person taps it (worker.js only allows Play as a caller of one public file). From a gym's link or check-in page it carries that gym's public code in the install referrer, so the app opens the gym after install (R-782/R-911; privacy notice section 6, Google row). Play itself is the rows google-play-delivery and google-play-billing." },
+      { "host": "myaccount.google.com", "in": ["apps/hq/public/app.js"], "kind": "link", "why": "R-1231: a link on HQ (only for MettleUp) to the Google page that signs a person out of all devices. Nothing is sent there." },
       { "host": "reportaproblem.apple.com", "in": ["apps/dashboard/public/refund.html", "apps/dashboard/public/terms.html", "docs/legal/refund.body.html", "docs/legal/terms.body.html"], "kind": "link", "why": "R-899: the refund and terms pages tell an iPhone buyer where to ask Apple for a refund. It is a link the person opens; nothing is sent from MettleUp." },
       { "host": "github.com", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence and source links on the credits screen." },
       { "host": "github.com", "in": ["deploy/panel/worker.js", "deploy/panel/whatsNewFeed.js"], "kind": "server_no_personal_data", "why": "The web server fetches the app file and the release notes from MettleUp's public GitHub page. It sends no one's data: GitHub sees only Cloudflare's server." },
+      { "host": "graph.facebook.com", "in": ["deploy/panel/whatsappStatus.js"], "kind": "server_no_personal_data", "why": "R-1223: the web server asks Meta if MettleUp's own WhatsApp number works. It sends no one's number or message." },
       { "host": "api.github.com", "in": ["deploy/panel/whatsNewFeed.js", "deploy/hq/outside.js"], "kind": "server_no_personal_data", "why": "The servers read MettleUp's own release notes and download counts. No personal data is sent." },
       { "host": "api.cloudflare.com", "in": ["deploy/hq/usage.js"], "kind": "server_no_personal_data", "why": "HQ asks Cloudflare how many requests all Workers served a day. Counts only." },
+      { "host": "www.google.com", "in": ["deploy/panel/phoneVisitors.mjs"], "kind": "server_no_personal_data", "why": "F480: part of the name that Google's search robot sends (\"+http://www.google.com/bot.html\"), in the test list of phones. Nothing is sent there." },
       { "host": "api.razorpay.com", "in": ["deploy/panel/razorpayTestMode.check.mjs"], "kind": "server_no_personal_data", "why": "A CI check with MettleUp's test key and made-up values; never run by the live servers." },
       { "host": "creativecommons.org", "in": ["apps/mobile/src/lib/credits.ts", "apps/mobile/src/tracker/catalog/media.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
       { "host": "opensource.org", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
@@ -32,6 +36,7 @@
       { "host": "maps.app.goo.gl", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx"], "kind": "example", "why": "Example text in the gym page form (what a maps link looks like)." },
       { "host": "youtu.be", "in": ["apps/dashboard/src/crm/ui/screens/WorkoutPlans.tsx"], "kind": "example", "why": "Example text in the workout plan form (what a video link looks like)." },
       { "host": "example.invalid", "in": ["apps/mobile/src/shop/mateQaSample.ts"], "kind": "example", "why": "Made-up photo addresses inside the QA-only stand-in gym mate (R-862), in test builds only. A '.invalid' address can never be reached and nothing is ever sent to it." },
+      { "host": "fcm.googleapis.com", "in": ["deploy/hq/alarmPhoneFixture.mjs"], "kind": "example", "why": "R-1238: a made-up phone address in the test helper for HQ alarm alerts. Only tests load the file; it answers the call itself and nothing is sent." },
       { "host": "business.phonepe.com", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own PhonePe dashboard, opened when he taps it." },
       { "host": "dashboard.payu.in", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own PayU dashboard, opened when he taps it." },
       { "host": "dashboard.razorpay.com", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own Razorpay dashboard, opened when he taps it." },
@@ -88,6 +93,8 @@
     "stores": [
       { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
       { "key": "supabase:public.qa_gym_key", "why": "R-653 (0120): one row, the fingerprint of the cloud test runs' own secret, so only they can mark a gym as a test gym. No person." },
+      { "key": "supabase:public.phone_code_settings", "why": "0099 and 0171 (F395): one settings row: the server's own secret for coding numbers, and the coded form (never the number) of the owner's few test numbers, set by hand. No member's or gym's number." },
+      { "key": "supabase:public.test_account_resets", "why": "0175 (F474): the random id of a MettleUp account that a test gym's \"Start as a new member\" deleted, and when, so the tester's phone can say it was reset. Kept 1 year. The account is gone, so the id points to nobody: no name, number or e-mail." },
       { "key": "supabase:public.shop_products", "why": "A gym's shop items (name, price, picture). No person." },
       { "key": "supabase:public.gym_groups", "why": "The name of a group of gym branches. No person." },
       { "key": "panel:hq_messages", "why": "MettleUp's own news lines to gyms (title, text, link). No person." },
@@ -97,6 +104,7 @@
     ],
     "bindings": [
       { "key": "hq:assets:ASSETS", "why": "HQ's own page files (apps/hq/public). No data." },
+      { "key": "hq:send_email:ALARM_MAIL", "why": "F551 (R-1223): an email from HQ to MettleUp's own address when WhatsApp stops or works again (what broke and since when). It can send to that one address only. No person." },
       { "key": "panel:assets:ASSETS", "why": "The admin app's and websites' own page files. No data." },
       { "key": "panel:services:HQ_PUSH", "why": "A call from MettleUp's web server to MettleUp's HQ Worker, inside Cloudflare. What it carries is in the rows it serves (gym-popups-fcm, mettleup-billing)." }
     ]
@@ -1187,13 +1195,13 @@
     },
     {
       "id": "help-feedback",
-      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies",
+      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp (HQ)",
       "why": "answer and fix the app",
-      "keep_for": "1 year; the pop-up code until the reply, at most 1 year",
+      "keep_for": "1 year; a request for a call 30 days; the pop-up code until the reply, at most 1 year",
       "how_deleted": "nightly clean-up (deploy/hq/web.js)",
       "switch": "the person sends it",
       "live_or_test": "live",
@@ -1223,13 +1231,13 @@
     },
     {
       "id": "crash-reports",
-      "what": "A crash: short error text (e-mails, numbers and long numbers removed), where it broke, screen, app version",
+      "what": "A crash or freeze: short error text (e-mails and long numbers removed), kind, where it broke, screen, app version, on the screen or not, days since the crash. Never the message of the phone part.",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback, status crash); GitHub private bug list (error text only)",
       "platform": "Android, iPhone, web, server",
       "who_sees": "MettleUp",
       "why": "fix the app",
-      "keep_for": "90 days; the GitHub issue stays with the fix",
+      "keep_for": "On the phone until sent; older than 30 days: never sent, deleted at the next start of the app; 90 days on the server; the GitHub issue stays with the fix",
       "how_deleted": "nightly clean-up (deploy/panel/crash.js)",
       "switch": "none: automatic on a crash",
       "live_or_test": "live",
@@ -1237,7 +1245,7 @@
       "notice_section_en": "collect/D, others, keep",
       "notice_section_hi": "hi-collect/D, hi-others, hi-keep",
       "source_link": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
-      "code": { "markers": [{ "file": "deploy/panel/crash.js", "has": "KEEP_DAYS = 90" }, { "file": "scripts/watch/crashes.mjs", "has": "issue" }] }
+      "code": { "markers": [{ "file": "deploy/panel/crash.js", "has": "KEEP_DAYS = 90" }, { "file": "apps/mobile/src/lib/crashOutbox.ts", "has": "KEEP_DAYS = 30" }, { "file": "scripts/watch/crashes.mjs", "has": "issue" }] }
     },
     {
       "id": "watch-screen-log",
@@ -1486,14 +1494,14 @@
       "who_sees": "MettleUp; anyone with MettleUp's Cloudflare login or the second account's login (no record of a look)",
       "why": "restore after a loss",
       "keep_for": "7 days (KV: every key is written with a 7-day expiry; R2: the bucket lock and lifecycle rule delete after 6 days)",
-      "how_deleted": "KV expires it; in R2 the bucket's lifecycle rule deletes it (HQ warns when a day older than 8 nights is still there)",
+      "how_deleted": "KV expires it; in R2 the bucket's lifecycle rule deletes it (HQ warns when a day older than 8 nights is still there). While it is made, the copy stands for some minutes in a closed side table of the same database (0188); HQ empties it after the copy, a timer at 03:40 India time does it again",
       "switch": "the BACKUP binding",
       "live_or_test": "live",
       "under18": "keep",
       "notice_section_en": "others, keep",
       "notice_section_hi": "hi-others, hi-keep",
       "source_link": "deploy/hq/backup.js",
-      "code": { "bindings": ["hq:kv_namespaces:BACKUP"], "markers": [{ "file": "deploy/hq/backup.js", "has": "KEEP_SECONDS = 7 * 24 * 60 * 60" }] }
+      "code": { "tables": ["supabase:hq_stage.pieces"], "bindings": ["hq:kv_namespaces:BACKUP"], "markers": [{ "file": "deploy/hq/backup.js", "has": "KEEP_SECONDS = 7 * 24 * 60 * 60" }] }
     },
     {
       "id": "workers-logs",
@@ -1692,7 +1700,7 @@
       "platform": "Android, Wear OS",
       "who_sees": "the member",
       "why": "log a workout from the watch",
-      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over",
+      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over; the two switch choices, the start time of the newest workout and a random link id stay on the watch until the watch app is uninstalled",
       "how_deleted": "as phone-local-db; uninstall the watch app",
       "switch": "the watch app is installed",
       "live_or_test": "live",

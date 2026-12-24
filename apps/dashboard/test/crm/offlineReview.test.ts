@@ -197,6 +197,47 @@ describe('review MUST 1: an online payment whose reply was lost is never taken t
     await expect(desk.recordPayment(pay(asha.id, membership.id, 50_000))).rejects.toThrow(/saved just now/);
     expect(server.list<Payment>('payment')).toHaveLength(1);
   });
+
+  it('R-1189: "Close request" fails and is tapped again: the waiting answer goes and the tap says done; another request still stops', async () => {
+    const { server, desk, asha } = await gym();
+    const draft = (name: string, phone: string) => ({ name, phone, source: 'walk-in', interest: null, notes: null, followUpOn: null }) as unknown as Parameters<typeof desk.createEnquiry>[0];
+    const ravi = await desk.createEnquiry(draft('Ravi', '+919829011112'));
+    const neha = await desk.createEnquiry(draft('Neha', '+919829011113'));
+    const kiran = await desk.createEnquiry(draft('Kiran', '+919829011114'));
+    const statusOf = (id: string) => server.list<{ id: string; status: string }>('enquiry').filter((x) => x.id === id).map((x) => x.status);
+    const close = { status: 'lost', onlyIfOpen: true } as const;
+    server.failBefore = 3;
+    await expect(desk.updateEnquiry(ravi.id, close)).rejects.toThrow();
+    expect(statusOf(ravi.id)).toEqual(['open']);
+    await expect(desk.updateEnquiry(ravi.id, close)).resolves.toMatchObject({ id: ravi.id, status: 'lost' });
+    expect(statusOf(ravi.id)).toEqual(['lost']);
+
+    // The answer that waited is for another request, or is another answer: the desk is told to look first, as before.
+    server.failBefore = 3;
+    await expect(desk.updateEnquiry(neha.id, close)).rejects.toThrow();
+    await expect(desk.updateEnquiry(kiran.id, close)).rejects.toThrow(/saved just now/);
+    expect([statusOf(neha.id), statusOf(kiran.id)]).toEqual([['lost'], ['open']]);
+    server.failBefore = 3;
+    await expect(desk.updateEnquiry(kiran.id, close)).rejects.toThrow();
+    await expect(desk.updateEnquiry(kiran.id, { status: 'joined', memberId: asha.id, onlyIfOpen: true })).rejects.toThrow(/ALREADY_DONE/);
+    expect(statusOf(kiran.id)).toEqual(['lost']);
+  });
+
+  it('R-1191: "Done" after the plan got no answer: the plan goes first and the request is marked joined, in one press; the check before a sale still stops', async () => {
+    const { server, desk, asha, plan } = await gym();
+    const ask = await desk.createEnquiry({ name: 'Asha', phone: '+919829011111', source: 'walk-in', interest: null, notes: null, followUpOn: null } as unknown as Parameters<typeof desk.createEnquiry>[0]);
+    const before = server.list<Membership>('membership').length;
+    server.failBefore = 3;
+    await expect(desk.sellMembership({ ...sale(asha.id, plan.id, 150_000), startsOn: '2026-12-24' })).rejects.toThrow(STUCK_WORDS);
+    const e = await desk.updateEnquiry(ask.id, { status: 'joined', memberId: asha.id, onlyIfOpen: true });
+    expect(e.status).toBe('joined');
+    expect(server.list<Membership>('membership')).toHaveLength(before + 1);
+    expect(server.list<{ id: string; status: string }>('enquiry').filter((x) => x.id === ask.id).map((x) => x.status)).toEqual(['joined']);
+
+    server.failBefore = 3;
+    await expect(desk.sellMembership({ ...sale(asha.id, plan.id, 150_000), startsOn: '2027-02-24' })).rejects.toThrow(STUCK_WORDS);
+    await expect(desk.updateEnquiry(ask.id, { onlyIfOpen: true })).rejects.toThrow(/saved just now/);
+  });
 });
 
 describe('review SHOULD 2: only a real refusal marks an item refused', () => {

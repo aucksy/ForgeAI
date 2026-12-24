@@ -28,6 +28,7 @@ import {
   installQuestions,
   installTalk,
   openApp,
+  see,
   signIn,
   startOnlineGym,
   wait,
@@ -398,4 +399,96 @@ test('A server without 0098: the bell as before; after 0098 arrives, the new bel
   await expect(panelOf(page).locator('[data-remove]')).toHaveCount(1);
   await expect(historyOf(page)).toHaveCount(1);
   await shot(page, 'bell-18-phone-after-0098');
+});
+
+// F588 (owner, 23 Dec 2026): "a card that just kept sitting there about a user who joined in the app ... And there was no
+// way to remove it." The panel stays open on Today, a person joins, and the news line has its own X with Undo.
+for (const size of [{ name: 'phone', box: { width: 360, height: 800 } }, { name: 'computer', box: { width: 1280, height: 900 } }]) {
+  test(`F588 ${size.name}: a news line on Today can be removed, with Undo; a request cannot`, async ({ page }) => {
+    const server = await openApp(page);
+    const { box } = gymServer(server);
+    await startOnlineGym(page);
+    await page.setViewportSize(size.box);
+    const t = await pageNow(page);
+    box.list.push(
+      { id: 'i1', kind: 'member_joined', line: 'Vikram joined your gym in the MettleUp app. See them in Members using the app.', route: '/members/app', at: t - 2 * MIN },
+      { id: 'a1', kind: 'member_question', line: 'Asha sent your gym a question. Open Member messages to reply.', route: '/member-messages', at: t - 5 * MIN },
+    );
+    await page.reload();
+    const card = page.getByRole('main').getByTestId('latest-alerts');
+    const news = card.getByRole('listitem').filter({ hasText: 'Vikram' });
+    const request = card.getByRole('listitem').filter({ hasText: 'Asha' });
+    const cross = news.getByRole('button', { name: 'Remove from your list: Vikram joined your gym', exact: false });
+    await expect(news).toHaveCount(1, { timeout: 15_000 });
+    await expect(card.getByTestId('latest-alert-remove')).toHaveCount(1);
+    await expect(request.getByTestId('latest-alert-remove')).toHaveCount(0);
+    const at = await cross.boundingBox();
+    expect(at.width).toBeGreaterThanOrEqual(44);
+    expect(at.height).toBeGreaterThanOrEqual(44);
+    if (size.name === 'phone') await expectFitsPhone(page, 'on Today with a news line and its X');
+    await shot(page, `f588-${size.name}-1-news-line`);
+
+    // Removed: off Today at once, told to the server for this person, and "Undo" brings it back.
+    await cross.click();
+    await expect(news).toHaveCount(0);
+    await expect(request).toHaveCount(1);
+    const bar = page.getByRole('status').filter({ hasText: 'Removed from your list.' });
+    await expect(bar).toHaveCount(1);
+    await shot(page, `f588-${size.name}-2-removed`);
+    await expect.poll(() => removedCalls(server)).toEqual([['i1', true]]);
+    await bar.getByRole('button', { name: /^Undo/ }).click();
+    await expect(news).toHaveCount(1);
+    await expect(bar).toHaveCount(0);
+    await expect.poll(() => removedCalls(server)).toEqual([['i1', true], ['i1', false]]);
+
+    // Removed for good: the bell has it in History, and a new load does not bring it back.
+    await cross.click();
+    await expect(news).toHaveCount(0);
+    await expect.poll(() => removedCalls(server).length).toBe(3);
+    await page.reload();
+    await expect(request).toHaveCount(1, { timeout: 15_000 });
+    await expect(news).toHaveCount(0);
+    await bellOf(page).click();
+    await expect(cardsOf(page)).toHaveCount(1);
+    await historyOf(page).click();
+    await expect(panelOf(page)).toContainText('Vikram joined your gym');
+  });
+}
+
+// The critic of the plan (24 Dec 2026): two removals one after the other, and a removal that the server did not get.
+test('F588: two lines removed one after the other stay away; without internet the line comes back and says so', async ({ page }) => {
+  const server = await openApp(page);
+  const { box } = gymServer(server);
+  await startOnlineGym(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const t = await pageNow(page);
+  for (const [i, name] of ['Vikram', 'Neha', 'Kiran'].entries())
+    box.list.push({ id: `i${i + 1}`, kind: 'member_joined', line: `${name} joined your gym in the MettleUp app. See them in Members using the app.`, route: '/members/app', at: t - (i + 2) * MIN });
+  await page.reload();
+  const card = page.getByRole('main').getByTestId('latest-alerts');
+  const lines = card.getByRole('listitem');
+  const cross = (name) => card.getByRole('button', { name: `Remove from your list: ${name} joined`, exact: false });
+  await expect(lines).toHaveCount(3, { timeout: 15_000 });
+  await cross('Vikram').click();
+  await page.waitForTimeout(600);
+  await cross('Neha').click();
+  await expect(lines).toHaveCount(1);
+  await expect.poll(() => removedCalls(server)).toEqual([['i1', true], ['i2', true]]);
+  // The list is read again after each save: neither line comes back.
+  await page.waitForTimeout(2_000);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText('Kiran');
+
+  server.disconnect();
+  await cross('Kiran').click();
+  await expect(card.getByRole('listitem').filter({ hasText: 'Kiran' })).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.getByRole('main').getByRole('alert').filter({ hasText: 'Not saved. Check your internet and try again.' })).toHaveCount(1, { timeout: 20_000 });
+  await shot(page, 'f588-phone-3-not-saved');
+  server.reconnect();
+  await cross('Kiran').click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => removedCalls(server).filter(([id]) => id === 'i3').length).toBeGreaterThanOrEqual(1);
+  await page.reload();
+  await see(page.getByRole('main').getByRole('heading').first());
+  await expect(card).toHaveCount(0);
 });

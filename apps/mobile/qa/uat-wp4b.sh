@@ -193,12 +193,12 @@ part_uf() {
   fi
   # 2. The phone's storage is full (filled as the app's own user: Android keeps its reserve). Maestro
   # cannot start a session on a full phone (it installs its driver first), so uat-f4.yaml starts
-  # first and waits 150 s; the phone is filled 20 s in, meanwhile.
+  # first and waits 150 s; the phone is filled 60 s in, meanwhile (20 s was too early on a slow machine, TF-214).
   uid=$(uat_app_uid)
   uat_expect UF4 'SQLITE_FULL|database or disk is full|ENOSPC|No space left|disk I/O error'
-  ( sleep 20; adb shell su "$uid" sh "$UROOT" fill > "$OUT/uat-uf-fill.txt" 2>&1; echo "fill done at $(date -u +%H:%M:%S)" >> "$OUT/uat-uf-fill.txt" ) &
+  ( sleep 60; adb shell su "$uid" sh "$UROOT" fill > "$OUT/uat-uf-fill.txt" 2>&1; echo "fill done at $(date -u +%H:%M:%S)" >> "$OUT/uat-uf-fill.txt" ) &
   fill_pid=$!
-  log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 20 s in (app uid ${uid:-unknown})"
+  log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 60 s in (app uid ${uid:-unknown})"
   uat_part uf4 uat-f4.yaml || true
   wait "$fill_pid" 2>/dev/null
   if grep -q "full: a 6-byte write is refused" "$OUT/uat-uf-fill.txt"; then
@@ -298,11 +298,11 @@ part_uk() {
 }
 
 uat_wp4b() {
-  if qa_runs ub; then part_ub; fi
-  if qa_runs uf; then part_uf; fi
-  if qa_runs ua; then part_ua; fi
-  if qa_runs uv; then part_uv; fi
-  if qa_runs ug; then part_ug; fi
-  if qa_runs uk; then part_uk; fi
+  if qa_runs ub; then oldpart_begin ub; part_ub; oldpart_end ub; fi
+  if qa_runs uf; then oldpart_begin uf; part_uf; oldpart_end uf; fi
+  if qa_runs ua; then oldpart_begin ua; part_ua; oldpart_end ua; fi
+  if qa_runs uv; then oldpart_begin uv; part_uv; oldpart_end uv; fi
+  if qa_runs ug; then oldpart_begin ug; part_ug; oldpart_end ug; fi
+  if qa_runs uk; then oldpart_begin uk; part_uk; oldpart_end uk; fi
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 }

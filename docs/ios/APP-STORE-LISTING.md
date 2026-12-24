@@ -25,14 +25,14 @@ Gym Log & Weight Lifting Plan
 fitness,strength,training,exercise,routine,planner,bodybuilding,reps,progress,overload,rest,timer
 ```
 
-**Promotional text (141 of 170):**
+**Promotional text (159 of 170):**
 ```
-Log every set, see what you lifted last time, and get a suggested weight for today. The app works offline, so no internet in the gym is fine.
+Log every set, see what you lifted in your previous workout, and get a suggested weight for this one. The app works offline, so no internet in the gym is fine.
 ```
 
 **Description:**
 ```
-MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted last time right beside it.
+MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted in your previous workout right beside it.
 
 LOG EVERY SET
 • Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
@@ -41,10 +41,10 @@ LOG EVERY SET
 • A rest timer starts after every set. When rest is over, you get an alert, even with your phone locked.
 • The plate calculator shows which plates to load, using the plates and bars your gym really has.
 
-BEAT LAST TIME
-• Each exercise suggests today's weight and reps from your own history, so you add a little weight or one more rep at a time.
-• The start screen shows the kilos to beat today.
-• After your workout, see which exercises went up, stayed the same or went down since last time.
+BEAT YOUR PREVIOUS WORKOUT
+• Each exercise suggests the weight and reps for this workout from your own history, so you add a little weight or one more rep at a time.
+• Each exercise shows the weight to beat from the previous time you did it.
+• After your workout, see which exercises went up, stayed the same or went down since your previous workout.
 • A pop-up tells you the moment you set a new record: heaviest weight, most reps or best set.
 
 PLANS AND ROUTINES
@@ -74,7 +74,7 @@ BETTER WITH YOUR GYM
 • Ask the gym desk to pause or renew your plan from the app.
 • You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard, if your gym offers these.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 ```
 
 **Description, from the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899).**
@@ -87,7 +87,7 @@ METTLEUP PLUS (OPTIONAL)
 • MettleUp Plus adds the extra features. Buy it monthly or yearly, or once for life. The App Store shows the price in your local currency before you pay.
 • Payment is taken from your Apple ID. Monthly and yearly plans renew automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in your Apple ID settings.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 
 Terms of Use: https://mettleup.fit/terms.html
 Apple's standard licence (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
@@ -141,10 +141,10 @@ MettleUp asks you to sign in on the first screen. Please use your own Apple ID: 
 1. After signing in, answer the short setup questions.
 2. To test the main flow, start a workout from the Workout tab, log a set, and let the rest timer run. Lock the phone to see the "Rest is over" notification. Finish the workout to see the summary, then open the Progress tab and History.
 3. Your workouts are backed up to your account by themselves. To see them come back, delete the app, install it again and sign in with the same Apple ID.
-4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission). The gym's messages and offers, and its replies to you, arrive as push notifications on iPhone after you allow notifications (Apple asks once, when you join with "Messages from my gym" on).
+4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission). The gym's messages and offers, and its replies to you, arrive as push notifications on iPhone after you allow notifications (Apple asks once: after your first finished workout in the gym, or when you turn "Messages from my gym" off and on again in Settings, Reminders).
 5. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text and does not keep the audio. The screen says this before recording.
 
-The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert.
+The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert, and the messages, offers and replies from your gym.
 
 To delete an account, go to Settings > Your data > Backup and restore > Delete my account.
 
@@ -184,7 +184,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID); the push address (APNs device token) that lets the gym's pop-ups reach this iPhone, from F444 iphone-gym-alerts, kept until the member leaves the gym, turns "Messages from my gym" off, or 60 days unused |
 | Usage Data > Product Interaction | Yes | Last-opened time and machine use shown to the member's gym |
 | Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
-| Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days |
+| Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days; a report can wait on the phone |
 
 **Not collected:** physical address, precise or coarse location, contacts, photos or
 videos (progress and profile photos stay on the phone), browsing or search history, financial

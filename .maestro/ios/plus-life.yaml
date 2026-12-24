@@ -99,8 +99,13 @@ appId: com.mettleup.app
     duration: 300
 - waitForAnimationToEnd:
     timeout: 3000
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*"
+    visible: "Start empty workout|Train by body part|Up next: .*"
     timeout: 15000
 - assertNotVisible: "^Your plan$"
 - takeScreenshot: plus-life-06-after-swipe-back

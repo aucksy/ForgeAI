@@ -21,7 +21,7 @@ import {
   reopenPatch,
 } from '../../src/crm/logic/decline';
 import type { JoinPayState } from '../../src/crm/logic/joinPay';
-import { formTitle, mainButton, numberOnList, upiToFor } from '../../src/crm/logic/oneForm';
+import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, upiToFor } from '../../src/crm/logic/oneForm';
 import { journeyDone, journeyForm, journeySale, JourneyPlanError, saveMemberJourney } from '../../src/crm/logic/memberJourney';
 import { validateMember } from '../../src/crm/logic/members';
 import { memberPrefill } from '../../src/crm/logic/selfJoin';
@@ -103,10 +103,28 @@ describe('every entry point for a new person opens the one form', () => {
   it('Enquiries > Add as member and Today > Make member: the one form, with no Sell membership step after it', () => {
     const enq = SRC('ui/screens/Enquiries.tsx');
     // R-1082: a desk request from the app opens the same form with the number marked verified.
-    expect(enq).toContain("oneForm={{ mode: 'enquiry', phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}");
+    // R-1189: and it says who asked, above the first step.
+    expect(enq).toContain("oneForm={{ mode: 'enquiry', intro: deskAskIntro, phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}");
+    expect(enq).toContain("hasRealName(enquiry.name) ? t(ONE_FORM_WORDS.deskAsk, { name: firstName(enquiry.name) }) : t(ONE_FORM_WORDS.deskAskNoName)");
     expect(enq).toContain('<RequestSheet');
     expect(enq).not.toContain('SellMembershipSheet');
     expect(SRC('ui/JoinedOnlineCard.tsx')).toContain('<MakeMemberFlow');
+  });
+  it('R-1189: the form opens at firstStep; the line of who asked and "Cancel" stand on that step', () => {
+    const form = SRC('ui/forms/MemberFormSheet.tsx').replace(/\r\n/g, '\n');
+    expect(form).toContain('useState<StepKey>(firstShown)');
+    expect(form).toContain('useState(STEP_KEYS.indexOf(firstShown))');
+    expect(form.split('oneForm?.intro').length, 'the line is drawn in one place').toBe(2);
+    const line = form.indexOf('{step === firstShown && !asking && oneForm?.intro ?');
+    expect(line).toBeGreaterThan(0);
+    expect(line).toBeLessThan(form.indexOf("{step === 'number' && asking && askProps"));
+    expect(form).toContain('prev && step !== firstShown ?');
+  });
+  it('R-1189: who asked, in the words of the plan, each with its Hinglish twin', () => {
+    expect(ONE_FORM_WORDS.deskAsk).toBe('{name} asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    expect(ONE_FORM_WORDS.deskAskNoName).toBe('This person asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    expect(HINGLISH[ONE_FORM_WORDS.deskAsk]).toContain('{name} ne');
+    expect(HINGLISH[ONE_FORM_WORDS.deskAskNoName]).toContain('WhatsApp se verify');
   });
   it('Approve on a request paid online: the one form with Plan and Payment locked, the money path unchanged', () => {
     const card = SRC('ui/JoinedOnlineCard.tsx');
@@ -190,7 +208,11 @@ describe('Must NOT see: the UPI ID on anything the member gets', () => {
     const staffBox = receipt.slice(receipt.lastIndexOf('className="no-print"'), receipt.indexOf('const STAFF_WORDS'));
     expect(staffBox).toContain('r995-staff-box');
     expect(staffBox).toContain('WENT_TO_WORDS.label');
-    const printed = receipt.slice(receipt.indexOf('className="print-sheet"'), receipt.lastIndexOf('className="no-print"')) + receipt.slice(receipt.indexOf('function VoidBanner'));
+    // F470: what prints is one file. It must hold the paper, or this case would pass on nothing.
+    const printed = SRC('ui/ReceiptPaper.tsx');
+    expect(printed).toContain('print-sheet');
+    expect(receipt).toContain('<ReceiptPaper doc={doc} />');
+    expect(receipt).not.toContain('print-sheet');
     expect(printed).not.toContain('upiTo');
     expect(printed).not.toContain('discountReason');
   });
@@ -335,6 +357,18 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     expect(fromRequest.opened).toMatchObject({ fullName: 'Riya Sharma', dialCode: '+91', phone: '9829041122', gender: 'female' });
   });
 
+  it('R-1189: a person whose app sent no name opens with an empty name box, so Next asks for the name', () => {
+    for (const none of ['App member', ' app  member ', '', undefined]) {
+      const opened = journeyForm({ fullName: none, phone: '+919829041122' }, TODAY);
+      expect(opened.fullName, String(none)).toBe('');
+      expect(opened.phone).toBe('9829041122');
+      const checked = validateMember(opened, TODAY);
+      expect(checked.ok ? null : checked.field, 'the name is asked for').toBe('fullName');
+    }
+    expect(journeyForm(memberPrefill({ ...request, name: 'App member' }), TODAY).fullName).toBe('');
+    expect(journeyForm({ fullName: 'App Membery' }, TODAY).fullName).toBe('App Membery');
+  });
+
   it('both ways write the same member, membership and payment rows (discount and the UPI ID included)', async () => {
     const byHand = await join(null);
     const fromRequest = await join(memberPrefill(request));
@@ -355,6 +389,11 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     expect(byHand.note.message).not.toBeNull();
     expect(fromRequest.note.message).toBe(byHand.note.message);
     expect(byHand.note.message).toContain('Receipt no.');
+    // F455: the Saved step's message names the plan, with the discount and the joining fee.
+    expect(byHand.note.message).toContain('Your plan: Monthly, ');
+    expect(byHand.note.message).toContain('Plan price ₹2,000, discount ₹200.');
+    expect(byHand.note.message).toContain('Plan total: ₹2,300 (₹1,800 for the plan + ₹500 joining fee).');
+    expect(byHand.note.message).not.toContain('still due');
     // Must NOT see: the UPI ID the money went to, in the member's message.
     expect(byHand.note.message).not.toContain('irontemple@okhdfc');
   });
@@ -382,6 +421,10 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     const failed = await saveMemberJourney(flaky, { person: draft(), linked: null, sale }).catch((e: unknown) => e);
     expect(failed).toBeInstanceOf(JourneyPlanError);
     const kept = (failed as JourneyPlanError).member;
+    // F593: the form keeps the photo of a member it made, for the press that sells the plan.
+    expect((failed as JourneyPlanError).created).toBe(true);
+    const known = await saveMemberJourney(flaky, { person: draft(), linked: kept, sale }).catch((e: unknown) => e);
+    expect((known as JourneyPlanError).created).toBe(false);
     const again = await saveMemberJourney(db, { person: draft(), linked: kept, sale });
     const snap = await db.load();
     expect(again.created).toBe(false);

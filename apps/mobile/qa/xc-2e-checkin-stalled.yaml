@@ -1,0 +1,21 @@
+# Phone conditions (UAT WP7), condition 2e (R-1142): a STALLED line, not airplane mode. run-conditions.sh drops all
+# outgoing HTTPS (fw add OUTPUT) before this flow and opens the line after it. The desk has said yes to her number and
+# she has no visit yet, so the page is still open on "First check-in: ...". One tap on "Check in": within 45 seconds the
+# app gives up and says so, and "Check in" is there again. NEGATIVE: it never says that the phone is offline.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: 'We could not reach the gym\. Wait a moment, then tap Check in\.'
+    timeout: 45000
+- assertNotVisible: 'Your phone is offline.*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
+- takeScreenshot: xc2e-01-checkin-stalled

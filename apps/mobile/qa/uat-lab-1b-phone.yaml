@@ -1,0 +1,119 @@
+# R-1103 lab try-out round 2b (branch lab/r1103-proof, part ulab1b): the "stuck on the join link" family, phone
+# sign-in path. A gym's join link opens the app on a fresh install; the member signs in with their phone number and
+# the gym already has them, so the app goes straight in (R-587). Before the fix the app stayed on the join link's
+# screen, "You're already in <gym>", because nothing moved it to the Workout tab and the same gym's link was still
+# waiting. Now the link is used up by the join and the app moves to the Workout tab.
+# QA stand-ins (QA builds only): the phone sign-in answer (mettleup://qa-signin, a member of the run's shop gym, its
+# live code TCODE) and Google's refused answer that opens the phone screen (sub-phone-by-google.yaml). The join itself
+# is the live join of the run's shop gym.
+#  1. join link -> "Sign in to join TGYM" (SignFirst)
+#  2. phone screen, number + name, "Verify with WhatsApp" -> "Opening ..." -> straight in
+#  3. the Workout tab; NEGATIVE: no "You're already in", no join screen, no "Step 1 of 3", even after the app settles
+# Pictures rel-1b-p*.png (copied into uat-release). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-signin?on=1&role=member&gym=QA&code=${TCODE}"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- takeScreenshot: rel-1b-p1-signin-join-link
+- runFlow: sub-phone-by-google.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-number"
+- tapOn:
+    id: "welcome-phone-number"
+- inputText: "9000000294"
+- runFlow:
+    when:
+      notVisible: "^9000000294$"
+    commands:
+      - tapOn:
+          id: "welcome-phone-number"
+      - eraseText: 20
+      - inputText: "9000000294"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "welcome-phone-name"
+- tapOn:
+    id: "welcome-phone-name"
+- inputText: "Pia"
+- runFlow:
+    when:
+      notVisible: "^Pia$"
+    commands:
+      - tapOn:
+          id: "welcome-phone-name"
+      - eraseText: 20
+      - inputText: "Pia"
+- hideKeyboard
+- runFlow: sub-agree.yaml
+- takeScreenshot: rel-1b-p2-phone-form
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+- extendedWaitUntil:
+    notVisible: "^Verify with WhatsApp$"
+    timeout: 30000
+# in-view: "Opening <gym>..." covers the whole screen while the join runs.
+- extendedWaitUntil:
+    notVisible: "^Opening .*"
+    timeout: 45000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "Put .* on your home screen"
+          timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+# The app moves 0.6 s after it opens: wait past that, then the join link's screen must not have come back.
+- extendedWaitUntil:
+    visible: "^You.re already in .*"
+    timeout: 4000
+    optional: true
+# loose-ok: the bug's screen title with any gym name; it must show nowhere
+- assertNotVisible: "^You.re already in .*"
+- assertNotVisible: "Gym code ${TCODE}"
+- assertNotVisible: "^Join gym$"
+- assertNotVisible: "Step 1 of [23]"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+- takeScreenshot: rel-1b-p3-straight-in-workout

@@ -16,9 +16,10 @@
  */
 
 import type { DateISO, Enquiry, EnquiryDeskAsk, EnquiryPatch, Member, MemberDraft, Membership } from '../types';
-import { declinePatch, isAlreadyDone } from './decline';
+import { declinePatch, firstName, isAlreadyDone } from './decline';
 import { addMonths } from './dates';
 import { currentMembership } from './membership';
+import { hasRealName } from './oneForm';
 import { hasSelfJoinBlock } from './selfJoin';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -285,10 +286,46 @@ export async function markEnquiryJoined(
   }
 }
 
+/**
+ * The internet is off when a saved person's request is to be marked joined (their plan waits on this device): tried again
+ * every 10 seconds, for one hour, while the panel is open. Any other answer ends it. True = marked.
+ */
+export async function markJoinedLater(
+  mark: () => Promise<void>,
+  isOffline: (e: unknown) => boolean,
+  wait: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<boolean> {
+  for (let i = 0; i < 360; i += 1) {
+    await wait(10_000);
+    try {
+      await mark();
+      return true;
+    } catch (e) {
+      if (isOffline(e)) continue;
+      console.warn('[ForgeErr] request not marked joined after the internet came back', e);
+      return false;
+    }
+  }
+  return false;
+}
+
 /** "Close as not a member" -> "Close request": the usual decline, no reason, no note (refused when already handled). */
 export async function closeAsNotMember(
   saves: Pick<DeskAskSaves, 'updateEnquiry'>,
   o: { enquiry: Pick<Enquiry, 'id'>; nowMs: number; byName: string | null },
 ): Promise<void> {
   await saves.updateEnquiry(o.enquiry.id, declinePatch({ reason: null, note: null, at: o.nowMs, byName: o.byName }));
+}
+
+/** R-1189 (design D7): what the card says after the desk's own answer was saved (English; drawn through t()). */
+export const DESK_RESULT_WORDS = {
+  changed: '{first} can now use the app as your member. We changed the number on the record.', // member-words
+  closed: "You closed {first}'s request. They see it in their MettleUp app.", // member-words
+  closedNoName: 'You closed this request. They see it in their MettleUp app.', // member-words
+} as const;
+
+/** The result line for this person; a request with no name ("App member") is closed without one. PURE. */
+export function askResult(what: 'changed' | 'closed', name: string): { words: string; values: { first: string } } {
+  const words = what === 'closed' && !hasRealName(name) ? DESK_RESULT_WORDS.closedNoName : DESK_RESULT_WORDS[what];
+  return { words, values: { first: firstName(name) } };
 }

@@ -34,8 +34,25 @@ export interface RememberedWorkout {
   at: number;
 }
 
-/** What goes into the "Start blank" line's words (member-words: plain, no "session"). */
-export const PREFILL_LINE = 'We added the exercises from your last empty workout.';
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dayStart = (ms: number): number => {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+};
+
+/**
+ * F438 (owner question 2, pick A, 18 Dec 2026): the "Start blank" line names the day of the remembered workout
+ * (an empty one or one from "Pick exercises"): "We added the exercises you did on Monday." within the 6 days
+ * before, else "... on 3 Nov." (with the year when it is not this year). Phone time. PURE.
+ */
+export function prefillLine(atMs: number, nowMs: number): string {
+  const at = new Date(atMs);
+  const days = Math.round((dayStart(nowMs) - dayStart(atMs)) / 86_400_000);
+  if (days >= 0 && days <= 6) return `We added the exercises you did on ${WEEKDAYS[at.getDay()]}.`;
+  const year = at.getFullYear() === new Date(nowMs).getFullYear() ? '' : ` ${at.getFullYear()}`;
+  return `We added the exercises you did on ${at.getDate()} ${MONTHS[at.getMonth()]}${year}.`;
+}
 export const START_BLANK = 'Start blank';
 export const START_BLANK_A11Y = 'Remove these exercises and start with none';
 

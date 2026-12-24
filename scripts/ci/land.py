@@ -350,7 +350,10 @@ def follow_rebase(old_base, old_head, new_head, onto):
     with open(FAULT_LOG, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     git("add", FAULT_LOG)
-    git("commit", "--quiet", "-m", "Land robot: the fault log's lock ids follow the rebase (R-993)")
+    # The robot reads "Phones-skip:" and "Fixes red:" from the newest commit, so its own commit repeats that message
+    # (22 Dec 2026: without it a panel-only branch lost its skip line and 6 phone runs started).
+    git("commit", "--quiet", "-m", "Land robot: the fault log's lock ids follow the rebase (R-993)",
+        "-m", git("log", "-1", "--format=%B", new_head))
     return git("rev-parse", "HEAD")
 
 
@@ -368,7 +371,7 @@ def log_at(rev):
 PHONE_DIRS = ("apps/mobile/src/", "apps/dashboard/src/", "apps/mobile/qa/", ".maestro/ios/")
 WHOLE_OVER = 12  # more parts than this = a whole run on each phone (the pre-flight's limit in qa-autostart.yml)
 QA_WF, IOS_WF, JOURNEYS_WF = "qa-device.yml", "ios.yml", "qa-journeys.yml"
-IOS_ALONE = ("ios-r950", "ios-r1014")  # ios.yml refuses them with other names: their test build differs
+IOS_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c")  # ios.yml refuses them with other names: their test build differs
 IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
 LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
 PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")

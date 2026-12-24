@@ -102,6 +102,7 @@ function handle(fn: string, args: Record<string, unknown>): Res {
 }
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
+    auth: { getSession: async () => ({ data: { session: null }, error: null }) },
     rpc: (fn: string, args: Record<string, unknown>) => ({ abortSignal: async () => handle(fn, args) }),
   }),
 }));

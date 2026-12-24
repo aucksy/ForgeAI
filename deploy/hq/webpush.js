@@ -112,6 +112,9 @@ export async function vapidAuthorization(endpoint, jwk, subject, now = Date.now(
   return `vapid t=${header}.${claims}.${b64u(sig)}, k=${webPushPublicKey(jwk)}`;
 }
 
+/** R-1232: how long the pop-up job waits for a push company. One that never answers must not hold up the others. */
+export const PUSH_WAIT_MS = 5_000;
+
 /** Only the big browsers' push companies (the same list as supabase 0076). PURE. */
 export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
 
@@ -133,6 +136,7 @@ export async function sendWebPush(sub, message, { jwk, subject, fetchImpl = fetc
         Urgency: urgency,
       },
       body,
+      signal: AbortSignal.timeout(PUSH_WAIT_MS),
     });
     return { ok: res.status >= 200 && res.status < 300, status: res.status, gone: res.status === 404 || res.status === 410 };
   } catch (e) {

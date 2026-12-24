@@ -42,11 +42,10 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-914 (owner, 11 Dec 2026: "Yes, go live"): the reinstall line, notice dated 11 Dec.
     // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
-    // R-1082 1b (18 Dec 2026): "Ask the desk to add me" and 1a's TestFlight lines; notice dated 19 Dec (moves to the
-    // panel deploy day before landing, with the notice). F453 (R-1103 #7): the join photo kept as the member photo is
-    // in the same 19 Dec notice (never released), so members tick once.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-19');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 19 दिसंबर 2026।');
+    // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
+    // R-1139 (24 Dec 2026): a crash report can wait on the phone; notice dated 24 Dec, members tick once.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-24');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 24 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
@@ -177,6 +176,8 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     // G5 code review (R-630): the leaderboard keeps going while paused, so the line says so.
     expect(REASK_WORDS.until).toBe('Until you agree, the optional features above are paused. Your gym still sees your name, check-ins, payments and leaderboard numbers.');
     expect(REASK_WORDS.continue).toBe('Continue');
+    // The switches start on, so the line never says they were left off (release review, 22 Dec 2026).
+    expect(REASK_WORDS.stay).toContain('even if you switch these off');
     for (const l of [REASK_WORDS.title, REASK_WORDS.sub, REASK_WORDS.until, REASK_WORDS.again, REASK_WORDS.stay, ...REASK_WORDS.changed]) {
       expect(l.split(/\s+/).length, l).toBeLessThanOrEqual(40);
     }
@@ -199,6 +200,10 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
   });
 
   it('a join sends the tick to the gym at once', () => {
-    expect(src('shop/InviteScreen.tsx')).toContain('sendPendingTick(');
+    // join-one-journey B3: in the one engine, after the join went through.
+    const engine = src('onboarding/gymFirstApi.ts');
+    const held = engine.slice(engine.indexOf('async function joinHeldNow'), engine.indexOf('export async function startJoinVerify'));
+    expect(held.indexOf('void sendPendingTick();')).toBeGreaterThan(held.indexOf('if (words) return words;'));
+    expect(held.indexOf('if (words) return words;')).toBeGreaterThan(0);
   });
 });

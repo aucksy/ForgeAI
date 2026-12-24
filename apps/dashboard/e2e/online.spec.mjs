@@ -7,7 +7,7 @@
 // J22: "Turn on the shop": no internet first (says so), then the gym code and the 12 sample products.
 import { expect, test } from '@playwright/test';
 
-import { OWNER, addMember, browserOnlyGym, eraseAndStartFresh, chooseFile, expectFitsPhone, membersFile, open, openApp, openSettings, startDemo } from './support.mjs';
+import { NOW, OWNER, addMember, browserOnlyGym, eraseAndStartFresh, chooseFile, expectFitsPhone, membersFile, open, openApp, openSettings, startDemo } from './support.mjs';
 
 /** Settings -> "Put your gym online" card. */
 function putOnlineCard(page) {
@@ -19,11 +19,32 @@ function putOnlineCard(page) {
     .last();
 }
 
+/** R-1226 (F555): the keys of this browser's own gym, and of any copy of it, that hold a member. */
+function browserKeysWithMembers(page) {
+  return page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => {
+      if (!k.startsWith('forgeai-crm-v1')) return false;
+      try {
+        return (JSON.parse(localStorage.getItem(k)).snapshot?.members ?? []).length > 0;
+      } catch {
+        return false; // a pointer to a damaged copy, not a gym
+      }
+    }),
+  );
+}
+
 test('J20 put the browser gym online: the records go up and the owner is signed in', async ({ page }) => {
   const server = await browserOnlyGym(page);
   await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  // R-1226: copies that an older panel, or a sign-in over a gym never sent, set aside. Nobody deletes them.
+  const aside = ['forgeai-crm-v1-before-online-1', `forgeai-crm-v1-before-online-${NOW.getTime()}`, `forgeai-crm-v1-only-copy-${NOW.getTime()}`];
+  const asideLeft = () => page.evaluate((ks) => ks.filter((k) => localStorage.getItem(k) === '{"stays":"here"}'), aside);
+  await page.evaluate((ks) => ks.forEach((k) => localStorage.setItem(k, '{"stays":"here"}')), aside);
+  await page.reload();
   await openSettings(page, 'Sign-in & data');
   await expect(page.getByRole('main')).toContainText('Saved in this browser only.');
+  expect(await browserKeysWithMembers(page)).toEqual(['forgeai-crm-v1']);
+  expect(await asideLeft()).toEqual(aside); // the panel opened with nobody signed in
   const card = putOnlineCard(page);
   await expect(card).toContainText('Right now your members and payments are only in this browser.');
   await card.getByLabel('Your name').fill(OWNER.name);
@@ -37,6 +58,9 @@ test('J20 put the browser gym online: the records go up and the owner is signed 
   await expectFitsPhone(page, 'on Staff & sign-in after going online');
   expect(server.calls.filter((c) => c === 'gym_create_online')).toHaveLength(1);
   expect(server.rows('member').map((m) => m.fullName)).toEqual(['Asha Verma']);
+  // R-1226: safe online, so this browser keeps no copy of the member list.
+  await expect.poll(() => browserKeysWithMembers(page)).toEqual([]);
+  expect(await asideLeft()).toEqual(aside);
 
   // Settings now says online; the member is read back from the server.
   await openSettings(page, 'Sign-in & data');
@@ -100,6 +124,7 @@ test('J21 going online stops half-way: nothing lost; "Finish going online" ends 
   await expect(card.getByLabel('Your name')).toHaveCount(0);
   await expectFitsPhone(page, 'after going online stopped');
   expect(server.rows('member').length).toBeLessThan(420);
+  expect(await browserKeysWithMembers(page)).toEqual(['forgeai-crm-v1']);
 
   // The internet is back: Finish going online.
   server.reconnect();
@@ -115,6 +140,8 @@ test('J21 going online stops half-way: nothing lost; "Finish going online" ends 
   // The old owner key no longer opens the gym.
   expect(server.retiredKeys.has(oldKey)).toBe(true);
   expect(() => server.checkKey(oldKey)).toThrow('BAD_KEY');
+  // R-1226: all 420 are online now, so this browser keeps no copy of them.
+  await expect.poll(() => browserKeysWithMembers(page)).toEqual([]);
 
   await open(page, 'Members');
   await expect(page.getByText('420 members', { exact: true })).toBeVisible();

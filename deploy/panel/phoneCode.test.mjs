@@ -8,6 +8,7 @@ import {
   CODE_MINUTES,
   DEFAULT_DAILY_CAP,
   LIMITS,
+  MAX_WRONG,
   accountQuestion,
   codeHash,
   deleteOldPhoneCodes,
@@ -139,6 +140,24 @@ test('limits (pure): 1 a minute, 3 an hour, 5 a day per number; 10 an hour per a
   assert.equal(limitFor({ phoneTimes: day.slice(0, 4), ipTimes: [] }, T0), null);
   assert.equal(limitFor({ phoneTimes: [], ipTimes: Array.from({ length: 10 }, (_, i) => ago(i * 60_000 + 1000)) }, T0).error, 'TOO_MANY');
   assert.equal(LIMITS.perIpHour, 10);
+  assert.equal(LIMITS.perIpHourMembers, 200);
+});
+
+test('F465 (pure): members verifying with WhatsApp get 200 an hour per address; everyone else keeps 10', () => {
+  const ago = (ms) => T0 - ms;
+  const asks = (n) => Array.from({ length: n }, (_, i) => ago(i * 15_000 + 1000));
+  // (a) The 11th member on gym Wi-Fi: allowed (refused with TOO_MANY before F465).
+  assert.equal(limitFor({ phoneTimes: [], ipTimes: asks(10) }, T0, { members: true, busyCode: true }), null);
+  assert.equal(limitFor({ phoneTimes: [], ipTimes: asks(199) }, T0, { members: true, busyCode: true }), null);
+  // (b) The 201st on one network: BUSY_HERE.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(200) }, T0, { members: true, busyCode: true }), { error: 'BUSY_HERE', why: 'address: 200 an hour' });
+  // (c) Negative: no opts (owner PIN reset, gym sign-up, paid send) keeps 10 an hour and TOO_MANY.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(10) }, T0), { error: 'TOO_MANY', why: 'address: 10 an hour' });
+  // (d) Negative: the per-number limit is unchanged for members (3 an hour).
+  const three = [ago(2 * 60_000), ago(5 * 60_000), ago(9 * 60_000)];
+  assert.equal(limitFor({ phoneTimes: three, ipTimes: [] }, T0, { members: true }).error, 'TOO_MANY');
+  // (e) members without busyCode answers TOO_MANY at 200.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(200) }, T0, { members: true }), { error: 'TOO_MANY', why: 'address: 200 an hour' });
 });
 
 test('switched off without the token, the secret or the number id: status false, send says NOT_AVAILABLE', quiet(async () => {
@@ -231,6 +250,132 @@ test('5 wrong tries and the code dies, even the right one after', quiet(async ()
   // A new code replaces the old one; the old one never works again.
   await sendCode(s, OWNER, 'signup', { now: T0 + 61_000 });
   assert.equal((await verify(s, OWNER, code, 'signup', { now: T0 + 62_000 })).status, code === lastCode(s) ? 200 : 400);
+}));
+
+test('R-1184: a code gives 5 tries, also for calls in the same moment', quiet(async () => {
+  const s = setup();
+  await sendCode(s, OWNER);
+  const right = lastCode(s);
+  // Every guess reads the code's row before any of them writes: the worst case on the live server.
+  const waiting = [];
+  let hold = true;
+  const real = s.env.WEB;
+  s.env.WEB = {
+    prepare: (sql) => {
+      const st = real.prepare(sql);
+      if (!/^SELECT id, code_hash/.test(sql)) return st;
+      return { bind: (...a) => ({ first: async () => {
+        const row = await st.bind(...a).first();
+        if (hold) await new Promise((go) => { waiting.push(go); });
+        return row;
+      } }) };
+    },
+  };
+  const wrong = right === '000000' ? '111111' : '000000';
+  const until = async (n) => { while (waiting.length < n) await new Promise((r) => { setImmediate(r); }); };
+  const guesses = Array.from({ length: 40 }, () => verify(s, OWNER, wrong));
+  await until(40);
+  guesses.push(verify(s, OWNER, right));
+  await until(41);
+  hold = false;
+  for (const go of waiting) go();
+  const answers = await Promise.all(guesses);
+  assert.deepEqual(answers.at(-1), { status: 400, body: { error: 'WRONG_CODE', triesLeft: 0 } }, 'the right code after 5 wrong ones');
+  assert.deepEqual(answers.map((a) => a.body.triesLeft).filter((n) => n > 0).sort(), [1, 2, 3, 4], 'only 5 guesses were judged');
+  const row = real.sqlite.prepare('SELECT wrong_tries, dead, used_at FROM phone_codes').get();
+  assert.deepEqual([row.wrong_tries, row.dead, row.used_at], [MAX_WRONG, 1, null]);
+}));
+
+test('R-1184: the fifth try may still be the right one, and a try never wakes up a code that is dead', quiet(async () => {
+  const s = setup();
+  await sendCode(s, OWNER);
+  const right = lastCode(s);
+  const wrong = right === '000000' ? '111111' : '000000';
+  for (let i = 1; i < MAX_WRONG; i++) assert.equal((await verify(s, OWNER, wrong)).body.triesLeft, MAX_WRONG - i);
+  assert.equal((await verify(s, OWNER, right)).body.ok, true);
+
+  // The code dies (WhatsApp refused the message) between a guess's read and its count.
+  const t = setup();
+  await sendCode(t, OWNER);
+  const code = lastCode(t);
+  const real = t.env.WEB;
+  t.env.WEB = {
+    prepare: (sql) => {
+      const st = real.prepare(sql);
+      if (!/^SELECT id, code_hash/.test(sql)) return st;
+      return { bind: (...a) => ({ first: async () => {
+        const row = await st.bind(...a).first();
+        real.sqlite.exec('UPDATE phone_codes SET dead = 1');
+        return row;
+      } }) };
+    },
+  };
+  assert.deepEqual((await verify(t, OWNER, code)).body, { error: 'WRONG_CODE', triesLeft: 0 });
+  assert.equal(real.sqlite.prepare('SELECT dead FROM phone_codes').get().dead, 1);
+}));
+
+test('R-1184: asks in the same moment keep the limits: one a minute for a number, 10 an hour for an address', quiet(async () => {
+  // Every ask reads the old asks before any of them writes, as `hold` does for the guesses above.
+  const heldAsks = async (s, asks) => {
+    const real = s.env.WEB;
+    const waiting = [];
+    s.env.WEB = {
+      prepare: (sql) => {
+        const st = real.prepare(sql);
+        if (!/^SELECT at FROM phone_code_asks WHERE ip_key/.test(sql)) return st;
+        return { bind: (...a) => ({ all: async () => {
+          const rows = await st.bind(...a).all();
+          await new Promise((go) => { waiting.push(go); });
+          return rows;
+        } }) };
+      },
+    };
+    const all = asks.map((ask) => ask());
+    while (waiting.length < asks.length) await new Promise((r) => { setImmediate(r); });
+    for (const go of waiting) go();
+    const out = await Promise.all(all);
+    s.env.WEB = real;
+    return out;
+  };
+  const s = setup();
+  const same = await heldAsks(s, Array.from({ length: 30 }, (_, i) => () => sendCode(s, OWNER, 'pin', { ip: `10.0.1.${i}` })));
+  assert.equal(same.filter((r) => r.status === 200).length, 1);
+  assert.ok(same.filter((r) => r.status !== 200).every((r) => r.status === 429 && r.body.error === 'TOO_SOON'));
+  assert.equal(s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_codes').get().n, 1);
+  const many = await heldAsks(s, Array.from({ length: 30 }, (_, i) => () => sendCode(s, `90000001${String(i).padStart(2, '0')}`, 'pin', { ip: '10.0.2.1' })));
+  assert.equal(many.filter((r) => r.status === 200).length, LIMITS.perIpHour);
+}));
+
+test('R-1184: a try that cannot be counted is no try', quiet(async () => {
+  const s = setup();
+  await sendCode(s, OWNER);
+  const code = lastCode(s);
+  const real = s.env.WEB;
+  s.env.WEB = { prepare: (sql) => { if (/^UPDATE phone_codes SET wrong_tries/.test(sql)) throw new Error('D1 is busy'); return real.prepare(sql); } };
+  assert.deepEqual(await verify(s, OWNER, code), { status: 503, body: { error: 'TRY_AGAIN' } });
+  s.env.WEB = real;
+  assert.equal((await verify(s, OWNER, code)).body.ok, true);
+}));
+
+test('R-1184: while "Verify with WhatsApp" is set up, the old "we send you a code" way is closed for everybody', quiet(async () => {
+  const s = setup();
+  await sendCode(s, OWNER);
+  const code = lastCode(s);
+  Object.assign(s.env, { WHATSAPP_INBOUND_NUMBER: '+91 90000 99999', WHATSAPP_APP_SECRET: 'fake-app-secret' });
+  assert.deepEqual((await call(s, '/api/phone-code/status')).body, { available: true, mode: 'inbound' });
+  for (const purpose of ['pin', 'signup']) {
+    for (const phone of [OWNER, NOBODY]) {
+      assert.deepEqual(await sendCode(s, phone, purpose, { now: T0 + 120_000 }), { status: 503, body: { error: 'NOT_AVAILABLE' } });
+    }
+  }
+  assert.deepEqual(await verify(s, OWNER, code), { status: 503, body: { error: 'NOT_AVAILABLE' } });
+  assert.equal(s.sent.length, 1, 'no new message');
+  assert.equal(s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_code_asks').get().n, 1, 'a closed door counts nothing');
+  // Its table cannot be read: nothing is available, and the old way stays closed.
+  s.WEB.sqlite.exec('DROP TABLE phone_inbound');
+  assert.deepEqual((await call(s, '/api/phone-code/status')).body, { available: false });
+  assert.deepEqual(await verify(s, OWNER, code), { status: 503, body: { error: 'NOT_AVAILABLE' } });
+  assert.equal((await sendCode(s, OWNER, 'pin', { now: T0 + 120_000 })).status, 503);
 }));
 
 test('per-number limits through the route: 1 a minute, 3 an hour, 5 a day (sent or not)', quiet(async () => {

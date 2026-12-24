@@ -196,7 +196,7 @@ article (deploy/panel/helpArticles.js), docs/system-map rows.
 
 - Lane: Full (login and member data)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 57d86346-3e0a-49f0-bd46-7bd8a8d69910 (build side session started by local_2181c11d, 17 Dec 2026)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 57d86346-3e0a-49f0-bd46-7bd8a8d69910 (build side session started by local_2181c11d, 17 Dec 2026); landing and release chat eec228c8-e94a-48f6-8dff-0b7f449d46f0 (22 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every A and SERIOUS finding fixed in
   the plan; B3 "No new design" kept (one text link and one loading row on existing screens)

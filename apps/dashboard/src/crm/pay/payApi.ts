@@ -52,7 +52,7 @@ export interface PaySwitches {
 }
 
 export type DeskPay =
-  | { on: false; why: 'NOT_READY' | 'NO_MASTER_KEY' | 'OFFLINE' | 'DEMO' }
+  | { on: false; why: 'NOT_READY' | 'NO_MASTER_KEY' | 'OFFLINE' | 'DEMO' | 'FAILED' }
   | { on: true; connectOn: boolean; testMode: boolean; canManage: boolean; providers: PayProvider[]; switches?: PaySwitches };
 
 export interface PayRequest {
@@ -147,7 +147,8 @@ export async function deskPay(key: string, gym: { upiId: string | null; name: st
     return { on: true, ...r };
   } catch (e) {
     if (e instanceof PayRefused) {
-      const why = e.code === 'NO_MASTER_KEY' || e.code === 'DEMO' ? e.code : 'NOT_READY';
+      // R-1124: a server error is not "payments are off" (JoinedOnlineCard must not call a paid person unpaid).
+      const why = e.code === 'NO_MASTER_KEY' || e.code === 'DEMO' || e.code === 'NOT_READY' ? e.code : 'FAILED';
       return { on: false, why };
     }
     return { on: false, why: 'OFFLINE' };

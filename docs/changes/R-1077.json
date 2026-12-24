@@ -69,8 +69,8 @@
       "evidence": "no screen: no picture review"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "verify.md, PASS 22 FAIL 0 NOT PROVEN 3 (3.1b person re-run, 3.1c cancelled run, 3.3 nightly; trials in verify.md)"
+      "done": true,
+      "evidence": "verify.md 22 PASS, 0 FAIL; its 3 open rows, read 22 Dec 2026: (3.1b) a person's re-run, 50219836127 try 2, told land.yml and fix-me.yml with attempt 2. (3.3) night runs 50550751173 and 50550762470 on main told fix-me; both ids are in docs/qa/fix-me.json. (3.1c) a cancelled run with no failed job: proven by test_a_cancelled_run_gets_no_fix_list only. Live, a cancelled run (50848129786, 50961529360) turns its own report job red, so fix-me and qa-cloud-retry are started too; both read only finished green or red runs (run_end.py wait --ends). Cost: 2 short jobs per cancelled run"
     },
     "G7_delivered": {
       "done": false,

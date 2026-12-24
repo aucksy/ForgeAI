@@ -108,6 +108,9 @@ appId: com.mettleup.app
 # NEGATIVE: Apple said yes, so no "notifications are off" line under the switch (R6), and no second Apple question.
 # in-view: the Reminders page, unscrolled; the line would sit right under the switch
 - assertNotVisible: "^Notifications are off for MettleUp.*"
+# in-view: the same place; an iPhone has no switch for one kind of alert, so no line about one (R-1136)
+- assertNotVisible:
+    id: "alert-kind-gym-messages"
 # in-view: a second Apple pop-up would sit over the app
 - assertNotVisible: "(?i)^allow$"
 - takeScreenshot: ios-f444-${TAG}-06-allowed

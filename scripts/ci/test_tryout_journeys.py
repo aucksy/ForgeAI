@@ -120,14 +120,69 @@ class Only(unittest.TestCase):
         return re.search(r"J=\[(.*)\]", out).group(1)
 
     def test_every_journey_by_default(self):
-        self.assertEqual(self.journeys(None), "J1 J2 J3 J4 J5 J6")
-        self.assertEqual(self.journeys(""), "J1 J2 J3 J4 J5 J6")
+        self.assertEqual(self.journeys(None), "J1 J2 J3 J4 J5 J6 J8")
+        self.assertEqual(self.journeys(""), "J1 J2 J3 J4 J5 J6 J8")
 
     def test_one_journey(self):
         self.assertEqual(self.journeys("J4"), "J4")
 
     def test_a_list_with_commas(self):
         self.assertEqual(self.journeys("J2,J4"), "J2 J4")
+
+
+class PayTheGym(unittest.TestCase):
+    """R-1099 task 1.2: journey 8, the amount the gym asks for is the amount the phone shows."""
+
+    def server(self, answer, links=()):
+        """check_pay_none against a made-up server: the text it says, or the reason it fails."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("xj_server", os.path.join(os.path.dirname(SCRIPT), "xj_server.py"))
+        x = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(x)
+        self.decided = []
+
+        def rpc(fn, args):
+            if fn == "owner_decide_phone_link":
+                self.decided.append(args["p_link"])
+            return {"member_join": {"memberKey": "k" * 48}, "owner_phone_links": list(links)}.get(fn, {})
+        x.rpc = rpc
+        x.pay_api = lambda path, body: answer
+        try:
+            return "OK " + x.check_pay_none({"joinCode": "ABC123", "key": "o" * 48}, "Rohit Other", "98765 00012")
+        except x.Fail as e:
+            return "FAILED " + str(e)
+
+    def test_a_linked_member_with_no_request_passes(self):
+        links = [{"id": "1", "status": "pending", "memberName": "Rohit Other"},
+                 {"id": "2", "status": "pending", "memberName": "Kiran Desk"},
+                 {"id": "3", "status": "approved", "memberName": "Rohit Other"}]
+        self.assertTrue(self.server({"on": True, "fees": True, "requests": []}, links).startswith("OK "))
+        self.assertEqual(self.decided, ["1"])  # only his own waiting number
+
+    def test_another_members_request_fails(self):
+        out = self.server({"on": True, "fees": True, "requests": [{"label": "QA Pay plan", "amountP": 123400}]})
+        self.assertIn("FAILED 'Rohit Other' sees 1 request(s)", out)
+
+    def test_an_answer_that_proves_nothing_fails(self):
+        self.assertIn("not linked", self.server({"on": True, "fees": False, "requests": []}))
+        self.assertIn("on=False", self.server({"on": False, "why": "NOT_READY"}))
+        self.assertIn("FAILED", self.server({"on": True, "fees": True}))
+
+    def test_the_negative_switch_reaches_only_the_phone(self):
+        with open(WF, encoding="utf-8") as f:
+            wf = yaml.safe_load(f)
+        on = wf.get("on", wf.get(True))
+        self.assertEqual(on["workflow_dispatch"]["inputs"]["pay_expect"].get("default"), "")
+        run = [s for s in wf["jobs"]["journeys"]["steps"] if s.get("name") == "Run the cross-role journeys"][0]
+        self.assertEqual(run["env"].get("XJ_PAY_EXPECT"), "${{ inputs.pay_expect }}")
+        lines = [l for l in script_text().splitlines() if l.startswith("step J8 ")]
+        self.assertEqual([l for l in lines if "PAY_EXPECT" in l], [lines[-1]])
+        self.assertIn("member xj-8-pay", lines[-1])
+
+    def test_the_negative_run_never_counts_as_a_journeys_run(self):
+        with open(WF, encoding="utf-8") as f:
+            name = yaml.safe_load(f)["run-name"]
+        self.assertRegex(name, r"^\$\{\{ inputs\.pay_expect && 'Negative proof")
 
 
 class Wiring(unittest.TestCase):

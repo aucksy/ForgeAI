@@ -3,6 +3,7 @@
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'   (ci.yml runs it). No network.
 """
+import json
 import os
 import sys
 import tempfile
@@ -1109,6 +1110,29 @@ class ReleaseScope(unittest.TestCase):
     def test_large_text_parts_are_retired(self):
         rep = {"flows": {"phase7-bigtext.yaml": ["x"]}, "parts": ["p7"], "broad": [], "unmapped": [], "ios": []}
         self.assertNotIn("p7", self.decide(["apps/mobile/src/app/stats.tsx"], rep)["parts"])
+
+    def test_server_code_asks_for_sign_in_money_and_journeys_never_a_whole_round(self):
+        # 23 Dec 2026: each panel change asked for 2 whole Android rounds and a whole iPhone run, though the phone build
+        # holds none of that code. The night's whole rounds still run everything against the live server.
+        cfg = rs.load_areas()
+        self.assertEqual(rs.classify("deploy/panel/phoneInbound.js", cfg), ("area", "server"))
+        self.assertTrue(cfg["areas"]["server"]["protected"] and cfg["areas"]["server"]["journeys"])
+        for a in ("login", "money"):
+            self.assertLessEqual(set(cfg["areas"][a]["flows"]), set(cfg["areas"]["server"]["flows"]))
+        self.assertEqual(rs.flow_area("apps/mobile/qa/plus-monthly.yaml", cfg), "money")
+        self.assertEqual(rs.classify("deploy/panel/helpArticles.js", cfg), ("area", "admin_panel"))
+        # Second review A to C: member pop-ups, the app's door to the server, and the must-pass names of both phones.
+        for p in ("deploy/hq/push.js", "deploy/panel/proxy.js", "deploy/panel/worker.js"):
+            self.assertEqual(rs.classify(p, cfg)[0], "whole", p)
+        d = self.decide(["deploy/panel/phoneCode.js"])
+        with open(os.path.join(os.path.dirname(rs.AREAS_PATH), "must_pass.json"), encoding="utf-8") as fh:
+            must = json.load(fh)["headings"]
+        for h in ("sign_up", "gym_join", "money"):
+            self.assertLessEqual(set(must[h]["iphone"]), set(d["ios"]), h)
+        self.assertLessEqual(set(must["member_and_desk"]["android"]), set(d["parts"]))
+        for p in ("deploy/panel/hosts.test.mjs", "supabase/tests/security.sql", "deploy/hq/worker.js"):
+            self.assertEqual(rs.classify(p, cfg)[0], "skip", p)
+        self.assertEqual(rs.classify("supabase/migrations/0172_x.sql", cfg)[0], "whole")
 
     def test_admin_panel_change_needs_the_journeys_not_phone_parts(self):
         d = self.decide(["apps/dashboard/src/crm/Sell.tsx"])

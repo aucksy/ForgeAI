@@ -100,7 +100,10 @@ export function namesFor(source) {
   for (const a of arts) {
     for (const m of String(a.text).matchAll(/"([^"]{2,40})"/g)) {
       // A worked example ("Next: 42.5 kg x 7") or a placeholder ("Add ... members") is not a name.
-      if (!/\d|\.\.\./.test(m[1])) names.add(m[1].trim());
+      // A name that a topic title already says (alone, or in brackets or quotes) is not said again: the list stays small.
+      const name = m[1].trim();
+      const inTitle = arts.some((x) => x.title === name || x.title.includes(`(${name})`) || x.title.includes(`("${name}")`));
+      if (!/\d|\.\.\./.test(name) && !inTitle) names.add(name);
     }
   }
   return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${[...names].join(' | ')}`;
@@ -180,16 +183,26 @@ export function clearEnglishMemo() {
   memo.clear();
 }
 
+const monthKey = (now) => `english/month/${indiaMonth(now)}`;
+
 /** This month's use: { calls, tokensIn, tokensOut, rupees }. */
 export async function monthUse(env, now) {
-  const v = await kvGet(env?.BACKUP, `english/month/${indiaMonth(now)}`);
+  return useOf(await kvGet(env?.BACKUP, monthKey(now)));
+}
+
+/** The same for the cost list on System: throws when it cannot be read, so HQ never shows 0 for "not known" (R-1236). */
+export async function monthUseOrThrow(env, now) {
+  return useOf(await env.BACKUP.get(monthKey(now), 'json'));
+}
+
+function useOf(v) {
   return { calls: Number(v?.calls) || 0, tokensIn: Number(v?.tokensIn) || 0, tokensOut: Number(v?.tokensOut) || 0, rupees: Number(v?.rupees) || 0 };
 }
 
 async function addUse(env, now, r) {
   const m = await monthUse(env, now);
   const next = { calls: m.calls + 1, tokensIn: m.tokensIn + r.tokensIn, tokensOut: m.tokensOut + r.tokensOut, rupees: Math.round((m.rupees + r.rupees) * 100) / 100 };
-  await kvPut(env?.BACKUP, `english/month/${indiaMonth(now)}`, next, 400 * 24 * 60 * 60);
+  await kvPut(env?.BACKUP, monthKey(now), next, 400 * 24 * 60 * 60);
   return next;
 }
 

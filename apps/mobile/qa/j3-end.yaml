@@ -8,6 +8,16 @@ appId: com.mettleup.app
 # No centerElement: the button is the last thing in the list and cannot reach the middle, so
 # Maestro kept scrolling for 20 s with it in plain view (run 41098827956, owner).
     timeout: 20000
+    optional: true  # then sub-see below
+# F438 try-out 50747989840 (owner phone): every look made during the swipes missed the link, though the
+# pictures show it in plain view at the end of the list (the earlier F438 run 50686681954 and main passed).
+# Look once more at 10 % in view, down then up, with no centring (sub-see; sub-find centres, which the list's
+# last row can never do); a link that is truly gone still fails here.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Discard workout'
+# in-view: sub-see just above brought the link into view; it is the list's last row, so it cannot be centred.
 - tapOn: "Discard workout"
 # in-view: a confirm pop-up over the page; it does not scroll
 - extendedWaitUntil:
@@ -18,6 +28,11 @@ appId: com.mettleup.app
     env:
       FIND: '^Discard$'
 - tapOn: "^Discard$"
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Start routine.*"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout|Start routine.*"
     timeout: 30000

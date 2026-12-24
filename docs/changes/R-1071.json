@@ -69,13 +69,13 @@
       "evidence": "preview run 50008470052: badging, cert and config checks ok, APK on the 'preview' pre-release"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No app screen changed for members: an Android test app with its own name and blue icon, for the owner's phones only. The owner installed and used it himself on his own phone (22 Dec 2026).",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Preview run 50851719564 (21 Dec 2026, commit 5a94e643f, success) built and published the app. The owner installed it beside the store app, ran the gym join in it and wrote: \"Alright finally it works..\" (22 Dec 2026, about 08:53 IST)."
     },
     "G7_delivered": {
       "done": false,
@@ -90,5 +90,10 @@
       "fault": "test",
       "why": "TF-123: expected a type-1 OAuth client that Firebase's google-services.json never lists"
     }
-  ]
+  ],
+  "test_fault_gate": {
+    "family_fix": "TF-123 (one new test written from the plan, never run alone against the real file): the test now reads the real google-services.json and pins each app's mobilesdk_app_id and the web client both apps carry (previewApp.test.ts (e)).",
+    "gate_file": "scripts/ci/prepush_fast.py",
+    "gate_proof": "R-993 (b2c36dea2): a new or changed test file runs alone before a push where the app's packages are on the laptop; test_prepush_fast.py covers it. Without them the land/ check stops it: run 50000697378 was red on the branch and main did not move."
+  }
 }

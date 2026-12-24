@@ -4,7 +4,8 @@
  * partner. Nothing is sent by the panel: the owner's own WhatsApp opens with the words typed. PURE.
  */
 
-import { addDays, dateISOFromEpoch, diffDays, formatDayShort, type DateISO } from './dates';
+import { endingSoon } from './audience';
+import { addDays, dateISOFromEpoch, formatDayShort, type DateISO } from './dates';
 import { weekdayOf } from './messageWords';
 import { formatINR, sumPaise } from './money';
 import type { MemberView } from '../types';
@@ -32,6 +33,7 @@ export interface WeekNumbers {
   enquiries: number;
   duesP: number;
   duesPeople: number;
+  /** Plans that end in the next 7 days, today included (`endingSoon`). */
   endingThisWeek: number;
 }
 
@@ -44,7 +46,7 @@ export function weekNumbers(
   today: DateISO,
 ): WeekNumbers {
   const { from, to } = lastWeek(today);
-  const dues = allViews.filter((v) => v.outstandingP > 0);
+  const dues = allViews.filter((v) => v.dueNowP > 0);
   return {
     from,
     to,
@@ -53,11 +55,9 @@ export function weekNumbers(
     newMembers: s.members.filter((m) => m.joinedOn && inRange(m.joinedOn, from, to)).length,
     checkIns: s.visits.filter((v) => inRange(v.visitedOn, from, to)).length,
     enquiries: (s.enquiries ?? []).filter((e) => e.createdAt > 0 && inRange(dateISOFromEpoch(e.createdAt), from, to)).length,
-    duesP: sumPaise(dues.map((v) => v.outstandingP)),
+    duesP: sumPaise(dues.map((v) => v.dueNowP)),
     duesPeople: dues.length,
-    endingThisWeek: allViews.filter(
-      (v) => !v.member.archived && v.coversUntil !== null && diffDays(today, v.coversUntil) >= 0 && diffDays(today, v.coversUntil) <= 6,
-    ).length,
+    endingThisWeek: allViews.filter((v) => !v.member.archived && endingSoon(v)).length,
   };
 }
 
@@ -73,7 +73,7 @@ export function weekSummaryText(gymName: string, n: WeekNumbers): string {
     `Check-ins: ${n.checkIns}`,
     `New enquiries: ${n.enquiries}`,
     n.duesP > 0 ? `Fees still due today: ${formatINR(n.duesP)} from ${people(n.duesPeople, 'member', 'members')}` : 'Fees still due today: none',
-    `Plans ending this week: ${n.endingThisWeek}`,
+    `Plans ending in the next 7 days: ${n.endingThisWeek}`,
     '– from MettleUp',
   ].join('\n');
 }

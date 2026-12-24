@@ -41,6 +41,14 @@ appId: com.mettleup.app
 # loose-ok: checked at 0 kg done on this exercise (R-886 sweep, 4 Dec 2026): no total on screen can equal it at this step
 - assertNotVisible: ".*52\\.5 kg.*"
 - takeScreenshot: rel-f194-d-target-5kg-55
+# R-1143: the buttons on the keyboard say the member's own step. No tap on them: the next steps need the empty box.
+- tapOn: ".* set 1 weight, kilograms"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add 5 kilograms to .*'
+- takeScreenshot: rel-r1143-plus-5
+- hideKeyboard
 # 2.5 kg: 52.5 (one 2.5 kg step).
 - runFlow: xc-sub-back-to-tabs.yaml
 - runFlow:

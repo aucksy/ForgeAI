@@ -180,21 +180,28 @@
       "evidence": "openspec/changes/desk-adds-missing-member/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "red/r1097-desk commit e406d3044 (tests only on the 1a code)"
+      "done": true,
+      "evidence": "red/r1097-desk commit e406d3044 (tests first, red on the old code); green in CI 50680238103 (combined preview 54230fa65); 21 Dec proof find test gymFirstApi.desk.test.ts (96089d147) + fix 73a6fe7ff"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "build/r1097-desk (3d95abb11) merged in preview/onboarding-1a-1b 54230fa65; CI 50680238103 green (unit, typecheck, admin journeys); this land carries only apps/dashboard, deploy/panel, supabase (apps/mobile waits for Preview yes)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "18 Dec 2026: fresh reviewer helpers on the panel, app and database parts (build-1b chat b19a457a): no serious finds; all fixes in (app 6, panel 7, database 4) before CI 50330170654; 21 Dec fresh high proof agent (proof-1221.md) read 44 pictures of lab run 50655215015: no serious finds",
+      "feel_findings": [
+        {
+          "screen": "Verify your gym membership (not on the list, Request sent)",
+          "what": "On Android the Request sent card showed 'The desk has not replied yet' before any Refresh, so the first words 'We sent your name and number to the desk' never showed (proof-1221 find 1)",
+          "status": "fixed",
+          "fix": "commit 73a6fe7ff: only a tap shows the not-yet line; flow uat-lab-1b-desk.yaml asserts both lines; proven green by ulab1b run 50672288770"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "proof-1221.md (fresh high proof agent, 21 Dec 2026) on lab run 50655215015 pictures rel-1b-*.png: all 1b rows PASS but one find, fixed and proven by ulab1b run 50672288770; iPhone 50655245448; admin e2e r1082-desk-ask.spec.mjs in CI 50680238103; 0167 and 0168 live (owner yes 19 Dec)"
     },
     "G7_delivered": {
       "done": false,

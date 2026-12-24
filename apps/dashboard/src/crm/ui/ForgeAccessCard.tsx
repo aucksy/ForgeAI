@@ -25,7 +25,7 @@ import { Button, Card, ErrorBanner, SectionTitle, Sheet, color, font, space } fr
 export const FORGE_ACCESS_WORDS = {
   title: 'MettleUp access',
   intro:
-    'MettleUp sees only your gym’s totals (how many members, check-ins and money in all), never a member’s name or number. MettleUp support can look at your records only when you let them, for one hour at most, and only to read. Every look is listed here.',
+    'MettleUp sees only your gym’s totals (how many members, check-ins and money in all), never a member’s name or number. MettleUp support can read your records when you let them, for one hour at most. In an emergency, such as a data leak or a legal order, MettleUp can open them itself for up to one hour, only to read them, never to change them. You then get an alert in the bell at once. The list below shows each time and the reason.',
   ask: 'Let MettleUp support look (1 hour)',
   sheetTitle: 'Let MettleUp support look?',
   sheetBody:

@@ -74,6 +74,8 @@ const NAMED = new Set(
     'cloud/copyLocal.ts',
     'backup/backupRestore.ts',
     'plan/routineLimit.ts',
+    // F438 lab pictures: QA builds only (qa-plan checks isQaPlanBuild); never where a member makes a routine.
+    'tracker/services/qaRoutines.ts',
   ].map((p) => p.split('/').join(sep)),
 );
 

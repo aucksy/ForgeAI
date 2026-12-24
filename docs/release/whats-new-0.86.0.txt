@@ -1,0 +1,6 @@
+1. On the "Workout" tab, pick body parts, then exercises. Common ones show first, with pictures.
+2. When you finish a workout, save it in "My routines" to start it with one tap next time.
+3. If your number is not on your gym's list, tap "Ask the desk to add me". The desk sees your request.
+4. After you verify your gym membership, the app opens on the "Workout" tab.
+5. When you join your gym, the app fills in your name for you. You can change it.
+6. Stability improvements.

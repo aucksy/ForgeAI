@@ -223,9 +223,11 @@ def soften_text(text: str, label_prefix: str = "", changed_lines=()) -> tuple[st
         # each step and came down only after it, so 4 nested sub-flow steps still running counted as "3 misses in a
         # row" and the 4th level skipped real steps. Now each step has its own done-flag; the miss count changes only
         # AFTER the step: done -> 0, missed or skipped -> +1. A step still running never counts.
+        # TF-209: `|| 0`, because a flow with no section mark has no reset before its first step; the count was then
+        # undefined and the first step (launchApp) was skipped in 503 of 517 flows.
         key = "s_" + re.sub(r"\W", "_", f"{label_prefix}{t}")
         block = pre + [p + "- evalScript: ${output.%s = 0}" % key, p + "- runFlow:", p + "    when:",
-                       p + "      true: ${output.tw <= 3}", p + "    label: " + _quote(label), p + "    optional: true",
+                       p + "      true: ${(output.tw || 0) <= 3}", p + "    label: " + _quote(label), p + "    optional: true",
                        p + "    commands:"] + body + \
             [p + "      - evalScript: ${output.%s = 1}" % key,
              p + "- evalScript: ${output.tw = (1 - output.%s) * ((output.tw || 0) + 1)}" % key]

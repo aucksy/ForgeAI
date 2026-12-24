@@ -11,6 +11,7 @@
  */
 import { getStoredAccount } from '@/cloud/accountMeta';
 import { getMeta, setMeta } from '@/db';
+import { enqueueWrite } from '@/db/writeQueue';
 
 export const PENDING_GYM_KEY = 'pending_gym';
 export const PENDING_GYM_DAYS = 60;
@@ -165,7 +166,8 @@ export async function savePendingGym(g: { joinCode: string; gymName: string; fir
     });
     // D10: the typed name rides along (name only; the number is never saved).
     const value: PendingGym = { joinCode, gymName, accountId: account?.userId ?? null, savedAt: Date.now(), ...nameParts(g.first, g.last) };
-    await setMeta(PENDING_GYM_KEY, JSON.stringify(value));
+    // TF-210: "Verify later" finishes setup at the same moment; a write beside setup's transaction locked the database.
+    await enqueueWrite(() => setMeta(PENDING_GYM_KEY, JSON.stringify(value)));
   } catch (e) {
     console.warn('[pending-gym] could not save the gym to verify later', e);
   }
@@ -174,7 +176,7 @@ export async function savePendingGym(g: { joinCode: string; gymName: string; fir
 /** Forget it (a join went through, or the door found it is not hers). Never throws. */
 export async function clearPendingGym(): Promise<void> {
   try {
-    await setMeta(PENDING_GYM_KEY, '');
+    await enqueueWrite(() => setMeta(PENDING_GYM_KEY, ''));
   } catch (e) {
     console.warn('[pending-gym] could not clear the gym to verify later', e);
   }

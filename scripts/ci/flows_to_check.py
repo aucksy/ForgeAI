@@ -36,6 +36,7 @@ Usage:
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -73,8 +74,8 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
-def part_map() -> dict[str, set[str]]:
-    """flow file -> the parts that run it (directly or through a sub-flow)."""
+def part_map(subs: bool = True) -> dict[str, set[str]]:
+    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only)."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
     lines = text.splitlines()
     funcs: dict[str, list[str]] = {}
@@ -133,7 +134,7 @@ def part_map() -> dict[str, set[str]]:
         for f in flows_of(body, set()):
             by_flow.setdefault(f, set()).add(part)
     # Sub-flows: a flow covers every sub-flow it runs.
-    for f in list(by_flow):
+    for f in list(by_flow) if subs else ():
         for sub in sub_flows(f):
             by_flow.setdefault(sub, set()).update(by_flow[f])
     return {f: p for f, p in by_flow.items() if (QA / f).is_file()}
@@ -354,7 +355,7 @@ IOS_TRIAL = {
     "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],
     "ios-r878-camera": ["ios-r878-camera.yaml", "ios-r878-camera-b.yaml"],
     "ios-r899-plus": ["plus-monthly.yaml", "plus-yearly.yaml", "plus-lifetime.yaml", "plus-restore.yaml",
-                      "plus-life.yaml"],
+                      "plus-life.yaml", "f438a-pick.yaml"],
     "ios-r917": ["ios-r917-join.yaml"],
     "ios-r942": ["ios-r942-backup.yaml"],
     "ios-r951": ["ios-r951-active.yaml"],
@@ -363,8 +364,19 @@ IOS_TRIAL = {
     "ios-r950": ["ios-r950-not-on-list.yaml"],
     "ios-r1014": ["ios-r1014-declined.yaml"],
     "ios-r1023": ["ios-r1023-join.yaml"],
+    "ios-r1131": ["ios-join-start-signin.yaml"],
+    "ios-r1132": ["ios-saved-workout.yaml"],
+    "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
+    "ios-r1131c": ["ios-join-answer.yaml"],
+    "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml"],
+    "ios-r1142": ["ios-slow-line.yaml"],
+    "ios-f580": ["ios-verify-tap-answers.yaml"],
+    "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
+    "ios-r1136-undo": ["ios-r1136-undo.yaml"],
+    "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-tap.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
+    "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
@@ -475,29 +487,41 @@ def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0,
     return out
 
 
-def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = False) -> str | None:
-    """The app word a flow target stands for, or None (same rules as the scroll lint)."""
+@functools.lru_cache(maxsize=None)
+def _target_parts(target: str):
+    """PURE. How `matches` reads one flow target, worked out once per target (a 429-file push asked for the same
+    targets again for every changed file and passed the pre-push check's 600 s, 22 Dec 2026):
+    ("words", the lower-case line, anchored), ("regex", the compiled pattern) or None (it stands for no words)."""
     if "${" in target:
         return None
     c = L.core(target)
     if c is not None:
         cl = c.lower().strip()
-        if len(cl) < 3:
-            return None
+        return None if len(cl) < 3 else ("words", cl, L.anchored(target))
+    if L.too_loose(target):
+        return None
+    try:
+        return ("regex", re.compile(target.replace("(?i)", ""), re.I if "(?i)" in target else 0))
+    except re.error:
+        return None
+
+
+def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = False) -> str | None:
+    """The app word a flow target stands for, or None (same rules as the scroll lint)."""
+    parts = _target_parts(target)
+    if parts is None:
+        return None
+    if parts[0] == "words":
+        _, cl, anchored = parts
         if cl in lower:
             return lower[cl]
         # R-930 (TF-017): '^Your profile$' is that whole line, never a piece of "Your profile photo now comes back".
-        if loose and len(cl) >= 12 and not L.anchored(target):
+        if loose and len(cl) >= 12 and not anchored:
             for w in lower:
                 if cl in w:
                     return lower[w]
         return None
-    if L.too_loose(target):
-        return None
-    try:
-        rx = re.compile(target.replace("(?i)", ""), re.I if "(?i)" in target else 0)
-    except re.error:
-        return None
+    rx = parts[1]
     for w in words:
         if rx.fullmatch(w):
             return w

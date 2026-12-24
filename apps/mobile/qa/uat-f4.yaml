@@ -11,7 +11,7 @@ appId: com.mettleup.app
 ---
 # Maestro cannot START on a full phone (it installs its driver first: run 38993380014), so this
 # flow starts while there is room and waits here; the script fills the phone meanwhile (it starts
-# 20 s after this flow and logs when the phone was full). Nothing on screen says "QA-WAIT".
+# 60 s after this flow and logs when the phone was full). Nothing on screen says "QA-WAIT".
 - extendedWaitUntil:
     visible: "QA-WAIT-WHILE-THE-PHONE-FILLS"
     timeout: 150000
@@ -36,7 +36,7 @@ appId: com.mettleup.app
     text: "Leave them out"
     optional: true
 - tapOn:
-    text: "^Finish workout$"
+    text: "^(Finish workout|Just finish)$"
     above:
       text: "Keep going"
 - extendedWaitUntil:

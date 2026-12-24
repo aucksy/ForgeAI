@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { askConfirm, answerConfirm, useConfirmStore } from '@/components/ui/confirmStore';
 import { foldSummary } from '@/components/ui/foldSummary';
-import { UNDO_MIN_MS, undoClock } from '@/components/ui/undoClock';
+import { UNDO_MIN_MS, UNDO_READER_MS, undoClock, undoStayMs } from '@/components/ui/undoClock';
 
 describe('undo clock (UndoBar)', () => {
   it('never lasts less than 6 s, even when asked for less', () => {
@@ -32,6 +32,23 @@ describe('undo clock (UndoBar)', () => {
     expect(undoClock.left(c, 5000)).toBe(5000);
     c = undoClock.resume(undoClock.resume(c, 5000), 9000);
     expect(undoClock.left(c, 6000)).toBe(4000);
+  });
+
+  it('stays as long as the phone and a screen reader need (R-1136)', () => {
+    expect(UNDO_READER_MS).toBe(20000);
+    expect(undoStayMs(undefined, 6000, false)).toBe(6000);
+    expect(undoStayMs(undefined, 0, false)).toBe(6000);
+    expect(undoStayMs(undefined, 6000, true)).toBe(20000);
+    expect(undoStayMs(undefined, 12000, false)).toBe(12000);
+    expect(undoStayMs(undefined, 30000, true)).toBe(30000);
+    expect(undoStayMs(9000, 6000, false)).toBe(9000);
+  });
+
+  it('a stretch adds to the time that is left, running or held', () => {
+    const c = undoClock.stretch(undoClock.start(0), 14000);
+    expect(undoClock.left(c, 5000)).toBe(15000);
+    const held = undoClock.stretch(undoClock.pause(undoClock.start(0), 2000), 6000);
+    expect(undoClock.left(held, 60_000)).toBe(10000);
   });
 });
 

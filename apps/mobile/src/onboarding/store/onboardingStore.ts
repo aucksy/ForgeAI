@@ -117,7 +117,7 @@ export const LEAVE_SETTLE_MS = 120;
  * runs, so a failure here must never make the caller report that the (irreversible)
  * action failed — that would show "nothing happened" over an emptied database.
  */
-async function resetInMemoryState(): Promise<void> {
+async function resetInMemoryState(wiped = false): Promise<void> {
   // R-632: each part on its own, so one that fails never skips the rest (before: a failed workout reset
   // skipped the phone clean-up, and the reminders kept coming).
   const part = async (what: string, run: () => unknown): Promise<void> => {
@@ -128,6 +128,8 @@ async function resetInMemoryState(): Promise<void> {
     }
   };
   await part('rest timer', () => useRestTimer.getState().skip());
+  // R-1132 (D7b): the erase and the demo load clear both keys of the saved workout: nothing waits any more.
+  if (wiped) await part('saved workout', () => useActiveWorkout.setState({ savedWorkout: 'none' }));
   await part('workout', () => useActiveWorkout.getState().discard());
   await part('screens', () => Promise.all([useDashboard.getState().refresh(), useChat.getState().load()]));
   // v0.27.0: reminders and Health Connect sending off, widgets blank (a fresh start).
@@ -223,7 +225,20 @@ async function openAndUpgrade(): Promise<void> {
   // and add the new ones (a fresh install gets the whole library at onboarding instead). A
   // failure never blocks the app — it retries next launch. (Not an upgrade step: the app
   // works without it, and the exercise reads do not depend on it.)
-  if (await hasMemberProfile().catch(() => false)) await syncExerciseCatalog().catch(() => false);
+  const member = await hasMemberProfile().catch(() => false);
+  if (member) await syncExerciseCatalog().catch(() => false);
+  // R-1103 #2 (19 Dec 2026): an empty exercise list gets the bundled library, whatever way the member came in, so
+  // "New routine" -> "Add exercise" and every other picker has exercises. Never blocks start-up.
+  // F438 lab (owner whole run 50686836291, r917 uatr917l4): run before a profile existed, the fill made setup take its
+  // slower path, which failed ("database is locked"), and "Verify later" opened "Kilograms or pounds?" instead of the
+  // Gym tab. A phone with no profile yet gets the library from setup itself (completeOnboarding).
+  if (member) await enqueueWrite(async () => {
+    const [{ fillEmptyExerciseLibrary }, { getDb }] = await Promise.all([import('@/onboarding/db/catalog'), import('@/db')]);
+    const added = await fillEmptyExerciseLibrary(getDb());
+    // Preview proof 19 Dec 2026: an info line, not [ForgeErr]: a fresh install starts with an empty list (the normal
+    // path), and the device QA robot labels every [ForgeErr] line an app bug.
+    if (added > 0) console.log(`[start] the exercise list was empty at start-up: ${added} exercises added`);
+  }).catch((e: unknown) => console.warn('[ForgeErr] empty exercise list fill (tries again next launch)', e));
 }
 
 export const useOnboarding = create<OnboardingState>()((set, get) => ({
@@ -326,7 +341,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       await loadDemoData();
-      await resetInMemoryState();
+      await resetInMemoryState(true);
       set({ status: 'ready', demo: true, busy: false });
     } catch (err) {
       set({ busy: false });
@@ -338,7 +353,7 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
     set({ busy: true });
     try {
       const failed = (await eraseAllData()) ?? [];
-      await resetInMemoryState();
+      await resetInMemoryState(true);
       await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone
       // starts on the default figure, like a fresh install.

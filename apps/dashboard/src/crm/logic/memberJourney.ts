@@ -13,16 +13,18 @@
  */
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
-import type { Gender, Member, MemberDraft, PaymentMethod } from '../types';
+import type { Gender, Member, MemberDraft, Membership, Payment, PaymentMethod } from '../types';
 import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
 import { formatINR } from './money';
+import { hasRealName } from './oneForm';
 import { receiptMessage, type GymWords } from './whatsapp';
 
 /**
  * Step 3's boxes as the form opens: empty when added by hand, or filled with what the person already gave (a request
- * from the app or the join page, an enquiry, an app member). The only difference between the ways in. PURE.
+ * from the app or the join page, an enquiry, an app member). The only difference between the ways in. R-1189: the
+ * server's "App member" (their app sent no name) is no name: the box is empty, so Next asks for the real one. PURE.
  */
 export function journeyForm(initial: { fullName?: string; phone?: string; gender?: Gender } | null | undefined, today: DateISO): MemberFormDraft {
   const blank = emptyMemberForm(today);
@@ -30,7 +32,7 @@ export function journeyForm(initial: { fullName?: string; phone?: string; gender
   const phone = initial.phone ? splitE164(initial.phone) : null;
   return {
     ...blank,
-    fullName: initial.fullName ?? '',
+    fullName: hasRealName(initial.fullName) ? (initial.fullName ?? '') : '',
     gender: initial.gender ?? blank.gender,
     dialCode: phone?.dialCode ?? blank.dialCode,
     phone: phone?.national ?? '',
@@ -64,11 +66,14 @@ export interface JourneyResult {
 export class JourneyPlanError extends Error {
   readonly member: Member;
   readonly reason: unknown;
-  constructor(member: Member, reason: unknown) {
+  /** F593: this press made the member. Their photo is not saved yet: the press that sells the plan saves it. */
+  readonly created: boolean;
+  constructor(member: Member, reason: unknown, created = false) {
     super(reason instanceof Error ? reason.message : 'The plan was not saved.');
     this.name = 'JourneyPlanError';
     this.member = member;
     this.reason = reason;
+    this.created = created;
   }
 }
 
@@ -93,7 +98,7 @@ export async function saveMemberJourney(deps: JourneyDeps, input: JourneyInput):
     const sold = await deps.sellMembership({ ...input.sale, memberId: member.id });
     return { member, created, sold };
   } catch (e) {
-    throw new JourneyPlanError(member, e);
+    throw new JourneyPlanError(member, e, created);
   }
 }
 
@@ -124,11 +129,21 @@ export interface JourneyDone {
 }
 
 /**
+ * The sale as it stands NOW. The note stays on the member's page while the desk works there: a plan or a receipt cancelled
+ * in the meantime must not be asked for or confirmed. Not in the snapshot yet: as it was saved. PURE.
+ */
+export function saleNow(sold: JourneyResult['sold'], memberships: readonly Membership[], payments: readonly Payment[]): JourneyResult['sold'] {
+  if (!sold) return sold;
+  const pay = sold.payment ? payments.find((p) => p.id === sold.payment!.id) ?? sold.payment : null;
+  return { ...sold, membership: memberships.find((m) => m.id === sold.membership.id) ?? sold.membership, payment: pay?.voided ? null : pay };
+}
+
+/**
  * Steps 5 and 6, the same for every way in: what the member page says after the save, the receipt to open, and the
  * one message to the member (the receipt on WhatsApp, the same text as the Receipt screen's; nothing is sent unless
- * the desk taps it). PURE.
+ * the desk taps it). `memberPayments`: the member's payments, for what is still due on this plan (F455). PURE.
  */
-export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number): JourneyDone {
+export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number, memberPayments?: readonly Payment[]): JourneyDone {
   const name = result.member.fullName;
   const sold = result.sold;
   if (!sold) return { lines: [{ key: 'noPlan', values: { name } }], paymentId: null, message: null };
@@ -141,7 +156,7 @@ export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym:
   return {
     lines,
     paymentId: p?.id ?? null,
-    message: p ? receiptMessage(p, name, gym, dueP) : null,
+    message: p ? receiptMessage(p, name, gym, dueP, { membership: sold.membership, memberPayments: memberPayments ?? [p] }) : null,
   };
 }
 

@@ -38,7 +38,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { success, thud } from '@/lib/haptics';
 import { useGymShop } from '@/shop/gymStore';
 import { JoinAgreement } from '@/shop/JoinAgreement';
-import { useTermsAgreement } from '@/shop/useTermsAgreement';
+import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useBackup } from '@/store/backupStore';
 import { color, space, type } from '@/theme/tokens';
@@ -71,6 +71,7 @@ export function WelcomeGoogle({
   onBeforeRestore,
   onContinue,
   small,
+  agreement: sharedAgreement,
 }: {
   /**
    * F203: "Continue with your phone number" is the welcome's one orange button, so Google's sits under it as an
@@ -87,6 +88,12 @@ export function WelcomeGoogle({
   onBeforeRestore?: () => void;
   /** "Next": on to the 3 setup questions (nothing to bring back, or signed in to the gym's copy). */
   onContinue: () => void;
+  /**
+   * R-1081 (1b lab run 50477761863): on the phone view the phone form above draws the one 18+ box; this part reads
+   * that same tick and draws no box of its own (two boxes on one screen, each read by only one button, told a member
+   * who ticked the lower box to tick the box). Omitted = this part's own box.
+   */
+  agreement?: TermsAgreement;
 }) {
   const configured = useAccount((s) => s.configured);
   const inGym = useGymShop((s) => s.link != null);
@@ -108,7 +115,9 @@ export function WelcomeGoogle({
   const [error, setError] = useState<string | null>(null);
   const [askReplace, setAskReplace] = useState(false);
   // D7: 18 or older + the terms, ticked before Google's sign-in (remembered once given).
-  const agreement = useTermsAgreement();
+  const ownAgreement = useTermsAgreement();
+  const agreement = sharedAgreement ?? ownAgreement;
+  const ownBox = sharedAgreement == null;
   // One sign-in or restore at a time, however fast the taps.
   const inFlight = useRef(false);
 
@@ -248,7 +257,7 @@ export function WelcomeGoogle({
   return (
     <View style={{ gap: space.md }}>
       {/* D7: the 18+ / terms box, before the button, until it has been ticked once on this phone. */}
-      {(phase.kind === 'idle' || phase.kind === 'looking') && agreement.ask ? (
+      {ownBox && (phase.kind === 'idle' || phase.kind === 'looking') && agreement.ask ? (
         <JoinAgreement
           agreed={agreement.ticked}
           onChange={(v) => {

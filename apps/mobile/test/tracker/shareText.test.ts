@@ -213,6 +213,13 @@ describe('workoutText', () => {
     expect(text.match(/pause at the bottom/g)?.length).toBe(1);
   });
 
+  it('R-1141: a workout logged in the app shows its note whole, also a first line that is the name', () => {
+    const w = fullWorkout();
+    // The sample starts and ends on a whole second (an import); the app's own workouts never do.
+    const session = { ...w.session, startedAt: w.session.startedAt + 1, endedAt: (w.session.endedAt ?? 0) + 1 };
+    expect(workoutText({ ...w, session })).toContain('Workout notes: Push A\n  Slept badly.');
+  });
+
   it('records set in this workout — but never a kilo total with body weight in it', () => {
     const text = workoutText(
       fullWorkout([
@@ -343,7 +350,7 @@ describe('periodText — a month or a year', () => {
     expect(text).toContain('1. Barbell Bench Press — 2 workouts, 3 sets');
     expect(text).toContain('   Best set: 85 kg × 5');
     // 80 × (1 + 5/30) = 93.33; 85 × (1 + 5/30) = 99.17 (the 20-rep set says nothing about it).
-    expect(text).toContain('   Estimated 1-rep max: 93.33 kg in the first workout, 99.17 kg in the last');
+    expect(text).toContain('   Estimated 1-rep max: 93.33 kg in the first workout, 99.17 kg in the newest one');
     expect(text).toContain('Pull-up — 1 workout, 1 set');
     expect(text).toContain('   Best set: body weight × 12');
     expect(text).toContain('   Best set: 5 km in 25 min');

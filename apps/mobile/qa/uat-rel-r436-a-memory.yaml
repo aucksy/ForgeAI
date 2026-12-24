@@ -7,6 +7,7 @@
 #   edit: the line goes at the first tick (and "Start blank" with it);
 #   interruptions: the app sent to the background and back, then killed and opened again mid-workout: the
 #     pre-filled workout comes back with its line.
+#   R-1141: after that Repeat, the same menu on Profile still works: "Save as routine" saves one.
 # Offline is flow b (the part turns airplane mode on). An exercise deleted since: unit test
 # emptyWorkoutMemoryReal "an exercise that no longer exists is skipped" (the app has no delete for a
 # library exercise). New phone / reinstall via the cloud copy needs a signed-in account: unit test only.
@@ -42,10 +43,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -65,7 +67,8 @@ appId: com.mettleup.app
       REPS: "8"
 - runFlow: sub-uat-r436-top.yaml
 - assertVisible: "More for Dumbbell Preacher Curl"
-- assertNotVisible: "We added the exercises from your last empty workout\\."
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
+- assertNotVisible: "We added the exercises you did on .*\\."
 - assertNotVisible: "Start blank"
 - takeScreenshot: rel-r436-a2-first-tick-line-gone
 # Discard it (the Workout tab's "Discard workout"): a discarded workout saves nothing.
@@ -83,10 +86,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - assertNotVisible: "More for Goblet Squat"
 - assertNotVisible: "Goblet Squat set 1 weight, .*"
 - takeScreenshot: rel-r436-a3-after-discard-curl-only
@@ -97,10 +101,11 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - takeScreenshot: rel-r436-a4-back-from-background
 # launchApp stops the app first (am force-stop), then opens it.
 - launchApp
@@ -131,10 +136,11 @@ appId: com.mettleup.app
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
 - runFlow: sub-uat-r436-top.yaml
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -151,7 +157,8 @@ appId: com.mettleup.app
       REPS: "10"
 - runFlow: sub-uat-r436-top.yaml
 - assertVisible: "More for Dumbbell Preacher Curl"
-- assertNotVisible: "We added the exercises from your last empty workout\\."
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
+- assertNotVisible: "We added the exercises you did on .*\\."
 - assertNotVisible: "Start blank"
 - takeScreenshot: rel-r436-a6-tick-on-prefilled-line-gone
 - runFlow: xc-sub-back-to-tabs.yaml
@@ -169,11 +176,11 @@ appId: com.mettleup.app
     env:
       FIND: 'Edit profile'
 - scrollUntilVisible:
-    element: "More for .*"
+    element: "More for (?!this routine).*"
     centerElement: true
     timeout: 30000
 - tapOn:
-    text: "More for .*"
+    text: "More for (?!this routine).*"
     index: 0
 - extendedWaitUntil:
     visible: "Repeat workout"
@@ -191,7 +198,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 30000
-- assertNotVisible: "We added the exercises from your last empty workout\\."
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
+- assertNotVisible: "We added the exercises you did on .*\\."
 - runFlow:
     file: sub-uat-r439-add.yaml
     env:
@@ -220,12 +228,75 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - assertNotVisible: "More for Goblet Squat"
 - assertNotVisible: "Goblet Squat set 1 weight, .*"
 - takeScreenshot: rel-r436-a8-after-repeat-curl-only
 - runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- 8. R-1141: after the Repeat of step 6 the menu on Profile still works
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+# below: the workouts sit under "Edit profile" on Profile
+- scrollUntilVisible:
+    element: "More for (?!this routine).*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "More for (?!this routine).*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Save as routine"
+    timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
+- tapOn: "Save as routine"
+- extendedWaitUntil:
+    visible: "Your plan only changes if you pick it."
+    timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your plan only changes if you pick it.'
+# Two quick taps on the folder save ONE routine: the folder says "1 routine" below.
+# in-view: the folder list is a sheet over the page; "My routines" is its first row
+- doubleTapOn:
+    text: "^My routines.*"
+    index: 0
+# in-view: a confirm pop-up over the page; it does not scroll
+- extendedWaitUntil:
+    visible: "Saved as a routine"
+    timeout: 15000
+- takeScreenshot: rel-r436-a9-save-after-repeat
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Done$'
+- tapOn: "^Done$"
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^My routines folder, 1 routine, (open|shut)$"
 - runFlow: sub-workout-fresh.yaml

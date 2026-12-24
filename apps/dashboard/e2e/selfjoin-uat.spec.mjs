@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectJoinerGone, expectJoinerHeld } from './joinerGone.mjs';
 import {
   NOW,
   TODAY,
@@ -20,10 +21,12 @@ import {
   addPlan,
   expectFitsPhone,
   openApp,
+  see,
   sell,
   sheet,
   startOnlineGym,
-  formNext,
+  formStep,
+  requestOpensAt,
   toCheck,
   openPageAfterSave,
 } from './support.mjs';
@@ -61,9 +64,10 @@ const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', st
 
 /**
  * app.mettleup.fit/m/<code> (and /j/<code>) the way the Worker serves them. `checks`: the WhatsApp check's status
- * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order.
+ * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
+ * `refuse`: refusals of the start of the WhatsApp check, used up first.
  */
-async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true } = {}) {
+async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [] } = {}) {
   const sent = [];
   const started = [];
   let polls = 0;
@@ -81,7 +85,8 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       const b = route.request().postDataJSON();
       started.push(b);
       polls = 0;
-      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456. After you send this, go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
+      if (refuse.length > 0) return json(429, { error: refuse.shift() });
+      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       const state = checks[Math.min(polls, checks.length - 1)];
@@ -113,6 +118,9 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
   }, gym);
   return { sent, started };
 }
+
+/** R-1226: Ravi Kumar, as the page could still hold him. */
+const RAVI = ['Ravi', 'Kumar', '9000077001', '90000 77001', PROOF];
 
 const SIZES = { phone: { width: 390, height: 844 }, computer: { width: 1280, height: 900 } };
 
@@ -263,6 +271,29 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await shot(page, 'selfjoin-page-uat-under-18-phone-hi');
 });
 
+for (const { size, viewport } of [{ size: 'phone', viewport: { width: 360, height: 740 } }, { size: 'computer', viewport: { width: 1280, height: 800 } }]) {
+  test(`F465 page, ${size}: too many people on one network, the page says to use mobile data or wait; then it works`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const { started } = await servePage(page, GYM, { refuse: ['BUSY_HERE'], checks: ['verified'] });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await page.locator('#first').fill('Ravi');
+    await page.locator('#last').fill('Kumar');
+    await page.locator('#phone').fill('90000 77001');
+    await page.locator('#verify').click();
+    await expect(page.locator('#phone-err')).toHaveText('Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.');
+    await shot(page, `f465-page-uat-busy-network-${size}`);
+    await page.locator('#lang').click();
+    await expect(page.locator('#phone-err')).toHaveText('पिछले एक घंटे में इस नेटवर्क से बहुत लोगों ने नंबर वेरिफ़ाई करने की कोशिश की। मोबाइल डेटा चालू करके फिर कोशिश करें, या कुछ मिनट रुकें।');
+    await shot(page, `f465-page-uat-busy-network-${size}-hi`);
+    await page.locator('#lang').click();
+    // The same button works again, with no reload and nothing typed twice.
+    await page.locator('#verify').click();
+    await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#phone-err')).toBeHidden();
+    expect(started).toHaveLength(2);
+  });
+}
+
 test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry is linked', async ({ page }) => {
   const { sent } = await servePage(page, GYM, { sends: [[201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-14', totalP: 200000, linked: true }]] });
   await page.goto('https://app.mettleup.fit/m/QA0002');
@@ -284,13 +315,32 @@ test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry
   await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
-  await page.locator('#send').click();
+  await expectJoinerHeld(page, RAVI);
+  // Two taps on Send make one join (R-950).
+  await page.locator('#send').evaluate((b) => {
+    b.click();
+    b.click();
+  });
   await expect(page.locator('#done')).toBeVisible();
   await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
   expect(sent).toHaveLength(1);
+  // R-1226 (F555): the gym has the join, so this phone holds nothing of the person.
+  await expectJoinerGone(page, RAVI);
   // A reload after sending still says it was sent.
   await page.reload();
   await expect(page.locator('#done')).toBeVisible();
+  await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
+  await expectJoinerGone(page, RAVI);
+  // R-1226: a tab from before this fix (a finished join that still holds the person) is emptied when it opens.
+  await page.evaluate((proof) => {
+    const key = 'mettleup.join.QA0002';
+    const kept = JSON.parse(sessionStorage.getItem(key));
+    Object.assign(kept, { name: 'Ravi Kumar', first: 'Ravi', last: 'Kumar', phone: '90000 77001', gender: 'male', proof, proofPhone: '9000077001', proofExp: Date.now() + 600000 });
+    sessionStorage.setItem(key, JSON.stringify(kept));
+  }, PROOF);
+  await page.reload();
+  await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
+  await expectJoinerGone(page, RAVI);
   await shot(page, 'selfjoin-page-uat-open-enquiry-sent-phone');
 });
 
@@ -309,6 +359,8 @@ test('R-513 page, phone: already a member here, renew instead', async ({ page })
   await expect(page.locator('#member')).toBeVisible();
   await expect(page.locator('#member')).toContainText('This number is already a member of this gym. You can renew your plan instead.');
   await expect(page.locator('#member')).toContainText('Renew at the gym desk, or in the MettleUp app: Gym → "My gym" → "Renew my plan".');
+  // R-1226 (F555): the page says so and holds nothing of the person.
+  await expectJoinerGone(page, ['Asha', 'Verma', '9000077002', '90000 77002', PROOF]);
   await shot(page, 'selfjoin-page-uat-already-member-phone');
   await page.locator('#lang').click();
   await expect(page.locator('#member h2')).toHaveText('यह नंबर पहले से इस जिम का मेंबर है। आप इसके बजाय अपना प्लान रिन्यू कर सकते हैं।');
@@ -317,8 +369,32 @@ test('R-513 page, phone: already a member here, renew instead', async ({ page })
   await page.locator('#other-number').click();
   await expect(page.locator('#step1')).toBeVisible();
   await expect(page.locator('#phone')).toHaveValue('');
+  await expect(page.locator('#first')).toHaveValue('');
   await expect(page.locator('#verify')).toBeVisible();
 });
+
+// R-1226 (F555): the gym closed joining, or its link ended, while the person typed. The page is a dead end there.
+for (const [error, card] of [['CLOSED', '#closed'], ['NO_GYM', '#none']]) {
+  test(`R-1226 page, phone: ${error} at Send, the page says so and forgets the person, also after a reload`, async ({ page }) => {
+    await page.setViewportSize(SIZES.phone);
+    await servePage(page, GYM, { sends: [[409, { error }]] });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await aboutYou(page);
+    await page.locator('#next1').click();
+    await page.locator('input[name=plan][value=plan-month]').check();
+    await page.locator('#next2').click();
+    await page.locator('#photo-skip').click();
+    await page.locator('#adult').check();
+    await page.locator('#health').check();
+    await expectJoinerHeld(page, RAVI);
+    await page.locator('#send').click();
+    await see(page.locator(card));
+    await expectJoinerGone(page, RAVI);
+    await page.reload();
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    await expectJoinerGone(page, RAVI);
+  });
+}
 
 test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ page }) => {
   await servePage(page, { gymName: 'Shakti Gym', joinCode: 'QA0002', brand: {}, closed: true });
@@ -441,14 +517,12 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
     await expect(add).toContainText('Neha asked to become a member. They have not paid yet.');
-    // R-978 redesign: the same steps, filled in from the request.
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
-    await formNext(add);
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await formNext(add);
+    // R-978 redesign: the same steps, filled in from the request. R-1189: it opens at the payment.
+    await requestOpensAt(add, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await formStep(add, 'plan');
     await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
     await expect(add.getByLabel('Starts on')).toHaveValue('2026-10-20');
-    await formNext(add);
+    await formStep(add, 'payment');
     await expect(add.getByLabel('Received now')).toHaveValue('');
     await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
     await toCheck(add);
@@ -568,16 +642,21 @@ for (const lang of ['en', 'hi']) {
     await expect(page.locator('#send-err')).toHaveText(
       lang === 'hi' ? 'पक्का नहीं हो पाया कि यह भेजा गया या नहीं। फिर से कोशिश करें।' : 'We could not confirm this was sent. Try again.',
     );
+    // R-1226: not sent for sure, so every typed box stays.
+    await expectJoinerHeld(page, RAVI);
     await shot(page, `r946-join-1-lost-answer-phone-${lang}`);
 
     await page.locator('#send').click();
     await expect(page.locator('#send-err')).toHaveText(
       lang === 'hi' ? 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।' : 'Still saving. Wait a moment, then check before sending again.',
     );
+    await expectJoinerHeld(page, RAVI);
+    await expect(page.locator('#health')).toBeChecked();
     await shot(page, `r946-join-2-still-saving-phone-${lang}`);
 
     await page.locator('#send').click();
     await expect(page.locator('#done')).toBeVisible(); // in-view
+    await expectJoinerGone(page, RAVI);
     await shot(page, `r946-join-3-sent-phone-${lang}`);
     expect(sent).toHaveLength(3);
     expect(sent[0].once).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);

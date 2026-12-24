@@ -153,8 +153,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t77_is('7third', r->>'ok', 'true');
   r := public.self_join_send('T77AAA', 'Many Tries', pg_temp.t77_proof('join', many, lpad('4', 32, '1')), null, 't77-month', d_today, true, true, 'en');
   checks := checks + 1; fails := fails || pg_temp.t77_is('7number', r->>'error', 'TOO_MANY');
-  -- 30 a day per gym.
-  insert into public.gym_self_joins(gym_id, enquiry_id, phone) select ga, 'filler-' || g, '9000077099' from generate_series(1, 30) g;
+  -- 100 a day per gym (30 before 0173).
+  insert into public.gym_self_joins(gym_id, enquiry_id, phone) select ga, 'filler-' || g, '9000077099' from generate_series(1, 100) g;
   r := public.self_join_send('T77AAA', 'Late Comer', pg_temp.t77_proof('join', '9000077006', repeat('2', 32)), null, 't77-month', d_today, true, true, 'en');
   checks := checks + 1; fails := fails || pg_temp.t77_is('7gym', r->>'error', 'TOO_MANY');
 

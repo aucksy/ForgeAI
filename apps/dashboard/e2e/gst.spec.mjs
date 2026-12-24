@@ -68,7 +68,8 @@ test('J16 GST: set a GSTIN later; old receipts keep no GST; new ones split CGST/
   let main = await openReceipt(page, 'Asha Verma', '2026-27/0001');
   await expect(main).toContainText('₹1,500');
   await expect(main).not.toContainText('GSTIN');
-  await expect(main).not.toContainText('Tax included');
+  await expect(main).not.toContainText('GST included');
+  await expect(main).not.toContainText('Total received');
   await expect(main).not.toContainText('CGST');
 
   // A new receipt: GSTIN on top; Rs 1,500 includes 5% GST, split half and half.
@@ -76,8 +77,11 @@ test('J16 GST: set a GSTIN later; old receipts keep no GST; new ones split CGST/
   expect(await sellPaidOn(page)).toBe('2026-27/0002');
   main = await openReceipt(page, 'Bharat Singh', '2026-27/0002');
   for (const text of [
-    `GSTIN: ${GSTIN}`,
-    'Tax included in the above · SAC 999723',
+    `GSTIN${GSTIN}`,
+    'Tax invoice 2026-27/0002 for Bharat Singh',
+    'Total received₹1,500.00',
+    'GST included in the ₹1,500 received · SAC 999723',
+    'Authorised signatory',
     'Taxable value₹1,428.57',
     'CGST @ 2.5%₹35.71',
     'SGST @ 2.5%₹35.72',

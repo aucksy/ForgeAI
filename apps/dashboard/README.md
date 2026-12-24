@@ -72,14 +72,13 @@ Then open https://app.mettleup.fit, sign in, and check the response has the
 The wrangler var `MOVE` ("on") is the kill switch for the old address: "off" keeps it exactly as it
 was (no /home redirect, no desk moves). After a deploy that adds an address, check each one answers:
 `curl -sI https://mettleup.fit/`, `https://app.mettleup.fit/`, `https://mettleup.in/start` (301),
-`https://app.mettleup.fit/.well-known/assetlinks.json` (both packages).
+`https://app.mettleup.fit/.well-known/assetlinks.json` (both packages: the app and the Preview app).
 
-**Android app links** (`public/.well-known/assetlinks.json`, the same file on every address): both
-packages, com.mettleup.app and com.forgeai.app, with the upload key's SHA-256 fingerprint.
-TODO (Play internal test): when Play App Signing is on, add the **app signing key** SHA-256 from
-Play Console → Test and release → App integrity → App signing to com.mettleup.app's
-`sha256_cert_fingerprints` (a second entry in the list), or links will not open the Play copy of
-the app. `deploy/panel/hosts.test.mjs` checks the file (update its expected fingerprints too).
+**Android app links** (F396: the Worker answers `/.well-known/assetlinks.json` itself from
+`deploy/panel/wellKnown.js`, the same file on every address): com.mettleup.app with our release key and Google
+Play's 2 app signing keys, and the Preview app com.mettleup.app.preview with only the private preview key. The old
+com.forgeai.app is left out. `deploy/panel/wellKnown.test.mjs` and `hosts.test.mjs` check it, and the nightly
+`scripts/ci/live_links_check.py` reads the live file and asks Google.
 
 ### Logo
 Logo E "Forged" (picked 24 Oct 2026, #61). The brand set lives in `branding/mettleup/` (colours and

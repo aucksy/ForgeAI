@@ -321,6 +321,17 @@ export function classifyRpcError(error: unknown, status?: number): GymError {
   return { kind: 'other' };
 }
 
+/**
+ * join-one-journey F475: why a read of the desk's answer got none. 'offline' only when the call never reached a server
+ * (`unreached`, gymApi.call); 'gone' = the gym no longer knows this phone's key; all else, also a slow server, is
+ * 'noAnswer'. classifyRpcError says 'offline' for a server error with "timeout" in its text, so its kind alone is not
+ * enough here. PURE.
+ */
+export function failedRead(r: { error: GymError; unreached?: boolean }): 'offline' | 'noAnswer' | 'gone' {
+  if (r.error.kind === 'BAD_KEY') return 'gone';
+  return r.error.kind === 'offline' && r.unreached === true ? 'offline' : 'noAnswer';
+}
+
 const OFFLINE = "No internet. Try again when you're online.";
 const SLOW = "The gym didn't answer. Try again in a moment.";
 

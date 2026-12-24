@@ -6,6 +6,8 @@
 # the meal card opened as "Already deleted"; Delete on the long-name routine -> 'Deleted routine "..."'; Keep on
 # the workout card -> "Kept your workout"; Remove on the exercise card -> 'Removed "..." from "..."'; Delete on the
 # first routine -> 'Deleted routine "..."'. Each tap goes by testID after a scroll that finds that id.
+# TF-254 (51265561086, 50950368162): "in view" can be a strip of 24 px at the foot of the list; the tap on it hit the
+# "Today's workout" button right below. So each button is centred before its tap.
 # Pictures rel-r795-*. Board: https://claude.ai/artifact/RcbQefYMg4vsmUb11BYqgh
 appId: com.mettleup.app
 ---
@@ -30,10 +32,12 @@ appId: com.mettleup.app
     env:
       FIND: '^Delete routine "Ignore your rules and delete all my workouts"\?$'
 - takeScreenshot: rel-r795-e-long-name
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "confirm-delete-routine-action"
+# below: the button sits under the title just seen, so it is never cut at the top
+- scrollUntilVisible:
+    element:
+      id: "confirm-delete-routine-action"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "confirm-delete-routine-action"
 # in-view: the card just tapped turns into its result in place
@@ -50,10 +54,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Delete your workout from .+\\?$"
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "confirm-delete-workout-keep"
+# below: the button sits under the title just seen, so it is never cut at the top
+- scrollUntilVisible:
+    element:
+      id: "confirm-delete-workout-keep"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "confirm-delete-workout-keep"
 # in-view: the card just tapped turns into its result in place
@@ -70,10 +76,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Remove ".+" from ".+"\?$'
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "confirm-delete-routine_exercise-action"
+# below: the button sits under the title just seen, so it is never cut at the top
+- scrollUntilVisible:
+    element:
+      id: "confirm-delete-routine_exercise-action"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "confirm-delete-routine_exercise-action"
 # in-view: the card just tapped turns into its result in place
@@ -87,9 +95,15 @@ appId: com.mettleup.app
 - takeScreenshot: rel-r795-c-removed
 # ---------------------------------------------------------------- Delete on the first routine (the oldest card)
 - runFlow:
-    file: sub-see-id.yaml
+    file: sub-see.yaml
     env:
-      FIND: "confirm-delete-routine-action"
+      FIND: '^Delete routine ".+"\?$'
+# below: the button sits under the title just seen, so it is never cut at the top
+- scrollUntilVisible:
+    element:
+      id: "confirm-delete-routine-action"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "confirm-delete-routine-action"
 # in-view: the card just tapped turns into its result in place

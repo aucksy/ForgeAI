@@ -31,7 +31,7 @@ describe('R-166: the next set for the watch', () => {
     const sets = [set('a1', { done: true, doneAt: 10, weightKg: 60, reps: 10 }), set('a2', { done: true, doneAt: 20, weightKg: 60, reps: 9 }), set('a3'), set('a4'), set('a5')];
     const w = { startedAt: START, exercises: [ex('a', 'Bench Press', sets, { previousSets: [prev(60, 10), prev(60, 9), prev(60, 8), prev(57.5, 8), prev(55, 8)] })] };
     const c = liveCardContent(w, hints(), 'metric');
-    expect(c.watch).toMatchObject({ set: 'Set 3 of 5', last: '60 kg × 8', goal: '62.5 kg × 8' });
+    expect(c.watch).toMatchObject({ set: 'Set 3 of 5', last: '60 kg × 8', goal: '62.5 kg × 8' }); // a sample set, not app text (old words on purpose)
     // The phone card is unchanged.
     expect(c.text).toBe('Set 3 of 5 · 62.5 kg × 8');
   });
@@ -50,7 +50,7 @@ describe('R-166: the next set for the watch', () => {
 
   it('nothing to save: no goal; all sets done: no lines', () => {
     const w = { startedAt: START, exercises: [ex('a', 'Bench Press', [set('a1')], { previousSets: [prev(60, 8)] })] };
-    expect(liveCardContent(w, hints({ a1: null }), 'metric').watch).toMatchObject({ set: 'Set 1 of 1', last: '60 kg × 8', goal: '' });
+    expect(liveCardContent(w, hints({ a1: null }), 'metric').watch).toMatchObject({ set: 'Set 1 of 1', last: '60 kg × 8', goal: '' }); // a sample set, not app text (old words on purpose)
     const done = { startedAt: START, exercises: [ex('a', 'Bench Press', [set('a1', { done: true, doneAt: 5, weightKg: 60, reps: 8 })])] };
     expect(liveCardContent(done, hints(), 'metric').watch ?? null).toBeNull();
   });
@@ -66,8 +66,8 @@ describe('R-166: the next set for the watch', () => {
     const w = { startedAt: START, exercises: [ex('a', 'Bench Press', [set('a1'), set('a2')], { previousSets: [prev(60, 8), prev(60, 7)] })] };
     const plan = livePlan(w, hints(), 'metric', 90);
     expect(plan?.steps.map((s) => s.watch && { set: s.watch.set, last: s.watch.last, goal: s.watch.goal })).toEqual([
-      { set: 'Set 1 of 2', last: '60 kg × 8', goal: '62.5 kg × 8' },
-      { set: 'Set 2 of 2', last: '60 kg × 7', goal: '62.5 kg × 8' },
+      { set: 'Set 1 of 2', last: '60 kg × 8', goal: '62.5 kg × 8' }, // a sample set, not app text (old words on purpose)
+      { set: 'Set 2 of 2', last: '60 kg × 7', goal: '62.5 kg × 8' }, // a sample set, not app text (old words on purpose)
       null,
     ]);
   });
@@ -75,7 +75,7 @@ describe('R-166: the next set for the watch', () => {
   it('rowJson: the row as before, plus the lines', () => {
     const done = { workout: START, exKey: 'a', setKey: 'a1', open: false, values: '62.5|8' };
     expect(JSON.parse(rowJson(done, 'Bench Press, set 1') ?? '')).toEqual({ ...done, label: 'Bench Press, set 1' });
-    const lines = { set: 'Set 1 of 2', last: '60 kg × 8', goal: '62.5 kg × 8' };
+    const lines = { set: 'Set 1 of 2', last: '60 kg × 8', goal: '62.5 kg × 8' }; // a sample set, not app text (old words on purpose)
     expect(JSON.parse(rowJson(done, 'Bench Press, set 1', lines) ?? '')).toEqual({ ...done, label: 'Bench Press, set 1', watch: lines });
     expect(rowJson(null, null, lines)).toBeNull();
   });

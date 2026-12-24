@@ -35,8 +35,8 @@ function browserStorage(): KeyValueStore | null {
 /** Every gym's logo as this browser knows it; Branding calls `gymLogos.set` after a Save. */
 export const gymLogos = createLogoStore(browserStorage());
 
-/** The open gym's logo brand (null: none, or not known yet). Loads it once per sign-in. */
-function useGymLogoBrand(): LogoBrand | null {
+/** The open gym's logo brand (null: none, or not known yet). `load` asks the server too; without it, what the header loaded. */
+function useGymLogoBrand(load: boolean): LogoBrand | null {
   const { cloud } = useShop();
   const gymId = cloud?.gymId ?? null;
   const key = cloud?.ownerKey ?? null;
@@ -46,7 +46,7 @@ function useGymLogoBrand(): LogoBrand | null {
     () => null,
   );
   useEffect(() => {
-    if (!gymId || !key) return undefined;
+    if (!load || !gymId || !key) return undefined;
     let live = true;
     api
       .ownerGym(key)
@@ -58,7 +58,7 @@ function useGymLogoBrand(): LogoBrand | null {
     return () => {
       live = false;
     };
-  }, [gymId, key]);
+  }, [load, gymId, key]);
   return brand;
 }
 
@@ -66,14 +66,27 @@ function useGymLogoBrand(): LogoBrand | null {
  * The logo, about the height of the gym's name beside it, never stretched. Nothing at all when the gym has no logo
  * or the picture fails to load (a broken-picture icon would look worse than the name alone).
  */
-export function GymLogo({ gymName, size = 28 }: { gymName: string; size?: number }) {
-  const logo = headerLogo(gymName, useGymLogoBrand());
+export function GymLogo({
+  gymName,
+  size = 28,
+  testId = 'header-logo',
+  borderColor = color.border,
+  load = true,
+}: {
+  gymName: string;
+  size?: number;
+  testId?: string;
+  borderColor?: string;
+  /** False on the receipt's paper (F470): the header already loads the logo, so the paper only draws it. */
+  load?: boolean;
+}) {
+  const logo = headerLogo(gymName, useGymLogoBrand(load));
   const [failed, setFailed] = useState<string | null>(null);
   if (!logo || failed === logo.src) return null;
   const pad = 3;
   return (
     <span
-      data-testid="header-logo"
+      data-testid={testId}
       style={{
         flexShrink: 0,
         display: 'inline-grid',
@@ -85,7 +98,7 @@ export function GymLogo({ gymName, size = 28 }: { gymName: string; size?: number
         boxSizing: 'border-box',
         borderRadius: 6,
         background: logo.tile,
-        border: `1px solid ${color.border}`,
+        border: `1px solid ${borderColor}`,
       }}
     >
       <img

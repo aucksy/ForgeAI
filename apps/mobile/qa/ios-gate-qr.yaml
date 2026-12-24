@@ -52,8 +52,14 @@ appId: com.mettleup.app
     element: "^Start training$"
     timeout: 10000
 - tapOn: "^Start training$"
-# R-782 + prototype (setup step 2): straight after the welcome, with no gym, iPhone opens the Gym tab door - no
-# "Connect your gym" screen.
+# R-1103 #1/#9 (owner, 19 Dec 2026): every way out of the welcome lands on the Workout tab; the Gym tab keeps the door.
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym(, New)?$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym(, New)?$"
+# R-782 + prototype (setup step 2): with no gym, the Gym tab shows its door - no "Connect your gym" screen.
 # in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
     visible: "^Join your gym$"
@@ -105,7 +111,8 @@ appId: com.mettleup.app
     visible: "^Join your gym$"
     timeout: 20000
 # R-1060 (G1, iPhone with a lost gym code): Find my gym opened for that case adds Scan the QR code again, Type a gym
-# code and Skip under the number box. Skip lands on the Gym tab door (never a dead end).
+# code and Skip under the number box. Skip opens the Workout tab (never a dead end).
+# inside-ok: only the look of this form; the start itself is walked by ios-join-start-signin.yaml
 - openLink: "mettleup://find-gym?from=iphonecode"
 - tapOn:
     text: "^Open$"
@@ -129,10 +136,17 @@ appId: com.mettleup.app
 - takeScreenshot: ios-41e-find-my-gym-lost-code
 - tapOn:
     id: "find-gym-skip"
-# in-view: the door's title at the top of the Gym tab, where Skip lands
+# R-1131 (design A3; his decision of 19 Dec 2026): Skip on this page opens the Workout tab, not the Gym tab.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
+# removed-check: Skip no longer opens the Gym tab, so its title must NOT show (asserted below); a routine name follows "Up next:"
+# in-view: the Workout tab, brought to its start by the look right above
 - extendedWaitUntil:
-    visible: "^Join your gym$"
-    timeout: 20000
+    visible: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 30000
+- assertNotVisible: "^Join your gym$"
 # R-891 / R-782 iPhone life events (7 Dec 2026): Home 10 s and back, lock and unlock, the app killed and opened again.
 # After each the iPhone still shows no "Connect your gym" screen and no "Connect with my phone number" button.
 - pressKey: Home

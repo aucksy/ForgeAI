@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- R-1139: starts before React Native, so an error during the start is kept too. Holds no data. -->
+    <provider
+      android:name="com.forgeai.crash.CrashStart"
+      android:authorities="${applicationId}.crashstart"
+      android:exported="false"
+      android:initOrder="1000"/>
+  </application>
+</manifest>

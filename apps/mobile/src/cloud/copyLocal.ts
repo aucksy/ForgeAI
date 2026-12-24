@@ -14,20 +14,24 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
-import { MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { LAST_EMPTY_KEY, parseRemembered, serializeRemembered, type RememberedWorkout } from '@/tracker/services/emptyWorkoutMemory';
+import { ROUTINE_FROM_KEY, parseSavedFrom, serializeSavedFrom } from '@/tracker/services/routineFromWorkout';
 
-import type { LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
+import type { DeletedHere, LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
 import {
   EMPTY_WORKOUT_ID,
   exerciseRef,
   measurementId,
   packEmptyWorkout,
   unpackEmptyWorkout,
+  ROUTINE_FROM_ID,
+  packRoutineFrom,
+  unpackRoutineFrom,
   packBodyWeight,
   packExercise,
   packFolder,
@@ -111,6 +115,17 @@ function emptyWorkoutItem(remembered: RememberedWorkout | null, refs: ReadonlyMa
   return kept.length > 0 ? item('p', EMPTY_WORKOUT_ID, packEmptyWorkout(kept), remembered.at) : null;
 }
 
+/**
+ * F438 part B (design D5): the phone's 'p:rfrom' item: every routine saved from a workout, with the workout's day,
+ * sorted by routine id (a stable hash); null for none. Ids whose routine is gone stay (a restore may bring it back).
+ */
+function routineFromItem(map: Record<string, string>): LocalItem | null {
+  const rows = Object.keys(map)
+    .sort()
+    .map((ref) => ({ ref, dateISO: map[ref] }));
+  return rows.length > 0 ? item('p', ROUTINE_FROM_ID, packRoutineFrom(rows)) : null;
+}
+
 /** Everything the member keeps, packed (pack.ts). Demo data is the caller's to refuse. */
 export async function readLocalItems(db: Tx = getDb()): Promise<LocalItem[]> {
   const refs = await refMap(db);
@@ -166,6 +181,11 @@ export async function readLocalItems(db: Tx = getDb()): Promise<LocalItem[]> {
   const lastEmpty = await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [LAST_EMPTY_KEY]);
   const emptyItem = emptyWorkoutItem(parseRemembered(lastEmpty?.value), refs);
   if (emptyItem) out.push(emptyItem);
+
+  // F438 part B: the routines saved from a workout ("You did these exercises on Monday.").
+  const routineFrom = await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [ROUTINE_FROM_KEY]);
+  const fromItem = routineFromItem(parseSavedFrom(routineFrom?.value));
+  if (fromItem) out.push(fromItem);
 
   for (const b of await db.getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight')) {
     out.push(item('b', b.date_iso, packBodyWeight(b.weight_kg)));
@@ -239,6 +259,14 @@ export async function dueOps(now: number, limit: number, db: Tx = getDb()): Prom
   return rows.map((r) => ({ kind: r.kind, id: r.item_id, data: r.data, editedAt: r.edited_at, attempts: r.attempts }));
 }
 
+/** What the member deleted on this phone and the server does not know yet. */
+export async function readQueuedDeletes(db: Tx = getDb()): Promise<DeletedHere[]> {
+  const rows = await db.getAllAsync<{ kind: ItemKind; item_id: string; edited_at: number }>(
+    'SELECT kind, item_id, edited_at FROM cloud_copy_queue WHERE data IS NULL',
+  );
+  return rows.map((r) => ({ kind: r.kind, id: r.item_id, editedAt: r.edited_at }));
+}
+
 /** Sent: out of the queue — unless a newer edit of it was queued while it was on its way. */
 export async function markSent(db: Tx, ops: readonly QueueOp[]): Promise<void> {
   for (const o of ops) {
@@ -309,6 +337,8 @@ export async function clearCopyTables(): Promise<void> {
   await enqueueWrite(async () => {
     await getDb().runAsync('DELETE FROM cloud_copy_queue');
     await getDb().runAsync('DELETE FROM cloud_copy_state');
+    // R-1132: what the last scan and bring-back noted for the account that goes.
+    await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);
   });
 }
 
@@ -383,7 +413,10 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
     return ensureExercise(tx, 'Exercise from your copy', { id });
   };
 
-  /** R-444: items whose state row must carry the PHONE's hash, not the server's (a partial empty-workout list). */
+  /**
+   * Items whose state row must carry the PHONE's hash, not the server's: a partial empty-workout list (R-444) and a
+   * workout with a detail this version cannot store (R-1132 D3).
+   */
   const localHash = new Map<string, string>();
 
   for (const kind of ORDER) {
@@ -403,17 +436,30 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
   for (const r of plan.remove) {
     if (await removeOne(tx, r.kind, r.id, touched)) result.removed++;
   }
+  if (plan.apply.some((a) => a.kind === 'w')) {
+    // R-1132 D3 (C-46): the server's workout may hold a detail this version cannot store. The state row then holds what
+    // THIS phone has, so the next scan sees no change and the server keeps the detail. Workouts only: the merged rest
+    // times, profile and folders of this phone must still go up.
+    const here = new Map((await readLocalItems(tx)).filter((l) => l.kind === 'w').map((l) => [l.id, l.hash]));
+    for (const a of plan.apply) {
+      const hash = a.kind === 'w' && !notRemembered.has(`w:${a.id}`) ? here.get(a.id) : undefined;
+      if (hash && hash !== packHash(a.data)) localHash.set(`w:${a.id}`, hash);
+    }
+  }
   // 'f' never comes back as a row (see ORDER): nothing to remember for it either.
   for (const a of plan.apply) if (a.kind === 'f') notRemembered.add(`f:${a.id}`);
-  await remember(
-    tx,
-    plan.remember
-      .filter((s) => !notRemembered.has(`${s.kind}:${s.id}`))
-      .map((s) => {
-        const hash = localHash.get(`${s.kind}:${s.id}`);
-        return hash ? { ...s, hash } : s;
-      }),
-  );
+  const agreed = plan.remember
+    .filter((s) => !notRemembered.has(`${s.kind}:${s.id}`))
+    .map((s) => {
+      const hash = localHash.get(`${s.kind}:${s.id}`);
+      return hash ? { ...s, hash } : s;
+    });
+  await remember(tx, agreed);
+  // R-1132: this phone holds the account's version now: an older waiting one of the same item is never sent any more. A
+  // newer one (edited here after it) stays. A backup file remembers nothing, so it never touches the queue.
+  for (const s of agreed) {
+    await tx.runAsync('DELETE FROM cloud_copy_queue WHERE kind = ? AND item_id = ? AND edited_at <= ?', [s.kind, s.id, s.editedAt]);
+  }
   await forget(tx, plan.remove);
   await queueOps(tx, plan.serverDeletes);
   result.exerciseIds = [...touched];
@@ -563,9 +609,17 @@ async function applyOne(
     }
     case 'p': {
       if (a.id === EMPTY_WORKOUT_ID) return applyEmptyWorkout(tx, a, sameAs, localHash);
+      if (a.id === ROUTINE_FROM_ID) return applyRoutineFrom(tx, a, localHash);
       const rows = unpackPrefs(a.data);
       if (!rows) return 'skip';
       for (const p of rows) {
+        // R-1132: the rest time of an own exercise that is not on this phone (deleted, or merged into another) is left
+        // out: resolve() would make a row for it, "Exercise from your copy".
+        const own = parseRef(p.ref);
+        if (own && !own.library) {
+          const here = await tx.getFirstAsync<{ id: string }>('SELECT id FROM exercises WHERE id = ?', [sameAs.get(own.id) ?? own.id]);
+          if (!here) continue;
+        }
         const id = await resolve(p.ref);
         await tx.runAsync(
           `INSERT INTO exercise_prefs (exercise_id, rest_sec, records_from) VALUES (?, ?, ?)
@@ -656,6 +710,36 @@ async function applyEmptyWorkout(tx: Tx, a: MergeApply, sameAs: Map<string, stri
   if (parsed.items.length < refs.length) {
     console.warn(`[cloud copy] the last empty workout: ${parsed.items.length} of ${refs.length} exercises are on this phone; the copy keeps all ${refs.length}`);
   }
+  return 'ok';
+}
+
+/**
+ * F438 part B (design D5): the routines saved from a workout come back into this phone's map (merged: an id already
+ * here keeps the copy's day). A routine this phone does not have is dropped. Nothing matched: 'skip', and the phone
+ * keeps what it had. Like applyEmptyWorkout, the state row carries the PHONE's hash, so the next scan does not send
+ * a shorter list over the server's.
+ */
+async function applyRoutineFrom(tx: Tx, a: MergeApply, localHash: Map<string, string>): Promise<'ok' | 'skip'> {
+  const rows = unpackRoutineFrom(a.data);
+  if (!rows) return 'skip';
+  const kept: Record<string, string> = {};
+  for (const r of rows) {
+    const day = await tx.getFirstAsync<{ id: string }>('SELECT id FROM plan_days WHERE id = ?', [r.ref]);
+    if (day) kept[r.ref] = r.dateISO;
+  }
+  if (Object.keys(kept).length === 0) {
+    console.warn(`[cloud copy] routines saved from a workout: none of the ${rows.length} is on this phone: left out`);
+    return 'skip';
+  }
+  const had = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [ROUTINE_FROM_KEY]);
+  const map = { ...parseSavedFrom(had?.value), ...kept };
+  await tx.runAsync(
+    `INSERT INTO meta(key, value) VALUES(?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [ROUTINE_FROM_KEY, serializeSavedFrom(map)],
+  );
+  const mine = routineFromItem(map);
+  if (mine) localHash.set(`p:${ROUTINE_FROM_ID}`, mine.hash);
   return 'ok';
 }
 

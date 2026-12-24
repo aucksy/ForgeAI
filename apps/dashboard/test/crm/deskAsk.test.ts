@@ -17,6 +17,7 @@ import {
   deskAskOf,
   deskAskRow,
   markEnquiryJoined,
+  markJoinedLater,
   nameKey,
   notesWithLine,
   numberChangeNote,
@@ -285,6 +286,22 @@ describe('the saves', () => {
     await markEnquiryJoined(typed.saves, enquiry({ deskAsk: null }), 'm-9');
     expect(typed.calls).toEqual([['enquiry', 'ask-1', { status: 'joined', memberId: 'm-9' }]]);
   });
+  it('R-1191: no internet at "Done": the request is marked joined by itself later; a refusal ends the tries', async () => {
+    const off = (e: unknown) => e instanceof Error && e.message === 'off';
+    const waits: number[] = [];
+    const wait = async (ms: number) => void waits.push(ms);
+    let n = 0;
+    const third = async () => {
+      n += 1;
+      if (n < 3) throw new Error('off');
+    };
+    await expect(markJoinedLater(third, off, wait)).resolves.toBe(true);
+    expect([n, waits]).toEqual([3, [10_000, 10_000, 10_000]]);
+    await expect(markJoinedLater(async () => { throw new Error('ALREADY_DONE'); }, off, wait)).resolves.toBe(false);
+    waits.length = 0;
+    await expect(markJoinedLater(async () => { throw new Error('off'); }, off, wait)).resolves.toBe(false);
+    expect(waits).toHaveLength(360); // one hour, then it stops
+  });
   it('Close request: the usual decline with no reason and no note, only while open', async () => {
     const s = fakeStore();
     await closeAsNotMember(s.saves, { enquiry: enquiry(), nowMs: NOW, byName: 'Sunita' });
@@ -298,23 +315,32 @@ describe('the card on Today (source text)', () => {
   const today = SRC('ui/screens/Today.tsx');
 
   it('sits right below "Joined online" in its own section the bell scrolls to', () => {
-    const joined = today.indexOf('<JoinedOnlineCard />');
+    const joined = today.indexOf('<JoinedOnlineCard open={joinToOpen} />');
     const desk = today.indexOf('<div id="needs-desk-asks">');
     expect(joined).toBeGreaterThan(0);
     expect(desk).toBeGreaterThan(joined);
-    expect(today.indexOf('<DeskAskCard />')).toBeGreaterThan(desk);
+    expect(today.indexOf('<DeskAskCard open={deskToOpen} />')).toBeGreaterThan(desk);
   });
   it('is hidden when nobody waits, and has its test names', () => {
     // Review fix: hidden once the last row has gone, even with a "Someone else already handled" line or an error,
-    // and that line is cleared so it never comes back with the next request.
+    // and that line is cleared so it never comes back with the next request. R-1189 (D7): only the line that says what
+    // the desk's own answer did keeps the card, with its title, when no row is left.
     expect(card).toContain('const noRows = rows.length === 0;');
-    expect(card).toContain('if (noRows && !making) return null;');
+    expect(card).toContain('if (noRows && !making && !result) return null;');
     expect(card).toMatch(/if \(noRows\) \{\s*setError\(null\);\s*setNotice\(null\);/);
-    expect(card).toContain('{!noRows ? (');
+    expect(card).toContain('{!noRows || result ? (');
     expect(card).not.toContain('rows.length > 0 || error || notice');
     for (const id of ['desk-ask-card', 'desk-ask-row', 'desk-ask-add', 'desk-ask-open-record', 'desk-ask-same-name', 'desk-ask-update-number', 'desk-ask-same-open', 'desk-ask-close', 'desk-ask-change-confirm', 'desk-ask-change-keep', 'desk-ask-close-confirm', 'desk-ask-close-keep']) {
       expect(card, id).toContain(`data-testid="${id}"`);
     }
+  });
+  it('R-1189: a good answer says what happened; any tap in the card takes the line away', () => {
+    expect(card).toMatch(/await save\(\);\s*setConfirm\(null\);\s*onSaved\(said\);/);
+    expect(card).toContain("askResult('changed', row.enquiry.name)");
+    expect(card).toContain("askResult('closed', row.enquiry.name)");
+    expect(card).toContain('data-testid="desk-ask-result"');
+    expect(card).toContain('<div data-testid="desk-ask-card" onClickCapture={() => setResult(null)}>');
+    expect(card.match(/setResult\(/g)).toHaveLength(2);
   });
   it('the owner-only button follows the role, saves through the store, and someone else acting shows its line', () => {
     expect(card).toContain('const role = useRole();');

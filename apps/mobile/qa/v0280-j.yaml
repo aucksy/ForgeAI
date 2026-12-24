@@ -354,6 +354,7 @@ appId: com.mettleup.app
           timeout: 15000
       - takeScreenshot: 153-today-preview-from-workout
       - back
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before "Start empty workout"; "Morning workout" is checked absent on the Hevy routines list, not a done card.
 # ---------------------------------------------------------------- "Create “…”" inside a workout
 - runFlow: sub-workout-fresh.yaml
 - runFlow:

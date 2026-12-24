@@ -130,7 +130,8 @@ export function flags(g, now = Date.now()) {
 }
 
 // R-653 (C-01): a gym is a test or demo gym only by the MARK the server set when it was made (0120): isTest by
-// a test run's key (qa_mark_test_gym), isDemo by the "Start demo" button (demo_start_gym). Never by its name or
+// a test run's key (qa_mark_test_gym), isDemo by the "Start demo" button (demo_start_gym), or by the database's
+// robot-gym rules (0174: one of 12 robot names AND only robot phone numbers, for 14 hours). Never here by its name or
 // its owner's number: a real gym called "QA Fitness" or "T5 Gym" is a real gym.
 /** 'test', 'demo' or '' (a real gym). Hidden from the list unless "Show test and demo gyms" is on. */
 export function testKind(g) {
@@ -201,6 +202,8 @@ const ERRORS = {
   AI_NOT_READY: 'AI credits need the database update 0071 (waiting for your yes).',
   PAGE_NOT_READY: 'The web page switch for one gym needs the database update 0090 (waiting for your yes).',
   NOT_ENOUGH: 'The gym does not have that many credits to take back.',
+  SIGN_OUT_FAILED: 'You are not signed out: HQ could not save it. Try again in a minute.',
+  NOT_HERE: 'This works only with the Google sign-in.',
   BAD_LINK: 'A button needs both: words for the button, and an admin app page like /plans or an https:// address.',
 };
 
@@ -211,6 +214,7 @@ export function errorWords(code) {
 /** The audit log's action names, in plain words. */
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
+  sign_out_all: 'Signed out of HQ on all devices',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
   view_system: 'Looked at the System page',
@@ -260,6 +264,7 @@ const ACTIONS = {
   hq_message_removed: 'Took back a message to the gyms',
   ai_credits_added: 'Added or took back a gym’s AI credits',
   assist_limit_set: 'Changed a gym’s AI Assistant daily limit',
+  remove_robot_gyms: 'Deleted fake gyms made by our test robots',
 };
 
 export function actionWords(action) {
@@ -725,12 +730,40 @@ export function newGymsToCheck(gyms, now = Date.now()) {
   });
 }
 
+/** The screen of "Ask MettleUp to call me" (R-1194; deploy/panel/callMe.js writes these rows). */
+export const CALL_ME_SCREEN = 'sign-in/call-me';
+
+/** What the person typed, from the four lines that our server wrote: { gym, number, other, time }. PURE. */
+export function callRequest(text) {
+  const line = (name) => (new RegExp(`^${name}: (.*)$`, 'm').exec(String(text || '')) || [])[1] || '';
+  return { gym: line('Gym'), number: line('Number'), other: line('Other number'), time: line('Best time') };
+}
+
+/** 98290 12345: easy to read and to compare. PURE. */
+export const spacedNumber = (n) => String(n || '').replace(/^(\d{5})(\d{5})$/, '$1 $2');
+
+/** Every gym whose first owner has this number (the list of gyms holds the first owner only). PURE. */
+export function callMatches(gyms, number) {
+  return /^\d{10}$/.test(number) ? (Array.isArray(gyms) ? gyms : []).filter((g) => g && g.ownerPhone === number) : [];
+}
+
+/** What stands on the gym's page in HQ, and a stranger does not know. */
+export const CALL_CHECK = [
+  'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask the owner to call you back from the saved number.',
+  'Give no code on a call to the Google Maps number: strangers can change it. If the saved number is lost, ask Claude first.',
+  'Ask the month the gym started here, about how many members it has, and about what came in last month. The gym’s page shows all three.',
+  'If an answer is wrong, give no code.',
+  'On the gym’s page, tap “Make a new sign-in code”. Read the code out on the same call. Then tap “Done” here.',
+];
+
 /**
  * The lines of HQ's "Needs you" list, from /api/needs: { leadsNew, gymsNew, helpNeedsReply, feedbackNew }
  * (a part that could not be read is null and left out). Each line: { key, n, words, href }. PURE.
  */
-export function needsLines(d) {
+export function needsLines(d, now = Date.now()) {
   const lines = [
+    // R-1194: first, and red: this gym cannot work until somebody calls.
+    ['calls', d && d.callsWaiting, (n) => `Call ${n === 1 ? '1 person' : `${n} people`} who cannot sign in`, '#feedback/call-me', 'bad'],
     ['help', d && d.helpNeedsReply, (n) => `${count(n, 'help question')} waiting for your reply`, '#feedback/needs-reply'],
     ['leads', d && d.leadsNew, (n) => `${count(n, 'new lead')} to call`, '#leads'],
     ['gyms', d && d.gymsNew, (n) => `${count(n, 'new gym')} to check`, '#gyms'],
@@ -738,10 +771,62 @@ export function needsLines(d) {
     ['payments', d && d.paymentsWaiting, (n) => `${count(n, 'payment')} to confirm`, '#payments'],
     ['checks', d && d.paymentsToCheck, (n) => `${count(n, 'online payment')} to check (paid, but not added to a plan)`, '#payments'],
   ];
-  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
+  const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...readLogLines(d && d.readLog).filter((l) => l.n > 0)];
+  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+}
+
+/** R-1238: what is down now, from /api/needs outage { keys, names, since } (deploy/hq/outageAlarm.js, which also tells the owner). PURE. */
+export function outageLines(o) {
+  if (!o || !Array.isArray(o.keys) || !o.keys.length || !o.names || !when(o.since)) return [];
+  return [{
+    key: 'outage',
+    n: 1,
+    tone: 'bad',
+    words: `MettleUp is down since ${when(o.since)}: ${o.names}. Members or gyms may not be able to use it now. Tell Claude: outage, ${o.keys.join(', ')}.`,
+    href: '#needs',
+  }];
+}
+
+// F551 (R-1223): "Verify with WhatsApp" stopped (deploy/hq/whatsappAlarm.js, which also emails the owner).
+const WHATSAPP_WHY = {
+  silent: 'people tried to verify, but no message has reached MettleUp',
+  setup: 'a setting is missing on our server',
+  database: 'our small database does not answer',
+  number: 'Meta says that the MettleUp number is not connected',
+};
+
+/**
+ * WhatsApp's lines for the top of every HQ page and for Needs you, from /api/needs whatsapp { on, down, replies, since }.
+ * Each as readLogLines below. `since` is the time of the bigger fault, so with both the replies line says none. PURE.
+ */
+export function whatsappLines(w) {
+  if (!w || typeof w !== 'object') return [];
+  if (w.on === false) return [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }];
+  const since = when(w.since) ? ` since ${when(w.since)}` : '';
+  const out = [];
+  if (Object.hasOwn(WHATSAPP_WHY, w.down)) {
+    out.push({
+      key: 'whatsapp',
+      n: 1,
+      tone: 'bad',
+      words: `WhatsApp is not working${since}: ${WHATSAPP_WHY[w.down]}. New members cannot join, and owners cannot reset their PIN. `
+        + `Tell Claude: whatsapp alarm, ${w.down}.`,
+      href: '#needs',
+    });
+  }
+  if (w.replies === 'token') {
+    out.push({
+      key: 'whatsapp-replies',
+      n: 1,
+      tone: 'bad',
+      words: `WhatsApp replies are not working${out.length ? '' : since}: the key for WhatsApp ended or was removed. `
+        + 'Members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token.',
+      href: '#needs',
+    });
+  }
+  return out;
 }
 
 // R-601: the direct-read record (deploy/hq/readLogAlert.js). Supabase keeps its logs about a day, so a failure
@@ -830,6 +915,8 @@ export function backupLine(a) {
   }
   // G5 review (10 Dec 2026): no night has written its record for over 30 hours (the run never finished).
   if (a.kind === 'night-late') return line('bad', `The nightly backup has not run ${a.day ? `since ${longDay(a.day)}` : 'for over a day'}, so no newer copy is saved. Ask Claude now.`);
+  // R-1229: the copy in pieces (0188) did not work last night; the old way did, but it stops when the gyms grow.
+  if (a.kind === 'old-way') return line('warn', 'Last night’s backup is good, but it was made the old way. The old way will stop working when the gyms grow. Ask Claude to look at it this week.');
   if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
   if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
   if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
@@ -844,15 +931,153 @@ export function backupLine(a) {
   return null;
 }
 
+// R-1187 HQ: storage line (deploy/hq/room.js judges once an hour; these are the words).
+const ROOM_WORDS = {
+  store: {
+    60: ' Nothing is lost. Ask Claude to plan more space before it reaches 80%.',
+    80: ' When it is full, nothing new can be saved. Ask Claude for more space now.',
+  },
+  files: {
+    60: ' Ask Claude to plan more space.',
+    80: ' When it is full, new pictures cannot be saved. Ask Claude for more space now.',
+  },
+};
+
+/** Who the hourly storage check is in the HQ log (deploy/hq/room.js asks with this name). */
+export const STORAGE_CHECK_ACTOR = 'storage-check@mettleup.fit';
+
+/** The rows the Log page draws: all but the hourly storage check's own (24 a day). PURE. */
+export function logRows(rows) {
+  return rows.filter((r) => r.actor !== STORAGE_CHECK_ACTOR);
+}
+
+/** The storage lines for Needs you, from /api/needs room. Each { key, n, tone, words, href }; odd values give none. PURE. */
+export function roomLines(list) {
+  const line = (key, tone, words) => ({ key: `room-${key}`, n: 1, tone, words, href: '#system' });
+  return (Array.isArray(list) ? list : []).flatMap((l) => {
+    const since = when(l && l.since);
+    if (l && l.kind === 'blind' && since) return [line('blind', 'bad', `HQ has not been able to check how full our storage is since ${since}. Ask Claude to look at it now.`)];
+    if (l && l.kind === 'unreadable') return [line('unreadable', 'bad', 'HQ could not read its last storage check. Ask Claude to look at it now.')];
+    const end = l && l.kind === 'full' && ROOM_WORDS[l.space] && ROOM_WORDS[l.space][l.level];
+    if (!end || ![l.pct, l.mb, l.limitMb].every(Number.isFinite)) return [];
+    const start = `Our ${l.space === 'files' ? 'picture storage' : 'storage'} is ${l.pct}% full (${l.mb} of ${l.limitMb} MB).`;
+    return [line(`${l.space}-${l.level}`, l.level === 80 ? 'bad' : 'warn', `${start}${end}${l.level === 80 && since ? ` Last checked: ${since}.` : ''}`)];
+  });
+}
+
+// R-1234 (F567): jobs that the gym server could not finish (0191). The line stays 48 hours after the last one.
+const FAULT_SHOWN_MS = 48 * 60 * 60 * 1000;
+
+/** The gym server writes down at most 200 of one job in an hour (0191), so a big number is "or more". PURE. */
+const times = (n) => (n >= 200 ? `${n.toLocaleString('en-IN')} times or more` : count(n, 'time'));
+
+/** From /api/needs faults { day, last, week }. `subject`: the short words for the email (deploy/hq/needsMail.js). PURE. */
+export function faultLines(f, now = Date.now()) {
+  const last = when(f && f.last);
+  if (!last || now - Date.parse(f.last) > FAULT_SHOWN_MS) return [];
+  return [{
+    key: 'faults',
+    n: 1,
+    tone: 'warn',
+    words: `The gym server could not finish a small job, for example an alert to a gym or a member. Last time: ${last}${f.day > 0 ? ` (${times(f.day)} in 24 hours)` : ''}. `
+      + 'What people saved is safe, but that job was not done. Tell Claude: failed jobs.',
+    subject: 'a small job failed on the gym server',
+    href: '#system',
+  }];
+}
+
+/** The names of the failed jobs for System, from /api/system room: [] when there are none. PURE. */
+export function faultRows(record) {
+  const week = record && record.faults && record.faults.week;
+  return (Array.isArray(week) ? week : []).map((x) => ({ name: `${x.fn} (${x.state})`, times: times(x.n) }));
+}
+
+// R-1234 (F568): pop-ups for members' phones do not leave (deploy/hq/pushHealth.js).
+const PUSH_WHY = {
+  key: 'our key for Google is missing or broken',
+  google: 'Google does not accept our key, or Google is down',
+  refused: 'Google does not let our key send pop-ups',
+};
+
+/** From /api/needs pushDown { since, why }. PURE. */
+export function pushDownLines(p) {
+  if (!p || !Object.hasOwn(PUSH_WHY, p.why) || !when(p.since)) return [];
+  return [{
+    key: 'push-down',
+    n: 1,
+    tone: 'bad',
+    words: `Pop-ups do not reach members\u2019 phones since ${when(p.since)}: ${PUSH_WHY[p.why]}. The app still looks for news by itself, about every 15 minutes. Tell Claude: phone pop-ups, ${p.why}.`,
+    subject: 'pop-ups do not reach members\u2019 phones',
+    href: '#needs',
+  }];
+}
+
+// R-1236 (audit C-24): the nightly deletion of old records failed two nights in a row or more (deploy/hq/cleanupWatch.js).
+const CLEANUP_PARTS = {
+  server: 'old sign-in history, support looks and HQ log lines',
+  web: 'old feedback, leads and AI counts',
+  keep: 'old gym and member records past their time in the privacy notice',
+  door: 'old door machine visits',
+  ai: 'old AI requests',
+  tests: 'our own test gyms',
+  codes: 'old crash reports and WhatsApp codes',
+};
+
+/** From /api/needs cleanup: { failed, nights, since } or { silentSince }. PURE. */
+export function cleanupLines(c) {
+  const silent = when(c && c.silentSince);
+  if (silent) {
+    return [{ key: 'cleanup', n: 1, tone: 'warn', words: `The nightly clean-up has not come to its end since ${silent}. Old records may stay longer than our privacy notice promises. Tell Claude: nightly clean-up, stopped.`, href: '#needs' }];
+  }
+  const parts = c && Array.isArray(c.failed) ? c.failed.filter((p) => Object.hasOwn(CLEANUP_PARTS, p)) : [];
+  if (!parts.length || !when(c.since) || !(Number(c.nights) > 1)) return [];
+  return [{
+    key: 'cleanup',
+    n: 1,
+    tone: 'warn',
+    words: `The nightly clean-up has not worked for ${Number(c.nights)} nights in a row (since ${when(c.since)}). Not deleted: ${parts.map((p) => CLEANUP_PARTS[p]).join('; ')}. `
+      + `They stay longer than our privacy notice promises. Tell Claude: nightly clean-up, ${parts.join(', ')}.`,
+    href: '#needs',
+  }];
+}
+
+const AI_COST_PARTS = [
+  ['assist', 'AI Assistant', 'request'],
+  ['columns', 'Matching the columns of member lists', 'read'],
+  ['help', 'Answers to help questions', 'answer'],
+  ['english', 'English helper in HQ', 'use'],
+];
+
+/** R-1236 (audit D-60): this month's AI cost on System, from /api/system aiCost: { total, rows: [{ name, words }] }; a part that could not be read says so. PURE. */
+export function aiCostRows(cost) {
+  const c = cost || {};
+  const read = AI_COST_PARTS.filter(([key]) => c[key]);
+  return {
+    total: `${read.length < AI_COST_PARTS.length ? 'at least' : 'about'} ${rupeesExact(read.reduce((n, [key]) => n + (Number(c[key].rupees) || 0), 0))}`,
+    rows: AI_COST_PARTS.map(([key, name, one]) => ({
+      name,
+      words: c[key] ? `about ${rupeesExact(c[key].rupees)}, ${count(c[key].calls, one)}${c[key].failed ? `, ${c[key].failed} failed` : ''}` : 'could not be read right now',
+    })),
+  };
+}
+
+/** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */
+export function roomSystemLines(record) {
+  const at = when(record && record.at);
+  if (!at) return [];
+  const files = Number.isFinite(record.fileMb) && Number.isFinite(record.fileLimitMb);
+  return [`Checked every hour. Last good check: ${at}.`, ...(files ? [`Pictures: ${record.fileMb} of ${record.fileLimitMb} MB.`] : [])];
+}
+
 /**
  * The red number on the menu: only what needs the owner to DO something (reply, call, check, confirm).
  * New feedback to read is listed on Needs you but not counted (fresh eyes, 8 Nov 2026: 51 messages to read
  * buried the 6 real jobs in "57"). PURE.
  */
-export function needsTotal(d) {
+export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
-  return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    readLogLines(d.readLog).filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
+  return [d.callsWaiting, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -865,8 +1090,10 @@ export function titleWithCount(base, n) {
 /** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
-    : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
+  // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
+  const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+    : Number(before[{ calls: 'callsWaiting', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }
 

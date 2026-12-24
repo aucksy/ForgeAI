@@ -1,0 +1,119 @@
+{
+  "id": "R-1123",
+  "title": "First-day fixes, wave 1: the 11th member on one gym Wi-Fi can verify with WhatsApp; help questions stay with each person on a shared computer; a new routine shows \"Save routine\"; \"Verify later\" no longer opens the setup questions (TF-210)",
+  "lane": "full",
+  "family": "Launch-day first-day journeys (R-1112 launch check): a per-address limit built for one owner, browser-wide help keys, a new routine with no save step",
+  "findings": [
+    "openspec/changes/first-day-fixes",
+    "launch check R-1112 (21 Dec 2026): F465 proven",
+    "owner test 17 Dec 2026 (R-1080 #1): F420",
+    "R-850 audit (slice 1)",
+    "TF-210 (phone run 50858034600, 21 Dec 2026): app bug on main, fixed here"
+  ],
+  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate); the panel deploy: \"the admin side of things should be live as well before 9 a.m. tomorrow. I'm going to hang the QR code in the gym for real members to start installing the app.\" (owner, typed 22 Dec 2026 10:42 IST in chat local_55df0a6b); the live database change 0173: \"Yeah, let's raise the limit to 100.\" (owner, typed 22 Dec 2026 about 11:00 IST in chat 9b9bdb96)",
+  "status": "active",
+  "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r1123-help-person-uat.spec.mjs",
+    "apps/dashboard/e2e/whatsnew.spec.mjs",
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/signOutClean.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/test/crm/feedback.test.ts",
+    "apps/dashboard/test/crm/signOutClean.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/qa/ios-f420-save-routine.yaml",
+    "apps/mobile/qa/uat-f420-save-routine.yaml",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/onboarding/pendingGym.ts",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/tracker/lib/routineNew.ts",
+    "apps/mobile/test/onboarding/pendingGymQueue.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/mobile/test/tracker/routineNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/phoneCode.js",
+    "deploy/panel/phoneCode.test.mjs",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/selfJoin.js",
+    "deploy/panel/selfJoin.test.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1123.json",
+    "docs/qa/live-db-changes.txt",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "openspec/changes/first-day-fixes/design.md",
+    "openspec/changes/first-day-fixes/proposal.md",
+    "openspec/changes/first-day-fixes/specs/first-day/spec.md",
+    "openspec/changes/first-day-fixes/tasks.md",
+    "supabase/migrations/0173_gym_day_limits.sql",
+    "supabase/tests/0077_self_join.sql",
+    "supabase/tests/0173_gym_day_limits.sql"
+  ],
+  "screens": [
+    "Routine editor (new routine)",
+    "Verify with WhatsApp (error line)",
+    "Panel Help and feedback (Your questions)",
+    "Join screen: Verify later / Android Back (lands on the app, never on the setup questions)"
+  ],
+  "neighbour_screens": [
+    "Workout tab",
+    "Routine editor (existing routine)",
+    "Routine preview",
+    "Gym tab door with the remembered gym"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "F420 and F465 words are shared TypeScript; iPhone flow ios-f420-save-routine pictures it",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md Impact map; limitFor callers listed in the commit (task 1.6); every clearCloudGym() caller cleans up (signOutClean.test.ts)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/first-day-fixes/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 21 Dec 2026: 4 A, 8 B, 5 C; 15 fixed, 2 accepted)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "fail before / pass after on this laptop: phoneInbound.test.mjs 4 F465 reds on the old code; phoneCode.test.mjs F465 red; selfJoin.test.mjs F465 red; dashboard feedback.test.ts 7 reds on the old feedback.ts, 19/19 after; app BUSY_HERE words TRY_AGAIN on the old findGym.ts (plain Node); TF-210 pendingGymQueue.test.ts 2 of 3 red on the old code, 3 of 3 green after (queue order; this test is the proof, a green phone run alone does not prove a timing bug is gone) 24 Dec 2026, the member limit of one address from 60 to 200 an hour: red first on the old code (start 61 refused, 6 tests red), then phoneCode.test.mjs 23 of 23 and phoneInbound.test.mjs 29 of 29 green."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Panel part and the TF-210 fix (not the app part F420 and the app words of F465, which are not on main and are not claimed here): landed by the robot 22 Dec 2026 04:16 UTC as 1a0dc33fd to 95d331071. Build check CI 50968368461 on b906a3537 all green: check, mobile, mobile-zones, panel, database, journeys 1 to 3 of 3. 24 Dec 2026, the member limit of one address from 60 to 200 an hour: on main as d82067f76, CI 51491343363 all green, 08:15 IST."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Panel part: fresh code review of 1a0dc33fd, 22 Dec 2026: nothing blocks. 2 finds are fixed with tests in build/first-day-w1-news, which lands before the panel deploy: member and owner verify starts from one address are counted apart (a mixed count let busy members block the owner's PIN reset), and a help question still being sent keeps its branch. Smaller finds left open: the gym server still allows 30 online joins a day per gym (0089); a browser-only gym that goes online no longer sees its old questions; the join page's words at the 61st try (Wave 2). No screen layout changed; pictures of two people on one computer come from e2e/r1123-help-person-uat.spec.mjs and are read before the panel deploy. TF-210 fix: fresh code review 22 Dec 2026, nothing blocks; cause strongly supported, not proven. TF-210 is not proven on a phone until the release run on the landed commit is green (this branch lands with a Phones-skip line; testing chat, 22 Dec 2026). Follow-ups: copySync.ts and termsTickRun.ts also write outside the queue; InviteScreen opens the Gym tab without waiting for the save. 24 Dec 2026, the member limit of one address from 60 to 200 an hour: a fresh reviewer read the change: no harm; two false lines in the plan corrected before the push.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Whole Android runs 51010032162 (default phone) and 51010075600 (the owner's phone settings) on a30111aca, the 0.86.0 code: part U917 passed (TF-210: \"Verify later\" and Android Back open the app, never the setup questions) and part U1023 passed (offline join and its retry); the only red parts were two wrong tests, the app was right in both: U1014 on both phones (TF-230), repaired in d740c7b73 and green on its first try in 51014981747 (default) and 51015016569 (owner), and UAT5 on the owner phone (TF-234), whose whole part UATC passed again in 51040461602 on its first try. Build check CI 51014915871 on d740c7b73 is all green, the panel journeys 1 to 3 included; cross-role journeys 51028438209 are green. Claimed here: the TF-210 app fix. The panel parts are proven by the phoneInbound, phoneCode, selfJoin, feedback and signOutClean tests in that CI; their live check is G7. 24 Dec 2026, the member limit of one address from 60 to 200 an hour: CI 51491343363: start 1 to 200 pass and 201 is refused, app and join page counted together; the join page says \"Switch to mobile data and try again, or wait a few minutes.\" in English and Hindi, tested at phone and computer width (e2e/selfjoin-uat.spec.mjs)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "commits": [
+    "1a0dc33fd",
+    "d82067f76"
+  ],
+  "commits_note": "22 Dec 2026: commit 1a0dc33fd names R-850 in its subject, but R-1123 (first-day-fixes) planned and built it. It is only the browser part of the C-08 help-questions row: help questions kept per gym and person in the browser and cleared at sign-out. The rest of R-850 (server copy, quick buttons, alerts, shop key, member app) is not approved and not built.",
+  "escapes": []
+}

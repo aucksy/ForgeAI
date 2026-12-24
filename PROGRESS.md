@@ -11,12 +11,71 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
+  you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
+  - Goes into the admin app's What's new on the day of the app release that has R-1143 part A, not before: "New bests in My
+    members now follow the member's app. A new member's bests count from the second workout with an exercise. When a member
+    taps "Start records fresh", the bests of that exercise start again too, but the strength score still counts the older
+    sets."
+- R-1143 part B: one answer about a muscle counts on Up next and on Charts; tips, swaps and Quick workout offer only what
+  fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
+  showing it too." and "The plus and minus buttons and your watch now use the step that you chose for machines."
+- R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
+- R-1144 (F599), Android: the welcome of a gym comes one time on a phone, also after a leave and a new join; none for a
+  member who is on the gym's list for 7 days or more.
+  What's new draft: "Your gym now welcomes you only once, also when you leave and join again."
+- R-1141 part 0: the menu of a workout on Profile works again after Repeat or Edit.
+  What's new draft: "On Profile, Repeat, Edit and Save as routine now work each time you use them."
+- R-1141 part A: a workout note that starts with the workout's name shows whole.
+  What's new draft: "Your workout notes now always show in full."
+- R-1141 part B: two quick taps open one share list, make one copy and start one payment. No What's new line.
+- R-1136 alerts-and-changes-in-time, part 1 (openspec/changes/alerts-and-changes-in-time; Android and iPhone): a changed
+  workout plan, diet plan or measurement shows at once after the gym's alert, a deleted plan comes back only after a tap
+  on the alert of its change, and an alert goes once its message was read in the app. Phone runs not done yet.
+  What's new draft: "When your gym changes your workout plan, tap the alert and you see the new plan at once."
+  What's new draft (part 2, built 24 Dec 2026, phone runs still to come): "If your phone blocks an alert, Settings now tells you and
+  takes you to the right switch."
+- R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
+- R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
+  routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number
+  that is saved; body fat takes 1 to 75. Android and iPhone.
+  What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
+  start a routine" names "Save routine"; until then its words are true for the app that members have.
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
 - F444 iphone-gym-alerts (openspec/changes/iphone-gym-alerts, tasks 3.2, 3.3): gym pop-ups reach iPhones through
   Apple's push service (Android unchanged); notice lines ride 1b's notice update (no second date move).
   What's new draft (member-words): 'Messages from your gym now pop up on iPhones too, as they do on Android. To get them, keep "Messages from my gym" on when you join a gym, and allow notifications if the app asks.'
+- R-1160/R-1161/R-1162 watch-and-phone-agree (openspec/changes/watch-and-phone-agree; Android phone app and Wear OS watch):
+  "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
+  watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
+  (The release task runs these words through the member-words skill before a member reads them.)
+
+### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
+- F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
+  "Next", "Start empty workout" link); "Pick exercises" lists the most common exercises first with pictures and
+  starts the workout with 3 sets each; members who start 2 of their previous 3 workouts from a routine, follow a plan
+  or have a trainer plan keep "Up next" on top with the slim row "Pick body parts for a different workout"; a first
+  workout ever shows "Do your set, then tap this box."; the remembered empty workout's line reads "We added the
+  exercises you did on <day>.". Android and iPhone (one code base). "Create “<name>”" on "Pick exercises" opens the
+  new-exercise form after "Resume workout" too (it adds to the open workout; build fix 18 Dec, pickSafeCreate).
+  With no pick, the Pick screen's button reads "Start workout", greyed out and off, like the card's "Next" (his
+  "Yes, same fix", 18 Dec; was "Pick exercises to start"). Built on the laptop, in the next batch push.
+  Preview app built 18 Dec (run 50278083057). Waits for: his "looks good", land/, CI, UAT, verify.
+  What's new draft (task 7.3, his pick at release): "Pick body parts on the Workout tab, then tap the exercises you
+  want. Common ones come first, with pictures." (107 characters; in whatsNew.ts as the DRAFT entry 0.86.0, hidden
+  until app.json reaches that version; the Gemini style pass is still owed, the main chat sends the final words).
+- F438 B MEMBER APP (first-workout-to-routine, on preview/pick-exercises-by-body-part with part A): a workout not
+  started from a routine, with a new set of exercises and fewer than 4 own routines, gets "Save as routine and finish"
+  and "Just finish" on the Finish sheet (name box: the body parts, "Chest & Arms"); the summary shows "Saved as a
+  routine" with "Rename", or after "Just finish" with no own routines "Will you do these exercises again?"; the
+  Routines section says "You did these exercises on <day>." until the routine is started once, and a member with no
+  own routines sees "<Weekday>’s workout" with "Do it again" / "Save as routine"; the "Make your first routine" card
+  is no longer drawn (his pick A, 18 Dec). Android and iPhone. 39 flow taps accept "Just finish"
+  (scripts/qa/f438_finish_taps.py). Built on the laptop, in the next Preview batch. Waits for: UAT flows (tasks 6.x),
+  preview, his "looks good", land/, CI, verify. What's new draft: "When you finish a workout, you can save it as a
+  routine. Next time, start the same exercises in one tap."
 
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0

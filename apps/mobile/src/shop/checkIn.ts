@@ -209,6 +209,15 @@ export function notMemberText(standing: CheckInStanding, posterGym: string, myGy
 // ------------------------------------------------------------------ after the check-in
 
 /**
+ * R-1142: does the page still show the check-in of another day? "You're checked in" stays on a page that was left open,
+ * and the next day it would tell her she is in when the gym has no visit. `dayOfRun` = the phone's day at the tap that
+ * started that check-in. PURE.
+ */
+export function checkInIsOld(done: boolean, dayOfRun: string, today: string): boolean {
+  return done && dayOfRun !== today;
+}
+
+/**
  * The ready Push Pull Legs program (tracker/plans/programs.ts) a member with no routines is offered
  * after checking in (OWNER-INBOX #12, decided 18 Oct 2026: "Add Push Pull Legs").
  */
@@ -233,7 +242,7 @@ export function afterCheckIn(i: {
   nextName: string | null;
 }): AfterCheckIn {
   if (i.resumable) return { kind: 'resume', label: 'Back to your workout' };
-  if (i.status === 'next' && i.nextId) return { kind: 'start', label: `Start ${i.nextName?.trim() || 'today’s workout'}`, routineId: i.nextId };
+  if (i.status === 'next' && i.nextId) return { kind: 'start', label: `Start ${i.nextName?.trim() || 'your next workout'}`, routineId: i.nextId };
   if (i.status === 'noPlan' || i.status === 'emptyPlan') {
     return { kind: 'program', label: 'Add Push Pull Legs', line: 'No routines yet? Start with a ready plan: Push, Pull and Legs days.', programKey: AFTER_CHECK_IN_PROGRAM };
   }

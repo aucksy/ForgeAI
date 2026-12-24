@@ -99,7 +99,7 @@ for (const size of [{ name: 'phone', width: 390, height: 844 }, { name: 'compute
       const sheetBox = sheet(page, 'Remove the older Ravi Kumar?');
       await see(sheetBox);
       await see(sheetBox.getByText('This removes the Ravi Kumar who joined on 1 Oct and has not opened the app since 2 Oct. The newer Ravi Kumar, who joined on 2 Oct, stays on your list.'));
-      await see(sheetBox.getByText('Only do this if both are the same person. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.'));
+      await see(sheetBox.getByText('Only do this if both are the same person. Ask them first. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.'));
       await shot('2-popup');
       await sheetBox.getByTestId('twin-cancel').click();
       await expect(sheetBox).toHaveCount(0);

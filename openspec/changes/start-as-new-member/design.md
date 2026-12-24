@@ -24,9 +24,9 @@ second-tap answer, the words and the UAT set-up changed.
      profile whose gym is such a gym, or the proven number checked at such a gym.
   4. OTHER_MEMBER: a sign-in link of the account to any gym member that is not one of this person's app rows (two
      test members on one phone share one account), at any gym that is not a demo gym.
-  5. OLDER: the account was made more than 1 day before the person's FIRST join at this gym (min joined_at of their
-     app rows). This keeps any personal or older account, including his own and a parent's real one: only an account
-     made for this test can go.
+  5. (Dropped by 0166.) OLDER: the account was made more than 1 day before the person's FIRST join at this gym. The
+     owner, 17 Dec 2026, about 15:55 IST, picked "Yes, delete it" for "Should the reset also delete an older account
+     like your parent's?": "I am testing on my mother or father's phone. They only have one account... I need to be able to use the same email address and be able to reset a member so I can use same email address to test the journey as a fresh member again." Since 0166 an older account is reset like any other; 0165 had kept it.
   Every other found account is reset.
 - E4 Reset = 0125's member_account_delete steps for that account: copy rows go to member_copy_trash (support can bring
   them back for 7 days), then member_items (only when it has rows: an empty delete would let 0124's Plus clean-up
@@ -45,10 +45,10 @@ second-tap answer, the words and the UAT set-up changed.
   - caption (both buttons) "These buttons only show on your test gym." / "Ye buttons sirf aapke test gym par dikhte hain."
   - title "Start {name} again as a new member?" / "{name} ko naye member ki tarah dobara shuru karein?"
   - body1 "This removes {name} from this gym and deletes everything about them here, the same as \"Remove test member\". It also deletes their MettleUp app account and the workouts saved in it." /
-    "{name} is gym se hat jayenge aur yahan unki saari jaankari delete ho jayegi, bilkul \"Remove test member\" ki tarah. Unka MettleUp app account aur usme save workouts bhi delete ho jayenge."
+    "{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul \"Remove test member\" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge."
   - body2a stays the R-915 "You cannot undo this."
-  - body2b "We keep an app account that was made before they joined this gym, or that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens." /
-    "Jo app account is gym ko join karne se pehle bana tha, ya kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge."
+  - body2b (0166 words) "We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens." /
+    "Jo app account kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge."
   - keep "Keep member" (R-915's); confirm "Start as new" / "Naye sire se shuru karein"; busy "Starting again…" / "Dobara shuru ho raha hai…"
   - phoneStep "To clear the app on an Android phone, press and hold the app's icon, tap \"App info\", then \"Storage\", then \"Clear storage\" (some phones say \"Clear data\"). On an iPhone, delete the app and install it again." /
     "Android phone par app clear karne ke liye app ke icon ko dabakar rakhein, \"App info\" dabayein, phir \"Storage\", phir \"Clear storage\" (kuch phones par \"Clear data\"). iPhone par app delete karke dobara install karein."
@@ -58,8 +58,8 @@ second-tap answer, the words and the UAT set-up changed.
     "Aapne {name} ko is gym se hata diya. Unka MettleUp app account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein." + " " + phoneStep
   - mixed "You removed {name} from this gym and deleted {count} of their MettleUp app accounts. We kept another one, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account." + " " + phoneStep /
     "Aapne {name} ko is gym se hata diya aur unke {count} MettleUp app account delete kar diye. Ek aur account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein." + " " + phoneStep
-  - noAccount "You removed {name} from this gym. We could not find a MettleUp app account to delete from here. If they used the app on a test phone, open it there, go to Profile, then Your data, tap \"Erase all data\" and choose \"Delete my account\"." /
-    "Aapne {name} ko is gym se hata diya. Hum yahan se delete karne ke liye koi MettleUp app account nahi dhoondh paaye. Agar unhone test phone par app use kiya tha, to wahan app kholein, Profile, phir Your data mein jaakar \"Erase all data\" dabayein aur \"Delete my account\" chunein."
+  - noAccount "You removed {name} from this gym. We could not find a MettleUp app account to delete from here. If they used the app on a test phone, open it there. Go to the \"Profile\" tab, tap \"Settings\" (the gear at the top right), tap \"Erase or start over\" under \"Your data\", tap \"Erase all data\" and choose \"Delete my account\"." /
+    "Aapne {name} ko is gym se hata diya. Hum yahan se delete karne ke liye koi MettleUp app account nahi dhoondh paaye. Agar unhone test phone par app use kiya tha, to wahan app kholein. \"Profile\" tab par jaayein, \"Settings\" dabayein (upar daayein gear), \"Your data\" ke neeche \"Erase or start over\" dabayein, \"Erase all data\" dabayein aur \"Delete my account\" chunein."
     (The words "Profile", "Your data", "Erase all data" and "Delete my account" are the member app's own labels
     (apps/mobile/src/components/settings/DataCard.tsx, src/cloud/accountWords.ts); the builder checks them with
     git grep and, if one differs, uses the app's exact label and notes it under "Open from build".)
@@ -72,6 +72,7 @@ second-tap answer, the words and the UAT set-up changed.
   code in the order STAFF, PLUS, REAL_GYM, OTHER_MEMBER, OLDER (only one reason is named). known not empty and
   reset = 0 -> kept; known not empty and reset > 0 -> mixed ({count} = reset); known empty and reset > 0 -> done;
   else -> noAccount. Unknown codes are ignored. A repeat answer (again: true) shows the same line.
+  Build (3.2 review, 17 Dec 2026): a result with reset 0 or any kept code is shown with the panel's amber warning border (color.warning, as MemberSheet and Attendance); a full reset keeps the plain border.
 - E9 Demo gym: owner_start_test_member_fresh refuses NOT_TEST_GYM (demoServer.ts, beside R-915's cases).
 - E10 No ADMIN_NEWS line and no help article: test-gym-only, as R-915 (whatsNew.ts "Not listed" comment gets F395).
 - E11 Live: the migration is applied in the Supabase SQL editor in his Chrome window that shows his personal account,
@@ -139,7 +140,7 @@ same on every browser.
 ```sql
 -- 0165 F395 "Start as a new member" (owner, 16 Dec 2026: "I will need Start as a new member feature in Crispy Curves
 -- admin panel which resets the member and removes the member from gym database ... along side 'Remove this test member'
--- button"). NOT APPLIED LIVE until the owner's yes naming it. Re-runnable. Apply after 0125, 0134 and 0151 (all live).
+-- button"). APPLIED LIVE 17 Dec 2026 (owner yes in the change's Gate; docs/release/live-db.json). Re-runnable. Apply after 0125, 0134 and 0151 (all live).
 -- Test: supabase/tests/0165_start_test_member_fresh.sql. Design: openspec/changes/start-as-new-member/design.md.
 -- Undo: drop function public.owner_start_test_member_fresh(text, text, uuid, text); drop function public._test_account_reset(uuid);
 --
@@ -158,7 +159,15 @@ set lock_timeout = '3s';
 
 create or replace function public._test_account_reset(p_uid uuid) returns void
   language plpgsql volatile security definer set search_path = public as $$
+declare
+  -- Build (CI 49992301087, test c19): 0124's Plus clean-up fires at trigger depth 1 for the auth.users cascade too
+  -- (foreign-key cascades fire their AFTER triggers when the outer statement ends). With an empty account it would
+  -- take the signed-in caller's own Plus rows. Nobody is signed in while the test account goes; then it is put back.
+  c_sub text := coalesce(current_setting('request.jwt.claim.sub', true), '');
+  c_all text := coalesce(current_setting('request.jwt.claims', true), '');
 begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
   perform public.member_copy_trash_purge(now());
   insert into public.member_copy_trash (member_id, who, kind, item_id, v, data, edited_at, trashed_at)
   select m.member_id, (select public._copy_trash_who(au.email) from auth.users au where au.id = p_uid),
@@ -176,6 +185,8 @@ begin
   delete from public.profiles where id = p_uid;
   delete from auth.users where id = p_uid;
   perform set_config('mettleup.copy_trash_keep', '', true);
+  perform set_config('request.jwt.claim.sub', c_sub, true);
+  perform set_config('request.jwt.claims', c_all, true);
 end $$;
 revoke all on function public._test_account_reset(uuid) from public, anon, authenticated;
 

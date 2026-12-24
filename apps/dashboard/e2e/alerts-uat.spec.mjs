@@ -146,7 +146,7 @@ test('Gym alerts: not ready, the latest on Today, a new one rings once, a tap op
   await page.reload();
   const card = main.getByTestId('latest-alerts');
   await expect(main.getByRole('heading', { name: 'Latest from your members' })).toBeVisible({ timeout: 15_000 });
-  const lines = card.getByRole('button');
+  const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText('Asha asked a workout question. Open Member questions to reply.');
   await expect(lines.nth(0)).toContainText('5 min ago');
@@ -350,8 +350,10 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   // Fresh eyes (14 Nov 2026): the gym's own choice to start with is once a day (the old picture was taken after the
   // test had picked once a week), and what comes at once is said in plain words.
   await expect(main.getByTestId('alerts-urgent')).toHaveText(
-    'These always come at once: complaints, new shop orders, a member waiting at the check-in poster, a friend who wants to join, and a pause or renew request when the plan is about to end.',
+    'These never wait for the summary: complaints, new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, and a pause or renew request when the plan is about to end.',
   );
+  // F482: a new member comes at once, so they are not in the rest any more.
+  await expect(when).toContainText('The rest (questions, messages, feedback, online payments, workout reports):');
   await when.scrollIntoViewIfNeeded();
   await shot(page, 'phone-alerts-5a-settings-default', false);
   await when.getByRole('button', { name: 'Once a week' }).click();
@@ -382,8 +384,10 @@ test('Alerts with the admin app closed: the offer in the bell, the device switch
   );
   await expect(deskMain.getByTestId('alerts-when')).toHaveCount(0);
   // Fresh eyes (14 Nov 2026): complaints are the owner's alone, so the desk is never told they come at once.
-  await expect(deskMain.getByTestId('alerts-urgent')).toContainText('and complaints sent to "Gym admin".');
-  await expect(deskMain.getByTestId('alerts-urgent')).not.toContainText('come at once: complaints');
+  await expect(deskMain.getByTestId('alerts-urgent')).toHaveText(
+    'These never wait for the summary: new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, a pause or renew request if the plan ends soon, and "Gym admin" complaints.',
+  );
+  await expect(deskMain.getByTestId('alerts-urgent')).not.toContainText('summary: complaints');
   await shot(desk, 'phone-alerts-6-desk-settings');
 });
 
@@ -417,7 +421,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t - 3 * 60 * MIN });
   await page.reload();
   const card = main.getByTestId('latest-alerts');
-  const lines = card.getByRole('button');
+  const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(4, { timeout: 15_000 });
   await expect(lines.nth(0)).toContainText('Ravi sent your gym a complaint.');
   await expect(lines.nth(1)).toContainText('Asha paid online for Monthly. See it on Money.');
@@ -442,7 +446,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   await expect(card).not.toContainText('Vikram joined');
   await expect(card).not.toContainText('Asha paid online');
   await page.getByRole('button', { name: /^Notifications/ }).click();
-  await page.getByTestId('bell-gym-alerts').getByRole('button').filter({ hasText: 'Vikram joined' }).click();
+  await page.getByTestId('bell-gym-alert-line').filter({ hasText: 'Vikram joined' }).click();
   // R-687 G5: at Vikram (the list scrolls to him).
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members/app/find/Vikram');
 

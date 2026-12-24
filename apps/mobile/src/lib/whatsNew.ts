@@ -203,6 +203,26 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // 0.86.0. The owner left the pick to Claude (22 Dec 2026, about 09:05 IST): "I'm okay with any of the five lines you
+    // want to pick for now ... choose just the ones that are more user experience centric, none of them highlighting the
+    // issues we had". Same lines on Android and iPhone. No watch code changed.
+    version: '0.86.0',
+    date: '22 Dec 2026',
+    stability: true,
+    lines: [
+      // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
+      { text: 'On the "Workout" tab, pick body parts, then exercises. Common ones show first, with pictures.' },
+      // R-1088 (F438 part B, task 7.3): "Save as routine and finish" on the Finish sheet, Android and iPhone.
+      { text: 'When you finish a workout, save it in "My routines" to start it with one tap next time.' },
+      // R-1082 (1b, F400): "Ask the desk to add me" on the not-on-the-list card, Android and iPhone.
+      { text: 'If your number is not on your gym\'s list, tap "Ask the desk to add me". The desk sees your request.' },
+      // R-1099 (1b, F445): after a verify the app opens on the Workout tab with the verified card.
+      { text: 'After you verify your gym membership, the app opens on the "Workout" tab.' },
+      // R-1081 (1a, F397): the join screen fills the name the app already knows, Android and iPhone.
+      { text: 'When you join your gym, the app fills in your name for you. You can change it.' },
+    ],
+  },
+  {
     // 0.85.0 (R-1057 onboarding night build). The owner set these notes himself (15 Dec 2026): "Release notes: Use
     // this only: 1. Optimized app sign in and connect gym membership flow 2. stability improvements". Only the
     // capital letters and the full stop were added. Same line on Android and iPhone. No watch code changed.

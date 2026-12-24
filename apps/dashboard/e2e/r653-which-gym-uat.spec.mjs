@@ -157,6 +157,8 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
   await expect(page.getByText('Number verified', { exact: false })).toHaveCount(0);
   await expect(page.getByLabel('Choose a new 6-digit PIN')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Back to sign in', exact: true })).toBeVisible();
+  // R-1194: no "call me" here. HQ calls the saved number, and this number can belong to another person after 90 days.
+  await expect(page.getByText('Ask MettleUp to call me')).toHaveCount(0);
   // Nothing opened, and the old PIN still works.
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCount(0);
   expect(resets).toHaveLength(1);

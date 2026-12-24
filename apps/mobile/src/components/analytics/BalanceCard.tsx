@@ -5,6 +5,7 @@ import { askConfirm, Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { color, space, type } from '@/theme/tokens';
 import { dueQuestion, dueTitle, progressLine, runningTitle, swapLine, weakLine } from '@/tracker/engine/balanceBlock';
 import { getBalanceCard, keepBlock, snoozeMuscle, undoBlock, type BalanceCard as Data } from '@/tracker/services/balanceCheck';
+import { useMuscleTips } from '@/tracker/store/muscleTipsStore';
 import { todayISO } from '@/lib/date';
 
 export interface BalanceCardProps {
@@ -31,6 +32,10 @@ export function BalanceCard({ stamp }: BalanceCardProps) {
   const running = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // R-1143: the one list of put-away muscles: a change in Settings or on Up next shows here at once.
+  const tipsOn = useMuscleTips((s) => s.on);
+  const muted = useMuscleTips((s) => s.muted);
+  const snoozedUntil = useMuscleTips((s) => s.snoozedUntil);
 
   useEffect(() => {
     let alive = true;
@@ -42,7 +47,7 @@ export function BalanceCard({ stamp }: BalanceCardProps) {
     return () => {
       alive = false;
     };
-  }, [stamp, attempt]);
+  }, [stamp, attempt, tipsOn, muted, snoozedUntil]);
 
   const reload = () => setAttempt((n) => n + 1);
 

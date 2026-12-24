@@ -27,16 +27,18 @@ export function gymFirstStart(i: GymFirstInput): GymFirstStart {
   return same(code, i.linkedGymCode) ? 'none' : 'switch';
 }
 
-export type VerifyOutcome = 'found' | 'notOnList' | 'checkMembership' | 'error';
+export type VerifyOutcome = 'found' | 'notOnList' | 'checkMembership' | 'gone' | 'error';
 
 /**
  * The answer of the "link my number" step (member_claim_phone), which has no plan rule: an active, ended or no plan
- * is found alike. No answer (offline, timeout) checks the membership, because the claim may have landed (G2 A1). PURE.
+ * is found alike. No answer (offline, timeout) checks the membership, because the claim may have landed (G2 A1).
+ * 'gone' (F475) = the gym removed this join. PURE.
  */
-export function verifyOutcome(a: ClaimAnswer | { ok: false; problem: 'OFFLINE' }): VerifyOutcome {
+export function verifyOutcome(a: ClaimAnswer | { ok: false; problem: 'OFFLINE' | 'GONE' }): VerifyOutcome {
   if (a.ok) return 'found';
   if (a.problem === 'NOT_ON_ROSTER') return 'notOnList';
   if (a.problem === 'OFFLINE') return 'checkMembership';
+  if (a.problem === 'GONE') return 'gone';
   return 'error';
 }
 
@@ -79,6 +81,8 @@ export const GYM_FIRST_WORDS = {
   verifyWaitingBody: 'After you send the WhatsApp message, come back here. We verify your number as soon as the message arrives.',
   opening: (gym: string) => `Opening ${gym}…`,
   verifyError: 'We could not verify your number. Please try again.',
+  // R-1140: the gym gave no clear answer; the app tries again by itself (shop/gymLinkOwed.ts).
+  keepTrying: 'We could not reach your gym. We will keep trying. You can also tap the button to try now.',
   // R-972: the phone refused to save the running check, so WhatsApp did not open by itself.
   saveFailed: 'Your phone could not save this step. Keep MettleUp open, then tap Open WhatsApp and send the message.',
   // Owner's yes, 19:10 IST ("ship exactly as drafted"; design note section 14, Gemini-checked 5 Dec).

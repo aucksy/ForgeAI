@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectJoinerGone, expectJoinerHeld } from './joinerGone.mjs';
 import {
   NOW,
   TODAY,
@@ -27,7 +28,7 @@ import {
   see,
   sheet,
   startOnlineGym,
-  formNext,
+  requestOpensAt,
   toCheck,
   openPageAfterSave,
 } from './support.mjs';
@@ -167,6 +168,8 @@ test.describe('the person pays on the join page', () => {
     await noSideways(page);
     await shot(page, 'joinpay-page-1-online-on-phone');
 
+    const ravi = ['Ravi', 'Kumar', '9000077001', '90000 77001', PROOF];
+    await expectJoinerHeld(page, ravi);
     await page.locator('#send').click();
     expect(server.sent[0].pay).toBe('online');
     await expect(page.locator('#paybox')).toBeVisible();
@@ -179,6 +182,16 @@ test.describe('the person pays on the join page', () => {
     await see(page.locator('#done-close'));
     await noSideways(page);
     await shot(page, 'joinpay-page-2-test-mode-payment-step-phone');
+
+    // R-1226 (F555): the gym has the join, so the page holds nothing of the person; a reload still shows the payment.
+    await expectJoinerGone(page, ravi);
+    await page.reload();
+    await see(page.locator('#pay-open'));
+    await expect(page.locator('#pay-open')).toHaveText('Pay ₹2,000 now');
+    await expect(page.locator('#pay-open')).toHaveAttribute('href', 'https://rzp.io/i/mettleupjointest');
+    await expect(page.locator('#done-plan')).toContainText('Monthly');
+    await expect(page.locator('#done-pay')).toHaveText('Now pay ₹2,000. The money goes straight to Shakti Gym.');
+    await expectJoinerGone(page, ravi);
 
     // They pay on the company's page (a new tab), come back: the page has asked and says paid.
     const popup = page.waitForEvent('popup');
@@ -426,14 +439,19 @@ test.describe('the gym side', () => {
     const req = sheet(page, 'Membership request');
     await expect(req).toContainText('Neha asked to become a member and paid online.', { timeout: 15_000 });
     // R-978 redesign: the same steps; Decline sits at the left on every step, the plan step shows what was paid.
+    // R-1189: the form opens at that step, so the desk sees the money first.
     await expect(req.getByTestId('r978-decline')).toHaveText('Decline');
-    await formNext(req);
-    await expect(req.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await formNext(req);
+    await requestOpensAt(req, 'plan', { name: 'Neha Singh' });
     await expect(req.getByTestId('r978-paid-summary')).toContainText('Already paid online');
     await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
     await toCheck(req);
     await req.getByRole('button', { name: 'Approve and make member' }).tap();
+    // F455: the receipt message after Approve on an online payment names the plan too.
+    const wa = page.getByTestId('r995-saved').getByTestId('r978-joined-whatsapp');
+    await expect(wa).toHaveCount(1, { timeout: 15_000 });
+    const words = new URL(await wa.getAttribute('href')).searchParams.get('text');
+    expect(words).toContain('Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026.');
+    expect(words).toContain('Receipt no. 2026-27/');
     await openPageAfterSave(page, 'Neha Singh');
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });
     await shot(page, 'phone-joinpay-panel-2-approved-member-page');
@@ -555,7 +573,12 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-joinpay-panel-4-test-mode-and-unapproved');
 
     await card.getByRole('button', { name: 'Approve Rohan Das' }).tap();
-    await toCheck(sheet(page, 'Membership request'));
+    const tested = sheet(page, 'Membership request');
+    // R-1189: the first thing the desk sees is that no real money came in.
+    await requestOpensAt(tested, 'plan');
+    await expect(tested.getByTestId('r978-paid-summary')).toContainText('Received now');
+    await expect(tested.getByTestId('r978-paid-summary')).toContainText('Still due');
+    await toCheck(tested);
     await sheet(page, 'Membership request').getByRole('button', { name: 'Approve and make member' }).tap({ timeout: 15_000 });
     await openPageAfterSave(page, 'Rohan Das');
     await expect(page.getByRole('heading', { name: 'Rohan Das', exact: true })).toBeVisible({ timeout: 15_000 });
@@ -600,7 +623,7 @@ test.describe('the gym side', () => {
     await expect(card).toContainText('Pooja Iyer has just paid online. Tap Approve instead.', { timeout: 15_000 });
     expect(pay.cancelled).toEqual(['pr_ffffffffffffffffff02']);
     await expect(card.getByRole('button', { name: 'Approve Pooja Iyer' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId('r978-step-body-number')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="r978-step-body-"]')).toHaveCount(0);
     await card.scrollIntoViewIfNeeded();
     await expectFitsPhone(page, 'on Today after a payment found while making a member');
     await shot(page, 'phone-joinpay-panel-6-paid-while-making-member');
@@ -621,9 +644,7 @@ test.describe('the gym side', () => {
 
     // Sameer: his open payment is closed (at the company too), then the usual Add member form opens.
     await card.getByRole('button', { name: 'Make Sameer Khan a member' }).tap();
-    await see(page.getByLabel('Mobile number'), { timeout: 15_000 });
-    await page.getByTestId('r978-next').tap();
-    await expect(page.getByLabel('Full name')).toHaveValue('Sameer Khan');
+    await requestOpensAt(sheet(page, 'Membership request'), 'payment', { name: 'Sameer Khan' });
     expect(pay.cancelled).toEqual(['pr_ffffffffffffffffff02', 'pr_ffffffffffffffffff01']);
   });
 

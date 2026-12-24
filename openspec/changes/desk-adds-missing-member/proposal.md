@@ -164,7 +164,7 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 
 - Lane: Full (member data, login, notifications)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026); landing and release chat eec228c8-e94a-48f6-8dff-0b7f449d46f0 (22 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
 - Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (slug 180bc769-1c0a-4ee3-b09d-e74140989001; made 17 Dec 2026, task 1.0; critic, review.md B; F446 board slug f4239b8b-548c-4cd9-aa4d-356f74e71d91);
@@ -219,6 +219,10 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 - Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
   chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
   (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+- Owner yes (1b admin part on the real panel before Preview yes; all gyms get it; no ADMIN_NEWS line this time; main's
+  panel work since 16 Dec goes live too): "Yes do it. We have 0 live users so no risk... remember this" (21 Dec 2026,
+  main chat local_3a80703d, relayed to the build-1b chat). Lands apps/dashboard, deploy/panel, supabase only;
+  apps/mobile still waits for "Preview yes".
 - Owner yes (0168 live, R-1103 #14 real miss): "Yes" (19 Dec 2026, main chat local_3a80703d, relayed to the build chat),
   to the main chat's question: "Change the live database so a member's first alerts are not lost? ... A. Yes (my pick).
   The server keeps the alert and tries again for a few minutes, until the phone's address is saved."

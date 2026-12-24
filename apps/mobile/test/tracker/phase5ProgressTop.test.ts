@@ -141,12 +141,12 @@ describe('PG-27: a lift not done in the chosen range says so', () => {
   });
   it('not in range: the last workouts, with a note — never all history in silence', () => {
     const v = rangeView(pts, 30, TODAY);
-    expect(v.note).toBe('Not done in the last 30 days · last on 2 Aug');
+    expect(v.note).toBe('Not done in the last 30 days · previous: 2 Aug');
     expect(v.points).toEqual(pts);
     const many = Array.from({ length: 30 }, (_, i) => ({ x: `2025-0${1 + Math.floor(i / 10)}-${String(1 + (i % 10)).padStart(2, '0')}`, y: i }));
     const capped = rangeView(many, 30, TODAY);
     expect(capped.points).toHaveLength(20);
-    expect(capped.note).toBe('Not done in the last 30 days · last on 10 Mar 2025');
+    expect(capped.note).toBe('Not done in the last 30 days · previous: 10 Mar 2025');
   });
   it('never done: nothing and no note', () => {
     expect(rangeView([], 90, TODAY)).toEqual({ points: [], note: null });

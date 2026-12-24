@@ -30,13 +30,20 @@ const LOG: AdminNewsEntry[] = [
   { id: '2026-10-10', lines: [{ text: 'Z' }] },
 ];
 
+/** The update of one day, wherever it stands in the list (a new deploy on top moves the older ones down). */
+const newsOf = (id: string) => {
+  const entry = ADMIN_NEWS.find((e) => e.id === id);
+  if (!entry) throw new Error(`no update of ${id} in ADMIN_NEWS`);
+  return entry;
+};
+
 describe('the list itself', () => {
-  it('is newest first, one entry per day, real days, every line short and in plain words', () => {
+  it('is newest first, one entry per deploy, real days, every line short and in plain words', () => {
     const ids = ADMIN_NEWS.map((e) => e.id);
     expect([...ids].sort().reverse()).toEqual(ids);
     expect(new Set(ids).size).toBe(ids.length);
     for (const e of ADMIN_NEWS) {
-      expect(e.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.id).toMatch(/^\d{4}-\d{2}-\d{2}[b-z]?$/); // a letter: a later deploy of the same day
       expect(newsDay(e.id)).not.toBe(e.id);
       for (const l of e.lines) {
         expect(l.text.length).toBeLessThanOrEqual(220);
@@ -65,6 +72,31 @@ describe('the list itself', () => {
     // R-480: the AI Assistant went live on 13 Nov 2026, so its lines now sit in ADMIN_NEWS.
     const ai = ADMIN_NEWS.find((e) => e.id === '2026-11-13')!.lines.map((l) => l.text).join(' ');
     for (const fact of ['question is free', '1 AI credit', 'uses 3', '20 AI credits, once', '50 on Starter, 100 on Pro', 'Monthly plans get none']) expect(ai).toContain(fact);
+  });
+
+  it('R-1180: the "Needs you" line and the join alert are out since 0175 is live, in the words of the plan', () => {
+    const lines = ADMIN_NEWS.find((e) => e.id === '2026-12-24')!.lines;
+    const tap = lines.find((l) => l.text.startsWith('On Today'));
+    const joined = lines.find((l) => l.text.startsWith('When someone joins'));
+    for (const fact of ['On Today', '"Needs you"', "opens that person's request", 'shows their list']) expect(tap!.text, fact).toContain(fact);
+    for (const fact of ['joins your gym in the MettleUp app', 'within about 2 minutes', 'on your member list']) expect(joined!.text, fact).toContain(fact);
+    expect(ADMIN_NEWS_PENDING.flatMap((e) => e.lines).some((l) => l.text === tap!.text || l.text === joined!.text)).toBe(false);
+  });
+
+  it('R-1189: the form of a request and the tap on an alert are in the deploy of 24 Dec, in the words of the plan', () => {
+    const lines = ADMIN_NEWS.find((e) => e.id === '2026-12-24b')!.lines;
+    for (const text of [
+      'When you open a request to join, the form now starts at the step that needs you.',
+      'A tap on an alert about a request now opens that request, also when the admin app was open for days.',
+    ]) expect(lines).toContainEqual({ text });
+  });
+
+  it('R-1189: the evening deploy says "Next request" and "one alert, not two", in the words of the plan', () => {
+    const lines = newsOf('2026-12-24c').lines;
+    for (const text of [
+      'After you save a new member, a button opens the next request to join of the day.',
+      'When a person joins in the app and also asks you to add them, you now get one alert, not two: the alert for their request.',
+    ]) expect(lines).toContainEqual({ text });
   });
 
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
@@ -106,7 +138,6 @@ describe('the 15 Nov 2026 deploy (R-589)', () => {
   it('names what went live and nothing that is still off or waiting for the gym server', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-15')!;
     // Newer on top: 6 Dec, 5 Dec, 4 Dec, 25 Nov, 17 Nov, 16 Nov; this one is seventh.
-    expect(ADMIN_NEWS[9]).toBe(entry);
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['10-digit number', 'Share app link', 'day first', 'Let people join your gym online', 'Branding', 'Saved ✓', 'round button', 'Send a test alert']) {
       expect(all, fact).toContain(fact);
@@ -124,7 +155,6 @@ describe('the 15 Nov 2026 deploy (R-589)', () => {
 describe('the 16 Nov 2026 deploy (R-600)', () => {
   it('comes right after the 17 Nov bell update: the Today lines moved out of pending; the recipient lines wait, with the real words', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-16')!;
-    expect(ADMIN_NEWS[8]).toBe(entry);
     expect(entry.lines[0].text).toContain('Today now shows only what still needs you');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['See who', 'small phones']) expect(all, fact).toContain(fact);
@@ -136,12 +166,10 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
-      // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
-      'pending-desk-asks',
-      // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.
-      'pending-add-member',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
+      // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
+      'pending-iphone-link',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -227,9 +255,91 @@ describe('words and buttons', () => {
   });
 });
 
-describe('the 14 Dec 2026 deploy (R-1007; owner "Okay do it", 13 Dec 2026)', () => {
-  it('is on top: the bell in three groups with one button per job, and the one bell number', () => {
+it('the updates stand newest first, one per deploy', () => {
+  const ids = ADMIN_NEWS.map((e) => e.id);
+  expect(ids).toEqual([...new Set(ids)].sort().reverse());
+});
+
+describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
+  it('is on top, one line for each change, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-24c');
+    expect(entry.lines).toHaveLength(3);
+    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the night)', () => {
+  it('says each change once, and no word of it still waits', () => {
+    const entry = newsOf('2026-12-24b');
+    expect(entry.id).toBe('2026-12-24b');
+    expect(newsDay(entry.id)).toBe('24 Dec 2026');
+    const all = entry.lines.map((l) => l.text).join(' ');
+    for (const fact of [
+      'renewal request from the app now closes by itself', 'asks you before it adds anything a second time', 'taken without internet could not be saved',
+      '"Fees due" no longer counts a plan that has not started', '"Booked, not started"', '“View receipt”', '“Invite & QR poster”', 'tap the X on that line',
+      'MettleUp confirms the payment', 'opens your records in an emergency',
+    ]) expect(all, fact).toContain(fact);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+    // Not proven on a real iPhone yet, so it is not said.
+    expect(all).not.toMatch(/iPhone|TestFlight/);
+  });
+
+  it('a browser that saw the update of that morning shows this one too', () => {
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24c', '2026-12-24b']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24c']);
+  });
+});
+
+describe('the 24 Dec 2026 deploy (R-1220, F480: the gym QR works on every phone)', () => {
+  it('the poster line first, with a button to Invite members', () => {
+    const entry = newsOf('2026-12-24');
+    expect(entry.id).toBe('2026-12-24');
+    expect(entry.lines).toHaveLength(3);
+    for (const fact of ['Invite members', 'QR poster', 'Google Play', 'Android phones', 'computer pages']) expect(entry.lines[0].text, fact).toContain(fact);
+    expect(entry.lines[0].go).toEqual({ label: 'Open Invite members', path: '/settings/invite' });
+  });
+});
+
+describe('the 23 Dec 2026 deploys (R-1082 the desk ask, R-1103 Add member; R-1125 the receipt)', () => {
+  it('members can ask from the app, and Add member shows the price once a plan is picked', () => {
+    const entry = newsOf('2026-12-23');
+    expect(entry.id).toBe('2026-12-23');
+    expect(entry.lines).toHaveLength(5);
+    for (const fact of ['not on your list', 'ask you from the app', '“Today”']) expect(entry.lines[0].text, fact).toContain(fact);
+    for (const fact of ['Add member', 'once you pick a plan', 'name step']) expect(entry.lines[1].text, fact).toContain(fact);
+  });
+
+  it('R-1125: then the receipt with two cards, the card number box, and the plan in the WhatsApp receipt', () => {
+    const [, , page, box, wa] = newsOf('2026-12-23').lines;
+    for (const fact of ['two cards', 'still due', 'the membership and its dates', '"Branding"']) expect(page.text, fact).toContain(fact);
+    for (const fact of ['"Collect payment"', 'cash has no box', 'last 4 digits']) expect(box.text, fact).toContain(fact);
+    for (const fact of ['WhatsApp receipt', 'plan', 'still due']) expect(wa.text, fact).toContain(fact);
+  });
+});
+
+describe('the 22 Dec 2026 deploys (R-1123, help questions per person; R-1124, "See request")', () => {
+  it('each person sees only their own questions, with a button to the page', () => {
+    const entry = newsOf('2026-12-22');
+    expect(entry.id).toBe('2026-12-22');
+    expect(entry.lines).toHaveLength(3);
+    for (const fact of ['shared computer', 'only their own questions', 'signing out clears them']) expect(entry.lines[0].text, fact).toContain(fact);
+    expect(entry.lines[0].go).toEqual({ label: 'Open Help and feedback', path: '/feedback' });
+  });
+
+  it('R-1124: then "See request" and the "Needs you" list, named as the panel shows them', () => {
+    const [, tap, list] = newsOf('2026-12-22').lines;
+    for (const fact of ['"See request"', 'bell', 'Today']) expect(tap.text, fact).toContain(fact);
+    for (const fact of ['"Needs you"', 'Today', 'join online']) expect(list.text, fact).toContain(fact);
+  });
+});
+
+describe('the 14 Dec 2026 deploy (R-1007; owner "Okay do it", 13 Dec 2026)', () => {
+  it('comes next: the bell in three groups with one button per job, and the one bell number', () => {
+    const entry = newsOf('2026-12-14');
     expect(entry.id).toBe('2026-12-14');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['"Do now"', '"Do today"', '"For your info"', 'one button', 'News from MettleUp shows as a dot']) expect(all, fact).toContain(fact);
@@ -242,7 +352,7 @@ describe('the 14 Dec 2026 deploy (R-1007; owner "Okay do it", 13 Dec 2026)', () 
 
 describe('the 12 Dec 2026 deploy (R-861; owner "Do it, I approve the wording")', () => {
   it('comes right after 14 Dec: the birthday line and the data agreement re-ask; nothing about the hidden filter', () => {
-    const entry = ADMIN_NEWS[1];
+    const entry = newsOf('2026-12-12');
     expect(entry.id).toBe('2026-12-12');
     expect(entry.lines[0].text).toBe('Birthday wishes now skip members who already get the automatic wish.');
     const all = entry.lines.map((l) => l.text).join(' ');
@@ -253,7 +363,7 @@ describe('the 12 Dec 2026 deploy (R-861; owner "Do it, I approve the wording")',
 
 describe('the 10 Dec 2026 deploy (R-950, R-946, R-945; owner "Yes I approve all 4 live changes")', () => {
   it('comes right after 12 Dec: the gym phone step, the Enquiries pay line, saves once, messages kept, paid online; no R-914 line', () => {
-    const entry = ADMIN_NEWS[2];
+    const entry = newsOf('2026-12-10');
     expect(entry.id).toBe('2026-12-10');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Add your gym’s phone number”', 'WhatsApp switch', 'next MettleUp app update', 'Enquiries', '“Says they paid by UPI”', 'never saves it twice', '180 days', '45 days']) {
@@ -268,7 +378,7 @@ describe('the 10 Dec 2026 deploy (R-950, R-946, R-945; owner "Yes I approve all 
 
 describe('the 6 Dec 2026 deploy (R-921, R-788; owner "Yes, do all three")', () => {
   it('comes right after 10 Dec: the quick-buttons arrows and the Hindi/Hinglish exercise words; nothing switched off', () => {
-    const entry = ADMIN_NEWS[3];
+    const entry = newsOf('2026-12-06');
     expect(entry.id).toBe('2026-12-06');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Change buttons”', '“Quick buttons”', '“Done”', 'Workout plans', 'Hinglish', '“kamar”', '“leg day”']) {
@@ -286,7 +396,7 @@ describe('the 6 Dec 2026 deploy (R-921, R-788; owner "Yes, do all three")', () =
 
 describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
   it('comes right after 6 Dec: discount with a reason, pay-by day, the bell card, joining fee once, "1 member"; nothing still waiting', () => {
-    const entry = ADMIN_NEWS[4];
+    const entry = newsOf('2026-12-05');
     expect(entry.id).toBe('2026-12-05');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Discount (optional)”', 'reason', '“Pay the rest by”', '“Change pay-by day”', '“Due amount reminders”', 'joining fee', '“1 member”', 'joined in the phone app without confirming their number']) {
@@ -304,7 +414,7 @@ describe('the 5 Dec 2026 deploy (R-893, R-894; owner "A")', () => {
 
 describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
   it('comes right after 5 Dec: the lines that waited for this deploy and the new panel changes; nothing still waiting', () => {
-    const entry = ADMIN_NEWS[5];
+    const entry = newsOf('2026-12-04');
     expect(entry.id).toBe('2026-12-04');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of [
@@ -333,7 +443,7 @@ describe('the 4 Dec 2026 deploy (with the 0.81.0 test build)', () => {
 
 describe('the 25 Nov 2026 deploy', () => {
   it('comes right after 4 Dec: the store link from "Share app link", and the message recipient lines', () => {
-    const entry = ADMIN_NEWS[6];
+    const entry = newsOf('2026-11-25');
     expect(entry.id).toBe('2026-11-25');
     const all = entry.lines.map((l) => l.text).join(' ');
     for (const fact of ['“Share app link”', 'Google Play', 'phone number', '“To: Gym owner”']) expect(all, fact).toContain(fact);

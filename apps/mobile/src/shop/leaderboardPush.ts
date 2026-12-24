@@ -12,7 +12,10 @@
  *  - A failure is one quiet log line, never shown. After a failure the next start/tab visit waits a
  *    minute. A server that says the function does not exist (0037 not live) is left alone for the
  *    rest of this run.
+ *  - R-1132: a push belongs to the phone, the sign-in and the gym it began with (`begin`, gymJob.ts). When one of
+ *    them changed before the send, nothing goes.
  */
+import { GymJobStopped } from './gymJobStopped';
 import type { BoardDay } from './leaderboard';
 
 export type PushTrigger = 'start' | 'active' | 'focus' | 'workout' | 'setting';
@@ -26,6 +29,8 @@ export interface PushDeps {
   now: () => number;
   /** The phone's member key, or null when it is not in a gym. */
   memberKey: () => Promise<string | null>;
+  /** Called with the gym key, before anything is read (gymJob.beginGymJob). */
+  begin?: (key: string) => () => Promise<void>;
   isDemo: () => Promise<boolean>;
   days: () => Promise<BoardDay[]>;
   showName: () => boolean;
@@ -64,6 +69,8 @@ export function createBoardPusher(deps: PushDeps): {
   async function attempt(t: PushTrigger): Promise<PushOutcome> {
     const key = await deps.memberKey();
     if (!key) return 'no-gym';
+    // Nothing waited since the key was read.
+    const stillMine = deps.begin?.(key);
     const now = deps.now();
     if (waitsForThrottle(t) && !pushDue(now, sentAt?.key === key ? sentAt.at : null, retryAt?.key === key ? retryAt.at : null, deps.namePending())) return 'throttled';
     if (await deps.isDemo()) {
@@ -73,6 +80,7 @@ export function createBoardPusher(deps: PushDeps): {
     }
     const days = await deps.days();
     const showName = deps.showName();
+    await stillMine?.();
     const r = await deps.send(key, days, showName);
     if (r === 'missing') {
       stopped = true;
@@ -93,7 +101,7 @@ export function createBoardPusher(deps: PushDeps): {
     try {
       return await attempt(t);
     } catch (e) {
-      deps.log('[board] push failed', e);
+      if (!(e instanceof GymJobStopped)) deps.log('[board] push failed', e);
       return 'failed';
     }
   }

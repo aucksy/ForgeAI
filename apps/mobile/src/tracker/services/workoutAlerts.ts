@@ -326,6 +326,11 @@ async function setupIphoneAlerts(): Promise<void> {
         // F444: a pop-up from the gym shows with the app open too (Android does the same).
         const gym = iphoneGymBanner(data, liveWorkout() != null);
         if (gym) {
+          // R-1136: a changed plan or new measurements: the page that shows them reads the gym again, as on Android
+          // (noticeAlertsRun.onPushArrived, which an iPhone does not run).
+          void import('@/shop/gymFresh')
+            .then((m) => m.gymSaidChanged(data, false))
+            .catch((e: unknown) => console.warn('[ForgeErr] gym push: telling the open page', e));
           // One line per gym pop-up that lands with MettleUp in front: the iPhone run (ios.yml, F444) reads it, since
           // a test runner cannot see the iPhone's banner over the app.
           console.log(`[ForgeGymPush] gym pop-up with the app in front: shown${gym.shouldPlaySound ? '' : ' quietly'}`);

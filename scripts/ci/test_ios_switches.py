@@ -1,7 +1,7 @@
 """iPhone trial switches in one table (R-1099 12a A3.1, task 3.2). Seconds, no network.
 
 Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
-"still works: the 21 iPhone trial names" (each trial's key keeps today's image part).
+"still works: the iPhone trial names (32 since R-1136)" (each trial's key keeps today's image part).
 """
 import os
 import re
@@ -17,12 +17,15 @@ IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-r1131c:memberPlan"
 
 
 def today_case(only: str) -> str:
     """What ios.yml's old line gave: case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac"""
-    return " +memberPlan" if (",ios-r950," in only or ",ios-r1014," in only) else ""
+    if ",ios-r1132," in only:  # R-1132, after the table: its own switch
+        return " +readFail"
+    # ios-r1131-gym and ios-r1131c (R-1131) came after that line; they need the same switch.
+    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-r1131c")) else ""
 
 
 def new_image_part(only: str) -> str:
@@ -83,16 +86,20 @@ class Workflow(unittest.TestCase):
             for name in names:
                 self.assertNotRegex(line, r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", f"ios.yml line {n}")
 
+    def test_the_first_try_of_a_retried_flow_is_uploaded_apart(self):
+        # 22 Dec 2026: "iphone-try1-", never "iphone-screens-": the merge and the labels must not read an old picture.
+        self.assertIn("name: iphone-try1-${{ matrix.group }}\n          path: ${{ runner.temp }}/try1\n", self.text)
+
     def test_the_key_and_the_build_read_the_script(self):
         self.assertIn('sw=$(python3 scripts/ci/ios_switches.py "${ONLY:-}"); [ -n "$sw" ] && img="$img +$sw"',
                       self.text)
         self.assertIn('export TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"', self.text)
         self.assertIn("[s for s in os.environ.get('TRIAL_SW', '').split(',') if s]", self.text)
 
-    def test_still_works_the_21_trial_names_keep_todays_image_part(self):
+    def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 22)  # 21, then ios-f444 (F444, no switch: today's image part)
+        self.assertEqual(len(trials), 33)  # F444 added ios-f444 (no switch: today's image part)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

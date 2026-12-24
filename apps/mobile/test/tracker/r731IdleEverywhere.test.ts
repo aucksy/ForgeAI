@@ -225,6 +225,32 @@ describe.each(['android', 'ios'])('a tick or typing after an idle hour is paused
     expect(useActiveWorkout.getState().pauses).toEqual([{ from: at1 + 90_000, to: at2 }]);
   });
 
+  it('a watch set done before HER pause and received later leaves her pause alone', () => {
+    const now = Date.now();
+    const start = now - 60 * MIN;
+    const done = start + 35 * MIN;
+    const paused = start + 40 * MIN;
+    live({ startedAt: start, exercises: [card('a', [row('a1'), row('a2')], { restSec: 90 })], pausedAt: paused, pausedAuto: false });
+    expect(tickFromWatch('a', 'a1', { w: 60, r: 8, rpe: null, unit: 'kg' }, null, done)).toBeNull();
+    const s = useActiveWorkout.getState();
+    expect(s.exercises[0].sets[0]).toMatchObject({ done: true, doneAt: done });
+    expect({ pausedAt: s.pausedAt, pausedTotalMs: s.pausedTotalMs, pauses: s.pauses }).toEqual({ pausedAt: paused, pausedTotalMs: 0, pauses: [] });
+    // The break stays out of the workout time: 40 minutes, also now.
+    expect(activeMs(start, { pausedAt: s.pausedAt, pausedTotalMs: s.pausedTotalMs, pauses: s.pauses }, now)).toBe(40 * MIN);
+  });
+
+  it('a watch set done AFTER her pause began ends that pause at the set, as before', () => {
+    const now = Date.now();
+    const start = now - 60 * MIN;
+    const paused = start + 40 * MIN;
+    const done = start + 45 * MIN;
+    live({ startedAt: start, exercises: [card('a', [row('a1'), row('a2')], { restSec: 90 })], pausedAt: paused, pausedAuto: false });
+    expect(tickFromWatch('a', 'a1', { w: 60, r: 8, rpe: null, unit: 'kg' }, null, done)).toBeNull();
+    const s = useActiveWorkout.getState();
+    expect(s.pausedAt).toBeNull();
+    expect(s.pauses).toEqual([{ from: paused, to: done }]);
+  });
+
   it('typing a queued set at its own moment: the pause ends then, not now', () => {
     const now = Date.now();
     const start = now - 3 * 60 * MIN;

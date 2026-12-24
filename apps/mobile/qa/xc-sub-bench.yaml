@@ -4,6 +4,7 @@
 # unit is not named). No `env:` defaults here (trap 22).
 appId: com.mettleup.app
 ---
+# still right because: xc-sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 - runFlow: xc-sub-workout-fresh.yaml
 - tapOn: "Start empty workout"
 - tapOn:

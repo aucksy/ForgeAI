@@ -7,6 +7,8 @@
  */
 // The sign-in store and the server client load only when asked (dynamic import): this file sits on the join path
 // (gymFirstApi), and loading them eagerly pulled native modules into every join test and the join screen's start.
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
+import { orStopped } from '@/lib/fetchTimeout';
 import { numberCheckFrom, numberCheckWithRetry, type NumberCheck, type NumberCheckTry } from './numberTaken';
 
 const TIMEOUT_MS = 8000;
@@ -17,7 +19,7 @@ async function askOnce(proof: string): Promise<NumberCheckTry> {
     const { getSupabase } = await import('@/cloud/client');
     const ac = new AbortController();
     timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
-    const res = await getSupabase().rpc('member_number_taken', { p_proof: proof }).abortSignal(ac.signal);
+    const res = await orStopped(getSupabase().rpc('member_number_taken', { p_proof: proof }).abortSignal(ac.signal), ac.signal);
     const err = res.error ? { code: (res.error as { code?: string }).code } : null;
     const check = numberCheckFrom(res.data, err);
     if (check === 'no-answer') console.warn('[number-taken] no answer', err?.code ?? (res.data as { error?: string } | null)?.error ?? '');
@@ -40,5 +42,8 @@ export async function numberCheckNow(proof: string): Promise<NumberCheck> {
     console.warn('[number-taken] could not read the sign-in', e instanceof Error ? e.message : e);
     return 'no-answer';
   }
-  return numberCheckWithRetry(() => askOnce(proof));
+  const check = await numberCheckWithRetry(() => askOnce(proof));
+  // join-one-journey F475: the account of this phone is deleted, so the server never answers. Once the phone forgot it,
+  // nobody is signed in and there is nothing to clash with. Any other reason stays "no answer".
+  return check === 'no-answer' && (await lookForDeadAccount()) ? 'free' : check;
 }

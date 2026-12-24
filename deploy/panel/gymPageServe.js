@@ -202,8 +202,9 @@ async function handleForm(request, env, rpc, now, { tag, check, perDay, fn, args
   let body;
   try {
     body = JSON.parse(raw);
-  } catch (e) {
-    return refused(tag, 400, 'BAD_REQUEST', `not JSON (${e instanceof Error ? e.message : 'parse error'})`);
+  } catch {
+    // D-92: a fixed reason only: the parser's message quotes the start of the text (a name, a number).
+    return refused(tag, 400, 'BAD_REQUEST', `not JSON (${raw.length} characters)`);
   }
   const checked = check(body);
   if (checked.bot) {

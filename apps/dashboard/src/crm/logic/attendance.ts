@@ -43,7 +43,7 @@ import {
   minDate,
   type DateISO,
 } from './dates';
-import { coverageEndsOn, EXPIRING_WINDOW_DAYS } from './membership';
+import { coverageEndsOn, EXPIRING_WINDOW_DAYS, nextBookedStart } from './membership';
 import { isPassMember } from './passMembers';
 import { gymTerms } from './pt';
 
@@ -597,9 +597,11 @@ export function atRiskList(
     // renewal is imminent that conversation wins, and it comes back here if they
     // renew and still do not show up.
     // Same terms the roster judges by: a PT pack never decides gym status (logic/pt.ts).
-    const coversUntil = coverageEndsOn(gymTerms(theirTerms), today);
+    const gymPlans = gymTerms(theirTerms);
+    const coversUntil = coverageEndsOn(gymPlans, today);
     if (coversUntil === null) continue;
-    if (diffDays(today, coversUntil) <= EXPIRING_WINDOW_DAYS) continue;
+    // R-1186: with the next plan booked they are on no renewal list, so they are judged like everybody else.
+    if (diffDays(today, coversUntil) <= EXPIRING_WINDOW_DAYS && nextBookedStart(gymPlans, coversUntil) === null) continue;
 
     const profile = attendanceProfile(
       member,

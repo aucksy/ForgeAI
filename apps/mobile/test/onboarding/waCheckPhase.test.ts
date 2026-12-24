@@ -76,6 +76,8 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
     expect(opening).toContain('testID="wa-check-opening"');
     expect(opening).toContain('WA_CHECK_WORDS.opening');
     expect(opening).toContain('onStartAgain');
+    // R-874: the opening look's Start again has its own hidden test name.
+    expect(opening).toContain('testID="wa-check-opening-start-again"');
     expect(opening).not.toContain('PrimaryButton');
   });
 
@@ -87,7 +89,7 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
   });
 
   it('the gym verify screen reads openedAt from the store, set when WhatsApp opens and cleared when the save failed', () => {
-    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheckPhase(step === 'waiting', error !== null, openedAt)");
+    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt)");
     const api = read('onboarding/gymFirstApi.ts');
     expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });");
     expect(api).toContain('useGymFirst.setState({ saveFailed: true, openedAt: null });');
@@ -146,7 +148,7 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   it.each(screens)('%s uses WaCheckWaiting and the return tracker', (p) => {
     const src = read(p);
     expect(src).toContain('<WaCheckWaiting');
-    expect(src).toContain('useWaCheckPhase(');
+    expect(src).toContain('useWaCheck(');
   });
 
   it.each(screens)('%s no longer draws its own "Send the message" title or Open WhatsApp button', (p) => {
@@ -162,7 +164,9 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
     expect(view).toContain('ActivityIndicator');
     expect(view).toContain('accessibilityLiveRegion="polite"');
     expect(view).toContain('testID="wa-check-checking"');
-    expect(view).toContain('awayAfter(');
+    // The return from WhatsApp is noted outside React, once for all pages; the shared view reads that record.
+    expect(read('onboarding/waCheckTrack.ts')).toContain('awayAfter(t.away, state, now)');
+    expect(view).toContain('useSyncExternalStore(subscribe, read, read)');
     // A way out stays while checking (G2: someone who came back without sending).
     const at = view.indexOf("phase === 'checking' ?");
     const checking = view.slice(at, view.indexOf(') : (', at));

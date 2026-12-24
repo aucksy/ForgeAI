@@ -86,7 +86,8 @@ describe('R-673 7h: the finish headline on a day every target was met', () => {
   it('the card draws "met" green; the sleep / protein line only ever follows a "down" day', () => {
     const card = src('src/tracker/components/KgHeroCard.tsx');
     expect(card).toContain("const good = hero.tone === 'up' || hero.tone === 'met';");
-    expect(card).toContain('const lineColor = good ? color.goodText : color.inkSecondary;');
+    // F438: inside the orange card the line is dark on orange; on its own card it stays green when good.
+    expect(card).toContain('const lineColor = onEmber ? color.onEmber : good ? color.goodText : color.inkSecondary;');
     expect(src('src/tracker/components/ShortDayLine.tsx')).toContain("if (tone !== 'down' || easyWeek");
   });
 

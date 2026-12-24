@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 
 import { checkPagesOpen } from '../../gympage/pagesOpen';
 import { t } from '../../lang/lang';
+import { dateISOFromEpoch, formatDay } from '../../logic/dates';
 import { navigate } from '../../ui/router';
 import { Button, CheckField, Sheet, TextField, color, font, space } from '../../ui/kit';
 import { refreshAssistantWallet } from '../useAssistant';
@@ -176,8 +177,12 @@ export function CreditsSheet({ wallet, onClose, plansOn, assistKey }: { wallet: 
           ) : (
             <PriceRow label={t('Questions, voice, drafts')} price={t('Free')} />
           )}
-          <PriceRow label={t('Message sent, member or payment saved')} price={t('1 credit')} />
+          <PriceRow label={t('Message sent, or member, renewal, extension, payment, enquiry or expense saved')} price={t('1 credit')} />
           {plansOn ? <PriceRow label={t('Workout plan saved')} price={t('{n} credits', { n: 3 })} /> : null}
+          {/* R-1243: the rows alone read as if every message or member costs a credit, and a big message many. */}
+          <p style={{ ...quiet, color: color.inkSecondary, marginTop: 4 }}>
+            {t('Work that you do yourself, without the AI, is free. One message uses 1 credit, for any number of members.')}
+          </p>
         </section>
 
         {q?.memberAi ? <MemberAiSection start={q.memberAi} memberDay={q.memberDay} assistKey={assistKey} /> : null}
@@ -218,7 +223,10 @@ export function CreditsSheet({ wallet, onClose, plansOn, assistKey }: { wallet: 
             <h3 style={headStyle}>{t('Recently used')}</h3>
             {wallet.recent.slice(0, 8).map((r, i) => (
               <div key={`${r.at}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: i === 0 ? 'none' : `1px solid ${color.border}` }}>
-                <span style={{ fontFamily: font.body, fontSize: 14, color: color.ink, minWidth: 0, overflowWrap: 'anywhere' }}>{r.reason === 'spend' && r.taskId && jobs.has(r.taskId) ? say(jobs.get(r.taskId)!) : walletRowWords(r)}</span>
+                <span style={{ fontFamily: font.body, fontSize: 14, color: color.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {r.reason === 'spend' && r.taskId && jobs.has(r.taskId) ? say(jobs.get(r.taskId)!) : walletRowWords(r)}
+                  <span style={{ ...quiet, display: 'block', color: color.inkSecondary }}>{formatDay(dateISOFromEpoch(r.at))}</span>
+                </span>
                 <b style={{ fontFamily: font.body, fontSize: 14, color: r.delta > 0 ? color.goodText : color.ink, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                   {r.delta > 0 ? `+${r.delta}` : `−${Math.abs(r.delta)}`}
                 </b>

@@ -60,6 +60,7 @@
     "apps/mobile/qa/uat-rel-r461-plus.yaml",
     "apps/mobile/qa/uat-rel-r917-life.yaml",
     "apps/mobile/qa/uat-rel-r966-referrer.yaml",
+    "apps/mobile/src/app/_layout.tsx",
     "apps/mobile/src/app/find-gym.tsx",
     "apps/mobile/src/app/session/finish.tsx",
     "apps/mobile/src/cloud/qaGoogle.ts",
@@ -72,8 +73,10 @@
     "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
     "apps/mobile/src/onboarding/gymFirst.ts",
     "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/gymNameFill.ts",
     "apps/mobile/src/onboarding/joinQuiet.ts",
     "apps/mobile/src/onboarding/joinVerified.ts",
+    "apps/mobile/test/onboarding/pendingGymQueue.test.ts",
     "apps/mobile/src/onboarding/pendingGym.ts",
     "apps/mobile/src/onboarding/phoneSignIn.ts",
     "apps/mobile/src/onboarding/plusWords.ts",
@@ -156,6 +159,7 @@
     "apps/mobile/qa/sub-phone-by-google.yaml",
     "apps/mobile/test/shop/r77GymTab.test.ts",
     "apps/mobile/qa/uat-1a-signup.yaml",
+    "apps/mobile/qa/uat-1a-more.yaml",
     "scripts/ci/stale-flow-words-allowlist.json",
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/test/onboarding/r974OneCheckPerTap.test.ts",
@@ -174,6 +178,7 @@
     "panel sign-in"
   ],
   "neighbour_screens": [
+    "Profile",
     "Settings Your gym",
     "Workout summary"
   ],
@@ -199,21 +204,52 @@
       "evidence": "openspec/changes/onboarding-signup-fixes/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Red on the old code: the \"check\" word rule (task 3.3) finds 35 old lines in 12 files on f5c1439c8 and 0 on e3d1914f9; the tests of 1.1, 1.3, 1.8, 1.9 and 1.11 import rules the old code does not have, so they cannot pass there; phone part u1023 was red in run 50742140778 (the \"No internet\" card stayed up on full Wi-Fi), the reason for the retry in joinQuietNetBack.test.ts. Green after: CI 50135214035, 50976880394 and the CI of the 0.86.0 commit 1aca5fa73."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "0.86.0: landed on main by the robot 22 Dec 2026 as cb1165630, then 3d7fe0bae and 1aca5fa73 (the retry after the internet comes back and three fixes from the picture review) and c066d6926 (a unit test only). Build check CI 50983272365 on c066d6926 is all green: typecheck, words guards, unit tests in 3 time zones, panel, database, journeys 1 to 3. The release code d740c7b73: CI 51014915871 green."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Two fresh reviewers (fresh-eyes-screens and screen-critic, 22 Dec 2026) read 44 of 44 pictures of run 50655215015: nobody is stuck and no data is lost. The same pictures also show screens of other cards (the wait for the desk's answer, the add-an-icon steps, the exercise list); those points are kept for the backlog.",
+      "feel_findings": [
+        {
+          "screen": "Welcome sign-in",
+          "what": "The line under the optional features said \"even if you leave these off\", but they start on",
+          "status": "fixed",
+          "fix": "1aca5fa73: it now says \"switch these off\". The on state itself is the owner's own choice (5, 12 and 21 Dec 2026, \"I intentionally kept them on\")"
+        },
+        {
+          "screen": "Welcome sign-in",
+          "what": "Verify with no 18+ tick: the red line stood by the button while the box was a screen above it",
+          "status": "fixed",
+          "fix": "1aca5fa73: the box is shown again and the line stands right under it"
+        },
+        {
+          "screen": "Welcome sign-in",
+          "what": "The first view offers one Google button; the phone number is behind \"Other ways to start\"",
+          "status": "not_a_problem",
+          "why": "The owner ordered Google first for a gym QR install after his 10 Dec test (\"I did not get to see the Google sign in at all\", F361)"
+        },
+        {
+          "screen": "Welcome sign-in",
+          "what": "After a gym QR the phone form still says the number is used to find your gym",
+          "status": "not_a_problem",
+          "why": "It is true in both cases: the code names the gym, the number finds the member's own record there"
+        },
+        {
+          "screen": "Welcome sign-in",
+          "what": "Two long paragraphs under the Verify button",
+          "status": "not_a_problem",
+          "why": "They are the notice a member must see before the account is made: what WhatsApp sends, what the account saves"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole Android runs 51010032162 (default phone) and 51010075600 (the owner's phone settings) on a30111aca, the 0.86.0 code: the sign-up, verify, join-card and Gym-tab parts all passed (U917, U1023, U239, U203 and U1011 on the first try on both phones; U782 on the first try on the owner phone and on its second try on the default phone, a wrong test: it did not scroll to the button, TF-101); the only red parts were two wrong tests, the app was right in both: U1014 on both phones (TF-230), repaired in d740c7b73 and green on its first try in 51014981747 (default) and 51015016569 (owner), and UAT5 on the owner phone (TF-234), whose whole part UATC passed again in 51040461602 on its first try. Build check CI 51014915871 on d740c7b73 is all green, the panel journeys 1 to 3 included; cross-role journeys 51028438209 are green. Pictures of the changed screens: run 50655215015, 44 of 44 read (G5)."
     },
     "G7_delivered": {
       "done": false,

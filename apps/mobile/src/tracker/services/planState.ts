@@ -4,6 +4,7 @@
  * following it); a routine started from any other folder is a normal workout.
  */
 import { getDb } from '@/db';
+import { getActivePlan } from '@/db/repos/planRepo';
 import { addDays, daysBetween, shortDate, todayISO } from '@/lib/date';
 
 import { folderOfRoutine, followedFolder, setFolderSettings, type Folder, type FolderSettings } from '../db/folderRepo';
@@ -196,16 +197,28 @@ export function deleteFolderMessage(routines: number, following: boolean): strin
 }
 
 /**
- * RP-06: the plan's training days a week — what the "This week" widget counts to. The folder's
- * own setting, else its ready program's, else the plan builder's answer, else (the member's own
- * folder) one day per routine. Never more than 7. PURE.
+ * R-1143: the days a week that the plan itself states: the folder's setting, its ready program's or
+ * the plan builder's answer. Else null (an own or imported folder, a plan from the gym). 1 to 7. PURE.
  */
-export function planDaysPerWeek(settings: FolderSettings, routineCount: number): number | null {
+export function statedDaysPerWeek(settings: FolderSettings): number | null {
   const builderDays = settings.builder?.days;
   const days =
     settings.daysPerWeek ??
     programByKey(settings.program)?.daysPerWeek ??
-    (typeof builderDays === 'number' && Number.isFinite(builderDays) ? Math.round(builderDays) : null) ??
-    (routineCount > 0 ? routineCount : null);
+    (typeof builderDays === 'number' && Number.isFinite(builderDays) ? Math.round(builderDays) : null);
   return days == null ? null : Math.max(1, Math.min(7, days));
+}
+
+/**
+ * RP-06: the plan's training days a week — what the "This week" widget counts to. The days it
+ * states, else (the member's own folder) one day per routine. Never more than 7. PURE.
+ */
+export function planDaysPerWeek(settings: FolderSettings, routineCount: number): number | null {
+  return statedDaysPerWeek(settings) ?? (routineCount > 0 ? Math.min(7, routineCount) : null);
+}
+
+/** R-1143: the followed plan's stated days a week, or null. The member's own goal always wins over it. */
+export async function readPlanGoal(): Promise<number | null> {
+  const [plan, folder] = await Promise.all([getActivePlan(), followedFolder()]);
+  return plan != null && plan.days.length > 0 && folder ? statedDaysPerWeek(folder.settings) : null;
 }

@@ -5,29 +5,38 @@
 // is written to the same audit log first, with hq_log.
 // Answers: 200 JSON, or { error: CODE } with 400 (refused), 401 (FRESH: sign in again), 404, 503.
 
-import { isFresh } from './auth.js';
+import { addPhone, forgetPhones, readPhone } from './alarmPhones.js';
+import { isFresh, SESSION_COOKIE, signOutEverywhere } from './auth.js';
 import { DbError, rpc } from './db.js';
 import { releases, removeFiles } from './outside.js';
 import { fcmHelpReplyMessage, sendOne } from './push.js';
-import { keyOn as englishKeyOn, monthUse as englishMonth, rewrite as englishRewrite } from './english.js';
+import { keyOn as englishKeyOn, monthUse as englishMonth, monthUseOrThrow as englishCost, rewrite as englishRewrite } from './english.js';
 import { newGymsToCheck } from '../../apps/hq/public/logic.js';
 import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
+import { whatsappState } from './whatsappAlarm.js';
+import { outageState } from './outageAlarm.js';
+import { roomAlert, roomRecord } from './room.js';
+import { pushDown } from './pushHealth.js';
+import { cleanupAlert } from './cleanupWatch.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
   aiUsageByGym,
   aiUsageDays,
   addMessage,
+  assistTotal,
   assistUsage,
   assistLimit,
+  assistNormal,
   ASSIST_LIMIT_MAX,
   checkMessage,
   cleanReply,
   deleteRequestsInFeedback,
   getHelpQuestion,
+  helpTotal,
   getLead,
   indiaDay,
   listFeedback,
@@ -233,20 +242,30 @@ export async function handleApi(request, env, who, deps = {}) {
       // F201 (0071): the gym's AI credits and this month's assistant use. null before 0071 / on a failure.
       const aiCredits = await creditsPart(db, id);
       const assistMonth = web ? await webPart('assistant use', () => assistUsage(web, id, monthStart(now))) : null;
-      // R-467: the gym's AI Assistant allowance a day; null before panel D1 0015.
-      const assistAllowance = web ? await webPart('assistant limit', () => assistLimit(web, id)) : null;
+      // R-467: the gym's own AI Assistant numbers a day (null in it = the normal one, assistNormal); null before panel D1 0015.
+      const assistOwn = web ? await webPart('assistant limit', () => assistLimit(web, id)) : null;
       // R-563: the gym's web page switch (0090) and whether gym web pages are open at all (the panel's GYM_PAGES).
       const [webPage, pagesLive] = await Promise.all([webPagePart(db, id), pagesLivePart(env, fetchImpl)]);
-      return json(200, { gym, aiDays: days, aiLimit: limits ? (limits[id] ?? NORMAL_AI_LIMIT) : null, normalAiLimit: NORMAL_AI_LIMIT, plansReady: plansReady(gym), aiCredits, assistMonth, assistAllowance, webPage, pagesLive });
+      return json(200, { gym, aiDays: days, aiLimit: limits ? (limits[id] ?? NORMAL_AI_LIMIT) : null, normalAiLimit: NORMAL_AI_LIMIT, plansReady: plansReady(gym), aiCredits, assistMonth, assistOwn, assistNormal: assistNormal(gym, now), webPage, pagesLive });
     }
 
     if (route === 'GET /api/system') {
       const sys = await db('hq_system', {});
       const web = env.WEB ? await webPart('totals', () => webTotals(env.WEB, now)) : null;
+      // R-1236: every AI cost of the month, not only the column matching.
+      const from = monthStart(now);
+      const aiCost = {
+        columns: web ? web.aiThisMonth : null,
+        assist: env.WEB ? await webPart('AI Assistant cost', () => assistTotal(env.WEB, from)) : null,
+        help: env.WEB ? await webPart('help answers cost', () => helpTotal(env.WEB, from.slice(0, 7))) : null,
+        english: env.BACKUP ? await webPart('English helper cost', () => englishCost(env, now)) : null,
+      };
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
-      return json(200, { system: sys, web, releases: rel, usage });
+      // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
+      const room = await roomRecord(env);
+      return json(200, { system: sys, web, releases: rel, usage, room, aiCost });
     }
 
     if (route === 'GET /api/feedback') {
@@ -286,6 +305,7 @@ export async function handleApi(request, env, who, deps = {}) {
         }
       }
       return json(200, {
+        callsWaiting: web ? web.callsWaiting : null,
         leadsNew: web ? web.leadsNew : null,
         feedbackNew: web ? web.feedbackNew : null,
         helpNeedsReply: web ? web.helpNeedsReply : null,
@@ -301,6 +321,20 @@ export async function handleApi(request, env, who, deps = {}) {
         // R-601: the direct-read record (readLogAlert.js): { on:false } or { on, failing, failingSince, why, keyEnds,
         // renewNow }. HQ shows a red line, the key reminder, or a grey "off" line.
         readLog: await readLogState(env, now),
+        // R-1238: what the outage alarm told and is not back yet (outageAlarm.js): { keys, names, since }; left out when all works.
+        outage: await outageState(env),
+        // F551: does WhatsApp work (whatsappAlarm.js): { on:false } or { on, down, replies, since }; left out when it
+        // cannot be read. HQ shows a red line, or a grey "switched off" line.
+        whatsapp: await whatsappState(env),
+        // R-1187 HQ: storage line (room.js): the list of lines { kind, space, level, pct, mb, limitMb, since }, or
+        // [{ kind: 'unreadable' }]; left out when there is none.
+        room: (await roomAlert(env, now)) || undefined,
+        // R-1234: jobs that failed on the gym server { day, last, week } (room.js), and pop-ups that do not leave { since, why }
+        // (pushHealth.js); left out when there is nothing.
+        faults: (await roomRecord(env))?.faults || undefined,
+        pushDown: (await pushDown(env)) || undefined,
+        // R-1236: the clean-up of old records failed two nights in a row or more { failed, nights, since }, or did not come to its end { silentSince } (cleanupWatch.js).
+        cleanup: (await cleanupAlert(env, now)) || undefined,
       });
     }
 
@@ -385,6 +419,38 @@ export async function handleApi(request, env, who, deps = {}) {
     // ------------------------------------------------------------------ actions
     const b = await readBody(request);
     if (!b) return refuse('BAD_REQUEST');
+
+    // R-1238: this browser gets the alarms too, also when HQ is closed.
+    if (route === 'POST /api/alarm-phone') {
+      const phone = readPhone(b);
+      if (!phone) return refuse('BAD_REQUEST');
+      if (!env.BACKUP) return refuse('NOT_SET_UP', 503);
+      return json(200, { ok: true, ...(await addPhone(env, phone, { signedAt: who.madeAt, fetchImpl, now: now.getTime() })) });
+    }
+
+    // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.
+    if (route === 'POST /api/sign-out-all') {
+      if (env.AUTH_MODE === 'access') return refuse('NOT_HERE');
+      try {
+        await signOutEverywhere(env, Math.floor(now.getTime() / 1000));
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not saved', e instanceof Error ? e.message : 'error');
+        return refuse('SIGN_OUT_FAILED', 503);
+      }
+      try {
+        await forgetPhones(env); // R-1238: a lost phone gets no alarms
+      } catch (e) {
+        console.error('[hq-api] the phones that get alarms were not forgotten', e instanceof Error ? e.message : 'error');
+      }
+      try {
+        await log('sign_out_all');
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not written to the audit log', e instanceof Error ? e.message : 'error');
+      }
+      const out = json(200, { ok: true });
+      out.headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+      return out;
+    }
 
     if (route === 'POST /api/feedback/status') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
@@ -638,7 +704,7 @@ export async function handleApi(request, env, who, deps = {}) {
         console.warn('[hq] assist_limits not writable (panel D1 0015 not applied?)', e instanceof Error ? e.message : 'error');
         return refuse('AI_NOT_READY', 503);
       }
-      return json(200, { ok: true, assistAllowance: await assistLimit(env.WEB, b.gymId) });
+      return json(200, { ok: true, assistOwn: await assistLimit(env.WEB, b.gymId) });
     }
 
     if (route === 'POST /api/ai/limit') {

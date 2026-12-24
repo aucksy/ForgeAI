@@ -100,7 +100,7 @@ describe('what a set row needs, per type', () => {
     expect(fmtSetCompact({ weightKg: 0, reps: 0, durationSec: 45 }, 'weight_reps')).toBe('0:45');
     expect(fmtSetCompact({ weightKg: -20, reps: 8 }, 'assisted')).toBe('assist 20 kg × 8');
     // Packet B: spaces and the unit always.
-    expect(fmtSetCompact({ weightKg: 60, reps: 8 }, 'weight_reps')).toBe('60 kg × 8');
+    expect(fmtSetCompact({ weightKg: 60, reps: 8 }, 'weight_reps')).toBe('60 kg × 8'); // a sample set, not app text (old words on purpose)
     expect(fmtSetCompact({ weightKg: 10, reps: 8 }, 'weighted')).toBe('+10 kg × 8');
     expect(fmtSetCompact({ weightKg: 0, reps: 12 }, 'reps')).toBe('12 reps');
   });

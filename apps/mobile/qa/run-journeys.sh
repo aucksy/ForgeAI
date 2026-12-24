@@ -19,9 +19,12 @@
 #                      (0048: "Numbers to confirm": yes) -> matched to that row -> Visits: tagged App
 #   J6 branding        owner sets a brand colour -> the member app joins and relaunches in it (the
 #                      gym's name under the titles, the start-up screen, the colour read off the screen)
+#   J8 paying the gym  owner sells Kiran Desk a plan at an odd price, nothing paid -> panel shows it due ->
+#                      "Send to their app" -> her phone shows that exact amount; a second member of the
+#                      gym sees no request. Nothing is paid. (Runs after J4, before gym B.)
 #
 # Security (WP6 hard rules): the run makes its OWN two fresh ONLINE gyms (gym_create_online, the way
-# part INV-f does; A for J1-J4, B for J5-J6) and never touches FORGE1 or RAMS01. The owner session
+# part INV-f does; A for J1-J4 and J8, B for J5-J6) and never touches FORGE1 or RAMS01. The owner session
 # keys live only in $XJ_STATE_DIR (under $RUNNER_TEMP, never uploaded), are masked in the log, and
 # are signed out at the end. The gyms themselves stay behind, like INV-e / INV-f's.
 #
@@ -45,6 +48,12 @@ GYM_B="QA Journey Gym B"
 SHAKER="QA Shaker"
 TOWEL="QA Towel"
 TITLE="QA journeys: closed on Monday"
+# J8: the plan the desk asks to be paid for, at a price no default has. XJ_PAY_EXPECT (qa-journeys.yml's pay_expect)
+# makes ONLY the phone expect another amount, written as the phone writes it ("4,321"): the negative proof, which must
+# end red at J8 step 5.
+export XJ_PAY_PLAN="QA Pay plan"
+export XJ_PAY_RUPEES=1234
+PAY_EXPECT="${XJ_PAY_EXPECT:-1,234}"
 
 log() { echo "[xj] $*" | tee -a "$OUT/timeline.txt"; }
 free_maestro() {
@@ -54,12 +63,13 @@ free_maestro() {
 }
 
 # ---------------------------------------------------------------- journeys and their steps
-# R-1099 12a (A2.4): a try-out round names its journeys in XJ_ONLY ("J4" or "J2,J4"); empty = all six.
-JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6}"
+# R-1099 12a (A2.4): a try-out round names its journeys in XJ_ONLY ("J4" or "J2,J4"); empty = all seven.
+JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6 J8}"
 JOURNEYS="${JOURNEYS//,/ }"
 declare -A JNAME=(
   [J1]="order chain" [J2]="cancel chain" [J3]="message chain"
   [J4]="check-in chain" [J5]="import to check-in" [J6]="branding chain"
+  [J8]="paying the gym"
 )
 declare -A JFAIL=()
 # XJ_SOFT=1 (a try-out round): a failed step is listed here and its journey goes on, so one round shows
@@ -215,7 +225,7 @@ CODE_A=$([ $GYM_A_OK = 1 ] && gym_code A)
 CODE_B=$([ $GYM_B_OK = 1 ] && gym_code B)
 [ -n "$CODE_A" ] || { GYM_A_OK=0; log "gym A: no usable gym code"; }
 [ -n "$CODE_B" ] || { GYM_B_OK=0; log "gym B: no usable gym code"; }
-for j in J1 J2 J3 J4; do
+for j in J1 J2 J3 J4 J8; do
   [ $SEED_OK = 1 ] || blocked "$j" 0 "the phone seed failed"
   [ $GYM_A_OK = 1 ] || blocked "$j" 0 "gym A could not be made"
 done
@@ -242,8 +252,8 @@ step J1 8 admin "taps Collected (paid)" -- admin XJ1c
 step J1 9 server "the order is collected; stock still 1" -- server A order "$SHAKER" collected 2 ";" stock "$SHAKER" 1
 step J1 10 member "My orders shows Collected" -- member xj-1-collected "${A[@]}"
 
-# Journeys 2-4 lean on the phone being in gym A (J1 step 3).
-[ "${JOINED_A:-0}" = 1 ] || for j in J2 J3 J4; do blocked "$j" 0 "the phone did not join gym A (J1 step 3)"; done
+# Journeys 2-4 and 8 lean on the phone being in gym A (J1 step 3).
+[ "${JOINED_A:-0}" = 1 ] || for j in J2 J3 J4 J8; do blocked "$j" 0 "the phone did not join gym A (J1 step 3)"; done
 
 # ---------------------------------------------------------------- J2 cancel chain
 step J2 1 member "orders 1 $TOWEL, cancels it" -- member xj-2-order-cancel "${A[@]}"
@@ -277,6 +287,16 @@ step J4 6 server "one visit today, source app" -- server A visit "Kiran Desk" ap
 step J4 7 admin "Visits shows her, tagged App" -- admin XJ4b
 # #47: the real AI column match through the live panel Worker (gym A; nothing imported).
 step J7 1 admin "asks AI to match an odd register (real AI)" -- admin XJ7
+
+# ---------------------------------------------------------------- J8 paying the gym (gym A)
+# R-1099 task 1.2 (D11). It leans on J4: the phone is Kiran Desk on the gym's list only after the desk's yes.
+[ -z "${JFAIL[J4]:-}" ] && [ -z "${JSOFT[J4]:-}" ] || blocked J8 0 "the phone is not Kiran Desk on the gym's list (J4)"
+[ "$PAY_EXPECT" = "1,234" ] || log "J8 NEGATIVE PROOF: the phone is told to expect ₹$PAY_EXPECT, the gym asks ₹1,234; step 5 must fail"
+step J8 1 admin "saves a UPI ID, adds $XJ_PAY_PLAN (₹1,234) and Rohit Other" -- admin XJ8a
+step J8 2 server "2 roster members" -- server A roster 2
+step J8 3 admin "sells Kiran the plan unpaid, due ₹1,234, Send to their app" -- admin XJ8b
+step J8 4 server "Rohit, linked to the same gym, sees no request" -- server A pay-none "Rohit Other" "98765 00012"
+step J8 5 member "My membership asks for ₹$PAY_EXPECT" -- member xj-8-pay "${A[@]}" PLAN="$XJ_PAY_PLAN" AMOUNT="$PAY_EXPECT"
 
 # ---------------------------------------------------------------- J5 import + J6 branding (gym B)
 B=(CODE_B="$CODE_B" GYM_B="$GYM_B" GYM="$GYM_A")

@@ -1,0 +1,63 @@
+{
+  "id": "R-1184",
+  "title": "Sign-in code: limits are counted in the same database step, and only one way is open",
+  "lane": "full",
+  "family": "LIMIT-COUNTED-AFTER-THE-ACT: every limit of the panel server that guards a sign-in, a code, money or paid messages",
+  "findings": [
+    "FN-L3-server-panel-worker-02"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [
+    "477dec4f1"
+  ],
+  "file_boundary": [
+    "deploy/panel/phoneCode.js",
+    "deploy/panel/phoneCode.test.mjs",
+    "docs/changes/R-1184.json"
+  ],
+  "screens": [
+    "none: no screen and no word changes"
+  ],
+  "neighbour_screens": [
+    "Forgot PIN (admin panel)",
+    "Set up a new gym (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the critic looked at every limit of deploy/panel; smaller notes get their own change"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new design: no screen and no word changes; the plan goes to main with the live check"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 23 Dec 2026: 9 findings, 2 of them block, both fixed"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "the 3 first tests were red on the old code, 23 Dec 2026 20:36, run on this laptop (node --test, one file)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "deploy/panel/phoneCode.js and its test, built as commit 54eea0f78: cloud run 51366849971 green (panel, database, check, all three browser parts). On main as 477dec4f1 (tested there by cloud run 51371219482, all jobs green)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code review of the built code (54eea0f78) by a new reviewer, 23 Dec 2026: PASS, no serious finding; 1 A, 2 B, 1 C. A: one test is made stricter in the next panel landing (R-1185). B: two small notes about other limits, own change. C: a lost race answers TOO_SOON in place of TOO_MANY; the screens know both. A second look by the plan critic at the built code, same day: clean.",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "The new tests were red on the old code and are green now; the reviewer's own script on the built code gives the same answer. Cloud runs 51366849971 and 51371219482: Forgot PIN (r448-uat) and the number check on the join page (r658) green in the browser parts. The live check follows the deploy."
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Live since 23 Dec 2026, 22:20 IST (gym panel deploy 1). Live reads at 22:22: openspec/changes/archive/2026-12-23-pin-code-tries/live-checks.md. No user notice: nobody can see the change."
+    }
+  }
+}

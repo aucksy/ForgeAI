@@ -4,7 +4,7 @@
 #  STEP=offline the app left open on the Quiet list as the phone goes offline -> "You're offline", "Joining your gym needs the
 #               internet. Your workouts still work without it.", "Try again", "Not your gym? Other ways to start".
 #               NEGATIVE: no join button, no "Verify later". Runner: airplane OFF.
-#  STEP=back    "Try again" -> the Quiet list "Join <gym>" with the name kept.
+#  STEP=back    back online, the Quiet list comes back BY ITSELF (no "Try again" tap, build note 20), name kept.
 # TCODE / TGYM = the run's shop gym; SHOT = picture prefix. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -82,12 +82,9 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'back'}
     commands:
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "join-quiet-try-again"
-      - tapOn:
-          id: "join-quiet-try-again"
+      # R-1081 build note 20 (scenario "a short offline moment on the join screen"): back online, the join screen asks
+      # the gym again BY ITSELF; "Try again" is no longer needed (run 50751425813 found the card already gone).
+      # removed-check: the "Try again" tap; the stricter check below is that the form comes back with no tap
       # in-view: the Quiet list replaces the offline card at the top
       - extendedWaitUntil:
           visible:

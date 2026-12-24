@@ -37,7 +37,7 @@ OLD_CHECK_STEPS = (
     "Every phone flow is in the whole run (R-932)", "Phone-test words still in the app (TF-031)",
     "Phone-test alarm-wait lint", "Phone-test tap lint (R-874)", "Phone flows to check",
     "Flows and journeys that check what you changed (R-895)", "Silent-catch ratchet", "Busy-reset ratchet",
-    "Busy-reset ratchet tests", "Test gyms go by their mark, never their name", "System map gap list tests",
+    "Busy-reset ratchet tests", "Test gyms use names and numbers the clean-up knows", "System map gap list tests",
     "No Gaps card check", "Release-speed scripts and the release-ready count (R-898)", "Build-check scope guard (R-887)",
     "Browser test lint (R-887)", "Apple basics scripts", "Release notes scripts", "iPhone parity gate",
     "Stale-test guards (R-1050)", "Set up Node", "Help library covers every screen", "Install JS dependencies",

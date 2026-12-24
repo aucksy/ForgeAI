@@ -1,2 +1,5 @@
 # R-993: git hooks must keep Unix line ends, or git cannot start them.
 scripts/githooks/* text eol=lf
+# 21 Dec 2026: the fault log merges row by row (scripts/ci/faultlog_merge.py), so edits to next-door rows never conflict.
+# Only where merge.faultlog.driver is set (land.yml sets it); elsewhere git merges lines as before.
+docs/qa/test-faults.jsonl merge=faultlog

@@ -21,6 +21,7 @@ import {
   sheet,
   startOnlineGym,
   formNext,
+  requestOpensAt,
   toCheck,
   pickFirstPlan,
   openPageAfterSave,
@@ -196,11 +197,8 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     // R-978: the one member form, on the gym's plan and today's date: the desk picks; nothing is collected by itself.
     const add = sheet(page, 'Membership request');
-    // R-978 redesign: the same steps, filled in from the request.
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88005/);
-    await formNext(add);
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await formNext(add);
+    // R-978 redesign: the same steps, filled in from the request. R-1189: it opens at the plan, the first open step.
+    await requestOpensAt(add, 'plan', { phone: /90000\s?88005/, name: 'Neha Singh' });
     await expect(add.getByLabel('Starts on')).toHaveValue(TODAY);
     // R-1103 #6: a trial picked no plan, so none comes pre-picked; the desk picks it.
     await pickFirstPlan(add);
@@ -306,7 +304,7 @@ async function servePage(page, gym, { sends = [TRIAL_SENT], payInfo = { online: 
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.pathname === '/api/phone-code/inbound/start') {
       polls = 0;
-      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456. After you send this, go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
+      return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
       polls += 1;

@@ -256,12 +256,43 @@ export async function googleFinish(request, env, { fetchImpl = fetch, nowSec = M
 }
 
 export async function makeSession(env, email, authAt, nowSec = Math.floor(Date.now() / 1000)) {
-  return cookie(SESSION_COOKIE, await seal({ email, auth: authAt, exp: nowSec + SESSION_SECONDS }, env.HQ_SESSION_SECRET), SESSION_SECONDS);
+  return cookie(SESSION_COOKIE, await seal({ email, auth: authAt, at: nowSec, exp: nowSec + SESSION_SECONDS }, env.HQ_SESSION_SECRET), SESSION_SECONDS);
+}
+
+// ------------------------------------------------------------------ R-1231: sign out of all devices
+/** The second of the last "Sign out of all devices", in HQ's KV store. Every session made before it, or in it, has ended. */
+export const SIGNED_OUT_KEY = 'hq/signed-out-at';
+// The newest value this copy of the Worker has seen: the KV store can give an old one for about a minute.
+let newestSignOut = 0;
+/** Tests only. */
+export function forgetSignedOutAt() {
+  newestSignOut = 0;
+}
+
+/**
+ * -> seconds, 0 when nobody ever tapped it. The store cannot be read: the newest value we know counts, and the log says so.
+ * HQ stays open then on purpose: it is where the owner sees an outage.
+ */
+export async function signedOutAt(env) {
+  if (!env.BACKUP) return newestSignOut;
+  try {
+    newestSignOut = Math.max(newestSignOut, Number(await env.BACKUP.get(SIGNED_OUT_KEY)) || 0);
+  } catch (e) {
+    console.error('[hq-auth] the last sign-out of all devices could not be read', e instanceof Error ? e.message : 'error');
+  }
+  return newestSignOut;
+}
+
+/** End every session of HQ, this one too. Throws when it could not be saved: then nothing changed. */
+export async function signOutEverywhere(env, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!env.BACKUP) throw new Error('no store for the sign-out');
+  await env.BACKUP.put(SIGNED_OUT_KEY, String(nowSec));
+  newestSignOut = Math.max(newestSignOut, nowSec);
 }
 
 // ------------------------------------------------------------------ who is asking
 /**
- * The verified person on this request: { email, authAt } or null. Google mode reads the sealed
+ * The verified person on this request: { email, authAt, madeAt } or null (madeAt: the second this sign-in was made). Google mode reads the sealed
  * session cookie; Access mode verifies Access's token. Either way the email is checked against the
  * allow-list again (a removed address stops working at once).
  */
@@ -282,7 +313,7 @@ export async function whoIsIt(request, env, { fetchImpl = fetch, nowSec = Math.f
         console.warn('[hq-auth] access token for an address not on the list', maskEmail(claims.email));
         return null;
       }
-      return { email: String(claims.email).toLowerCase(), authAt: Number(claims.iat) || 0 };
+      return { email: String(claims.email).toLowerCase(), authAt: Number(claims.iat) || 0, madeAt: Number(claims.iat) || 0 };
     } catch (e) {
       console.warn('[hq-auth] access token refused', e instanceof Error ? e.message : 'error');
       return null;
@@ -290,7 +321,10 @@ export async function whoIsIt(request, env, { fetchImpl = fetch, nowSec = Math.f
   }
   const s = await unseal(readCookie(request, SESSION_COOKIE), env.HQ_SESSION_SECRET, nowSec);
   if (!s || !isAllowed(env, s.email)) return null;
-  return { email: s.email, authAt: Number(s.auth) || 0 };
+  // A cookie from before R-1231 has no `at`: it was made SESSION_SECONDS before its end.
+  const made = typeof s.at === 'number' ? s.at : s.exp - SESSION_SECONDS;
+  if (made <= (await signedOutAt(env))) return null;
+  return { email: s.email, authAt: Number(s.auth) || 0, madeAt: made };
 }
 
 export function isFresh(who, nowSec = Math.floor(Date.now() / 1000)) {

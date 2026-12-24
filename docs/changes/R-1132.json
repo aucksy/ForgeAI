@@ -1,0 +1,109 @@
+{
+  "id": "R-1132",
+  "title": "A failed read is never treated as \"nothing there\": Plus, plans, imports and cloud data",
+  "lane": "full",
+  "family": "UNREAD-AS-EMPTY",
+  "findings": [
+    "openspec/changes/saved-data-safe",
+    "F462",
+    "R-947",
+    "C-46",
+    "C-67",
+    "D-87",
+    "D-68"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/test/tracker/draftUnread.test.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/plan/playBilling.ts",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/test/plan/f462PlusStays.test.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/qa-draft.tsx",
+    "apps/mobile/src/cloud/appleSignIn.ts",
+    "apps/mobile/src/cloud/under18Run.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/tracker/components/SavedWorkoutCard.tsx",
+    "apps/mobile/src/tracker/lib/savedWorkoutCard.ts",
+    "apps/mobile/src/tracker/services/qaDraft.ts",
+    "apps/mobile/test/onboarding/onboardingStore.test.ts",
+    "apps/mobile/test/tracker/qaDraft.test.ts",
+    "apps/mobile/test/tracker/savedWorkoutCard.test.ts",
+    "docs/system-map/features.json",
+    "scripts/ci/release_areas.json",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-saved-workout-restart.yaml",
+    "apps/mobile/qa/uat-saved-workout.yaml",
+    "scripts/ci/qa_shards.py",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-saved-workout.yaml",
+    "apps/mobile/qa/ios-sub-saved-workout-new.yaml",
+    "apps/mobile/qa/ios-sub-saved-workout-restart.yaml",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/land.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/tryout_plan.py",
+    "scripts/ci/whole-run-allowlist.json"
+  ],
+  "screens": [
+    "MettleUp Plus",
+    "Settings",
+    "Import",
+    "Workout"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the Play part is Android only",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/saved-data-safe/proposal.md, Root cause and family"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/saved-data-safe/design.md"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

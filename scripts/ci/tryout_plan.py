@@ -41,7 +41,7 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
@@ -255,6 +255,17 @@ PANEL_SPEC = re.compile(r"^apps/dashboard/e2e/[^/]+\.spec\.mjs$")
 SOURCE_FILE = re.compile(r"\.(?:[cm]?[jt]sx?)$")
 
 
+# R-1222 (23 Dec 2026, a red landing of F480): this test reads EVERY file of the apps and the Workers (each outside address,
+# store and binding must be on docs/legal/data-flows.json), so no import leads to it. It runs with any change it reads.
+READS_ALL = "apps/dashboard/test/legal/dataFlows.test.ts"
+READ_ROOTS = re.compile(r"^(?:apps/(?!.*/(?:test|e2e|androidTest)/)|deploy/|supabase/|packages/|docs/legal/data-flows\.json$)")
+
+
+def read_by_it(changed: list[str]) -> set[str]:
+    """PURE. The changed files that READS_ALL reads (tests and papers are not)."""
+    return {p for p in changed if READ_ROOTS.match(p) and not re.search(r"\.test\.[cm]?[jt]sx?$|\.md$", p)}
+
+
 def app_of(path: str) -> str | None:
     return next((a for a in CODE_APPS if path.startswith(a + "/")), None)
 
@@ -364,7 +375,10 @@ def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
                             "scripts/watch", "scripts/backup").splitlines()
              if is_unit_test(t) or WORKER_TEST.match(t)]
     root = os.path.dirname(os.path.dirname(HERE))
-    return code_plan(changed, {t: tryout_imports.reached(t, root) for t in tests}, fjson)
+    reaches = {t: tryout_imports.reached(t, root) for t in tests}
+    if READS_ALL in reaches:
+        reaches[READS_ALL] = set(reaches[READS_ALL]) | read_by_it(changed)
+    return code_plan(changed, reaches, fjson)
 
 
 def main(argv: list[str]) -> int:

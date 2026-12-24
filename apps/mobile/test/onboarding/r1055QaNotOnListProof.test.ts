@@ -51,6 +51,8 @@ vi.mock('@/shop/findGymApi', async (orig) => {
     setQaFind: () => undefined,
   };
 });
+// The real one takes the phone's front listener.
+vi.mock('@/lib/outboxSenders', () => ({ startOutbox: () => undefined }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => seen.under18 }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/onboarding/phoneSignInApi', () => ({
@@ -99,8 +101,11 @@ vi.mock('react-native', async () => {
 
 
 import { forgetGymFirst, noteJoined, restartVerify, setVerifyNumber, startVerify, useGymFirst } from '@/onboarding/gymFirstApi';
+import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
+import { setQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { becomeButton } from '@/shop/comeBack';
 import { notOnListButtons } from '@/shop/frontDesk';
+import { forgetOwed, setQaLateClaim } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
 import { resetFakes } from './eraseFakes';
 
@@ -151,5 +156,38 @@ describe('QA build: the made-up "not on the list" answer', () => {
     const s = await notOnListNow();
     const later = (s.proofAt as number) + 16 * 60_000;
     expect(becomeButton({ buttons: notOnListButtons(s.notOnList, false), proofAtMs: s.proofAt, nowMs: later, sent: false })).toBe('verifyAgain');
+  });
+});
+
+describe('QA build: the link that comes late (claim=late, R-1140)', () => {
+  afterEach(() => {
+    setQaLateClaim(false);
+    setQaJoinProofBuild(false);
+    forgetOwed();
+  });
+
+  it('the form says "We will keep trying", also after her own tap, and WhatsApp never opens', async () => {
+    setQaJoinProofBuild(true);
+    setQaLateClaim(true);
+    let s = await notOnListNow();
+    expect([s.step, s.error]).toEqual(['form', GYM_FIRST_WORDS.keepTrying]);
+    await startVerify();
+    s = useGymFirst.getState();
+    expect([s.step, s.error]).toEqual(['form', GYM_FIRST_WORDS.keepTrying]);
+    expect([seen.starts, seen.opened]).toEqual([0, 0]);
+  });
+
+  it('her own tap with the stand-in off again: "not on the list", as before', async () => {
+    setQaJoinProofBuild(true);
+    setQaLateClaim(true);
+    await notOnListNow();
+    setQaLateClaim(false);
+    await startVerify();
+    expect(useGymFirst.getState().step).toBe('notOnList');
+  });
+
+  it('a store build: the switch does nothing', async () => {
+    setQaLateClaim(true);
+    expect((await notOnListNow()).step).toBe('notOnList');
   });
 });

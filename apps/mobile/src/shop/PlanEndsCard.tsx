@@ -21,8 +21,10 @@ import { color, space, type } from '@/theme/tokens';
 
 import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
+import { beginGymJob } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipShown } from './membershipShown';
 import { planEndsInDays, planEndsWords } from './planEnds';
 
 export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
@@ -35,6 +37,7 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
     useCallback(() => {
       if (!memberId || !memberKey) return undefined;
       let live = true;
+      const stillMine = beginGymJob(memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
         const show = (a: Parameters<typeof planEndsInDays>[0]): void => {
           if (!live) return;
@@ -55,8 +58,12 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
         const r = await apiMembership(memberKey);
         if (!live) return;
         if (r.ok) {
-          show(r.data);
-          void keepMembership(memberId, r.data).then(() => refreshGymReminders());
+          // TF-121: keep (and show) what the Gym tab card shows, never the server's raw answer over it (QA builds:
+          // the made-up answer or a stand-in plan). No link, or another member's: the server's answer, as before.
+          const link = useGymShop.getState().link;
+          const answer = link && link.memberId === memberId ? membershipShown(r.data, link) : r.data;
+          show(answer);
+          void keepMembership(memberId, answer, { stillMine }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           show(null);
         }

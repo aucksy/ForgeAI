@@ -26,13 +26,13 @@ appId: com.mettleup.app
     env:
       PAGE: "Muscle tips"
 - extendedWaitUntil:
-    visible: '.*Now and then, Up next suggests one change when your routines leave out a muscle group or train one much less than the others.*'
+    visible: '.*Now and then, when Up next shows a routine, it suggests one change if your routines leave out a muscle group or train one much less than the others.*'
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '.*Now and then, Up next suggests one change when your routines leave out a muscle group or train one much less than the others.*'
+      FIND: '.*Now and then, when Up next shows a routine, it suggests one change if your routines leave out a muscle group or train one much less than the others.*'
 - assertNotVisible: '(?i).*easy add.*'
 - assertNotVisible: '.*last 3 weeks.*'
 - tapOn:

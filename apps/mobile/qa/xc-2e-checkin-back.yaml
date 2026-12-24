@@ -1,0 +1,20 @@
+# Phone conditions (UAT WP7), condition 2e (R-1142), after xc-2e-checkin-stalled.yaml: the line works again. ONE tap on
+# "Check in" checks her in. The page stays open: xc-2b-checkin-online-done.yaml goes on from it. When condition 2e failed,
+# run-conditions.sh closes the app, opens the poster's link and runs this flow once, so the page can be a fresh one.
+appId: com.mettleup.app
+---
+# in-view: a fresh page after a cold start can take a while; the look below is the strict one
+- extendedWaitUntil:
+    visible: "^Check in$"
+    timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: "You're checked in.*"
+    timeout: 60000
+- takeScreenshot: xc2e-02-checkin-back

@@ -185,13 +185,17 @@ export interface RemoveAnswer {
   removed: { appLinks: number; records: number; alerts: number; orders: number };
 }
 
-/** Removes one person completely (test gyms only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is. */
-export async function removeTestMember(key: string, target: RemoveTarget): Promise<RemoveAnswer> {
+/**
+ * Removes one person completely (test gyms only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is.
+ * `sure` (F476, supabase 0175): the owner typed REMOVE. Sent only when true, so a server before 0175 still answers.
+ */
+export async function removeTestMember(key: string, target: RemoveTarget, sure = false): Promise<RemoveAnswer> {
   const r = await call<Row>('owner_remove_test_member', {
     p_key: key,
     p_member: 'memberId' in target ? target.memberId : null,
     p_app_member: 'appMemberId' in target ? target.appMemberId : null,
     p_enquiry: 'enquiryId' in target ? target.enquiryId : null,
+    ...(sure ? { p_sure: true } : {}),
   });
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const removed = (r?.removed ?? {}) as Row;
@@ -199,6 +203,45 @@ export async function removeTestMember(key: string, target: RemoveTarget): Promi
     version: typeof r?.version === 'number' ? r.version : null,
     removed: { appLinks: n(removed.appLinks), records: n(removed.records), alerts: n(removed.alerts), orders: n(removed.orders) },
   };
+}
+
+/**
+ * F395 "Start as a new member" (supabase 0165): removed as removeTestMember, plus the app accounts reset and the
+ * codes of those kept (STAFF, PLUS, REAL_GYM, OTHER_MEMBER, OLDER). `again`: a second tap after a lost answer got
+ * the first answer back (nothing more was deleted).
+ */
+export interface StartFreshAnswer extends RemoveAnswer {
+  accounts: { reset: number; kept: string[] };
+  again: boolean;
+}
+
+/** Reads a stored or live 0165 answer. PURE (exported for the tests). */
+export function readStartFreshAnswer(r: Row | null | undefined): StartFreshAnswer {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const removed = (r?.removed ?? {}) as Row;
+  const accounts = (r?.accounts ?? {}) as Row;
+  const kept = Array.isArray(accounts.kept) ? accounts.kept.filter((k): k is string => typeof k === 'string') : [];
+  return {
+    version: typeof r?.version === 'number' ? r.version : null,
+    removed: { appLinks: n(removed.appLinks), records: n(removed.records), alerts: n(removed.alerts), orders: n(removed.orders) },
+    accounts: { reset: n(accounts.reset), kept },
+    again: r?.again === true,
+  };
+}
+
+/**
+ * Starts one test member again as new (Crispy Curves only). Throws NOT_TEST_GYM / OWNER_ONLY / NOT_FOUND / ... as-is.
+ * `sure`: as removeTestMember.
+ */
+export async function startTestMemberFresh(key: string, target: RemoveTarget, sure = false): Promise<StartFreshAnswer> {
+  const r = await call<Row>('owner_start_test_member_fresh', {
+    p_key: key,
+    p_member: 'memberId' in target ? target.memberId : null,
+    p_app_member: 'appMemberId' in target ? target.appMemberId : null,
+    p_enquiry: 'enquiryId' in target ? target.enquiryId : null,
+    ...(sure ? { p_sure: true } : {}),
+  });
+  return readStartFreshAnswer(r);
 }
 
 // ---------------------------------------------------------------- gym messages (0008)

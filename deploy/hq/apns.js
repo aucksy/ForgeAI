@@ -9,6 +9,7 @@
 // Without the key, iPhone pop-ups are skipped (one log line a run); Android is never held back.
 
 import { b64url } from './push.js';
+import { PUSH_WAIT_MS } from './webpush.js';
 
 export const APNS_TEAM = '6LR22K4WZ9';
 export const APNS_TOPIC = 'com.mettleup.app';
@@ -140,6 +141,8 @@ export async function sendApns(env, address, fcm, { fetchImpl = fetch, now = Dat
         method: 'POST',
         headers: { ...headers, authorization: `bearer ${jwt}`, 'content-type': 'application/json' },
         body: text,
+        // R-1232: as every outside call of the pop-up job, an Apple that never answers holds nobody up.
+        signal: AbortSignal.timeout(PUSH_WAIT_MS),
       });
       status = res.status;
       const raw = await res.text();

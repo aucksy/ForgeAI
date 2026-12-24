@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Linking } from 'react-native';
 
+import { AlertKindRow } from '@/components/settings/AlertKindRow';
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { LinkRow } from '@/components/stats/parts';
 import { GlassCard } from '@/components/ui';
@@ -151,6 +152,8 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
           onPress={() => void turnOn().catch((e: unknown) => console.warn('[ForgeErr] gym notices: turning notifications on', e))}
         />
       ) : null}
+      {/* R-1136: only this kind is off in the phone's settings, or the app rings for it itself. */}
+      <AlertKindRow kind="gym-messages" on={on} />
     </>
   );
 }
@@ -197,6 +200,8 @@ export function GymRemindersSwitch({ gymName }: { gymName: string }) {
           onPress={() => void Linking.openSettings().catch((e: unknown) => console.warn('[ForgeErr] app settings did not open', e))}
         />
       ) : null}
+      {/* R-1136: only this kind is off in the phone's settings, or it makes no sound there. */}
+      <AlertKindRow kind="gym-reminders" on={on} />
     </>
   );
 }

@@ -113,7 +113,8 @@ describe('R-75: the finish list opens with the arrow on the right', () => {
     // R-147: the big kg card at the top holds the exercise list when it compares with last time;
     // the line keeps it otherwise (no comparison in the card, the AI note).
     expect(finish).toMatch(/<CompareNote text=\{note\.text\} exercises=\{heroCompared \? undefined : note\.exercises\} cause=\{note\.cause\}( onOpenLast=\{[^}]*\})? \/>/);
-    expect(finish).toMatch(/<KgHeroCard hero=\{hero\.hero\} exercises=\{heroCompared \? hero\.exercises : undefined\}/);
+    // F438 (owner yes 19 Dec 2026): the kg card is drawn inside the orange card (onEmber).
+    expect(finish).toMatch(/<KgHeroCard onEmber hero=\{hero\.hero\} exercises=\{heroCompared \? hero\.exercises : undefined\}/);
     const card = fs.readFileSync('src/tracker/components/CompareNote.tsx', 'utf8');
     expect(card).toContain("name=\"chevron-right\"");
     expect(card).toContain('accessibilityState={{ expanded: open }}');

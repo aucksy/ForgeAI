@@ -1,0 +1,186 @@
+# R-1103 lab try-out round (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b row 5 (#12 F457, spec
+# desk-request "The gym icon pop-up closes once the icon is added") and 7c on a phone with workouts. The run's brand
+# gym (BCODE / BGYM: it has a logo, so the pop-up can offer it). From the demo (gate-demo), as brand-welcome.yaml:
+#  1. join BGYM by its link (Google and the WhatsApp verify answered "ok" / "found" by the QA stand-ins)
+#  2. 7c: Workout tab -> New routine -> Add exercise: the exercise list BEFORE any search; then one exercise
+#  3. start the routine, one set, finish: the first finished workout since the link brings the gym icon pop-up
+#  4. "Add to home screen" -> Android's own add question -> Add: the pop-up closes; NEGATIVE: no "Last step: remove
+#     the MettleUp icon" page (now or a few seconds later)
+# run-device-qa.sh (part_ulab1b) then reads `dumpsys shortcut` for the pinned "gym" shortcut.
+# Pictures rel-1b-*.png (copied into uat-release). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+# ---------------------------------------------------------------- 1. join BGYM by its link
+- openLink: "mettleup://qa-google?answer=ok&first=QA&last=Member"
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${BCODE}"
+- openLink: "mettleup://j/${BCODE}"
+# in-view: either screen opens at its top, where its heading is
+- extendedWaitUntil:
+    visible: "^Sign in to join ${BGYM}$|^Verify your gym membership to unlock MettleUp Plus$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "^Sign in to join ${BGYM}$"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - tapOn: "^Continue with Google$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "QA"
+      LAST: "Member"
+      PHONE: "9876500078"
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 45000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 15000
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# ---------------------------------------------------------------- 2. 7c: New routine -> Add exercise, no search
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "workout-new-routine"
+- tapOn:
+    id: "workout-new-routine"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# in-view: the first rows sit under the search box at the top of the picker
+- extendedWaitUntil:
+    visible: "^Add (?!exercises?$).+"
+    timeout: 15000
+- takeScreenshot: rel-1b-7c-02-exercise-list-with-workouts
+- tapOn: "Search exercises"
+- inputText: " dumbbell pullover"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Dumbbell Pullover$"
+- tapOn:
+    text: "^Add Dumbbell Pullover$"
+    index: 0
+# in-view: the editor is back on top with the one exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+# ---------------------------------------------------------------- 3. one set, finish
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+- tapOn:
+    id: "routines-start-routine"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dumbbell Pullover set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Dumbbell Pullover set 1 weight, .*'
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Dumbbell Pullover set 1 weight, .*"
+      VALUE: " 15"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Dumbbell Pullover set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Dumbbell Pullover set 1"
+- runFlow: sub-uat-r358-finish.yaml
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- tapOn: "^Done$"
+# ---------------------------------------------------------------- 4. the gym icon pop-up
+# in-view: the pop-up is a sheet over the tabs; its title is at its top
+- extendedWaitUntil:
+    visible: "^Put ${BGYM} on your home screen$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-icon-offer-add"
+- takeScreenshot: rel-1b-5-01-icon-popup
+- tapOn:
+    id: "gym-icon-offer-add"
+# Android's own question (the launcher's "Add to home screen" sheet), as uat-rel-t74-gym-icon.yaml: any of its add
+# buttons. The pop-up's own button has turned into "I added it" by now, so only Android's matches.
+- extendedWaitUntil:
+    visible: "(?i)^(add to home screen|add automatically|add)$"
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '(?i)^(add to home screen|add automatically|add)$'
+- takeScreenshot: rel-1b-5-02-android-asks
+- tapOn: "(?i)^(add to home screen|add automatically|add)$"
+# The pop-up closes once the icon is on the home screen (R-1103 #12).
+- extendedWaitUntil:
+    notVisible: "^Put ${BGYM} on your home screen$"
+    timeout: 20000
+# NEGATIVE: no second page about the MettleUp icon.
+# in-view: a page would be a sheet over the whole screen
+- assertNotVisible: "(?i).*last step.*|.*remove the mettleup icon.*"
+# in-view: the pop-up's buttons would sit in its sheet over the screen
+- assertNotVisible:
+    id: "gym-icon-offer-close"
+# in-view: the pop-up's buttons would sit in its sheet over the screen
+- assertNotVisible:
+    id: "gym-icon-offer-check"
+- takeScreenshot: rel-1b-5-03-after-add
+# A few seconds later (the app came back from Android's question): still nothing.
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+# in-view: a page would be a sheet over the whole screen
+- assertNotVisible: "(?i).*last step.*|.*remove the mettleup icon.*|^Put ${BGYM} on your home screen$|^Not added$"
+- takeScreenshot: rel-1b-5-04-settled

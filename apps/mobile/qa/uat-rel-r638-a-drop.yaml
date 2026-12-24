@@ -21,6 +21,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 - runFlow:
     file: sub-find.yaml
     env:
@@ -285,7 +288,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Remove set'
 - tapOn: "Remove set"
-# The "Set removed · Undo" bar goes by itself after 4 s: picture and Undo at once, the checks after the
+# The "Set removed · Undo" bar goes by itself after 6 s: picture and Undo at once, the checks after the
 # second removal below.
 # in-view: the "Set removed" bar is pinned at the bottom of the workout screen
 - extendedWaitUntil:
@@ -293,7 +296,7 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: rel-r638-07-drop-removed
 - tapOn:
-    text: "^Undo$"
+    text: 'Undo: Set removed|^Undo$'
     waitToSettleTimeoutMs: 300
 - runFlow:
     file: sub-find.yaml

@@ -11,7 +11,7 @@
  * row's view-model: logic/deskAsk.ts. The rows come from the store, which the panel refreshes on focus and on alerts.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
@@ -19,6 +19,7 @@ import { t } from '../lang/lang';
 import { dateISOFromEpoch, formatDay, relativeDay } from '../logic/dates';
 import { firstName, isAlreadyDone } from '../logic/decline';
 import {
+  askResult,
   changeNumberOnRecord,
   closeAsNotMember,
   deskAskRow,
@@ -29,12 +30,14 @@ import {
   type PlanLine,
 } from '../logic/deskAsk';
 import { formatPhone } from '../logic/members';
+import { deskOpenStep } from '../logic/openRequest';
 import { useAppMembers } from '../shop/AppMembers';
 import { useCrm } from '../store';
 import type { Enquiry, Member } from '../types';
 import { Button, Card, ErrorBanner, Row, SectionTitle, Sheet, color, font, space } from './kit';
 import { useNeedsYou } from './NeedsYou';
 import { useOffline } from './offlineContext';
+import { formIsOpen, type JoinToOpen } from './openRequest';
 import { navigate } from './router';
 import { MakeMemberFlow } from './screens/Enquiries';
 
@@ -45,7 +48,8 @@ function planWords(p: PlanLine | null): string {
   return t('{plan} ended {date}', { plan: p.planName, date: formatDay(p.endsOn) });
 }
 
-export function DeskAskCard() {
+/** `open`: the request that a tap on its alert or on its "Needs you" line opened (RequestLander.tsx). */
+export function DeskAskCard({ open = null }: { open?: JoinToOpen | null } = {}) {
   const { snapshot } = useCrm();
   const rows = useMemo(() => waitingDeskAsks(snapshot.enquiries), [snapshot.enquiries]);
   // Kept while the flow runs: the row itself goes away as soon as the member is saved.
@@ -53,8 +57,13 @@ export function DeskAskCard() {
   const [error, setError] = useState<string | null>(null);
   // "Someone else already handled this request.": the row has left; the line stays until the next tap.
   const [notice, setNotice] = useState<string | null>(null);
+  // R-1189 (D7): what the desk's own answer did. It stays, with the title, also when no row is left, until the next tap in
+  // the card; leaving Today ends it (the card is gone then).
+  const [result, setResult] = useState<ReturnType<typeof askResult> | null>(null);
   // Review fix: once the last row has gone the card hides; a stale line must not come back with the next request.
   const noRows = rows.length === 0;
+  // The `open` already used: the rows can be drawn anew (the last one left, a new one came), and must not open it again.
+  const used = useRef<JoinToOpen | null>(null);
   useEffect(() => {
     if (noRows) {
       setError(null);
@@ -62,12 +71,12 @@ export function DeskAskCard() {
     }
   }, [noRows]);
 
-  if (noRows && !making) return null;
+  if (noRows && !making && !result) return null;
 
   return (
     <>
-      {!noRows ? (
-        <div data-testid="desk-ask-card">
+      {!noRows || result ? (
+        <div data-testid="desk-ask-card" onClickCapture={() => setResult(null)}>
           <Card pad={space.lg} style={{ marginBottom: space.md }}>
             <SectionTitle>{t('Members not on your list')}</SectionTitle>
             {error ? <ErrorBanner>{error}</ErrorBanner> : null}
@@ -76,9 +85,16 @@ export function DeskAskCard() {
                 {notice}
               </p>
             ) : null}
+            {result ? (
+              <p role="status" data-testid="desk-ask-result" style={{ margin: noRows ? 0 : `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.goodText, overflowWrap: 'anywhere' }}>
+                {t(result.words, result.values)}
+              </p>
+            ) : null}
             {rows.length > 0 ? (
               <DeskAskRows
                 rows={rows}
+                open={open}
+                used={used}
                 onAdd={(enquiry) => {
                   setError(null);
                   setNotice(null);
@@ -87,6 +103,11 @@ export function DeskAskCard() {
                 onError={(m) => {
                   setNotice(null);
                   setError(m);
+                }}
+                onSaved={(said) => {
+                  setError(null);
+                  setNotice(null);
+                  setResult(said);
                 }}
                 onHandledElsewhere={() => {
                   setError(null);
@@ -123,14 +144,20 @@ type Confirm = { kind: 'change'; row: DeskAskRowView; record: Member } | { kind:
  */
 function DeskAskRows({
   rows,
+  open,
+  used,
   onAdd,
   onError,
+  onSaved,
   onHandledElsewhere,
   onTap,
 }: {
   rows: DeskAskWaiting[];
+  open: JoinToOpen | null;
+  used: { current: JoinToOpen | null };
   onAdd: (enquiry: Enquiry) => void;
   onError: (message: string) => void;
+  onSaved: (said: ReturnType<typeof askResult>) => void;
   onHandledElsewhere: () => void;
   onTap: () => void;
 }) {
@@ -148,11 +175,24 @@ function DeskAskRows({
     deskAskRow({ row, members: snapshot.members, memberships: snapshot.memberships, today, nowMs, role, offline, appMembers, linkRows }),
   );
 
-  const run = async (save: () => Promise<void>) => {
+  // F478: the request a tap on its alert or its "Needs you" line opened: a clean one opens the Add member form, as the
+  // desk's own tap on "Add as member" does. Opening saves nothing. Any other row only shows, with its ring.
+  useEffect(() => {
+    if (!open || used.current === open) return;
+    used.current = open;
+    const v = views.find((x) => x.enquiry.id === open.id);
+    if (!v || formIsOpen()) return;
+    if (deskOpenStep({ showAdd: v.showAdd, sameName: v.sameName.length > 0, offline }) === 'add') onAdd(v.enquiry);
+    // Only a new `open` opens a form: never a redraw of the rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const run = async (save: () => Promise<void>, said: ReturnType<typeof askResult>) => {
     setBusy(true);
     try {
       await save();
       setConfirm(null);
+      onSaved(said);
     } catch (e) {
       setConfirm(null);
       if (isAlreadyDone(e)) onHandledElsewhere();
@@ -177,7 +217,7 @@ function DeskAskRows({
           // "Add as member" steps back to a plain one; every other row keeps "Add as member" as the main button.
           const updateFirst = v.sameName.some((s) => s.action === 'update');
           return (
-            <div key={enquiry.id} data-testid="desk-ask-row" style={{ display: 'flex', flexDirection: 'column', gap: space.sm, minWidth: 0 }}>
+            <div key={enquiry.id} data-testid="desk-ask-row" data-request-row={enquiry.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: space.sm, minWidth: 0 }}>
               <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>
                 {`${enquiry.name} · ${formatPhone(enquiry.phone)} · ${t('Says they are a member')}`}
               </div>
@@ -294,15 +334,17 @@ function DeskAskRows({
                 data-testid="desk-ask-change-confirm"
                 onClick={() => {
                   const { row, record } = confirm;
-                  void run(() =>
-                    changeNumberOnRecord(
-                      { updateEnquiry, updateMember },
-                      {
-                        enquiry: row.enquiry,
-                        record,
-                        noteLine: numberChangeNote(formatPhone(record.phone), formatDay(today)),
-                      },
-                    ),
+                  void run(
+                    () =>
+                      changeNumberOnRecord(
+                        { updateEnquiry, updateMember },
+                        {
+                          enquiry: row.enquiry,
+                          record,
+                          noteLine: numberChangeNote(formatPhone(record.phone), formatDay(today)),
+                        },
+                      ),
+                    askResult('changed', row.enquiry.name),
                   );
                 }}
               >
@@ -336,7 +378,10 @@ function DeskAskRows({
                 data-testid="desk-ask-close-confirm"
                 onClick={() => {
                   const { row } = confirm;
-                  void run(() => closeAsNotMember({ updateEnquiry }, { enquiry: row.enquiry, nowMs: Date.now(), byName: takerOf(session).name }));
+                  void run(
+                    () => closeAsNotMember({ updateEnquiry }, { enquiry: row.enquiry, nowMs: Date.now(), byName: takerOf(session).name }),
+                    askResult('closed', row.enquiry.name),
+                  );
                 }}
               >
                 {busy ? t('Saving…') : t('Close request')}

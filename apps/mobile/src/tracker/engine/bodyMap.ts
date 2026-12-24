@@ -171,14 +171,25 @@ function daysBetween(fromISO: string, toISO: string): number {
   return Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / 86_400_000);
 }
 
-/** "today", "yesterday", "5 days ago", "3 weeks ago", "never". */
+/** "less than a day ago" (the member never reads "today" about a workout, R-1112), "yesterday", "5 days ago", "3 weeks ago", "never". */
 export function agoText(lastISO: string | undefined, todayISO: string): string {
   if (!lastISO) return 'never';
   const d = Math.max(0, daysBetween(lastISO, todayISO));
-  if (d === 0) return 'today';
+  if (d === 0) return 'less than a day ago';
   if (d === 1) return 'yesterday';
   if (d < 14) return `${d} days ago`;
   return `${Math.floor(d / 7)} weeks ago`;
+}
+
+/**
+ * The muscle sheet's age words: "trained 3 days ago", or "not trained yet" for a muscle no logged workout has trained.
+ * Null while the days are not read (or the read failed), so the sheet never says "not trained yet" about a muscle it
+ * does not know (R-1112 review, 23 Dec 2026). PURE.
+ */
+export function trainedText(last: ReadonlyMap<Muscle, string> | null, muscle: Muscle, todayISO: string): string | null {
+  if (!last) return null;
+  const day = last.get(muscle);
+  return day ? `trained ${agoText(day, todayISO)}` : 'not trained yet';
 }
 
 /**

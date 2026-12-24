@@ -1,5 +1,5 @@
 /**
- * R-658 (F292): on the admin panel's WhatsApp check, coming back from WhatsApp shows only "Checking your number…"
+ * R-658 (F292): on the admin panel's WhatsApp check, coming back from WhatsApp shows only "Checking your number…" (old words on purpose)
  * for 20 seconds: no "Send the message in WhatsApp" title, no message box, no big green button. After 20 seconds
  * with no message: "We have not got your message yet", what to check, and "Open WhatsApp again".
  * Design: docs/designs/R-658.md. R-448's 20-second rule (waitPhase) stays; this adds what each phase draws.

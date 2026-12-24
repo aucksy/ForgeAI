@@ -25,13 +25,22 @@ vi.mock('@/shop/gymApi', () => ({
     api.calls.push('member_membership');
     return api.plan;
   },
+  // TF-121: the kept plan goes through membershipShown.ts, which loads findGymApi (it reads these at load).
+  apiClaimPhone: async () => null,
+  apiFindGyms: async () => null,
 }));
+// TF-121: membershipShown.ts reads the build's extra (the QA stand-ins); the unit lane has no native modules.
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+
+// R-1132: the answers are kept for the account they were asked for (gymJob.ts); there is no database here: signed out.
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
 
 import { autoAnswerFromRow } from '@/shop/autoReminders';
 import { useGymShop } from '@/shop/gymStore';
 import {
   GYM_REMINDERS_JOINED_KEY,
   GYM_REMINDERS_KEY,
+  GYM_REMINDERS_SENT_KEY,
   GYM_REMINDER_STORAGE_KEYS,
   cancelGymReminders,
   forgetGymReminders,
@@ -148,12 +157,12 @@ describe('gym reminders on the phone', () => {
     expect(days()).toHaveLength(1);
   });
 
-  it('leaving the gym cancels every one and forgets what was kept', async () => {
+  it('leaving the gym cancels every one and forgets what was kept, except which one-offs came (R-1144)', async () => {
     await syncGymReminders();
     useGymShop.setState({ link: null });
     await forgetGymReminders();
     expect(days()).toEqual([]);
-    for (const k of GYM_REMINDER_STORAGE_KEYS) expect(mem.has(k)).toBe(false);
+    for (const k of GYM_REMINDER_STORAGE_KEYS) if (k !== GYM_REMINDERS_SENT_KEY) expect(mem.has(k)).toBe(false);
     // A sync after leaving sets nothing (and asks nothing).
     api.calls = [];
     await syncGymReminders();

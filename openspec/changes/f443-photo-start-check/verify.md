@@ -76,3 +76,9 @@ I see no compile error, but this is reading, not a compile (see the top find).
 No F443 error in any of the 22 phone jobs. Open: the feedback voice proof (a new flow, after the hold) and the 10-round
 watch. Side find (not F443): every phone job logs "[plan] could not tell whether this phone has an account ... DB not
 initialised"; a separate row for the main chat.
+
+## Addition by the builder, 22 Dec 2026 (not by the fresh verifier)
+
+The feedback voice row now has a phone proof: run 50972379923 (part u878, lab/f443-voice 026c0bfa819c) is green and took the
+"Listening" path, so the recorder started and stopped. Speech to text is not proven there. Details, and the one harmless
+"already released" warning on leaving the page while it records, are in docs/changes/R-1110.json (G6).

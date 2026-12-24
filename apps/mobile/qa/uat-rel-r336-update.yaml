@@ -113,6 +113,7 @@ appId: com.mettleup.app
     timeout: 10000
 - assertVisible: "A new version of MettleUp is ready\\. Update"
 - takeScreenshot: rel-r336-05-after-back
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 # ---------------------------------------------------------------- 5. negative (R-364): never during a workout
 - runFlow: sub-workout-fresh.yaml
 - runFlow:

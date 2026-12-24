@@ -33,8 +33,9 @@ never wired to anything. This is the lock:
      file (owner's laptop rule: one small test file, one worker) when node and node_modules are there; the rest is
      named, and land CI runs it before main moves.
 
-Exit 0 = push, 1 = a check failed (each printed), 2 = refused direct push to main. A hook crash prints why and
-lets the push through (a broken hook must never trap work), and says so loudly.
+Exit 0 = push, 1 = a check failed (each printed), 2 = refused direct push to main. A crash of this check (R-1222, 23 Dec
+2026: on a full laptop it crashed and said "push allowed", also for main) stops a push to main with exit 1, "run it
+again"; a push to another branch goes on with a loud line, because land CI runs every check before main moves.
 
 Run by hand: python scripts/ci/prepush_fast.py --sha HEAD --ref refs/heads/land/x   (or --plan to list the steps)
 The try-out's checks job: python3 scripts/ci/prepush_fast.py --ci-steps --base <sha>   (every step whose READS the
@@ -62,6 +63,7 @@ ZERO = "0" * 40
 # left to the try-out (lab/ pushes) or land CI, with one line saying so.
 STEP_TIMEOUT = 60
 TEST_TIMEOUT = 120
+COPY_TIMEOUT = 300  # R-1222: making the clean copy of the pushed commit took over 60 s on a full laptop
 # R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): steps NEVER left to CI for being
 # slow. The check that compares tests with the changed code gets this many seconds; if it still does not finish, the
 # push is stopped (it was "over 60 s here; land CI runs it", and old tests reached the cloud).
@@ -70,7 +72,12 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
             # lints are the same kind (a phone flow against the app): never left to CI either.
             "Phone-test scroll lint": 600,
             "Phone-test words still in the app (TF-031)": 600,
-            "Phone-test tap lint (R-874)": 600}
+            # R-1174: these self-tests were lines of the step above until 24 Dec 2026; they keep its rule and its limit.
+            "Phone-run tools self-tests (R-1174)": 600,
+            "Phone-test tap lint (R-874)": 600,
+            # 22 Dec 2026 (framework closing, fix 4): tests that still expect words or code this push removed.
+            "Stale-test guards (R-1050)": 600}
+NEAR = 0.5  # R-1174: a MUST_RUN step that used more than this part of its limit says so, before it stops a push
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
@@ -179,12 +186,15 @@ def script_for(step, sha, base, ref, summary, python, lint="", drop_self_tests=F
 # ---------------------------------------------------------------- pushes and tests alone (pure)
 
 def parse_pushes(text):
-    """git's pre-push stdin -> [{sha, ref, remote_sha}] for branch pushes that send a commit. PURE."""
+    """git's pre-push stdin -> [{sha, ref, remote_sha}] for branch pushes that send a commit. PURE. Read from the end:
+    the local name may hold spaces (`HEAD^{/fix bug}`). A line it cannot read raises: it was skipped, with every check."""
     out = []
     for ln in (text or "").splitlines():
-        p = ln.split()
-        if len(p) != 4:
+        if not ln.strip():
             continue
+        p = ln.rsplit(None, 3)
+        if len(p) != 4:
+            raise ValueError(f"cannot read this line of git: {ln!r}")
         _, sha, ref, rsha = p
         if sha == ZERO or not ref.startswith("refs/heads/"):
             continue
@@ -231,6 +241,19 @@ def id_clash(ref, main_rows, pushed_rows, files):
             + "\n  ".join(probs))
 
 
+def bad_rows(ref, pushed_rows, files):
+    """None, or the refusal line when a push to land/ or main changes the fault log and a row in it is not valid: the
+    check job on main is red for every chat then (TF-217, TF-226, and once more on 22 Dec 2026). PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
+    probs = [f"{r.get('id')}: {p}" for r in pushed_rows for p in tf.row_problems(r)]
+    return (f"prepush_fast: the push of {ref} is stopped: a fault row is not valid.\n  " + "\n  ".join(probs)
+            if probs else None)
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -259,6 +282,16 @@ def git(*args, cwd=ROOT, timeout=60):
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=timeout)
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def must_git(*args, cwd=ROOT, timeout=60):
+    """git() for an answer the checks stand on: an error raises (R-1222: "" read as "no file changed", so nothing ran and
+    the push was called clean)."""
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {args[0]}: {r.stderr.strip()[-300:] or 'error ' + str(r.returncode)}")
+    return r.stdout.strip()
 
 
 def find_bash():
@@ -335,6 +368,15 @@ def on_timeout(name, ref):
     return "skip", timeout_line(name, ref)
 
 
+def near_limit(name, took):
+    """PURE. The line for a MUST_RUN step that used more than NEAR of its limit, else None (R-1174: the words check grew
+    from 3 lines to 27 and nobody saw it, until it stopped three good pushes in one night)."""
+    limit = MUST_RUN.get(name)
+    if limit is None or took <= limit * NEAR:
+        return None
+    return f"NOTE {name}: used {took:.0f} of {limit} s; make it faster before it stops a push"
+
+
 def timeout_line(name, ref):
     if ref.startswith("refs/heads/lab/"):
         return f"{name}: runs first in the try-out (over {STEP_TIMEOUT} s here)"
@@ -388,6 +430,14 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
     return cmds, notes
 
 
+def must_run_name(cmd):
+    """PURE. The MUST_RUN step an extra_plan() line stands for (it runs there when the step itself is not a quick
+    step), else None. Such a line gets the step's own limit and stops the push when it does not finish."""
+    if "flows_to_check.py" in cmd:
+        return R895
+    return R1050 if "changed_words_guard.py" in cmd or "fixed_dates_guard.py" in cmd else None
+
+
 def run_extra(work, files, python, node, base, sha, quick_names=None):
     """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed)."""
     import shlex
@@ -409,7 +459,11 @@ def run_extra(work, files, python, node, base, sha, quick_names=None):
             continue
         argv = shlex.split(c)
         argv[0] = {"python3": python, "node": node}.get(argv[0], argv[0])
-        rc, out = run_capture(argv, work, env, TEST_TIMEOUT)
+        name = must_run_name(c)
+        rc, out = run_capture(argv, work, env, MUST_RUN[name] if name else TEST_TIMEOUT)
+        if rc is None and name:
+            problems.append(on_timeout(name, "")[1])
+            continue
         if rc is None:
             print(f"  {c}: over {TEST_TIMEOUT} s here; land CI runs it", flush=True)
             continue
@@ -573,6 +627,9 @@ def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
                     continue
                 rc, out = r
                 print(f"  {'ok ' if rc == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
+                note = near_limit(s["name"], took)
+                if note:
+                    print(f"  {note}", flush=True)
                 if rc != 0:
                     tail = out.strip().splitlines()[-25:]
                     problems.append(f"{s['name']} (ci.yml would fail on it):\n      " + "\n      ".join(tail))
@@ -678,7 +735,7 @@ def cache_path():
 
 
 def cache_key(sha, base, work, ref=""):
-    tree = git("rev-parse", f"{sha}^{{tree}}")
+    tree = must_git("rev-parse", f"{sha}^{{tree}}")
     me = b""
     for p in (os.path.join(work, "scripts", "ci", "prepush_fast.py"), os.path.join(work, ".github", "workflows", "ci.yml")):
         try:
@@ -704,16 +761,42 @@ def remember(key):
     except (OSError, ValueError):
         keys = []
     keys = ([key] + [k for k in keys if k != key])[:200]
-    with open(cache_path(), "w", encoding="utf-8") as f:
-        json.dump(keys, f)
+    try:
+        with open(cache_path(), "w", encoding="utf-8") as f:
+            json.dump(keys, f)
+    except OSError:  # a full disk: the next push checks again
+        pass
 
 
-def ci_before(ref, remote_sha, merge_base, parent):
+def make_copy(tmp, sha):
+    """A clean copy of the pushed commit in `tmp`, or an error. A half-made folder is not a copy."""
+    rc, out = run_capture(["git", "worktree", "add", "--detach", "--quiet", tmp, sha], ROOT, dict(os.environ), COPY_TIMEOUT)
+    if rc != 0:
+        why = f"over {COPY_TIMEOUT} s" if rc is None else out.strip()[-300:]
+        raise RuntimeError(f"could not make a clean copy of the pushed commit ({why})")
+
+
+def drop_copy(tmp):
+    """Remove that copy. Never raises: the answer of the checks stands. rmtree first: `git worktree remove` follows a
+    Windows junction and empties the folder that it points to; rmtree removes only the link."""
+    try:
+        shutil.rmtree(tmp, ignore_errors=True)
+        if os.path.isdir(tmp):
+            print(f"  (could not remove {tmp}; remove it later)")
+        else:
+            run_capture(["git", "worktree", "remove", "--force", "--force", tmp], ROOT, dict(os.environ), 120)
+    except Exception as e:  # noqa: BLE001
+        print(f"  (could not clear {tmp}: {type(e).__name__})")
+
+
+def ci_before(ref, remote_sha, merge_base, parent, forced=False):
     """PURE. The base ci.yml's range steps read (`steps.range.outputs.base || github.event.before`), so the laptop
     runs them on the SAME range as CI (R-1099, F438 CI 50490143107): a land/ branch -> the merge base with main (the
-    "Push range" step); any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
+    "Push range" step), and so does a push that moves a
+    branch (forced: the replaced commit is no part of it, so its range holds what others landed on main, TF-252 day);
+    any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
     the parent commit, as the steps' own `base=HEAD~1` fallback does."""
-    if ref.startswith("refs/heads/land/"):
+    if forced or ref.startswith("refs/heads/land/"):
         return merge_base
     if remote_sha and remote_sha != ZERO:
         return remote_sha
@@ -729,7 +812,10 @@ def check_push(p, python, node, fetch=True):
                            cwd=ROOT, capture_output=True, timeout=20)
         except subprocess.TimeoutExpired:
             print("  (could not fetch main in 20 s: using the local copy of origin/main)")
-    base = git("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
+    ask = must_git if to_main(ref) else git  # main: an error stops the push, it never makes the range smaller
+    base = ask("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
+    if not base:
+        raise RuntimeError("git cannot say where this push starts")
     if to_main(ref):
         dbase = p["remote_sha"] if p["remote_sha"] != ZERO else base
         r = subprocess.run([python, os.path.join(HERE, "land.py"), "direct-check", "--base", dbase, "--head", sha],
@@ -741,34 +827,41 @@ def check_push(p, python, node, fetch=True):
                 print("prepush_fast: the direct-to-main check could not run (above); the push to main is stopped. "
                       "Push to land/<topic> instead.")
             return 2
-    files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
-    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base)
+    files = [f for f in must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
+    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base,
+                       forced=p["remote_sha"] != ZERO and git("merge-base", p["remote_sha"], sha) != p["remote_sha"])
     if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
         before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
+    import test_faults as tf
+    pushed, hold = None, None
+    if FAULT_LOG in files:  # read first: main's own copy may be the broken one that this push repairs
+        try:
+            pushed = tf.load(must_git("show", f"{sha}:{FAULT_LOG}"))
+        except ValueError as e:
+            if to_main(ref):  # R-1222: nothing reads it again before it is on main
+                print(f"prepush_fast (R-1222): the push is stopped: {FAULT_LOG} in this push cannot be read: {e}")
+                return 1
+            print(f"  (could not read {FAULT_LOG} in this push: {e})")
     try:
-        import test_faults as tf
-        main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
+        main_rows = tf.load(ask("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
         today = time.strftime("%Y-%m-%d", time.gmtime())
-        hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
-        if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
-            hold = id_clash(ref, main_rows, tf.load(git("show", f"{sha}:{FAULT_LOG}")), files)
+        hold = unknown_hold(ref, main_rows, files, must_git("log", "-1", "--format=%B", sha), today)
+        if not hold and pushed is not None:  # machine-wait: a number main holds for another fault stops the push
+            hold = id_clash(ref, main_rows, pushed, files) or bad_rows(ref, pushed, files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
-        hold = None
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")
     if hold:
         print(hold)
         return 1
-    head = git("rev-parse", "HEAD")
-    dirty = git("status", "--porcelain", "--untracked-files=no")
+    head = must_git("rev-parse", "HEAD")
+    dirty = must_git("status", "--porcelain", "--untracked-files=no")
     work, tmp = ROOT, None
-    if head != sha or dirty:
-        tmp = tempfile.mkdtemp(prefix="prepush-")
-        os.rmdir(tmp)
-        if not git("worktree", "add", "--detach", "--quiet", tmp, sha) and not os.path.isdir(tmp):
-            print("  could not make a clean copy of the pushed commit; checks skipped (land CI still runs them)")
-            return 0
-        work = tmp
     try:
+        if head != sha or dirty:
+            tmp = tempfile.mkdtemp(prefix="prepush-")
+            os.rmdir(tmp)
+            make_copy(tmp, sha)
+            work = tmp
         key = cache_key(sha, before, work, ref)
         problems, skipped = [], []
         if cached(key):
@@ -791,7 +884,26 @@ def check_push(p, python, node, fetch=True):
         return 0
     finally:
         if tmp:
-            git("worktree", "remove", "--force", tmp, timeout=120)
+            drop_copy(tmp)
+
+
+def crash_code(ref):
+    """PURE. What a crash of this check means for a push: 1 = stopped (main, or the branch is not known), 0 = it goes on."""
+    return 1 if not ref or to_main(ref) else 0
+
+
+def guarded_push(p, python, fetch=True):
+    """check_push, with one answer for every way it can crash (R-1222)."""
+    try:
+        return check_push(p, python, find_node(), fetch=fetch)
+    except Exception as e:  # noqa: BLE001 a broken check must be seen
+        why = f"{type(e).__name__}: {e}"
+        if crash_code(p["ref"]):
+            print(f"prepush_fast (R-993) CRASHED: {why}. The push to main is stopped: run it again. If it crashes again, "
+                  "push to land/<topic>.")
+        else:
+            print(f"prepush_fast (R-993) CRASHED, push allowed: {why}. Land CI runs the checks before main moves.")
+        return crash_code(p["ref"])
 
 
 def python_with_yaml():
@@ -835,16 +947,15 @@ def main(argv=None):
         pushes = [{"sha": sha, "ref": ref, "remote_sha": ZERO}]
     else:
         pushes = parse_pushes(sys.stdin.read())
-    node = find_node()
     worst = 0
     for p in pushes:
-        worst = max(worst, check_push(p, python, node, fetch="--no-fetch" not in argv))
+        worst = max(worst, guarded_push(p, python, fetch="--no-fetch" not in argv))
     return worst
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:  # noqa: BLE001 a broken hook must be seen, never trap the push
-        print(f"prepush_fast (R-993) CRASHED, push allowed: {type(e).__name__}: {e}. Fix scripts/ci/prepush_fast.py.")
-        sys.exit(0)
+    except Exception as e:  # noqa: BLE001 the branch is not known here, so it counts as main
+        print(f"prepush_fast (R-993) CRASHED: {type(e).__name__}: {e}. Nothing was checked: run it again.")
+        sys.exit(1)

@@ -11,6 +11,7 @@ import { t } from '../lang/lang';
 import { rememberNewGym } from '../logic/newGymReady';
 import { isStartLink } from '../logic/trial';
 import { Button, CheckField, ErrorBanner, TextField, color, font, space, useIsCompact } from '../ui/kit';
+import { homeAfterSignIn } from '../ui/openRequest';
 import { replace } from '../ui/router';
 import { platformOf, runningAsApp } from '../install';
 import * as authApi from './api';
@@ -69,7 +70,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
       // R-448: came in with a one-time code but HAS a PIN (forgot it?): offer a new one at once, while no old PIN
       // is needed (15 minutes after a code sign-in, 0034).
       else if (shouldOfferNewPin(signed)) rememberAskPin(signed.person.staffId, undefined, 'new');
-      replace('/');
+      homeAfterSignIn();
       adopt(signed, { online: true });
     } catch (err) {
       if (err instanceof PickGymError) {
@@ -98,7 +99,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
     return <ForgotPinForm startPhone={phone} mode={mode} onBack={() => setForgot(false)} />;
   }
   // R-448: with the WhatsApp way off, "Forgot your PIN?" still opens the other ways back in.
-  if (forgot) return <ForgotPinOther onBack={() => setForgot(false)} />;
+  if (forgot) return <ForgotPinOther startPhone={phone} onBack={() => setForgot(false)} />;
 
   // R-446 (owner, 10 Nov 2026: "after I relaunched the admin app from the installed app, the user was logged
   // out"): iPhone keeps a home-screen web app's storage apart from Safari's, so the first open always needs

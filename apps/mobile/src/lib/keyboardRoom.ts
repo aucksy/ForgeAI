@@ -42,3 +42,17 @@ export function keyboardCacheTrusted(trusted: boolean, event: 'background' | 'sh
 export function keyboardIfTyping(frame: KeyboardFrame, typing: boolean): KeyboardFrame {
   return typing ? frame : null;
 }
+
+/** F438 build: the room kept free above the iPhone keyboard for the bar on it ("Done") and a small gap, in dp. */
+export const ABOVE_KEYBOARD_GAP = 72;
+
+/**
+ * F438 build (20 Dec 2026, iPhone try-out 50607538547, picture step-283): on iPhone the keyboard covered the set box
+ * that had the cursor (Android moves it up by itself). How far the list must scroll down so a box whose bottom edge
+ * is at `boxBottom` (window dp) ends `gap` dp above the keyboard's top edge `keyboardTop`. 0 when it already shows.
+ * PURE.
+ */
+export function scrollAboveKeyboard(boxBottom: number, keyboardTop: number, gap: number = ABOVE_KEYBOARD_GAP): number {
+  if (!Number.isFinite(boxBottom) || !Number.isFinite(keyboardTop) || !(keyboardTop > 0)) return 0;
+  return Math.max(0, Math.ceil(boxBottom + gap - keyboardTop));
+}

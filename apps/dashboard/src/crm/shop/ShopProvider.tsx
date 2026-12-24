@@ -35,6 +35,7 @@ import {
   type OrderStatus,
 } from './logic';
 import { startVisiblePoll } from '../logic/visiblePoll';
+import { cleanOnSignOut } from '../logic/signOutClean';
 
 export const DEMO_GYM_NAME = 'Iron Temple Fitness';
 // R-522: was every 5 s (~720 calls an hour while the panel was in view). A minute is enough: a NEW order also
@@ -157,6 +158,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         return;
       }
       clearCloudGym();
+      cleanOnSignOut(); // R-850
       setCloud(null);
       resetOrders();
       if (gym.demo) {
@@ -311,6 +313,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     // records, so it gets `disconnectShop` instead.
     if (!cloudRef.current?.demo) throw new Error('Only a demo gym can be started over.');
     clearCloudGym();
+    cleanOnSignOut(); // R-850
     setCloud(null);
     resetOrders();
     setNotice(null);
@@ -321,6 +324,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const disconnectShop = useCallback(() => {
     // Forgets the cloud key only. Members, plans, payments and visits stay.
     clearCloudGym();
+    cleanOnSignOut(); // R-850
     setCloud(null);
     resetOrders();
   }, [resetOrders]);

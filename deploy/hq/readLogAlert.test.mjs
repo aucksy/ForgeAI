@@ -76,6 +76,8 @@ function watchWorld(status) {
       return json(404, {});
     }
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
+    // F566: a backup without a fresh copy is an outage of its own.
+    if (url === 'https://hq.mettleup.fit/backup/status') return json(200, { setUp: true, fresh: true });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
   };
   return { fetchImpl, state };
@@ -258,7 +260,8 @@ test('the every-minute run notes a failed pull at :03 (and only then)', async ()
     return new Response('[]', { status: 200 });
   };
   await quietly(() => everyMinute(env, { fetchImpl, now: () => T0 + MIN }));
-  assert.equal(kv.writes, 0, ':44 is not a read-log minute');
+  // Its own key: the hourly storage check (room.js) keeps another record in the same store.
+  assert.equal(kv.data.has(HEALTH_KEY), false, ':44 is not a read-log minute');
   await quietly(() => everyMinute(env, { fetchImpl, now: () => T0 }));
   assert.deepEqual(JSON.parse(kv.data.get(HEALTH_KEY)), { failingSince: '2026-11-16T08:43:00.000Z', why: 'key' });
 });

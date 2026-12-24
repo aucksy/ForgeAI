@@ -20,7 +20,9 @@ import { getDashboardDataPhase2 } from '@/tracker/services/dashboardPhase2';
 import { getMeaningfulPrs, meaningfulPrs } from '@/tracker/services/records';
 import { getSessionDetailWithVolume, withVolume } from '@/tracker/services/volumeService';
 import type { PlanDayFull } from '@/db/repos/planRepo';
-import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { cleanWeeklyGoal, useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
+import { readPlanGoal } from '@/tracker/services/planState';
+import { getWorkoutCounts } from '@/tracker/services/upNextService';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
 import { cvol, cwTight } from '@/ai/unitText';
 import * as routineRepo from '@/tracker/db/routineRepo';
@@ -458,6 +460,21 @@ function clampInt(v: number, lo: number, hi: number): number {
 }
 
 // ------------------------------------------------------------------- tools
+
+/**
+ * R-1143: the weekly goal (the member's own, else the days the followed plan states) and the days trained since
+ * Monday, the two numbers of the Workout tab's "This week" line. null: no goal, or one of the reads failed.
+ */
+async function weekGoalFacts(): Promise<{ goal: number; daysDone: number } | null> {
+  try {
+    const goal = cleanWeeklyGoal(useTrackerPrefs.getState().weeklyGoal) ?? (await readPlanGoal());
+    if (goal == null) return null;
+    return { goal, daysDone: (await getWorkoutCounts(todayISO())).daysThisWeek };
+  } catch (e) {
+    console.warn('[coach] the weekly goal could not be read', e);
+    return null;
+  }
+}
 
 export const COACH_TOOLS: CoachTool[] = [
   {
@@ -994,11 +1011,12 @@ export const COACH_TOOLS: CoachTool[] = [
   {
     name: 'get_dashboard_snapshot',
     description:
-      "Compact snapshot of the member's day and trends (streak, calories/protein vs targets, recovery, strength, weekly kg lifted, body weight, last workout). Use for open coaching questions.",
+      "Compact snapshot of the member's day and trends (streak, calories/protein vs targets, recovery, strength, weekly kg lifted, body weight, last workout; weekGoal = the weekly goal and the days trained that count for it, the same two numbers as on the Workout tab, null when the member has no goal). Use for open coaching questions.",
     parameters: { type: 'object', properties: {} },
     async execute() {
       // Phase 2: exactly what Home shows (volume, recovery, records, today's Targets).
       const d = await getDashboardDataPhase2();
+      const weekGoal = await weekGoalFacts();
       return {
         resultForModel: {
           today: {
@@ -1008,6 +1026,7 @@ export const COACH_TOOLS: CoachTool[] = [
           },
           streakDays: d.streakDays,
           workoutsThisWeek: d.workoutsThisWeek,
+          weekGoal,
           calories: { eaten: Math.round(d.caloriesToday), target: d.calorieTarget },
           protein: { eatenG: Math.round(d.proteinTodayG), targetG: d.proteinTargetG },
           recovery: { score: d.recovery.score, label: d.recovery.label, note: d.recovery.note },

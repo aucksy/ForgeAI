@@ -361,7 +361,7 @@ appId: com.mettleup.app
     visible: 'Finish workout\?'
     timeout: 10000
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 # The "Update routine?" sheet can open over the summary before "Workout complete" is read, and then

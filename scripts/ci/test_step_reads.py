@@ -89,6 +89,23 @@ class EveryQuickStepDeclaresItsReads(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
 
+class TheWordsCheckIsTwoSteps(unittest.TestCase):
+    """R-1174: the self-tests of the phone-run tools stand in a step of their own, so they run beside the words check.
+    Both start after the same changes, and no line is lost or runs twice."""
+
+    WORDS, TOOLS = "Phone-test words still in the app (TF-031)", "Phone-run tools self-tests (R-1174)"
+
+    def test_same_reads_same_if_and_no_line_twice(self):
+        steps = {s["name"]: s for s in quick_run_steps(CI)}
+        words, tools = steps[self.WORDS], steps[self.TOOLS]
+        self.assertEqual(words["env"]["READS"], tools["env"]["READS"])
+        self.assertEqual(words["if"], tools["if"])
+        a, b = ([ln.strip() for ln in x["run"].splitlines() if ln.strip().startswith("python3 ")] for x in (words, tools))
+        self.assertEqual(len(a + b), len(set(a + b)), "a line stands twice")
+        self.assertIn("python3 scripts/ci/selector_check.py --all", a)
+        self.assertGreaterEqual(len(a + b), 27, "a self-test is lost")
+
+
 class FlowSyntaxStep(unittest.TestCase):
     """Task 5.9 (design A5.2, TF-014): the home-made parse step is replaced by the flow syntax check (Python engine)."""
 

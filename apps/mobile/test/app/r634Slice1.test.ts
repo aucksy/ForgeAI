@@ -70,7 +70,7 @@ const CHECKS: Record<string, Check[]> = {
     { name: 'a failed merge check says so', has: /Couldn.t check these two exercises\. Try again\./, open: false },
   ],
   'app/(tabs)/workout.tsx': [
-    { name: 'a failed plan read is tried again like Up next and the week count', has: /Promise\.all\(\[upNext, week, planRead\]\)/, open: false },
+    { name: 'a failed plan read is tried again like Up next and the week count', has: /Promise\.all\(\[upNext, week, planRead, kinds\]\)/, open: false },
   ],
   'app/import/index.tsx': [
     { name: 'a failed import says where to tell us', has: /If it keeps failing, tell us in Settings → Help and feedback\./, open: false },

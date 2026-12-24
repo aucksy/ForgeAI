@@ -180,23 +180,26 @@ export function PinPrompt() {
     setOpen(false);
   };
   return (
-    <SetPinSheet
-      sessionKey={session.ownerKey}
-      phone={person.phone}
-      needsCurrent={false}
-      title={kind === 'new' ? NEW_PIN_PROMPT.title : 'Set your own PIN'}
-      intro={
-        kind === 'new'
-          ? NEW_PIN_PROMPT.intro
-          : 'Save your own PIN. Next time, sign in with your mobile number and this PIN. You won’t need a code from the owner.'
-      }
-      cancelLabel={kind === 'new' ? NEW_PIN_PROMPT.keep : 'Not now'}
-      onClose={done}
-      onSaved={() => {
-        done();
-        setSaved(true);
-      }}
-      onLost={lost}
-    />
+    // R-1189: a request opened from an alert waits for this question, and does not count it as the desk's own form.
+    <div data-pin-prompt style={{ display: 'contents' }}>
+      <SetPinSheet
+        sessionKey={session.ownerKey}
+        phone={person.phone}
+        needsCurrent={false}
+        title={kind === 'new' ? NEW_PIN_PROMPT.title : 'Set your own PIN'}
+        intro={
+          kind === 'new'
+            ? NEW_PIN_PROMPT.intro
+            : 'Save your own PIN. Next time, sign in with your mobile number and this PIN. You won’t need a code from the owner.'
+        }
+        cancelLabel={kind === 'new' ? NEW_PIN_PROMPT.keep : 'Not now'}
+        onClose={done}
+        onSaved={() => {
+          done();
+          setSaved(true);
+        }}
+        onLost={lost}
+      />
+    </div>
   );
 }

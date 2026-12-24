@@ -124,7 +124,51 @@ describe('F444 D7: the iPhone saves its address', () => {
   });
 });
 
-describe('F444 R2: the start on both phones', () => {
+describe('the iPhone listener (each read of the address also calls it)', () => {
+  /** As the iPhone library does: a read answers, and then calls the listener with the same address. */
+  async function started(os: 'ios' | 'android') {
+    const { m, fake } = await load(os);
+    const phone = { address: APPLE, heard: (_t: { data: string }): void => undefined };
+    fake.addPushTokenListener.mockImplementation(((l: typeof phone.heard) => {
+      phone.heard = l;
+      return { remove: () => undefined };
+    }) as never);
+    fake.getDevicePushTokenAsync.mockImplementation(async () => {
+      const data = phone.address;
+      // Bounded, so a loop shows as a wrong count and never as a hung test.
+      if (os === 'ios' && fake.getDevicePushTokenAsync.mock.calls.length < 20) setTimeout(() => phone.heard({ data }), 0);
+      return { type: os, data };
+    });
+    m.startPushTokenSync();
+    return { fake, phone };
+  }
+
+  it('the same address again starts no endless reading, and is saved once', async () => {
+    const { fake } = await started('ios');
+    await vi.waitFor(() => expect(h.saved).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(fake.getDevicePushTokenAsync.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(h.saved).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new address from Apple is saved', async () => {
+    const { phone } = await started('ios');
+    await vi.waitFor(() => expect(h.saved).toHaveBeenCalledTimes(1));
+    phone.address = '1e'.repeat(32);
+    phone.heard({ data: phone.address });
+    await vi.waitFor(() => expect(h.saved).toHaveBeenLastCalledWith('k1', '1e'.repeat(32), 'ios'));
+  });
+
+  it('still works: a new Google address on Android is saved', async () => {
+    const { phone } = await started('android');
+    await vi.waitFor(() => expect(h.saved).toHaveBeenCalledTimes(1));
+    phone.address = 'fcm:token-0987654321';
+    phone.heard({ data: phone.address });
+    await vi.waitFor(() => expect(h.saved).toHaveBeenLastCalledWith('k1', 'fcm:token-0987654321', 'android'));
+  });
+});
+
+describe('F444 R2: the start on both phones\', () => {
   const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
   it('noticeTaskSync starts the push address sync on iPhone too; the background check stays Android-only', () => {
     const s = src('shop/noticeTaskSync.ts');

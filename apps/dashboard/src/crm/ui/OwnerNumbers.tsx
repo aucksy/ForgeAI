@@ -49,9 +49,10 @@ import {
   type NumbersRange,
   type TrendPoint,
 } from '../logic/ownerNumbers';
+import { owedSince } from '../logic/membership';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
-import type { MessageKind } from '../logic/whatsapp';
+import { asksForMoney, type MessageKind } from '../logic/whatsapp';
 import type { Member, MemberView } from '../types';
 import { downloadCsv } from './download';
 import {
@@ -72,6 +73,7 @@ import {
   space,
   useIsCompact,
 } from './kit';
+import { HeldMoneyMark } from './offline';
 import { Link, navigate, Redirect, replace } from './router';
 import { WhatsAppSheet } from './WhatsAppSheet';
 import { DayField } from './DayField';
@@ -580,7 +582,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
               p.member.fullName,
               phoneForExport(p.member.phone),
               p.terms.length,
-              p.terms.reduce((a, t) => (t.membership.startsOn < a ? t.membership.startsOn : a), p.terms[0].membership.startsOn),
+              p.terms.map((t) => owedSince(t.membership, w.to)).reduce((a, d) => (d < a ? d : a)),
               Math.max(0, p.oldestAgeDays),
               paiseToRupees(p.totalP),
               p.member.archived ? 'Yes' : 'No',
@@ -866,6 +868,7 @@ function MemberLine({ row, first, compact, onWhatsApp }: { row: ListRow; first: 
           <span style={{ display: 'grid', minWidth: 0 }}>
             <span style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{member.fullName}</span>
             <span style={{ fontFamily: font.body, fontSize: 12, color: detailColor, textWrap: 'pretty' }}>{row.detail}</span>
+            {asksForMoney(row.message) && <HeldMoneyMark memberId={member.id} />}
           </span>
         </span>
       </Link>

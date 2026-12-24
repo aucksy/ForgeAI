@@ -21,6 +21,7 @@ import { getDb } from '@/db';
 import { tinyDateWithYear } from '@/lib/date';
 import { E1RM_MAX_REPS, estimatedOneRepMax } from '@/lib/e1rm';
 import { fmtInt, fmtTotalTime } from '@/lib/format';
+import { shareOnce } from '@/lib/shareOnce';
 import { displayUnits, fmtW, kgToShown, weightUnitOf } from '@/lib/units';
 import { countWord } from '@/lib/words';
 
@@ -185,7 +186,7 @@ export function workoutText(data: SessionSummaryData): string {
   if (data.easyWeek) out.push('This was a planned easier week.');
   out.push(`Weights are in ${weightUnitOf()}.`);
 
-  const notes = cleanNote(shownNotes(s.title, s.notes));
+  const notes = cleanNote(shownNotes(s));
   if (notes) {
     out.push('');
     out.push(...noteLines('Workout notes', notes, ''));
@@ -365,7 +366,7 @@ export function periodText(input: PeriodTextInput): string {
         if (points.length >= 2) {
           const a = points[0].e1rm;
           const b = points[points.length - 1].e1rm;
-          out.push(`   Estimated 1-rep max: ${fmtW(a, u)}${each} in the first workout, ${fmtW(b, u)}${each} in the last`);
+          out.push(`   Estimated 1-rep max: ${fmtW(a, u)}${each} in the first workout, ${fmtW(b, u)}${each} in the newest one`);
         } else if (points.length === 1) {
           out.push(`   Estimated 1-rep max: ${fmtW(points[0].e1rm, u)}${each}`);
         }
@@ -450,5 +451,5 @@ export async function getPeriodTextInput(p: { kind: 'month' | 'year'; label: str
 
 /** Open the phone's share menu with this text (WhatsApp, a note, any AI chat app). */
 export async function shareAsText(message: string, title: string): Promise<void> {
-  await Share.share({ message, title });
+  await shareOnce(() => Share.share({ message, title }));
 }

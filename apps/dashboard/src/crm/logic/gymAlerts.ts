@@ -62,7 +62,13 @@ export type GymAlertKind =
   // R-1097 change 1b (desk-adds-missing-member E1/E15): a member in the app says they are a member, but their number is
   // not on the gym's list ("Ask the desk to add me"). Urgent, every staff login (audience 'all', E28). Its subject is
   // the enquiry id; the enquiry carries a `deskAsk` block whose `at` is this alert's time.
-  | 'desk_ask';
+  | 'desk_ask'
+  // R-1224 (F552, supabase 0179): MettleUp opened the gym's records in an emergency. Owners only, urgent; it opens Help
+  // and feedback, where "MettleUp access" shows the reason.
+  | 'support_open'
+  // R-1235 (F569, supabase 0192): MettleUp confirmed or refused the payment that the owner sent (Pay MettleUp). Owners only, urgent.
+  | 'plan_paid'
+  | 'plan_payment_refused';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -83,6 +89,9 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'pin_reset',
   'fee_due',
   'desk_ask',
+  'support_open',
+  'plan_paid',
+  'plan_payment_refused',
 ];
 
 export interface GymAlert {
@@ -126,9 +135,29 @@ export function freshAlerts(seen: ReadonlySet<string> | null, list: readonly Gym
   return list.filter((a) => !seen.has(a.id));
 }
 
+/** R-1235: MettleUp's answer to the owner's own payment. PURE. */
+const isPaymentAnswer = (a: Pick<GymAlert, 'kind'>): boolean => a.kind === 'plan_paid' || a.kind === 'plan_payment_refused';
+
+/** The words after a line that MettleUp sent: how many of the new alerts came from members. PURE. */
+function alsoFromMembers(fresh: readonly GymAlert[]): string {
+  const n = fresh.filter((a) => a.kind !== 'support_open' && !isPaymentAnswer(a)).length;
+  return n === 0 ? '' : ` You also have ${n} new ${n === 1 ? 'update' : 'updates'} from your members.`;
+}
+
 /** The browser notice's words for what just came in. PURE. */
 export function alertNotice(fresh: readonly GymAlert[]): { title: string; body: string; route: string } | null {
   if (fresh.length === 0) return null;
+  // R-1224 (F552): MettleUp opened the records. It goes first, under its own title, never as news from members.
+  const support = fresh.filter((a) => a.kind === 'support_open').sort((x, y) => y.at - x.at)[0];
+  if (support) {
+    return { title: ALERT_WORDS.supportTitle, body: `${support.line}${alsoFromMembers(fresh)}`, route: support.route };
+  }
+  // R-1235: MettleUp's answer to the gym's own payment is not news from members either. The refused one first.
+  const byKind = (kind: GymAlertKind) => fresh.filter((a) => a.kind === kind).sort((x, y) => y.at - x.at)[0];
+  const answer = byKind('plan_payment_refused') ?? byKind('plan_paid');
+  if (answer) {
+    return { title: ALERT_WORDS.paymentTitle, body: `${answer.line}${alsoFromMembers(fresh)}`, route: answer.route };
+  }
   // R-893 (A3): fee_due's notice is always the server's count words, never a name (it can show on a locked screen).
   if (fresh.length === 1 && fresh[0].kind === 'fee_due') {
     return { title: ALERT_WORDS.noticeTitle, body: fresh[0].line, route: fresh[0].route };
@@ -225,5 +254,16 @@ export function alertHref(route: string): string {
 
 export const ALERT_WORDS = {
   noticeTitle: 'MettleUp: news from your members',
+  // The same words as the server's pop-up (supabase 0179 hq_panel_push_instant).
+  supportTitle: 'MettleUp: your records were opened',
+  // The same words as the pop-up with the admin app closed (deploy/hq/panelPush.js PAYMENT_TITLE).
+  paymentTitle: 'Your MettleUp plan payment',
   latest: 'Latest from your members',
+  // R-1224 (F552), R-1235: while the card lists a line that MettleUp sent, not a member.
+  latestWithSupport: 'Latest from your members and MettleUp',
 } as const;
+
+/** The title of Today's card of new alerts, for what it lists. PURE. */
+export function latestTitle(list: readonly Pick<GymAlert, 'kind'>[]): string {
+  return list.some((a) => a.kind === 'support_open' || isPaymentAnswer(a)) ? ALERT_WORDS.latestWithSupport : ALERT_WORDS.latest;
+}

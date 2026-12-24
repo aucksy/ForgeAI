@@ -71,20 +71,20 @@
       "evidence": "openspec/changes/machine-wait/review.md (goldfish-critic)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Red before the code (tasks.md build notes): 1.1 ModuleNotFoundError journeys_last; 2.1 FAILED (failures=8); 3.1 FAILED (errors=7); 3.3 FAILED (errors=6); 6.1 ModuleNotFoundError machine_load"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Landed 42f602a53 (robot run 50235574130, CI passed on ae45f615c); branch CI 50231428697 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen: scripts, workflows and phone-test files only, so no picture review. review.md (goldfish-critic) and verify.md by a helper who did not build it"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "verify.md: 76 scenarios, 70 PASS, 0 FAIL, 1 not applicable, 5 not seen live then. Row 20 is now proven: run 50238173528 'PART U775 PASSED on its first try (it never runs twice)' and the same for U731, and again in whole runs 50550751173 and 50550762470. Rows 3, 6, 16 and 48 are proven by unit tests, not by a live run. Main CI 50235966704 green"
     },
     "G7_delivered": {
       "done": false,

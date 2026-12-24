@@ -128,7 +128,11 @@ export function grantLine(g: HqGrant): string {
     return `Support access is open until ${clock(g.endsAt)} (${who}).${seen} Reason: ${reason}.`;
   }
   const span = `${dayTime(g.startsAt)}-${clock(g.endsAt)}`;
-  if (!g.looked.length) return `Support access was open ${span} (${who}). Nothing was looked at.`;
+  if (!g.looked.length) {
+    // R-1224 (F552): the owner got an alert that says "See why", so the reason is here also when nobody looked.
+    const why = g.openedBy === 'hq' ? ` Reason: ${reason}.` : '';
+    return `Support access was open ${span} (${who}). Nothing was looked at.${why}`;
+  }
   const first = g.looked[0].at;
   const last = g.looked[g.looked.length - 1].at;
   return `MettleUp support viewed your ${lookedWords(g.looked)} on ${dayTime(first)}-${clock(last)} (${who}). Reason: ${reason}.`;

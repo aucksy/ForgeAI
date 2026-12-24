@@ -1,5 +1,6 @@
 // node --test deploy/panel  (CI: ci.yml "Panel Worker tests"). The block-proof address, R-55.
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
 import { STAMP, SUPABASE, forwardHeaders, handleProxy, isProxyPath, targetUrl } from './proxy.js';
@@ -45,7 +46,7 @@ test('a POST is passed on with its body, method and status; the answer comes bac
     headers: { apikey: 'k', 'Content-Type': 'application/json' },
     body: '{"p_code":"FORGE1"}',
   });
-  const res = await handleProxy(req, new URL(req.url), fake);
+  const res = await handleProxy(req, new URL(req.url), {}, fake);
   assert.deepEqual(seen, { target: `${SUPABASE}/rest/v1/rpc/member_check_in`, method: 'POST', body: '{"p_code":"FORGE1"}', apikey: 'k' });
   assert.equal(res.status, 201);
   assert.equal(res.headers.get('x-test'), 'y');
@@ -55,12 +56,129 @@ test('a POST is passed on with its body, method and status; the answer comes bac
 
 test('Supabase not answering: a plain 502, never a hang or a crash', async () => {
   const req = new Request('https://forgeai.aakashpahuja.in/sb/rest/v1/', { headers: { apikey: 'k' } });
-  const res = await handleProxy(req, new URL(req.url), async () => {
+  const res = await handleProxy(req, new URL(req.url), {}, async () => {
     throw new Error('down');
   });
   assert.equal(res.status, 502);
   assert.equal(res.headers.get(STAMP), 'unreachable');
   assert.match(await res.text(), /could not be reached/);
+});
+
+// ---------------------------------------------------------------- F550: the caller's true address, signed
+
+const SECRET = 'made-up-secret-r1221-0123456789abcdef0123456789';
+const RPC = 'https://app.mettleup.fit/sb/rest/v1/rpc/staff_sign_in';
+
+/** Sends one request through the proxy. -> {target, method, headers, body, warned} as the gym server gets it. */
+async function through(address, init, env) {
+  const seen = { warned: [] };
+  const fake = async (target, sent) => {
+    // The WebSocket branch hands over one Request; every other call an address and its parts.
+    const r = target instanceof Request ? target : new Request(target, { ...sent, ...(sent.body ? { duplex: 'half' } : {}) });
+    Object.assign(seen, { target: r.url, method: r.method, headers: r.headers, body: await r.text() });
+    return new Response('{}', { status: 200 });
+  };
+  const req = new Request(address, init);
+  const warn = console.warn;
+  console.warn = (...a) => seen.warned.push(a.join(' '));
+  try {
+    seen.res = await handleProxy(req, new URL(req.url), env, fake);
+  } finally {
+    console.warn = warn;
+  }
+  return seen;
+}
+
+const post = (headers = {}) => ({
+  method: 'POST',
+  headers: { apikey: 'k', Authorization: 'Bearer t', 'Content-Type': 'application/json', ...headers },
+  body: '{"p_phone":"9000100001"}',
+});
+
+test('F550: a call to the gym server carries the caller\'s address, signed with the shared secret', async () => {
+  const from = Math.floor(Date.now() / 1000);
+  const seen = await through(RPC, post({ 'CF-Connecting-IP': '203.0.113.5' }), { PHONE_CODE_SECRET: SECRET });
+  const parts = String(seen.headers.get('x-mu-caller')).split('|');
+  assert.equal(parts.length, 4, `x-mu-caller was ${seen.headers.get('x-mu-caller')}`);
+  const [v, ip, at, sig] = parts;
+  assert.equal(v, 'v1');
+  assert.equal(ip, '203.0.113.5');
+  assert.match(at, /^[0-9]{10}$/);
+  assert.ok(Number(at) >= from && Number(at) <= from + 5);
+  // The gym server computes the same (0178 _caller_ip -> 0061 _phone_sig_ok).
+  assert.equal(sig, createHmac('sha256', SECRET).update(`caller|203.0.113.5|${at}`).digest('hex'));
+  assert.deepEqual(seen.warned, []);
+});
+
+test('F550: two callers are two addresses; an IPv6 address goes on as it is', async () => {
+  const env = { PHONE_CODE_SECRET: SECRET };
+  const ipOf = async (ip) => String((await through(RPC, post({ 'CF-Connecting-IP': ip }), env)).headers.get('x-mu-caller')).split('|')[1];
+  assert.equal(await ipOf('203.0.113.5'), '203.0.113.5');
+  assert.equal(await ipOf('198.51.100.9'), '198.51.100.9');
+  assert.equal(await ipOf('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2:3:4:5:6');
+});
+
+test('F550: an x-mu-caller that a caller types in is replaced, and dropped when we cannot sign', async () => {
+  const typed = { 'x-mu-caller': 'v1|192.0.2.66|1766500000|' + 'a'.repeat(64), 'CF-Connecting-IP': '203.0.113.5' };
+  const signed = await through(RPC, post(typed), { PHONE_CODE_SECRET: SECRET });
+  assert.equal(String(signed.headers.get('x-mu-caller')).split('|')[1], '203.0.113.5');
+  assert.equal((await through(RPC, post(typed), {})).headers.get('x-mu-caller'), null);
+  const files = await through('https://app.mettleup.fit/sb/storage/v1/object/public/gym-logos/a.png', { headers: typed }, { PHONE_CODE_SECRET: SECRET });
+  assert.equal(files.headers.get('x-mu-caller'), null);
+  assert.equal(files.headers.get('cf-connecting-ip'), null);
+});
+
+test('F550: no secret, no address or a signing fault: the call goes on without the header, one quiet warning', async () => {
+  const cases = [
+    ['no secret', {}, { 'CF-Connecting-IP': '203.0.113.5' }],
+    ['no env', undefined, { 'CF-Connecting-IP': '203.0.113.5' }],
+    ['no address', { PHONE_CODE_SECRET: SECRET }, {}],
+    // A secret that cannot be read throws inside the signing.
+    ['signing fault', { get PHONE_CODE_SECRET() { throw new Error('broken for 203.0.113.5'); } }, { 'CF-Connecting-IP': '203.0.113.5' }],
+  ];
+  for (const [label, env, headers] of cases) {
+    const seen = await through(RPC, post(headers), env);
+    assert.equal(seen.res.status, 200, label);
+    assert.equal(seen.body, '{"p_phone":"9000100001"}', label);
+    assert.equal(seen.headers.get('x-mu-caller'), null, label);
+    assert.equal(seen.warned.length, 1, label);
+    assert.doesNotMatch(seen.warned[0], /203\.0\.113\.5/, label);
+  }
+});
+
+test('F550: method, path, query, body and the other headers arrive as sent; only /sb/rest/ is signed', async () => {
+  const env = { PHONE_CODE_SECRET: SECRET };
+  const seen = await through(`${RPC}?a=1&b=x%20y`, post({ 'CF-Connecting-IP': '203.0.113.5', Prefer: 'return=minimal' }), env);
+  assert.equal(seen.target, `${SUPABASE}/rest/v1/rpc/staff_sign_in?a=1&b=x%20y`);
+  assert.equal(seen.method, 'POST');
+  assert.equal(seen.body, '{"p_phone":"9000100001"}');
+  assert.equal(seen.headers.get('apikey'), 'k');
+  assert.equal(seen.headers.get('authorization'), 'Bearer t');
+  assert.equal(seen.headers.get('prefer'), 'return=minimal');
+  assert.equal(seen.headers.get('cf-connecting-ip'), null);
+  for (const path of ['/sb', '/sb/auth/v1/token', '/sb/storage/v1/object/x', '/sb/restore']) {
+    const other = await through(`https://app.mettleup.fit${path}`, { headers: { 'CF-Connecting-IP': '203.0.113.5' } }, env);
+    assert.equal(other.headers.get('x-mu-caller'), null, path);
+    assert.deepEqual(other.warned, [], path);
+  }
+});
+
+test('F550: a WebSocket goes on without our cookies, Cloudflare headers or a typed-in address', async () => {
+  const seen = await through('https://app.mettleup.fit/sb/realtime/v1/websocket?vsn=1.0.0', {
+    headers: { Upgrade: 'websocket', apikey: 'k', Cookie: 'x=1', 'CF-Connecting-IP': '203.0.113.5', 'x-mu-caller': 'v1|192.0.2.66|1|a' },
+  }, { PHONE_CODE_SECRET: SECRET });
+  assert.equal(seen.target, `${SUPABASE}/realtime/v1/websocket?vsn=1.0.0`);
+  assert.equal(seen.method, 'GET');
+  assert.equal(seen.headers.get('upgrade'), 'websocket');
+  assert.equal(seen.headers.get('apikey'), 'k');
+  for (const k of ['cookie', 'cf-connecting-ip', 'x-mu-caller']) assert.equal(seen.headers.get(k), null, k);
+});
+
+// The Worker must hand over its env: without it no call is ever signed, and nothing else would show it.
+test('F550: worker.js gives handleProxy its env', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./worker.js', import.meta.url), 'utf8');
+  assert.ok(source.includes('handleProxy(request, url, env)'), 'worker.js does not hand over env');
 });
 
 // R-153 step 2: a message sent or an offer started tells HQ to send the phone pop-ups now.

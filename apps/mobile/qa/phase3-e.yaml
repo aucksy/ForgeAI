@@ -74,7 +74,7 @@ appId: com.mettleup.app
           visible: 'Finish workout\?'
           timeout: 10000
       - tapOn:
-          text: "Finish workout"
+          text: "Finish workout|Just finish"
           above:
             text: "Keep going"
       - extendedWaitUntil:
@@ -158,7 +158,7 @@ appId: com.mettleup.app
     visible: 'Finish workout\?'
     timeout: 10000
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 - extendedWaitUntil:
@@ -179,9 +179,11 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '.* · 1 lift beat its best'
-# LW-10 / PG-04: a workout without a routine is named by when it started ("Afternoon workout
-# done"); the share picture below carries the same name as its title — never "Full Body".
-- assertVisible: '(Morning|Afternoon|Evening|Night) workout done'
+# LW-10 / PG-04, then F438 part B ("Name fallbacks", routine-from-workout spec; TF-174, run 50565299848): a workout
+# without a routine is named by its body parts, so this one (Pull Up only) is "Back done"; the share picture below
+# carries the same name as its title. Only a cardio-only workout keeps the time-of-day name. Never "Full Body".
+- assertVisible: '^Back done$'
+- assertNotVisible: '(Morning|Afternoon|Evening|Night) workout done'
 - assertNotVisible: "Full Body done"
 # LW-21: the records fold shut under "New records" with a count. Since Phase 3 (D10) it counts
 # lifts, not kinds of record ("1 lift · see it"): open them.
@@ -216,7 +218,10 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Share picture'
-- tapOn: "Share picture"
+# R-1141: two quick taps open ONE share menu (the button's own guard, ShareSheet.tsx).
+# in-view: the look just above found this same button by its words
+- doubleTapOn:
+    id: "share-sheet-share-picture"
 # Android's share menu (the chooser) lists the apps that can take a picture. Assert text only the
 # SYSTEM chooser shows: ForgeAI's own sheet says "Share picture", which an old loose regex matched.
 - extendedWaitUntil:
@@ -224,6 +229,12 @@ appId: com.mettleup.app
     timeout: 20000
 - takeScreenshot: 63-android-share-menu
 - back
+# in-view: the app's own sheet is under the share menu, with this button where it was
+- extendedWaitUntil:
+    visible: "Share picture"
+    timeout: 10000
+- assertNotVisible: '(Sharing image|Sharing 1 image|No recommended people to share with)'
+- assertNotVisible: "Could not make the picture"
 - back
 - scrollUntilVisible:
     element: "Done"
@@ -256,7 +267,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '^Summary$'
-# Audit Phase 4 (EX-07): the Summary leads with the member's own answer — "Previous · Today" and
+# Audit Phase 4 (EX-07): the Summary leads with the member's own answer — "Previous · <the date>" and
 # "Best · <kind>", in the way the exercise is logged.
 # Owner profile (360 dp, font 1.3): each line scrolled to before it is checked.
 - runFlow:

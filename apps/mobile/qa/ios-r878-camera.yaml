@@ -12,6 +12,24 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-251: iOS keeps "Open in MettleUp?" of an earlier flow that stopped half-way over the new app; close it first.
+- runFlow:
+    when:
+      visible: "^Open in .*MettleUp.*"
+    commands:
+      # in-view: a button of the question in front
+      - tapOn: "^Cancel$"
+# TF-242: iOS keeps its camera question from an earlier try over the new app; close it first.
+# in-view: iOS's own question in front of everything, or the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|.*[Ww]ould [Ll]ike to [Aa]ccess the [Cc]amera.*"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: ".*[Ww]ould [Ll]ike to [Aa]ccess the [Cc]amera.*"
+    commands:
+      # in-view: a button of the question in front
+      - tapOn: "(?i)^don.t allow$"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -52,8 +70,13 @@ appId: com.mettleup.app
 - tapOn: "^Start training$"
 # in-view: the top of the first page after the welcome. Prototype (setup step 2): "Start training" opens the Gym tab
 # when she has no gym (its door, "Join your gym"), else the Workout tab.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*|^Join your gym$"
+    visible: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
     timeout: 60000
 - runFlow:
     when:
@@ -63,8 +86,13 @@ appId: com.mettleup.app
           text: "^Workout$"
           index: 0
 # in-view: the top of the Workout tab
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*"
+    visible: "Start empty workout|Train by body part|Up next: .*"
     timeout: 30000
 - runFlow: ios-sub-r878-open-scanner.yaml
 - takeScreenshot: ios-90-${TAG}-scanner-opens

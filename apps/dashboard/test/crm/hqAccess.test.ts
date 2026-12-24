@@ -53,6 +53,9 @@ describe('MettleUp access list (#51)', () => {
     const hq = grant({ openedBy: 'hq', reasonKind: 'locked_out', reason: 'Owner lost his phone', looked: [{ at: at('14:10'), what: 'staff', rows: 3 }] });
     expect(grantLine(hq)).toBe('MettleUp support viewed your staff list on 23 Oct, 14:10-14:10 (MettleUp opened it in an emergency). Reason: the owner was locked out: Owner lost his phone.');
     expect(grantLine(grant())).toBe('Support access was open 23 Oct, 14:05-15:05 (you opened it). Nothing was looked at.');
+    // R-1224 (F552): MettleUp opened it and looked at nothing: the owner still reads why.
+    expect(grantLine(grant({ openedBy: 'hq', reasonKind: 'leak', reason: 'A data leak was reported to us', startsAt: at('14:05'), endsAt: at('14:20') }))).toBe(
+      'Support access was open 23 Oct, 14:05-14:20 (MettleUp opened it in an emergency). Nothing was looked at. Reason: a suspected data leak: A data leak was reported to us.');
     expect(grantLine(grant({ open: true }))).toBe('Support access is open until 15:05 (you opened it). Nothing looked at yet. Reason: you asked MettleUp support to look.');
     expect(lookedWords([{ at: '', what: 'member', rows: 1 }, { at: '', what: 'plan', rows: 1 }, { at: '', what: 'visit', rows: 1 }])).toBe('members, plans and check-ins');
   });

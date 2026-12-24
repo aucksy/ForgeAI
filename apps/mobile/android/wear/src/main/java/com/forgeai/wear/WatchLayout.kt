@@ -117,13 +117,17 @@ object WorkoutSaved {
  * (modules/forge-rest/android/src/main/res/values/wear.xml), the mirror of this app's
  * "forgeai_watch_app". A phone app older than that declares nothing, so a phone that already sent
  * this watch a workout ([seenBefore]) counts as having it.
+ * R-1161: a phone app that did declare it ([declared]) and does not any more was removed, whatever it sent before.
  */
 object PhoneApp {
   const val CAPABILITY = "mettleup_phone_app"
 
-  /** "Get MettleUp on your phone" only when a phone IS connected and nothing says the app is there. PURE. */
-  fun missing(connected: Boolean, hasCapability: Boolean, seenBefore: Boolean): Boolean =
-    connected && !hasCapability && !seenBefore
+  /**
+   * "Get MettleUp on your phone" only when a phone IS connected and nothing says the app is there. PURE.
+   * [declared]: a check saw the capability after the phone's last new item ([WatchState.phoneAppDeclared]).
+   */
+  fun missing(connected: Boolean, hasCapability: Boolean, seenBefore: Boolean, declared: Boolean = false): Boolean =
+    connected && !hasCapability && (declared || !seenBefore)
 
   /** The phone's Play Store page for [pkg] (the watch app has the phone app's package name). */
   fun playStoreUri(pkg: String): String = "market://details?id=$pkg"

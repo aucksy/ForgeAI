@@ -37,6 +37,7 @@ import { needsAttentionToday } from './logic/membership';
 import { usePushKeepAlive } from './logic/pushKeepAlive';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
+import { InviteFab } from './ui/InviteFab';
 import { NeedsYouProvider, useNeedsYou } from './ui/NeedsYou';
 import { ShopScreen } from './shop/ShopScreen';
 import { CrmProvider, useCrm } from './store';
@@ -170,7 +171,7 @@ export function Routes({ online }: { online: boolean }) {
   const { snapshot, memberViews, today } = useCrm();
   const { newCount } = useShop();
   // R-319 item 8a: everything waiting (plan requests, numbers to confirm, new orders) badges Today.
-  const { total: needsTotal } = useNeedsYou();
+  const { total: needsTotal, planRows } = useNeedsYou();
   const route = useRoute();
   const role = useRole();
   // #41: an owner with 2 or more branches gets "All branches" (totals and lists across branches).
@@ -335,10 +336,12 @@ export function Routes({ online }: { online: boolean }) {
       {/* F103 step 2: keeps entry machines in step with sales, renewals and the nightly sweep; nothing without a machine. */}
       {online && !demo && <EntryMachineJob />}
       {/* R-775 (D-66): online payments become receipts on every page, not only while Today is open. */}
-      {online && !demo && <PaidOnlineJob />}
+      {online && !demo && <PaidOnlineJob planRows={planRows} />}
       {/* F201: asks the gym's server for the AI credits; the floating button and the side panel (owner only). */}
       <AssistantWatch />
       <AssistantFab />
+      {/* F586: the invite link and the QR poster, one tap from every page (owner and front desk). */}
+      <InviteFab />
       {canOpen(role, `/${route.segments.join('/')}`) ? <Screen segments={route.segments} role={role} /> : <OwnerOnly />}
     </AppShell>
     </NewDotsProvider>
@@ -395,6 +398,9 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
   switch (head) {
     case undefined:
       return <TodayScreen />;
+    // R-1124: a request's alert (public/sw.js): Today, opened at that person's request (ui/RequestLander.tsx).
+    case 'request':
+      return <TodayScreen request={id} />;
     case 'members':
       // `/members/app` is the "Joined in the app" list, not a member id (ids are UUIDs).
       // R-687 G5: /members/app/find/<name> (a "joined in the app" bell card) opens that list at the person.

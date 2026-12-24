@@ -7,10 +7,10 @@
  * screen shows verified, with "Join <gym>". R-1059: the same screen on iPhone too, and for the app's own joins. PURE.
  */
 import type { SharingChoice } from '@/shop/joinSharing';
-import { shownNumber, type VerifyStep } from '@/shop/verifyMembership';
+import { shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 
 import { GYM_FIRST_WORDS } from './gymFirst';
-import { SIGN_FIRST_WORDS } from './signFirst';
+import { isOffline, SIGN_FIRST_WORDS, type NetShape } from './signFirst';
 
 /** The words, exactly as the approved prototype shows them (joinW), plus the offline card (gap G7, note 3e). */
 export const JOIN_QUIET_WORDS = {
@@ -35,6 +35,8 @@ export const JOIN_QUIET_WORDS = {
   verified: '✓ Verified',
   caption: 'Use the number you gave the gym. Your gym sees your name.',
   captionVerified: 'Your gym sees your name.',
+  /** join-one-journey B2: under the number box, while it holds the number that "Find my gym" just verified. */
+  proofKept: 'You verified this number a moment ago. You do not need WhatsApp again.',
   benefits: 'Additional benefits',
   allSwitch: 'All additional benefits',
   summaryAll: 'Trainer coaching, live gym crowd and gym news',
@@ -76,6 +78,32 @@ export function welcomeJoinView(i: { held: boolean; joinedOld: boolean; step: Ve
 export type JoinQuietFace = 'loading' | 'form' | 'verified' | 'offline' | 'failed' | 'none';
 
 /** The face of the Quiet list: offline wins over every look (gap G7), then the gym preview's state. PURE. */
+/**
+ * A NetInfo change while the join screen shows (gap G7, F-1081 iPhone 21 Dec 2026): 'offline' puts up the offline card;
+ * 'back' = the card is up and the phone is reachable again: ask the gym again by itself. iOS can send one short
+ * "unreachable" while the app goes to the background or comes back; before this the card stayed until "Try again"
+ * (iPhone trial 50688552580). The typed name and number stay: the face changes, the screen does not unmount.
+ * `noAnswer` (U1023, run 50742140778): the gym's look got no answer and its card is up; an online event asks once more. PURE.
+ */
+export function joinQuietNetStep(offlineShown: boolean, st: NetShape | null | undefined, noAnswer = false): 'offline' | 'back' | 'again' | null {
+  if (isOffline(st)) return offlineShown ? null : 'offline';
+  if (offlineShown) return 'back';
+  return noAnswer ? 'again' : null;
+}
+
+/** U1023: the first look right after the network returns often gets no answer. The waits before each look by itself. */
+export const JOIN_QUIET_RETRY_MS = [3_000, 6_000, 12_000] as const;
+
+/** No answer from the server ('offline', 'timeout'); any other error was an answer, so asking again is no help. PURE. */
+export function gotNoAnswer(kind: string): boolean {
+  return kind === 'offline' || kind === 'timeout';
+}
+
+/** The wait before the next look by itself, or null: another kind of error, or every look is used. PURE. */
+export function joinQuietRetryMs(kind: string, used: number): number | null {
+  return gotNoAnswer(kind) ? (JOIN_QUIET_RETRY_MS[used] ?? null) : null;
+}
+
 export function joinQuietFace(i: { look: 'loading' | 'found' | 'none' | 'failed'; offline: boolean; verified: boolean }): JoinQuietFace {
   if (i.offline) return 'offline';
   if (i.look === 'found') return i.verified ? 'verified' : 'form';
@@ -97,6 +125,17 @@ export function nameCheck(first: string, last: string): string | null {
   if (!first.trim()) return JOIN_QUIET_WORDS.firstMissing;
   if (!last.trim()) return JOIN_QUIET_WORDS.lastMissing;
   return null;
+}
+
+/** join-one-journey B2: the verified number that goes in the number box: into an empty box only, else null. PURE. */
+export function keptNumberFill(typed: string, kept: string | null): string | null {
+  return typed.trim() === '' ? kept : null;
+}
+
+/** join-one-journey B2: the box holds the number of the kept proof, so this join needs no WhatsApp. PURE. */
+export function keptNumberTyped(typed: string, kept: string | null): boolean {
+  const n = verifyNumber(typed);
+  return kept != null && n.ok && n.mobile === kept;
 }
 
 /** The name row's start: Google's parts when Google gave a first name, else the draft name split at the first space. PURE. */
@@ -160,6 +199,26 @@ export interface HeldJoin {
   choice: SharingChoice;
   joined: boolean;
   at: number;
+  /**
+   * join-one-journey A4: `then` and `from` of the join page's link (/j/CODE?then=checkin&from=door), so a join that
+   * comes back after a closed app still ends at the check-in, or on the Gym tab.
+   */
+  then?: string;
+  from?: string;
+}
+
+/** `then` and `from` as a held join keeps them: plain small words only; anything else is left out. PURE. */
+export function heldRoute(then: unknown, from: unknown): Pick<HeldJoin, 'then' | 'from'> {
+  const word = (v: unknown): string | null => (typeof v === 'string' && /^[a-z]{1,12}$/.test(v) ? v : null);
+  const t = word(then);
+  const f = word(from);
+  return { ...(t ? { then: t } : {}), ...(f ? { from: f } : {}) };
+}
+
+/** The join page's link for a held join, with where it goes on to. PURE. */
+export function heldJoinPath(h: Pick<HeldJoin, 'code' | 'then' | 'from'>): string {
+  const q = [h.then ? `then=${h.then}` : '', h.from ? `from=${h.from}` : ''].filter(Boolean).join('&');
+  return `/j/${h.code}${q ? `?${q}` : ''}`;
 }
 
 const HELD_MS = 24 * 60 * 60 * 1000;
@@ -174,7 +233,7 @@ export function parseHeldJoin(raw: string | null, nowMs: number): HeldJoin | nul
     if (!(nowMs - o.at >= 0 && nowMs - o.at < HELD_MS)) return null;
     const c = (o.choice ?? {}) as Partial<Record<keyof SharingChoice, unknown>>;
     const choice: SharingChoice = { trainers: c.trainers === true, machines: c.machines === true, messages: c.messages === true };
-    return { v: 1, code: o.code, gymName: o.gymName, first: o.first, last: o.last, choice, joined: o.joined === true, at: o.at };
+    return { v: 1, code: o.code, gymName: o.gymName, first: o.first, last: o.last, choice, joined: o.joined === true, at: o.at, ...heldRoute(o.then, o.from) };
   } catch {
     // quiet: a damaged record is the same as none (the Quiet list shows again)
     return null;

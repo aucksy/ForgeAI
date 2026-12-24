@@ -7,10 +7,13 @@
  * Kept out of the pure modules: the Supabase client is native-backed (AsyncStorage), and the
  * unit tests alias those packages to throwing stubs.
  */
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+
 import { getSupabase } from '@/cloud/client';
+import { orStopped } from '@/lib/fetchTimeout';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
-import { classifyRpcError, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
+import { classifyRpcError, failedRead, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
 import { autoAnswerFromRow, type AutoRemindersAnswer } from './autoReminders';
 import { checkInFromRow, type CheckInAnswer } from './checkIn';
 import { gymPlansFromRow, type GymPlansAnswer } from './gymPlans';
@@ -22,7 +25,7 @@ import { machineBusyFromRow, type MachineBusyAnswer, type PushWorkout } from './
 import { boardFromRow, type Board, type BoardDay } from './leaderboard';
 import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import type { GymHours } from '@forgeai/theme';
-import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer } from './membership';
+import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer, type RelinkRead } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
 import { askAnswerFromRow, planRequestsFromRow, type PlanRequest, type PlanRequestsAnswer } from './planRequest';
@@ -37,6 +40,7 @@ import { askDeskFrom, askDeskShape, joinTicketFrom, notOnListFrom, relinkedFrom,
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
+import { qaDeskAskAnswer, qaDeskReadAnswer, qaDeskStart } from './membershipQa';
 import type { GymLink, GymOrder, Product } from './types';
 
 /**
@@ -47,7 +51,8 @@ function reportDeskFailure(where: string, error: Error): void {
   void import('@/lib/reportCaught').then((m) => m.reportCaught(where, error)).catch((e: unknown) => console.warn('[gym] the desk failure report could not load', e));
 }
 
-export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError };
+/** `unreached` (join-one-journey F475): the call never reached a server (kind 'offline' with no HTTP status). */
+export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError; unreached?: boolean };
 
 /** How long a call may take before the app stops waiting (ms). An order gets longer: it writes. */
 const READ_MS = 15000;
@@ -61,22 +66,46 @@ const NO_SUCH_FUNCTION = 'PGRST202';
 
 type CallResult = GymResult<unknown> & { noSuchFunction?: boolean; message?: string };
 
+/**
+ * R-1142: calls that do harm without the sign-in of a signed-in member. For a minute after a renewal that got no answer
+ * the library sends calls without it: `member_join` would make a second entry of her at the gym, and `phone_account_gyms`
+ * would answer NOT_PHONE_ACCOUNT, which clears her "A gym added you" card. `phone_account_claim` would get the same refusal,
+ * and a refusal ends the later tries of an owed gym link (R-1140, gymLinkOwed.ts). All other calls work by the gym key or a
+ * proof.
+ */
+const NEEDS_SIGN_IN = new Set(['member_join', 'phone_account_gyms', 'phone_account_claim']);
+
 async function call(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<CallResult> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
-    const res = await getSupabase().rpc(fn, args).abortSignal(ac.signal);
+    const server = getSupabase();
+    let token: string | null = null;
+    if (NEEDS_SIGN_IN.has(fn)) {
+      const { data, error } = await orStopped(server.auth.getSession(), ac.signal);
+      if (!data.session && error && isAuthRetryableFetchError(error)) {
+        console.warn(`[gym] ${fn} not sent: the sign-in could not be renewed yet`);
+        return { ok: false, error: { kind: 'timeout' } };
+      }
+      token = data.session?.access_token ?? null;
+    }
+    const request = server.rpc(fn, args).abortSignal(ac.signal);
+    // orStopped: the client waits for the renewal of the sign-in before it looks at the stop signal.
+    const res = await orStopped(token ? request.setHeader('Authorization', `Bearer ${token}`) : request, ac.signal);
     if (res.error) {
       const noSuchFunction = (res.error as { code?: unknown }).code === NO_SUCH_FUNCTION;
       const message = (res.error as { message?: unknown }).message;
-      return { ok: false, error: classifyRpcError(res.error, res.status), ...(noSuchFunction ? { noSuchFunction } : {}), ...(typeof message === 'string' ? { message } : {}) };
+      const error = classifyRpcError(res.error, res.status);
+      const unreached = error.kind === 'offline' && res.status === 0;
+      return { ok: false, error, ...(unreached ? { unreached } : {}), ...(noSuchFunction ? { noSuchFunction } : {}), ...(typeof message === 'string' ? { message } : {}) };
     }
     return { ok: true, data: res.data };
   } catch (e) {
     // Not configured, or the fetch threw past the client (an abort is re-thrown by it).
     const err = e as { name?: string; message?: string } | undefined;
     if (err?.name === 'AbortError') return { ok: false, error: { kind: 'timeout' } };
-    return { ok: false, error: classifyRpcError(err ?? {}, 0) };
+    const error = classifyRpcError(err ?? {}, 0);
+    return { ok: false, error, ...(error.kind === 'offline' ? { unreached: true } : {}) };
   } finally {
     clearTimeout(timer);
   }
@@ -223,6 +252,9 @@ export async function apiCheckIn(key: string, code: string, phone: string | null
  * app simply shows nothing (the card stays hidden) until it has.
  */
 export async function apiMembership(key: string): Promise<GymResult<MembershipAnswer> | { ok: false; missing: true }> {
+  // QA builds only: the Gym tab card draws the made-up answer after this read, so the kept one is there first.
+  const kept = qaDeskStart();
+  if (kept) await kept;
   const r = await call('member_membership', { p_key: key }, READ_MS);
   if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
   const answer = membershipFromRow(r.data);
@@ -768,11 +800,15 @@ export async function apiPhoneAccountClaim(key: string): Promise<AddedClaimAnswe
   return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: r.error.kind };
 }
 
-/** After joining a found gym: the same proof links the gym's list member to this app member (0068). */
-export async function apiClaimPhone(key: string, proof: string): Promise<ClaimAnswer | { ok: false; problem: 'OFFLINE' }> {
+/**
+ * After joining a found gym: the same proof links the gym's list member to this app member (0068). 'GONE' (F475): the
+ * gym no longer knows this phone.
+ */
+export async function apiClaimPhone(key: string, proof: string): Promise<ClaimAnswer | { ok: false; problem: 'OFFLINE' | 'GONE' }> {
   const r = await call('member_claim_phone', { p_key: key, p_proof: proof }, WRITE_MS);
   if (!r.ok) {
     console.warn('[gym] number link after the join failed', r.error.kind);
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
     return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: 'OTHER' };
   }
   return claimAnswerFrom(r.data);
@@ -803,12 +839,16 @@ export async function apiJoinTicket(key: string, proof: string, first: string, l
 
 /** R-950 (0147): her pending number is linked once the desk added it. True when it was linked now. Never throws. */
 export async function apiRelink(key: string): Promise<boolean> {
+  return (await apiRelinkRead(key)) === 'linked';
+}
+
+/** join-one-journey F475: the same read, with the true reason when it did not link her (under 18, verify screen). */
+export async function apiRelinkRead(key: string): Promise<RelinkRead> {
   const r = await call('member_relink', { p_key: key }, WRITE_MS);
-  if (!r.ok) {
-    if (!r.noSuchFunction) console.warn('[gym] relink failed', r.error.kind);
-    return false;
-  }
-  return relinkedFrom(r.data);
+  if (r.ok) return relinkedFrom(r.data) ? 'linked' : 'notLinked';
+  if (r.noSuchFunction) return 'notLinked';
+  console.warn('[gym] relink failed', r.error.kind);
+  return failedRead(r);
 }
 
 /**
@@ -816,11 +856,18 @@ export async function apiRelink(key: string): Promise<boolean> {
  * the gym's panel as one request; a repeat keeps the same request. `linked`: the list has her number now.
  */
 export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
+  // QA builds only (qa-plan desk=...): a made-up answer; never set in Preview or store builds (shop/membershipQa).
+  const kept = qaDeskStart();
+  if (kept) await kept;
+  const qa = qaDeskAskAnswer();
+  if (qa) return qa;
   const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
   if (!r.ok) {
     // R-1103 #5 (lesson a-try-again-message-must-log-the-error): every failure is recorded with its kind, never data.
     reportDeskFailure('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));
-    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+    return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
   }
   const a = askDeskFrom(r.data);
   if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
@@ -830,18 +877,28 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
 /**
  * 1b (design E7, F400): a fresh read of her desk request: member_relink, then (when not linked) member_membership. The
  * relink links her when the desk added her number; the membership read finds her when the desk sold her first plan
- * (that links her and deletes her pending number, so the relink alone said "no"). 'offline' = no answer to trust
- * (no signal, or an answer that could not be read); a server without member_membership = 'notSent'. Never throws.
+ * (that links her and deletes her pending number, so the relink alone said "no"). A server without member_membership =
+ * 'notSent'. No answer to trust says its true reason (join-one-journey F475, gym.failedRead): 'offline' only when the
+ * call never reached a server, 'gone' when the gym no longer knows this phone, else 'noAnswer'. Never throws.
  */
 export async function apiDeskRead(key: string): Promise<DeskRead> {
+  const kept = qaDeskStart();
+  if (kept) await kept;
+  const qa = qaDeskReadAnswer();
+  if (qa) return qa;
   const rl = await call('member_relink', { p_key: key }, WRITE_MS);
-  if (!rl.ok && (rl.error.kind === 'offline' || rl.error.kind === 'timeout')) return 'offline';
+  if (!rl.ok) {
+    const why = failedRead(rl);
+    // No second call where it cannot help. Any other relink error: the membership may still answer.
+    if (why !== 'noAnswer' || rl.error.kind === 'timeout') return why;
+  }
   if (rl.ok && relinkedFrom(rl.data)) return 'in';
   const m = await apiMembership(key);
   if (m.ok) return deskReadOf(m.data);
   if ('missing' in m) return 'notSent';
-  if (m.error.kind !== 'offline' && m.error.kind !== 'timeout') console.warn('[gym] the desk request read failed', m.error.kind);
-  return 'offline';
+  const why = failedRead(m);
+  if (why !== 'offline') console.warn('[gym] the desk request read failed', m.error.kind);
+  return why;
 }
 
 /**

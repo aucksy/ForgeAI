@@ -1,0 +1,214 @@
+{
+  "id": "R-1180",
+  "title": "Join answers, group A: safe test reset, a Needs you line opens the request, the instant \"someone joined\" alert",
+  "lane": "full",
+  "family": "RESULT-OFF-SCREEN and OTHER-SIDE-NOT-ASKED: every panel action whose answer shows far from the tap, and every member action that the desk hears too late",
+  "findings": [
+    "F476",
+    "F478",
+    "F479",
+    "F482",
+    "openspec/changes/join-answer-fixes"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [
+    "21e318599",
+    "d97beaea7"
+  ],
+  "file_boundary": [
+    "apps/dashboard/e2e/alerts-uat.spec.mjs",
+    "apps/dashboard/e2e/join-answer-bell.spec.mjs",
+    "apps/dashboard/e2e/join-answer-panel.spec.mjs",
+    "apps/dashboard/e2e/r1082-desk-ask.spec.mjs",
+    "apps/dashboard/e2e/r1124-see-request.spec.mjs",
+    "apps/dashboard/e2e/start-fresh-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/openRequest.ts",
+    "apps/dashboard/src/crm/logic/removeTestMember.ts",
+    "apps/dashboard/src/crm/logic/webPush.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/ui/DeskAskCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
+    "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/deskAskBell.test.ts",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/openRequest.test.ts",
+    "apps/dashboard/test/crm/removeTestMember.test.ts",
+    "apps/dashboard/test/crm/testResetSure.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1180.json",
+    "docs/legal/data-flows.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "openspec/changes/bell-opens-request/specs/panel-bell-requests/spec.md",
+    "openspec/changes/join-answer-fixes/design.md",
+    "openspec/changes/join-answer-fixes/proposal.md",
+    "openspec/changes/join-answer-fixes/review.md",
+    "openspec/changes/join-answer-fixes/specs/join-answers/spec.md",
+    "openspec/changes/join-answer-fixes/specs/panel-test-reset/spec.md",
+    "openspec/changes/join-answer-fixes/tasks.md",
+    "supabase/migrations/0175_test_reset_and_account_state.sql",
+    "supabase/tests/0075_gym_alerts.sql",
+    "supabase/tests/0076_panel_web_push.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/0151_reinstall_joins_up.sql",
+    "supabase/tests/0165_start_test_member_fresh.sql",
+    "supabase/tests/0167_desk_ask.sql",
+    "supabase/tests/0175_account_state.sql",
+    "supabase/tests/0175_join_alert.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Today (admin panel)",
+    "Bell (admin panel)",
+    "Members (admin panel)",
+    "Member page (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Enquiries (admin panel)",
+    "Settings, Alerts (admin panel)",
+    "Add member form (admin panel)",
+    "Join request form (admin panel)",
+    "Check-in number (admin panel)",
+    "Test buttons (test gym only)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md D5 (4 kinds), D8 (all alert kinds)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-answer-fixes/design.md; no new design: the pop-up, form, rows and bell exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "two critic rounds, 23 Dec 2026: answered in review.md before any code"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "6 of 6 red on the old code: cloud run 51341780834, 23 Dec 2026"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Group A only (0175, the panel part). Cloud run 51388186285 on 21e318599: every job green (panel, database, check, all three browser parts, mobile). On main as d97beaea7, which adds only papers to it; tested there by run 51396114993. Groups B and C (the app) follow in another landing."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "code review by a fresh helper and picture review by fresh-eyes-screens, 23 Dec 2026; answers in openspec/changes/join-answer-fixes/review.md",
+      "feel_findings": [
+        {
+          "screen": "Test buttons (test gym only)",
+          "what": "1, 2, 23: the two red test buttons look the same and stand outside the card",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "3: a request that a colleague finished says \"could not find\"",
+          "status": "fixed",
+          "fix": "b7ae2c4ba: \"This request is already finished.\" with a true next step"
+        },
+        {
+          "screen": "Add member form (admin panel)",
+          "what": "4, 12, 14: the phone form does not name the person, asks for the known number, and says \"Step 1 of 4\" under 5 steps",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Check-in number (admin panel)",
+          "what": "5, 19: the line \"at the desk with you\" is above the edge of the screen",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "6: \"Update number on this record\" is the orange button",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "7: the refused pop-up still says what it deletes",
+          "status": "fixed",
+          "fix": "the pop-up now shows only the refusal; the browser test looks for it"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "8, 9: the badge and the counts show other numbers than the list",
+          "status": "not_a_problem",
+          "why": "the badge is the number of the bell (one count everywhere, R-1007); the pretend server of the test gave 1 alert for 3 requests, the real server writes one alert for each request (0167)"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "10, 11, 20, 21: names, waiting time and repeats of the lines",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Join request form (admin panel)",
+          "what": "13: the join form does not say the price that was asked",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "15, 16: the result shows in the pop-up and in a line after \"Done\"",
+          "status": "not_a_problem",
+          "why": "the approved plan (F476) keeps the line, so the owner can still read the next step when the pop-up is closed"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "17, 18: the REMOVE pop-up says things two times and names \"Archive member\"",
+          "status": "not_a_problem",
+          "why": "it is a last warning before a delete for good in the test gym; the words come from the approved plan"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "22: the square frame of the lit row",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "24: the button that is off is hard to read in dark",
+          "status": "not_a_problem",
+          "why": "it is the standard look of a button that is off, in the whole panel"
+        },
+        {
+          "screen": "Bell (admin panel)",
+          "what": "25: the X of the bell card, and news cut at the end",
+          "status": "not_a_problem",
+          "why": "the bell card has the look of R-1124; the full news opens with a tap"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "Browser tests on the built panel, phone and computer, light and dark (join-answer-panel, r1124-see-request; run 51388186285): one clean request opens its form, several open the list, a finished request says so, the reset pop-ups with REMOVE. Pictures read by the lane chat, 23 Dec 2026. The database test of 0175 is green in the same run. Not proven yet: the live alert in about 2 minutes and the live reset; they follow the deploy (task 4.3)."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

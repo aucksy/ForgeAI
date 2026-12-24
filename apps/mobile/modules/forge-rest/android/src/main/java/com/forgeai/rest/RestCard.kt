@@ -355,6 +355,8 @@ object RestCard {
     if (was != on) {
       val r = load(ctx)
       if (r != null && r.endsAt > System.currentTimeMillis()) WearSync.rest(ctx, r)
+      // R-1161: it is a setting on the watch too, so a rest that the watch starts by itself follows it.
+      WearSync.settingsChanged(ctx)
     }
   }
 
@@ -1038,6 +1040,22 @@ object RestCard {
       ctx.startActivity(i)
       true
     } catch (_: Exception) {
+      openNotificationSettings(ctx)
+    }
+  }
+
+  /** R-1136: Android's settings page of the kind of alert [id]; else the app's notification page. False if none opened. */
+  fun openChannelSettings(ctx: Context, id: String): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return openAppDetails(ctx)
+    return try {
+      val i = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+      i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+      i.putExtra(Settings.EXTRA_CHANNEL_ID, id)
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      ctx.startActivity(i)
+      true
+    } catch (e: Exception) {
+      android.util.Log.w("ForgeErr", "the settings page of the alert kind $id did not open", e)
       openNotificationSettings(ctx)
     }
   }

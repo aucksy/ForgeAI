@@ -4,7 +4,7 @@ name: Cross-role journeys (phone + admin app + server)
 # admin app and the LIVE server, checked at every hand-off (apps/mobile/qa/run-journeys.sh):
 # order -> ready -> collected; member and gym cancels with the stock back; a message -> inbox ->
 # seen -> taken back; a desk member with a plan -> poster check-in -> the visit at the desk; a CSV
-# import -> check-in; the gym's brand colour on the phone.
+# import -> check-in; the gym's brand colour on the phone; the amount the gym asks for on the phone (R-1099).
 #
 #  - The member app: built for the emulator from this commit (like qa-device.yml), on the owner's
 #    phone profile (360 dp, font 1.3, Asia/Kolkata), driven by Maestro (apps/mobile/qa/xj-*.yaml).
@@ -23,12 +23,16 @@ on:
         description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
         required: false
         default: ""
+      pay_expect:
+        description: "Negative proof of journey 8 only: the amount the PHONE is told to expect, as it writes it (4,321). The gym still asks for 1,234, so the run must end red at J8 step 5. Empty for every other run."
+        required: false
+        default: ""
   workflow_call:
     # R-1099 12a (A2.4): the try-out lane (qa-tryout.yml) runs only the journeys a change touches, soft (a failed
     # step does not stop its journey). Both empty = the nightly run, exactly as before.
     inputs:
       only:
-        description: "Journeys to run, comma-separated (J4 or J2,J4). Empty: all six."
+        description: "Journeys to run, comma-separated (J4 or J2,J4). Empty: all seven."
         type: string
         required: false
         default: ""
@@ -38,7 +42,8 @@ on:
         required: false
         default: false
 
-run-name: ${{ format('Cross-role journeys (owner phone, api 34){0}', inputs.key && format(' [land {0}]', inputs.key) || '') }}
+# A negative proof has its own name, so no gate or nightly reads its red (or a wrong green) as a journeys run.
+run-name: ${{ inputs.pay_expect && 'Negative proof of journey 8 (must be red at J8 step 5)' || format('Cross-role journeys (owner phone, api 34){0}', inputs.key && format(' [land {0}]', inputs.key) || '') }}
 
 # R-653 (C-01): the test runs' secret that MARKS each gym they make on the live server as a test gym
 # (apps/mobile/qa/xj_server.py mark_test_gym). Missing = gyms are not marked and stay (the safe side).
@@ -169,6 +174,7 @@ jobs:
         env:
           XJ_ONLY: ${{ inputs.only }}
           XJ_SOFT: ${{ inputs.soft && '1' || '' }}
+          XJ_PAY_EXPECT: ${{ inputs.pay_expect }}
 
       # R-884 (T-01): every red phone flow of the journeys labelled by the run itself (APP BUG / WRONG TEST /
       # CLOUD MACHINE / UNKNOWN, each with its proof line), at the top of the summary and in qa-out/labels.json.

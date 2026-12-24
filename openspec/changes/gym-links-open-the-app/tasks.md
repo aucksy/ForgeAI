@@ -276,7 +276,7 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   member-words with Gemini, 18 Dec 2026."
 - [ ] 7.2 (deploy/panel) deploy/panel/helpArticles.js: the 2 D12 sentences, in 'invite-poster-and-gym-code' and
   'check-in-at-the-desk', at the exact places D12 names. The help article tests run in CI.
-- [ ] 7.3 (deploy/panel) deploy/panel/wrangler.jsonc: `"JOIN_LINK_PLAY": "on"`; its comment says "on since <date>:
+- [x] 7.3 (done 22 Dec 2026 20:05 IST on its own, after the owner's scan; 7.1 and 7.2 still wait for 6.5 and 6.6) (deploy/panel) deploy/panel/wrangler.jsonc: `"JOIN_LINK_PLAY": "on"`; its comment says "on since <date>:
   gym-links-open-the-app task 6.7 PASS". Update docs/system-map row F-server-623 (its switch line) in the same commit.
 - [ ] 7.4 (all) Within 1 hour of that deploy, the live reads (date and time with each): (r14) the live panel's What's
   new shows the D12 line (picture proof/7.4-whats-new.png); (r15) the live panel's "Help and feedback" (Crispy Curves)
@@ -344,3 +344,12 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   openspec/specs and updates docs/system-map.
 
 ## Open from build
+
+## Build note, 22 Dec 2026 (first-day chat, R-1123)
+
+Only the panel server part (1.1 to 1.5, without the scripts, workflows, phone flows and mobile files) ships with the
+22 Dec panel deploy. The rest stays on build/f396-links. JOIN_LINK_PLAY stays "off" in this deploy: an Android phone
+gets the gym page, whose Play button already carries the gym code (one more tap). The switch (7.3) is a separate last
+step, after 0.86.0 is public on Google Play (testing chat, 22 Dec 2026). It may come before the 7-day hold in 6.7: that
+hold protects members whose app was installed before this deploy, and there are none today (0 live users).
+No What's new line or help sentence about gym links goes out before 6.5 and 6.6 pass (section 7 stays as written).

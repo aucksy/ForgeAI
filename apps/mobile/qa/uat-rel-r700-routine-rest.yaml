@@ -17,6 +17,7 @@
 appId: com.mettleup.app
 ---
 - back
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 - runFlow: sub-workout-fresh.yaml
 - tapOn: "^Start empty workout$"
 - tapOn:

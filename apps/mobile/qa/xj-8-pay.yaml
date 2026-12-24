@@ -1,0 +1,47 @@
+# Cross-role journey 8, member step (R-1099 task 1.2, design D11): the desk sold Kiran Desk "PLAN" with nothing paid
+# and tapped "Send to their app" (XJ8b). The phone (Kiran since journey 4) shows that exact amount on My membership.
+# AMOUNT is the amount as the phone writes it ("1,234"). Nothing is paid: "Pay by UPI app" is read, never tapped.
+# Negative proof: run-journeys.sh passes another AMOUNT (XJ_PAY_EXPECT); the line with the exact amount must go red.
+appId: com.mettleup.app
+---
+- runFlow: xj-sub-shop.yaml
+# The gym's name is the page's title; the pay card itself does not repeat it.
+- extendedWaitUntil:
+    visible: "^${GYM}$"
+    timeout: 45000
+- runFlow:
+    file: xj-sub-find.yaml
+    env:
+      FIND: "^My gym$"
+- tapOn: "^My gym$"
+- extendedWaitUntil:
+    visible: "^My membership$"
+    timeout: 45000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My membership$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Pay your gym$'
+# The request is there, whatever its amount: a red here means no request, a red below means a wrong amount.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^${PLAN}: ₹[0-9,.]+$'
+- takeScreenshot: xj8-01-pay-card
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^${PLAN}: ₹${AMOUNT}$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^UPI QR code to pay ${PLAN}: ₹${AMOUNT}$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Pay by UPI app$'
+- takeScreenshot: xj8-02-amount-and-qr

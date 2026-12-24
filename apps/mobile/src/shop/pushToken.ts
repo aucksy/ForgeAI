@@ -135,6 +135,21 @@ export function syncPushToken(): Promise<void> {
   return run.catch((e: unknown) => console.warn('[ForgeErr] gym push: the sync', e));
 }
 
+/**
+ * The newest address the iPhone told the listener. On iPhone each read of the address (getDevicePushTokenAsync) also
+ * calls the listener, so a listener that always syncs, and so reads, never ends. Only an address it has not heard yet
+ * starts a sync. Android calls the listener only for a new address.
+ */
+let heardOnIphone: string | null = null;
+function onNewAddress(t: { data?: unknown } | null | undefined): void {
+  if (Platform.OS === 'ios') {
+    const address = typeof t?.data === 'string' ? t.data : null;
+    if (address === null || address === heardOnIphone) return;
+    heardOnIphone = address;
+  }
+  void syncPushToken();
+}
+
 let started = false;
 /**
  * Once, from noticeTaskSync.startNoticeTaskSync (after the saved stores are read): follow the gym link,
@@ -154,7 +169,7 @@ export function startPushTokenSync(): void {
     if (st === 'active') void syncPushToken();
   });
   try {
-    N()?.addPushTokenListener(() => void syncPushToken());
+    N()?.addPushTokenListener(onNewAddress);
   } catch (e) {
     console.warn('[ForgeErr] gym push: listening for a new address', e);
   }

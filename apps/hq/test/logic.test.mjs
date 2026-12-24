@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
-  backupLine, webTotalWords,
+  backupLine, STORAGE_CHECK_ACTOR, logRows, readLogLines, roomLines, roomSystemLines, webTotalWords, whatsappLines, when,
   actionWords,
   ago,
   assistMonthWords,
@@ -24,6 +24,9 @@ import {
   flags,
   gymByCode,
   needsLook,
+  CALL_CHECK,
+  callMatches,
+  callRequest,
   needsLines,
   needsRose,
   needsTotal,
@@ -86,6 +89,7 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
   }
   assert.equal(errorWords('relation does not exist'), 'Something went wrong. Try again, or tell Claude.');
   assert.equal(actionWords('support_view'), 'Looked at a gym’s records (support access)');
+  assert.equal(actionWords('remove_robot_gyms'), 'Deleted fake gyms made by our test robots');
   assert.equal(actionWords('something_new'), 'something_new');
 });
 
@@ -329,6 +333,33 @@ test('the landing page carries the prices the owner picked on 30 Oct 2026 (#30 A
   }
 });
 
+// R-1194: "Ask MettleUp to call me".
+test('an ask for a call is the first line, red, counted, and it rings', () => {
+  const d = { callsWaiting: 1, helpNeedsReply: 2 };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
+    ['calls', 'Call 1 person who cannot sign in', '#feedback/call-me', 'bad'],
+    ['help', '2 help questions waiting for your reply', '#feedback/needs-reply', undefined],
+  ]);
+  assert.equal(needsLines({ callsWaiting: 2 })[0].words, 'Call 2 people who cannot sign in');
+  assert.match(CALL_CHECK[0], /ask the owner to call you back from the saved number/);
+  assert.match(CALL_CHECK[1], /Give no code on a call to the Google Maps number/, 'strangers can change that number');
+  assert.equal(needsTotal(d), 3);
+  assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
+  assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);
+});
+
+test('what the person typed, and every gym with that saved number', () => {
+  assert.deepEqual(callRequest('Gym: Iron: House\nNumber: 9829012345\nOther number: 9876543210\nBest time: Any time, 8 am to 10 pm'), {
+    gym: 'Iron: House', number: '9829012345', other: '9876543210', time: 'Any time, 8 am to 10 pm',
+  });
+  assert.deepEqual(callRequest('Gym: Number: 9999999999\nNumber: 9829012345\nBest time: x').number, '9829012345');
+  assert.deepEqual(callRequest(null), { gym: '', number: '', other: '', time: '' });
+  const gyms = [{ name: 'A', ownerPhone: '9829012345' }, { name: 'B', ownerPhone: '9829012345' }, { name: 'C', ownerPhone: null }];
+  assert.deepEqual(callMatches(gyms, '9829012345').map((g) => g.name), ['A', 'B']);
+  assert.deepEqual(callMatches(gyms, ''), []);
+  assert.deepEqual(callMatches(null, '9829012345'), []);
+});
+
 // R-319 item 8: HQ's Needs you.
 test('Needs you: lines in order of urgency, one number, the tab title, and what rose', () => {
   const d = { helpNeedsReply: 2, leadsNew: 1, gymsNew: 0, feedbackNew: null };
@@ -471,6 +502,9 @@ test('backup line: one plain line per case, nothing when all is well, counted on
   assert.deepEqual(backupLine({ kind: 'night-late', day: '2026-12-08' }), { key: 'backup', n: 1, tone: 'bad', href: '#system',
     words: 'The nightly backup has not run since 8 Dec 2026, so no newer copy is saved. Ask Claude now.' });
   assert.equal(backupLine({ kind: 'night-late' }).words, 'The nightly backup has not run for over a day, so no newer copy is saved. Ask Claude now.');
+  // R-1229: a good copy, but not in pieces any more.
+  assert.deepEqual(backupLine({ kind: 'old-way' }), { key: 'backup', n: 1, tone: 'warn', href: '#system',
+    words: 'Last night’s backup is good, but it was made the old way. The old way will stop working when the gyms grow. Ask Claude to look at it this week.' });
   assert.equal(backupLine({ kind: 'full', level: 80 }).words, 'Nightly backup is 80% full. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
   assert.equal(backupLine({ kind: 'drill-late', daysLate: 5, lastDay: '2026-11-01' }).words,
     'The monthly restore check is 5 days late. Last proven: 1 Nov 2026. Ask Claude to run it.');
@@ -490,10 +524,118 @@ test('backup line: one plain line per case, nothing when all is well, counted on
   assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
 });
 
+// F551 (R-1223): WhatsApp stopped, in the form of the read log's line. The state is deploy/hq/whatsappAlarm.js whatsappState.
+test('WhatsApp stopped: one red line in plain words, on Needs you and in the menu number', () => {
+  const since = '2026-12-23T06:05:00.000Z'; // 11:35 am India time
+  const well = { on: true, down: null, replies: null, since: null };
+  assert.deepEqual(whatsappLines(undefined), []);
+  assert.deepEqual(whatsappLines(well), []);
+  const cannot = 'New members cannot join, and owners cannot reset their PIN.';
+  const words = {
+    silent: `WhatsApp is not working since 23 Dec 2026, 11:35: people tried to verify, but no message has reached MettleUp. ${cannot} Tell Claude: whatsapp alarm, silent.`,
+    setup: `WhatsApp is not working since 23 Dec 2026, 11:35: a setting is missing on our server. ${cannot} Tell Claude: whatsapp alarm, setup.`,
+    database: `WhatsApp is not working since 23 Dec 2026, 11:35: our small database does not answer. ${cannot} Tell Claude: whatsapp alarm, database.`,
+    number: `WhatsApp is not working since 23 Dec 2026, 11:35: Meta says that the MettleUp number is not connected. ${cannot} Tell Claude: whatsapp alarm, number.`,
+  };
+  for (const [down, text] of Object.entries(words)) {
+    assert.deepEqual(whatsappLines({ ...well, down, since }), [{ key: 'whatsapp', n: 1, tone: 'bad', words: text, href: '#needs' }]);
+  }
+  const replies = 'the key for WhatsApp ended or was removed. Members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token.';
+  assert.deepEqual(whatsappLines({ ...well, replies: 'token', since }), [{ key: 'whatsapp-replies', n: 1, tone: 'bad', words: `WhatsApp replies are not working since 23 Dec 2026, 11:35: ${replies}`, href: '#needs' }]);
+  // Both: `since` is the big one's, so the small line says no time.
+  const both = { ...well, down: 'silent', replies: 'token', since };
+  assert.deepEqual(whatsappLines(both).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.equal(whatsappLines(both)[1].words, `WhatsApp replies are not working: ${replies}`);
+  assert.equal(needsTotal({ leadsNew: 1, whatsapp: both }), 3);
+  assert.deepEqual(needsLines({ whatsapp: both }).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.deepEqual(needsRose({ whatsapp: well }, { whatsapp: both }).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.deepEqual(needsRose({ whatsapp: both }, { whatsapp: both }), []);
+});
+
+test('WhatsApp switched off on purpose: a calm grey line, never counted', () => {
+  const off = { whatsapp: { on: false } };
+  assert.deepEqual(whatsappLines(off.whatsapp), [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }]);
+  assert.equal(needsTotal(off), 0);
+  assert.deepEqual(needsLines(off), []);
+});
+
+test('the read log line stays as before beside the WhatsApp line; both are on top of every page', () => {
+  const readLog = { on: true, failing: true, failingSince: '2026-12-23T04:03:00.000Z', why: 'key' };
+  const d = { readLog, whatsapp: { on: true, down: 'silent', replies: null, since: '2026-12-23T06:05:00.000Z' } };
+  assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
+  assert.equal(needsTotal(d), 2);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
+});
+
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.
 test('web totals: feedback is the last 12 months; leads keep won ones, others 12 months', () => {
   assert.deepEqual(webTotalWords({ feedback: { new: 2, all: 40 }, leads: { new: 1, all: 9 } }), {
     feedback: ['2 new', '40 in the last 12 months'],
     leads: ['1 new', '9 in all (won leads stay; others are deleted after 12 months)'],
   });
+});
+
+// R-1187 HQ: storage line (deploy/hq/room.js judges; these are the words).
+test('storage line: the exact words of every line, in the list and in the red number', () => {
+  const full = (space, level, extra) => ({ kind: 'full', space, level, pct: level + 3, mb: level * 10 + 30, limitMb: 1000, since: null, ...extra });
+  const since = '2026-12-23T08:05:00.000Z';
+  const cases = [
+    [full('store', 60), 'room-store-60', 'warn', 'Our storage is 63% full (630 of 1000 MB). Nothing is lost. Ask Claude to plan more space before it reaches 80%.'],
+    [full('store', 80), 'room-store-80', 'bad', 'Our storage is 83% full (830 of 1000 MB). When it is full, nothing new can be saved. Ask Claude for more space now.'],
+    [full('files', 60), 'room-files-60', 'warn', 'Our picture storage is 63% full (630 of 1000 MB). Ask Claude to plan more space.'],
+    [full('files', 80), 'room-files-80', 'bad', 'Our picture storage is 83% full (830 of 1000 MB). When it is full, new pictures cannot be saved. Ask Claude for more space now.'],
+    [{ kind: 'blind', space: null, level: null, pct: null, mb: null, limitMb: null, since }, 'room-blind', 'bad', `HQ has not been able to check how full our storage is since ${when(since)}. Ask Claude to look at it now.`],
+    [{ kind: 'unreadable' }, 'room-unreadable', 'bad', 'HQ could not read its last storage check. Ask Claude to look at it now.'],
+    [full('store', 80, { since }), 'room-store-80', 'bad', `Our storage is 83% full (830 of 1000 MB). When it is full, nothing new can be saved. Ask Claude for more space now. Last checked: ${when(since)}.`],
+    [full('store', 60, { since }), 'room-store-60', 'warn', 'Our storage is 63% full (630 of 1000 MB). Nothing is lost. Ask Claude to plan more space before it reaches 80%.'],
+  ];
+  assert.match(when(since), /23 Dec 2026, 13:35/, 'India time');
+  for (const [line, key, tone, words] of cases) assert.deepEqual(roomLines([line]), [{ key, n: 1, tone, words, href: '#system' }]);
+  const d = { leadsNew: 2, room: [full('store', 60), full('files', 60)] };
+  assert.deepEqual(needsLines(d).map((l) => l.key), ['leads', 'room-store-60', 'room-files-60']);
+  assert.equal(needsTotal(d), 4);
+  assert.deepEqual(needsRose({ leadsNew: 2 }, d).map((l) => l.key), ['room-store-60', 'room-files-60']);
+  assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
+  const rang = (before, now) => needsRose({ room: before }, { room: now }).map((l) => l.key);
+  for (const space of ['store', 'files']) {
+    assert.deepEqual(rang([full(space, 60)], [full(space, 80)]), [`room-${space}-80`], '60 to 80 rings');
+    assert.deepEqual(rang([full(space, 80)], [full(space, 80)]), []);
+    assert.deepEqual(rang([full(space, 80)], [full(space, 60)]), [], 'down is not a new line');
+  }
+  for (const l of [{ kind: 'unreadable' }, { kind: 'blind', since }]) {
+    assert.deepEqual(rang([], [l]), [`room-${l.kind}`]);
+    assert.deepEqual(rang([l], [l]), []);
+  }
+});
+
+test('storage line: no line for an empty or odd value; the other lines and their count stay', () => {
+  for (const odd of [undefined, null, [], {}, 'x', 5, [null], [{}], [{ kind: 'new' }], [{ kind: 'full', space: 'store', level: 0, pct: 40, mb: 1, limitMb: 2 }],
+    [{ kind: 'full', space: 'other', level: 60, pct: 60, mb: 1, limitMb: 2 }], [{ kind: 'full', space: 'store', level: 60, pct: null, mb: null, limitMb: null }], [{ kind: 'blind', since: 'x' }]]) {
+    assert.deepEqual(roomLines(odd), []);
+    assert.deepEqual(needsLines({ leadsNew: 2, room: odd }), needsLines({ leadsNew: 2 }));
+    assert.equal(needsTotal({ leadsNew: 2, room: odd }), 2);
+  }
+});
+
+test('HQ Log: the rows of the hourly storage check are not drawn; "Show older" still counts every row', () => {
+  const rows = [{ id: 3, actor: STORAGE_CHECK_ACTOR }, { id: 2, actor: 'hq@example.com' }, { id: 1, actor: null }];
+  assert.deepEqual(logRows(rows).map((r) => r.id), [2, 1]);
+  assert.deepEqual(logRows(Array.from({ length: 100 }, (_, i) => ({ id: i, actor: STORAGE_CHECK_ACTOR }))), []);
+  assert.equal(rows.length, 3, 'the list itself is not changed');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const page = app.slice(app.indexOf('async function logPage'), app.indexOf('const MORE_PAGES'));
+  assert.match(page, /logRows\(d\.rows\)\.map/);
+  assert.match(page, /The hourly storage check is not listed\./);
+  assert.match(page, /const last = d\.rows\.length \? d\.rows\[d\.rows\.length - 1\]\.id : null;/);
+  assert.match(page, /d\.rows\.length === 100 && last \? action\('Show older'/);
+});
+
+test('storage line on the System page: the last check; pictures only with a number; nothing without a record', () => {
+  const at = '2026-12-23T08:05:00.000Z';
+  assert.deepEqual(roomSystemLines(null), []);
+  assert.deepEqual(roomSystemLines(undefined), []);
+  assert.deepEqual(roomSystemLines({ at: null, firstTryAt: at }), [], 'no check ever worked');
+  assert.deepEqual(roomSystemLines({ at, fileMb: null, fileLimitMb: null }), [`Checked every hour. Last good check: ${when(at)}.`]);
+  assert.deepEqual(roomSystemLines({ at, fileMb: 0, fileLimitMb: 1000 }), [`Checked every hour. Last good check: ${when(at)}.`, 'Pictures: 0 of 1000 MB.']);
 });

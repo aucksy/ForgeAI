@@ -58,14 +58,14 @@ export async function rpc(env, fn, args, { fetchImpl = fetch, clientIp = '' } = 
       throw new DbError('NOT_READY', 400);
     }
     const code = refusalCode(message);
-    if (code === 'UNKNOWN') console.error(`[hq-db] ${fn} answered ${res.status}`, text.slice(0, 300));
+    if (code === 'UNKNOWN') console.error(`[hq-db] ${fn} answered ${res.status}, code ${/^\w{1,12}$/.test(pgCode) ? pgCode : 'none'}`); // D-92: never its text, it can quote a person's row
     throw new DbError(code, res.status >= 500 ? 503 : res.status === 401 || res.status === 403 ? 503 : 400);
   }
   if (!text) return null;
   try {
     return JSON.parse(text);
-  } catch (e) {
-    console.error(`[hq-db] ${fn} answer was not JSON`, e instanceof Error ? e.message : 'error');
+  } catch {
+    console.error(`[hq-db] ${fn} answer was not JSON (${text.length} characters)`);
     throw new DbError('UNKNOWN', 503);
   }
 }

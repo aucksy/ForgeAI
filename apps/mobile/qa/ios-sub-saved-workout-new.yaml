@@ -1,0 +1,38 @@
+# iPhone sub-flow (called with runFlow by ios-saved-workout.yaml; not a part of its own): R-1132. From the tabs, begin an
+# empty workout with no exercise in it. On iPhone "Start blank" reads "Remove these exercises and start with none" (its
+# spoken label), and it shows only when an earlier empty workout is remembered, so it is optional here.
+appId: com.mettleup.app
+---
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row (sub-open-body-row.yaml) before this "Start empty workout".
+- runFlow: sub-workout-fresh.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Start empty workout"
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: a question sheet over the page, when there is one; it does not scroll
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "^Start blank$|^Remove these exercises and start with none$"
+    timeout: 5000
+    optional: true
+# in-view: the workout page just opened at its top, where this button sits under the "We added" line
+- runFlow:
+    when:
+      visible: "^Start blank$|^Remove these exercises and start with none$"
+    commands:
+      - tapOn: "^Start blank$|^Remove these exercises and start with none$"
+      - extendedWaitUntil:
+          notVisible: "^Start blank$|^Remove these exercises and start with none$"
+          timeout: 10000

@@ -27,6 +27,8 @@
  *    made sense for the logs; a brand-new plan is never judged on day 1;
  *  - beginners see the big groups only; muted and snoozed groups stay quiet;
  *  - today's routine is the one the tip changes.
+ * R-1143: the exercise it offers always fits the plan's equipment, sore areas and "never" list, and is never
+ * one the member hid; when nothing fits, no tip. A muscle put away on Charts is quiet here too.
  * A NEW group shows at most once a week. Never during a workout, on the finish screen or as a
  * notification (this is only ever read by the Workout tab).
  */
@@ -35,6 +37,7 @@ import type { PlanDayFull } from '@/db/repos/planRepo';
 import { getProfile } from '@/db/repos/userRepo';
 import { daysBetween, todayISO } from '@/lib/date';
 
+import { catalogEntry } from '../catalog/exerciseCatalog';
 import { setShares } from '../catalog/muscles';
 import { getExerciseIdsByCatalogKey, getTrackerExercisesByIds } from '../db/exerciseInfo';
 import { folderOfRoutine, listFolders } from '../db/folderRepo';
@@ -60,8 +63,13 @@ import {
   type SwapChoice,
   type TipWhyWords,
 } from '../engine/muscleBalance';
-import { muscleTipsLoaded, NEW_TIP_DAYS, quietGroups, useMuscleTips } from '../store/muscleTipsStore';
+import { quietAdvice } from '../lib/quietAdvice';
+import { alternativesFor, type Level } from '../plans/builder';
+import { fits, type FitContext } from '../plans/fit';
+import { NEW_TIP_DAYS, quietGroups, useMuscleTips } from '../store/muscleTipsStore';
+import { moveOldQuiet } from './balanceCheck';
 import { getPlanNow, planDaysPerWeek } from './planState';
+import { swapContextFor } from './plansService';
 
 // Kept where the screens and tests have always imported them from.
 export { fitsDay, musclesOfGroup } from '../engine/muscleBalance';
@@ -164,8 +172,11 @@ export type MuscleTipAction = 'add' | 'swap';
 /** What "Add" or "Swap" did, so Undo can put it back. */
 export type MuscleTipDone = { kind: 'add'; rowId: string } | { kind: 'swap'; before: RoutineRowSnapshot };
 
-/** The member's most-done exercise whose MAIN muscle is in the group (all history), else null. */
-async function membersOwnPick(group: BalanceGroup, exclude: ReadonlySet<string>): Promise<{ id: string; name: string } | null> {
+/** What the offered exercise must respect (R-1143): the same as a swap in this routine (`swapContextFor`). */
+type TipFit = { level: Level } & FitContext;
+
+/** The member's most-done exercise whose MAIN muscle is in the group (all history) and that fits, else null. */
+async function membersOwnPick(group: BalanceGroup, exclude: ReadonlySet<string>, ctx: TipFit): Promise<{ id: string; name: string } | null> {
   const rows = await getDb().getAllAsync<{ exercise_id: string; n: number }>(
     `SELECT se.exercise_id, COUNT(*) AS n FROM set_entries se
        JOIN workout_sessions ws ON ws.id = se.session_id
@@ -178,21 +189,36 @@ async function membersOwnPick(group: BalanceGroup, exclude: ReadonlySet<string>)
   for (const r of rows) {
     if (exclude.has(r.exercise_id)) continue;
     const info = infos.get(r.exercise_id);
+    // An exercise the member made has no catalogue entry: it always fits.
+    const entry = info ? catalogEntry(info.catalogKey) : null;
+    if (entry && !fits(entry, ctx)) continue;
     if (info && info.muscles.primary.some((m) => want.has(m))) return { id: info.id, name: info.name };
   }
   return null;
 }
 
-async function libraryPick(group: BalanceGroup, exclude: ReadonlySet<string>): Promise<{ id: string; name: string } | null> {
+/** The library's pick that fits; when the picks above do not fit this plan, the closest one that does. */
+async function libraryPick(group: BalanceGroup, exclude: ReadonlySet<string>, ctx: TipFit, inRoutineKeys: readonly string[]): Promise<{ id: string; name: string } | null> {
   const keys = DEFAULT_PICKS[group];
   const ids = await getExerciseIdsByCatalogKey([...keys]);
+  let refused = false;
   for (const k of keys) {
     const id = ids.get(k);
     if (!id || exclude.has(id)) continue;
+    const entry = catalogEntry(k);
+    if (entry && !fits(entry, ctx)) {
+      refused = true;
+      continue;
+    }
     const info = (await getTrackerExercisesByIds([id])).get(id);
     if (info) return { id, name: info.name };
   }
-  return null;
+  // Every pick is in the routine already: no tip, as before R-1143.
+  if (!refused) return null;
+  const other = alternativesFor(keys[0], { ...ctx, exclude: inRoutineKeys }, 1)[0];
+  if (!other) return null;
+  const id = (await getExerciseIdsByCatalogKey([other.key])).get(other.key);
+  return id && !exclude.has(id) ? { id, name: other.name } : null;
 }
 
 /** The first day each routine was finished (a demo workout never counts). */
@@ -210,7 +236,8 @@ async function firstDoneByRoutine(routineIds: readonly string[]): Promise<Map<st
 /** The tip for this routine today, or null (most days). Never throws. */
 export async function muscleTipFor(routine: Pick<PlanDayFull, 'id'>, today: string = todayISO()): Promise<MuscleTip | null> {
   try {
-    await muscleTipsLoaded();
+    // Also waits for the saved choices (muscleTipsLoaded).
+    await moveOldQuiet().catch((e: unknown) => console.warn('[ForgeErr] muscle tip: the old "Not now" list could not be moved', e));
     const prefs = useMuscleTips.getState();
     if (!prefs.on) return null;
     const folder = await folderOfRoutine(routine.id);
@@ -243,14 +270,16 @@ export async function muscleTipFor(routine: Pick<PlanDayFull, 'id'>, today: stri
       return null;
     });
     const beginner = profile?.experience === 'beginner';
-    const quiet = quietGroups(prefs, today);
+    const quiet = quietAdvice(quietGroups(prefs, today)).groups;
     const chosen = pickCandidate(tipCandidates(week, { beginner, quiet }), routine.id, prefs.shown, today);
     if (!chosen) return null;
     const target = routines.find((r) => r.id === chosen.routineId);
     if (!target) return null;
     // Never an exercise this routine already lists.
     const inRoutine = new Set(target.exercises.map((x) => x.exerciseId));
-    const pick = (await membersOwnPick(chosen.group, inRoutine)) ?? (await libraryPick(chosen.group, inRoutine));
+    const ctx = await swapContextFor(target.id);
+    const inRoutineKeys = target.exercises.flatMap((x) => infos.get(x.exerciseId)?.catalogKey ?? []);
+    const pick = (await membersOwnPick(chosen.group, inRoutine, ctx)) ?? (await libraryPick(chosen.group, inRoutine, ctx, inRoutineKeys));
     if (!pick) return null;
     prefs.markShown(chosen.group, today);
     const n = beginner ? 2 : 3;

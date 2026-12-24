@@ -47,6 +47,11 @@ appId: com.mettleup.app
     text: "(?i)^load demo$"
     optional: true
 # Workout tab: "Start empty workout" is on no other screen.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000

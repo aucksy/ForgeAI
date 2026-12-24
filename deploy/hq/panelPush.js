@@ -90,10 +90,13 @@ export function alertWords(line) {
     .replace(/\bOpen Questions( for trainers)?(?= to reply\b)/g, 'Open Member questions');
 }
 
+/** R-1235: MettleUp's answer to the owner's own payment (supabase 0192) is no news from members. The same words as gymAlerts.ts. */
+const PAYMENT_TITLE = 'Your MettleUp plan payment';
+
 /** What the service worker gets (apps/dashboard/public/sw.js): words, the page to open, the notice's tag. PURE. */
 export function pushMessage(s) {
   return {
-    title: String(s.title || 'MettleUp: news from your members').slice(0, 80),
+    title: s.route === '/settings/mettleup' ? PAYMENT_TITLE : String(s.title || 'MettleUp: news from your members').slice(0, 80),
     body: alertWords(s.body).slice(0, 240),
     route: /^\/[A-Za-z0-9/_-]{0,100}$/.test(String(s.route || '')) ? s.route : '/',
     tag: String(s.tag || 'mettleup-alert').slice(0, 80),
@@ -132,19 +135,24 @@ export async function runPanelPush(env, { fetchImpl = fetch, now = Date.now() } 
     return rpc(env, fn, args, { fetchImpl });
   };
   const send = async (list) => {
-    for (const s of list) {
-      if (budget < 2) {
+    // R-1232: 6 at once (Cloudflare lets no more wait), so browsers that hang do not hold up the rest one after the other.
+    for (let i = 0; i < list.length; ) {
+      const group = list.slice(i, i + Math.min(6, budget - 1));
+      if (!group.length) {
         out.left = true;
         return;
       }
-      budget -= 1;
-      out.calls += 1;
-      const r = await sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now });
-      if (r.ok) out.sent += 1;
-      else {
-        out.failed += 1;
-        if (r.gone) gone.push(s.endpoint);
-      }
+      i += group.length;
+      budget -= group.length;
+      out.calls += group.length;
+      const results = await Promise.all(group.map((s) => sendWebPush(s, pushMessage(s), { jwk, subject, fetchImpl, now })));
+      results.forEach((r, k) => {
+        if (r.ok) out.sent += 1;
+        else {
+          out.failed += 1;
+          if (r.gone) gone.push(group[k].endpoint);
+        }
+      });
     }
   };
   try {

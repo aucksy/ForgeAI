@@ -89,6 +89,8 @@ export function renewApproveNote(s: RenewPayState, dueP: number | null = null): 
  */
 export interface SoldPlan {
   unpaidP: number;
+  /** R-1182: the whole price of the plan (price + joining fee). */
+  totalP: number;
   receiptSaved: boolean;
 }
 export function soldPlanOf(
@@ -101,7 +103,7 @@ export function soldPlanOf(
   if (!m) return null;
   const unpaidP = unpaidForMembership(m as Membership, payments as readonly Payment[]);
   const receiptSaved = pay != null && (pay.recorded || payments.some((p) => !p.voided && p.requestId === `pay-${pay.id}`));
-  return { unpaidP, receiptSaved };
+  return { unpaidP, totalP: m.priceP + m.joiningFeeP, receiptSaved };
 }
 
 /** What is left to collect on the sold plan once this payment is its receipt (negative = they paid more). PURE. */
@@ -146,6 +148,8 @@ export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null): s
   // B1 family (10 Dec 2026): no money online for this request, but the plan is already paid (money taken back saved to
   // it, or paid at the desk): never "Collect the fee at the desk".
   if (sold && sold.unpaidP === 0) return 'This plan is fully paid, so there is nothing to collect.'; // member-words
+  // R-1182: a plan sold by hand is often paid in part at the desk. Nothing paid yet: "Collect the fee at the desk", as before.
+  if (sold && sold.unpaidP < sold.totalP) return `${formatINR(sold.unpaidP)} is still due: collect it at the desk.`; // member-words
   return null;
 }
 

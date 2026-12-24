@@ -2,39 +2,56 @@
 # simulator. Run by .github/workflows/ios.yml after the gate QR and share picture flows, so the member is in the
 # "QA Check-in Gym" and has workouts. Pictures only (the evidence is reading them): Your gym (its gym card and the
 # gym messages and reminders switches), What my gym can see (its two switch cards) and this month's report (its
-# "In short" card). Each wait is optional so one missing screen still leaves the others photographed.
+# "In short" card). TF-251: each page must really open; with optional waits this flow once passed with 4 pictures of
+# iOS's "Open in MettleUp?" question, which then stayed up and failed the flow behind it.
+# The phone is in no gym here (the join flow before it ends before a real join), so the app opens the Gym tab, "Join your
+# gym", for the first two links. That is right for the app; the two gym cards themselves are not photographed today.
 appId: com.mettleup.app
 ---
 - launchApp
 # R-1060: the sign-in ask shows once after a restart on a phone with no account.
 - runFlow: ios-sub-not-now.yaml
+# A second try starts from a fresh install, which opens on the welcome, not on the tabs (as in ios-r862-help.yaml).
+# in-view: the first screen of a fresh install, or the tab bar (always on screen)
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 60000
+# in-view: the welcome fits one screen; the wait above just saw it or the tab bar
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
 # in-view: the app opens on its tabs; the tab bar is always on screen.
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 60000
 - openLink: "forgeai://settings/gym"
-# in-view: the Your gym page opens at its top with its title.
-- extendedWaitUntil:
-    visible: "^Your gym$"
-    timeout: 30000
-    optional: true
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Your gym$|^Join your gym$"
 - takeScreenshot: ios-60-your-gym
 - swipe:
     direction: UP
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-61-your-gym-lower
-- openLink: "forgeai://settings/gym-sees"
-# in-view: the What my gym can see page opens at its top with its title.
-- extendedWaitUntil:
-    visible: "^What my gym can see$"
-    timeout: 30000
-    optional: true
-- takeScreenshot: ios-62-gym-sees
 - openLink: "forgeai://report/this-month"
-# in-view: a period that is not a month or a year opens this month's report; its sections or its empty state show.
-- extendedWaitUntil:
-    visible: "(?i)days you trained.*|sets per muscle|most trained|no workouts.*|.*nothing.*"
-    timeout: 30000
-    optional: true
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "(?i)days you trained.*|sets per muscle|most trained|no workouts.*|.*nothing.*"
 - takeScreenshot: ios-63-report
+# After the report on purpose: with no gym both gym links open "Join your gym", so right after the first one the words
+# would already be on the screen and a dead link would pass.
+- openLink: "forgeai://settings/gym-sees"
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^What my gym can see$|^Join your gym$"
+# removed-check: the 2 waits of this flow moved into ios-sub-open-prompt.yaml, stricter than before (TF-251)
+- takeScreenshot: ios-62-gym-sees

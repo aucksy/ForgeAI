@@ -25,6 +25,8 @@
 
 import { rpc } from './db.js';
 import { isApnsAddress, sendApns } from './apns.js';
+import { notePushRun } from './pushHealth.js';
+import { PUSH_WAIT_MS } from './webpush.js';
 
 export const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -37,7 +39,10 @@ export const ASK_ROUTE = '/shop/ask';
 /** The longest line a pop-up shows (the app's noticeAlertWords NOTICE_BODY_MAX). */
 export const LINE_MAX = 120;
 /** Phones sent to at the same time. */
-const PARALLEL = 10;
+// Cloudflare lets 6 calls of one run wait for an answer; more would stand in the queue while their time limit runs (R-1232).
+const PARALLEL = 6;
+/** R-1232: a run asks for no new pop-ups after this time, so slow phones cannot make it run into the next ones. */
+const CLAIM_MS = 20_000;
 /** A pop-up older than this is not worth showing (the job is skipped by the server after 6 hours too). */
 const TTL = '21600s';
 /** Access tokens live 60 minutes; this one is used for 55 at most. */
@@ -197,6 +202,7 @@ export async function sendOne(env, message, { fetchImpl = fetch, now = Date.now(
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
+      signal: AbortSignal.timeout(PUSH_WAIT_MS),
     });
     const outcome = fcmOutcome(res.status, await res.text());
     if (outcome === 'auth') forgetAccessToken();
@@ -253,13 +259,14 @@ export async function signedJwt(sa, nowSec) {
 async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
   if (isApnsAddress(t)) {
     const r = await sendApns(env, t, message, { fetchImpl, now: nowMs, run });
-    return { t, outcome: r.ok ? 'sent' : r.dead ? 'dead' : r.skipped ? 'skipped' : 'retry', calls: r.calls };
+    return { t, outcome: r.ok ? 'sent' : r.dead ? 'dead' : r.skipped ? 'skipped' : 'retry', calls: r.calls, apple: true };
   }
   try {
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
+      signal: AbortSignal.timeout(PUSH_WAIT_MS),
     });
     return { t, outcome: fcmOutcome(res.status, await res.text()), calls: 1 };
   } catch {
@@ -288,6 +295,7 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${assertion}`,
+    signal: AbortSignal.timeout(PUSH_WAIT_MS),
   });
   const text = await res.text();
   let body = {};
@@ -344,6 +352,8 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
 }
 
 async function runOnce(env, fetchImpl, now, spent = 0) {
+  const started = now();
+  let late = false;
   if (!env.FCM_SERVICE_ACCOUNT) {
     warnOnce('secret', '[push] FCM_SERVICE_ACCOUNT is not set: no phone pop-ups are sent (the app still checks every ~15 minutes)');
     return { skipped: 'no-secret' };
@@ -361,19 +371,21 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
   let budget = Math.max(3, Math.min(Number(env.PUSH_SUBREQUESTS) || 45, 990) - (Number(spent) || 0));
   // The access token FIRST: with a refused key nothing is claimed (so nothing is lost).
   let token;
+  let fresh = false;
   try {
     const t = await accessToken(sa, { fetchImpl, now: now() });
     token = t.token;
+    fresh = t.fetched;
     if (t.fetched) budget -= 1;
   } catch (e) {
     console.error('[push]', e instanceof Error ? e.message : 'error');
     return { skipped: 'google' };
   }
-  const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false };
+  const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false, ...(fresh ? { fresh } : {}) }; // fresh: pushHealth.js
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send`;
   const run = {}; // F444: Apple's per-run state (stop after a second token refusal; one missing-key line)
   let refused = false;
-  while (budget >= 3) {
+  while (budget >= 3 && !(late = now() - started > CLAIM_MS)) {
     const max = Math.min(100, budget - 2); // one call to ask, one to drop dead addresses
     let page;
     try {
@@ -398,8 +410,10 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
       const results = await Promise.all(group.map((t) => sendTo(env, fetchImpl, url, token, fcmMessage(page, t), t, run, now())));
       budget -= extraCalls(results);
       for (const r of results) {
-        if (r.outcome === 'sent') out.sent += 1;
-        else if (r.outcome === 'dead') {
+        if (r.outcome === 'sent') {
+          out.sent += 1;
+          if (r.apple) out.apple = (out.apple || 0) + 1; // pushHealth.js: no proof that Google takes our key
+        } else if (r.outcome === 'dead') {
           out.dead += 1;
           dead.push(r.t);
         } else out.failed += 1;
@@ -423,14 +437,18 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
     }
     if (budget < 3) out.left = true;
   }
+  if (refused) out.refused = true; // R-1234: pushHealth.js tells the owner
+  if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!refused && !out.left && budget >= 3) {
     const notes = await sendNotes(env, fetchImpl, token, url, budget, run, now);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
+    if (notes.apple) out.apple = (out.apple || 0) + notes.apple;
     out.dead += notes.dead;
     out.failed += notes.failed;
     if (notes.left) out.left = true;
+    if (notes.refused) out.refused = true;
   }
   if (out.jobs || out.notes) console.log('[push] done', JSON.stringify(out));
   return out;
@@ -464,8 +482,10 @@ async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () 
       const results = await Promise.all(group.map(({ n, t }) => sendTo(env, fetchImpl, url, token, fcmNoteMessage(n, t), t, run, now())));
       budget -= extraCalls(results);
       for (const r of results) {
-        if (r.outcome === 'sent') out.sent += 1;
-        else if (r.outcome === 'dead') {
+        if (r.outcome === 'sent') {
+          out.sent += 1;
+          if (r.apple) out.apple = (out.apple || 0) + 1; // pushHealth.js: no proof that Google takes our key
+        } else if (r.outcome === 'dead') {
           out.dead += 1;
           dead.push(r.t);
         } else out.failed += 1;
@@ -484,6 +504,7 @@ async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () 
     if (stop) {
       forgetAccessToken();
       console.error('[push] Firebase refused our access token; stopped this run');
+      out.refused = true;
       return out;
     }
     if (budget < 3) out.left = true;
@@ -505,7 +526,7 @@ export function handlePushKick(request, env, ctx, deps = {}) {
   const t = (deps.now || Date.now)();
   if (t - lastKick >= 3000) {
     lastKick = t;
-    const run = runPush(env, deps);
+    const run = runPush(env, deps).then((out) => notePushRun(env, out, t));
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(run);
   }
   return new Response(null, { status: 202, headers: { 'Cache-Control': 'no-store' } });

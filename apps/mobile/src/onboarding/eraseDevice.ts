@@ -28,7 +28,7 @@
  * (ERASE_LEFT_KEY) and finished at the next start: the old file names always, other steps only while the
  * phone is still empty (retryEraseLeft).
  */
-import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, SESSION_KEY, erasesSavedKey } from './eraseList';
+import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, RESTORE_COPY_FILE, SESSION_KEY, erasesSavedKey } from './eraseList';
 
 export interface EraseStep {
   name: string;
@@ -277,6 +277,9 @@ function deviceSteps(): EraseStep[] {
         setPendingCheckIn(null);
         const { forgetGymFirst } = await import('./gymFirstApi');
         forgetGymFirst();
+        // join-one-journey A3: the iPhone's "Find your gym" ask and "a sign-in went through" were the last person's.
+        const { forgetFindGymAsk } = await import('./findGymAsk');
+        await forgetFindGymAsk();
         // R-966: a proven number still waiting for setup, and the "she removed her number" mark, go with the data.
         const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
         const { PHONE_REMOVED_KEY, PROVEN_PHONE_KEY } = await import('./provenPhone');
@@ -322,7 +325,7 @@ function deviceSteps(): EraseStep[] {
           for (const k of OFFER_STORAGE_KEYS) await AsyncStorage.removeItem(k);
           // R-86: the gym's automatic reminders: cancelled on Android and their kept answers forgotten.
           const { forgetGymReminders } = await import('@/shop/gymReminders');
-          await forgetGymReminders();
+          await forgetGymReminders({ erase: true });
           // Which gym plans already made a folder (a deleted one never comes back): a fresh start forgets.
           const { GYM_PLANS_KNOWN_KEY } = await import('@/tracker/services/gymPlansSync');
           await AsyncStorage.removeItem(GYM_PLANS_KNOWN_KEY);
@@ -443,6 +446,12 @@ export async function forgetPushRetryNote(): Promise<void> {
 export async function eraseExerciseMedia(): Promise<void> {
   const fs = await import('expo-file-system/legacy');
   if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}exercise-media/`, { idempotent: true });
+}
+
+/** R-1132: the copy kept for "Undo the last restore". Loading the sample data deletes it too. Throws when it stays. */
+export async function eraseRestoreCopy(): Promise<void> {
+  const fs = await import('expo-file-system/legacy');
+  if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}${RESTORE_COPY_FILE}`, { idempotent: true });
 }
 
 /** The phone's file calls, or null where there are none (tests). */

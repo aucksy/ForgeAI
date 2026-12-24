@@ -1,5 +1,6 @@
 # Part UAT u630, flow a. R-917 (5 Dec 2026, owner-approved prototype) replaced R-630 3e's "Share with my gym" box with
-# the R-908 join look; R-1059 (D1, D2) made it the Quiet join screen: "Join <gym>", Name and Phone, one "Additional
+# the R-908 join look; R-1059 (D1, D2) made it the Quiet join screen: its heading (onboarding-signup-fixes D3, Android: "Verify your gym membership to unlock
+# MettleUp Plus"; it was "Join <gym>" before 1a, TF-189), Name and Phone, one "Additional
 # benefits" switch (the 3 gym features START ON) with "Review benefits" opening the 3 switches (each with Learn more)
 # and the line on what the gym's leaderboard gets, the 18+ box only when the sign-in has not taken it, and "Join and
 # verify with WhatsApp" (the join waits for the proof: the QA stand-in "found", mettleup://qa-plan?find=found, said on
@@ -17,7 +18,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join QA UAT Gym$"
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
 - runFlow:
     file: sub-see.yaml
     env:

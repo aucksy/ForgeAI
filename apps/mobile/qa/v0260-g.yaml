@@ -89,6 +89,12 @@ appId: com.mettleup.app
 - assertVisible: "Week 1"
 - assertNotVisible: ".*easy week in week.*"
 - takeScreenshot: 84-workout-today-program
+# R-1143: a ready 3-day plan (2 routines) and no own weekly goal: Up next shows the goal of the plan.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*This week: \d+ of 3 workouts.*'
+- takeScreenshot: rel-r1143-goal
 # The program is a folder on the Workout tab, open, tagged "Following".
 - scrollUntilVisible:
     element: "Dumbbell Full Body folder, 2 routines, open, Following"
@@ -276,6 +282,11 @@ appId: com.mettleup.app
 # Saved and followed: back on the Workout tab, the plan's folder open and tagged "Following".
 # Owner profile (360 dp, font 1.3): the tab comes back scrolled down to the folder, the Up next
 # card above the screen: look up for it.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Upper / Lower · 4 days folder, .*"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout|Upper / Lower · 4 days folder, .*"
     timeout: 20000
@@ -637,7 +648,7 @@ appId: com.mettleup.app
     visible: 'Finish workout\?'
     timeout: 10000
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 - extendedWaitUntil:

@@ -25,7 +25,7 @@ WARM, COOL, SCREEN_BG = (0xF7, 0xF3, 0xEE), (0xF1, 0xF2, 0xF4), (0x0E, 0x11, 0x1
 
 # n, first line, orange line, small line, capture, file name (board order; odd frames warm, even cool)
 FRAMES = [
-    (1, "Beat your", "last workout", "Last time sits beside every set.", "ios-s1-logging", "01-beat-your-last-workout"),
+    (1, "Beat your", "previous workout", "Your previous weight and reps on every set.", "ios-s1-logging", "01-beat-your-last-workout"),
     (2, "Know when you", "set a record", "A message the moment you beat your best.", "ios-s2-record", "02-know-when-you-set-a-record"),
     (3, "See your", "strength grow", "A progress chart for every lift.", "ios-s3-chart", "03-see-your-strength-grow"),
     (4, "A new number", "to beat", "Every workout ends with your total.", "ios-s4-finish", "04-a-new-number-to-beat"),

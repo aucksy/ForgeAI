@@ -1,5 +1,5 @@
 <h1>MettleUp privacy notice</h1>
-<p class="muted">Last updated: 19 Dec 2026. What changed is at the end.</p>
+<p class="muted">Last updated: 24 Dec 2026. What changed is at the end.</p>
 
 <h2>In short</h2>
 <ul class="sum">
@@ -46,7 +46,7 @@
 <ul>
 <li><strong>On Android, your phone's own Google backup:</strong> Android can copy this app's workout database and settings to your own Google account, so they come back on a new phone. You turn this on or off in Android settings. MettleUp cannot see that switch, and cannot read or delete that copy. On Android 12 or newer, when you move to a new phone with Android's "Copy apps and data", your data and progress photos are copied straight to the new phone.</li>
 <li><strong>On iPhone, your iPhone's own iCloud Backup:</strong> if iCloud Backup is on in iPhone settings, your iPhone copies everything the app keeps on the phone to your own iCloud account, so it comes back on a new iPhone. This copy includes your workout database, settings, and the photos and videos in the app (your progress, workout and profile photos, and your own exercise videos). You turn this backup on or off in iPhone settings. MettleUp cannot see that switch, and cannot read or delete that copy. Your MettleUp sign-in is not in this copy, so you sign in again after a restore.</li>
-<li><strong>Progress photos:</strong> they are kept on this phone. On Android, if you turned on "Include photos in my backup" (it is off unless you turned it on), your newest photos, up to 15 MB, are also in your phone's own Google backup. Turning it off deletes those copies, and Android's next backup drops them. On iPhone, iCloud Backup also keeps a copy of your progress photos whenever you have that backup turned on. MettleUp never gets your photos.</li>
+<li><strong>Progress photos:</strong> they are kept on this phone. On Android, if you turned on "Include photos in my backup" (it is off unless you turned it on), your newest photos, up to 15 MB, are also in your phone's own Google backup. Turning it off deletes those copies, and Android's next backup drops them. On iPhone, iCloud Backup also keeps a copy of your progress photos whenever you have that backup turned on. MettleUp never gets these photos.</li>
 <li><strong>Your profile photo (Android):</strong> a small copy of your profile photo is kept in your phone's own Android backup (your Google account's backup of this phone), so it comes back when you install the app again. It is deleted when you remove the photo or erase all data, and Android's next backup then drops it.</li>
 </ul>
 <p>"Download my data" (Settings → Your data → Backup and restore) makes one file of your data. The file stays on your phone until you choose where to keep it. "Ask an AI about your workouts" (Settings → Your data) only opens your phone's share menu. You pick the app, and MettleUp itself sends nothing.</p>
@@ -140,7 +140,7 @@
 <li><strong>Our replies:</strong> when our team writes you a reply, Google Gemini may reword it so it reads clearly. Gemini then sees our draft, which can quote your message. Mobile numbers, emails and ID numbers you type are hidden before any AI sees them. We keep only a monthly count of this.</li>
 <li><strong>Spoken feedback (the "Speak" button):</strong> your recording goes through our server to Groq, which turns it into text. We do not keep the recording. Groq says it keeps no data from such requests by default; when it keeps a log to fix a fault or look into misuse, it keeps it for up to 30 days, in the USA. To stop misuse, we count how many recordings each phone and each coded internet address makes a day.</li>
 <li><strong>"Add my watch's screen log"</strong> (Android with a Wear OS watch only; off unless you switch it on): the times your watch screen turned on, off or dim, and your watch's Battery Saver and screen settings.</li>
-<li><strong>Crash reports:</strong> when the app crashes, it sends a short error message, where in the app it broke, the screen and the app version. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
+<li><strong>Crash reports:</strong> when the app crashes, or freezes and then closes, it sends us a short error message, where in the app it broke, the screen and the app version. The report can also say if the app was on the screen, and how many days ago it happened. If the report cannot go out at once, it waits on your phone. It is sent at a later start of the app with internet. A report older than 30 days is not sent. The app deletes it the next time it starts. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
 <li><strong>Sign in with your phone number:</strong> when you verify your mobile number in the app, we look for it on the member and staff lists of gyms that use MettleUp, only to show you your own gym and your role there. You prove the number by sending us one WhatsApp message. WhatsApp (Meta) tells us which number sent it, and we keep only a coded form of the number and of the code, for 2 days. The number itself is kept locked (encrypted) only until the check finishes. MettleUp's WhatsApp number may write back to say whether the check worked; we send you nothing else. The gym search keeps no number. The proven number also makes your MettleUp account (section 4A).</li>
 </ul>
 
@@ -232,7 +232,7 @@
 <tr><td>The code that lets pop-ups reach your phone</td><td>Until you leave the gym or turn messages off, or after 60 days unused. The pop-up notes: 30 days.</td></tr>
 <tr><td>Feedback, help questions and watch screen logs</td><td>1 year</td></tr>
 <tr><td>Voice recordings</td><td>Not kept by us. What Groq keeps is in section 5. The daily counts: 7 days.</td></tr>
-<tr><td>Crash reports</td><td>90 days. The error text on GitHub has no personal details and stays with the record of the fix.</td></tr>
+<tr><td>Crash reports</td><td>On your phone until the report is sent. A report older than 30 days is not sent, and the app deletes it the next time it starts. We keep a sent report for 90 days. The error text on GitHub has no personal details and stays with the record of the fix.</td></tr>
 <tr><td>Demo form on our website</td><td>12 months, unless you become a customer</td></tr>
 <tr><td>WhatsApp number checks</td><td>2 days</td></tr>
 <tr><td>Admin app sign-in records</td><td>7 days until 12 May 2027. From 13 May 2027, 1 year.</td></tr>
@@ -341,12 +341,16 @@
 
 <h2 id="changes">13. Changes to this notice</h2>
 <p>Before a change that affects you, we tell you in the app. The date at the top shows the latest version.</p>
-<p>Last updated: 19 Dec 2026. What changed on 19 December 2026:</p>
+<p>Last updated: 24 Dec 2026. What changed on 24 December 2026:</p>
+<ul>
+<li>Section 4D: a crash report can now wait on your phone, and the app also reports when it freezes and then closes.</li>
+<li>Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as Google Firebase does on Android.</li>
+</ul>
+<p>What changed on 21 December 2026:</p>
 <ul>
 <li>Sections 2, 4B and 6: You can now ask your gym's desk to add you from the app. We send your name and verified number only when you tap "Ask the desk to add me".</li>
 <li>Sections 2 and 6: If the gym adds you as a member, the photo you added when joining stays as your member photo until the gym removes it.</li>
 <li>Section 5: The Apple row now says that Apple's TestFlight app gives you the iPhone test version of MettleUp, and sends us any crash reports or feedback you choose to share.</li>
-<li>Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as Google Firebase does on Android.</li>
 </ul>
 <p>What changed on 15 December 2026:</p>
 <ul>

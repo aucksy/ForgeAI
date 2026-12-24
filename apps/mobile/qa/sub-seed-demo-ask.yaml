@@ -17,6 +17,13 @@ appId: com.mettleup.app
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 90000
     optional: true
+# Android's own box "Bluetooth keeps stopping" (a fault of the cloud phone) can cover the app's first screen (run
+# 51010032162, part U858). Close that one box only: the same box about any other app must still turn the test red.
+- runFlow:
+    when:
+      visible: "^Bluetooth keeps stopping$"
+    commands:
+      - tapOn: "^Close app$"
 - runFlow:
     file: sub-see.yaml
     env:

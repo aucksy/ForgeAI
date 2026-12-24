@@ -18,6 +18,9 @@ import type { DurationUnit, Paise } from '../types';
 import { addDays, addMonths, diffDays, type DateISO } from './dates';
 import { computeEndDate } from './membership';
 
+/** The plan name an import writes when the file names none; no member message says it (F455). */
+export const IMPORTED_PLAN_NAME = 'Imported plan';
+
 export interface ImportTerm {
   planName: string;
   startsOn: DateISO;
@@ -115,7 +118,7 @@ export function termFromRow(t: TermInput): ImportTerm | null {
 
   const length = fromName ?? lengthBetween(startsOn, endsOn);
   return {
-    planName: named || 'Imported plan',
+    planName: named || IMPORTED_PLAN_NAME,
     startsOn,
     endsOn,
     priceP,

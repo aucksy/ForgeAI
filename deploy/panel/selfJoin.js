@@ -33,7 +33,7 @@ import { APP_ORIGIN, GYM_PAGE_HOST } from './hosts.js';
 import { attachJoinPay } from './joinPay.js';
 import { onceOf, rpcOnce, stillSaving } from './once.js';
 
-export const PER_DAY = 10;
+export const PER_DAY = 100; // F465 (21 Dec 2026): 10 -> 100, a gym's Wi-Fi is one address on launch day.
 /** R-950: the photo's base64 length limit (about 60 KB of JPEG; the page makes about 20 KB), and the rest's limit. */
 export const PHOTO_MAX = 80000;
 const BODY_MAX = 3000;

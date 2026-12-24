@@ -2,17 +2,18 @@
  * F56 MettleUp Plus device UAT link (R-461), QA builds only (the 'memberPlan' stand-in written into app.json by
  * qa-device.yml): mettleup://qa-plan?gate=1&day=26 turns the plan on for this phone and makes today day 26 of
  * the free month. Also: bought=monthly|yearly|lifetime|none, staff=<gym>, gym=<gym>&ends=YYYY-MM-DD&lock=1|0,
- * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym". Store and GitHub release builds ignore it. Goes straight
+ * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym"; slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later). Store and GitHub release builds ignore it. Goes straight
  * back to where the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { applyQaCoach } from '@/ai/qaCoach';
-import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
+import { applyQaPlan, isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
-import { setQaFind } from '@/shop/findGymApi';
-import { setQaMembership } from '@/shop/membershipQa';
+import { setQaFind, setQaSlow } from '@/shop/findGymApi';
+import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
+import { seedQaRoutines } from '@/tracker/services/qaRoutines';
 
 export default function QaPlan() {
   const router = useRouter();
@@ -34,17 +35,29 @@ export default function QaPlan() {
         .catch((e) => console.warn('[QA] coach delete cards not written', e));
       return;
     }
+    // F438 lab (R-1103 #13): routines=N writes N real-looking routines for the Workout tab pictures (QA builds only).
+    if (p.routines && isQaPlanBuild()) {
+      void seedQaRoutines(Number(p.routines), Number(p.from ?? 0))
+        .then((n) => console.log(`[QA] routines written: ${n}`))
+        .catch((e) => console.warn('[QA] routines not written', e))
+        .finally(() => router.replace('/workout'));
+      return;
+    }
     if (applyQaPlan(p)) {
       console.log(`[QA] member plan: ${key}`);
       // "Find my gym": a made-up answer for the next check (find=found|none|off).
       if (p.find) setQaFind(p);
-      // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|off) for the decline phone tests.
+      // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|notlisted|off) for the decline phone tests.
       if (p.mship) setQaMembership(p, true);
+      // R-1103, F475, F477: the gym's made-up answer to "Ask the desk to add me" (desk= now, deskNext= from the next start).
+      if (p.desk || p.deskNext) setQaDesk(p, true);
     } else if (p.find && isQaJoinProofBuild()) {
       // R-1059: the 'joinProof' stand-in: only the made-up WhatsApp answer, no plan pages.
       setQaFind(p);
       console.log(`[QA] join proof: ${p.find}`);
     }
+    // R-1134: a slow answer for the pictures between the tap and WhatsApp (0 outside a QA build).
+    if (p.slow) console.log(`[QA] slow answer: ${setQaSlow(p.slow)} ms`);
     if (router.canGoBack()) router.back();
     else router.replace('/workout');
     // `key` stands for params.

@@ -6,20 +6,21 @@
  *
  * R-995 item 1 (owner's pick, 11 Dec board "doneScreen"): when a plan was sold, a "Saved" screen comes first, in
  * place of the page: who, the big amount, then "Send receipt on WhatsApp", "Open {name}’s page", "Open receipt" and
- * "Add another member". No plan sold: the old short note on the page ("No plan yet: sell one from this page").
+ * "Add another member"; R-1189: also "Next request" while somebody else asked today. No plan sold: the old short note on the page ("No plan yet: sell one from this page").
  */
 
 import { useState } from 'react';
 
 import { color, gradients } from '../../theme';
 import { t } from '../lang/lang';
-import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, savedView, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
+import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, saleNow, savedView, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
 import { validateE164 } from '../logic/members';
 import { messageGym } from '../logic/whatsapp';
 import { whatsAppHref } from '../shop/invite';
 import { navigate } from './router';
 import { useCrm } from '../store';
 import { Button, Card, PageHeader, Pill, Row, font, space } from './kit';
+import { NextRequestButton } from './NextRequestButton';
 
 type Joined = Pick<JourneyResult, 'member' | 'sold'> & { back?: boolean; online?: boolean };
 
@@ -74,7 +75,7 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
     dueOn: sold?.membership.dueOn ?? null,
     hasPayment: Boolean(pay),
   });
-  const note = journeyDone(done, messageGym(snapshot), stillDueP);
+  const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
   const phone = validateE164(done.member.phone);
   return (
     <>
@@ -106,6 +107,7 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
                 {t(SAVED_WORDS.sendReceipt)}
               </a>
             )}
+            <NextRequestButton />
             <Button variant="ghost" full onClick={onOpenPage} data-testid="r995-saved-open-page">
               {say(v.openPage)}
             </Button>
@@ -140,7 +142,7 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
   if (!done || done.member.id !== memberId) return null;
   // R-978: "No plan yet: sell one from this page" goes once a plan is sold from this page (it was true only at joining).
   if (!done.sold && snapshot.memberships.some((m) => m.memberId === memberId)) return null;
-  const note = journeyDone(done, messageGym(snapshot), stillDueP);
+  const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
   const phone = validateE164(done.member.phone);
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.accentBright }}>
@@ -153,6 +155,7 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
             </span>
           ))}
         </span>
+        <NextRequestButton />
         <Row gap={space.sm}>
           {note.paymentId && (
             <a href={`#/receipts/${note.paymentId}`} data-testid="r978-joined-receipt" style={linkStyle}>

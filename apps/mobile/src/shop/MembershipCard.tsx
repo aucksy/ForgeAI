@@ -6,7 +6,6 @@
  * "Show my workouts to the desk" (#49 step 1) was removed 2 Nov 2026 (R-279): the workout offer (#49 step 2,
  * offerActions.ts) adds the free days by itself, so the desk code was not needed any more.
  */
-import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
@@ -17,19 +16,21 @@ import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
-import { tryAnotherNumber } from '@/onboarding/gymFirstApi';
-import { clockTime, todayISO } from '@/lib/date';
+import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
+import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
-import { qaFoundStandIn } from './findGymApi';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { COME_BACK_WORDS } from './comeBack';
-import { DESK_DECLINED_WORDS, deskAskLines, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
+import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
+import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
-import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
+import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipShown } from './membershipShown';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
@@ -60,7 +61,15 @@ function openDesk(desk: Desk, gymName: string, name: string, why: DeskWhy): void
   Linking.openURL(deskLink(desk, deskMessage(why, gymName, name, ''))).catch((e: unknown) => console.warn('[gym] the front desk link did not open', e));
 }
 
-const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
+/** TF-121: what kind of answer is kept, for the offline log line (never a name, number or date). */
+function answerKind(a: MembershipAnswer): string {
+  if (a.ok) return a.current ? 'plan' : 'no plan';
+  if (a.joinDeclined) return 'declined';
+  if (a.joinWaiting) return 'waiting';
+  return a.problem;
+}
+
+const toneColor =(t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
 /**
  * `refreshKey`: R-966 (F359) the Gym tab's pull counter: each pull re-reads the plan (and R-950's relink try), so a
@@ -79,6 +88,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [deskReading, setDeskReading] = useState(false);
   const [deskLine, setDeskLine] = useState<string | null>(null);
   const deskBusy = useRef(false);
+  // join-one-journey B5 (S15): "Ask the desk to add me" on the plain "not on the list" card: adults only (no ask until
+  // the age is read), one at a time, and the words of an answer that leaves this card up.
+  const [adult, setAdult] = useState(false);
+  const [deskSending, setDeskSending] = useState(false);
+  const [askNote, setAskNote] = useState<{ line: string; blocked: boolean } | null>(null);
+  const deskSendBusy = useRef(false);
   // 1b (E11 build): "Join a different gym" under the closed-request card opens the join card there (as the door does).
   const [otherOpen, setOtherOpen] = useState(false);
   // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
@@ -89,6 +104,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     setForMember(link.memberId);
     setShown(null);
     setOtherOpen(false);
+    setAskNote(null);
   }
   // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
   const [answered, setAnswered] = useState(false);
@@ -101,10 +117,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       asked.current = { refreshKey, comeBacks, tries };
       // 1b: a fresh read replaces the last "Try again" line.
       setDeskLine(null);
+      setAskNote(null);
       // R-917: back from the verify screen, a "Verify your membership" from before never stays up (staleAfterVerify).
       // R-966 G5: not on a pull or a come-back (the card would blink off, and stay off with no signal).
       if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       const mine = latest.current.next();
+      const stillMine = beginGymJob(link.memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
@@ -123,31 +141,39 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
-          void keepMembership(link.memberId, qaAnswer, { quiet: true });
+          void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
           return;
         }
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
           // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
-          const answer = withQaFoundStandIn(
-            withQaPassStandIn(r.data, hasQaPassStandIn(Constants.expoConfig?.extra)),
-            qaFoundStandIn(),
-            link.name,
-            todayISO(),
-          );
+          // TF-121: the same rule as every other writer of the kept copy (membershipShown.ts).
+          const answer = membershipShown(r.data, link);
           setShown({ answer, keptAt: null });
+          // F477: the tab shows her plan, so a later scan of the QR is a check-in.
+          if (answer.ok) void forgetJoinedHeld(link.joinCode);
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
-          void keepMembership(link.memberId, answer, { quiet: true }).then(() => refreshGymReminders());
+          void keepMembership(link.memberId, answer, { quiet: true, stillMine }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           setShown(null);
+        } else if (r.error.kind === 'BAD_KEY') {
+          // join-one-journey F475: the gym removed this join: the phone lets it go, and the tab shows its join screen
+          // with the reason.
+          console.log('[gym] membership: the gym no longer knows this phone');
+          setShown(null);
+          gymLetGo(link.memberKey);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
+          // TF-121: one line a no-signal read, so a phone test's log says which branch ran (no member data).
+          console.log(`[gym] membership offline: kept line shown (kept ${answerKind(keptOk.answer)})`);
           setShown({ answer: keptOk.answer, keptAt: keptOk.at });
         } else if (recheck && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
           // R-966 G5: a re-check with no signal leaves what shows (the last answer) as it is.
+          console.log(`[gym] membership offline: left as it is (kept ${kept ? answerKind(kept.answer) : 'none'})`);
           return;
         } else {
-          // Not a network problem (a key the gym no longer knows, an answer it can't read): a kept
+          if (r.error.kind === 'offline' || r.error.kind === 'timeout') console.log('[gym] membership offline: nothing (none kept)');
+          // Not a network problem (an answer it can't read): a kept
           // plan would be wrong under "No internet", so nothing shows.
           if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] membership', r.error);
           setShown(null);
@@ -157,6 +183,18 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         live = false;
       };
     }, [link.memberId, link.memberKey, refreshKey, comeBacks, tries]),
+  );
+  // Read on every visit: Profile may have changed the age.
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      void adultHere().then((yes) => {
+        if (live) setAdult(yes);
+      });
+      return () => {
+        live = false;
+      };
+    }, []),
   );
   useFocusEffect(
     useCallback(() => watchComeBack(AppState, () => setComeBacks((n) => n + 1)), []),
@@ -174,11 +212,42 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     setDeskLine(null);
     try {
       const step = deskTryAgainStep(await apiDeskRead(link.memberKey));
+      // F475: the gym removed this join: the tab shows its join screen with the reason.
+      if (step.gone) return gymLetGo(link.memberKey);
       if (step.reload) setTries((n) => n + 1);
       else setDeskLine(step.line);
     } finally {
       deskBusy.current = false;
       setDeskReading(false);
+    }
+  };
+  /**
+   * join-one-journey B5 (S15): "Ask the desk to add me": every answer shows (deskAskStep). A sent request takes the
+   * card's place at once and is kept, so it shows also when the read after it finds no signal, and the next open can
+   * say that the desk added her (deskAskFront). A second tap while it runs does nothing.
+   */
+  const askTheDesk = async (): Promise<void> => {
+    if (deskSendBusy.current) return;
+    deskSendBusy.current = true;
+    setDeskSending(true);
+    setAskNote(null);
+    try {
+      const r = await askDeskFromTab();
+      if (!r) return;
+      const step = deskAskStep(r, link.gymName, Date.now());
+      if (step.gone) return gymLetGo(link.memberKey);
+      if (step.line) setAskNote({ line: step.line, blocked: step.blocked });
+      if (step.answer) {
+        // A read that started before the request never puts the old card back.
+        latest.current.next();
+        setShown({ answer: step.answer, keptAt: null });
+        await keepMembership(link.memberId, step.answer, { quiet: true });
+      }
+      if (step.reload) setTries((n) => n + 1);
+      if (r.ok && !r.linked) askWhenDrawn();
+    } finally {
+      deskSendBusy.current = false;
+      setDeskSending(false);
     }
   };
   // 1b (design E12): "Use a different number": the verify screen at its number step; found there -> back to this tab.
@@ -218,6 +287,24 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {v.action === 'verify' ? (
         <View style={{ marginTop: space.sm }}>
           <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="membership-verify" />
+        </View>
+      ) : null}
+      {/* join-one-journey B5 (S15): the number is not on the list, or the list has another name for it: verify another
+          number; under it, for adults, "Ask the desk to add me" with what it sends (the verify screen's words). */}
+      {askNote ? (
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.ink, lineHeight: 20 }} testID="membership-ask-note">
+          {askNote.line}
+        </Text>
+      ) : null}
+      {v.action === 'verifyAgain' ? (
+        <View style={{ marginTop: space.sm }}>
+          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="membership-verify-again" />
+        </View>
+      ) : null}
+      {deskAskOffered(shown.answer, adult) && !askNote?.blocked ? (
+        <View style={{ marginTop: space.xs, gap: space.xs }}>
+          <NamedGhost label={deskSending ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk} disabled={deskSending} onPress={() => void askTheDesk()} testID="membership-ask-desk" />
+          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>{FRONT_DESK_WORDS.askWhat(shown.answer.gymName)}</Text>
         </View>
       ) : null}
       {/* 1b (design E12, F426): her desk request waits: ONE card, with "Refresh" (R-1103 #5) and the small "Use a different number". */}

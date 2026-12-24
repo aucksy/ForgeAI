@@ -78,6 +78,40 @@ function readBrowserGym(): { raw: string | null; snap: CrmSnapshot | null } {
   }
 }
 
+/**
+ * Send this browser's gym up, then read it again: a check-in saved meanwhile (here or in another tab) goes up too.
+ * Three rounds at most, then `retire` (the old owner key), then it looks again: a save that came in meanwhile is sent
+ * as well, three times at most. Rows are written by id, so sending again only overwrites the same rows.
+ * Throws when a save could not be sent: the gym is not online yet, all of it is still in this browser, and the card says
+ * "Tap the button again to continue". A payment is never left behind without a word (code review, 23 Dec 2026).
+ * Returns the stored text that the LAST good send carried, or null when the store could not be read (`send` then sends
+ * the panel's own records). R-1226: only that exact text may be deleted from this browser afterwards.
+ */
+export async function sendBrowserGym(
+  read: () => { raw: string | null; snap: CrmSnapshot | null },
+  send: (snap: CrmSnapshot | null) => Promise<void>,
+  retire: () => Promise<void>,
+): Promise<string | null> {
+  let sent: string | null = null;
+  let { raw, snap } = read();
+  for (let round = 0; round < 3; round += 1) {
+    await send(snap);
+    sent = snap ? raw : null;
+    const again = read();
+    if (again.raw === raw) break;
+    ({ raw, snap } = again);
+  }
+  await retire();
+  for (let look = 0; look < 4; look += 1) {
+    const last = read();
+    if (!last.snap || last.raw === sent) return sent;
+    if (look === 3) break;
+    await send(last.snap);
+    sent = last.raw;
+  }
+  throw new Error('go online: this browser kept saving while its gym went up');
+}
+
 function GoOnlineCard() {
   const { snapshot } = useCrm();
   const pending = readCloudGym();
@@ -160,19 +194,14 @@ function PutOnlineCard() {
         online: false,
         person: signed.person,
       });
-      // Copy, then read the browser's copy again: a check-in saved meanwhile (here or in another
-      // tab) goes up too. Rows are written by id, so copying again only overwrites the same rows.
-      let { raw, snap } = readBrowserGym();
-      for (let round = 0; round < 3; round += 1) {
-        await uploadSnapshot(authApi.cloudApi, signed.sessionKey, snap ?? snapshot, signed.gymId);
-        const again = readBrowserGym();
-        if (again.raw === raw) break;
-        ({ raw, snap } = again);
-      }
-      // The old owner key stops working: from now on the way in is the Staff & sign-in list.
-      await authApi.retireOwnerKey(signed.sessionKey).catch(() => undefined);
+      const sentText = await sendBrowserGym(
+        readBrowserGym,
+        (snap) => uploadSnapshot(authApi.cloudApi, signed.sessionKey, snap ?? snapshot, signed.gymId),
+        // The old owner key stops working: from now on the way in is the Staff & sign-in list.
+        () => authApi.retireOwnerKey(signed.sessionKey).catch(() => undefined),
+      );
       navigate('/settings/people');
-      adopt(signed, { online: true, demo: false });
+      adopt(signed, { online: true, demo: false, sentText });
     } catch (e) {
       const carryOn = resuming || readCloudGym()?.person;
       setError(

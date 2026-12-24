@@ -221,7 +221,7 @@ test('sends one message per phone, deletes dead addresses, keeps going till noth
   } finally {
     console.log = log;
   }
-  assert.deepEqual(out, { jobs: 2, sent: 3, dead: 1, failed: 0, left: false });
+  assert.deepEqual(out, { jobs: 2, sent: 3, dead: 1, failed: 0, left: false, fresh: true });
   assert.equal(calls.fcm.length, 4);
   assert.deepEqual(calls.drop, [['gone']]);
   assert.equal(calls.next.length, 3); // two pages, then "nothing due"
@@ -327,7 +327,7 @@ test('after the messages, each member note goes to that member\'s phones; dead o
   } finally {
     console.log = log;
   }
-  assert.deepEqual(out, { jobs: 0, sent: 2, dead: 1, failed: 0, left: false, notes: 2 });
+  assert.deepEqual(out, { jobs: 0, sent: 2, dead: 1, failed: 0, left: false, notes: 2, fresh: true });
   assert.equal(calls.fcm.length, 3);
   assert.deepEqual(calls.drop, [['gone']]);
   assert.equal(calls.direct.length, 2); // the notes, then "nothing waiting"
@@ -347,7 +347,7 @@ test('before migration 0054 the member notes are skipped quietly; messages still
     console.log = log;
     console.warn = warn;
   }
-  assert.deepEqual(out, { jobs: 1, sent: 1, dead: 0, failed: 0, left: false });
+  assert.deepEqual(out, { jobs: 1, sent: 1, dead: 0, failed: 0, left: false, fresh: true });
   assert.equal(calls.direct.length, 1);
 });
 
@@ -456,6 +456,7 @@ test('F444: a member note to an iPhone goes to Apple and opens its own page', as
   const { fetchImpl, calls } = fakeNet({ pages: [], notes: [{ notes: [note] }] });
   const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
   assert.equal(out.sent, 1);
+  assert.equal(out.apple, 1); // no proof that Google takes our key (pushHealth.js)
   assert.equal(calls.fcm.length, 0);
   assert.equal(calls.apple[0].payload.body.route, '/shop/talk');
   assert.equal(calls.apple[0].payload.body.push, 'gym_reply');
