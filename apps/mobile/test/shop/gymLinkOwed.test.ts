@@ -449,3 +449,57 @@ describe('the sender, with the number of her account (D3)', () => {
     expect(w.over).toEqual([]);
   });
 });
+
+describe('the stand-in for phone tests, QA builds only (D7)', () => {
+  const qaParts = async () => {
+    const plan = await import('@/plan/memberPlanStore');
+    const { QA_PROOF } = await import('@/shop/findGym');
+    const { setQaFind } = await import('@/shop/findGymApi');
+    return { plan, QA_PROOF, setQaFind };
+  };
+
+  it('claim=late: a later try links the made-up proof one time, and no server is asked', async () => {
+    const { plan, QA_PROOF, setQaFind } = await qaParts();
+    plan.setQaJoinProofBuild(true);
+    setQaFind({ find: 'none', claim: 'late' });
+    expect(g.qaLateClaim()).toBe(true);
+    await owe({ proof: QA_PROOF });
+    w.now += MIN;
+    expect(await box.drainOutbox({ force: true })).toEqual({ sent: 1, left: 0, dropped: 0 });
+    expect(w.calls).toEqual([]);
+    expect(w.linked).toEqual([`m1 ${QA_PROOF}`]);
+    expect(g.qaLateClaim()).toBe(false);
+  });
+
+  it('without claim=late the made-up proof ends the tries, and no server is asked', async () => {
+    const { plan, QA_PROOF, setQaFind } = await qaParts();
+    plan.setQaJoinProofBuild(true);
+    setQaFind({ find: 'none', claim: 'late' });
+    setQaFind({ find: 'none' });
+    await owe({ proof: QA_PROOF });
+    expect(await g.sendGymLink(DATA)).toBe('drop');
+    expect(w.calls).toEqual([]);
+    expect(w.linked).toEqual([]);
+    expect(w.over).toEqual([`m1 stop ${QA_PROOF}`]);
+  });
+
+  it('a real proof still goes to the gym while claim=late is on', async () => {
+    const { plan, setQaFind } = await qaParts();
+    plan.setQaJoinProofBuild(true);
+    setQaFind({ find: 'none', claim: 'late' });
+    await owe();
+    expect(await g.sendGymLink(DATA)).toBe('sent');
+    expect(w.calls).toEqual(['read k1', 'claim k1 proof-1']);
+  });
+
+  it('a store build: the link part does nothing', async () => {
+    const { plan, QA_PROOF, setQaFind } = await qaParts();
+    expect(plan.isQaJoinProofBuild()).toBe(false);
+    setQaFind({ find: 'none', claim: 'late' });
+    g.setQaLateClaim(true);
+    expect(g.qaLateClaim()).toBe(false);
+    await owe({ proof: QA_PROOF });
+    expect(await g.sendGymLink(DATA)).not.toBe('retry');
+    expect(w.calls).toEqual(['read k1', `claim k1 ${QA_PROOF}`]);
+  });
+});
