@@ -235,7 +235,7 @@ Why a wait for "no number yet" too: that person is perhaps in WhatsApp at this m
 |---|---|
 | `desk_ask` | `deskAsk.appMember` of the enquiry in `ref_id`, and each member with the same proven number AND the same first name |
 | `phone_link` | `gym_phone_links.app_member` |
-| `online_join` | each member who has a used `join_tickets` row for the enquiry's number in the 30 minutes before the alert (they opened the form from the app), and each member with the same proven number AND the same first name |
+| `online_join` | the member of the newest used `join_tickets` row for the enquiry's number in the 30 minutes before the alert (their app sent this form; two persons can share one number), and each member with the same proven number AND the same first name |
 
 The proven number = `member_pending_phones.phone`, else `gym_members.checkin_phone` when `phone_checked_at` is set (`_alert_joined_phone(uuid)`).
 `_alert_joined_heard(a)` = there is an alert of these three kinds about this person that is newer than the join, or is at most 24 hours older and still open (`handled_at is null`). The second part is for a person who sent the web form first and installed the app after it. Never by a name alone, and never by a number alone: a mother and her child can share one number, and the child's alert must still go. First names are compared with `_alert_first_name`, in small letters; "A member" is equal to nobody.
@@ -245,7 +245,7 @@ The proven number = `member_pending_phones.phone`, else `gym_members.checkin_pho
 - `owner_alert_list` (copy of 0098) and `owner_alerts` (copy of 0095) get one more condition: a row with tag `joined:%` that is not sent and is younger than 30 minutes is left out, until it is due and not heard. So the open panel, the bell, "Latest from your members" and the push speak at the same time. An old page needs no update, because the server leaves the row out.
 - `_alert_member_joined`, the words functions and the busy-hour rule of 0175 stay.
 
-`hq_panel_push_instant` (copy of 0175): both conditions `created_at <= now() - interval '40 seconds'` become `public._alert_joined_due(...)`. A row that is heard is deleted; a person who has left is marked `none`, as now. `_alert_joined_wanted` becomes: the member is in the gym, and not `_alert_joined_heard`. `hq_panel_digest_claim` does not change: the summary never takes a "joined" row.
+`hq_panel_push_instant` (copy of 0179, which is the text of 0175 with one new title): both conditions `created_at <= now() - interval '40 seconds'` become `public._alert_joined_due(...)`. A row that is heard is deleted; a person who has left is marked `none`, as now. `_alert_joined_wanted` becomes: the member is in the gym, and not `_alert_joined_heard`. `hq_panel_digest_claim` does not change: the summary never takes a "joined" row.
 
 ### D11. The words
 `_alert_joined_line`, only the "not on the list" case, gets the end "Tap to add them." The start stays: the panel finds the person by it. The tap opens "Members using the app" at the person, whose card says "Not in your member list yet. Tap to add them." (as now). The number is not shown there: the person did not send it, and our privacy notice says that the gym sees it only after "Ask the desk".

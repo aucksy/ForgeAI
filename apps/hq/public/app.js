@@ -36,6 +36,11 @@ import {
   indiaDayOf,
   matchesSearch,
   needsLines,
+  CALL_CHECK,
+  spacedNumber,
+  CALL_ME_SCREEN,
+  callMatches,
+  callRequest,
   logRows,
   needsRose,
   needsTotal,
@@ -788,6 +793,8 @@ async function systemPage() {
 }
 
 // ------------------------------------------------------------------ Feedback
+// R-1194: asks for a call from the sign-in page are closed here, after the call.
+const CALL_STATUS = { new: 'Waiting', done: 'Done', spam: 'Not real' };
 const FB_STATUS = [['new', 'New'], ['bug', 'Bug'], ['idea', 'Idea'], ['question', 'Question'], ['praise', 'Praise'], ['spam', 'Spam'], ['done', 'Done']];
 
 /** R-319 item 10: what the AI said, and whether it helped, in words. */
@@ -809,15 +816,49 @@ async function feedbackPage(filter = '') {
     console.warn('[hq] English helper state not read', e);
     return null;
   }) : null;
-  const pick = select([['', 'Everything'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
+  // The saved numbers, for the asks for a call; null = the list could not be read, and the card says so.
+  const gyms = d.rows.some((r) => r.screen === CALL_ME_SCREEN) ? await api('/api/gyms').then((g) => g.gyms, (e) => {
+    console.warn('[hq] gyms not read for the asks for a call', e);
+    return null;
+  }) : null;
+  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
   pick.addEventListener('change', () => {
     location.hash = pick.value ? `feedback/${pick.value}` : 'feedback';
   });
   show(
     h('div', { class: 'page-head' }, h('h1', {}, 'Feedback'), field('Show', pick)),
-    h('p', { class: 'lead' }, 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
-    d.rows.length ? h('div', { class: 'stack' }, d.rows.map(feedbackCard)) : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : 'Nothing here.'),
+    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
+    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
+      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : 'Nothing here.'),
   );
+}
+
+/** R-1194: an owner who cannot sign in asks for a call. Only a saved number is a link: anybody can type a number. */
+function callCard(r, gyms) {
+  const c = callRequest(r.text);
+  const out = h('div');
+  const found = callMatches(gyms, c.number);
+  const open = r.status === 'new';
+  const close = (status, words, tone) => action(words, async () => {
+    await api('/api/feedback/status', { id: r.id, status, note: '' });
+    await refreshNeeds();
+    await feedbackPage('call-me');
+  }, { out, tone });
+  return h('div', { class: `card call-me${open ? ' warn' : ''}` },
+    h('p', { class: 'muted' }, h('span', { class: `flag${open ? ' bad' : ''}` }, CALL_STATUS[r.status] || r.status), ` ${when(r.at)} · Cannot sign in, asks for a call`),
+    h('p', {}, h('strong', {}, c.gym)),
+    h('p', {}, `When to call: ${c.time}`),
+    h('p', {}, `The number they typed: ${spacedNumber(c.number)}`),
+    h('p', {}, h('strong', {}, 'How to help safely')),
+    h('ol', { class: 'muted' }, CALL_CHECK.map((x) => h('li', {}, x))),
+    gyms === null ? note('The saved numbers could not be read. Open the gym before you call.', 'warn')
+      : found.length ? h('div', { class: 'stack' }, found.map((g) => h('div', {},
+          h('p', {}, `This is the saved number of ${g.ownerName ? `${g.ownerName}, ` : ''}the first owner of ${g.name}.`),
+          h('div', { class: 'row wrap' }, h('a', { class: 'button primary', href: `tel:+91${g.ownerPhone}` }, `Call ${spacedNumber(g.ownerPhone)}`), h('a', { class: 'button', href: `#gym/${g.gymId}` }, 'Open this gym')))))
+        : h('div', {}, note('No gym has this number as its first owner’s number. Do not call it. Find the gym, look at all its owners, and call a number that is saved there.', 'warn'), h('a', { class: 'button', href: '#gyms' }, 'Find the gym')),
+    c.other ? note(`They also gave another number: ${spacedNumber(c.other)}. Anybody can type a number here. Call it only after an owner on a saved number says that it is right.`, 'warn') : null,
+    open ? h('div', { class: 'row wrap' }, close('done', 'Done', 'primary'), close('spam', 'Not real')) : h('div', { class: 'row wrap' }, close('new', 'Put it back')),
+    out);
 }
 
 function feedbackCard(r) {
@@ -1078,7 +1119,7 @@ function alertsControl() {
   return box;
 }
 
-const NEEDS_ICONS = { outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1110,7 +1151,7 @@ async function needsPage(withLoading = true) {
           h('span', { class: 'needs-words' }, l.words),
           l.href === '#needs' ? null : h('span', { class: 'needs-go' }, icon('next')))))
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
-    needsData && [needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
+    needsData && [needsData.callsWaiting, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
     h('div', { class: 'card' }, h('h2', {}, 'Alerts'), alertsControl(),
       h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and the 3 devices that you used last show an alert, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),

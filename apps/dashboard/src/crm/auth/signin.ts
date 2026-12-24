@@ -445,7 +445,9 @@ export const OTHER_WAYS = {
   device:
     '1. Signed in on another phone, computer or browser? There, open Staff & sign-in (on a phone: More; on a computer: Settings → Sign-in & data). Next to your name, tap “Make sign-in code”. Then type that code on Sign in, in the PIN box.',
   owner: '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.',
-  email: '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.',
+  // R-1194: the button of CallMe.tsx stands between these two. Mail to contact@ came up to 19 hours late (24 Dec 2026).
+  call: '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.',
+  email: 'You can also email contact@mettleup.fit with your gym name and mobile number.',
   after: 'After you sign in with a code, you can choose a new PIN straight away.',
 } as const;
 

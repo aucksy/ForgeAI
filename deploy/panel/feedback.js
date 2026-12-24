@@ -33,6 +33,9 @@ export const STOP_ALL = 'This message was not sent, because we got too many mess
  */
 export const NEWEST_ROWS = 'id > (SELECT COALESCE(MAX(id), 0) FROM feedback) - 4000';
 
+/** The rows of "Ask MettleUp to call me" (R-1194, callMe.js): not feedback, so no count here holds them. */
+export const CALL_ME_SCREEN = 'sign-in/call-me';
+
 const SHORT = 120;
 
 const short = (v) => (typeof v === 'string' ? v.trim().slice(0, SHORT) : '');
@@ -57,7 +60,7 @@ export function checkFeedback(body) {
       text,
       app: short(body.app),
       device: short(body.device),
-      screen: short(body.screen),
+      screen: short(body.screen) === CALL_ME_SCREEN ? '' : short(body.screen), // only callMe.js writes that one
       input: body.input === 'voice' || body.input === 'typed' ? body.input : '',
       gym: /^[A-Z0-9]{6}$/.test(gym) ? gym : '',
       sender: /^[A-Za-z0-9-]{8,64}$/.test(body.sender ?? '') ? body.sender : '',
@@ -158,7 +161,7 @@ async function dayCounts(env, now) {
   const kept = counted.get(env.WEB);
   if (kept && now.getTime() < kept.until && now.getTime() >= kept.until - COUNT_KEEP_MS) return kept;
   const row = await env.WEB.prepare(
-    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash'`,
+    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'`,
   )
     .bind(dayBefore(now))
     .first();
@@ -180,7 +183,7 @@ function countSaved(env, isDelete) {
  */
 async function stopFor(env, ipHash, isDelete, now) {
   const row = await env.WEB.prepare(
-    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM feedback WHERE ip_hash = ? AND at > ? AND status <> 'crash'${
+    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM feedback WHERE ip_hash = ? AND at > ? AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'${
       isDelete ? ` AND ${IS_DELETE}` : ''
     } LIMIT ${isDelete ? DELETE_PER_ADDRESS : PER_ADDRESS})`,
   )

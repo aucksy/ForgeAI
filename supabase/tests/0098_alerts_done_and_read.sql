@@ -233,6 +233,10 @@ begin
     (select string_agg(k, ',' order by k) from jsonb_object_keys(public.owner_alert_list(kok)) k), 'count,history,newCount,now,ok,open');
   -- Open for the owner key: a4 (question), a3 (complaint); j1, pay1, afi and the two joins 0075 raised when Asha and
   -- Bilal joined at the start (news, not read). Count: all 7; new: 7.
+  -- 0189: a join waits before it is in the bell, and Asha's row went when she typed her number at the poster (part 4).
+  -- So here both joins went out before: hers is made again, and both count as sent.
+  perform public._alert(ga, 'member_joined', ma::text, 'joined:' || ma, 'all', true, 'Asha joined your gym in the MettleUp app. See them in Members using the app.', '/members/app');
+  update public.gym_alerts set sent_at = now(), sent_how = 'instant' where tag in ('joined:' || ma, 'joined:' || mb);
   checks := checks + 1; fails := fails || pg_temp.t98_is('7joins',
     (select string_agg(kind, ',' order by kind) from public.gym_alerts where gym_id = ga and public._alert_needs(kind, route) = 'info' and alert_id not in (j1, pay1, afi)),
     'member_joined,member_joined');

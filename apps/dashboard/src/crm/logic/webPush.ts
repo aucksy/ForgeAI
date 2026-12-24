@@ -106,9 +106,9 @@ export const PUSH_WORDS = {
   // now send a complaint to "Gym admin" (the owner and the front desk), so the desk's line names only those.
   // F482 (0175): a person who joins in the app comes at once too, so "new members" left the rest.
   urgentOwner:
-    'These always come at once: complaints, new shop orders, a member at the check-in poster, anyone who joins in the MettleUp app, a friend who wants to join, and a pause or renew request when the plan is about to end.',
+    'These never wait for the summary: complaints, new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, and a pause or renew request when the plan is about to end.',
   urgentStaff:
-    'These always come at once: new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, a pause or renew request when the plan ends soon, and complaints sent to "Gym admin".',
+    'These never wait for the summary: new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, a pause or renew request if the plan ends soon, and "Gym admin" complaints.',
   rest: 'The rest (questions, messages, feedback, online payments, workout reports):',
   modeLabel: 'Send the rest',
   instant: 'Instantly',
