@@ -60,8 +60,8 @@
       "evidence": "red on the old code first (the red line is under each task in tasks.md): deploy/hq/room.test.mjs, deploy/hq/hq.test.mjs (3 new tests), apps/hq/test/logic.test.mjs, scripts/watch/watch.test.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -100,8 +100,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-storage-line/verify.md: 22 scenarios: 20 pass. Open and small: the sound of an open HQ (row 9) and a picture of the Log page (row 22); both are looked at on the live HQ. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

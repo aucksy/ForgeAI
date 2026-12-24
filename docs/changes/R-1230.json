@@ -47,29 +47,29 @@
       "evidence": "openspec/changes/broken-text-stays-out-of-the-log/proposal.md, root cause; the last test of deploy/panel/brokenBody.test.mjs"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/design.md; no new screen"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "light lane, one line in each file; openspec/changes/broken-text-stays-out-of-the-log/proposal.md"
     },
     "G3_tests_first": {
       "done": true,
       "evidence": "deploy/panel/brokenBody.test.mjs: 5 of 5 red before"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "docs/qa/second-look-2026-12-24.md, \"Code review: broken-text-stays-out-of-the-log\" (fresh reviewer): 2 low finds, repaired in R-1243 (the log line of the Help box, with a test that was red first); no screen",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/verify.md and docs/qa/second-look-2026-12-24.md: 3 of 3 hold: brokenBody.test.mjs green; the line of the gym server was run by the verifier and logs no letter of the text. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,
