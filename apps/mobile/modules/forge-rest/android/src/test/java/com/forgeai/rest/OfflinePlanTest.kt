@@ -169,6 +169,27 @@ class OfflinePlanTest {
     assertEquals("Set 2 of 3 · add reps in the app", OfflinePlan.nextRow(s, JSONArray()).text)
   }
 
+  /** R-1172: a plan from before the update names the set above of a row with numbers, but not how it changes: nothing changes. */
+  @Test
+  fun aPlanWithoutTheAnswersStaysAsToday() {
+    fun known(set: String, n: Int, from: String): String =
+      """{"exKey":"bench","setKey":"$set","open":false,"values":"60|8||","label":"Bench Press, set $n","title":"Bench Press",""" +
+        """"text":"Set $n of 3 · 60 kg × 8","image":null,"rest":90,"from":$from,""" +
+        """"watch":{"set":"Set $n of 3","last":"","goal":"60 kg × 8","entry":${boxes(w = "60", r = "8")}}}"""
+    val n = next(plan(known("b1", 1, "null"), known("b2", 2, kgForm), end), "bench", "b1", log("62.5", 8))
+    assertEquals("Set 2 of 3 · 60 kg × 8", n.text)
+    assertFalse(n.open)
+    assertEquals("60|8||", n.values)
+    assertNull(n.log)
+    val lines = WearWire.watchLines(n.doneJson)
+    assertEquals("60 kg × 8", lines.goal)
+    assertEquals("60", lines.entry!!.w)
+    assertEquals(8L, lines.entry!!.r)
+    val row = JSONObject(n.doneJson!!)
+    assertFalse(row.getBoolean("open"))
+    assertEquals("60|8||", row.getString("values"))
+  }
+
   // ------------------------------------------------------------------ a second Done for the same set
   private val t0 = 1764400120000L
 

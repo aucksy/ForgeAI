@@ -84,15 +84,17 @@ object OfflineTick {
     }
     val nextEx = str(s.next, "exKey")
     val nextSet = str(s.next, "setKey")
-    val nextOpen = s.next.optBoolean("open", false)
-    val nextValues = if (nextOpen) null else str(s.next, "values")
     val nextLabel = str(s.next, "label")
-    val target = if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, nextOpen, nextValues) else null
-    val allDone = target == null
     // The live card's words move on to the next row (shown now, or when the rest is over). R-1164: this Done waits
-    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it.
+    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it. R-1172: so can a next
+    // set with planned numbers, when this one was done with other numbers than planned.
     val next = OfflinePlan.nextRow(s, waiting(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
+    val target =
+      if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, next.open, next.values, next.log) else null
+    val allDone = target == null
     if (queued == Queued.FIXED) {
+      // R-1172: the rest that runs leads to the same next set: its "Complete set" gets the corrected numbers.
+      RestCard.load(ctx)?.takeIf { it.endsAt > now }?.let { r -> RestCard.setDoneTarget(ctx, target); WearSync.rest(ctx, r) }
       // The first Done started the rest and moved the clock already: only the numbers change, and the watch hears the
       // next set again.
       WearSync.sendNextAgain()

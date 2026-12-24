@@ -25,6 +25,7 @@ import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 
 /**
  * The rest timer's swipe-away card (v0.26.1). Wear OS copies a phone alert to the watch only
@@ -193,8 +194,17 @@ object RestCard {
   /**
    * The row the card's Done ticks. [open]: the row has nothing to save, so Done opens the app.
    * [values]: the row's grey hint when the card was posted (the app compares it at the tap).
+   * [log] (R-1172, app closed): the numbers that the set before this one changed ([OfflinePlan.Next]), as a Done from
+   * the watch has them (JSON); the watch's "Complete set" logs them. Null = none.
    */
-  data class DoneTarget(val workout: Long, val exKey: String, val setKey: String, val open: Boolean, val values: String?)
+  data class DoneTarget(
+    val workout: Long,
+    val exKey: String,
+    val setKey: String,
+    val open: Boolean,
+    val values: String?,
+    val log: String? = null,
+  )
 
   /** A Done tap as kept for the app ([at] = when it was tapped). */
   data class PendingDone(
@@ -278,13 +288,14 @@ object RestCard {
   fun setDoneTarget(ctx: Context, t: DoneTarget?) {
     val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
     if (t == null) {
-      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues")
+      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues").remove("doneLog")
     } else {
       e.putLong("doneWorkout", t.workout)
         .putString("doneEx", t.exKey)
         .putString("doneSet", t.setKey)
         .putBoolean("doneOpen", t.open)
         .putString("doneValues", t.values)
+        .putString("doneLog", t.log) // null takes the old one away
     }
     e.apply()
   }
@@ -345,7 +356,37 @@ object RestCard {
     val set = p.getString("doneSet", null) ?: return null
     val workout = p.getLong("doneWorkout", 0L)
     if (workout <= 0L) return null
-    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null))
+    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null), p.getString("doneLog", null))
+  }
+
+  /**
+   * R-1172: the button [t] after the open app posted its card with the row [doneJson] (restCard.ts `rowJson`); null = it
+   * stays. Only numbers from the closed app ([DoneTarget.log]) go, and only for the same set: a post from before the app
+   * saved the waiting sets still names the set above. PURE.
+   */
+  internal fun appTarget(t: DoneTarget?, doneJson: String?): DoneTarget? {
+    if (t == null || t.log == null || doneJson.isNullOrEmpty()) return null
+    return try {
+      val o = JSONObject(doneJson)
+      val same = o.optLong("workout", 0L) == t.workout && OfflinePlan.str(o, "exKey") == t.exKey && OfflinePlan.str(o, "setKey") == t.setKey
+      if (same) DoneTarget(t.workout, t.exKey, t.setKey, o.optBoolean("open", false), OfflinePlan.str(o, "values")) else null
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "the app's row not read for the rest's button", e)
+      null
+    }
+  }
+
+  /**
+   * R-1172: the app is open and posted its card: "Complete set" of the running rest means what the app shows, as in a rest
+   * that the app started ([appTarget]). True when the button changed; a later post finds no `log`, so it sends nothing.
+   * Called by ForgeRestModule only, with no lock of [WorkoutCard] held.
+   */
+  @Synchronized
+  fun followApp(ctx: Context, doneJson: String?): Boolean {
+    val t = appTarget(doneTarget(ctx), doneJson) ?: return false
+    setDoneTarget(ctx, t)
+    load(ctx)?.takeIf { it.endsAt > System.currentTimeMillis() }?.let { WearSync.rest(ctx, it) }
+    return true
   }
 
   /**

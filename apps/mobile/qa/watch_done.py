@@ -9,6 +9,8 @@ Usage: watch_done.py <command> ...                (all files go to --out, as uf5
   item NAME --set N [--w KG --r REPS]             the item that waits names set N of 4, with these numbers in its
        [--row-not NAME] [--row-as NAME]           boxes and in its goal (no --w and --r: empty boxes). It is another
        [--same NAME]                              row than NAME / the same row as NAME / the same item as NAME.
+       [--of N] [--filled]                        N sets in place of 4. --filled: the app gave the row its numbers, so
+                                                  a tick on the phone saves them too (a row that is not "open").
   send TAG --item NAME --w KG --r REPS            sends Done for the row of item NAME. --since TAG2: the phone's clock
        [--since TAG2 --min S --max S]             must be MIN to MAX seconds after send TAG2 (it waits for MIN when at
                                                   most 45 s are missing).
@@ -126,7 +128,7 @@ def shown(v):
     return "empty" if v is None else f"{v:g}"
 
 
-def item_faults(item, set_no, w, r):
+def item_faults(item, set_no, w, r, of=SETS, filled=False):
     """What is wrong with the item, as a list of "expected ..., got ..." (empty = right)."""
     out = []
 
@@ -135,9 +137,9 @@ def item_faults(item, set_no, w, r):
             out.append(f"expected {name} {expected!r}, got {got!r}")
 
     want("exercise", EXERCISE, item["title"])
-    want("set", f"Set {set_no} of {SETS}", item["set"])
+    want("set", f"Set {set_no} of {of}", item["set"])
     want("the row's label", f"{EXERCISE}, set {set_no}", item["label"])
-    want("an open row", True, item["open"])
+    want("an open row", not filled, item["open"])
     want("logging on the watch", True, item["on"])
     want("a weight and a reps box", (True, True), (item["wOn"], item["rOn"]))
     want("unit", "kg", item["unit"])
@@ -274,7 +276,7 @@ def cmd_item(a):
                 raise
             unread = str(e)
         if not unread:
-            faults = item_faults(item, a.set, a.w, a.r)
+            faults = item_faults(item, a.set, a.w, a.r, a.of, a.filled)
             if a.row_not and item["setKey"] == load(a.out, a.row_not)["setKey"]:
                 faults.append(f"expected another row than {a.row_not}, got the same row {item['setKey']!r}")
             if a.row_as and item["setKey"] != load(a.out, a.row_as)["setKey"]:
@@ -421,6 +423,12 @@ def self_test():
     assert item_faults(item, 2, 57.5, 8.0)
     assert item_faults(parse_item({"outbox": json.dumps({"items": {PATH_WORKOUT: {**it, "eW": "", "eR": -1, "goal": ""}}})}, {}), 2, 60.0, 8.0)
     assert item_faults(parse_item({"outbox": json.dumps({"items": {PATH_WORKOUT: {**it, "done": ""}}})}, {}), 2, 60.0, 8.0)
+    # 6 sets: right with --of 6, wrong with the usual 4; a row that the app filled is right only with --filled
+    six = {**item, "set": "Set 2 of 6"}
+    assert item_faults(six, 2, 60.0, 8.0, of=6) == []
+    assert item_faults(six, 2, 60.0, 8.0)
+    assert item_faults({**six, "open": False}, 2, 60.0, 8.0, of=6, filled=True) == []
+    assert item_faults(six, 2, 60.0, 8.0, of=6, filled=True)
 
     # the shell line: a shell reads back exactly the texts that went in, also with a quote in a name
     odd = {**item, "label": "Aakash's $HOME `curl`, set 2"}
@@ -458,6 +466,8 @@ def main():
     c.add_argument("--row-not")
     c.add_argument("--row-as")
     c.add_argument("--same")
+    c.add_argument("--of", type=int, default=SETS)
+    c.add_argument("--filled", action="store_true")
     c.set_defaults(run=cmd_item)
     c = sub.add_parser("send")
     c.add_argument("tag")

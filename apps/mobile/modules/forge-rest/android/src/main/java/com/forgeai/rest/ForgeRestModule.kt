@@ -250,6 +250,7 @@ class ForgeRestModule : Module() {
       val c = ctx ?: return@Function false
       val shown = WorkoutCard.show(c, title, text, image, done, plan, clock)
       OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard: OfflineTick.run takes the two locks in the other order
+      RestCard.followApp(c, done) // R-1172: the button of a rest that began with the app closed
       shown
     }
 
@@ -257,6 +258,7 @@ class ForgeRestModule : Module() {
       val c = ctx ?: return@Function false
       WorkoutCard.hide(c, title, text, image, done, plan, clock)
       OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard, as in showWorkoutCard
+      RestCard.followApp(c, done) // R-1172, as in showWorkoutCard
       true
     }
 

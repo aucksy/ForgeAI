@@ -30,18 +30,37 @@ import { AppState } from 'react-native';
 
 import { writeQueueIdle } from '@/db/writeQueue';
 
-import { rowTargetFill } from '../engine/progression';
+import { MAX_EXTRA_REPS, rowTargetFill, type TargetFill } from '../engine/progression';
 import { fillForSet, useActiveWorkout, type ActiveWorkoutState, type DraftExercise, type SetFill } from '../store/activeWorkoutStore';
 import { useTargets } from '../store/targetStore';
+import type { CarryRule } from './livePlan';
 import { onRestCardChange, peekPendingDone, postDoneNote, settleDone, takePendingDone, takeQueuedTicks } from './restCard';
 import { cardDoneTarget, decideQueuedTick, decideRestDone, LATE_MAX_AGE_MS, restTarget, watchPatch, type CardDone, type WatchLog } from './restDone';
 import { missingText, type TickMissing } from './setTick';
 
+/** The card's Target as its rows use it; null = none, or not here yet. */
+function rowTarget(ex: DraftExercise): TargetFill | null {
+  const t = useTargets.getState().targets.get(ex.key);
+  return t ? rowTargetFill(t) : null;
+}
+
 /** The grey hint the row shows on screen: `fillForSet` with the card's Target (as the card does). */
 export function rowFill(ex: DraftExercise, setKey: string): SetFill | null {
-  const t = useTargets.getState().targets.get(ex.key);
-  return fillForSet(ex, setKey, t ? rowTargetFill(t) : null);
+  return fillForSet(ex, setKey, rowTarget(ex));
 }
+
+/** R-1172: the app's own rule for the plan's `carry`: the hint without the extra reps, and how many a row may get. */
+export const rowCarry: CarryRule = {
+  fill: (ex, setKey) => {
+    const t = rowTarget(ex);
+    return fillForSet(ex, setKey, t ? { ...t, beat: undefined } : null);
+  },
+  extra: (ex) => (rowTarget(ex)?.beat ? MAX_EXTRA_REPS : 0),
+  target: (ex) => {
+    const kg = rowTarget(ex)?.weightKg ?? 0;
+    return kg > 0 ? kg : null;
+  },
+};
 
 /**
  * For a tick's rest: what the card names next and what its Done ticks. Null label = nothing

@@ -2887,7 +2887,18 @@ uf510_play() {
   uf510_watch kept || return 1
   # The app opens more than 10 minutes after the last Done (K1) and holds the 4 sets (F10).
   uf510_clock_on 10 || return 1
-  uf510_flow_b
+  uf510_flow_b || return 1
+  # R-1172: sets 5 and 6 have numbers from the app (65 x 5, as set 4). Set 5 is done with 62.5 kg while the app is closed:
+  # set 6 takes 62.5 (N1), also on the rest card, and the open app shows the same numbers (N10).
+  gate_wake
+  uat_flow uatf510c uat-rel-f510-c.yaml || return 1
+  uf510_end_app || return 1
+  uf510_watch item item5 --set 5 --of 6 --filled --w 65 --r 5 || return 1
+  uf510_watch send s5 --item item5 --w 62.5 --r 5 || return 1
+  uf510_watch item item6 --set 6 --of 6 --w 62.5 --r 5 --row-not item5 || return 1
+  uf510_notif notif-uf510-6.txt rest-up "Rest " "$n, set 6" || return 1
+  uf510_open_app || return 1
+  uf510_watch item item6b --set 6 --of 6 --filled --w 62.5 --r 5 --row-as item6 || return 1
 }
 part_uf510() {
   local rc=0
