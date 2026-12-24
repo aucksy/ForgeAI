@@ -961,20 +961,23 @@ describe('the set belongs to its own workout', () => {
     expect(native.answers.map((a) => a.label)).toEqual(['Bench Press, a1', 'Bench Press, a2', 'Bench Press, a1']);
   });
 
-  it('the notes were wiped while the workout stays open: its rows are noted again at the next change', async () => {
+  it('the notes were wiped while the workout stays open: old rows go, its own rows are noted again', async () => {
     await openWorkout([card([row('a1')])]);
     await startLink();
     expect(db.count('watch_workouts')).toBe(1);
+    // A workout of another member. It must go with the wipe, also when the open workout is noted again at once.
+    db.raw.run('INSERT INTO watch_workouts (workout, "rows", n_ticked, n_all, updated_at) VALUES (?, ?, 0, 0, ?)', [START - 90 * MIN, '[]', START]);
+    expect(db.count('watch_workouts', `workout <> ${START}`)).toBe(1);
     db.raw.run("DELETE FROM meta WHERE key = 'watch_link_schema_version'");
     // Any set makes the link look at its tables, and find them out of date.
     native.send(watchSet('a1', { workout: START - 30 * MIN }));
     await idle();
     expect(kinds()).toEqual(['noWorkout']);
-    expect(db.count('watch_workouts')).toBe(0);
-    // A change that leaves every number as it was.
+    expect(db.count('watch_workouts', `workout <> ${START}`)).toBe(0);
+    // A change that leaves every number as it was: at the latest now the open workout is noted again.
     useWorkout.getState().setExerciseNote('a', 'slow');
     await idle();
-    expect(db.count('watch_workouts')).toBe(1);
+    expect(db.count('watch_workouts', `workout = ${START}`)).toBe(1);
   });
 });
 
