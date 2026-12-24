@@ -385,6 +385,62 @@ describe('the plans of the gym', () => {
     });
   }
 
+  const ask = async (link: GymLink, force = false) => (await import('@/tracker/services/gymPlansSync')).syncGymPlans(link, { now: 1, force });
+  const gone = async (): Promise<Record<string, boolean>> =>
+    Object.fromEntries((await (await import('@/tracker/db/folderRepo')).listFolders()).flatMap((f) => (f.settings.fromGym ? [[f.settings.fromGym.gymId, f.settings.fromGym.gone === true]] : [])));
+  const newGym = async (): Promise<void> => {
+    const a = await plansAnswer(['p9']);
+    if (!a.data?.ok) throw new Error('no plan in the fixture');
+    h.answers['plans key-2'] = { ok: true, data: { ...a.data, gymId: 'g2', gymName: 'Steel Yard' } };
+  };
+
+  it('a read that still runs for the old gym: the new gym starts its own, and gets its plans', async () => {
+    await newGym();
+    const g = hold();
+    const old = ask(LINK);
+    await g.reached;
+    (await shop()).getState().setLink(OTHER);
+    const next = ask(OTHER);
+    const same = ask(OTHER, true);
+    await soon();
+    g.open();
+    expect(await Promise.all([old, next, same])).toEqual([false, true, true]);
+    expect(h.asked).toEqual(['plans key-1', 'plans key-2']);
+    expect(await gone()).toEqual({ g2: false });
+  });
+
+  it('the member changes the gym while a plan of the old one is saved: the new plans come after it', async () => {
+    await newGym();
+    h.answers['plans key-1'] = await plansAnswer(['p1']);
+    let next: Promise<boolean> | null = null;
+    h.after.resolved = async () => {
+      h.after.saved = async () => {
+        (await shop()).getState().setLink(OTHER);
+        next = ask(OTHER);
+        await soon();
+      };
+    };
+    expect(await ask(LINK)).toBe(false);
+    expect(await next).toBe(true);
+    expect(await gone()).toEqual({ g1: true, g2: false });
+  });
+
+  it('the old folders are still being relabelled after a leave: the new gym gets its plans', async () => {
+    await newGym();
+    expect(await ask(LINK)).toBe(true);
+    (await shop()).getState().setLink(OTHER);
+    const { retireGymFolders } = await import('@/tracker/services/gymPlansSync');
+    const label = retireGymFolders();
+    expect([await ask(OTHER), await label]).toEqual([true, true]);
+    expect(await gone()).toEqual({ g1: true, g2: false });
+  });
+
+  it('two looks in the same gym share one read', async () => {
+    const { syncGymPlans } = await import('@/tracker/services/gymPlansSync');
+    expect(await during(() => Promise.all([syncGymPlans(LINK), syncGymPlans(LINK, { force: true })]), null)).toEqual([true, true]);
+    expect(h.asked).toEqual(['plans key-1']);
+  });
+
   for (const erased of [false, true]) {
     it(`exercises that wait for their turn, ${erased ? 'behind an erase: none is made' : 'no erase: both are made'}`, async () => {
       const { resolveSharedRoutines } = await import('@/tracker/services/plansService');

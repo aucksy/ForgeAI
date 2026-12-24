@@ -75,6 +75,14 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a member erases the phone, or signs out, while the saved copy is still being read or sent
 - **THEN** that copy stops: it writes nothing on the phone and sends nothing more, and after the next sign-in the phone copies as always
 
+#### Scenario: a job with the gym is still running when the phone, the account or the gym changes
+- **WHEN** a member erases the phone, signs in with another account, or leaves or changes the gym while a share, a membership, the opening hours or the gym's plans are on their way
+- **THEN** that job stops before its next write or send, the next look asks again for what is there now, and a new gym gets its own read at once
+
+#### Scenario: a join ends after an erase
+- **WHEN** the gym answers a join after the phone was erased
+- **THEN** the phone is in no gym and the gym is told; a backup sign-in that finishes during a join changes nothing
+
 #### Scenario: a phone with someone's own data and no workouts
 - **WHEN** a member signed out, the phone holds a routine, a second body weight, a measurement, an own exercise or a workout in progress with at least one exercise, but no saved workout, and another account signs in
 - **THEN** the sign-in is refused as with workouts, with the same choices, and the refusal, the erase link and the erase sheet say "data", not "workouts"; the same account is never refused, nor is a phone that only holds what every new phone has
