@@ -89,6 +89,7 @@ import {
   radius,
   space,
 } from '../kit';
+import { AppReachLine } from '../AppReachLine';
 import { DayField } from '../DayField';
 import { navigate } from '../router';
 
@@ -267,6 +268,8 @@ function Ready({
         <p style={{ ...small, marginBottom: space.lg }}>{t('Only the owner can start, change or cancel a challenge. You can see who has reached the goal.')}</p>
       )}
 
+      {/* Once, above the first challenge; with no challenge there is nothing for members to see. */}
+      {running && <AppReachLine margin={`0 0 ${space.md}px`} />}
       {running ? (
         <ChallengeCard
           c={running}
@@ -292,6 +295,7 @@ function Ready({
         </Card>
       )}
 
+      {!running && next.length > 0 && <AppReachLine margin={`0 0 ${space.md}px`} />}
       {next.map((c) => (
         <ChallengeCard
           key={c.id}

@@ -129,7 +129,7 @@ export function OffersSection() {
       <Card>
         <EmptyState
           title="Workout offers need your gym online"
-          body="The offer checks each workout against your check-in register on the server. Put your gym's records online first (Settings → Staff & sign-in)."
+          body="The offer checks each workout against your check-in register on the server. Put your gym's records online first (Settings → Sign-in & data)."
         />
       </Card>
     );

@@ -33,6 +33,22 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {
+    // R-1202: its own article, so that it can wait for its deploy without hiding the settings article.
+    id: 'admin-app-was-updated',
+    who: 'owner',
+    title: 'MettleUp was updated while the admin app was open',
+    text: 'When we update MettleUp while the admin app is open, a line at the top says so. Save your work, then tap the button in that line.',
+    unreleased: 'off: R-1202, goes live with the panel deploy that ships it',
+  },
+  {
+    // R-1202: the same, for the gym timings article.
+    id: 'gym-timings-not-saved-yet',
+    who: 'owner',
+    title: 'Gym timings that are not saved yet',
+    text: 'Until you save changed gym timings, members still see the old times.',
+    unreleased: 'off: R-1202, goes live with the panel deploy that ships it',
+  },
+  {
     // R-1201: its own article, because today-page has 118 of its 120 words.
     id: 'pause-on-a-day-with-no-plan',
     who: 'owner',

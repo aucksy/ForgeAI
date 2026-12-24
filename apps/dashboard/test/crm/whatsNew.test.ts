@@ -164,6 +164,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // desk-small-truths (R-1202): waits only for its own panel deploy.
+      'pending-desk-small-truths',
       // desk-alerts-reach-someone (R-1200): waits for its own panel deploy (its first line also for 0197).
       'pending-desk-alerts',
       // desk-lists-and-amounts (R-1201): waits only for its own panel deploy.

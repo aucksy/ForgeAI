@@ -180,6 +180,15 @@ describe('All branches: the numbers', () => {
     expect(acrossBranches(branches, 'ending', TODAY).map((r) => `${r.view.member.fullName}@${r.branchName}`)).toEqual(['Asha Verma@Iron Temple']);
     expect(acrossBranches(branches, 'owing', TODAY).map((r) => [r.view.member.id, r.dueP])).toEqual([['a1', 40_000]]);
     expect(acrossBranches(branches, 'expired', TODAY).map((r) => r.view.member.id)).toEqual(['a2']);
+    // R-1202: three plans that ended come newest first; "ends in 7 days" keeps the soonest first.
+    const ended = (id: string, endsOn: string) => ({ m: makeMember({ id, gymId: 'gC', fullName: `Member ${id}` }), t: makeMembership({ memberId: id, startsOn: '2026-08-01', endsOn }) });
+    const three = [ended('c1', '2026-10-01'), ended('c2', '2026-10-20'), ended('c3', '2026-10-10')];
+    const soon = [ended('s1', '2026-10-30'), ended('s2', '2026-10-25')];
+    const C = snapOf('gC', 'Iron Temple, Sodala', { members: [...three, ...soon].map((x) => x.m), memberships: [...three, ...soon].map((x) => x.t) });
+    const inC = (list: 'expired' | 'ending') => acrossBranches([{ gymId: 'gC', name: 'Iron Temple, Sodala', snap: C }], list, TODAY).map((r) => r.view.member.id);
+    expect(inC('expired')).toEqual(['c2', 'c3', 'c1']);
+    expect(inC('ending')).toEqual(['s2', 's1']);
+    expect(searchAcross([{ gymId: 'gC', name: 'Iron Temple, Sodala', snap: C }], 'member', TODAY, 4)).toHaveLength(4);
     expect(searchAcross(branches, 'chand', TODAY).map((r) => r.gymId)).toEqual(['gB']);
     expect(searchAcross(branches, '31102', TODAY).map((r) => r.view.member.id)).toEqual(['a2']);
     expect(searchAcross(branches, 'ch', TODAY)).toEqual([]);

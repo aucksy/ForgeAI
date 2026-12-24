@@ -39,9 +39,18 @@ describe('gym export (D8)', () => {
     expect(sheet('Members')[1].at(-1)).toBe(true);
   });
 
+  it('R-1202: clock times are India time, and the file says so', () => {
+    expect(sheet('Check-ins')[1]).toEqual(['Asha Verma', 'm1', '2026-10-02', '2026-10-02 07:00', 'desk']);
+    const about = Object.fromEntries(sheet('About') as [string, unknown][]);
+    expect(about['Downloaded on']).toBe('2026-10-21 15:30');
+    expect(about.Money).toBe('In rupees. Dates are year-month-day. Times are India time.');
+  });
+
   it('a file name any phone or computer accepts', () => {
     expect(exportFileBase('Shakti Gym', new Date('2026-10-21T10:00:00Z'))).toBe('Shakti Gym data 2026-10-21');
     expect(exportFileBase('A/B: "Gym"*', new Date('2026-10-21T10:00:00Z'))).toBe('A B Gym data 2026-10-21');
+    // R-1202: 1:00 am in India is still the day before in UTC.
+    expect(exportFileBase('Shakti Gym', new Date('2026-10-20T19:30:00Z'))).toBe('Shakti Gym data 2026-10-21');
     expect(exportFileBase('???', new Date('2026-10-21T10:00:00Z'))).toBe('Gym data 2026-10-21');
   });
 });
