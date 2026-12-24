@@ -24,6 +24,11 @@
  *     in the exercise form (it stores its own muscles) is theirs: never linked by name, never
  *     restyled.
  *
+ *  6. (F597) REPAIR — an older app that meets an exercise it does not know names the row after its key
+ *     ("pendulum_squat"), with made-up facts (`resolve` in src/cloud/copyLocal.ts). Once the library has that
+ *     exercise, the row takes its name and facts. The name can be taken by the member's own exercise: then it is
+ *     "Pendulum Squat 2". `load_mode` stays empty, so the library's counting is used for all its sets.
+ *
  * `planCatalogSync` is PURE (tests drive it); `syncExerciseCatalog` runs it in one
  * transaction.
  */
@@ -81,6 +86,8 @@ export interface SyncPlan {
   inserts: CatalogEntry[];
   /** EX-15: library rows (not the member's own); `name` set when the library's older spelling is restyled. */
   refresh: { id: string; key: string; name: string | null }[];
+  /** F597: rows an older app named after their key; `name` is free in the whole list. */
+  repairs: { id: string; name: string; entry: CatalogEntry; logType: LogType | null }[];
 }
 
 /**
@@ -154,6 +161,16 @@ export function planCatalogSync(rows: readonly SyncRow[], opts: { demo: boolean 
   const shapes = new Map<string, number>();
   for (const r of rows) shapes.set(nameShape(r.name), (shapes.get(nameShape(r.name)) ?? 0) + 1);
   const refresh: SyncPlan['refresh'] = [];
+  const repairs: SyncPlan['repairs'] = [];
+  const given = new Set<string>();
+  /** The library name, else "<name> 2", "<name> 3": exercises.name is UNIQUE, and a clash would undo the whole update. */
+  const freeName = (id: string, name: string): string => {
+    const taken = (n: string): boolean => given.has(normName(n)) || rows.some((o) => o.id !== id && normName(o.name) === normName(n));
+    let free = name;
+    for (let i = 2; taken(free); i += 1) free = `${name} ${i}`;
+    given.add(normName(free));
+    return free;
+  };
   for (const r of rows) {
     const key = keyOf.get(r.id);
     const entry = key ? catalogEntry(key) : null;
@@ -163,11 +180,12 @@ export function planCatalogSync(rows: readonly SyncRow[], opts: { demo: boolean 
     const olderSpelling = normName(r.name) === normName(entry.name) || FORMER_LIBRARY_NAMES.has(r.name);
     const restyle =
       r.name !== entry.name && olderSpelling && nameShape(r.name) === nameShape(entry.name) && shapes.get(nameShape(r.name)) === 1;
-    // F597: a raw name ("pendulum_squat") from an older app that did not know this exercise yet.
+    // F597: a raw name ("pendulum_squat"). A one-word key ("plank") has the name's own spelling: the restyle above.
     const raw = r.catalogKey === entry.key && r.name === entry.key && entry.key.includes('_');
-    refresh.push({ id: r.id, key: entry.key, name: restyle || raw ? entry.name : null });
+    if (raw) repairs.push({ id: r.id, name: freeName(r.id, entry.name), entry, logType: linkLogType(entry, r.sets) });
+    refresh.push({ id: r.id, key: entry.key, name: restyle && !raw ? entry.name : null });
   }
-  return { links, inserts, refresh };
+  return { links, inserts, refresh, repairs };
 }
 
 type Tx = Pick<SQLiteDatabase, 'runAsync' | 'getAllAsync'>;
@@ -280,6 +298,26 @@ export async function applyCatalogSync(tx: Tx, opts: { demo: boolean }): Promise
               load_mode = CASE WHEN ? = 1 AND load_mode IS NULL THEN 'one' ELSE load_mode END
         WHERE id = ?`,
       [l.key, l.logType, l.freezeLoadMode ? 1 : 0, l.id],
+    );
+  }
+  for (const r of plan.repairs) {
+    const e = r.entry;
+    await tx.runAsync(
+      `UPDATE exercises
+          SET name = ?, aliases = ?, muscle_group = ?, secondary_muscles = ?, equipment = ?, is_compound = ?,
+              increment_kg = ?, log_type = COALESCE(log_type, ?)
+        WHERE id = ? AND muscles IS NULL`,
+      [
+        r.name,
+        JSON.stringify(e.aliases),
+        COARSE_OF[e.primary[0]],
+        JSON.stringify(coarseSecondaryOf({ primary: [...e.primary], secondary: [...e.secondary] })),
+        e.equipment,
+        e.compound ? 1 : 0,
+        e.incrementKg,
+        r.logType,
+        r.id,
+      ],
     );
   }
   for (const f of plan.refresh) {

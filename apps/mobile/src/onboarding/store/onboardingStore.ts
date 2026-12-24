@@ -226,7 +226,7 @@ async function openAndUpgrade(): Promise<void> {
   // failure never blocks the app — it retries next launch. (Not an upgrade step: the app
   // works without it, and the exercise reads do not depend on it.)
   const member = await hasMemberProfile().catch(() => false);
-  if (member) await syncExerciseCatalog().catch(() => false);
+  if (member) await syncExerciseCatalog().catch((e: unknown) => console.warn('[ForgeErr] library update failed (tries again next launch)', e));
   // R-1103 #2 (19 Dec 2026): an empty exercise list gets the bundled library, whatever way the member came in, so
   // "New routine" -> "Add exercise" and every other picker has exercises. Never blocks start-up.
   // F438 lab (owner whole run 50686836291, r917 uatr917l4): run before a profile existed, the fill made setup take its

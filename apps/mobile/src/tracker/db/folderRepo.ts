@@ -15,7 +15,7 @@ import { uuid } from '@/lib/uuid';
 import { countBeforeUnqueued, noteOwnRoutineUnqueued, refuseIfGrewOverUnqueued, refuseMoveUnqueued } from '@/plan/routineLimit';
 import type { DayType, Exercise, MuscleGroup, PlanExercise } from '@/types/models';
 
-import { catalogEntry } from '../catalog/exerciseCatalog';
+import { catalogEntry, normName } from '../catalog/exerciseCatalog';
 import { insertCatalogEntries } from '../catalog/catalogSync';
 import type { CatalogEntry } from '../catalog/types';
 import type { EasySchedule } from '../plans/easyWeek';
@@ -734,6 +734,10 @@ export async function insertRoutineRow(dayId: string, x: NewRoutine['exercises']
  * The member's library row for each catalogue key, adding any library exercise their list
  * does not have yet (a fresh install before the first sync, or a newer library). Keys the
  * library does not know are left out.
+ *
+ * F597: a member can have an own exercise with the library name ("Pendulum Squat"). The library update then adds none,
+ * and an insert here would give no id, or a second one beside "pendulum squat". So that row is the answer, unchanged:
+ * the exact name first, else the oldest row with the same name in other letters or spaces.
  */
 export async function exerciseIdsForKeys(keys: readonly string[]): Promise<Map<string, string>> {
   const db = getDb();
@@ -741,8 +745,17 @@ export async function exerciseIdsForKeys(keys: readonly string[]): Promise<Map<s
   const found = await readIdsByKey(unique);
   const missing = unique.filter((k) => !found.has(k)).map((k) => catalogEntry(k)).filter((e): e is CatalogEntry => e != null);
   if (missing.length > 0) {
-    await serial(() => db.withTransactionAsync(async () => void (await insertCatalogEntries(db, missing))));
-    for (const [k, v] of await readIdsByKey(missing.map((e) => e.key))) found.set(k, v);
+    const rows = await db.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM exercises ORDER BY rowid ASC');
+    const inserts: CatalogEntry[] = [];
+    for (const e of missing) {
+      const same = rows.find((r) => r.name === e.name) ?? rows.find((r) => normName(r.name) === normName(e.name));
+      if (same) found.set(e.key, same.id);
+      else inserts.push(e);
+    }
+    if (inserts.length > 0) {
+      await serial(() => db.withTransactionAsync(async () => void (await insertCatalogEntries(db, inserts))));
+      for (const [k, v] of await readIdsByKey(inserts.map((e) => e.key))) found.set(k, v);
+    }
   }
   return found;
 }

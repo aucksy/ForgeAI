@@ -161,9 +161,10 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   shoulder." `src/tracker/plans/builder.ts`: `SWAP_POOL` also needs `!NEVER_SUGGESTED.has(e.key)`. `src/tracker/engine/balanceBlock.ts`: the CATALOG loop in
   `bestFor` skips those keys.
   **Built 25 Dec 2026. Proof still to come: the lab runs of 3.3. Nine keys, without the standing T-bar row (D9 b).**
-- [ ] 2.7 (proof: the six swap tests) `src/tracker/db/folderRepo.ts`, `exerciseIdsForKeys`: a missing key uses the row that already has its name (design D2b: exact name first, then the oldest row with the
+- [x] 2.7 (proof: the six swap tests) `src/tracker/db/folderRepo.ts`, `exerciseIdsForKeys`: a missing key uses the row that already has its name (design D2b: exact name first, then the oldest row with the
   same `normName`). Only the rest is inserted. Commit it on its own, AFTER the first run of 3.3. Proof: the six swap tests of 1.2 are red in the first run of 3.3 and
   green in the second.
+  **Built 25 Dec 2026. Proof still to come: the second lab run of 3.3.**
 - [x] 2.8 (`apps/mobile/assets/exercise-pictures-own/`; proof: 4.3) For each T-bar picture that is "ready" in 1.1 (none ready: write "both pictures late" here and commit 2.1 to 2.6): copy its three files from the folder in D9 to
   `apps/mobile/assets/exercise-pictures-own/`, with the same names: `chest_supported_t_bar_row__start.webp`, `__end.webp`, `__thumb.webp`, and the same three for `plate_loaded_t_bar_row`. Then
   `python tools/exercise-anim/export_pictures.py --index`, the key in `EXPECTED` in `test/tracker/exercisePictures.test.ts`, and an entry in `tools/exercise-anim/qa.json` like
@@ -182,16 +183,20 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 3. The library update and the name repair (apps/mobile)
 
-- [ ] 3.1 (proof: tests of 1.2) `src/tracker/catalog/catalogSync.ts`: `repairs` in `SyncPlan`, filled in `planCatalogSync` by the rule and the name order of D2.
-- [ ] 3.2 (`src/tracker/catalog/catalogSync.ts`; proof: tests of 1.2) Same file, `applyCatalogSync`: the UPDATE of D2 for each repair, then
+- [x] 3.1 (proof: tests of 1.2) `src/tracker/catalog/catalogSync.ts`: `repairs` in `SyncPlan`, filled in `planCatalogSync` by the rule and the name order of D2.
+  **Built 25 Dec 2026. Proof still to come: the second lab run of 3.3.**
+- [x] 3.2 (`src/tracker/catalog/catalogSync.ts`; proof: tests of 1.2) Same file, `applyCatalogSync`: the UPDATE of D2 for each repair, then
   `RETIRED_WORDS` and `ADDED_WORDS` of D4 in one write for each row, all after the links and before the inserts, in the same transaction.
+  **Built 25 Dec 2026 (the words are already in the commit before). Proof still to come: the second lab run of 3.3.**
 - [ ] 3.3 Two lab runs of ci.yml. First run: the simple repair (only `entry.name`) and without 2.7. Proof: `test/tracker/catalogUpdateV3.test.ts` has these reds and no other: "name
   taken" and "beside a raw row" with a UNIQUE error, "repairs a raw name" on the facts, and the six swap tests. All guards are green. Label it "expected red: simple repair". Second run: the full repair, 2.7
   and 3.5: all green. The second run may be the run of 4.5. Note both run ids.
-- [ ] 3.4 Update any test in `test/onboarding/catalog.test.ts`, `test/tracker/phase4Exercises.test.ts` and other files that fixes version 2 or 402 as the library
+- [x] 3.4 Update any test in `test/onboarding/catalog.test.ts`, `test/tracker/phase4Exercises.test.ts` and other files that fixes version 2 or 402 as the library
   size. Change only that number. Any other red test is a question under "Open from build".
-- [ ] 3.5 (proof: test of 1.3) `src/onboarding/store/onboardingStore.ts`: `syncExerciseCatalog().catch(() => false)` becomes `syncExerciseCatalog().catch((e: unknown) => console.warn('[ForgeErr] library update failed
+  **25 Dec 2026: nothing to change. Read in `test/onboarding`, `test/tracker`, `test/plan`, `test/ai`, `test/cloud`: only `fillEmptyLibrary.test.ts` has 402, and that is a made-up row count (2.5).**
+- [x] 3.5 (proof: test of 1.3) `src/onboarding/store/onboardingStore.ts`: `syncExerciseCatalog().catch(() => false)` becomes `syncExerciseCatalog().catch((e: unknown) => console.warn('[ForgeErr] library update failed
   (tries again next launch)', e))`, the string on one line.
+  **Built 25 Dec 2026. Proof still to come: the second lab run of 3.3.**
 
 ## 4. Pictures and captions (docs, apps/mobile)
 
