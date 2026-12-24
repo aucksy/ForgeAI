@@ -38,7 +38,7 @@ Taps are counted from the alert to the save, on a clean request, without typing.
 | Desk taps the alert | Opens the person's form. A slow phone: only the row. An old page: only Today | Opens the person's form in every case that we can reach (a slow phone: from slice 1b) |
 | Form, pay at the desk | Starts at the number: 4 x Next, 1 x save | Starts at the payment: 1 x Next, 1 x save |
 | Form, paid online | Starts at the number: 3 x Next, 1 x approve | Starts at the plan, which shows the plan, the price, "Received now" and "Still due" or "Paid in full": 1 x Next, 1 x approve |
-| Saved | "Saved" screen: "Send receipt on WhatsApp", "Open Asha's page", "Open receipt", "Add another member" | The same, plus "Next request: Asha (3 from today)" when somebody asked today (1b) |
+| Saved | "Saved" screen: "Send receipt on WhatsApp", "Open Asha's page", "Open receipt", "Add another member" | The same, plus "Next request: Asha (3 asked today)" when somebody asked today (1b) |
 | Next person | Back to Today, scroll to the card, tap "Make member" | 1 tap (1b) |
 | Member | Android: note "Welcome! You are a member now..." in 0-70 s. iPhone: at the next opening of the app | No change |
 
@@ -70,7 +70,7 @@ Taps are counted from the alert to the save, on a clean request, without typing.
 | Free trial that ended | The form starts at the plan (no plan was picked) |
 | The plan they picked is not sold any more | The form starts at the plan |
 | The gym sells no plans | The form starts at "Check and save" |
-| Request taken back or finished | The card "This request is already finished." (as now) |
+| Request taken back or finished | The card "Ravi's request is already finished."; with no name, "This request is already finished." |
 | Two desks at the same time | Both get the alert. The first save wins; the other form says that it was handled (as now, `onlyIfOpen`). The "Next request" button reads fresh records at the tap, so it never opens a finished one |
 | No internet | The card "You have no internet..." with "Try again" (as now). Saving waits for internet |
 | Panel closed | The alert opens the panel at the request |
@@ -287,7 +287,7 @@ So phone and computer can differ by up to about a minute. This stays.
 | First step of "Ask the desk" (slice 1) | {name} asked your gym to add them as a member. Their number is verified with WhatsApp. |
 | The same, no name | This person asked your gym to add them as a member. Their number is verified with WhatsApp. |
 | Button, one asked today (1b) | Next request: {first} |
-| Button, more asked today (1b) | Next request: {first} ({n} from today) |
+| Button, more asked today (1b) | Next request: {first} ({n} asked today) |
 | Button, no name (1b) | Next request |
 | After "Change number" (1b) | {first} can now use the app as your member. We changed the number on the record. |
 | After "Close request" (1b) | You closed {first}'s request. They see it in their MettleUp app. |
