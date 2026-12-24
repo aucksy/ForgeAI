@@ -70,6 +70,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   - `an old-style backup file keeps an own "Pendulum Squat" with 12 sets, 421 library exercises`: `exportSnapshot` at version 2, then `importSnapshot` on a new phone, with the calls in
     `test/cloud/restoreRepairs.test.ts`; no second "Pendulum Squat"
   Proof: the run of 1.4.
+  **Status, 25 Dec 2026, 01:30: the tests of 1.2, 1.3, 1.4, 1.5 and 1.6 are written, not run yet** (a push of another chat ran all the time, so no test could start on the
+  laptop). Still to fill in: the 13 names of `unchanged first results` ('?' in the file), from a run on the code before the build.
 - [ ] 1.3 New file `test/tracker/newExercises.test.ts`. Tests, exact names:
   - `has 422 exercises and the 20 new keys` (the 20 keys written out)
   - `Standing T-Bar Row Machine: the steps say to stand and never name a chest pad` (key `plate_loaded_t_bar_row`)
@@ -275,3 +277,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 9.4 (`openspec/specs/exercise-library/spec.md`; proof: the archive commit) openspec-archive-change. Tell the owner: 422 exercises; 359 with the current pictures; 63 without (25 show the old grey line drawing, 38 show steps only); part 2 next.
 
 ## Open from build
+
+- The new keys, the numbers and `phoneAtV2` stand in one helper, `test/helpers/libraryV2.ts`, not in `catalogUpdateV3.test.ts` as task 1.2 says: `cloudCopy.test.ts` and
+  `newExercises.test.ts` need the same ones. `LIBRARY_SIZE` = 402 + the number of keys, so a T-bar picture that comes changes one list (and the two picture numbers in `exercisePictures.test.ts`).
+- `phase2PacketE.test.ts` has no helper with the name `swap`; the workout swap test sets the open workout in the store itself and calls `swapExercise`.
+- Guard "an error in the middle": before the build no update runs, so its line "threw" is red too, not only the line with version 3.

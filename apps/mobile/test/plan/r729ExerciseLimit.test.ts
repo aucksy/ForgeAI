@@ -308,3 +308,38 @@ describe('R-729 family guard: every way an exercise of your own is made', () => 
     ]);
   });
 });
+
+describe('F597: an own exercise that the library now has takes no free place', () => {
+  async function makeOwn(name: string): Promise<void> {
+    const { createCustomExercise } = await import('@/tracker/db/customExercise');
+    await createCustomExercise(
+      { name, logType: 'weight_reps', muscles: { primary: ['quads'], secondary: [] }, equipment: 'other', isCompound: true, incrementKg: 2.5, countsBodyweight: false },
+      { uri: null, type: null },
+    );
+  }
+  /** The library has no row of that name on this phone: the member's own one was there first. */
+  const noLibraryRow = async () => (await db()).runAsync("DELETE FROM exercises WHERE catalog_key = 'pendulum_squat'");
+
+  it('an own exercise with a library name takes no free place', async () => {
+    for (const name of ['Pendulum Squat', 'pendulum squat']) {
+      await memberWith(0);
+      await noLibraryRow();
+      await makeOwn(name);
+      await makeOwn('My Row');
+      const { ownExerciseCount } = await import('@/plan/exerciseLimit');
+      expect(await ownExerciseCount(), name).toBe(1);
+    }
+  });
+
+  it('a routine file with one new exercise is not asked at 7 own, one of them "Pendulum Squat"', async () => {
+    await memberWith(6);
+    await noLibraryRow();
+    await makeOwn('Pendulum Squat');
+    expect(await ownCount()).toBe(7);
+    const asked: Asked[] = [];
+    const res = await openFile(await fileOf('From a friend', [ex('Barbell Bench Press', { catalogKey: null }), ex('Cable Fly A')]), false, asked);
+    expect(asked).toEqual([]);
+    expect(res?.added).toEqual(['Cable Fly A']);
+    expect(await ownCount()).toBe(8);
+  });
+});

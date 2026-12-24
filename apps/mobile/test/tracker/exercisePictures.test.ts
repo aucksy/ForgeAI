@@ -8,11 +8,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { REPDB_CREDIT, REPDB_URL, CREDITS } from '@/lib/credits';
-import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
+import { CATALOG, catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { pictureChoice } from '@/tracker/catalog/pictureChoice';
 import { OWN_PICTURES } from '@/tracker/catalog/ownPictures';
 import { EXERCISE_PICTURES, PICTURE_SOURCE_IDS, picturesFor } from '@/tracker/catalog/pictures';
 import { CLIP_VERSIONS } from '@/tracker/clips/clipManifest';
+import { LIBRARY_SIZE } from '../helpers/libraryV2';
 
 const MOBILE = resolve(__dirname, '../..');
 const ASSETS = resolve(MOBILE, 'assets/exercise-pictures');
@@ -20,7 +21,7 @@ const MATCH = resolve(MOBILE, '../../docs/exercise-library/repdb-match.json');
 const PICTURES_TS = resolve(MOBILE, 'src/tracker/catalog/pictures.ts');
 
 const match = JSON.parse(readFileSync(MATCH, 'utf8')) as {
-  matches: Record<string, { repdb: string; swap?: boolean; doubt?: string; single?: boolean }>;
+  matches: Record<string, { repdb: string; swap?: boolean; doubt?: string; single?: boolean; moving?: boolean }>;
   dropped: Record<string, string>;
 };
 
@@ -60,6 +61,49 @@ describe('the RepDB match list', () => {
 
   it('a dropped exercise is not matched (our own picture may fill the gap; a RepDB one never does)', () => {
     for (const key of Object.keys(match.dropped)) expect(picturesFor(key), key).toBe(OWN_PICTURES[key] ?? null);
+  });
+});
+
+// F597, F603 (openspec exercises-and-pictures, design D5, D6, D9): both T-bar pictures are late, so 357 and 64. One of
+// them ready: the chest-supported one gives 358 and 63, the standing one (a new exercise) 358 and 64; both 359 and 63.
+const WITH_PICTURE = 357;
+const WITHOUT_PICTURE = 64;
+/** One picture of a moving exercise (design D6): "During the exercise", never "Hold". */
+const MOVING = ['air_bike', 'battle_ropes', 'elliptical', 'high_knees', 'hiking', 'jump_rope', 'outdoor_cycling', 'outdoor_run', 'treadmill_run', 'walking'];
+
+describe('F597: how many exercises have a picture, and what one picture is called', () => {
+  const moving = (k: string): boolean => (picturesFor(k) as { moving?: true } | null)?.moving === true;
+  const component = (name: string): string => readFileSync(resolve(MOBILE, `src/tracker/components/${name}.tsx`), 'utf8');
+
+  it(`${WITH_PICTURE} of ${LIBRARY_SIZE} exercises have a picture and ${WITHOUT_PICTURE} have none`, () => {
+    expect(CATALOG).toHaveLength(LIBRARY_SIZE);
+    const have = CATALOG.filter((e) => picturesFor(e.key) != null).length;
+    expect([have, CATALOG.length - have]).toEqual([WITH_PICTURE, WITHOUT_PICTURE]);
+  });
+
+  it('exactly 10 single pictures are moving: "During the exercise"', () => {
+    expect(CATALOG.map((e) => e.key).filter(moving).sort()).toEqual(MOVING);
+    expect(Object.keys(match.matches).filter((k) => match.matches[k].moving).sort()).toEqual(MOVING);
+    for (const k of MOVING) expect(picturesFor(k)?.end, k).toBeNull();
+    const src = component('ExercisePictures');
+    expect(src).toContain("'During the exercise'");
+    expect(src).toContain('`${name}, during the exercise`');
+  });
+
+  it('dead_hang, copenhagen_plank, rkc_plank, plank and our own holds say "Hold"', () => {
+    for (const k of ['dead_hang', 'copenhagen_plank', 'rkc_plank', 'plank', 'hollow_hold', 'knee_plank', 'l_sit', 'side_plank', 'wall_sit']) {
+      expect(picturesFor(k), k).not.toBeNull();
+      expect(picturesFor(k)?.end, k).toBeNull();
+      expect(moving(k), k).toBe(false);
+    }
+    expect(component('ExercisePictures')).toContain("'Hold'");
+    expect(component('ExercisePictures')).toContain('`Hold position of ${name}`');
+  });
+
+  it('one frame is "Picture of the exercise", two frames "Moving demo of the exercise"', () => {
+    const src = component('ExerciseDemoSheet');
+    expect(src).toContain("frames[1] ? 'Moving demo of the exercise'");
+    expect(src).toContain("'Picture of the exercise'");
   });
 });
 

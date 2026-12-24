@@ -11,6 +11,7 @@ import { ACCOUNT_WORDS, copyStatusLine } from '@/cloud/accountWords';
 import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from '@/cloud/copyPlan';
 import type { ItemKind, ProfileRow } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
+import { LIBRARY_SIZE, phoneAtV2 } from '../helpers/libraryV2';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -1158,5 +1159,58 @@ describe('two phones with one account', () => {
     expect(back.ok).toBe(true);
     expect(workouts()[0].notes).toBeNull();
     expect(queuedData(ids[0])).toContain('newest');
+  });
+});
+
+// F597 (openspec exercises-and-pictures): a copy that a phone with library version 2 made, on a new phone with version 3.
+describe('library version 3', () => {
+  const libraryKeys = (): string[] => db.all<{ k: string }>('SELECT catalog_key AS k FROM exercises WHERE catalog_key IS NOT NULL').map((r) => r.k);
+
+  it(`restore of a version 2 copy: all workouts back, routines back, ${LIBRARY_SIZE} library exercises once each`, async () => {
+    await phone();
+    phoneAtV2(db);
+    const ids = [
+      await workout(T, [['Barbell Bench Press', 80, 5], ['Barbell Bench Press', 80, 5]]),
+      await workout(T + DAY, [['Chest-Supported T-Bar Row', 40, 10]]),
+      await workout(T + 2 * DAY, [['Close-Grip Lat Pulldown', 50, 10]]),
+    ];
+    const { createFolderWithRoutines } = await import('@/tracker/db/folderRepo');
+    await createFolderWithRoutines('Mine', [{ name: 'Pull A', dayType: 'pull', exercises: [{ exerciseId: exerciseId('Chest-Supported T-Bar Row'), sets: 3, repMin: 8, repMax: 12 }] }]);
+    const server = new FakeServer();
+    const syncA = await signIn(server);
+    await syncA.scanCopy(() => T + 3 * DAY);
+    expect((await syncA.drainCopy(() => T + 3 * DAY)).left).toBe(0);
+
+    await phone({ member: { ...MEMBER, name: 'New Phone' } });
+    const syncB = await signIn(server);
+    expect((await syncB.bringBackCopy(() => T + 4 * DAY)).ok).toBe(true);
+    expect(workouts().map((w) => [w.id, w.sets])).toEqual([[ids[0], 2], [ids[1], 1], [ids[2], 1]]);
+    expect(
+      db.all<{ name: string }>("SELECT e.name FROM plan_exercises pe JOIN plan_days pd ON pd.id = pe.plan_day_id JOIN exercises e ON e.id = pe.exercise_id WHERE pd.name = 'Pull A'").map((r) => r.name),
+    ).toEqual(['Chest-Supported T-Bar Row']);
+    const keys = libraryKeys();
+    expect([keys.length, new Set(keys).size]).toEqual([LIBRARY_SIZE, LIBRARY_SIZE]);
+  });
+
+  it('restore joins an own "Pendulum Squat" to the library one and keeps 12 sets', async () => {
+    await phone();
+    phoneAtV2(db);
+    const { createCustomExercise } = await import('@/tracker/db/customExercise');
+    await createCustomExercise(
+      { name: 'Pendulum Squat', logType: 'weight_reps', muscles: { primary: ['quads'], secondary: [] }, equipment: 'machine', isCompound: true, incrementKg: 5, countsBodyweight: false },
+      { uri: null, type: null },
+    );
+    await workout(T, Array.from({ length: 12 }, (): [string, number, number] => ['Pendulum Squat', 60, 8]));
+    const server = new FakeServer();
+    const syncA = await signIn(server);
+    await syncA.scanCopy(() => T + DAY);
+    expect((await syncA.drainCopy(() => T + DAY)).left).toBe(0);
+
+    await phone({ member: { ...MEMBER, name: 'New Phone' } });
+    const syncB = await signIn(server);
+    expect((await syncB.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    const rows = db.all<{ id: string; catalog_key: string | null }>("SELECT id, catalog_key FROM exercises WHERE LOWER(name) LIKE 'pendulum squat%'");
+    expect(rows.map((r) => r.catalog_key)).toEqual(['pendulum_squat']);
+    expect(db.count('set_entries', `exercise_id = '${rows[0].id}'`)).toBe(12);
   });
 });

@@ -71,3 +71,27 @@ describe('C3-18: the coach never sees a rep range on a timed hold', () => {
     expect(line).toContain('Plank');
   });
 });
+
+describe('F597: the coach never picks Behind-the-Neck Lat Pulldown by itself', () => {
+  /** The exercise that each of the three tools takes for `words`. */
+  async function taken(words: string): Promise<{ logged: string[]; stats: unknown; inRoutine: string[] }> {
+    await (await tool('log_workout'))({ exercises: [{ name: words, sets: [{ weightKg: 40, reps: 12 }] }] });
+    const stats = (await (await tool('get_exercise_stats'))({ name: words })).resultForModel.name;
+    await (await tool('create_routine'))({ name: 'Pull Coach', dayType: 'pull' });
+    await (await tool('add_exercise_to_routine'))({ routineName: 'Pull Coach', exerciseName: words, targetSets: 3 });
+    return {
+      logged: db.all<{ name: string }>('SELECT e.name FROM set_entries s JOIN exercises e ON e.id = s.exercise_id WHERE s.weight_kg = 40 AND s.reps = 12').map((r) => r.name),
+      stats,
+      inRoutine: db.all<{ name: string }>("SELECT e.name FROM plan_exercises pe JOIN plan_days pd ON pd.id = pe.plan_day_id JOIN exercises e ON e.id = pe.exercise_id WHERE pd.name = 'Pull Coach'").map((r) => r.name),
+    };
+  }
+
+  it('"lat pull" means Lat Pulldown in log_workout, get_exercise_stats and add_exercise_to_routine', async () => {
+    expect(await taken('lat pull')).toEqual({ logged: ['Lat Pulldown'], stats: 'Lat Pulldown', inRoutine: ['Lat Pulldown'] });
+  });
+
+  it('"behind the neck pulldown" means Behind-the-Neck Lat Pulldown', async () => {
+    const name = 'Behind-the-Neck Lat Pulldown';
+    expect(await taken('behind the neck pulldown')).toEqual({ logged: [name], stats: name, inRoutine: [name] });
+  });
+});
