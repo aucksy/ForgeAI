@@ -36,9 +36,12 @@
  */
 import { AppState } from 'react-native';
 
+import { isStorageFull } from '@/components/saveProblemStore';
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
+import { readFreeBytes } from '@/lib/deviceBudget';
 import { isDemoData } from '@/onboarding/db/dataActions';
 import { dataStamp } from '@/tracker/db/dataStamp';
 
@@ -154,30 +157,57 @@ export async function settleBringBack(sitting: string | null): Promise<void> {
 
 // ------------------------------------------------------------------ scan
 
+/** R-1132 (D-14): why the last scan failed (null = it worked). In memory only: each start of the app scans again. */
+let scanFailed: 'full' | 'other' | null = null;
+/**
+ * Under this much free space a failed scan is told as "full". 30 MB: the app asks for the same spare room before it
+ * restores a backup (backupRestore.ts RESTORE_SPARE_BYTES), and a scan writes less than a restore.
+ */
+const SCAN_ROOM_BYTES = 30 * 1024 * 1024;
+
+/** Is the phone full? The error says so, or it hides the reason (a COMMIT that failed) and there is no room. */
+export async function scanFailure(e: unknown): Promise<'full' | 'other'> {
+  if (isStorageFull(e)) return 'full';
+  const free = await readFreeBytes();
+  return free !== null && free < SCAN_ROOM_BYTES ? 'full' : 'other';
+}
+
+export async function noteScanFailure(e: unknown): Promise<void> {
+  scanFailed = await scanFailure(e);
+}
+
 /** Read the phone and queue what changed. Null when nobody is signed in or the data is the demo. */
 export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan | null> {
-  await initCloudCopySchema();
-  const plan = await ownWrite(async () => {
-    if (!(await getStoredAccount())) return null;
-    if (await isDemoData()) return null;
-    // R-1132: a backup was restored while this scan waited for its turn: its older data never goes up as new. The
-    // next copy brings the saved copy back first.
-    if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
-    const db = getDb();
-    const p = planScan(await readLocalItems(db), await readState(db), now());
-    if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
-      await db.withTransactionAsync(async () => {
-        await writeScan(db, p);
-        // The safety rule fired: forget what was copied; the next copy brings the server's back first.
-        if (p.needsMerge) await forgetCopiedState(db);
-      });
-    }
-    // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
-    const n = p.tooBig.length;
-    const value = n > 0 ? JSON.stringify({ n, w: p.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
-    if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
-    return p;
-  });
+  let plan: ScanPlan | null;
+  try {
+    await initCloudCopySchema();
+    plan = await ownWrite(async () => {
+      if (!(await getStoredAccount())) return null;
+      if (await isDemoData()) return null;
+      // R-1132: a backup was restored while this scan waited for its turn: its older data never goes up as new. The
+      // next copy brings the saved copy back first.
+      if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
+      const db = getDb();
+      const p = planScan(await readLocalItems(db), await readState(db), now());
+      if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
+        await inOneStep(async () => {
+          await writeScan(db, p);
+          // The safety rule fired: forget what was copied; the next copy brings the server's back first.
+          if (p.needsMerge) await forgetCopiedState(db);
+        });
+      }
+      // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
+      const n = p.tooBig.length;
+      const value = n > 0 ? JSON.stringify({ n, w: p.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
+      if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
+      return p;
+    });
+  } catch (e) {
+    await noteScanFailure(e);
+    throw e;
+  }
+  // A scan that did not look (sample data, nobody signed in) says nothing.
+  if (plan) scanFailed = null;
   if (plan?.held) console.warn(`[cloud copy] ${plan.held} changes and deletes held back (much of the copy would change at once); the server copy is brought back first`);
   for (const t of plan?.tooBig ?? []) console.warn(`[cloud copy] ${t.kind}:${t.id} is too big to copy (${t.size} characters); left on the phone only`);
   return plan;
@@ -382,6 +412,10 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     await syncExerciseCatalog({ force: true, demo: false });
   }
   let plan: MergePlan | null = null;
+  // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
+  const { holdRecordsRebuild, rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await holdRecordsRebuild();
+  let wrote = false;
   const applied = await ownWrite(async () => {
     // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
     if ((await copySitting()) !== sitting) return null;
@@ -390,21 +424,27 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     // Read here, inside the job: a delete made while the copy was being read counts too.
     plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
     const done = await applyExclusive(plan);
+    wrote = true;
     // R-1132 D3: this phone now holds every set detail this version knows.
     await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
     if (opts.settles) await setMeta(MERGE_PENDING_KEY, '');
     return done;
+  }).catch(async (e: unknown) => {
+    // Nothing came in: the note goes. The sets are in and only a mark failed: it stays, the next copy finds them here already.
+    await recordsDone(!wrote);
+    throw e;
   });
   if (!applied) {
     console.warn('[cloud copy] the sign-in on this phone ended while the saved copy was read; nothing was written');
+    await recordsDone();
     return ended;
   }
   if (applied.exerciseIds.length > 0) {
     // Records are worked out from the sets that came back (the frozen record log). R-764: a failed rebuild
     // waits in the outbox and is tried again (logged); never throws.
-    const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
     await rebuildRecordsSoon(applied.exerciseIds, (job) => ownWrite(job));
   }
+  await recordsDone();
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
 }
@@ -449,6 +489,12 @@ export async function haltCopyAndWait(maxMs = 60_000): Promise<boolean> {
 }
 
 let current: Promise<void> | null = null;
+const endedListeners = new Set<() => void>();
+/** R-1132: called each time a copy has ended (Settings reads its line again). Returns "stop listening". */
+export function onCopyEnded(cb: () => void): () => void {
+  endedListeners.add(cb);
+  return () => void endedListeners.delete(cb);
+}
 
 /**
  * Bring back first when one is pending, then scan (when anything changed since the last scan, or
@@ -459,6 +505,13 @@ export function copyNow(why: string, opts: { force?: boolean } = {}): Promise<vo
   if (paused) return Promise.resolve();
   current ??= copyOnce(why, opts).finally(() => {
     current = null;
+    for (const cb of [...endedListeners]) {
+      try {
+        cb();
+      } catch (e) {
+        console.warn('[cloud copy] a listener to the end of a copy failed', e);
+      }
+    }
   });
   return current;
 }
@@ -511,7 +564,8 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
       console.warn('[cloud copy] could not tell what changed; reading everything', e);
       return null;
     });
-    if (force || stamp === null || stamp !== lastStamp) await scanCopy();
+    // After a look that failed too (R-1132): nothing new on the phone must not leave "in a moment" standing.
+    if (force || stamp === null || stamp !== lastStamp || scanFailed) await scanCopy();
     await drainCopy();
     // The copy's own writes moved the stamp: keep the stamp as it is NOW, unless a member's change
     // was saved meanwhile (then the next copy reads again).
@@ -715,6 +769,8 @@ export interface CopyStatus {
   tooLong: TooLong | null;
   /** R-1132: the saved copy must come back before anything here is sent, so nothing says "saved" yet (null = no). */
   mergePending: 'offline' | 'soon' | null;
+  /** R-1132 (D-14): the last look at this phone failed, so what changed is not known ('full': no storage left). */
+  scanFailed: 'full' | 'other' | null;
 }
 
 /**
@@ -742,5 +798,6 @@ export async function copyStatus(): Promise<CopyStatus> {
     reason: await waitingReason(),
     tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
     mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : readOffline ? 'offline' : 'soon',
+    scanFailed,
   };
 }

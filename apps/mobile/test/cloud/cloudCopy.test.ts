@@ -4,6 +4,9 @@
  * new phone (no duplicate workouts, the newest edit wins, nothing sent back twice). The server is a
  * stand-in with 0032's own rule: an older edit never replaces a newer one. Made-up data.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CopyApi } from '@/cloud/copySync';
@@ -21,6 +24,10 @@ vi.mock('expo-file-system/legacy', () => ({
   getInfoAsync: async () => ({ exists: false, size: 0 }),
   deleteAsync: async () => undefined,
   readDirectoryAsync: async () => [],
+  getFreeDiskStorageAsync: async () => {
+    if (h.free === null) throw new Error('not known');
+    return h.free;
+  },
 }));
 vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
 // A build WITH the member account (so the account's own rules run), but no real server: the Supabase
@@ -28,7 +35,7 @@ vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { extra: { supabaseUrl: 'https://test.supabase.co', supabasePublishableKey: 'k', googleWebClientId: '123.apps.googleusercontent.com' } } },
 }));
-const h = vi.hoisted(() => ({ userId: 'user-1' }));
+const h = vi.hoisted(() => ({ userId: 'user-1', free: 1e12 as number | null }));
 vi.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
     configure: () => undefined,
@@ -1158,5 +1165,114 @@ describe('two phones with one account', () => {
     expect(back.ok).toBe(true);
     expect(workouts()[0].notes).toBeNull();
     expect(queuedData(ids[0])).toContain('newest');
+  });
+});
+
+describe('a full phone: Settings never says "saved" when the app could not look (R-1132, D-14)', () => {
+  const FULL = 'database or disk is full';
+  const MB = 1024 * 1024;
+  const line = async (sync: typeof import('@/cloud/copySync')): Promise<string> => copyStatusLine(await sync.copyStatus(), () => 'now');
+
+  /** Signed in, one workout saved in the account, one new workout that no scan has seen yet. */
+  async function ready() {
+    h.free = 1e12;
+    await phone();
+    await workout(T, [['Barbell Bench Press', 80, 5]]);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('first', { force: true });
+    expect(await line(sync)).toBe(ACCOUNT_WORDS.allCopied('now'));
+    await workout(T + DAY, [['Barbell Bench Press', 90, 5]]);
+    return { server, sync };
+  }
+  /** The waiting list cannot be written. */
+  const breakWrite = (message = FULL): void => {
+    const run = db.runAsync.bind(db);
+    vi.spyOn(db, 'runAsync').mockImplementation(async (sql: string, ...p: unknown[]) => {
+      if (/INTO cloud_copy_queue/.test(sql)) throw new Error(message);
+      return run(sql, ...p);
+    });
+  };
+  /** SQLite ended the step by itself, so the ROLLBACK of expo-sqlite throws too; with `commit` the COMMIT is what fails. */
+  const breakRollback = (commit: boolean): void => {
+    const exec = db.raw.exec.bind(db.raw);
+    vi.spyOn(db.raw, 'exec').mockImplementation((sql: string) => {
+      if (commit && sql === 'COMMIT') throw new Error(FULL);
+      const r = exec(sql);
+      if (sql === 'ROLLBACK') throw new Error('cannot rollback - no transaction is active');
+      return r;
+    });
+  };
+
+  for (const [name, how, free, want] of [
+    ['the error names the storage', () => breakWrite(), 1e12, 'full'],
+    ['the error names the storage and the ROLLBACK throws too', () => (breakWrite(), breakRollback(false)), 1e12, 'full'],
+    ['the COMMIT fails, its error is hidden, 29 MB free', () => breakRollback(true), 29 * MB, 'full'],
+    ['the COMMIT fails, its error is hidden, 31 MB free', () => breakRollback(true), 31 * MB, 'other'],
+    ['the COMMIT fails, its error is hidden, free space not known', () => breakRollback(true), null, 'other'],
+    ['another error', () => breakWrite('disk I/O error'), 1e12, 'other'],
+  ] as [string, () => void, number | null, 'full' | 'other'][]) {
+    it(`${name}: ${want}`, async () => {
+      const { sync } = await ready();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      how();
+      h.free = free;
+      await expect(sync.scanCopy()).rejects.toThrow();
+      expect((await sync.copyStatus()).scanFailed).toBe(want);
+      const words = want === 'full' ? ACCOUNT_WORDS.phoneFull : ACCOUNT_WORDS.notCopiedYet;
+      expect(await line(sync)).toBe(`${words} Last saved: now.`);
+      vi.restoreAllMocks();
+    });
+  }
+
+  it('space again while Settings stays open: the line changes by itself, and nothing listens after Settings closes', async () => {
+    const { server, sync } = await ready();
+    const { followCopyStatus, useAccount } = await import('@/store/accountStore');
+    const shown = (): string => copyStatusLine(useAccount.getState().status, () => 'now');
+    const stop = followCopyStatus();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    breakWrite();
+    await sync.copyNow('full', { force: true });
+    await vi.waitFor(() => expect(shown()).toBe(`${ACCOUNT_WORDS.phoneFull} Last saved: now.`));
+    vi.restoreAllMocks();
+    await sync.copyNow('space again', { force: true });
+    await vi.waitFor(() => expect(shown()).toBe(ACCOUNT_WORDS.allCopied('now')));
+    expect(server.live('w')).toHaveLength(2);
+    stop();
+    const last = useAccount.getState().status;
+    await sync.copyNow('closed', { force: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(useAccount.getState().status === last).toBe(true);
+  });
+
+  it('one look failed and nothing is new on the phone: the next copy by itself looks again, and the line is right', async () => {
+    const { server, sync } = await ready();
+    await sync.copyNow('all in');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const all = db.getAllAsync.bind(db);
+    vi.spyOn(db, 'getAllAsync').mockImplementation(async (sql: string, ...p: unknown[]) => {
+      if (/FROM set_entries/.test(sql)) throw new Error('disk I/O error');
+      return all(sql, ...p);
+    });
+    await sync.copyNow('leaving the app', { force: true });
+    expect((await sync.copyStatus()).scanFailed).toBe('other');
+    vi.restoreAllMocks();
+    await sync.copyNow('back in the app');
+    expect((await sync.copyStatus()).scanFailed).toBeNull();
+    expect(await line(sync)).toBe(ACCOUNT_WORDS.allCopied('now'));
+    expect(server.live('w')).toHaveLength(2);
+  });
+
+  // [source-text check] The two places that no unit test can open: the card's focus effect and the test build's links.
+  it('[source-text check] Settings follows the copy while it is open; the test links stay in test builds', () => {
+    const src = (p: string): string => readFileSync(join(__dirname, '../../src', p), 'utf8');
+    expect(src('components/settings/AccountCard.tsx')).toContain('return followCopyStatus();');
+    const qa = src('app/qa-backup.tsx');
+    const rooms = qa.match(/if \([^\n]*room === '[^\n]*\{/g) ?? [];
+    expect(rooms).toHaveLength(2);
+    for (const r of rooms) expect(r).toContain('hasBackupStandIn() && ');
+    expect(qa.indexOf('await haltCopyAndWait(')).toBeGreaterThan(0);
+    expect(qa.indexOf('await noteScanFailure(')).toBeGreaterThan(qa.indexOf('await haltCopyAndWait('));
+    expect(qa).toContain('setCopyPaused(false)');
   });
 });

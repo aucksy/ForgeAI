@@ -51,10 +51,10 @@ export function mayReorder(
 
 export async function repairLinkFolders(): Promise<{ rows: number; reordered: number }> {
   const none = { rows: 0, reordered: 0 };
-  if ((await getMeta(LINK_REPAIR_KEY).catch(() => null)) === '1') return none;
+  if ((await getMeta(LINK_REPAIR_KEY)) === '1') return none;
   const folders = (await listFolders()).filter((f) => f.settings.fromLink);
   const history = folders.length > 0 ? await routineHistory() : [];
-  const stored = folders.length > 0 ? readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null)) : {};
+  const stored = folders.length > 0 ? readMarks(await getMeta(ROUTINE_MARKS_KEY)) : {};
 
   const rowChanges: RowChange[] = [];
   const orderChanges: { dayId: string; order: number }[] = [];
@@ -111,7 +111,7 @@ export async function repairLinkFolders(): Promise<{ rows: number; reordered: nu
 
   await enqueueWrite(async () => {
     const db = getDb();
-    if ((await getMeta(LINK_REPAIR_KEY).catch(() => null)) === '1') return;
+    if ((await getMeta(LINK_REPAIR_KEY)) === '1') return;
     await db.withTransactionAsync(async () => {
       for (const c of rowChanges) {
         // Only a row still without its own set list (nothing changed it since it was read).

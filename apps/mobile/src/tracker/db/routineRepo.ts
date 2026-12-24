@@ -9,6 +9,7 @@
  * same rows. Reads reuse the frozen `getActivePlan`; only writes live here.
  */
 import { getDb } from '@/db';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { getExerciseById } from '@/db/repos/exerciseRepo';
 import { getActivePlan } from '@/db/repos/planRepo';
@@ -162,7 +163,7 @@ export async function deleteRoutine(dayId: string): Promise<void> {
  * the plan's rotation).
  */
 export function duplicateRoutine(dayId: string, folderId?: string | null): Promise<string> {
-  return serialize(() => duplicateRoutineUnqueued(dayId, folderId ?? null));
+  return serialize(() => inOneStep(() => duplicateRoutineUnqueued(dayId, folderId ?? null)));
 }
 
 /**
@@ -171,7 +172,7 @@ export function duplicateRoutine(dayId: string, folderId?: string | null): Promi
  * the copy landed next to the original.
  */
 export function duplicateRoutineTo(dayId: string, folderId: string | null): Promise<string> {
-  return serialize(async () => duplicateRoutineUnqueued(dayId, folderId ?? (await myRoutinesFolderIdUnqueued())));
+  return serialize(() => inOneStep(async () => duplicateRoutineUnqueued(dayId, folderId ?? (await myRoutinesFolderIdUnqueued()))));
 }
 
 async function duplicateRoutineUnqueued(dayId: string, folderId: string | null): Promise<string> {
@@ -449,77 +450,78 @@ export async function reorderRoutineExercises(dayId: string, orderedPeIds: strin
  * One transaction — all or nothing.
  */
 export async function syncRoutineToWorkout(dayId: string, items: RoutineSyncItem[]): Promise<void> {
-  const db = getDb();
   const defaults = await defaultRangesFor(items.map((it) => it.exerciseId));
-  await serialize(() =>
-    db.withTransactionAsync(async () => {
-      const existing = await db.getAllAsync<{
-        id: string;
-        exercise_id: string;
-        target_sets: number;
-        sets_json: string | null;
-        rep_range_min: number;
-        rep_range_max: number;
-      }>('SELECT id, exercise_id, target_sets, sets_json, rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = ? ORDER BY ex_order ASC', [dayId]);
-      // R-791: an exercise added again takes the range this routine already has for it (one range per exercise).
-      const rangeHad = new Map<string, { repRangeMin: number; repRangeMax: number }>();
-      for (const r of existing) if (!rangeHad.has(r.exercise_id)) rangeHad.set(r.exercise_id, { repRangeMin: r.rep_range_min, repRangeMax: r.rep_range_max });
-      // Rows matched by OCCURRENCE per lift, so a routine that has the same exercise
-      // twice on purpose (Bench, then Bench back-off) keeps both rows: the workout's
-      // 1st Bench updates the routine's 1st Bench row, the 2nd the 2nd.
-      const queues = new Map<string, { id: string; target_sets: number; sets_json: string | null }[]>();
-      for (const r of existing) {
-        const q = queues.get(r.exercise_id) ?? [];
-        q.push(r);
-        queues.set(r.exercise_id, q);
+  await serialize(() => getDb().withTransactionAsync(() => syncRoutineRows(dayId, items, defaults)));
+}
+
+/** The rows of `syncRoutineToWorkout`, inside the caller's transaction. */
+async function syncRoutineRows(dayId: string, items: RoutineSyncItem[], defaults: Map<string, { repRangeMin: number; repRangeMax: number }>): Promise<void> {
+  const db = getDb();
+  const existing = await db.getAllAsync<{
+    id: string;
+    exercise_id: string;
+    target_sets: number;
+    sets_json: string | null;
+    rep_range_min: number;
+    rep_range_max: number;
+  }>('SELECT id, exercise_id, target_sets, sets_json, rep_range_min, rep_range_max FROM plan_exercises WHERE plan_day_id = ? ORDER BY ex_order ASC', [dayId]);
+  // R-791: an exercise added again takes the range this routine already has for it (one range per exercise).
+  const rangeHad = new Map<string, { repRangeMin: number; repRangeMax: number }>();
+  for (const r of existing) if (!rangeHad.has(r.exercise_id)) rangeHad.set(r.exercise_id, { repRangeMin: r.rep_range_min, repRangeMax: r.rep_range_max });
+  // Rows matched by OCCURRENCE per lift, so a routine that has the same exercise
+  // twice on purpose (Bench, then Bench back-off) keeps both rows: the workout's
+  // 1st Bench updates the routine's 1st Bench row, the 2nd the 2nd.
+  const queues = new Map<string, { id: string; target_sets: number; sets_json: string | null }[]>();
+  for (const r of existing) {
+    const q = queues.get(r.exercise_id) ?? [];
+    q.push(r);
+    queues.set(r.exercise_id, q);
+  }
+  const keep = new Set<string>();
+  let order = 0;
+  for (const it of items) {
+    const row = queues.get(it.exerciseId)?.shift();
+    if (row) {
+      keep.add(row.id);
+      const old = parsePlanSets(row.sets_json);
+      let sets = it.workingSets > 0 ? it.workingSets : row.target_sets;
+      let json = old ? planSetsJson(resizeWorking(old, sets)) : null;
+      // RP-19: the set types as done (warm-ups, drops, failure) — only when the member changed
+      // them; each kept set keeps its target.
+      if (it.typesChanged && it.types && it.types.length > 0) {
+        const list = withTypes(old ?? [], it.types);
+        json = planSetsJson(list);
+        sets = Math.max(1, workingCount(list));
       }
-      const keep = new Set<string>();
-      let order = 0;
-      for (const it of items) {
-        const row = queues.get(it.exerciseId)?.shift();
-        if (row) {
-          keep.add(row.id);
-          const old = parsePlanSets(row.sets_json);
-          let sets = it.workingSets > 0 ? it.workingSets : row.target_sets;
-          let json = old ? planSetsJson(resizeWorking(old, sets)) : null;
-          // RP-19: the set types as done (warm-ups, drops, failure) — only when the member changed
-          // them; each kept set keeps its target.
-          if (it.typesChanged && it.types && it.types.length > 0) {
-            const list = withTypes(old ?? [], it.types);
-            json = planSetsJson(list);
-            sets = Math.max(1, workingCount(list));
-          }
-          await db.runAsync('UPDATE plan_exercises SET ex_order = ?, target_sets = ?, sets_json = ? WHERE id = ?', [order, sets, json, row.id]);
-          await writeExtras(row.id, it);
-        } else {
-          // RP-20: an added exercise keeps the rows the member did (not 3); its warm-ups and
-          // drops come too.
-          const list = it.types && it.types.length > 0 ? withTypes([], it.types) : null;
-          const count = list ? workingCount(list) : it.workingSets || it.rows || 3;
-          const id = uuid();
-          await db.runAsync(
-            `INSERT INTO plan_exercises(id, plan_day_id, exercise_id, ex_order, target_sets, rep_range_min, rep_range_max, sets_json)
-             VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              id,
-              dayId,
-              it.exerciseId,
-              order,
-              Math.max(1, Math.min(MAX_ROUTINE_SETS, count)),
-              rangeHad.get(it.exerciseId)?.repRangeMin ?? defaults.get(it.exerciseId)?.repRangeMin ?? 8,
-              rangeHad.get(it.exerciseId)?.repRangeMax ?? defaults.get(it.exerciseId)?.repRangeMax ?? 12,
-              planSetsJson(list),
-            ],
-          );
-          await writeExtras(id, it);
-        }
-        order += 1;
-      }
-      for (const r of existing) {
-        if (!keep.has(r.id)) await db.runAsync('DELETE FROM plan_exercises WHERE id = ?', [r.id]);
-      }
-    }),
-  );
+      await db.runAsync('UPDATE plan_exercises SET ex_order = ?, target_sets = ?, sets_json = ? WHERE id = ?', [order, sets, json, row.id]);
+      await writeExtras(row.id, it);
+    } else {
+      // RP-20: an added exercise keeps the rows the member did (not 3); its warm-ups and
+      // drops come too.
+      const list = it.types && it.types.length > 0 ? withTypes([], it.types) : null;
+      const count = list ? workingCount(list) : it.workingSets || it.rows || 3;
+      const id = uuid();
+      await db.runAsync(
+        `INSERT INTO plan_exercises(id, plan_day_id, exercise_id, ex_order, target_sets, rep_range_min, rep_range_max, sets_json)
+         VALUES(?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          dayId,
+          it.exerciseId,
+          order,
+          Math.max(1, Math.min(MAX_ROUTINE_SETS, count)),
+          rangeHad.get(it.exerciseId)?.repRangeMin ?? defaults.get(it.exerciseId)?.repRangeMin ?? 8,
+          rangeHad.get(it.exerciseId)?.repRangeMax ?? defaults.get(it.exerciseId)?.repRangeMax ?? 12,
+          planSetsJson(list),
+        ],
+      );
+      await writeExtras(id, it);
+    }
+    order += 1;
+  }
+  for (const r of existing) {
+    if (!keep.has(r.id)) await db.runAsync('DELETE FROM plan_exercises WHERE id = ?', [r.id]);
+  }
 }
 
 /** One exercise of a finished workout, for `syncRoutineToWorkout`. */
@@ -566,6 +568,7 @@ async function writeExtras(peId: string, it: RoutineSyncItem): Promise<void> {
 /**
  * "Save as routine" from a logged workout: a new routine with its exercises and set counts. It
  * goes to `folderId`, else to "My routines" — never silently into the followed plan (RP-08).
+ * One step (R-1132, C-67): the routine with all its exercises, or no routine.
  */
 export async function createRoutineFromWorkout(input: {
   name: string;
@@ -573,7 +576,12 @@ export async function createRoutineFromWorkout(input: {
   items: RoutineSyncItem[];
   folderId?: string | null;
 }): Promise<string> {
-  const id = await createRoutine({ name: input.name, dayType: input.dayType, folderId: input.folderId ?? null });
-  await syncRoutineToWorkout(id, input.items);
-  return id;
+  const defaults = await defaultRangesFor(input.items.map((it) => it.exerciseId));
+  return serialize(() =>
+    inOneStep(async () => {
+      const id = await createRoutineUnqueued({ name: input.name, dayType: input.dayType, folderId: input.folderId ?? null });
+      await syncRoutineRows(id, input.items, defaults);
+      return id;
+    }),
+  );
 }

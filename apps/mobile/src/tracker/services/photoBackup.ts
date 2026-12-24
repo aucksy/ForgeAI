@@ -193,6 +193,7 @@ function exclusive<T>(job: () => Promise<T>): Promise<T> {
 }
 
 export async function isPhotoBackupOn(): Promise<boolean> {
+  // unread-ok: this run is skipped, nothing is deleted, the next run asks again
   return (await getMeta(META_KEY).catch(() => null)) === '1';
 }
 
@@ -211,7 +212,16 @@ export async function setPhotoBackupOn(on: boolean, fs: BackupFs = deviceFs()): 
   if (!on && fs.docDir) {
     await exclusive(async () => {
       // A later "on" may have queued ahead of this delete; respect the stored choice.
-      if (!(await isPhotoBackupOn())) await fs.remove(`${fs.docDir}${PHOTO_BACKUP_FOLDER}`);
+      // The choice itself, not isPhotoBackupOn(): one that cannot be read deletes nothing. The choice is saved
+      // already, so this is no error for the member: the next start deletes the copies (photoBackupAtStart).
+      let stored: string | null;
+      try {
+        stored = await getMeta(META_KEY);
+      } catch (e) {
+        console.warn('[ForgeErr] photo backup: the choice could not be read; the copies stay until the next start', e);
+        return;
+      }
+      if (stored !== '1') await fs.remove(`${fs.docDir}${PHOTO_BACKUP_FOLDER}`);
     });
   }
 }
@@ -236,13 +246,19 @@ export async function togglePhotoBackup(
 ): Promise<{ on: boolean; state: PhotoBackupState | null; failed: boolean }> {
   let state: PhotoBackupState | null = null;
   let failed = false;
+  let saved = false;
   try {
     await setPhotoBackupOn(next, fs);
+    saved = true;
     if (next) state = await syncPhotoBackup(fs);
   } catch {
     failed = true;
   }
-  const on = await isPhotoBackupOn();
+  // Not readable: what was saved a moment ago, never a false "off" (R-1132, D-87).
+  const on = await getMeta(META_KEY).then(
+    (v) => v === '1',
+    () => (saved ? next : !next),
+  );
   return { on, state: on ? state : null, failed };
 }
 
@@ -447,7 +463,7 @@ export async function photoBackupAtStart(given?: BackupFs): Promise<void> {
   if (!fs.docDir) return;
   const dir = `${fs.docDir}${PHOTO_BACKUP_FOLDER}`;
   await exclusive(async () => {
-    if (!(await isPhotoBackupOn()) && (await fs.isDir(dir))) await fs.remove(dir);
+    if ((await getMeta(META_KEY)) !== '1' && (await fs.isDir(dir))) await fs.remove(dir);
   }).catch(() => undefined);
 }
 

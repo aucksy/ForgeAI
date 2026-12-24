@@ -27,12 +27,13 @@ import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unp
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb } from '@/db';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { completeOnboarding, countOwnWorkouts, hasMemberProfile } from '@/onboarding/db/dataActions';
 import { restoreSafetyCopy, takeSafetyCopy, type SafetyCopy } from '@/onboarding/db/importSafety';
 import { isAlreadyHere, type KnownWorkout } from '@/tracker/services/hevyImport';
-import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
+import { holdRecordsRebuild, rebuildRecordsSoon } from '@/tracker/services/prRebuild';
 
 import { itemData, photoExt, safeId, type BackupFile, type BackupItem, type BackupPhoto, type SettingsBlob } from './backupFormat';
 import { BACKUP_META_KEYS, BACKUP_ROW_TABLES } from './backupCollect';
@@ -510,6 +511,8 @@ async function restoreWithProfile(
   // 2. The database, in one go.
   o.onProgress?.({ step: 'data', done: 0, total: 1 });
   let outcome: DbOutcome;
+  // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
+  const recordsDone = await holdRecordsRebuild();
   try {
     outcome = await enqueueWrite(async () => {
       // R-1132: the phone was erased while the photos were unpacked: nothing is put back (the catch removes them).
@@ -523,6 +526,7 @@ async function restoreWithProfile(
     });
   } catch (e) {
     for (const p of placed) io.remove(p.uri);
+    await recordsDone(); // nothing came in
     throw e;
   }
   for (const u of outcome.unused) io.remove(u);
@@ -530,15 +534,21 @@ async function restoreWithProfile(
 
   // 3. Records from the sets (Replace: every exercise, as all records went).
   o.onProgress?.({ step: 'records', done: 0, total: 1 });
-  stopIfErased(mark);
-  let ids = outcome.exerciseIds;
-  if (mode === 'replace') {
-    const all = await getDb().getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries');
-    ids = [...new Set([...ids, ...all.map((r) => r.exercise_id)])];
+  try {
+    stopIfErased(mark);
+    let ids = outcome.exerciseIds;
+    if (mode === 'replace') {
+      const all = await getDb().getAllAsync<{ exercise_id: string }>('SELECT DISTINCT exercise_id FROM set_entries');
+      ids = [...new Set([...ids, ...all.map((r) => r.exercise_id)])];
+    }
+    // R-764: a failed rebuild waits in the outbox and is tried again (logged); never throws.
+    stopIfErased(mark);
+    if (ids.length > 0) await rebuildRecordsSoon(ids);
+  } catch (e) {
+    await recordsDone(false); // the data is in, its records are not right: the note stays
+    throw e;
   }
-  // R-764: a failed rebuild waits in the outbox and is tried again (logged); never throws.
-  stopIfErased(mark);
-  if (ids.length > 0) await rebuildRecordsSoon(ids);
+  await recordsDone();
   stopIfErased(mark);
 
   // 4. Settings (Replace only: Add keeps the phone's own).
@@ -571,8 +581,10 @@ export async function undoRestore(io: BackupIo, t: UndoToken, settings: Settings
   await enqueueWrite(async () => {
     stopIfErased(mark);
     const db = getDb();
-    for (const id of t.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
-    for (const id of t.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    await inOneStep(async () => {
+      for (const id of t.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
+      for (const id of t.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    });
     // Exercise pictures: the safety copy put each exercise row back with its own picture already.
   });
   for (const f of t.files) io.remove(f);

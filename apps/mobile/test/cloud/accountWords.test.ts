@@ -51,6 +51,18 @@ describe('the status line', () => {
     expect(copyStatusLine({ ...S, waiting: 2, mergePending: 'offline' }, when)).toBe(ACCOUNT_WORDS.notSavedYet(2));
     expect(copyStatusLine({ ...S, lastAt: 5, mergePending: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
   });
+  it('R-1132 (D-14): a phone that could not look at what changed never says "saved"', () => {
+    const FULL = "Your phone's storage is full, so your newest changes are not saved to your account yet. Free some space on this phone, and MettleUp tries again by itself.";
+    expect(copyStatusLine({ ...S, scanFailed: 'full' }, when)).toBe(FULL);
+    expect(copyStatusLine({ ...S, lastAt: 5, scanFailed: 'full' }, when)).toBe(`${FULL} Last saved: at 5.`);
+    // The full phone goes before what waits; "sign in again" goes before the full phone.
+    expect(copyStatusLine({ ...S, waiting: 2, lastAt: 5, scanFailed: 'full' }, when)).toBe(`${FULL} Last saved: at 5.`);
+    expect(copyStatusLine({ ...S, needsSignIn: true, scanFailed: 'full' }, when)).toBe(ACCOUNT_WORDS.needsSignIn);
+    expect(copyStatusLine({ ...S, scanFailed: 'other' }, when)).toBe(ACCOUNT_WORDS.notCopiedYet);
+    expect(copyStatusLine({ ...S, lastAt: 5, scanFailed: 'other' }, when)).toBe(`${ACCOUNT_WORDS.notCopiedYet} Last saved: at 5.`);
+    // A scan that worked: "saved", as before.
+    expect(copyStatusLine({ ...S, lastAt: 5, scanFailed: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
+  });
 
   it('the kept count: a value that cannot be read means none', () => {
     expect(parseTooLong('{"n":2,"w":1}')).toEqual({ n: 2, w: 1 });

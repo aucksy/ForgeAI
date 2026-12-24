@@ -22,11 +22,17 @@ const h = vi.hoisted(() => ({
   writes: [] as string[],
   deletes: [] as string[],
   deleteOk: true,
+  deleteHangs: false,
+  mem: new Map<string, string>(),
   rows: ['s1', 's2', 's3'],
 }));
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+  default: {
+    getItem: async (k: string) => h.mem.get(k) ?? null,
+    setItem: async (k: string, v: string) => void h.mem.set(k, v),
+    removeItem: async (k: string) => void h.mem.delete(k),
+  },
 }));
 vi.mock('@/onboarding/db/dataActions', () => ({ isDemoData: async () => false }));
 vi.mock('@/db', () => ({
@@ -58,6 +64,7 @@ vi.mock('@/tracker/phone/native', () => ({
     },
     healthDelete: async (id: string) => {
       h.deletes.push(id);
+      if (h.deleteHangs) return new Promise<boolean>(() => undefined);
       return h.deleteOk;
     },
   }),
@@ -69,12 +76,15 @@ import {
   healthPayload,
   owedWith,
   removeWorkoutFromHealth,
+  removeWorkoutsFromHealth,
   resetAutoRetryForTests,
+  sendHealthRemovals,
   retryOwedHealth,
   sendWorkoutToHealth,
   shouldRetryOwed,
   UNSENT_CAP,
 } from '@/tracker/phone/healthConnect';
+import { drainOutbox, readOutbox, registerOutboxSender } from '@/lib/outbox';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { PRIVACY_URL } from '@/shop/joinTerms';
 
@@ -89,6 +99,8 @@ beforeEach(() => {
   h.writes.length = 0;
   h.deletes.length = 0;
   h.deleteOk = true;
+  h.deleteHangs = false;
+  h.mem.clear();
   resetAutoRetryForTests();
   usePhonePrefs.setState({ healthConnect: true, healthUnsent: [], healthLast: null });
 });
@@ -237,6 +249,54 @@ describe('times: a workout crossing midnight in India', () => {
     expect(w.endMs).toBe(end);
     // 75 min strength at 2.5 active MET, 80 kg = 250 kcal.
     expect(w.kcal).toBe(250);
+  });
+});
+
+describe('a deleted workout leaves Health Connect, also when the app closes (R-1132)', () => {
+  it('the app closes while Health Connect is asked: a note is there, and the next start removes the workout', async () => {
+    h.deleteHangs = true;
+    void removeWorkoutFromHealth('gone-1');
+    await vi.waitFor(() => expect(h.deletes).toEqual(['gone-1']));
+    expect((await readOutbox()).map((x) => [x.kind, x.data])).toEqual([['health-delete', { ids: ['gone-1'] }]]);
+    h.deleteHangs = false;
+    registerOutboxSender('health-delete', sendHealthRemovals);
+    expect((await drainOutbox({ force: true, now: Date.now() + 61_000 })).sent).toBe(1);
+    expect(h.deletes).toEqual(['gone-1', 'gone-1']);
+    expect(await readOutbox()).toEqual([]);
+  });
+
+  it('a good removal leaves no note, and the note of another workout stays', async () => {
+    h.deleteOk = false;
+    await removeWorkoutFromHealth('gone-1');
+    h.deleteOk = true;
+    await removeWorkoutFromHealth('gone-2');
+    expect((await readOutbox()).map((x) => x.data)).toEqual([{ ids: ['gone-1'] }]);
+    await removeWorkoutFromHealth('gone-1');
+    expect(await readOutbox()).toEqual([]);
+  });
+});
+
+describe('many deleted workouts leave Health Connect with one note (R-1132)', () => {
+  it('the app closes at the first one: the note names each of them, and the next start removes them', async () => {
+    h.deleteHangs = true;
+    void removeWorkoutsFromHealth(['gone-1', 'gone-2', 'gone-3']);
+    await vi.waitFor(() => expect(h.deletes).toEqual(['gone-1']));
+    expect((await readOutbox()).map((x) => x.data)).toEqual([{ ids: ['gone-1', 'gone-2', 'gone-3'] }]);
+    h.deleteHangs = false;
+    registerOutboxSender('health-delete', sendHealthRemovals);
+    expect((await drainOutbox({ force: true, now: Date.now() + 61_000 })).sent).toBe(1);
+    expect(h.deletes).toEqual(['gone-1', 'gone-1', 'gone-2', 'gone-3']);
+    expect(await readOutbox()).toEqual([]);
+  });
+
+  it('good removals leave no note; refused ones stay in it; no workout = nothing happens', async () => {
+    await removeWorkoutsFromHealth([]);
+    expect(h.deletes).toEqual([]);
+    await removeWorkoutsFromHealth(['gone-1', 'gone-2']);
+    expect([h.deletes, await readOutbox()]).toEqual([['gone-1', 'gone-2'], []]);
+    h.deleteOk = false;
+    await removeWorkoutsFromHealth(['gone-3', 'gone-4']);
+    expect((await readOutbox()).map((x) => x.data)).toEqual([{ ids: ['gone-3', 'gone-4'] }]);
   });
 });
 

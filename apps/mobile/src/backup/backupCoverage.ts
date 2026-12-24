@@ -79,6 +79,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   watch_update_later: '"Later" on the watch update pop-up (R-438; 24 hours, about the watch paired to this phone)',
   qa_watch_standin: 'QA builds only: the made-up watch for the cloud phone test (R-438)',
   qa_draft_reads: 'QA builds only: how many of the next reads of the running workout fail on purpose (R-1132, app/qa-draft.tsx)',
+  qa_room: 'QA builds only: a big write on a full phone (app/qa-backup.tsx)',
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',

@@ -25,6 +25,7 @@ import {
   copyNow,
   copyStatus,
   forgetCopyStamp,
+  onCopyEnded,
   pullCopy,
   restoreMarks,
   setCopyPaused,
@@ -493,4 +494,9 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
     void copyNow('restored after a restart', { force: true });
     void useAccount.getState().refreshStatus();
   }
+}
+
+/** While Settings shows the backup line: it is read again at the end of each copy. Returns "stop following". */
+export function followCopyStatus(): () => void {
+  return onCopyEnded(() => void useAccount.getState().refreshStatus());
 }

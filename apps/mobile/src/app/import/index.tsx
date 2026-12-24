@@ -57,7 +57,7 @@ import { readProblemText } from '@/tracker/services/importProblem';
 import { looksLikeStrong, parseStrongText, strongFileInfo, unitsExample, type FileUnits } from '@/tracker/services/strongImport';
 import { NewNamesCard, RenamedList } from '@/tracker/components/NewNamesCard';
 import { RoutineImportSteps } from '@/tracker/components/RoutineImportSteps';
-import { removeWorkoutFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
+import { removeWorkoutsFromHealth, sendWorkoutsToHealth } from '@/tracker/phone/healthConnect';
 import { shareProblemText, sharedFileKind } from '@/tracker/phone/sharedImport';
 import { STORE_SAMPLE_NAME, storeSampleOn, storeSampleUri } from '@/tracker/services/storeSample';
 import { WholeWordsText } from '@/components/WholeWordsText';
@@ -208,7 +208,7 @@ export default function ImportScreen() {
     undoCopy.current = null;
     if (gone.length === 0 && add.length === 0) return;
     void (async () => {
-      for (const id of gone) await removeWorkoutFromHealth(id);
+      await removeWorkoutsFromHealth(gone);
       await sendWorkoutsToHealth(add);
     })();
   };

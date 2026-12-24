@@ -31,6 +31,7 @@ import {
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { clearDemoFlag } from '@/onboarding/db/dataActions';
 import { RESTORE_COPY_FILE } from '@/onboarding/eraseList';
@@ -213,7 +214,7 @@ async function afterReplace(mark: number): Promise<void> {
   // record fixes: those order workouts by their start.
   await import('@/tracker/services/importClockRepair')
     .then((m) => m.repairImportedClockTimes())
-    .catch(() => 0); // quiet: the mark stays clear, so the next start repairs them
+    .catch((e: unknown) => console.warn('[ForgeErr] start-up repair: imported times failed (tries again next start)', e)); // the mark stays clear
   stopIfErased(mark);
   await rerunRepairs();
   stopIfErased(mark);
@@ -235,8 +236,10 @@ async function undoAdded(added: NonNullable<SafetyFile['added']>, mark: number):
   await enqueueWrite(async () => {
     stopIfErased(mark);
     const db = getDb();
-    for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
-    for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    await inOneStep(async () => {
+      for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
+      for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    });
   });
   for (const f of added.files) deviceBackupIo.remove(f);
   if (added.settings) await deviceSettingsIo.apply(added.settings, { mark }).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));

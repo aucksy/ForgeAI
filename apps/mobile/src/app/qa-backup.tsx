@@ -7,6 +7,9 @@
  * R-1054 B: reinstall=1 also deletes the install mark, so the next launch is a phone restored from Android's backup
  * (a stored account, no sign-in, no mark): the restore screen "Welcome back" shows before Home. Store and GitHub release builds ignore it. Goes straight back to where
  * the member was (a Redirect stacks a second copy of the tabs, R-336).
+ * R-1132: room=write makes one big write and logs what a full phone answers; room=show puts the line about a full
+ * phone into Settings, Backup and restore (the copy waits, or its next scan would take the line away before the
+ * picture). A link with no `room` starts the copy again.
  */
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
@@ -15,7 +18,9 @@ import { useEffect } from 'react';
 
 import { getStoredAccount, NEEDS_SIGN_IN_KEY, setStoredAccount } from '@/cloud/accountMeta';
 import { BACKUP_STOPPED_HIDE_KEY } from '@/cloud/backupStopped';
+import { haltCopyAndWait, noteScanFailure, scanFailure, setCopyPaused } from '@/cloud/copySync';
 import { setMeta } from '@/db';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { RESTORE_MARK_KEY } from '@/onboarding/restoreGate';
 
@@ -29,13 +34,35 @@ function hasBackupStandIn(): boolean {
 
 export default function QaBackup() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ lost?: string; reinstall?: string }>();
+  const params = useLocalSearchParams<{ lost?: string; reinstall?: string; room?: string }>();
   const lost = Array.isArray(params.lost) ? params.lost[0] : params.lost;
   const reinstall = Array.isArray(params.reinstall) ? params.reinstall[0] : params.reinstall;
+  const room = Array.isArray(params.room) ? params.room[0] : params.room;
   useEffect(() => {
     void (async () => {
-      if (hasBackupStandIn()) {
+      if (hasBackupStandIn() && room === 'write') {
         try {
+          await enqueueWrite(() => inOneStep(() => setMeta('qa_room', 'x'.repeat(2_000_000))));
+          await enqueueWrite(() => setMeta('qa_room', ''));
+          console.log('[QA] full phone: no error');
+        } catch (e) {
+          console.log(`[QA] full phone: ${await scanFailure(e)} (${e instanceof Error ? e.message : String(e)})`);
+        }
+      } else if (hasBackupStandIn() && room === 'show') {
+        try {
+          await haltCopyAndWait();
+          await enqueueWrite(async () => {
+            await setMeta(NEEDS_SIGN_IN_KEY, '');
+            if ((await getStoredAccount()) == null) await setStoredAccount({ userId: QA_USER, email: null, name: null, since: Date.now(), phoneEnd: '43' });
+          });
+          await noteScanFailure(new Error('database or disk is full'));
+          console.log('[QA] full phone: shown');
+        } catch (e) {
+          console.warn('[QA] the full phone link could not be applied', e);
+        }
+      } else if (hasBackupStandIn()) {
+        try {
+          setCopyPaused(false);
           await enqueueWrite(async () => {
             await setMeta(NEEDS_SIGN_IN_KEY, lost === '1' ? '1' : '');
             await setMeta(BACKUP_STOPPED_HIDE_KEY, '');
@@ -55,6 +82,6 @@ export default function QaBackup() {
       if (router.canGoBack()) router.back();
       else router.replace('/workout');
     })();
-  }, [router, lost, reinstall]);
+  }, [router, lost, reinstall, room]);
   return null;
 }

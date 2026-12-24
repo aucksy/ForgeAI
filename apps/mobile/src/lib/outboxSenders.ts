@@ -5,7 +5,7 @@
  *  - 'health-delete': a workout removed from Health Connect (tracker/phone/healthConnect.ts).
  *  - 'help-rating': a "Did this solve it?" tap (lib/feedback.ts).
  *  - 'records-rebuild': records worked out again after a restore, an import Undo or a cloud bring-back
- *    (tracker/services/prRebuild.ts); given up (logged) after 8 tries.
+ *    (tracker/services/prRebuild.ts); no limit of tries (a phone can stay full for days), only the outbox's 30 days.
  *  - 'gym-link': a gym link that got no clear answer (R-1140, shop/gymLinkOwed.ts). It is tried only while the app is open.
  *
  * startOutbox (root layout, once the database is open): tries every waiting item at start, when the app comes
@@ -27,7 +27,7 @@ export function registerOutboxSenders(): void {
   registered = true;
   registerOutboxSender('health-delete', async (data) => (await import('@/tracker/phone/healthConnect')).sendHealthRemovals(data));
   registerOutboxSender('help-rating', async (data) => (await import('./feedback')).sendHelpRating(data));
-  registerOutboxSender('records-rebuild', async (data) => (await import('@/tracker/services/prRebuild')).sendRecordsRebuild(data), { maxTries: 8 });
+  registerOutboxSender('records-rebuild', async (data) => (await import('@/tracker/services/prRebuild')).sendRecordsRebuild(data));
   registerOutboxSender('gym-link', async (data) => (await import('@/shop/gymLinkOwed')).sendGymLink(data));
 }
 

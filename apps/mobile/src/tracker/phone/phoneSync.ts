@@ -26,13 +26,20 @@ import { usePhonePrefs } from './phonePrefs';
 import { refreshReminders } from './reminders';
 import { clearShortcuts, refreshWidgets } from './widgets';
 
-export async function phoneAfterWorkout(sessionId: string): Promise<void> {
+export async function phoneAfterWorkout(sessionId: string, recordsDone?: (worked?: boolean) => Promise<void>): Promise<void> {
   // Tracker schema v14: an exercise whose records count from a day gets its record log (Home's
   // record count, the strength score, the coach) put right after the save. Loaded on use:
   // prRebuild imports this file. Not awaited: Health Connect and the widgets never wait on it.
+  // `recordsDone` ends the note that stood before the save (R-1132); when this cannot start, the note stays.
   void import('@/tracker/services/prRebuild')
     .then((m) => m.reconcileRecordStartsForSession(sessionId))
-    .catch(() => undefined);
+    .then(
+      () => recordsDone?.(),
+      (e: unknown) => {
+        console.warn('[ForgeErr] records after a workout', e);
+        return recordsDone?.(false);
+      },
+    );
   await sendWorkoutToHealth(sessionId).catch((e: unknown) => console.warn('[ForgeErr] health: the finished workout was not sent', e));
   await refreshWidgets().catch(() => undefined);
   await refreshReminders().catch(() => undefined);

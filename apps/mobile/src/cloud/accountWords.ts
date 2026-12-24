@@ -50,6 +50,9 @@ export const ACCOUNT_WORDS = {
     'Sign in with Apple or Google to keep your workouts safe. MettleUp saves your workouts, routines and body weight to your account automatically. On a new phone, sign in again to bring them back.',
   appleSignIn: 'Continue with Apple',
   full: 'Your space on MettleUp is full, so new workouts stay on this phone only. Please tell us in Settings → "Help and feedback".',
+  // R-1132 (D-14): the phone itself is full, so the app could not look at what changed.
+  phoneFull:
+    "Your phone's storage is full, so your newest changes are not saved to your account yet. Free some space on this phone, and MettleUp tries again by itself.",
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>
     workouts === 0 ? 'Everything was already on this phone.' : `${workouts} ${workouts === 1 ? 'workout' : 'workouts'} brought back to this phone.`,
@@ -105,12 +108,13 @@ export function welcomeRefusal(noWorkouts: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null; scanFailed?: 'full' | 'other' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
   if (s.needsSignIn) return ACCOUNT_WORDS.needsSignIn;
   if (s.full) return ACCOUNT_WORDS.full;
+  if (s.scanFailed === 'full') return s.lastAt ? `${ACCOUNT_WORDS.phoneFull} Last saved: ${when(s.lastAt)}.` : ACCOUNT_WORDS.phoneFull;
   if (s.waiting > 0) {
     // R-942: the internet is named only when the internet was the reason; the last save is said too.
     const line =
@@ -122,6 +126,8 @@ export function copyStatusLine(
     const line = s.mergePending === 'offline' ? bringBackFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
+  // R-1132 (D-14): the app could not look at what changed, so it never says "saved".
+  if (s.scanFailed === 'other') return s.lastAt ? `${ACCOUNT_WORDS.notCopiedYet} Last saved: ${when(s.lastAt)}.` : ACCOUNT_WORDS.notCopiedYet;
   if (s.tooLong) {
     const line = ACCOUNT_WORDS.tooLong(s.tooLong);
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
