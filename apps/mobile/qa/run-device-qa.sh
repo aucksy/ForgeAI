@@ -2954,9 +2954,12 @@ part_u1131() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     # Their own made-up numbers for each try, as uat1a's (part u1023), from the robots' list too (F551): the live server takes
-    # one number a few times a day, and the WhatsApp alarm does not count this list. 33 and 66 keep the three apart.
-    ps=$(printf '98765001%02d' $(( ($(date +%s) + 33) % 100 )))
-    pk=$(printf '98765001%02d' $(( ($(date +%s) + 66) % 100 )))
+    # one number a few times a day, and the WhatsApp alarm does not count this list. TF-306: the default and the owner phone
+    # run at the same time and the server takes one ask a minute for a number, so each of the four has its own 25 numbers:
+    # ps 00-24 (default) or 25-49 (owner), pk 50-74 (default) or 75-99 (owner).
+    local own=0; [ "$QA_PROFILE" = owner ] && own=25
+    ps=$(printf '98765001%02d' $(( $(date +%s) % 25 + own )))
+    pk=$(printf '98765001%02d' $(( $(date +%s) % 25 + own + 50 )))
     log "u1131 phone numbers: $ps $pk"
     uat_flow uatr1131p uat-join-start-play.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PS="$ps" || rc=1
     uat_flow uatr1131k uat-join-start-killed.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PK="$pk" || rc=1
