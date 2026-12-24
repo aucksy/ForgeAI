@@ -169,3 +169,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
   true days since the last visit. No new data goes to any AI.
 - 24 Dec 2026, R-1202: when the assistant gives an answer that the page cannot show, the panel asks our own site if a new
   version is live, and the line at the top then says so. The words of the assistant, the credits and what goes to the AI are the same.
+- 24 Dec 2026, R-1203: the renew card has one more row when the member owes money now on another plan: "Still due on their other
+  plans", the amount, and "(not part of this payment)". The panel makes the row on the device from its own records, with the same
+  function as the renew form. The price in credits is the same. No new data goes to any AI.

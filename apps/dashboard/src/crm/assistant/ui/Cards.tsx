@@ -19,7 +19,7 @@ import { addDays, formatDayShort, isValidDateISO } from '../../logic/dates';
 import { categoryLabel, EXPENSE_CATEGORIES } from '../../logic/expenses';
 import { formatINR, paiseToRupees, readTypedRupees } from '../../logic/money';
 import { methodLabel, methodOptions } from '../../logic/payments';
-import { endDateForPlan } from '../../logic/membership';
+import { endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
 import type { MessageKind } from '../../shop/messages';
 import type { ExpenseCategory, MemberView, PaymentMethod, Plan } from '../../types';
 import { Button, SelectField, TextField, color, font, radius, space } from '../../ui/kit';
@@ -990,12 +990,16 @@ export function changeRows(dr: Exclude<Draft, MessageDraftA>, data: PlanData): S
     }
     case 'renew': {
       const pl = plan(dr.planId);
+      // R-1203 (F384): money on an old plan, as the renew form says it; without the plan this same card is saving.
+      const mine = data.snapshot.memberships.filter((m) => m.memberId === dr.memberId && m.requestId !== dr.requestId);
+      const oldP = oldDueTotalP(oldDuesOf(mine, data.snapshot.payments, data.today));
       return [
         { label: 'Member', value: member(dr.memberId), strong: true },
         { label: 'Plan', value: pl ? planWords(pl) : '—' },
         ...(pl ? [{ label: 'Dates', value: `${day(dr.startsOn)} → ${day(endDateForPlan(dr.startsOn, pl))}` }] : []),
         { label: 'Price', value: money(dr.priceP + dr.joiningFeeP), strong: true, note: pl && pl.priceP !== dr.priceP ? t('(list price {amount})', { amount: money(pl.priceP) }) : undefined },
         { label: 'Paid now', value: paid(dr.collectNowP, dr.method), strong: true },
+        ...(oldP > 0 ? [{ label: 'Still due on their other plans', value: money(oldP), note: t('(not part of this payment)') }] : []), // member-words
       ];
     }
     case 'record_payment': {

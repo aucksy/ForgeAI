@@ -299,7 +299,7 @@ export function CheckRow({ label, value, onChange, testId }: { label: string; va
   return (
     <div data-testid={testId} style={{ display: 'flex', gap: space.md, alignItems: 'center', padding: `${space.sm}px ${space.md}px`, minHeight: 52, borderBottom: `1px solid ${color.border}` }}>
       <span style={{ flex: 1, minWidth: 0, fontFamily: font.body }}>
-        <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{label}</small>
+        <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{label}</small>
         <strong style={{ display: 'block', fontSize: 15, color: color.ink, overflowWrap: 'anywhere' }}>{value}</strong>
       </span>
       {onChange ? (

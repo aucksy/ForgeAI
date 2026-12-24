@@ -28,7 +28,8 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
-import { bookedForMember, dueNowForMember, endDateForPlan } from '../../logic/membership';
+import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
+import { oldDueLabel } from '../../logic/oldDueWords';
 import { bringBackAfterSale, discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
@@ -115,7 +116,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   );
 
   // R-1186: this sale is not saved yet, so these are always the member's other plans. Both are 0 for a new person.
-  const otherDueP = useMemo(() => dueNowForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDues = useMemo(() => oldDuesOf(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDueP = oldDueTotalP(otherDues);
   const otherBookedP = useMemo(() => bookedForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
 
   // R-1097: the add-member form passes pickFirst false: no plan is picked unless the member picked one in the app.
@@ -293,7 +295,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     reference, setReference,
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
-    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDueP, otherBookedP,
+    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
     upiTo, problem, setProblem, warned, check, input,
   };
 }
@@ -759,6 +761,9 @@ export function SalePaymentFields({
   );
 }
 
+/** R-1203 (F384): "Still due on Starter" for one old plan, "Still due on their other plans" for more. */
+const otherDueWords = (sale: Sale): string => oldDueLabel(sale.otherDues, sale.plan?.name ?? null) ?? t(SALE_WORDS.otherPlansDue);
+
 /**
  * R-1186: the member still owes on other plans, so "Nothing due" would be wrong. This plan first, then the money that
  * is due now on the others, then the money for a plan that has not started.
@@ -768,7 +773,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
   const row = (testId: string, label: string, value: string | null, ink: string) => (
     <div data-testid={testId}>
       <Row>
-        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1 }}>{label}</span>
+        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label}</span>
         {value !== null && <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: ink }}>{value}</span>}
       </Row>
     </div>
@@ -782,7 +787,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
           : null}
       {otherDueP > 0 && (
         <>
-          {row('sale-other-due', t(SALE_WORDS.otherPlansDue), formatINR(otherDueP), color.warning)}
+          {row('sale-other-due', otherDueWords(sale), formatINR(otherDueP), color.warning)}
           <div style={hintStyle}>{t(SALE_WORDS.otherPlansHint)}</div>
         </>
       )}
@@ -1005,7 +1010,7 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
-                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={t(SALE_WORDS.otherPlansDue)} value={formatINR(sale.otherDueP)} />}
+                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={otherDueWords(sale)} value={formatINR(sale.otherDueP)} />}
                 {sale.otherBookedP > 0 && <CheckRow testId="r978-check-other-booked" label={t(SALE_WORDS.otherPlansBooked)} value={formatINR(sale.otherBookedP)} />}
               </div>
             </>
