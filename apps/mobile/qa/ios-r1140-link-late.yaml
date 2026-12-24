@@ -1,0 +1,174 @@
+# iPhone only. R-1140 (found-member-gets-linked, task 3.3; design D6, D7): the join is made and her gym does not answer the link.
+# The form stays with "We will keep trying", and about 30 seconds later the app links her by itself and opens.
+# Run by ios.yml, name ios-r1140, with a fresh online test gym (CODE, TGYM). Pictures ios-r1140-01 and -02.
+# The join is a real one at that test gym. Only the lost answer is made up (test builds: mettleup://qa-plan?find=none&claim=late).
+# After the tap on "Join and verify with WhatsApp" nothing is touched: no second tap may do the work of the later try.
+# NEGATIVE: WhatsApp never opens, and "We could not verify your number" never shows.
+# The form steps are copied from ios-sub-join-quiet-form.yaml up to its first tap on the button: that file then waits until the form
+# goes and taps again, and here the form stays. Keep the two the same.
+# The number is made up, and no server is asked about it. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. A new phone, up to the join form
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 10000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&claim=late"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Sign in to join ${TGYM}$"
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# ================================================================ 2. The join form (copied, see above)
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# The name row starts open when a name part is missing; else it is one row "Name  <full name>  ›".
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet-first"
+    commands:
+      - tapOn:
+          id: "join-quiet-name-row"
+- tapOn:
+    id: "join-quiet-first"
+- eraseText: 45
+- inputText: "Priya"
+# The open keyboard can cover the "Last name" box under it (journeys run 49415112898, J1 step 3): close it and bring
+# the box into view first. A person scrolls the same way.
+- pressKey: Enter
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 45
+- inputText: "Sharma"
+- pressKey: Enter
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "9876500183"
+# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml): JoinQuiet puts a
+# "Done" bar over it (testID join-quiet-done, iPhone only). Android closes its keyboard as before (it is open here, so
+# this is not Android's Back).
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-done"
+    commands:
+      - tapOn:
+          id: "join-quiet-done"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+# The privacy line under the number box (D22): what the number is for.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-privacy"
+# Later flows expect the gym features on (trainers, crowd, news), as the old form's switches were.
+- runFlow:
+    when:
+      visible:
+        id: "join-quiet-benefits-all"
+        checked: false
+    commands:
+      - tapOn:
+          id: "join-quiet-benefits-all"
+# D3: the 18+ box shows here only when this phone has no tick yet (the sign-in screen normally took it).
+- runFlow:
+    when:
+      visible:
+        text: "I'm 18 or older.*"
+        checked: false
+    commands:
+      - tapOn: "I'm 18 or older.*"
+# D1: "Verify later" sits under the button and never joins.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+# in-view: the button just brought into view by the look right above
+- assertVisible: "^Join and verify with WhatsApp$"
+- tapOn:
+    id: "join-quiet-go"
+# ================================================================ 3. No answer from the gym: the form stays with the line
+# The join itself takes some seconds. The line then stands at the button; when the page was drawn again it stands under the
+# number box, so the look after this wait moves the page only when it is needed.
+# in-view: the line stands right above the button that was just tapped
+- extendedWaitUntil:
+    visible: "^We could not reach your gym[.] We will keep trying[.] You can also tap the button to try now[.]$"
+    timeout: 10000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We could not reach your gym[.] We will keep trying[.] You can also tap the button to try now[.]$"
+- takeScreenshot: ios-r1140-01-keep-trying
+- assertNotVisible: "^We could not verify your number[.] Please try again[.]$"
+- assertNotVisible: ".*Opening WhatsApp….*"
+- assertNotVisible:
+    id: "wa-check-opening"
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+# ================================================================ 4. Nothing is touched: a later try links her
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 90000
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+- takeScreenshot: ios-r1140-02-linked-by-itself
+- assertNotVisible: "^We could not reach your gym[.] We will keep trying[.] You can also tap the button to try now[.]$"
+- assertNotVisible:
+    id: "join-quiet"
+- assertNotVisible: "^We could not verify your number[.] Please try again[.]$"
+- assertNotVisible: ".*Opening WhatsApp….*"
+- assertNotVisible:
+    id: "wa-check-opening"
+- assertNotVisible:
+    id: "wa-check-waiting-open"

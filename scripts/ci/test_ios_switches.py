@@ -1,7 +1,7 @@
 """iPhone trial switches in one table (R-1099 12a A3.1, task 3.2). Seconds, no network.
 
 Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
-"still works: the iPhone trial names (29 since R-1131 task 6.7)" (each trial's key keeps today's image part).
+"still works: the iPhone trial names (30 since R-1140)" (each trial's key keeps today's image part).
 """
 import os
 import re

@@ -431,6 +431,7 @@ IOS_TRIAL = {
     "ios-r1132": ["ios-saved-workout.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
+    "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],

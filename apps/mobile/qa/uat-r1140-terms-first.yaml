@@ -1,0 +1,108 @@
+# R-1140 (found-member-gets-linked, task 3.2; design D8, D9; F348): "We've updated our terms" comes first. A gym's link
+# that comes while it is open waits, and its page opens one time, after the terms page has closed.
+# Run by part u1140 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM) and brand gym (TCODE2 / TGYM2).
+# Pictures rel-r1140-03 and -04. It starts from its own new phone and joins the first gym for real.
+# NEGATIVE: the join page never opens over the terms page, and after "Stay at" no second join page comes.
+# On the code before R-1140 part 2 the check after the second gym's link is red (the join page covers the terms page).
+# The number is made up, and no server is asked about it. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. A new phone joins the first gym
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${TCODE}"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the title at the top, as the gym's name arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "9876500182"
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 60000
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+# ================================================================ 2. The second gym's link while the terms page is open
+- openLink: "mettleup://terms-changed"
+# in-view: the page opens at its top, where its title is
+- extendedWaitUntil:
+    visible: "^We've updated our terms$"
+    timeout: 30000
+- openLink: "mettleup://j/${TCODE2}"
+# Nothing shows when a link waits, so this looks for 5 seconds at whether another page covers the terms page.
+- extendedWaitUntil:
+    notVisible: "^We've updated our terms$"
+    timeout: 5000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^We've updated our terms$"
+- assertNotVisible: "^Gym code ${TCODE2}$"
+- assertNotVisible:
+    id: "join-this-gym"
+- takeScreenshot: rel-r1140-03-terms-page-first
+# ================================================================ 3. Back closes the terms page, and the join page opens
+- back
+# in-view: the gym's name and code are the top of the join page
+- extendedWaitUntil:
+    visible: "^Gym code ${TCODE2}$"
+    timeout: 60000
+- assertNotVisible: "^We've updated our terms$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Switch to ${TGYM2}$"
+- takeScreenshot: rel-r1140-04-then-the-join-page
+# ================================================================ 4. "Stay at": the Gym tab, and no second join page
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-stay"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Stay at ${TGYM}$"
+- tapOn:
+    id: "join-stay"
+# in-view: the row at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# A second page would come by itself: it gets 5 seconds, and then it must not be there.
+# in-view: the code stands at the top of a join page that has just opened
+- extendedWaitUntil:
+    visible: "^Gym code ${TCODE2}$"
+    timeout: 5000
+    optional: true
+- assertNotVisible: "^Gym code ${TCODE2}$"
+- assertNotVisible:
+    id: "join-this-gym"
+- assertNotVisible: "^We've updated our terms$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My gym$"
