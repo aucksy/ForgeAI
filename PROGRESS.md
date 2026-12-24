@@ -29,6 +29,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   that is saved; body fat takes 1 to 75. Android and iPhone.
   What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
   start a routine" names "Save routine"; until then its words are true for the app that members have.
+- R-1146 (F613) safe-exercise-steps (openspec/changes/safe-exercise-steps; Android and iPhone, same text file): safer steps
+  on 97 exercises (safety stops, locks, racks, a spotter, how to get off), and a test that reads every exercise.
+  What's new draft: "Safer steps for 97 exercises. They now say how to set the safety stops, lock the machine and put the bar back."
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'

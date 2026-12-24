@@ -87,7 +87,8 @@ describe('the words of slice 1b', () => {
 describe('the button (source text)', () => {
   it('stands directly after the WhatsApp link of the Saved screen, and after the lines of the note', () => {
     const ui = src('ui/JoinedNote.tsx');
-    expect(ui).toMatch(/\{t\(SAVED_WORDS\.sendReceipt\)\}\s*<\/a>\s*\)\}\s*<NextRequestButton \/>/);
+    // F484: the link is its own part now (SendReceipt); look="saved" is the button of the Saved screen.
+    expect(ui).toMatch(/\{v\.receipt && <SendReceipt done=\{done\} note=\{note\} look="saved" \/>\}\s*<NextRequestButton \/>/);
     expect(ui).toMatch(/<\/span>\s*\)\)\}\s*<\/span>\s*<NextRequestButton \/>/);
   });
   it('opens Today and asks for that row, which reads fresh records first', () => {

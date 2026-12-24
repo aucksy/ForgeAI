@@ -73,13 +73,20 @@
     51522756075,
     51526259398,
     51535011281,
-    51545407639
+    51545407639,
+    51554285121,
+    51556869156,
+    51558569130,
+    51563104224,
+    51565909209,
+    51568336017,
+    51568462876
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [],
-   "last_flaky_at": "2026-12-24T08:26:45Z"
+   "last_flaky_at": "2026-12-24T10:45:14Z"
   },
   {
    "kind": "panel",
@@ -241,7 +248,9 @@
    "runs": [
     51463602358,
     51478769551,
-    51535011281
+    51535011281,
+    51563104224,
+    51565909209
    ],
    "sha": "b54803f41e76c4c49bac0b6de2fa0a3357d9fa27",
    "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
@@ -249,7 +258,7 @@
    "green_dates": [
     "2026-12-24"
    ],
-   "last_flaky_at": "2026-12-24T07:21:12Z"
+   "last_flaky_at": "2026-12-24T10:29:49Z"
   },
   {
    "kind": "panel",
@@ -286,6 +295,24 @@
     "2026-12-24"
    ],
    "last_flaky_at": "2026-12-24T03:57:44Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "desk-request-parts.spec.mjs > R-1183 part: phone and computer: a plan that ends and a plan that ended: Today, the numbers page and the messages one by one mark her, not him",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-24",
+   "last_seen": "2026-12-24",
+   "runs": [
+    51554285121
+   ],
+   "sha": "3a7b40df0f640b665592c46207a0d7ea344da323",
+   "why": "FLAKY desk-request-parts.spec.mjs > R-1183 part: phone and computer: a plan that ends and a plan that ended: Today, the numbers page and the messages one by one mark her, not him",
+   "group": null,
+   "green_dates": [
+    "2026-12-24"
+   ],
+   "last_flaky_at": "2026-12-24T09:20:10Z"
   }
  ],
  "protected_reds": [
@@ -1511,17 +1538,10 @@
    "51493661087.1",
    "51518887351.1",
    "51518890586.1",
-   "51518893476.1"
+   "51518893476.1",
+   "51564489524.1"
   ],
   "panel": [
-   "50116648902.1",
-   "50117923714.1",
-   "50118415614.1",
-   "50121671577.1",
-   "50121697206.1",
-   "50121707801.1",
-   "50121718900.1",
-   "50122667044.1",
    "50125486758.1",
    "50134522015.1",
    "50135139308.1",
@@ -2513,7 +2533,15 @@
    "51535011281.1",
    "51544600160.1",
    "51545407639.1",
-   "51553379182.1"
+   "51553379182.1",
+   "51554285121.1",
+   "51556869156.1",
+   "51558569130.1",
+   "51563104224.1",
+   "51565909209.1",
+   "51568336017.2",
+   "51568462876.1",
+   "51578426857.1"
   ]
  }
 }
