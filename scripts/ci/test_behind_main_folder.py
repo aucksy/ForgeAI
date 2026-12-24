@@ -3,12 +3,15 @@
 Its own file, with ONE small repo for all tests and refs/remotes/origin/main written directly: on the full laptop the tests of
 test_behind_main.py plus these took 207 s, and the push check stops a changed test file at 120 s.
 """
+import contextlib
+import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import behind_main as bm  # noqa: E402
@@ -112,6 +115,30 @@ class OldFolder(unittest.TestCase):
         self.r.git("checkout", "-q", self.old, "--", self.HOOK)
         code, _ = bm.pre_push(f"refs/heads/x {self.new} refs/heads/main {ZERO}\n", git=run, fetch=False)
         self.assertEqual(code, 1)
+
+    def test_a_local_name_with_spaces_is_judged_too(self):
+        self.r.git("checkout", "-q", self.old, "--", self.HOOK)
+        code, _ = bm.pre_push(f"HEAD^{{/fix a bug}} {self.new} refs/heads/main {ZERO}\n", git=self.r.git, fetch=False)
+        self.assertEqual(code, 1)
+
+
+class Crash(unittest.TestCase):
+    """R-1222: a check that breaks stops a push to main, and lets every other push go."""
+
+    def main_of(self, ref):
+        err = io.StringIO()
+        with mock.patch.object(bm, "pre_push", side_effect=RuntimeError("broken")), \
+                mock.patch.object(sys, "stdin", io.StringIO(f"refs/heads/x {'a' * 40} {ref} {ZERO}\n")), \
+                contextlib.redirect_stderr(err):
+            return bm.main(["--pre-push"]), err.getvalue()
+
+    def test_a_crash_stops_a_push_to_main_only(self):
+        code, text = self.main_of("refs/heads/main")
+        self.assertEqual(code, 1)
+        self.assertIn("stopped: RuntimeError: broken", text)
+        code, text = self.main_of("refs/heads/build/x")
+        self.assertEqual(code, 0)
+        self.assertIn("CRASHED, allowed", text)
 
 
 if __name__ == "__main__":

@@ -371,6 +371,12 @@ describe('R-631 9h: every flow has an under-18 rule, matching R-630’s delete',
         .filter((l) => l.includes('once_keys'))
         .join('\n');
     const deleted = new Set([...sql.matchAll(/delete\s+from\s+public\.([a-z_]+)/gi)].map((m) => `supabase:public.${m[1]!.toLowerCase()}`));
+    // 0183: a row that hangs on the sign-in user goes with it ("on delete cascade"), and 0101 deletes that user.
+    expect(sql).toMatch(/delete\s+from\s+auth\.users/i);
+    const near = readRepoFile('supabase/migrations/0183_member_copy_size.sql')
+      .match(/create table if not exists public\.(\w+) \(\s*member_id uuid primary key references auth\.users\(id\) on delete cascade/);
+    expect(near?.[1]).toBe('member_copy_near');
+    deleted.add(`supabase:public.${near![1]}`);
     expect(deleted.size).toBeGreaterThan(3);
     const wrong: string[] = [];
     const covered = new Set<string>();

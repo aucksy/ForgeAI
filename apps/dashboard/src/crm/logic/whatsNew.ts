@@ -118,6 +118,11 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       {
         text: 'If you ever cannot sign in, you can now ask us to call you. On the sign-in page, tap “Forgot your PIN?”, then “Can’t use WhatsApp? Other ways back in”.',
       },
+      // R-1241 (id-numbers-stay-out)
+      {
+        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
     ],
   },
   {
@@ -1046,6 +1051,19 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
+  {
+    // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
+    // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
+    id: 'pending-receipt-link',
+    lines: [
+      {
+        text: 'Tap "Send on WhatsApp" on a receipt, and the member now gets a short message with a private link. It opens the full receipt in any browser, with no app and no sign-in.',
+      },
+      {
+        text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+    ],
+  },
   {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.

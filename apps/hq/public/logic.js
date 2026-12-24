@@ -215,6 +215,8 @@ export function errorWords(code) {
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
   sign_out_all: 'Signed out of HQ on all devices',
+  alarm_phone_on: 'Added a phone for the alerts of HQ',
+  alarm_phone_off: 'Took the phone app off the alerts of HQ',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
   view_system: 'Looked at the System page',
@@ -751,7 +753,7 @@ export function callMatches(gyms, number) {
 export const CALL_CHECK = [
   'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask the owner to call you back from the saved number.',
   'Give no code on a call to the Google Maps number: strangers can change it. If the saved number is lost, ask Claude first.',
-  'Ask the month the gym started here, about how many members it has, and about what came in last month. The gym’s page shows all three.',
+  'Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp. The gym’s page shows both.',
   'If an answer is wrong, give no code.',
   'On the gym’s page, tap “Make a new sign-in code”. Read the code out on the same call. Then tap “Done” here.',
 ];
@@ -775,6 +777,30 @@ export function needsLines(d, now = Date.now()) {
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
   return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+}
+
+/** R-1245: an alert that the push company took longer ago than this says nothing about this browser any more. */
+const RING_KNOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** What the Alerts card says about this browser: [words, tone]. `lastAt` (ms) = when an alert was last taken for it. PURE. */
+export function ringWords({ state, lastAt }, now = Date.now()) {
+  if (state === 'no') return ['Alerts work on this device only while HQ is open. The set-up did not finish: the browser or our server did not answer. Tap "Try again".', 'warn'];
+  if (state === 'cannot') return ['Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.', 'warn'];
+  if (!lastAt || now - lastAt > RING_KNOWN_MS) return ['HQ does not know if alerts still reach this device. Tap "Send me a test" below.', 'warn'];
+  return [`Alerts are on for this device, even when HQ is closed. The last one went out on ${when(new Date(lastAt).toISOString())}.`, 'good'];
+}
+
+/** The answer to "Send me a test", from POST /api/alarm-test: [words, tone]. It never says that a device rang. PURE. */
+export function testWords({ app, browsers }) {
+  const to = [];
+  const not = [];
+  if (app.took > 0) to.push('your phone app');
+  else if (app.asked > 0) not.push('your phone app');
+  if (browsers.took > 0) to.push(`${browsers.took} of ${count(browsers.asked, 'browser')}`);
+  else if (browsers.asked > 0) not.push('your browsers');
+  if (to.length === 0) return ['The test did not go out. Try again in a minute.', 'warn'];
+  const missed = not.length > 0 ? ` It did not go out to ${not.join(' and ')}.` : '';
+  return [`The test went out to ${to.join(' and to ')}.${missed} If a device shows nothing, look at its notification settings.`, missed ? 'warn' : 'good'];
 }
 
 /** R-1238: what is down now, from /api/needs outage { keys, names, since } (deploy/hq/outageAlarm.js, which also tells the owner). PURE. */
@@ -1225,4 +1251,10 @@ export function webTotalWords(web) {
     feedback: [`${Number(f.new) || 0} new`, `${Number(f.all) || 0} in the last 12 months`],
     leads: [`${Number(l.new) || 0} new`, `${Number(l.all) || 0} in all (won leads stay; others are deleted after 12 months)`],
   };
+}
+
+/** R-1248: where a demo request came from, after the line of its day; '' when the gym found the page by itself. PURE. */
+export function leadFrom(source) {
+  const words = { 'member-referral': ' · from a member’s shared link', 'paper-en': ' · from the English pamphlet', 'paper-hi': ' · from the Hinglish pamphlet' };
+  return Object.hasOwn(words, source) ? words[source] : '';
 }

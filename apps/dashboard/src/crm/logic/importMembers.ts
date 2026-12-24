@@ -29,7 +29,7 @@ import { BATCH_MAX, listBatches, resolveBatch } from './batches';
 import { formatINR, parseRupeeInput } from './money';
 import { DEFAULT_DIAL_CODE, findDuplicatePhone, normalizeName, normalizePhone, splitE164, validateMember, withoutTitle } from './members';
 import { termFromRow, type ImportTerm } from './importTerms';
-import { scrubIds } from './importIds';
+import { ID_REMOVED, scrubIds } from './importIds';
 
 // ---------------------------------------------------------------- fields
 
@@ -700,7 +700,9 @@ export function parseImportPhone(v: unknown): PhoneRead {
 
   const parts = raw.split(/[,;/|\n]+/).map((p) => p.trim()).filter(Boolean);
   const first = parts[0] ?? '';
-  const extra = parts.slice(1).join(', ') || null;
+  // R-1241: an ID number next to the mobile is cut out before the rest is split ("98290 12345 / 2345/6789/0124").
+  const rest = scrubIds(raw.slice(raw.indexOf(first) + first.length)).text;
+  const extra = rest.split(/[,;/|\n]+/).map((p) => p.trim()).filter(Boolean).join(', ') || null;
 
   let compact = first.replace(/[\s().-]/g, '');
   if (compact.startsWith('00')) compact = `+${compact.slice(2)}`;
@@ -999,9 +1001,9 @@ export function isRowNumberColumn(rows: readonly (readonly unknown[])[], headerR
   return sorted.every((n, i) => i === 0 || n === sorted[i - 1]! + 1);
 }
 
-/** A detail's name, tidied: one line, at most 40 letters. '' when nothing is left. PURE. */
+/** A detail's name, tidied: one line, no ID number (a file without a header row), at most 40 letters. '' when nothing is left. PURE. */
 export function cleanExtraLabel(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_EXTRA_LABEL).trim();
+  return scrubIds(raw.replace(/\s+/g, ' ').trim()).text.slice(0, MAX_EXTRA_LABEL).trim();
 }
 
 /** The ticked columns with a usable, distinct name ("Locker", "Locker 2"), at most MAX_EXTRAS. PURE. */
@@ -1407,6 +1409,7 @@ export function planImport(
       if (text('due')) extras.push(`Balance: ${due !== null ? formatINR(due) : text('due')}`);
       if (text('expiry')) extras.push(`Valid till: ${endsOn ? formatDay(endsOn) : text('expiry')}`);
     }
+    if (phoneRead.ok && phoneRead.extra?.includes(ID_REMOVED)) idCut = true;
     if (phoneRead.ok && phoneRead.extra) extras.push(`Other number: ${phoneRead.extra}`);
     if (replacedNumber) extras.push(`Other number: ${replacedNumber}`);
     const notes = safe(
@@ -1639,18 +1642,23 @@ export function templateCsv(): string {
 }
 
 /**
- * The rows that were not added, with the reason first, to fix and import again.
+ * The rows that were not added, with the reason first, to fix and import again. R-1241: an Aadhaar or PAN number is not
+ * copied into this file either, not from a cell, not from the header row, and a column of ID numbers (`idCols`) not at all.
  */
 export function skippedRowsCsv(
   headers: readonly string[],
   skipped: readonly { row: ImportRow; reason: string }[],
+  idCols: readonly number[] = [],
 ): string {
   const width = Math.max(headers.length, ...skipped.map((s) => s.row.cells.length));
-  const head = ['Row', 'Why skipped', ...Array.from({ length: width }, (_, i) => headers[i] || columnLetter(i))];
+  const head = ['Row', 'Why skipped', ...Array.from({ length: width }, (_, i) => scrubIds(headers[i] ?? '').text || columnLetter(i))];
   const body = skipped.map(({ row, reason }) => [
     row.rowNumber,
-    reason,
-    ...Array.from({ length: width }, (_, i) => row.cells[i] ?? ''),
+    scrubIds(reason).text, // it can quote a cell ("the branch “...”")
+    ...Array.from({ length: width }, (_, i) => {
+      const cell = row.cells[i] ?? '';
+      return idCols.includes(i) && cell.trim() ? ID_REMOVED : scrubIds(cell).text;
+    }),
   ]);
   return csvDocument(head, body);
 }

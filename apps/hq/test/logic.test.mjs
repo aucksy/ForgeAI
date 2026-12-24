@@ -5,6 +5,8 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
+  ringWords,
+  testWords,
   backupLine, STORAGE_CHECK_ACTOR, logRows, readLogLines, roomLines, roomSystemLines, webTotalWords, whatsappLines, when,
   actionWords,
   ago,
@@ -15,6 +17,7 @@ import {
   checkWords,
   codeMessage,
   confirmWords,
+  leadFrom,
   underpaidWords,
   daysLeft,
   extendPaidUntil,
@@ -343,6 +346,7 @@ test('an ask for a call is the first line, red, counted, and it rings', () => {
   assert.equal(needsLines({ callsWaiting: 2 })[0].words, 'Call 2 people who cannot sign in');
   assert.match(CALL_CHECK[0], /ask the owner to call you back from the saved number/);
   assert.match(CALL_CHECK[1], /Give no code on a call to the Google Maps number/, 'strangers can change that number');
+  assert.match(CALL_CHECK[2], /^Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp\. /, 'things a stranger cannot read at the gym');
   assert.equal(needsTotal(d), 3);
   assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
   assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);
@@ -638,4 +642,30 @@ test('storage line on the System page: the last check; pictures only with a numb
   assert.deepEqual(roomSystemLines({ at: null, firstTryAt: at }), [], 'no check ever worked');
   assert.deepEqual(roomSystemLines({ at, fileMb: null, fileLimitMb: null }), [`Checked every hour. Last good check: ${when(at)}.`]);
   assert.deepEqual(roomSystemLines({ at, fileMb: 0, fileLimitMb: 1000 }), [`Checked every hour. Last good check: ${when(at)}.`, 'Pictures: 0 of 1000 MB.']);
+});
+
+test('R-1245: "Alerts are on" only when an alert was taken in the last 7 days; else HQ says that it does not know', () => {
+  const now = Date.UTC(2026, 11, 24, 8);
+  const DAY = 24 * 60 * 60 * 1000;
+  assert.deepEqual(ringWords({ state: 'on', lastAt: now - 6 * DAY }, now), ['Alerts are on for this device, even when HQ is closed. The last one went out on 18 Dec 2026, 13:30.', 'good']);
+  for (const lastAt of [null, undefined, now - 8 * DAY]) assert.deepEqual(ringWords({ state: 'on', lastAt }, now), ['HQ does not know if alerts still reach this device. Tap "Send me a test" below.', 'warn']);
+  for (const state of ['no', 'cannot']) assert.match(ringWords({ state }, now)[0], /only while HQ is open/);
+});
+
+test('R-1245: the answer to a test names each way, and never says that a device rang', () => {
+  const say = (app, browsers) => testWords({ app: { asked: app[1], took: app[0] }, browsers: { asked: browsers[1], took: browsers[0] } });
+  const look = 'If a device shows nothing, look at its notification settings.';
+  assert.deepEqual(say([1, 1], [2, 2]), [`The test went out to your phone app and to 2 of 2 browsers. ${look}`, 'good']);
+  assert.deepEqual(say([0, 0], [1, 1]), [`The test went out to 1 of 1 browser. ${look}`, 'good']);
+  assert.deepEqual(say([1, 1], [0, 0]), [`The test went out to your phone app. ${look}`, 'good']);
+  assert.deepEqual(say([0, 1], [1, 2]), [`The test went out to 1 of 2 browsers. It did not go out to your phone app. ${look}`, 'warn']);
+  assert.deepEqual(say([1, 1], [0, 2]), [`The test went out to your phone app. It did not go out to your browsers. ${look}`, 'warn']);
+  for (const none of [say([0, 0], [0, 0]), say([0, 1], [0, 2])]) assert.deepEqual(none, ['The test did not go out. Try again in a minute.', 'warn']);
+});
+
+test('R-1248: a demo request says when it came from a pamphlet or a member', () => {
+  assert.equal(leadFrom('member-referral'), ' · from a member’s shared link');
+  assert.equal(leadFrom('paper-en'), ' · from the English pamphlet');
+  assert.equal(leadFrom('paper-hi'), ' · from the Hinglish pamphlet');
+  for (const none of ['', undefined, null, 'member-app', 'constructor']) assert.equal(leadFrom(none), '');
 });

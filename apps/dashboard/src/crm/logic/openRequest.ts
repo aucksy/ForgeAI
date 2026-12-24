@@ -13,6 +13,8 @@
 
 import type { Enquiry } from '../types';
 import { MATCH_MS } from './alertHandled';
+import { firstName as nameOf } from './decline';
+import { hasRealName } from './oneForm';
 import { alertPerson, cardRoute, type InboxAlert } from './alertInbox';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
 import type { NeedsKind } from './needsYou';
@@ -201,6 +203,7 @@ export function donePage(alert: GymAlert, how: string | null): string {
 export const REQUEST_WORDS = {
   opening: 'Opening the request…',
   done: 'This request is already finished.',
+  doneNamed: '{name}’s request is already finished.', // member-words
   none: 'We could not find this request. It may be old, or from another branch. Look for the person in Enquiries.',
   failed: 'We could not load your requests. Check your internet, then tap "Try again".',
   offline: 'You have no internet, so we cannot open this request. Connect to the internet, then tap "Try again".',
@@ -209,3 +212,9 @@ export const REQUEST_WORDS = {
   openMembers: 'Open Members',
   close: 'Close',
 } as const;
+
+/** Design check (24 Dec 2026): the finished card says whose request it was; with no real name, the line without one. PURE. */
+export function finishedLine(name: string | null | undefined): { words: string; values?: Record<string, string> } {
+  const n = name ?? '';
+  return hasRealName(n) ? { words: REQUEST_WORDS.doneNamed, values: { name: nameOf(n) } } : { words: REQUEST_WORDS.done };
+}

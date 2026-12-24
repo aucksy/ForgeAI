@@ -76,6 +76,7 @@ READ_BY_CODE = (
     "docs/designs/R-637.md",  # apps/mobile/test/tracker/r637Round3.test.ts
     "docs/designs/R-750-examples.md",  # apps/mobile/test/tracker/r750CarryOver.test.ts
     "docs/system-map/findings.jsonl",  # apps/dashboard/test/legal/dataFlows.test.ts
+    "docs/release/live-db.json",  # deploy/panel/helpArticles.test.mjs (R-1248: no article stays hidden after its release)
 )
 # Phone-test files that an app unit test reads (apps/mobile/test/**).
 QA_READ_BY_CODE = (

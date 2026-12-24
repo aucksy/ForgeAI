@@ -913,6 +913,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  'Your last change was saved just now (the internet came back). Check the screen before doing it again.':
+    'Aapka pichhla badlav abhi save hua (internet wapas aa gaya). Dobara karne se pehle screen dekho.',
   // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
   '{first} can now use the app as your member. We changed the number on the record.':
     '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
@@ -920,7 +922,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
   'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
   'Next request: {first}': 'Agli request: {first}',
-  'Next request: {first} ({n} from today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request: {first} ({n} asked today)': 'Agli request: {first} (aaj ki {n})',
   'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
@@ -1828,6 +1830,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // R-1124: Today's small card about a request opened from the bell (logic/openRequest.ts REQUEST_WORDS).
   'Opening the request…': 'Request khul rahi hai…',
   'This request is already finished.': 'Yeh request pehle hi poori ho chuki hai.',
+  '{name}’s request is already finished.': '{name} ki request pehle hi poori ho chuki hai.',
   'We could not find this request. It may be old, or from another branch. Look for the person in Enquiries.':
     'Yeh request nahi mili. Shayad yeh purani hai, ya kisi aur branch ki hai. Is vyakti ko Enquiries mein dhoondo.',
   'We could not load your requests. Check your internet, then tap "Try again".':
@@ -2115,4 +2118,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // F484: under the button that sends a receipt on WhatsApp (ui/useReceiptLink.ts RECEIPT_SEND_WORDS).
+  'Making the receipt link…': 'Receipt ka link ban raha hai…',
+  'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    '{name} ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'This sends the member a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    'Member ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.':
+    'Receipt ka link abhi taiyaar nahi hai. Kuch second rukiye, ya abhi button dabaiye aur receipt text mein jaayegi.',
+  'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "{label}" comes back.':
+    'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir "{label}" button wapas aa jaayega.',
+  'This receipt was just cancelled at another desk. Do not give it to the member.':
+    'Yeh receipt abhi doosre desk par cancel hui hai. Ise member ko mat dijiye.',
+  'There is no internet. “{label}” comes back when you are connected.':
+    'Internet nahi hai. Internet aane par “{label}” button wapas aa jaayega.',
 };

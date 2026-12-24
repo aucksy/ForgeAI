@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mock, test } from 'node:test';
 
 import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { RING_CALLS } from './alarmPhones.js';
+import { needsLines } from '../../apps/hq/public/logic.js';
 import { withPhone } from './alarmPhoneFixture.mjs';
 import { ROOM_KEY } from './room.js';
 import { everyMinute } from './worker.js';
@@ -252,6 +254,20 @@ test('the email also says what waits since before, after the new things', () => 
   const m = needsMail(lines, ['leads']);
   assert.equal(m.subject, 'MettleUp HQ: 1 new lead to call');
   assert.match(m.text, /- 1 new lead to call\n- 3 help questions waiting for your reply\n/);
+  assert.equal(m.alert, '1 new lead to call.', 'R-1245: the alert says only what is new');
+});
+
+test('R-1245: the alert: 2 new things at most, then how many more; never longer than 120 letters', () => {
+  const all = needsLines({ callsWaiting: 2, helpNeedsReply: 12, leadsNew: 1, gymsNew: 3, paymentsWaiting: 1, faults: { last: new Date(T0).toISOString(), day: 2 }, pushDown: { why: 'key', since: T0 } }, T0);
+  const say = (keys) => needsMail(all, keys).alert;
+  assert.equal(say(['calls']), 'Call 2 people who cannot sign in.');
+  assert.equal(say(['help', 'leads']), '12 help questions waiting for your reply, 1 new lead to call.');
+  assert.equal(say(['calls', 'help', 'leads', 'gyms']), 'Call 2 people who cannot sign in, 12 help questions waiting for your reply, and 2 more.');
+  const keys = all.map((l) => l.key);
+  for (let i = 1; i < 2 ** keys.length; i++) {
+    const words = say(keys.filter((_, n) => (i >> n) & 1));
+    assert.ok(words.length <= 120 && /^[A-Z0-9].*\.$/.test(words) && !/http|Tell Claude/.test(words), words);
+  }
 });
 
 test('it runs in the minutes that end in 7, and not without its three helpers', async () => {
@@ -299,7 +315,7 @@ test('the pop-ups of that minute go first, with the calls of this job taken off 
     await quietly(() => everyMinute(w.env, { fetchImpl, now: () => now }));
     assert.deepEqual(order, now === T0 ? ['pop-up', 'look', 'look'] : ['pop-up']);
   }
-  assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS);
+  assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS + RING_CALLS - 3, 'its own calls, and what an alarm uses above the 5 free ones (2 of them stay free)');
 });
 
 test('R-1238: the phone rings beside the email, by the same rules: not again for the same questions, not by night', async () => {
