@@ -983,10 +983,10 @@ class MainActivity : ComponentActivity() {
    * screen is held. The diary gets only the word, never the heart rate.
    */
   private fun onHeartStatus(status: HeartRate.Status) {
+    if (SelfDim.forgetsHeart(hrStatus, status)) forgetHeart()
     hrStatus = status
     // G5 round 6: the first "off the wrist" of a run of them starts the grace minute; anything else ends it.
     if (status != HeartRate.Status.OFF_WRIST) offWristAt = 0L else if (offWristAt == 0L) offWristAt = SystemClock.elapsedRealtime()
-    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) forgetHeart()
     if (status != HeartRate.Status.OFF_WRIST) {
       offWristNoted = false
     } else if (selfDimOn && !offWristNoted) {

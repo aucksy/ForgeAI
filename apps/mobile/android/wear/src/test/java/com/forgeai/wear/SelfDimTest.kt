@@ -261,6 +261,20 @@ class SelfDimTest {
     assertEquals(HeartRate.Status.NO_SENSOR, SelfDim.statusOnReading(HeartRate.Status.NO_SENSOR, 128.0))
   }
 
+  /** C-80: a number that came while the watch was off the wrist is gone when it is back on. */
+  @Test
+  fun aLateNumberFromOffTheWristIsForgotten() {
+    // Negative: a search between two readings keeps the number for its 10 seconds.
+    assertFalse(SelfDim.forgetsHeart(HeartRate.Status.READING, HeartRate.Status.WAITING))
+    assertFalse(SelfDim.forgetsHeart(HeartRate.Status.WAITING, HeartRate.Status.READING))
+    for (s in HeartRate.Status.values()) {
+      assertTrue("$s", SelfDim.forgetsHeart(s, HeartRate.Status.OFF_WRIST))
+      assertTrue("$s", SelfDim.forgetsHeart(s, HeartRate.Status.UNAVAILABLE))
+    }
+    assertTrue(SelfDim.forgetsHeart(HeartRate.Status.OFF_WRIST, HeartRate.Status.WAITING))
+    assertTrue(SelfDim.forgetsHeart(HeartRate.Status.OFF_WRIST, HeartRate.Status.READING))
+  }
+
   /**
    * R-636 G5 round 6 (30 Nov 2026, fresh code review, important): Health Services can say the heart rate is not
    * available (or unknown, mapped to UNAVAILABLE) while numbers still arrive. A reading above 0 means the sensor reads,

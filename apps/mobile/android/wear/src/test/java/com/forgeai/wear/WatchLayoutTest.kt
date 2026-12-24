@@ -798,6 +798,20 @@ class WatchLayoutTest {
     assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.WAITING, h))
   }
 
+  /** C-80: the sensor reads, but no good number came yet: "Reading…", never a dash and never an empty place. */
+  @Test
+  fun noGoodNumberYetSaysReading() {
+    for (dim in listOf(false, true)) {
+      // Negative: a sensor that does not work stays a dash, and dimmed no line.
+      val off = WatchCopy.heartLine(true, WatchCopy.shownStatus(true, HeartRate.Status.UNAVAILABLE), null, dim)
+      assertEquals("dim=$dim", if (dim) null else WatchCopy.HeartLine("♥ —", true), off)
+      for (h in listOf(HeartHold(), HeartHold().reading(0.0, 1_000L))) {
+        val s = WatchCopy.shownStatus(true, HeartRate.Status.READING, h)
+        assertEquals("dim=$dim $h", WatchCopy.HeartLine("♥ Reading…", true), line(h, s, 1_500L, dim))
+      }
+    }
+  }
+
   /**
    * R-636 G5 round 7 (30 Nov 2026, the main chat's word pick; the owner lets Claude decide UX): the words while the
    * sensor looks for a pulse are "Reading…" (was "Finding…": the fresh reviewers could not tell what was being found),

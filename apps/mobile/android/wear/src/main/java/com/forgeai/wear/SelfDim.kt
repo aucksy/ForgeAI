@@ -215,6 +215,10 @@ object SelfDim {
       status
     }
 
+  /** R-636, C-80: does the last heart number go when the sensor's state goes from [old] to [new]? PURE. */
+  fun forgetsHeart(old: HeartRate.Status, new: HeartRate.Status): Boolean =
+    new == HeartRate.Status.OFF_WRIST || new == HeartRate.Status.UNAVAILABLE
+
   /**
    * R-636: is the heart sensor on? [onScreen]: MettleUp in front. [systemDim]: the watch's own dim state (Always-on
    * on): never there (the processor sleeps between its redraws, and no idle wait guards it). [selfDim]: the app's

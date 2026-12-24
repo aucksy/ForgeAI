@@ -729,6 +729,27 @@ d_begin() { # the watch as parts D and E need it; d_restore takes it back
 # The line "End rest" in a screen's words. Its tap area lies over it, so the tree then has only the words of the tap area
 # (they are there only while a line shows and takes a tap); the picture shows the line itself.
 D_END='End rest|End the rest and open the next set'
+d_heart_now() { # words over "bpm". C-80, K-heart-now: a watch that calls every number bad still shows its numbers
+  local h="$1"
+  if grep -qE '^[0-9]+$' <<< "$h"; then
+    result K-heart-now PASS "a heart number shows: $h"
+    return
+  fi
+  if ! d_line 'heart: mark (no contact|unreliable)'; then
+    result K-heart-now INFO "not decided: no heart number (\"$h\"), and the log has no number with a bad mark"
+    return
+  fi
+  d_look d-heart-now
+  h="$(d_vital d-heart-now bpm)"; h="${h#*$'\t'}"
+  d_pic d-heart-now
+  if grep -qE '^[0-9]+$' <<< "$h"; then
+    result K-heart-now PASS "a heart number shows, one look later: $h"
+  elif [ "$D_IS" != "rest" ] || [ "$h" != "Reading…" ] || d_line 'heart: mark good'; then
+    result K-heart-now INFO "not decided: $D_IS, \"$h\"; the watch gave a good mark too, or it said something else than Reading"
+  else
+    result K-heart-now FAIL "the watch gave only numbers with a bad mark, and the screen says \"$h\" in place of them"
+  fi
+}
 d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app's own dim screen; long name; "End rest"
   local s h sx sy hx hy e ds dh dsx dsy dhx dhy w strap
   d_aod 0
@@ -769,6 +790,7 @@ d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app
     result K-rest-mix FAIL "wrong place: heart ${h#*$'\t'} at $hx,$hy (want x $(d_x 152)), steps at $sx,$sy (want x $(d_x 300)), one row"
   fi
 
+  d_heart_now "${h#*$'\t'}"
   d_arm "$D_DOWN"
   if ! d_wait 8 d_line 'diag .* self-dim-enter'; then # once more, up and down again
     d_arm "$D_UP"; sleep 3; d_arm "$D_DOWN"
