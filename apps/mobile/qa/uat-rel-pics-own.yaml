@@ -228,3 +228,49 @@ appId: com.mettleup.app
     visible: "Start position of Barbell Curl"
     timeout: 20000
 - takeScreenshot: rel-pics-06-repdb
+- back
+# R-1146 (24 Dec 2026): the longest safety steps of the library (Wide-Grip Bench Press). The How to page and the demo
+# sheet both show all four steps to the end: the spotter in step 1 and the rack in the final step.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Clear the search'
+- tapOn: "Clear the search"
+- tapOn: "Search exercises"
+- inputText: " wide-grip bench press"
+- hideKeyboard
+- tapOn:
+    text: "View Wide-Grip Bench Press"
+    index: 0
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Set the safety bars just below chest height when you lie down, or ask a spotter to stand behind you.*'
+- takeScreenshot: rel-pics-07-steps-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Press it up until your arms are straight.*'
+- takeScreenshot: rel-pics-07b-steps-end
+- back
+- tapOn:
+    text: "Show how to do Wide-Grip Bench Press"
+    index: 0
+# in-view: the sheet opens on top of the screen; only its own list scrolls.
+- extendedWaitUntil:
+    visible: "Moving demo of the exercise"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Press it up until your arms are straight.*'
+- takeScreenshot: rel-pics-07c-sheet-end
