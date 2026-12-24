@@ -80,10 +80,10 @@ describe('the card follows the kept answer (keepMembership)', () => {
     expect(shown()).toBe('Iron Paradise');
     // syncGymReminders saves without quiet.
     // TF-121 (208068f51): it keeps the answer the card shows (membershipShown keeps deskAsk), still without quiet.
-    expect(read('shop/gymReminders.ts')).toContain('await keepMembership(link.memberId, shown);');
+    expect(read('shop/gymReminders.ts')).toContain('await keepMembership(link.memberId, shown, { stillMine });');
   });
   it("PlanEndsCard's save first -> the card shows (it saves without quiet)", async () => {
-    expect(read('shop/PlanEndsCard.tsx')).toContain('void keepMembership(memberId, answer).then(() => refreshGymReminders());');
+    expect(read('shop/PlanEndsCard.tsx')).toContain('void keepMembership(memberId, answer, { stillMine }).then(() => refreshGymReminders());');
     await keepMembership('m-1', MEMBER);
     expect(shown()).toBe('Iron Paradise');
   });
@@ -91,8 +91,8 @@ describe('the card follows the kept answer (keepMembership)', () => {
     await keepMembership('m-1', MEMBER, { quiet: true });
     expect(shown()).toBeNull();
     const card = read('shop/MembershipCard.tsx');
-    expect(card).toContain('void keepMembership(link.memberId, answer, { quiet: true })');
-    expect(card).toContain('void keepMembership(link.memberId, qaAnswer, { quiet: true })');
+    expect(card).toContain('void keepMembership(link.memberId, answer, { quiet: true, stillMine })');
+    expect(card).toContain('void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine })');
     expect(card).not.toMatch(/keepMembership\(link\.memberId, (answer|qaAnswer)\)/);
   });
   it('no card when nothing was asked of the desk, or the new answer is not a membership', async () => {

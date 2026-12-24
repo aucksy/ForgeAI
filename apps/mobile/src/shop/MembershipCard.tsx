@@ -24,6 +24,7 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from
 import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
@@ -112,6 +113,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       // R-966 G5: not on a pull or a come-back (the card would blink off, and stay off with no signal).
       if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       const mine = latest.current.next();
+      const stillMine = beginGymJob(link.memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
@@ -130,7 +132,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
-          void keepMembership(link.memberId, qaAnswer, { quiet: true });
+          void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
           return;
         }
         if (r.ok) {
@@ -141,7 +143,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           setShown({ answer, keptAt: null });
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
-          void keepMembership(link.memberId, answer, { quiet: true }).then(() => refreshGymReminders());
+          void keepMembership(link.memberId, answer, { quiet: true, stillMine }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           setShown(null);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {

@@ -9,6 +9,7 @@
 import { AppState } from 'react-native';
 
 import { apiDeskRead, apiMembership } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { showVerifiedNote } from './verifiedNote';
@@ -25,6 +26,7 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
   if (!link) return 'noLink';
   if (running) return 'busy';
   running = true;
+  const stillMine = beginGymJob(link.memberKey);
   try {
     const kept = await readKeptMembership(link.memberId);
     if (!kept || kept.answer.ok || !kept.answer.deskAsk) return 'noAsk';
@@ -32,12 +34,17 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     lastReadAt = now;
     const r = await apiDeskRead(link.memberKey);
     if (r === 'waiting' || r === 'offline') return 'waiting';
+    await stillMine(); // R-1132: the phone, the account or the gym changed while the desk answered
     if (r === 'in') showVerifiedNote(link.gymName);
     // Keep the new answer (quiet: the card above already showed), so the next front reads nothing more.
     const m = await apiMembership(link.memberKey);
-    if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true });
+    if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true, stillMine });
     return r === 'in' ? 'in' : 'other';
   } catch (e) {
+    if (e instanceof GymJobStopped) {
+      lastReadAt = null; // the next front asks again
+      return 'other';
+    }
     console.warn('[ForgeErr] desk request: the front read failed', e);
     return 'other';
   } finally {

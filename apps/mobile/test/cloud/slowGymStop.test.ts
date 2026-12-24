@@ -78,6 +78,7 @@ vi.mock('@/shop/gymApi', () => {
     apiAutoReminders: ask('reminders'),
     apiMembership: ask('membership'),
     apiGymTimings: ask('hours'),
+    apiDeskRead: ask('desk'),
     apiLeaveQuietly: async (key: string) => {
       h.left.push(key);
       return true;
@@ -437,6 +438,100 @@ describe('the opening hours of the gym', () => {
       expect(h.asked).toHaveLength(2);
     });
   }
+});
+
+describe('the membership of the gym', () => {
+  const KEPT = 'forgeai-membership';
+  const REMINDERS = 'forgeai-gym-reminders';
+  const YES = { ok: true, gymName: 'Iron Temple', memberName: 'Asha', day: '2026-12-18', next: null, lastEndedOn: null, visitsThisMonth: 0, current: { planName: 'Gold', startsOn: '2026-12-01', endsOn: '2027-11-30', ptSessions: null, ptUsed: 0, trainer: null } } as const;
+  const noted = async () => (await import('@/plan/memberPlanStore')).useMemberPlan.getState().gym?.memberId ?? null;
+  const card = async () => (await import('@/shop/verifiedNote')).useVerifiedNote.getState().gymName;
+  const sync = async (): Promise<void> => {
+    const { fallbackAnswer } = await import('@/shop/autoReminders');
+    for (const key of ['key-1', 'key-2']) {
+      h.answers[`reminders ${key}`] = { ok: true, data: fallbackAnswer() };
+      h.answers[`membership ${key}`] = { ok: true, data: YES };
+    }
+    return (await import('@/shop/gymReminders')).syncGymReminders();
+  };
+
+  it('nothing happens: the switches, the membership and its plan are kept', async () => {
+    await during(sync, null);
+    expect([h.store.has(REMINDERS), h.store.has(KEPT), await noted()]).toEqual([true, true, 'm1']);
+    expect(h.asked).toHaveLength(2);
+  });
+
+  it('an account signs in while the gym answers, in the same gym: it asks once more and keeps that', async () => {
+    await during(sync, () => accountIs('user-2'));
+    expect(h.asked).toHaveLength(4);
+    expect([h.store.has(REMINDERS), h.store.has(KEPT), await noted()]).toEqual([true, true, 'm1']);
+  });
+
+  for (const [what, end] of ENDS) {
+    if (what !== 'another account signs in') {
+      it(`${what} while the gym answers: nothing is kept`, async () => {
+        let rest: Promise<unknown> = Promise.resolve();
+        // An erase waits for this read before it forgets the reminders: the answer comes when the data is gone.
+        await during(sync, end !== erase ? end : async () => {
+          const { eraseMark } = await import('@/db/eraseMark');
+          const mark = eraseMark();
+          rest = erase();
+          while (eraseMark() === mark) await soon();
+        });
+        expect(h.asked).toHaveLength(2);
+        expect([h.store.has(REMINDERS), h.store.has(KEPT), await noted()]).toEqual([false, false, null]);
+        await rest;
+      });
+    }
+
+    const keep = async (): Promise<void> => {
+      const { beginGymJob } = await import('@/shop/gymJob');
+      await (await import('@/shop/membershipKept')).keepMembership('m1', YES, { stillMine: beginGymJob('key-1') });
+    };
+    it(`${what} while the kept membership is read: the new one is not kept`, async () => {
+      h.after[`read ${KEPT}`] = end;
+      await keep();
+      expect([h.store.has(KEPT), await noted()]).toEqual([false, null]);
+    });
+    it(`${what} right after it is kept: its plan is not noted`, async () => {
+      h.after[`kept ${KEPT}`] = end;
+      await keep();
+      expect(await noted()).toBeNull();
+    });
+
+    it(`${what} while the desk answers: no card and nothing kept, and the next front asks again`, async () => {
+      const { keepMembership } = await import('@/shop/membershipKept');
+      await keepMembership('m1', { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Iron Temple', deskAsk: { at: 1 } }, { quiet: true });
+      const before = h.store.get(KEPT);
+      h.answers['desk key-1'] = 'in';
+      h.answers['membership key-1'] = { ok: true, data: YES };
+      const front = async (now = 1_000_000) => (await import('@/shop/deskAskFront')).deskAskFrontOnce(now);
+      expect(await during(front, end)).toBe('other');
+      expect([await card(), h.asked]).toEqual([null, ['desk key-1']]);
+      if (end !== erase) expect(h.store.get(KEPT)).toBe(before);
+      (await shop()).getState().setLink(LINK);
+      h.store.set(KEPT, before ?? '');
+      expect(await front(1_000_001)).toBe('in');
+      expect([await card(), JSON.parse(h.store.get(KEPT) ?? '{}').answer.ok]).toEqual(['Iron Temple', true]);
+    });
+  }
+
+  it('the two cards that ask for it begin before they read and hand it on', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join: path } = await import('node:path');
+    const src = (f: string): string => readFileSync(path(__dirname, '..', '..', 'src', 'shop', f), 'utf8');
+    for (const [f, begin, first] of [
+      ['MembershipCard.tsx', 'const stillMine = beginGymJob(link.memberKey);', 'await readKeptMembership('],
+      ['PlanEndsCard.tsx', 'const stillMine = beginGymJob(memberKey);', 'await readKeptMembership('],
+    ]) {
+      const s = src(f);
+      expect(s).toContain(begin);
+      expect(s.indexOf(begin)).toBeLessThan(s.indexOf(first));
+      const saves = s.match(/void keepMembership\([^;]*?\)(;|\.then)/g) ?? [];
+      expect(saves.length).toBeGreaterThan(0);
+      for (const x of saves) expect(x).toContain('stillMine }');
+    }
+  });
 });
 
 describe('joining a gym', () => {
