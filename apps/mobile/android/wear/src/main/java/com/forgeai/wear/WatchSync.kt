@@ -12,6 +12,9 @@ object WatchSync {
   const val PATH_REST = "/forge/rest"
   const val PATH_WORKOUT = "/forge/workout"
 
+  /** R-1270: the data on the phone was erased: the watch forgets its copy ([WatchState.onClear]). */
+  const val PATH_CLEAR = "/forge/clear"
+
   /** A message: the member just started a workout on the phone ([WorkoutStarted]). */
   const val PATH_OPEN = "/forge/open"
 
@@ -19,21 +22,34 @@ object WatchSync {
   fun apply(ctx: Context, item: DataItem, fresh: Boolean) {
     try {
       val path = item.uri.path ?: return
-      if (path != PATH_REST && path != PATH_WORKOUT) return
+      if (path != PATH_REST && path != PATH_WORKOUT && path != PATH_CLEAR) return
       val m = DataMapItem.fromDataItem(item).dataMap
       // R-269: an item from MettleUp on the phone: the app is there (older phone apps declare no capability).
       WatchState.markPhoneAppSeen(ctx)
       // R-1161: only a NEW item proves that it is there now: a removed phone app may leave its stored items behind.
       if (fresh) WatchState.clearPhoneAppDeclared(ctx)
       val seq = m.getLong("seq", 0L)
-      if (path == PATH_REST) {
-        rest(ctx, m, seq, fresh)
-      } else {
-        workout(ctx, m, seq, fresh)
+      when (path) {
+        PATH_REST -> rest(ctx, m, seq, fresh)
+        PATH_WORKOUT -> workout(ctx, m, seq, fresh)
+        else -> clear(ctx, m, seq, fresh)
       }
     } catch (e: Exception) {
       Log.w(TAG, "phone item not read", e)
     }
+  }
+
+  /** R-1270: a /forge/clear item: the phone's data was erased. */
+  internal fun clear(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long, fresh: Boolean = true) {
+    WatchState.onClear(
+      ctx,
+      seq,
+      m.getString("link", "") ?: "",
+      m.getLong("upTo", 0L),
+      m.getString("upToLink", "") ?: "",
+      m.getLong("at", 0L),
+      fresh,
+    )
   }
 
   /** A /forge/rest item's keys into [WatchState.onRest] (R-1160: its own function, as [workout]). */

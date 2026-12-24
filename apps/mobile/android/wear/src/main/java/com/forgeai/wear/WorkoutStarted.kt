@@ -233,6 +233,19 @@ object WorkoutStarted {
     }
   }
 
+  /**
+   * R-1270: the phone's data was erased at [at]: which workout was opened here goes too. A later start stays, or its item
+   * would open the watch twice.
+   */
+  fun forget(ctx: Context, at: Long) {
+    val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    synchronized(this) {
+      if (p.getLong("handled", 0L) > at) return
+      cancel(ctx)
+      p.edit().clear().commit()
+    }
+  }
+
   /** The app opened, a rest started or the workout ended: the card has done its job. */
   fun cancel(ctx: Context) {
     try {

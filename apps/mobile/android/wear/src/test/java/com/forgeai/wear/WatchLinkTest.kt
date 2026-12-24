@@ -1471,6 +1471,59 @@ class WatchLinkTest {
     }
   }
 
+  /**
+   * E2: two paths have no order, so the open workout and the rest of before can come after the "forget", with their old
+   * numbers: they are not read. Also on a new watch, which reads the "forget" as its first item of this phone.
+   */
+  @Test
+  fun anOldStateAfterTheForgetIsNotRead() {
+    for (newWatch in listOf(false, true)) for (fresh in listOf(true, false)) {
+      val what = "new watch $newWatch, fresh $fresh"
+      emptyWatch()
+      if (!newWatch) {
+        phone.seq = 10L
+        phone.start(start, sets()) // 11
+        assertEquals(what, 1, openings())
+        pass(5_000L)
+      }
+      val before = openings()
+      forget(clearItem(phone, upTo = 40L), fresh)
+      nm.cancelAll()
+      hand(WatchSync.PATH_WORKOUT, workoutItem(phone, 38L, sets()[1]), fresh)
+      hand(WatchSync.PATH_REST, restItem(phone, 39L, now() + 60_000L), fresh)
+      assertFalse("$what: no workout", snap().workoutActive)
+      assertNull("$what: no rest", snap().rest)
+      assertEquals("$what: nothing opens", before, openings())
+      assertNoCard(what)
+      // The next workout of this phone, and its rest, are read.
+      phone.seq = 41L
+      phone.start(now(), sets())
+      val ends = now() + 60_000L
+      phone.rest(startedAt = now(), endsAt = ends)
+      assertTrue("$what: the next workout", snap().workoutActive)
+      assertEquals("$what: its rest", ends, snap().rest?.endsAt)
+      assertEquals("$what: it opens the watch", before + 1, openings())
+      assertTrue("$what: no buzz", buzzes.isEmpty())
+    }
+  }
+
+  /** E2: with a new workout open, a rest of before the erase that comes late starts nothing. */
+  @Test
+  fun anOldRestStartsNothingInANewWorkout() {
+    emptyWatch()
+    phone.seq = 10L
+    phone.start(start - 60_000L, sets()) // 11
+    val item = clearItem(phone, upTo = 40L, at = now() - 3_000L)
+    phone.seq = 41L
+    phone.start(start, sets()) // 42
+    forget(item)
+    hand(WatchSync.PATH_REST, restItem(phone, 39L, now() + 60_000L), fresh = true)
+    assertNull("no rest", snap().rest)
+    assertFalse("no countdown", shown(RestAlerts.LIVE_ID))
+    assertTrue("the new workout stays", snap().workoutActive)
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
   /** E6: an older watch app wrote the state with no link; after its update it reads the stored "forget" for the first time. */
   @Test
   fun aWatchAppThatWasUpdated() {

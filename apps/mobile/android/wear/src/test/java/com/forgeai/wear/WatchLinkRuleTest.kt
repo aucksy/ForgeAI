@@ -43,6 +43,32 @@ class WatchLinkRuleTest {
     assertFalse(accept(100L, "a", fresh = false, lastLink = ""))
   }
 
+  /** R-1270 (openspec erase-clears-the-watch): the "forget" names number 100 of install "a" as the last one before the erase. */
+  @Test
+  fun theForgetKnowsWhatWasBefore() {
+    fun before(seq: Long, link: String) = WatchLink.writtenBefore(seq, link, upTo = 100L, upToLink = "a")
+    assertTrue("lower, the same install", before(99L, "a"))
+    assertTrue("equal", before(100L, "a"))
+    assertFalse("higher: it began after the erase", before(101L, "a"))
+    // Another install has another counter: its state stays, whatever its number.
+    for (seq in listOf(99L, 100L, 101L)) assertFalse("another install, $seq", before(seq, "b"))
+    // An older app wrote the state with no link: its number follows the same clock.
+    assertTrue(before(99L, ""))
+    assertTrue(before(100L, ""))
+    assertFalse(before(101L, ""))
+
+    fun erased(seq: Long, link: String) = WatchLink.erased(seq, link, clearUpTo = 100L, clearUpToLink = "a")
+    assertTrue(erased(99L, "a"))
+    assertTrue(erased(100L, "a"))
+    assertFalse("the next workout is read", erased(101L, "a"))
+    for (seq in listOf(99L, 100L, 101L)) {
+      assertFalse("another install, $seq", erased(seq, "b"))
+      assertFalse("no link, $seq", erased(seq, ""))
+    }
+    assertFalse("number 0, a test push, is always read", erased(0L, "a"))
+    assertFalse("no \"forget\" came yet", WatchLink.erased(5L, "a", clearUpTo = 0L, clearUpToLink = ""))
+  }
+
   private val now = 1_766_500_000_000L
   private val start = now - 2_000L
   private val min = 60_000L
