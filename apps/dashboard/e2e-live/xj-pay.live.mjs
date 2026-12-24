@@ -51,6 +51,9 @@ test('XJ8b desk sells the plan unpaid and sends the due to the member app', asyn
   // The panel's own amount, before anything is asked: the plan's price, on her page and in the sheet. Her new plan
   // starts after the one that runs, so its money is booked, not due yet (R-1186); the desk can still ask for it now.
   await expect(tile(page, 'Dues').filter({ hasText: 'Booked, not started' })).toContainText(ASKED);
+  // R-1186: the sheet reads the gym's app members when it opens. The answer decides if the button works and what the
+  // line after the tap says, so the test waits for it, as a person at the desk does.
+  const listRead = page.waitForResponse((r) => r.url().endsWith('/rpc/owner_app_members') && r.ok(), { timeout: 30_000 });
   await page.getByRole('button', { name: 'Collect payment' }).first().tap();
   const c = sheet(page, 'Collect payment');
   await expect(c).toBeVisible();
@@ -58,6 +61,7 @@ test('XJ8b desk sells the plan unpaid and sends the due to the member app', asyn
   await expect(c.getByRole('button', { name: `Show UPI QR for ${ASKED}`, exact: true })).toBeVisible();
   await shot(page, testInfo, 'xj8b-due');
 
+  await (await listRead).finished();
   const answered = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/pay/request', { timeout: 45_000 });
   await c.getByRole('button', { name: 'Send to their app', exact: true }).tap({ timeout: 30_000 });
   const res = await answered;
@@ -66,7 +70,13 @@ test('XJ8b desk sells the plan unpaid and sends the due to the member app', asyn
   if (!res.ok() || !said.request) throw new Error(`the server refused the request: ${res.status()} ${said.error ?? said.why ?? 'no reason'}`);
   expect(said.request.amountP).toBe(Number(RUPEES) * 100);
   expect(said.request.status).toBe('open');
-  await expect(c).toContainText('Sent. They see it under My membership in the MettleUp app.');
+  // Both lines are agreed words: the sure one, and the "If" one when the tap came before the list was on the screen.
+  // Step 5 proves on her phone that the request reached her.
+  const line = c.getByTestId('send-to-app-sent');
+  await expect(line).toHaveText(
+    /^Sent\. (They see it under My membership in the MettleUp app|If Kiran has the MettleUp app, they see it under My membership)\. Tap Save payment when the money shows\.$/,
+  );
+  console.log(`CHECK the line after the tap: ${await line.textContent()}`);
   await shot(page, testInfo, 'xj8b-sent');
   await c.getByRole('button', { name: 'Cancel', exact: true }).tap();
   await expect(c).toBeHidden();
