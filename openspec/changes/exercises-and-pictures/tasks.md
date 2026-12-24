@@ -216,19 +216,35 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 5. Words outside the library (deploy/panel, branding, docs)
 
-- [ ] 5.1 (proof: `git diff`) `branding/mettleup/store/listing-draft.txt` line 5 and `docs/ios/APP-STORE-LISTING.md` line 38: "for more than 400 exercises with steps and drawings, or add
+- [x] 5.1 (proof: `git diff`) `branding/mettleup/store/listing-draft.txt` line 5 and `docs/ios/APP-STORE-LISTING.md` line 38: "for more than 400 exercises with steps and drawings, or add
   your own." becomes "for more than 400 exercises with steps, most of them with pictures, or add your own." The website number waits for 9.2.
-- [ ] 5.2 (proof: the help article test, 120 words) `deploy/panel/helpArticles.js`, article `exercises-and-your-own`: 'Search, or filter by equipment and muscle.' becomes
+  **25 Dec 2026, both files. Written on disk, not committed (see "Open from build").**
+- [x] 5.2 (proof: the help article test, 120 words) `deploy/panel/helpArticles.js`, article `exercises-and-your-own`: 'Search, or filter by equipment and muscle.' becomes
   'Search by name, like "smith" or "plate loaded". You can also filter by equipment and muscle.'
-- [ ] 5.3 (proof: the line is in the file) `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "The app has 20 new exercises, like the Smith Machine Romanian Deadlift.
+  **25 Dec 2026: 115 words by count. All articles together: about 46,330 letters of 46,500, so only about 170 letters are free for the next article change. Test not run. Written on disk, not committed (see "Open from build").**
+- [x] 5.3 (proof: the line is in the file) `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "The app has 20 new exercises, like the Smith Machine Romanian Deadlift.
   22 more exercises now have new pictures, like the Chest-Supported T-Bar Row. To see them, open Profile and tap Exercises."
   Do not add it to `WHATS_NEW_LOG`: that happens at the release.
-- [ ] 5.4 (proof: a green `system-map.yml` run) `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
+  **25 Dec 2026 with the words for "both pictures late" (D9): 19 new exercises, 21 more exercises with new pictures. It stands at the end of the part "Next phone release after 0.85.0". Written on disk, not committed (see "Open from build").**
+- [x] 5.4 (proof: a green `system-map.yml` run) `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
   with ", captions Start, End, Hold, During the exercise". Add `file#apps/mobile/scripts/build-exercise-pictures.py` to the sources of
   F-phone-711 (the scan does not know it). Add `file#apps/mobile/src/tracker/plans/fit.ts` to the sources of F-phone-924 when it is missing.
+  **25 Dec 2026: 421 exercises (D9 b), the script added to F-phone-711, `fit.ts` was there already, line numbers of the four rows brought up to date. Proof still to come: `system-map.yml`. Written on disk, not committed (see "Open from build").**
 - [ ] 5.5 (`docs/OWNER-INBOX.md`; proof: the rows. F597 was not in that file on main on 24 Dec 2026: when a row is not there, send its text below to the main manager and write "sent" here as the proof) Tracker: rows F597 and F603 get "part 1 built", the 63 without a current picture (25 with the old grey line drawing, 38 with steps only), and parts 2 (23 drawings) and 3 (40) by number. In F597 add: "The T-bar machine that the owner uses is the chest-supported one (24 Dec 2026, about 15:30, through the main manager). The standing one is one of the 20, not number 1 for his gym." Add one new row: "Add the 20 new exercises to the trainers' list and
   17 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine ones. T-bar row: Standing T-Bar Row Machine. Shoulder press machine: Plate-Loaded and Single-Arm Machine Shoulder Press. Chest press machine:
   Plate-Loaded Incline and Decline Chest Press. Row machine: Single-Arm Machine Row. Lying and seated leg curl: the two Single-Leg ones. Lat pulldown: Behind-the-Neck and Neutral-Grip. Cable station: Single-Arm Rope Pushdown, Cable Side Bend. In the trainers' list also give Chest-Supported T-Bar Row its new search words: plate loaded, chest supported, t bar machine, plate loaded t bar row, t-bar row machine."
+  **Texts for the main manager, 25 Dec 2026 (both pictures late, D9). The tracker file is not edited here:**
+  - Add to F597: "Part 1 built (25 Dec 2026, not on main yet): 19 new exercises, 421 in all; 29 new pictures, so 357 exercises have a current picture and 64 have none (25 with the
+    old grey line drawing, 39 with steps only). Part 2 draws 24 of them and the standing T-bar row, part 3 the other 40. The T-bar machine that the owner uses is the chest-supported
+    one (24 Dec 2026, about 15:30, through the main manager). The standing one is one of the 20, not number 1 for his gym."
+  - Add to F603: "Part 1 built (25 Dec 2026, not on main yet): 21 exercises that were in the app got a picture. 64 exercises have no current picture (25 with the old grey line drawing,
+    39 with steps only): part 2 draws 24 of them and the standing T-bar row, part 3 the other 40."
+  - New row: "Picture of Chest-Supported T-Bar Row, the machine at the owner's gym."
+  - New row: "Add the Standing T-Bar Row Machine with its picture. Its row waits in `openspec/changes/exercises-and-pictures/new-rows.json`; what to add with it: design D9, table (b)."
+  - New row: "Add the 19 new exercises to the trainers' list and 16 of them to busy machines, when at least 80% of active phones have the new version. Smith machine: the 5 Smith machine
+    ones. Shoulder press machine: Plate-Loaded and Single-Arm Machine Shoulder Press. Chest press machine: Plate-Loaded Incline and Decline Chest Press. Row machine: Single-Arm Machine
+    Row. Lying and seated leg curl: the two Single-Leg ones. Lat pulldown: Behind-the-Neck and Neutral-Grip. Cable station: Single-Arm Rope Pushdown, Cable Side Bend. In the trainers'
+    list also give Chest-Supported T-Bar Row its new search words: plate loaded, chest supported, t bar machine, plate loaded t bar row, t-bar row machine."
 
 ## 6. Phone tests written and tried out (apps/mobile/qa, scripts/ci)
 
@@ -306,3 +322,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   `newExercises.test.ts` need the same ones. `LIBRARY_SIZE` = 402 + the number of keys, so a T-bar picture that comes changes one list (and the two picture numbers in `exercisePictures.test.ts`).
 - `phase2PacketE.test.ts` has no helper with the name `swap`; the workout swap test sets the open workout in the store itself and calls `swapExercise`.
 - Guard "an error in the middle": before the build no update runs, so its line "threw" is red too, not only the line with version 3.
+- Hand-over, 25 Dec 2026: groups 2, 3 and 4 are committed (all but the lab runs). Group 5 is written on disk and NOT committed: the OpenSpec gate refused the commit, because the three points
+  above have no answer of the planning chat yet. The files: `branding/mettleup/store/listing-draft.txt`, `docs/ios/APP-STORE-LISTING.md`, `deploy/panel/helpArticles.js`, `PROGRESS.md`,
+  `docs/system-map/features.json`. Next step after the answers: commit these five by path, then group 6 (nothing of it is started).
+- The commits of groups 1 to 4 went through without a word of the gate, but the gate has the same objection to `apps/mobile`. The planning chat must know this when it answers.
+- The 13 names in the test "unchanged first results" were worked out by hand from the 402 old rows and the search code, not read from a run. A red there can be a wrong name in the test.
