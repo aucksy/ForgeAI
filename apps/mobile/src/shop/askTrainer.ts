@@ -19,6 +19,7 @@
  * is "The gym"), "Any trainer or the owner" stays.
  */
 import { UNLINKED_TEXT, type SendMiss } from './gym';
+import { TALK_WORDS } from './gymTalk';
 import type { MembershipAnswer } from './membership';
 
 /** Longest question (the server's limit). */
@@ -178,6 +179,8 @@ export function askErrorWords(message: string | undefined, why: SendMiss = 'unsu
   if (m === 'NOT_TRAINER') return ASK_WORDS.errTrainer;
   if (m === 'INVALID') return ASK_WORDS.errEmpty;
   if (m === 'NO_PLAN') return ASK_WORDS.errNoPlan;
+  // R-1145: a paused gym (0074), the same line as for a message (gymTalk.ts talkRefusal).
+  if (m === 'SUSPENDED') return TALK_WORDS.errPaused;
   // R-1145: the gym removed her.
   if (m === 'BAD_KEY') return UNLINKED_TEXT;
   if (why === 'offline') return ASK_WORDS.failedOffline;

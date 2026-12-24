@@ -12,7 +12,7 @@ import { AiPrivacyLine, FeedbackComposer } from '@/components/feedback/FeedbackC
 import { ToggleRow } from '@/components/settings/SettingRow';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { Card, PrimaryButton } from '@/components/ui';
-import { FEEDBACK_WORDS, sendFeedback } from '@/lib/feedback';
+import { FEEDBACK_WORDS, sendFeedback, sentNote } from '@/lib/feedback';
 import { HelpQuestions } from '@/components/feedback/HelpQuestions';
 import { useWatchLog, WatchLogSwitch } from '@/components/feedback/WatchLogSwitch';
 import { HELP_HISTORY_WORDS } from '@/lib/helpHistory';
@@ -27,6 +27,7 @@ export default function FeedbackPage() {
   const [sending, setSending] = useState(false);
   const [input, setInput] = useState<'voice' | 'typed'>('typed');
   const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);
+  const [logNote, setLogNote] = useState<{ ok: boolean; words: string } | null>(null);
   const gym = useGymShop((s) => s.link?.joinCode ?? '');
   // F209: the gym's AI credits pay for the answer (a member with no gym sends none).
   const memberKey = useGymShop((s) => s.link?.memberKey ?? '');
@@ -45,6 +46,7 @@ export default function FeedbackPage() {
     busy.current = true;
     setSending(true);
     setNote(null);
+    setLogNote(null);
     const r = await sendFeedback(text, { app: Constants.expoConfig?.version, gym, screen: 'settings/feedback', input, memberKey });
     // R-441: the watch screen log goes as its own message, after the member's own was taken.
     const log = r.ok && watchLog.on ? await sendWatchLog(Constants.expoConfig?.version ?? '') : 'none';
@@ -54,11 +56,10 @@ export default function FeedbackPage() {
       setText('');
       setInput('typed');
       if (log === 'sent') watchLog.setOn(false);
-      // An AI answer shows in Your questions below; any other reply does not (lib/helpHistory.ts settleQuestion).
-      const shown = r.reply?.ai === true;
-      if (log === 'failed') setNote({ ok: false, words: WATCH_LOG_WORDS.notSent });
-      else if (log === 'sent') setNote({ ok: true, words: shown ? WATCH_LOG_WORDS.sent : `${FEEDBACK_WORDS.sentNoAnswer} ${WATCH_LOG_WORDS.sent}` });
-      else setNote(shown ? null : { ok: true, words: FEEDBACK_WORDS.sentNoAnswer });
+      const words = sentNote(r.reply);
+      setNote(words ? { ok: true, words } : null);
+      // Its own line, as in the floating button's sheet: it never hides the answer.
+      setLogNote(log === 'sent' ? { ok: true, words: WATCH_LOG_WORDS.sent } : log === 'failed' ? { ok: false, words: WATCH_LOG_WORDS.notSent } : null);
     } else {
       setNote({ ok: false, words: r.words });
     }
@@ -73,6 +74,7 @@ export default function FeedbackPage() {
           onText={(t) => {
             setText(t);
             if (note?.ok) setNote(null);
+            if (logNote?.ok) setLogNote(null);
           }}
           onSpoke={() => setInput('voice')}
           placeholder={FEEDBACK_WORDS.placeholder}
@@ -94,6 +96,14 @@ export default function FeedbackPage() {
           style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: note.ok ? color.goodText : color.criticalText }}
         >
           {note.words}
+        </Text>
+      ) : null}
+      {logNote ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: logNote.ok ? color.goodText : color.criticalText }}
+        >
+          {logNote.words}
         </Text>
       ) : null}
       {/* R-862: who writes the quick answer, right above Send so it is on screen whenever Send is. */}

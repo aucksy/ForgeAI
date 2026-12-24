@@ -23,6 +23,7 @@ import {
   replyAlertedFrom,
   type AskQuestion,
 } from '@/shop/askTrainer';
+import { TALK_WORDS, talkErrorWords } from '@/shop/gymTalk';
 import { RECENT_CHARS, recentFrom, trainerRecentFrom, type RecentSetRow } from '@/shop/trainerRecent';
 import { TRAINER_WORDS } from '@/shop/trainerShare';
 
@@ -94,6 +95,9 @@ describe('the questions', () => {
     expect(askErrorWords(' TOO_MANY ')).toBe(ASK_WORDS.errTooMany);
     expect(askErrorWords('NOT_TRAINER')).toBe(ASK_WORDS.errTrainer);
     expect(askErrorWords('INVALID')).toBe(ASK_WORDS.errEmpty);
+    // R-1145: a paused gym reads as it does for a message, whatever the reason of the miss.
+    expect(askErrorWords(' SUSPENDED ', 'unsure')).toBe(talkErrorWords('SUSPENDED'));
+    expect(askErrorWords('SUSPENDED')).toBe(TALK_WORDS.errPaused);
     expect(askErrorWords(undefined, 'offline')).toBe(ASK_WORDS.failedOffline);
   });
   it('times read like a person says them', () => {

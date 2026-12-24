@@ -96,6 +96,16 @@ export function quickAnswer(reply: HelpReply | undefined): HelpReply | undefined
   return reply && !reply.ai && reply.text.startsWith(FEEDBACK_WORDS.sent.slice(0, -1)) ? undefined : reply;
 }
 
+/**
+ * R-1145: what Settings → Help and feedback says after Send; null = an AI answer, which "Your questions" shows below at once.
+ * An answer from the help pages comes there only with a later read of the server, so its text shows here. PURE.
+ */
+export function sentNote(reply: HelpReply | undefined): string | null {
+  const quick = quickAnswer(reply);
+  if (!quick) return FEEDBACK_WORDS.sentNoAnswer;
+  return quick.ai ? null : quick.text;
+}
+
 /** The install id being made right now (R-452 review: two first asks at once made two ids, and the replies
  * to a question sent with the one that lost could never be read). Only while it is made; never kept. */
 let making: Promise<string> | null = null;

@@ -115,6 +115,7 @@ export default function WorkoutScreen() {
   const countsLine = useActiveWorkout((s) => liveCountsLine(s.exercises));
   const workoutName = useActiveWorkout((s) => s.workoutName);
   const startedAt = useActiveWorkout((s) => s.startedAt);
+  const pastLog = useActiveWorkout((s) => s.pastLog);
   const hydrate = useActiveWorkout((s) => s.hydrate);
   const startEmptyRemembered = useActiveWorkout((s) => s.startEmptyRemembered);
   const discard = useActiveWorkout((s) => s.discard);
@@ -314,7 +315,8 @@ export default function WorkoutScreen() {
   const notice = pickNotice({ ...wants, link: linkNotice != null }, restDay, todayISO());
 
   const editing = active && editingSessionId != null;
-  const open = active && !editing ? { name: workoutName, countsLine, started: startedWords(startedAt, todayISO()) } : null;
+  // R-1145: the start of a past workout is the day it was done, not the day it was opened: no "Started".
+  const open = active && !editing ? { name: workoutName, countsLine, started: pastLog ? null : startedWords(startedAt, todayISO()) } : null;
   // F438 (D2): the full body-part card shows unless the member starts from routines (a plan, a trainer's plan, or 2
   // of the previous 3 workouts); then Up next stays on top and the card is slim. Reads that gave up: the full card.
   const fullCard =

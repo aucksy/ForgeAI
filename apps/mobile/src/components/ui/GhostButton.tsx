@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -16,6 +16,8 @@ export interface GhostButtonProps {
   testID?: string;
   /** F438 part B: dimmed and not pressable (the Finish sheet's "Just finish" while it saves). Default: enabled. */
   disabled?: boolean;
+  /** R-1145: at work: a spinner, not pressable, and says "busy", as PrimaryButton does. Default: off. */
+  loading?: boolean;
   /** F438 (19 Dec 2026): a half-width button keeps its words on one line (they shrink a little to fit). Default: off. */
   oneLine?: boolean;
 }
@@ -24,12 +26,13 @@ export interface GhostButtonProps {
  * Quiet secondary action: transparent surface + hairline pill.
  * Phase 7: at least 50 dp tall, and grows (never clips) when the label wraps at large text.
  */
-export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, disabled, oneLine = false }: GhostButtonProps) {
+export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, disabled, loading, oneLine = false }: GhostButtonProps) {
   return (
     <PressScale
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={loading ? { busy: true } : undefined}
       testID={testID}
       style={{
         minHeight: 50,
@@ -46,7 +49,7 @@ export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, 
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      {icon ? <Icon name={icon} size={18} color={color.accent} /> : null}
+      {loading ? <ActivityIndicator size="small" color={color.accent} /> : icon ? <Icon name={icon} size={18} color={color.accent} /> : null}
       <Text
         numberOfLines={oneLine ? 1 : undefined}
         adjustsFontSizeToFit={oneLine}

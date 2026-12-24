@@ -323,6 +323,16 @@ describe('R-586: what is sent', () => {
     expect(back.indexOf('await fetchAll(false)')).toBeGreaterThan(0);
     expect(back.indexOf('await fetchAll(false)')).toBeLessThan(back.indexOf('ASK_WORDS.takeBackFailed'));
     expect(back).toMatch(/x\.id === q\.id && x\.withdrawn/);
+    // Busy until the read has ended, on the button too: a second tap starts nothing.
+    expect(back.indexOf('setTakingBack(true)')).toBeLessThan(back.indexOf('await withdrawAskQuestion('));
+    expect(back.match(/busy\.current = false/g)).toHaveLength(1);
+    expect(back.indexOf('busy.current = false')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
+    expect(back.indexOf('setTakingBack(false)')).toBeGreaterThan(back.indexOf('await fetchAll(false)'));
+    expect(page.match(/<GhostButton label=\{ASK_WORDS\.takeBack\} loading=\{takingBack\}/g)).toHaveLength(2);
+    const ghost = read('components', 'ui', 'GhostButton.tsx');
+    expect(ghost).toContain('disabled={disabled || loading}');
+    expect(ghost).toContain('accessibilityState={loading ? { busy: true } : undefined}');
+    expect(ghost).toMatch(/\{loading \? <ActivityIndicator /);
     expect(page).toMatch(/if \(r\.look\) onLook\(\);/);
     expect(page).toMatch(/onLook=\{\(\) => void fetchAll\(false\)\}/);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceLine, FEEDBACK_URLS, FEEDBACK_WORDS, feedbackAnswer, HELP_URLS, postToBox, quickAnswer, sendToHelp } from '@/lib/feedback';
+import { deviceLine, FEEDBACK_URLS, FEEDBACK_WORDS, feedbackAnswer, HELP_URLS, postToBox, quickAnswer, sendToHelp, sentNote } from '@/lib/feedback';
 
 describe('Send feedback (launch H7)', () => {
   it('names the phone the way it tells about itself', () => {
@@ -26,6 +26,11 @@ describe('Send feedback (launch H7)', () => {
     expect(quickAnswer(undefined)).toBeUndefined();
     expect(quickAnswer(pages)).toBe(pages);
     expect(quickAnswer(ai)).toBe(ai);
+    // R-1145: Settings → Help and feedback shows the text of the help pages; "Your questions" shows the AI's.
+    expect(sentNote(pages)).toBe('Tap Workout, then Start.');
+    expect(sentNote(ai)).toBeNull();
+    expect(sentNote(thanks)).toBe(FEEDBACK_WORDS.sentNoAnswer);
+    expect(sentNote(undefined)).toBe(FEEDBACK_WORDS.sentNoAnswer);
   });
 
   it('member words never say volume, PR or session', () => {

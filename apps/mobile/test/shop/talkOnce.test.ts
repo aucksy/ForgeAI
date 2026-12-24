@@ -72,11 +72,18 @@ describe('R-1145 the words match why a message was not confirmed', () => {
     expect(await replyTalk(linkOf('w-4'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.replyUnsure, look: true });
   });
 
-  it('"Write back" that certainly did not go: its own line, and no look', async () => {
-    h.answers.push(refused('THREAD_FULL'), refused('BAD_KEY'), lost);
+  it('"Write back" with no internet: it may have left the phone, so look first, and the line names the internet', async () => {
+    h.answers.push(lost);
+    expect(await replyTalk(linkOf('w-7'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.replyOffline, look: true });
+    expect(TALK_WORDS.replyOffline).toMatch(/could not confirm/);
+    expect(TALK_WORDS.replyOffline).toMatch(/internet/);
+    expect(TALK_WORDS.replyOffline).not.toMatch(/Could not send/);
+  });
+
+  it('"Write back" that the gym server refused: its own line, and no look', async () => {
+    h.answers.push(refused('THREAD_FULL'), refused('BAD_KEY'));
     expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.full });
     expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: UNLINKED_TEXT });
-    expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.failedOffline });
   });
 
   it('the unread count stays when it cannot be read', async () => {

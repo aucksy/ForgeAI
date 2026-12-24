@@ -128,6 +128,8 @@ export const TALK_WORDS = {
   failedUnsure: 'Something went wrong, so we could not confirm that this was sent. Try again in a few minutes, or ask at the front desk.',
   /** R-1145: "Write back" has no once-only id, so she looks first: a second one could reach the gym too. */
   replyUnsure: 'We could not confirm that this was sent. Pull down, and look at the conversation before you send it again.',
+  /** R-1145: the same, with no internet: the line can also break after the reply left the phone. */
+  replyOffline: 'We could not confirm that this was sent. Check your internet. Then look at the conversation before you send it again.',
   failedRead: 'Could not load your messages. Pull down to try again.',
   errEmpty: 'Please type your message first.',
   errTooMany: 'You have sent a lot of messages today. Please try again tomorrow.',

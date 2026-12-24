@@ -152,6 +152,8 @@ export type TalkSend = { ok: true; thread: TalkThread } | { ok: false; words: st
 
 /** "Write back" has no once-only id: with no clear answer she looks at the conversation before a second try. */
 const REPLY_UNSURE: TalkSend = { ok: false, words: TALK_WORDS.replyUnsure, look: true };
+/** No internet is no clear answer either: the line can break after the reply left the phone. */
+const REPLY_OFFLINE: TalkSend = { ok: false, words: TALK_WORDS.replyOffline, look: true };
 
 function pretendCall(fn: () => TalkThread): TalkSend {
   try {
@@ -228,8 +230,9 @@ export async function replyTalk(link: GymLink, threadId: string, text: string): 
     if (r.ok) return { ok: true, thread: r.data };
     if ('missing' in r) return REPLY_UNSURE;
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[talk] the reply was not accepted', r.error.kind, r.message ?? '');
-    const why = failedSend(r);
-    return talkRefusal(r.message) || why === 'offline' ? { ok: false, words: talkErrorWords(r.message, why) } : REPLY_UNSURE;
+    const refusal = talkRefusal(r.message);
+    if (refusal) return { ok: false, words: refusal };
+    return failedSend(r) === 'offline' ? REPLY_OFFLINE : REPLY_UNSURE;
   } catch (e) {
     console.warn('[talk] replying failed', e);
     return REPLY_UNSURE;

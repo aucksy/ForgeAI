@@ -2,6 +2,9 @@
  * R-1145: the words on a screen match what happened.
  * A line that states a fact gets its row here, with the state that makes it false.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { MORE_WORKOUT_ROWS, settingsGroups } from '@/components/settings/settingsLines';
@@ -23,7 +26,7 @@ import { apartText } from '@/tracker/lib/months';
 import { startedWords, upNextCard } from '@/tracker/lib/upNext';
 import { PROGRAMS } from '@/tracker/plans/programs';
 import { NO_ROUTINES_BUILT, routinesAheadText } from '@/tracker/services/importFlowWords';
-import { MIN_ROUTINE_USES } from '@/tracker/services/routineRebuild';
+import { findRoutines, MIN_ROUTINE_USES, type RebuildWorkout } from '@/tracker/services/routineRebuild';
 import { weightStepShown } from '@/tracker/services/setEntry';
 import { choiceDetail, MACHINE_STEP_CHOICES, MACHINE_STEP_WHY_POUNDS, machineStepLine } from '@/tracker/services/targetChoices';
 
@@ -46,6 +49,8 @@ describe('part A: lines of a normal week', () => {
     expect(words('NEW_WORD')).toBe(W.failedUnsure);
     for (const why of ['offline', 'noAnswer', 'unsure'] as const) expect(words('BAD_KEY', why)).toBe(UNLINKED_TEXT);
     expect(words('TOO_MANY', 'offline')).toBe(W.errTooMany);
+    // A paused gym (0069, 0074): one line for both, and never "try again".
+    expect(words('SUSPENDED')).toBe('Messages to your gym are paused for now. Please ask at the front desk.');
     expect(W.failedOffline).toBe('Could not send. Check your internet and try again.');
     expect(W.failedNoAnswer).toBe('Your gym did not answer, so we could not confirm that this was sent. Try again in a few minutes.');
     expect(W.failedUnsure).toBe('Something went wrong, so we could not confirm that this was sent. Try again in a few minutes, or ask at the front desk.');
@@ -84,6 +89,9 @@ describe('part A: lines of a normal week', () => {
     expect(TALK_WORDS.failedRead).toBe('Could not load your messages. Pull down to try again.');
     expect(ASK_WORDS.failedRead).toBe('Could not load your questions. Pull down to try again.');
     expect(TALK_WORDS.replyUnsure).toBe('We could not confirm that this was sent. Pull down, and look at the conversation before you send it again.');
+    expect(TALK_WORDS.replyOffline).toBe(
+      'We could not confirm that this was sent. Check your internet. Then look at the conversation before you send it again.',
+    );
     expect(ASK_WORDS.takeBackFailed).toBe('We could not take your question back. Try again in a moment.');
     for (const line of [GYM_REPORT_WORDS.failed, PLAN_REQUEST_WORDS.failed]) {
       expect(line).toBe("Couldn't send it. Try again in a moment. If it still does not work, tell the desk.");
@@ -124,6 +132,13 @@ describe('part B: lines that a member meets sometimes', () => {
     expect(cardOf('Started 3 Mar').line).toBe('Started 3 Mar · Pull 1 · 3 sets done');
     expect(cardOf('Started 3 Mar').title).toBe('Workout in progress');
     expect(cardOf(null).line).toBe('Pull 1 · 3 sets done');
+  });
+
+  it('a past workout being logged never says "Started": that day is the day it was done', () => {
+    const tab = readFileSync(join(__dirname, '../../src/app/(tabs)/workout.tsx'), 'utf8');
+    expect(tab).toContain('const pastLog = useActiveWorkout((s) => s.pastLog);');
+    expect(tab).toContain('started: pastLog ? null : startedWords(startedAt, todayISO())');
+    expect(tab.match(/startedWords\(/g)).toHaveLength(1);
   });
 
   it('two photos a year or more apart say years and months, in both orders', () => {
@@ -175,9 +190,29 @@ describe('part B: lines that a member meets sometimes', () => {
 
   it('routines after an import: the number is the one that the import uses', () => {
     for (const line of [routinesAheadText('hevy'), routinesAheadText('strong'), NO_ROUTINES_BUILT]) expect(line).toContain(`${MIN_ROUTINE_USES} times or more`);
-    expect(routinesAheadText('hevy')).toBe('After your workouts come in, we build routines from the workouts you did 3 times or more.');
-    expect(routinesAheadText('strong')).toBe('Strong doesn’t export saved routines. After your workouts come in, we build routines from the workouts you did 3 times or more.');
-    expect(NO_ROUTINES_BUILT).toBe('We made no routines, because no workout in the file was done 3 times or more. You can make one on the Workout tab.');
+    const ahead = 'After your workouts come in, we build routines from the workouts that have their own name and that you did 3 times or more.';
+    expect(routinesAheadText('hevy')).toBe(ahead);
+    expect(routinesAheadText('strong')).toBe(`Strong doesn’t export saved routines. ${ahead}`);
+    expect(NO_ROUTINES_BUILT).toBe(
+      'We made no routines. We make one from a workout that has its own name and was done 3 times or more. You can make one on the Workout tab.',
+    );
+  });
+
+  it('60 workouts with the name that the app gave make no routine, and the lines say why', () => {
+    const file = (title: string, times: number): RebuildWorkout[] =>
+      Array.from({ length: times }, (_, i) => ({
+        title,
+        dayType: 'push',
+        dateISO: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, '0')}`,
+        exercises: [{ title: 'Bench Press (Barbell)', sets: [{ reps: 10, isWarmup: false }] }],
+      }));
+    expect(findRoutines(file('Evening workout', 60))).toEqual([]);
+    expect(findRoutines(file('Push A', MIN_ROUTINE_USES - 1))).toEqual([]);
+    expect(findRoutines(file('Push A', MIN_ROUTINE_USES)).map((r) => r.title)).toEqual(['Push A']);
+    // True for both files above: the two conditions, and no "no workout was done 3 times".
+    expect(NO_ROUTINES_BUILT).toMatch(/has its own name and was done 3 times or more/);
+    expect(NO_ROUTINES_BUILT).not.toMatch(/no workout/);
+    for (const app of ['hevy', 'strong'] as const) expect(routinesAheadText(app)).toMatch(/have their own name/);
   });
 
   it('machine steps in pounds: the numbers of the + and − buttons', () => {
