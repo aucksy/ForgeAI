@@ -12,7 +12,7 @@
 // and PHONE_CODES not "off" (a kill switch). docs/WHATSAPP-SETUP.md.
 //
 // MONEY. Every WhatsApp message costs money, so the limits are here on the server: per number 1 a minute,
-// 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with WhatsApp and the Become a
+// 3 an hour, 5 a day; per network address 10 an hour (60 an hour for members verifying with WhatsApp and the Become a
 // member page, F465: a gym's Wi-Fi is one address); for everyone PHONE_CODE_DAILY_CAP (default 200) a
 // day (India day), which switches sending off and logs loudly. Only Indian mobiles (+91, 10 digits, 6-9).
 // A hidden "website" box catches simple bots (the same trap as the demo and friend forms).
@@ -38,7 +38,7 @@ import { indianMobile as typedMobile } from '../../packages/theme/src/indianMobi
 export const CODE_MINUTES = 10;
 export const MAX_WRONG = 5;
 export const PROOF_MINUTES = 15;
-export const LIMITS = { perMinute: 1, perHour: 3, perDay: 5, perIpHour: 10, perIpHourMembers: 200 };
+export const LIMITS = { perMinute: 1, perHour: 3, perDay: 5, perIpHour: 10, perIpHourMembers: 60 };
 export const DEFAULT_DAILY_CAP = 200;
 export const GRAPH_VERSION = 'v27.0';
 export const TEMPLATE = 'login_code';
@@ -144,7 +144,7 @@ export function templateBody(phone, code, template = TEMPLATE, lang = 'en') {
 /**
  * Which limit an ask breaks, from the earlier asks' times (ms). null = fine. PURE.
  * opts.members (F465, 21 Dec 2026): members verifying with WhatsApp share one gym Wi-Fi, so their address limit is
- * 200 an hour, not 10 (60 until 24 Dec 2026). opts.busyCode: the address refusal says BUSY_HERE (it has its own words) instead of
+ * 60 an hour, not 10. opts.busyCode: the address refusal says BUSY_HERE (the app has words for it) instead of
  * TOO_MANY. The per-number limits are unchanged and still checked first. No opts = owner and paid paths (10).
  */
 export function limitFor({ phoneTimes, ipTimes }, nowMs, opts = {}) {
