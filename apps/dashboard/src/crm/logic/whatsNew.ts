@@ -1051,6 +1051,25 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1189, slice 1b: moves to ADMIN_NEWS at its own admin panel deploy. Words: member-words.
+    id: 'pending-next-request',
+    lines: [
+      {
+        text: 'After you save a new member, a button opens the next request to join of the day.',
+      },
+    ],
+  },
+  {
+    // R-1189 slice 2 (F583, one alert for a new person): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
+    // 0189 is live. Words: member-words.
+    id: 'pending-one-alert',
+    lines: [
+      {
+        text: 'When a person joins in the app and also asks you to add them, you now get one alert, not two: the alert for their request.',
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [
@@ -1129,54 +1148,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-1182 (request-done-by-hand 4.1), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
-    // 0182 is live (the first line is not true before it). Words: the table in the change's design.md.
-    id: 'pending-request-done-by-hand',
-    lines: [
-      {
-        text: 'When you renew a member on their page, their renewal request from the app now closes by itself.',
-      },
-      {
-        text: 'If you already did what a request asks for, "Approve" asks you before it adds anything a second time.',
-      },
-    ],
-  },
-  {
-    // R-1183 (offline-money-said 3.1), 23 Dec 2026: moves to ADMIN_NEWS with the first admin panel deploy that ships it (no
-    // migration). Words: the table in the change's design.md.
-    id: 'pending-offline-money-said',
-    lines: [
-      {
-        text: 'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" now say so on that device.',
-      },
-    ],
-  },
-  {
-    // R-1186 (desk-money-true 5.1), 23 Dec 2026: moves to ADMIN_NEWS with the first admin panel deploy that ships it (no
-    // migration). Words: the table in the change's design.md.
-    id: 'pending-desk-money-true',
-    lines: [
-      {
-        text: '"Fees due" no longer counts a plan that has not started. This is also true in "Your numbers" and in the Monday summary, so these numbers can go down. The money is not lost.',
-      },
-      {
-        text: 'Today and Dues now show that money apart, as "Booked, not started". It counts as due when the plan starts, or on its pay-by day.',
-        go: { label: 'Open Dues', path: '/money/dues' },
-      },
-      {
-        text: 'When you renew a member who still owes money on another plan, the form now shows that amount before you save.',
-      },
-      {
-        text: 'A member who already bought their next plan no longer shows as expiring, also when the new plan starts some days later.',
-      },
-      {
-        // R-1192 (F587, view-receipt-button).
-        text: 'Each payment in Money and on a member’s page now has “View receipt”. From there you can print the receipt or send it on WhatsApp.',
-        go: { label: 'Open Money', path: '/money' },
       },
     ],
   },

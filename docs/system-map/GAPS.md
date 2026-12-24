@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,882 app code files: 1,468 in the map, 352 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,886 app code files: 1,469 in the map, 355 linked, 62 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -18,18 +18,18 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Member app native modules | 29 | 20 | 2 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 27 | 25 | 0 | 2 |
-| Gym panel | 412 | 322 | 79 | 11 |
+| Gym panel | 415 | 322 | 82 | 11 |
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
 | Panel server | 47 | 39 | 8 | 0 |
 | HQ server | 29 | 26 | 2 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
-| Database changes (Supabase) | 163 | 105 | 50 | 8 |
+| Database changes (Supabase) | 164 | 106 | 50 | 8 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1882 | 1468 | 352 | 62 |
+| All | 1886 | 1469 | 355 | 62 |
 
 ## Needs a person (62)
 
@@ -122,7 +122,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (352)
+## Linked: check, then add to the map (355)
 
 ### Member app (185)
 
@@ -317,7 +317,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WatchSignalRead.kt`: F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt`: F-phone-1212 Watch shows the live workout and the rest countdown (phone…; F-phone-1213 Watch buttons log on the phone (Complete set, Done, +15 s…; F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 
-### Gym panel (79)
+### Gym panel (82)
 
 - `apps/dashboard/src/crm/assistant/catalogue.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-900 Open the AI Assistant (floating button, side panel on a…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-914 Try saying examples and the What the AI Assistant can do…; F-panel-915 Helper cards: a question back with choices, Where to do it…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/assistant/context.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-917 Privacy: phone numbers and email addresses in the owner's…. Named in their sources, not in their entry list.
@@ -390,6 +390,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/ui/forms/MemberSheet.tsx`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-1116 Enquiries: add, follow up, thank, turn into a member; Bring…; F-panel-205 Bring a friend thank-you: give the inviting member free…; F-panel-211 Enquiries list: who to call today, call or WhatsApp with a…; F-panel-212 Add an enquiry by hand; and 4 more. Used by `apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx`, `apps/dashboard/src/crm/ui/screens/Enquiries.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/forms/MemberSteps.tsx`: F-panel-1112 Plans and memberships: make plans, sell or renew, extend…; F-panel-402 Take the money online from the collect or sell sheet (UPI…; F-panel-414 Sell a membership (pick plan, start date, price or…; F-panel-415 Renew a membership (starts the day after the current plan…; F-panel-416 Sell or renew a personal training (PT) pack alongside the…; and 16 more. Used by `apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx`, `apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/landOn.ts`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-711 'Needs you' on Today (count, badge, list, sound and browser…; F-panel-807 App members list: who joined the gym from the app; F-panel-1113 Money: collect a payment, dues and collections tabs…; F-panel-307 Money -> Collections: every receipt in a date range, totals…; and 15 more. Used by `apps/dashboard/src/crm/ui/RequestLander.tsx`, `apps/dashboard/src/crm/shop/AppMembers.tsx`, `apps/dashboard/src/crm/ui/screens/Money.tsx` and 4 more (1 step away).
+- `apps/dashboard/src/crm/ui/notice.ts`: F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…. Used by `apps/dashboard/src/crm/ui/NeedsYou.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/screens/GymPhoneStep.tsx`: F-panel-107 All branches page: totals, lists and member search across…; F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…; F-panel-1102 Staff & sign-in: add or remove people, set their job, make…; F-panel-1104 Branches: All branches totals, branch switcher, add or…; F-panel-1105 Branding: gym logo and colours for the member app, logo…; and 30 more. Used by `apps/dashboard/src/crm/CrmApp.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/useEntryMachines.ts`: F-panel-1133 Entry machines (door/biometric): add or remove a machine…; F-panel-531 Entry machines: add or remove the gym's door machines, give…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/ui/usePanelRefresh.ts`: F-panel-1103 Gym records store: pull and push to the gym server…; F-panel-500 Move around the admin app (side menu, phone bottom bar…. Named in their sources, not in their entry list.

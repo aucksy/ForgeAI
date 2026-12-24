@@ -172,6 +172,10 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-plan-lists',
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
+      // R-1189 slice 1b: the button for the next request; waits only for its own panel deploy.
+      'pending-next-request',
+      // R-1189 slice 2: one alert for a new person; waits for 0189 to be live.
+      'pending-one-alert',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -181,12 +185,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
-      // R-1182: a renewal by hand closes the request; waits for 0182 and the panel deploy after it.
-      'pending-request-done-by-hand',
-      // R-1183: refused offline money is said where the desk asks for money; waits for the deploy that ships it.
-      'pending-offline-money-said',
-      // R-1186: money that is not due yet has its own words; waits for the deploy that ships it.
-      'pending-desk-money-true',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.
