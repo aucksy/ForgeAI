@@ -2118,4 +2118,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // F484: under the button that sends a receipt on WhatsApp (ui/useReceiptLink.ts RECEIPT_SEND_WORDS).
+  'Making the receipt link…': 'Receipt ka link ban raha hai…',
+  'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    '{name} ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'This sends the member a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
+    'Member ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+  'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.':
+    'Receipt ka link abhi taiyaar nahi hai. Kuch second rukiye, ya abhi button dabaiye aur receipt text mein jaayegi.',
+  'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "{label}" comes back.':
+    'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir "{label}" button wapas aa jaayega.',
+  'This receipt was just cancelled at another desk. Do not give it to the member.':
+    'Yeh receipt abhi doosre desk par cancel hui hai. Ise member ko mat dijiye.',
+  'There is no internet. “{label}” comes back when you are connected.':
+    'Internet nahi hai. Internet aane par “{label}” button wapas aa jaayega.',
 };

@@ -71,7 +71,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "CI 51563104266 (e0d8e6ed2, 24 Dec 2026 15:59) green: HQ and panel tests, journeys 3 of 3"
+      "evidence": "CI 51563104224 (e0d8e6ed2, 24 Dec 2026 15:59) green: HQ and panel tests, journeys 3 of 3"
     },
     "G5_review": {
       "done": true,
@@ -79,8 +79,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51563104224 (e0d8e6ed2) green: HQ and panel tests, hq-system-uat R-1245 (every state of the card, the test alert, the old address); pictures r1245-1 to 9 read. The alert on his own phone is the live proof (G7), with his yes of 24 Dec 2026, 16:37"
     },
     "G7_delivered": {
       "done": false,
