@@ -1,4 +1,4 @@
-# HQ rings Aakash's phone, also when HQ is closed (R-1238, F596)
+# HQ rings Aakash's phone, also when HQ is closed (R-1238, F612)
 
 An alarm must not depend on email alone.
 
