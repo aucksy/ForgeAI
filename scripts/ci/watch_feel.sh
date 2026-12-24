@@ -1352,6 +1352,102 @@ d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a ta
   result K-steps-tap INFO "not decided: $why"
 }
 
+d_dim_run() { # steps(0|1): wakes the dim rest screen with a touch, then sends the same item every 2 s until it dims again
+  # With 1 each item has 10 steps more, with 0 the items have no steps. Sets D_DIM (ms from the touch until the screen
+  # dimmed, 0 = never in 20 s) and D_DIM_N (items that the app took in that time). 1 = the touch did not wake the screen.
+  local end next from steps=6420 extra=""
+  D_DIM=0; D_DIM_N=0
+  d_mark
+  touch_wake
+  d_wait 5 d_line 'diag .* self-dim-exit touch' || return 1
+  end=$((SECONDS + 20))
+  while [ "$SECONDS" -lt "$end" ]; do
+    next=$((SECONDS + 2))
+    if [ "$1" = "1" ]; then
+      steps=$((steps + 10))
+      extra=",\"steps\":$steps"
+    fi
+    d_item_file "$D_SET$extra"
+    adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/d-item.json)\"" >/dev/null 2>&1 || true
+    while :; do
+      d_line 'diag .* self-dim-enter' && break 2
+      [ "$SECONDS" -ge "$next" ] && break
+      sleep 0.3
+    done
+  done
+  D_COPY="$(d_log)"
+  from="$(d_ms 'diag .* self-dim-exit touch')"
+  end="$(d_ms 'diag .* self-dim-enter')"
+  if [ "$end" -gt 0 ]; then D_DIM=$((end - from)); fi
+  D_DIM_N="$(awk '/self-dim-enter/ { exit } /diag .* qa-workout seq/ { n++ } END { print n + 0 }' <<< "$D_COPY")"
+  return 0
+}
+d_dim_near() { [ "$1" -gt 0 ] && [ "$2" -gt 0 ] && [ $(($1 - $2)) -le 2000 ] && [ $(($2 - $1)) -le 2000 ]; } # both dimmed, 2 s or less apart
+d_dim_judge() { # the two times of d_steps_dim, and what they say
+  local without with s
+  if ! d_item "$D_SET"; then
+    result K-steps-dim INFO "not decided: the item did not reach the app"
+    return
+  fi
+  if ! d_wait 20 d_line 'diag .* self-dim-enter'; then
+    result K-steps-dim INFO "not decided: the app did not dim its screen in 20 s"
+    return
+  fi
+  # Without new steps: the same items, so only the number is different in the second time.
+  if ! d_dim_run 0 || [ "$D_DIM" = "0" ] || [ "$D_DIM_N" -lt 3 ]; then
+    result K-steps-dim INFO "not decided: without new steps the screen dimmed $D_DIM ms after a touch (0 = not seen), with $D_DIM_N items"
+    return
+  fi
+  without=$D_DIM
+  if ! d_dim_run 1; then
+    result K-steps-dim INFO "not decided: a touch did not wake the dim screen before the new steps"
+    return
+  fi
+  with=$D_DIM
+  if ! d_dim_near "$with" "$without"; then # one more time: a slow cloud watch is no fault of the app
+    log "K-steps-dim: first try $with ms with new steps (0 = never in 20 s), $without ms without"
+    # Still bright: a touch would wake nothing. The items have stopped, so the screen has to dim now.
+    if [ "$with" = "0" ] && ! d_wait 14 d_line 'diag .* self-dim-enter'; then
+      result K-steps-dim FAIL "with new steps every 2 s the screen did not dim in 20 s, and not in 14 s after the newest one; without new steps it dimmed after $without ms"
+      return
+    fi
+    if ! d_dim_run 1; then
+      result K-steps-dim INFO "not decided: with new steps $with ms (0 = never in 20 s), without $without ms, and the touch for the second try did not wake the screen"
+      return
+    fi
+    with=$D_DIM
+    if ! d_dim_near "$with" "$without"; then
+      result K-steps-dim FAIL "with new steps every 2 s the screen dimmed after $with ms (0 = never in 20 s), at the second try too; without new steps after $without ms. The two have to be 2 s or less apart"
+      return
+    fi
+  fi
+  d_look d-steps-dim
+  s="$(d_number d-steps-dim)"
+  d_pic d-steps-dim
+  if [ "$D_DIM_N" -ge 3 ] && grep -qE '^[0-9]+$' <<< "$s" && [ "$s" -gt 6430 ]; then
+    result K-steps-dim PASS "the screen dimmed $with ms after a touch with new steps every 2 s ($D_DIM_N times, now $s), and $without ms without new steps"
+  else
+    result K-steps-dim INFO "not decided: dimmed after $with ms with and $without ms without new steps, but the new number was not seen on the screen (\"$s\", $D_DIM_N items)"
+  fi
+}
+d_steps_dim() { # K-steps-dim, scenario "Only the steps change": new steps do not keep the screen bright. 60 to 90 s
+  local t0=$SECONDS
+  # The watch's own steps would come in between: no permission, so only the made-up count changes.
+  if ! d_perm revoke; then
+    result K-steps-dim INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  d_aod 0 # only then the app dims the screen itself
+  d_arm "$D_UP"
+  adb shell settings put system screen_off_timeout 12000 || true # how long the app waits before it dims (SelfDim.timeoutMs)
+  d_mark
+  rest_set; ENDS_IN=600; load d-steps-dim
+  d_dim_judge
+  adb shell settings put system screen_off_timeout 1800000 || true
+  d_aod 1
+  log "K-steps-dim took $((SECONDS - t0)) s"
+}
+
 d_sum() { # the last word on parts D and E: how many of each, and the name of each check that is not PASS (INFO is not red)
   awk '/^(PASS|INFO|FAIL) / { n[$1]++; sub(/:$/, "", $2); if ($1 != "PASS") rest = rest (rest ? ", " : "") $2 " (" $1 ")" }
     END { printf "Parts D and E: %d PASS, %d INFO, %d FAIL\n", n["PASS"], n["INFO"], n["FAIL"]; print "Not PASS: " (rest ? rest : "none") }' "$RES"
@@ -2166,6 +2262,7 @@ elif [ "$PART" = "all" ] || [ "$PART" = "rest" ]; then
   d_gone
   d_link
   d_tap_safe
+  d_steps_dim
   adb logcat -d > "$OUT/logcat-part-d.txt" 2>/dev/null || true
   d_restore
   log "Part D took $((SECONDS - D_T0)) s"
