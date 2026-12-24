@@ -11,11 +11,15 @@
  *     the desk, so the sale shows as a due. Its requestId is the request's id, so a second tap
  *     (or a retry after a lost answer) finds the same sale instead of selling twice.
  * Only then is the server told (owner_decide_plan_request), and it checks that record is there.
+ *
+ * R-1182 (openspec request-done-by-hand): the desk may have done the request by hand already. A plan that was sold on
+ * the member's page has another id than the request, so newerPlanFor (a renewal) and handPauseFor (a pause) find it,
+ * and the desk is asked before a second sale or a second pause. The server has the same rule (0182).
  */
 
 import type { SellMembershipInput } from '../data/adapter';
 import type { DateISO, Member, Membership, Payment, Plan } from '../types';
-import { diffDays, formatDay } from './dates';
+import { addDays, dateISOFromEpoch, diffDays, formatDay, isValidDateISO } from './dates';
 import { DEFAULT_PAYMENT_METHOD } from './payments';
 import { isPtMembership, isPtPlan } from './pt';
 import { saleDefaults, validateSale } from './selling';
@@ -101,6 +105,11 @@ export function freezeReason(id: string): string {
   return `Freeze - asked in the app (${requestMark(id)})`;
 }
 
+/** The request's mark in a reason that freezeReason wrote ("app #1a2b3c4d"); null for a reason of the desk. PURE. */
+export function markInReason(reason: string): string | null {
+  return /\((app #[^\s)]{8})\)$/.exec(reason.trim())?.[1] ?? null;
+}
+
 /** The days a pause covers (first and last both count). PURE. */
 export function pauseDays(from: DateISO, to: DateISO): number {
   return diffDays(from, to) + 1;
@@ -140,6 +149,118 @@ export function planFreeze(r: PlanRequestRow, memberships: readonly Membership[]
   if (!target) return { ok: false, problem: PLAN_REQUEST_DESK_WORDS.nothingToPause };
   if (days < 1 || days > 365) return { ok: false, problem: PLAN_REQUEST_DESK_WORDS.badDays };
   return { ok: true, membershipId: target.id, days, reason: freezeReason(r.id), alreadyDone: false };
+}
+
+const HOUR_MS = 3_600_000;
+
+/**
+ * R-1182 (design D0): does this plan answer a renewal request asked at `r.createdAt`? The same rule as the server's
+ * _plan_answers_request (0182): the member's gym plan, not cancelled, not imported, that starts at most 7 days before
+ * the India day of the request and ends today or later. And it was sold after the request: `createdAt` is the desk's own
+ * clock, so up to 1 hour before still counts. A value that is missing or cannot be read: no. PURE.
+ */
+export function answersRequest(m: Membership, r: Pick<PlanRequestRow, 'rosterId' | 'createdAt'>, today: DateISO): boolean {
+  if (m.memberId !== r.rosterId || m.cancelled || m.importId || isPtMembership(m)) return false;
+  if (!Number.isFinite(r.createdAt) || r.createdAt <= 0) return false;
+  if (!Number.isFinite(m.createdAt) || m.createdAt < r.createdAt - HOUR_MS) return false;
+  const asked = dateISOFromEpoch(r.createdAt);
+  if (!asked || !isValidDateISO(m.startsOn) || !isValidDateISO(m.endsOn)) return false;
+  return m.startsOn >= addDays(asked, -7) && m.endsOn >= today;
+}
+
+type AskedRenewal = Pick<PlanRequestRow, 'id' | 'rosterId' | 'createdAt'> & { kind?: PlanRequestKind };
+
+/**
+ * R-1182 (D4): the plan the desk sold by hand for this renewal request (the one that ends last), or null. The WIDE rule:
+ * it only decides if the desk is asked, so a day pass counts too. PURE.
+ */
+export function newerPlanFor(r: AskedRenewal, memberships: readonly Membership[], today: DateISO): Membership | null {
+  if (r.kind === 'freeze') return null;
+  let best: Membership | null = null;
+  for (const m of memberships) {
+    if (m.requestId === r.id || !answersRequest(m, r, today)) continue;
+    if (!best || m.endsOn > best.endsOn) best = m;
+  }
+  return best;
+}
+
+/** A plan that was not asked for closes a request by itself only when it runs this long (first and last day count). */
+const CLOSES_FROM_DAYS = 15;
+
+/**
+ * R-1182 (D0): the plan that closes this renewal request with no question, or null. The NARROW rule, the same as the
+ * server's _plan_closes_request (0182): it answers the request, and it is the plan that was asked for or runs 15 days or
+ * more. So a day pass sold while she decides never closes a request for 3 months. PURE.
+ */
+export function planClosing(r: AskedRenewal & Pick<PlanRequestRow, 'planId'>, memberships: readonly Membership[], today: DateISO): Membership | null {
+  return newerPlanFor(
+    r,
+    memberships.filter((m) => m.planId === r.planId || (isValidDateISO(m.startsOn) && isValidDateISO(m.endsOn) && diffDays(m.startsOn, m.endsOn) + 1 >= CLOSES_FROM_DAYS)),
+    today,
+  );
+}
+
+/** The line extra days leave in a plan's notes (data/local.ts extendMembership; the server's reward, 0025). */
+const EXTRA_DAYS_LINE = /^\+(\d+) days \(/;
+const APP_MARK = 'app #';
+/** Extra days that are a present, never a pause: the server's reward (0025, no stamp) and "Bring a friend" (referrals.ts). */
+const OFFER_LINE = /^\+\d+ days \(Reward - Workout offer\)/;
+const FRIEND_LINE = /^\+\d+ days \(Reward - Bring a friend/;
+
+/**
+ * R-1182 (D5): the extra days the desk gave by hand after this pause request, or null: the member's gym plan that is
+ * not cancelled and still runs on the first day of the pause, that got days last. A plan with no stamp (days given
+ * before R-1182, or by the server) is read from the last line of its notes and the time of its last change. Days that
+ * an Approve added carry the mark "app #..." and never count, and neither do rewards. A stamped day may lie up to an hour
+ * before the request: the desk's clock may be slow (as answersRequest does for a renewal). PURE.
+ */
+export function handPauseFor(r: Pick<PlanRequestRow, 'kind' | 'from' | 'rosterId' | 'createdAt'>, memberships: readonly Membership[]): { plan: Membership; days: number } | null {
+  if (r.kind !== 'freeze' || !r.from) return null;
+  let best: { plan: Membership; days: number; at: number } | null = null;
+  for (const m of memberships) {
+    if (m.memberId !== r.rosterId || m.cancelled || isPtMembership(m) || m.endsOn < r.from) continue;
+    const lines = (m.notes ?? '').split('\n').map((x) => x.trim());
+    const stamped = typeof m.extraDaysAt === 'number';
+    const last = stamped ? lines.filter((x) => EXTRA_DAYS_LINE.test(x) && !OFFER_LINE.test(x)).pop() : lines[lines.length - 1];
+    const written = Number(EXTRA_DAYS_LINE.exec(last ?? '')?.[1] ?? 0);
+    const days = stamped ? (m.extraDays ?? written) : written;
+    const at = m.extraDaysAt ?? m.updatedAt;
+    const reward = OFFER_LINE.test(last ?? '') || FRIEND_LINE.test(last ?? '');
+    if (!(days > 0) || reward || !(at > r.createdAt - (stamped ? HOUR_MS : 0)) || (last ?? '').includes(APP_MARK)) continue;
+    if (!best || at > best.at) best = { plan: m, days, at };
+  }
+  return best ? { plan: best.plan, days: best.days } : null;
+}
+
+/** R-1182 (D4, D5): what the desk did by hand already. `days`: the extra days of a pause; null for a renewal. */
+export interface DoneByHand {
+  plan: Membership;
+  days: number | null;
+}
+
+/**
+ * R-1182 (D4, D5): what to ask about before Approve or Decline goes on, or null: go on as before. A sale or extra days
+ * that an earlier Approve of this same request saved (its answer was lost) are never asked about. PURE.
+ */
+export function doneByHand(r: PlanRequestRow, memberships: readonly Membership[], today: DateISO): DoneByHand | null {
+  if (r.kind === 'renew') {
+    if (memberships.some((m) => m.requestId === r.id && !m.cancelled)) return null;
+    const plan = newerPlanFor(r, memberships, today);
+    return plan ? { plan, days: null } : null;
+  }
+  const own = planFreeze(r, memberships);
+  return own.ok && own.alreadyDone ? null : handPauseFor(r, memberships);
+}
+
+/**
+ * R-1182 (D5): what the front desk, who may not give free days, can do with a pending pause: 'open' = Approve and
+ * Decline (the days of this request are there already), 'given' = nothing (the owner gave days by hand), 'owner' =
+ * Decline only. PURE.
+ */
+export function staffPause(r: PlanRequestRow, memberships: readonly Membership[]): 'open' | 'given' | 'owner' {
+  const own = planFreeze(r, memberships);
+  if (own.ok && own.alreadyDone) return 'open';
+  return handPauseFor(r, memberships) ? 'given' : 'owner';
 }
 
 export type RenewPlan =
@@ -203,6 +324,8 @@ export function planRenewal(
       soldBy: taker.id,
       soldByName: taker.name,
       requestId: r.id,
+      // R-1182: the store looks once more, inside the save, for a plan sold by hand (AlreadyRenewedError).
+      forRequest: { id: r.id, createdAt: r.createdAt },
     },
   };
 }
@@ -246,10 +369,49 @@ export const PLAN_REQUEST_DESK_WORDS = {
   failed: 'Could not save. Check the internet and try again.', // member-words
 } as const;
 
+/**
+ * R-1182: the question before a second sale or a second pause (design, table "Words"). The two questions, the button
+ * with the number of days are the functions below. English only, like the card.
+ */
+export const PLAN_REQUEST_ASK_WORDS = {
+  yes: 'Yes, close the request', // member-words
+  sellAgain: 'No, sell one more plan', // member-words
+  declineAnyway: 'No, decline it', // member-words
+  pauseStaff: 'Only the owner can approve a pause.', // member-words
+  pauseStaffGiven: 'The owner gave extra days for this. Only the owner can close it.', // member-words
+  /** The request was answered at another desk while this list was old. */
+  answered: 'Someone already answered this request. The list is up to date now.', // member-words
+  /** "Yes, close the request" and the server says that this plan is no answer to it (NOT_DONE). */
+  notClosed: 'The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan.', // member-words
+} as const;
+
+/** "Asha already has a newer plan: Gold 3 months, until 22 Mar 2027. Did this answer the request?" PURE. */
+export function renewAskWords(name: string, plan: Pick<Membership, 'planName' | 'endsOn'>): string {
+  return `${name} already has a newer plan: ${plan.planName}, until ${formatDay(plan.endsOn)}. Did this answer the request?`; // member-words
+}
+
+/** "Asha's plan already got 7 extra days after this request. Was that this pause?" PURE. */
+export function pauseAskWords(name: string, days: number): string {
+  return `${name}'s plan already got ${days === 1 ? '1 extra day' : `${days} extra days`} after this request. Was that this pause?`; // member-words
+}
+
+/** The "No" button of that question at Approve: "No, add 7 more days" (the days the request asks for). PURE. */
+export function addDaysAgainButton(days: number): string {
+  return days === 1 ? 'No, add 1 more day' : `No, add ${days} more days`; // member-words
+}
+
+/** R-1182 (D10): the note after a sale made with no internet met another plan for the same days. PURE. */
+export function twoPlansNote(name: string, other: Pick<Membership, 'planName' | 'endsOn'>): string {
+  return `${name} got two plans for the same days: one from this device without internet, and ${other.planName}, until ${formatDay(other.endsOn)}. Open their page and cancel one if it is a mistake.`; // member-words
+}
+
+/** What an error says: an Error, the gym server's { message }, or a text. */
+const errorText = (err: unknown): string => (isObj(err) ? str(err.message) : typeof err === 'string' ? err : '');
+
 /** Plain words for the server's refusal of a decision. PURE. */
 export function decideErrorWords(err: unknown): string {
-  const text = isObj(err) ? str(err.message) : err instanceof Error ? err.message : typeof err === 'string' ? err : '';
-  if (/\bALREADY_DECIDED\b/.test(text)) return 'Someone already answered this request. The list is up to date now.'; // member-words
+  const text = errorText(err);
+  if (/\bALREADY_DECIDED\b/.test(text)) return PLAN_REQUEST_ASK_WORDS.answered;
   if (/\bGONE\b/.test(text)) return 'This request is no longer there. The member may have taken it back.'; // member-words
   if (/\bNOT_DONE\b/.test(text)) return 'Not saved yet. Check the internet and press Approve again.'; // member-words
   if (/\bSUSPENDED\b/.test(text)) return 'Your gym account is on hold, so requests can’t be answered now.'; // member-words
@@ -268,4 +430,12 @@ export function approveErrorWords(err: unknown): string {
   const text = err instanceof Error ? err.message.trim() : '';
   if (/\s/.test(text) && /[.!]$/.test(text) && !/fetch|network|timed out|failed to/i.test(text)) return text;
   return PLAN_REQUEST_DESK_WORDS.failed;
+}
+
+/**
+ * R-1182: words for a failed "Yes, close the request". NOT_DONE for a renewal: the server does not take this plan as the
+ * answer (it has no 0182 yet, or it saved the plan before the request), so "press Approve again" would be wrong. PURE.
+ */
+export function closeErrorWords(kind: PlanRequestKind, err: unknown): string {
+  return kind === 'renew' && /\bNOT_DONE\b/.test(errorText(err)) ? PLAN_REQUEST_ASK_WORDS.notClosed : approveErrorWords(err);
 }

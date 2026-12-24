@@ -157,8 +157,8 @@ describe('the receipts sweep after a lost reply', () => {
 
 describe('the approved renewal line once its plan is paid another way', () => {
   it('never says "Collect the fee at the desk" for a plan already fully paid (money taken back saved to it, or paid at the desk)', () => {
-    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 0, receiptSaved: false })).toBe('This plan is fully paid, so there is nothing to collect.');
-    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 150000, receiptSaved: false }), 'still due: the desk line, as before').toBeNull();
+    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 0, totalP: 150000, receiptSaved: false })).toBe('This plan is fully paid, so there is nothing to collect.');
+    expect(renewDoneNote({ kind: 'none' }, { unpaidP: 150000, totalP: 150000, receiptSaved: false }), 'still due: the desk line, as before').toBeNull();
     expect(renewDoneNote({ kind: 'none' }, null)).toBeNull();
   });
 });

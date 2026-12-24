@@ -34,6 +34,8 @@ function view(over: Partial<MemberView> = {}, id = 'm1', name = 'Rahul Sharma'):
     state: 'expiring',
     daysRemaining: 3,
     outstandingP: 0,
+    dueNowP: over.outstandingP ?? 0,
+    renewsOn: null,
     lastVisitOn: null,
     daysSinceVisit: null,
     ...over,

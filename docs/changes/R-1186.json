@@ -1,0 +1,138 @@
+{
+  "id": "R-1186",
+  "title": "The desk reads the true money, and the same number on every page",
+  "lane": "full",
+  "family": "SAME-FACT-TWO-RULES and GOOD-CASE-WORDS: every place that says what is owed, who is ending, or that something was sent",
+  "findings": [
+    "audit 23 Dec 2026: desk money, cause D-52",
+    "R-852 (Q2 and Q3)",
+    "openspec/changes/desk-money-true"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [],
+  "file_boundary": [
+    "apps/dashboard/e2e/collections.spec.mjs",
+    "apps/dashboard/e2e/desk-money-true.spec.mjs",
+    "apps/dashboard/e2e/desk2.spec.mjs",
+    "apps/dashboard/e2e/dues.spec.mjs",
+    "apps/dashboard/e2e/launch-uat.spec.mjs",
+    "apps/dashboard/e2e/messages.spec.mjs",
+    "apps/dashboard/e2e/r450-uat.spec.mjs",
+    "apps/dashboard/e2e/r893-g6.spec.mjs",
+    "apps/dashboard/src/crm/assistant/answer.ts",
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/assistant/suggestions.ts",
+    "apps/dashboard/src/crm/branches/logic.ts",
+    "apps/dashboard/src/crm/demo/showcase.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/appReach.ts",
+    "apps/dashboard/src/crm/logic/attendance.ts",
+    "apps/dashboard/src/crm/logic/audience.ts",
+    "apps/dashboard/src/crm/logic/cameInToday.ts",
+    "apps/dashboard/src/crm/logic/collections.ts",
+    "apps/dashboard/src/crm/logic/homeTiles.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/ownerNumbers.ts",
+    "apps/dashboard/src/crm/logic/payments.ts",
+    "apps/dashboard/src/crm/logic/weekSummary.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/pay/SendToApp.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/ui/screens/Members.tsx",
+    "apps/dashboard/src/crm/ui/screens/Money.tsx",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/assistant/answer.test.ts",
+    "apps/dashboard/test/crm/deskMoneyTrue.test.ts",
+    "apps/dashboard/test/crm/homeTiles.test.ts",
+    "apps/dashboard/test/crm/launchFixes.test.ts",
+    "apps/dashboard/test/crm/membership.test.ts",
+    "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
+    "apps/dashboard/test/crm/ownerNumbers.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/test/crm/whatsapp.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1186.json",
+    "docs/changes/R-852.json",
+    "docs/legal/data-flows.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/FIX-QUEUE.md",
+    "docs/system-map/features.json",
+    "openspec/changes/desk-money-true/.openspec.yaml",
+    "openspec/changes/desk-money-true/design.md",
+    "openspec/changes/desk-money-true/proposal.md",
+    "openspec/changes/desk-money-true/review.md",
+    "openspec/changes/desk-money-true/specs/desk-money/spec.md",
+    "openspec/changes/desk-money-true/specs/receipt-message/spec.md",
+    "openspec/changes/desk-money-true/tasks.md",
+    "openspec/changes/desk-money-true/verify.md",
+    "openspec/changes/request-done-by-hand/tasks.md"
+  ],
+  "screens": [
+    "Today (admin panel)",
+    "Members (admin panel)",
+    "Visits (admin panel)",
+    "Member page (admin panel)",
+    "Dues (admin panel)",
+    "Renew (admin panel)",
+    "Collect payment (admin panel)",
+    "Receipt (admin panel)",
+    "Your numbers (admin panel)",
+    "All branches (admin panel)",
+    "AI assistant (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Member form (admin panel)",
+    "Messages (admin panel)",
+    "Shop order (admin panel)",
+    "Business growth (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md Root cause for each item"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/desk-money-true/design.md; no new design: words, sums and one grey button state in rows that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 23 Dec 2026: 10 findings, all answered in review.md before any code; second look READY"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/deskMoneyTrue.test.ts run on the old code, 23 Dec 2026: 44 of 46 red, 2 green (the 0 day and 8 day cases)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

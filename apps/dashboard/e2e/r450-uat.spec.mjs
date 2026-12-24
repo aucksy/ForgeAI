@@ -244,7 +244,7 @@ test.describe('R450 phone (375 px, Android Chrome)', () => {
       await expect(duesRow(page, m.name)).toContainText('1 membership not fully paid · ');
     }
     await expect(tile(page, 'Over 60 days')).toContainText('0 memberships not fully paid');
-    await expect(tile(page, 'Not started yet')).toContainText('0 memberships not fully paid');
+    await expect(tile(page, 'Booked, not started')).toContainText('0 memberships not fully paid');
     // Negative: no bare "N memberships" anywhere on the page.
     await expect(page.getByRole('main').getByText(BARE_COUNT)).toHaveCount(0);
     // One membership each: tiles and filters cannot differ, so no extra line.

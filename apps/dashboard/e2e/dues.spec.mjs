@@ -68,7 +68,7 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
     await expect(row).toContainText(m.group);
     await expect(row).toContainText('₹2,000');
   }
-  await expect(tile(page, 'Not started yet')).toContainText('₹0');
+  await expect(tile(page, 'Booked, not started')).toContainText('₹0');
   // Oldest debt first: 70, then 40, then 10 days.
   const names = await page.getByRole('main').getByRole('link').filter({ hasText: /Komal|Lalit|Manju/ }).allTextContents();
   expect(names.map((n) => n.trim())).toEqual(['Manju Yadav', 'Lalit Bansal', 'Komal Saini']);
@@ -89,7 +89,7 @@ test('J14 dues list: 10, 40 and 70 days in their age groups; collect from the li
   await c.getByLabel('Paid by').selectOption({ label: 'UPI' });
   await c.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c).toBeHidden();
-  await expect(page.getByText('Payment saved.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Payment saved. Receipt 2026-27/0001.', { exact: true })).toBeVisible();
 
   // He leaves the list; his age group empties; the badge and every total drop by one person.
   await expect(duesRow(page, 'Lalit Bansal')).toHaveCount(0);
