@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The heart rate on the watch is the one of now
-In an open workout the watch SHALL show a heart rate as live only when the newest reading of its sensor is a real number that the sensor does not call bad. A bad mark SHALL count only after the sensor gave a good mark since MettleUp was opened on the watch. In each other state it SHALL show the previous good number in grey for at most 10 seconds, and then "Reading…", or at once "Check strap" when the sensor says that the watch is off the wrist. It SHALL NOT show a bare "—" while the sensor runs. This holds on the set page, on the effort question, on "Not saved", in the rest and on the app's own dimmed screen.
+In an open workout the watch SHALL show a heart rate as live only when the newest reading of its sensor is a real number that the sensor does not call bad. A bad mark SHALL count only after the sensor gave a good mark since it started (it starts when MettleUp opens on the watch, and again each time the screen lights up). In each other state it SHALL show the previous good number in grey for at most 10 seconds, and then "Reading…", or at once "Check strap" when the sensor says that the watch is off the wrist. It SHALL NOT show a bare "—" while the sensor runs. This holds on the set page, on the effort question, on "Not saved", in the rest and on the app's own dimmed screen.
 #### Scenario: H1 the strap is loose and the sensor marks its number as bad
 - **WHEN** the watch showed 140 from a reading with a good mark, and the next reading is 75 with the mark "no contact" or "unreliable"
 - **THEN** 140 stays in grey, 75 never shows, and 10 seconds after the reading of 140 the words "Reading…" show
@@ -25,8 +25,9 @@ In an open workout the watch SHALL show a heart rate as live only when the newes
 - **THEN** no heart, no words and no "—" show, the steps stand alone in the middle of the rest, and the sets and the rest work
 - **AND** a watch with no heart sensor shows the same
 #### Scenario: H7 a watch that calls every number bad
-- **WHEN** each number above 0 since MettleUp was opened on the watch has the mark "no contact" or "unreliable"
+- **WHEN** each number above 0 since the sensor started has the mark "no contact" or "unreliable"
 - **THEN** its numbers show as live, as today, and the watch does not stay on "Reading…"
+- **AND** each time the screen lights up again the first numbers show at once, as today, also when the sensor calls them bad
 #### Scenario: H8 the phone is away
 - **WHEN** the phone is away or its app is closed
 - **THEN** the heart rate on the watch works as always, because it comes from the watch's own sensor
@@ -34,6 +35,7 @@ In an open workout the watch SHALL show a heart rate as live only when the newes
 #### Scenario: H9 the sensor does not work at all
 - **WHEN** the watch says that heart rate is not available now, or refuses to start it
 - **THEN** the bright screen shows a grey "—" and the dimmed screen shows no heart, as today
+- **AND** numbers with a bad mark that still come do not change this when a good one came before; the next good number does
 #### Scenario: H10 the sensor's state is unknown
 - **WHEN** the sensor says that its state is unknown, and no number came yet
 - **THEN** "Reading…" shows on the bright and on the dimmed screen, never "—" and never an empty place

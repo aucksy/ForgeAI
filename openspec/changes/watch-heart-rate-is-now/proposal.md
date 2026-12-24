@@ -16,7 +16,7 @@ Four small gaps of the same family are still open:
 
 **Is it in the live app?** Yes, all four. They were found by reading the code; no member told us. Google's own page says that a number with one of these two marks should be thrown away. How often a real watch sends one is **not proven**: a cloud watch has no wrist.
 
-**The limit that stays:** a watch that has given no good mark since MettleUp was opened on it works as today. So a strap that is loose from the start can still show a wrong number in white. Without this limit, a watch that calls every number bad would lose its heart rate.
+**The limit that stays:** a watch that has given no good mark since its sensor started (when MettleUp opens, and each time the screen lights up) works as today. So a strap that is loose from the start can still show a wrong number in white. Without this limit, a watch that calls every number bad would lose its heart rate.
 
 **What does not change:** no new words, no new screen, no heart rate on the phone. MettleUp shows the heart rate on the watch only. It is never saved and never sent, so no average, history or score can be wrong because of this.
 
@@ -28,7 +28,7 @@ Four small gaps of the same family are still open:
 - **Right problem?** Partly. The fault that the audit wrote down is gone. What is left is smaller: a number that the sensor itself does not trust looks like a real one.
 - **Simpler way?** Close the row and build nothing. That is honest too: nobody complained, and nothing is saved. I still pick the change, because the first gap is one short rule in one place, and a wrong number in white is worse than "Reading…".
 - **What we do not build:** a battery meter, an average or a highest heart rate, "Check strap" after a long "Reading…", and a slower countdown on the dimmed screen.
-- **Risk:** the rule could take the heart rate off a watch that works today. The guard: a bad mark counts only on a watch that gave a good mark before. What is left: a watch that gives a few good marks and then only bad ones shows "Reading…". One look on the owner's own wrist, with one real set, comes with the first test build (task 3.3). Taking the rule back is a few lines, and they are named there.
+- **Risk:** the rule could take the heart rate off a watch that works today. The guard: a bad mark counts only on a watch that gave a good mark before. The guard begins again at each start of the sensor, because many watches call their first numbers bad (review R1). What is left: a watch that gives a few good marks and then only bad ones shows "Reading…"; and marks that change each second make the number change between white and grey (review R4), which only a real wrist shows. One look on the owner's own wrist, with one real set, comes with the first test build (task 3.3). Taking the rule back is a few lines, and they are named there.
 
 ## Root cause
 | Fault | Priority | What went wrong | Stage that missed it, and why | Gap type |

@@ -731,23 +731,21 @@ d_begin() { # the watch as parts D and E need it; d_restore takes it back
 D_END='End rest|End the rest and open the next set'
 d_heart_now() { # words over "bpm". C-80, K-heart-now: a watch that calls every number bad still shows its numbers
   local h="$1"
-  if grep -qE '^[0-9]+$' <<< "$h"; then
-    result K-heart-now PASS "a heart number shows: $h"
+  if ! d_line 'heart: mark (no contact|unreliable)' || d_line 'heart: mark good'; then
+    result K-heart-now INFO "not decided (\"$h\"): this image did not send only bad marks. HeartReadingTest proves the rule"
     return
   fi
-  if ! d_line 'heart: mark (no contact|unreliable)'; then
-    result K-heart-now INFO "not decided: no heart number (\"$h\"), and the log has no number with a bad mark"
+  if grep -qE '^[0-9]+$' <<< "$h"; then
+    result K-heart-now PASS "only bad marks, and a heart number shows: $h"
     return
   fi
   d_look d-heart-now
   h="$(d_vital d-heart-now bpm)"; h="${h#*$'\t'}"
   d_pic d-heart-now
   if grep -qE '^[0-9]+$' <<< "$h"; then
-    result K-heart-now PASS "a heart number shows, one look later: $h"
-  elif [ "$D_IS" != "rest" ] || [ "$h" != "Reading…" ] || d_line 'heart: mark good'; then
-    result K-heart-now INFO "not decided: $D_IS, \"$h\"; the watch gave a good mark too, or it said something else than Reading"
-  else
-    result K-heart-now FAIL "the watch gave only numbers with a bad mark, and the screen says \"$h\" in place of them"
+    result K-heart-now PASS "only bad marks, and a heart number shows, one look later: $h"
+  else # a 0 or a quiet sensor after one bad number also ends in "Reading…", and the log does not show that: never a FAIL
+    result K-heart-now INFO "look at the picture d-heart-now: only bad marks in the log, and the screen ($D_IS) says \"$h\""
   fi
 }
 d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app's own dim screen; long name; "End rest"

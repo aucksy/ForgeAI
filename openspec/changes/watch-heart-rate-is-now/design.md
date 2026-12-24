@@ -15,7 +15,7 @@ Short names: WEAR = `apps/mobile/android/wear/src/main/java/com/forgeai/wear`, W
 | Moment | Today | After |
 |---|---|---|
 | The sensor sends numbers with a bad mark, and it gave a good mark before | These numbers, in white | The last good number grey for 10 seconds, then "Reading…" |
-| The sensor gave only bad marks since MettleUp was opened on the watch | These numbers, in white | The same (the guard; the limit that stays) |
+| The sensor gave only bad marks since it started (MettleUp opens, or the screen lights up) | These numbers, in white | The same (the guard; the limit that stays) |
 | The sensor gives 0, or says "unknown", and no number came yet | "—"; dimmed: an empty place | "Reading…" on both |
 | Watch off the wrist and back on | "Check strap", then perhaps the old number for up to 10 seconds | "Check strap", "Reading…", then a new number |
 | Watch off, and it locks or goes dark; 0 after a number; permission taken away; phone away | As in the spec | The same |
@@ -101,6 +101,7 @@ internal class HeartMarks(private val say: (String) -> Unit) {
 **WEAR/HeartRate.kt, `HeartMarks` (S1, S1b):**
 1. Above `private var said = ""`: `private var goodMark = false`.
 2. `.takeLast(1)` goes.
+0. After the review (R1): `fun fresh()` sets `goodMark` to false, and `HeartRate.start()` calls it after `wanted = true`; T3b proves it.
 3. Directly after the `}` of the `when`: `if (word == "good" && point.value > 0.0) goodMark = true` (a good mark on a 0 does not count; found in the build).
 4. The last line `point.value` becomes:
 ```kotlin
@@ -310,7 +311,7 @@ Red on commit 1: T1, T2, T5, T7. Green on both: T3, T4, T6.
 
 ```
 
-### T10 in FEEL, the cloud check K-heart-now
+### T10 in FEEL, the cloud check K-heart-now (after the review: never FAIL, and PASS only with bad marks alone; the text in the script is the valid one)
 The function goes directly before `d_rest_mix() {`. Its call, `  d_heart_now "${h#*$'\t'}"`, goes in `d_rest_mix` directly before the first line `  d_arm "$D_DOWN"` (after the `fi` of the bright part).
 ```bash
 d_heart_now() { # words over "bpm". C-80, K-heart-now: a watch that calls every number bad still shows its numbers

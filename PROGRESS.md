@@ -23,6 +23,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
   (task 2.6). In the release: copy the 14 files of
   openspec/changes/watch-no-set-number/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+- R-1178 watch-heart-rate-is-now (openspec/changes/watch-heart-rate-is-now, audit rows C-80 and D-88; Wear OS watch only, NOT on
+  main yet): a heart rate that the sensor itself marks as bad no longer shows as a good one. No What's new line: the member has nothing
+  to do.
 - R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
   "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
   No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.

@@ -41,7 +41,8 @@ class HeartReadingTest {
     var h = HeartHold()
     for (v in read(point(140.0, SensorStatus.ACCURACY_HIGH))) h = h.reading(v, 5_000L)
     for (v in read(point(75.0, SensorStatus.UNRELIABLE))) h = h.reading(v, 6_000L)
-    val back = h.reading(138.0, 16_000L)
+    var back = h
+    for (v in read(point(138.0, SensorStatus.ACCURACY_HIGH))) back = back.reading(v, 16_000L)
     for (dim in listOf(false, true)) {
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 140", true), line(h, 6_500L, dim))
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ Reading…", true), line(h, 15_001L, dim))
@@ -57,6 +58,16 @@ class HeartReadingTest {
       assertEquals(listOf(132.0), read(point(132.0, SensorStatus.UNRELIABLE)))
       assertEquals(listOf(133.0), read(point(133.0, SensorStatus.NO_CONTACT)))
     }
+  }
+
+  /** T3b (H7): the screen lights up again; the first numbers, often called bad, show at once as before. */
+  @Test
+  fun eachStartOfTheSensorBeginsFresh() {
+    read(point(140.0, SensorStatus.ACCURACY_HIGH))
+    marks.fresh()
+    assertEquals(listOf(139.0), read(point(139.0, SensorStatus.UNRELIABLE)))
+    assertEquals(listOf(138.0), read(point(138.0, SensorStatus.ACCURACY_LOW)))
+    assertEquals(listOf(0.0), read(point(75.0, SensorStatus.UNRELIABLE)))
   }
 
   /** T4 (H4), negative: no mark, an unknown one and the three good ones, also after a good mark. */
