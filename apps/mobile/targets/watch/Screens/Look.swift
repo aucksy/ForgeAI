@@ -92,6 +92,15 @@ struct Stage<Content: View>: View {
   }
 }
 
+extension View {
+  /// In the free height from the digits of Apple's clock down to the edge of the glass, in the middle. The band of the
+  /// clock ends much lower than its digits: a page in the middle under the band has more space over it than under it.
+  func underClock(_ screen: Screen, alignment: Alignment = .center) -> some View {
+    frame(width: screen.width, height: screen.room - screen.clockEnd, alignment: alignment)
+      .offset(y: screen.clockEnd)
+  }
+}
+
 /// A gap of a fixed height.
 struct Gap: View {
   let height: CGFloat
@@ -130,8 +139,6 @@ struct Paint {
   /// A round or wide button: filled when bright, only a line when dim.
   var buttonFill: Color { dim ? .clear : Color(rgb: 0x2A2A2A) }
   var buttonLine: Color { dim ? Color(rgb: 0x4A4A4A) : .clear }
-  /// "−15s" and "+15s": lighter than `grey`, so they do not look switched off.
-  var buttonGrey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xD0D0D0) }
 
   /// The mark on Done, when Done works and when it is grey.
   var doneFill: Color { dim ? .clear : Color(rgb: 0xF26B2A) }

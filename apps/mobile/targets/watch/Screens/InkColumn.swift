@@ -64,6 +64,13 @@ struct InkColumn: Layout {
     self.lift = lift
   }
 
+  /// In the middle of the whole glass: for a page with nothing at the top left. There the eye does not see the line of
+  /// the clock as the upper end, and words in the middle under the clock look too low.
+  init(wholeGlass screen: Screen) {
+    from = -screen.top
+    to = screen.room
+  }
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     proposal.replacingUnspecifiedDimensions()
   }

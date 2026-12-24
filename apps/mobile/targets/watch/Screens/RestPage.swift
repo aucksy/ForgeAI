@@ -33,7 +33,7 @@ private struct RestPageBody: View {
   /// The two round buttons stand this far from the edge of the glass, and the words are not nearer.
   private var side: CGFloat { screen.pick(14, 12) }
   private var room: CGFloat { screen.width - 2 * side }
-  private var circle: CGFloat { screen.pick(38, 32) }
+  private var circle: CGFloat { screen.pick(38, 34) }
 
   var body: some View {
     EdgeLine(
@@ -79,7 +79,7 @@ private struct RestPageBody: View {
   /// and a wider pill comes too near to the edge line.
   private func pill(_ text: String) -> some View {
     let size = screen.pick(14, 12)
-    let height = screen.pick(26, 21)
+    let height = screen.pick(22, 18)
     let mark = screen.c(16)
     let gap = screen.c(4)
     let sides = screen.c(18)
@@ -102,6 +102,8 @@ private struct RestPageBody: View {
         words
       }
     }
+    // A little higher than the name: away from the two round buttons.
+    .offset(y: -screen.pick(1, 1.5))
   }
 
   // MARK: The countdown with its two buttons
@@ -113,7 +115,7 @@ private struct RestPageBody: View {
   /// "10:00" and longer is smaller, on the same middle line. The buttons do not move.
   private func countdownWords(color: Color) -> Words {
     Words(
-      "countdown", clockText, size: clockText.count > 4 ? screen.pick(32, 23) : screen.pick(42, 30),
+      "countdown", clockText, size: clockText.count > 4 ? screen.pick(32, 22) : screen.pick(42, 28),
       weight: paint.weight(.extrabold), color: color, room: room - 2 * (circle + 3), line: Look.tight, equalWidth: true)
   }
 
@@ -163,7 +165,8 @@ private struct RestPageBody: View {
 
   private func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
-  /// The finger has more room than the circle shows: 46 × 56, on the small watch 40 × 44.
+  /// White, and the same size of letters on each watch: one short look must be enough. The finger has more room than
+  /// the circle shows: 46 × 56, on the small watch 42 × 46.
   private func roundButton(
     _ tag: String, _ text: String, spoken: String, action: @escaping () -> Void
   ) -> some View {
@@ -171,10 +174,10 @@ private struct RestPageBody: View {
       ZStack {
         Plate(tag: tag + "Box", width: circle, height: circle, corner: circle / 2, fill: paint.buttonFill)
         Words(
-          tag, text, size: screen.pick(13, 12), weight: paint.weight(.semibold), color: paint.buttonGrey,
-          room: circle - 4, inside: tag + "Box")
+          tag, text, size: 13, weight: paint.weight(.semibold), color: paint.ink, room: circle - 4,
+          inside: tag + "Box")
       }
-      .frame(width: screen.pick(46, 40), height: screen.pick(56, 44))
+      .frame(width: screen.pick(46, 42), height: screen.pick(56, 46))
     }
   }
 

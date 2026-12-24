@@ -8,6 +8,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import watch_pictures as wp
 
@@ -203,6 +204,13 @@ class Pixels(unittest.TestCase):
         self.assertEqual([x for x in wp.balance(both, page(words)) if "line at the left" in x], [])
         self.assertEqual(len([x for x in wp.balance(one, page(words)) if "line at the left" in x]), 1)
 
+    def test_rest_over_stands_in_the_middle_of_the_whole_glass(self):
+        """The critic of run 51590994971: the top left is empty, so the eye measures from the edge of the screen."""
+        both = self.draw((3.5, 120, 2, 100), (202.5, 120, 2, 100))
+        self.assertEqual(wp.balance(both, page(fact("restOver", [49, 79, 110, 120], "Rest over"))),
+                         ["79.0 points free over the page and 49.0 under it, at most 4 apart"])
+        self.assertEqual(wp.balance(both, page(fact("restOver", [49, 64, 110, 120], "Rest over"))), [])
+
     def test_a_pill_near_the_rest_line_is_found_also_in_the_corner(self):
         """"The +15 and -15 pills are touching the outer line": 4 points at the side in the first page, 4.7 in the corner in B."""
         def far(tag, *frame):
@@ -221,10 +229,26 @@ class Pixels(unittest.TestCase):
 
     def test_each_page_of_a_set_is_measured_for_balance(self):
         self.assertIn(wp.BALANCE, wp.check("W01-next-set", self.set_page(55), self.draw(), None)[0])
-        self.assertNotIn(wp.BALANCE, wp.check("W22-not-saved", page(NAME, fact("okBox", [54, 190, 100, 40])), self.draw(), None)[0])
+        # A message, run 51590994971: 49 points over the words and 28 under "OK" on the 46 mm watch.
+        def message(top):
+            return page(fact("title", [50, top, 108, 23], "Not saved"), fact("okBox", [54, top + 108, 100, 40]))
+        self.assertEqual(wp.balance(self.draw(), message(72)), ["40.5 points free over the page and 28.0 under it, at most 4 apart"])
+        self.assertEqual(wp.balance(self.draw(), message(66)), [])
+        self.assertEqual(wp.balance(self.draw(), page(*message(72)["facts"], fact("set1", [20, 100, 160, 16], "Squat"))), [], "it scrolls")
         bare = self.set_page(47.5, heart=None)
         self.assertIn(wp.BALANCE, wp.check("W01-next-set", bare, self.draw(), None)[0])
         self.assertNotIn(wp.BALANCE, wp.check("W61-first-time", bare, self.draw(), None)[0], "no heart rate on purpose")
+
+    def test_a_minute_that_passes_between_the_two_pictures_is_taken_again(self):
+        from PIL import Image
+        old, new = Image.new("RGB", (20, 20), (9, 9, 9)), Image.new("RGB", (20, 20), (200, 200, 200))
+        # Two equal pictures, then the clock goes on: the round picture shows another minute than the square one.
+        seen = iter([old, old, new, new, new, new, new])
+        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(
+                wp, log_file=lambda _: Path(d) / "log", sim=lambda *a, **k: None, facts_of=lambda *_: {"facts": []},
+                no_ink=lambda *_: [], shot=lambda *_: next(seen), time=mock.Mock(time=lambda: 0, sleep=lambda _: None)):
+            _, square, rounded = wp.picture("watch", "W15", Path(d))
+        self.assertEqual((square.getpixel((0, 0)), rounded.getpixel((0, 0))), ((200, 200, 200), (200, 200, 200)))
 
     def test_the_round_corner_is_measured(self):
         square, rounded = self.draw((0, 0, 10, 10)), self.draw((5, 5, 5, 5))

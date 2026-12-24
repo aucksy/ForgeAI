@@ -279,22 +279,25 @@ def uneven_line(img, facts: dict) -> int:
 
 
 def balance(img, facts: dict, heart: bool = True) -> list[str]:
-    """The pages of a set, a rest, "Rest over" and "How hard was it?": the free space over the page (from the digits of
-    Apple's clock) and under it (to the rest line, or to the edge) is the same, and so are left and right; nothing stands
+    """The pages of a set, a rest, "Rest over", "How hard was it?" and the messages: the free space over the page (from the
+    digits of Apple's clock) and under it (to the rest line, or to the edge) is the same, and so are left and right; nothing stands
     near the rest line; the boxes are not larger than on the first page; there is more air between the groups than between
     two neighbour lines of one group; the heart rate is always at the top left (`heart`: False = the sample has none)."""
     by_tag = {f["tag"]: f for f in facts["facts"]}
     kind = ("over" if "restOver" in by_tag else "effort" if any(t.startswith("effort") for t in by_tag)
             else "rest" if any(t in by_tag for t in ("minusBox", "plusBox", "countdown", "stepsTitle"))
-            else "set" if "doneBox" in by_tag else "")
+            else "set" if "doneBox" in by_tag
+            else "message" if "title" in by_tag and "set1" not in by_tag else "")   # with a list of sets the page scrolls
     if not kind:
         return []
-    ends = CLOCK_ENDS.get(round(facts["width"]), facts["T"] * 0.6)
+    # "Rest over" has nothing at the top left: the eye sees the whole glass there, not the line of the clock (his words:
+    # "why you're leaving so much space above", and the critic of run 51590994971). So over counts from the edge.
+    ends = 0 if kind == "over" else CLOCK_ENDS.get(round(facts["width"]), facts["T"] * 0.6)
     low = [f for f in facts["facts"] if f["frame"][1] + f["frame"][3] / 2 > ends + 4]
     if not low:
         return []
-    ring = kind != "set"
-    floor = facts["height"] - (7 * facts["width"] / 208 if ring else 0)
+    ring = kind in ("rest", "over", "effort")
+    floor = facts["height"] - (7 * facts["width"] / 208 if ring and kind != "over" else 0)
     spans = [ink(img, facts, f) for f in low]
     over, under = min(a for a, _ in spans) - ends, floor - max(b for _, b in spans)
     left = min(f["frame"][0] for f in low)
@@ -477,7 +480,13 @@ def picture(udid: str, name: str, work: Path):
         for _ in range(6):
             now = shot(udid, work / "shot.png", "ignored")
             if now is not None and before is not None and now.tobytes() == before.tobytes() and not no_ink(now, facts):
-                return facts, now, shot(udid, work / "round.png", "black")
+                rounded = shot(udid, work / "round.png", "black")
+                # Apple's clock can go to the next minute between the two pictures: then the corner check sees a "lost"
+                # digit (W15, run 51590994971). So the screen must still be the same after the round picture.
+                after = shot(udid, work / "shot.png", "ignored")
+                if after is not None and after.tobytes() == now.tobytes():
+                    return facts, now, rounded
+                now = after
             before = now if now is not None else before
             time.sleep(0.4)
         why = "no two pictures in a row were the same with all texts drawn"

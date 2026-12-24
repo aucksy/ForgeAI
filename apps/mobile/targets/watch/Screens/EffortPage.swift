@@ -24,7 +24,7 @@ struct EffortPage: View {
   private func page(_ screen: Screen, _ paint: Paint) -> some View {
     let room = screen.width - 2 * screen.pick(14, 12)
     let height = screen.pick(36, 29)
-    return InkColumn(screen, edgeLine: 2) {
+    return InkColumn(screen, edgeLine: 2, lift: screen.pick(1.7, 1)) {
       Words.previous(
         "setNumbers", face.line, size: screen.pick(14, 12), weight: paint.weight(.semibold), color: paint.grey,
         room: room

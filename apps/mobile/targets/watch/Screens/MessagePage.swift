@@ -11,7 +11,7 @@ struct MessagePage: View {
     let paint = Paint(dim: dim)
     Stage { screen in
       if face.list.isEmpty {
-        page(screen, paint).frame(width: screen.width, height: screen.room)
+        page(screen, paint).underClock(screen)
       } else {
         // More sets on one page: it scrolls with the crown.
         ScrollView {
@@ -44,11 +44,13 @@ struct MessagePage: View {
     let link = linkWords(screen, paint, room)
     let linkHeight = screen.c(link.fit.lines.count > 1 ? 44 : 40)
     let textHeight = blocks.reduce(title.height) { $0 + screen.c(3) + $1.height }
+    // More air over a button than between two lines of text.
+    let air = screen.c(10)
     // The symbol goes when the page has no room for it.
-    let withLink = face.link.isEmpty ? 0 : screen.c(6) + linkHeight
-    let withOK = face.ok ? screen.c(6 + 40) : 0
+    let withLink = face.link.isEmpty ? 0 : air + linkHeight
+    let withOK = face.ok ? air + screen.c(40) : 0
     let needed = screen.c(30) + textHeight + withLink + withOK + 2 * screen.c(Look.bottom)
-    let symbolFits = needed <= screen.room + 0.01
+    let symbolFits = needed <= screen.room - screen.clockEnd / 2 + 0.01
     return VStack(spacing: 0) {
       if face.symbol != .none && textLines <= 3 && symbolFits {
         Mark(
@@ -64,7 +66,7 @@ struct MessagePage: View {
         ForEach(Array(blocks.enumerated()), id: \.offset) { _, words in words }
       }
       if !face.link.isEmpty {
-        Gap(screen.c(6))
+        Gap(air)
         linkButton(link, screen, paint, height: linkHeight)
       }
       if !face.list.isEmpty {
@@ -72,7 +74,7 @@ struct MessagePage: View {
         list(screen, paint, room)
       }
       if face.ok {
-        Gap(screen.c(6))
+        Gap(air)
         okButton(screen, paint)
       }
     }

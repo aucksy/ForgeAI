@@ -66,8 +66,8 @@ private struct SetPageBody: View {
     init(_ screen: Screen, lines: Int) {
       underName = lines < 3 ? screen.pick(11, 9) : (lines == 3 ? screen.pick(9.5, 7.5) : screen.pick(9.5, 7))
       underLabel = lines < 4 ? screen.pick(8, 6) : screen.pick(7, 5)
-      apart = lines < 3 ? screen.pick(24, 20) : (lines == 3 ? screen.pick(18, 15) : screen.pick(15, 11.5))
-      box = lines < 4 ? screen.pick(50, 39) : screen.pick(46, 36)
+      apart = lines < 3 ? screen.pick(24, 20) : (lines == 3 ? screen.pick(18, 15) : screen.pick(16, 13))
+      box = lines < 4 ? screen.pick(50, 39) : screen.pick(44, 33)
       done = lines < 4 ? screen.pick(44, 35) : screen.pick(42, 34)
       number = lines < 4 ? 32 : 28
     }
@@ -187,8 +187,11 @@ private struct SetPageBody: View {
     }
   }
 
+  /// The width of Done, in c. The boxes are never wider, so the page has one left and one right side.
+  private static let doneWidth: CGFloat = 176
+
   /// In c, one size for both numbers: `most`, or 28 for a weight longer than 4 characters. They get smaller together
-  /// until the boxes fit, 10 from each side. The height of the boxes stays.
+  /// until the boxes are not wider than Done. The height of the boxes stays.
   private func numberSize(most: CGFloat) -> CGFloat {
     let weightText = WatchWords.num(face.w)
     let repsText = WatchWords.reps(face.r)
@@ -197,7 +200,7 @@ private struct SetPageBody: View {
     let between = timesSign.fit.width + screen.c(10)
     while size > 22 {
       let both = boxWidth(weightText, face.unit, size) + boxWidth(repsText, "", size)
-      if both + between <= screen.width - screen.c(20) { break }
+      if both + between <= screen.c(Self.doneWidth) { break }
       size -= 1
     }
     return size
@@ -223,7 +226,7 @@ private struct SetPageBody: View {
     let name = isWeight ? WatchWords.weightLabel : WatchWords.repsLabel
     let spoken = text == WatchWords.empty ? "\(name), empty" : (isWeight ? "\(text) \(unit)" : "\(text) \(name)")
     let width = boxWidth(text, unit, size)
-    return Tap(spoken, reach: 4, action: isWeight ? onWeight : onReps) {
+    return Tap(spoken, reach: 5, action: isWeight ? onWeight : onReps) {
       ZStack {
         plate(box, tag: tag + "Box", width: width, height: height)
         HStack(alignment: .firstTextBaseline, spacing: screen.c(2)) {
@@ -265,7 +268,7 @@ private struct SetPageBody: View {
     return Tap(WatchWords.done, reach: 5, action: onDone) {
       ZStack {
         Plate(
-          tag: "doneBox", width: screen.c(176), height: height, corner: height / 2,
+          tag: "doneBox", width: screen.c(Self.doneWidth), height: height, corner: height / 2,
           fill: works ? paint.doneFill : paint.buttonFill, line: paint.buttonLine, lineWidth: screen.c(1))
         Mark(
           tag: "doneMark", name: Symbol.check.rawValue, size: screen.c(20),

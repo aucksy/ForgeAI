@@ -35,7 +35,7 @@ private struct QuestionBody: View {
       Gap(screen.c(look.step.gaps.button))
       button(height: screen.c(look.step.button))
     }
-    .frame(width: screen.width, height: screen.room, alignment: .top)
+    .underClock(screen, alignment: .top)
   }
 
   // MARK: Which sizes fit
@@ -94,8 +94,8 @@ private struct QuestionBody: View {
     let small = words("small", face.small, size: textSize)
     let gaps = screen.c(step.gaps.title + step.gaps.text + step.gaps.button)
     let free = screen.room - title.height - text.height - small.height - gaps - screen.c(step.button)
-    // In the middle; when the room is short, the bottom margin comes first.
-    let above = max(0, min(free / 2, free - screen.c(step.bottom)))
+    // The sizes come from the height under the band; the place is the middle from the digits of the clock down.
+    let above = max(0, (free - screen.clockEnd) / 2)
     let fits = free + 0.01 >= screen.c(step.bottom) && !title.fit.cut && !text.fit.cut && !small.fit.cut
     return Sizes(title: title, text: text, small: small, step: step, above: above, fits: fits)
   }

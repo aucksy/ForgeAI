@@ -23,12 +23,14 @@ private struct RestOverBody: View {
   let paint: Paint
 
   private var room: CGFloat { screen.width - 2 * screen.pick(14, 10.5) }
+  /// The lowest line stands where the edge line goes round the corners, so it has less room.
+  private var roomLow: CGFloat { screen.width - 2 * screen.pick(15.5, 13) }
   private var ink: Color { paint.dim ? paint.ink : .black }
   private var second: Color { paint.dim ? paint.grey : .black }
 
   /// "Rest over", then what comes next: the word "Next" or the name of another exercise, the numbers, the old numbers.
   var body: some View {
-    InkColumn(screen, edgeLine: 2, lift: isAnother ? 0 : screen.pick(1, 0)) {
+    InkColumn(wholeGlass: screen) {
       Words(
         "restOver", WatchWords.restOver, size: screen.pick(24, 19), weight: paint.weight(.extrabold), color: ink,
         room: room
@@ -72,7 +74,8 @@ private struct RestOverBody: View {
     }
     if !face.previous.isEmpty {
       Words.previous(
-        "previous", face.previous, size: screen.pick(14, 12), weight: paint.weight(.semibold), color: second, room: room
+        "previous", face.previous, size: screen.pick(14, 12), weight: paint.weight(.semibold), color: second,
+        room: roomLow
       )
       .inkRow(gap: screen.pick(13, 11), tail: false)
     }

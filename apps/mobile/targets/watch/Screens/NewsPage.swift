@@ -9,7 +9,7 @@ struct NewsPage: View {
   var body: some View {
     let paint = Paint(dim: dim)
     Stage { screen in
-      page(screen, paint).frame(width: screen.width, height: screen.room)
+      page(screen, paint).underClock(screen)
     }
   }
 
