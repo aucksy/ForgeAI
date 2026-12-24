@@ -60,7 +60,7 @@ private struct QuestionBody: View {
   /// First the texts get smaller, both together, from 15 down to the smallest size. Then the gaps, then the button,
   /// then the bottom margin with the title (down to 15): only the 40 mm watch needs these.
   private var look: Sizes {
-    let wide = Step(gaps: (title: 3, text: 4, button: 8), button: 40, bottom: Look.bottom)
+    let wide = Step(gaps: (title: 4, text: 8, button: 10), button: 40, bottom: Look.bottom)
     let near = Step(gaps: (title: 2, text: 3, button: 6), button: 40, bottom: Look.bottom)
     let low = Step(gaps: near.gaps, button: 36, bottom: Look.bottom)
     let last = Step(gaps: near.gaps, button: 36, bottom: 6)

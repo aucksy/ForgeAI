@@ -98,8 +98,8 @@ enum WatchWords {
   // MARK: The question, the tip and the news
 
   static let vitalsTitle = "Heart rate and steps"
-  static let vitalsText = "See your heart rate and steps while you rest. Apple will ask you next."
-  static let vitalsSmall = "MettleUp stays open during your workout. Your watch runs one workout app at a time."
+  static let vitalsText = "See both while you rest. Apple will ask you next."
+  static let vitalsSmall = "Only one workout app can run on your watch."
   static let vitalsGoOn = "Continue"
   static let showVitals = "Turn on heart rate and steps"
   static let tapThenTurn = "Tap a box, turn the crown"
