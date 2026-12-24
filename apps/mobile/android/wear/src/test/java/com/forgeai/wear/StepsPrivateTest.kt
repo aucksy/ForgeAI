@@ -89,8 +89,9 @@ class StepsPrivateTest {
       "private var qaSteps by mutableStateOf<DaySteps?>(null)",
       "onSteps = { daySteps = it },",
       "daySteps = null",
-      "qaSteps = null",
-      "if (stepsAllowed) stepsAnswered() else daySteps = null",
+      "daySteps = StepsRule.kept(daySteps, keepSteps)",
+      "qaSteps = StepsRule.kept(qaSteps, keepSteps)",
+      "daySteps = StepsRule.kept(daySteps, stepsAllowed)",
       "steps = StepsRule.shown(qaSteps ?: daySteps, now, TimeZone.getDefault()),",
       "stepsCan = qaSteps != null || (stepsAllowed && stepsCan != false),",
       "qaSteps = if (j.has(\"steps\")) DaySteps(j.optLong(\"steps\", 0L), System.currentTimeMillis()) else null",
@@ -103,6 +104,9 @@ class StepsPrivateTest {
         "line only shows or forgets it, add the line to this list.",
       other.isEmpty(),
     )
+    // Everywhere else StepsRule.kept decides (DayStepsTest): a second place, onStop for example, would lose the number
+    // in the middle of a workout.
+    assertEquals("only onStepsLost forgets the number without StepsRule.kept", 1, lines.count { it == "daySteps = null" })
   }
 
   @Test

@@ -111,7 +111,58 @@ class DayStepsTest {
     assertFalse("locked", StepsRule.listen(onScreen = true, allowed = true, can = true, snap = open.copy(locked = true)))
   }
 
+  // ---------------------------------------------------------------- when the number is forgotten
+
+  /**
+   * F378, scenario "The workout ends": the steps of MainActivity in their order. Red when a stop and start in a workout
+   * loses the number, or when the end of the workout does not.
+   */
+  @Test
+  fun theNumberStaysInTheWorkoutAndIsGoneInTheNextOne() {
+    val now = at(23, 18, 0)
+    val rest = open.copy(rest = WatchState.Rest(startedAt = now - 20_000L, endsAt = now + 100_000L, next = ""))
+    var number: DaySteps? = DaySteps(6420L, now)
+    number = StepsRule.kept(number, StepsRule.keeps(rest))
+    assertEquals("in the rest", 6420L, StepsRule.shown(number, now, india))
+    // The screen goes off and comes back: onStart, with steps still allowed, then the same workout is drawn.
+    number = StepsRule.kept(number, keep = true)
+    number = StepsRule.kept(number, StepsRule.keeps(rest))
+    assertEquals("after stop and start", 6420L, StepsRule.shown(number, now + 60_000L, india))
+    // The workout ends; the next one starts, before the watch has counted again.
+    number = StepsRule.kept(number, StepsRule.keeps(open.copy(workoutActive = false)))
+    number = StepsRule.kept(number, StepsRule.keeps(rest))
+    assertNull("in the next workout", StepsRule.shown(number, now + 120_000L, india))
+  }
+
+  @Test
+  fun aLockedWorkoutOrNoPermissionForgetsTheNumber() {
+    val number = DaySteps(6420L, at(23, 18, 0))
+    assertNull("locked", StepsRule.kept(number, StepsRule.keeps(open.copy(locked = true))))
+    assertNull("steps not allowed any more, at the start of the screen", StepsRule.kept(number, keep = false))
+  }
+
   // ---------------------------------------------------------------- when the question may show
+
+  /** F378, scenario "The watch cannot count steps". Red when "no" or no answer counts as "it can". */
+  @Test
+  fun aWatchThatCannotCountStepsIsNeverAsked() {
+    fun after(can: Boolean?, sinceLink: Long?): Long? =
+      StepsRule.askAfter(calm = true, allowed = false, can = can, asked = false, sinceLink = sinceLink)
+    for (since in listOf(null, 0L, 60_000L)) {
+      assertNull("cannot count, the phone's link $since ms ago", after(can = false, sinceLink = since))
+      assertNull("no answer, the phone's link $since ms ago", after(can = null, sinceLink = since))
+    }
+    assertEquals("can count", 3_000L, after(can = true, sinceLink = null))
+    assertEquals("can count, 60 seconds after the phone's link", 3_000L, after(can = true, sinceLink = 60_000L))
+    assertEquals("can count, just opened by the phone", 15_000L, after(can = true, sinceLink = 0L))
+  }
+
+  @Test
+  fun noQuestionWhenOneThingIsMissing() {
+    assertNull("a workout is open", StepsRule.askAfter(calm = false, allowed = false, can = true, asked = false, sinceLink = null))
+    assertNull("allowed already", StepsRule.askAfter(calm = true, allowed = true, can = true, asked = false, sinceLink = null))
+    assertNull("asked before", StepsRule.askAfter(calm = true, allowed = false, can = true, asked = true, sinceLink = null))
+  }
 
   @Test
   fun theQuestionWaitsThreeSecondsAndFifteenAfterAStartByThePhone() {

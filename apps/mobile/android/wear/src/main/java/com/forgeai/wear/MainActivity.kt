@@ -379,12 +379,10 @@ class MainActivity : ComponentActivity() {
         if (restStartedAt != null) stepCount.flush()
       }
       // F378: the number is forgotten when the workout ends, not when the screen goes off in between.
-      val workoutHere = snap.workoutActive && !snap.locked
-      LaunchedEffect(workoutHere) {
-        if (!workoutHere) {
-          daySteps = null
-          qaSteps = null
-        }
+      val keepSteps = StepsRule.keeps(snap)
+      LaunchedEffect(keepSteps) {
+        daySteps = StepsRule.kept(daySteps, keepSteps)
+        qaSteps = StepsRule.kept(qaSteps, keepSteps)
       }
       // F378: the question about steps, one time and only at a calm moment: no workout, not locked, MettleUp in front
       // for 3 seconds (15 after the phone opened it). It needs the watch's own "I can count steps".
@@ -415,8 +413,9 @@ class MainActivity : ComponentActivity() {
       val stepsAsk = askSteps && !asksHere
       LaunchedEffect(calm, frontAt, linkAt, stepsAllowed, stepsCan) {
         askSteps = false
-        if (!calm || stepsAllowed || stepsCan != true || stepsAsked()) return@LaunchedEffect
-        delay(StepsRule.askWait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        val sinceLink = if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null
+        val wait = StepsRule.askAfter(calm, stepsAllowed, stepsCan, stepsAsked(), sinceLink) ?: return@LaunchedEffect
+        delay(wait)
         askSteps = true
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
@@ -752,7 +751,8 @@ class MainActivity : ComponentActivity() {
     afterNotificationChange()
     // F378: allowed or not is read at each start (the watch's settings can change it); allowed = nothing left to ask.
     stepsAllowed = hasStepsPermission()
-    if (stepsAllowed) stepsAnswered() else daySteps = null
+    if (stepsAllowed) stepsAnswered()
+    daySteps = StepsRule.kept(daySteps, stepsAllowed)
     // At once, not with the next drawing: a question that waited when the screen went must not show for a moment.
     askSteps = false
     askNow = false
