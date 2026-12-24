@@ -32,7 +32,7 @@ import {
   type MemberFormDraft,
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
-import { DuplicatePhoneError } from '../../data/adapter';
+import { DuplicatePhoneError, type SellMembershipInput } from '../../data/adapter';
 import { STUCK_WORDS } from '../../data/cloud';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
@@ -55,6 +55,7 @@ import { t } from '../../lang/lang';
 import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX } from '../../logic/passMembers';
 import { DayField } from '../DayField';
+import { HeldMoneyLine, RefusedMemberNote } from '../offline';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
 import { CheckRow, firstStep, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
@@ -100,8 +101,9 @@ export interface OneFormOptions {
   /**
    * R-978 G6 (two desks on one request): runs before anything is saved; throws ALREADY_DONE when another desk
    * already approved or declined the request, so no member, plan or receipt is made for a declined request.
+   * R-1182: `linked` = the member on the list this save goes to; `sale` = the plan it sells (null: none, or paid online).
    */
-  beforeSave?: () => Promise<void>;
+  beforeSave?: (o: { linked: Member | null; sale: SellMembershipInput | null }) => Promise<void>;
 }
 
 export function MemberFormSheet({
@@ -365,12 +367,12 @@ export function MemberFormSheet({
       ...(initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
     };
     try {
-      if (!editing && oneForm?.beforeSave) await oneForm.beforeSave();
+      const saleInput = withSale ? sale.input('', taker) : null;
+      if (!editing && oneForm?.beforeSave) await oneForm.beforeSave({ linked: link, sale: saleInput });
       let done: JourneyResult;
       if (locked) {
         done = await locked.approve(person, link);
       } else {
-        const saleInput = withSale ? sale.input('', taker) : null;
         done = await saveMemberJourney(
           { createMember, setMemberArchived, sellMembership },
           { person, linked: link, sale: saleInput ? journeySale(saleInput) : null },
@@ -850,6 +852,10 @@ export function MemberFormSheet({
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
+          {/* R-1183: the same person waits on this device, refused. Above every step, so also before the money. */}
+          <RefusedMemberNote phone={normalizePhone(form.dialCode, form.phone)?.e164 ?? null} style={{ marginBottom: space.md }} />
+          {/* R-1183: a payment or plan of the member this form is linked to is not saved: said before the plan and the money. */}
+          {linked && <HeldMoneyLine memberId={linked.id} style={{ marginBottom: space.md }} />}
           {formError && <ErrorBanner>{formError}</ErrorBanner>}
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}

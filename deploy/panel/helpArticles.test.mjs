@@ -9,8 +9,10 @@ import { ALL_HELP_ARTICLES, HELP_ARTICLES, NO_HELP_SCREENS } from './helpArticle
 
 const WHO = new Set(['member', 'owner', 'both']);
 const MAX_WORDS = 120;
-// The whole library goes into one cached prompt (help.js): keep it well under ~45,000 characters.
-const MAX_TOTAL_CHARS = 45000;
+// The whole library goes into one cached prompt (help.js): keep it under this many characters.
+// Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
+// about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
+const MAX_TOTAL_CHARS = 46500;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 

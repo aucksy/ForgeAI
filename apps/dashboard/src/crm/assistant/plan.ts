@@ -11,7 +11,7 @@ import { emptyMemberForm, findDuplicatePhone, validateMember, type MemberFormDra
 import { bothTitle } from '../logic/messageTemplates';
 import { dayMonth, weekdayDayMonth, type MessageLang as GymMessageLang } from '../logic/messageWords';
 import { formatINR, rupeesToPaise, type Paise } from '../logic/money';
-import { owedListOn } from '../logic/ownerNumbers';
+import { duesByMember, duesLedger } from '../logic/collections';
 import { saleDefaults, validateSale } from '../logic/selling';
 import { workoutPlanProblem } from '../logic/workoutPlans';
 import type { DietDraft } from '../logic/dietPlans';
@@ -407,7 +407,8 @@ export function planAction(action: Action, d: PlanData, requestId: string, chose
       const i = action.input;
       const m = member(i.member, d, chosenId);
       if (!('view' in m)) return m;
-      const due = owedListOn(s.members, s.memberships, s.payments, today).find((r) => r.member.id === m.view.member.id);
+      // R-1186: every unpaid plan, booked ones too: a member may pay before the plan starts.
+      const due = duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === m.view.member.id);
       const amountP = paise(i.amount);
       return {
         kind: 'draft',
@@ -618,7 +619,7 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       const v = findView(dr.memberId, d);
       if (!v) problems.push(problem('memberId', 'This member is not on your list.'));
       if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
-      const due = owedListOn(s.members, s.memberships, s.payments, today).find((r) => r.member.id === dr.memberId);
+      const due = duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === dr.memberId);
       if (!due || !dr.membershipId) problems.push(problem('memberId', 'This member owes nothing. Sell a plan to take money.'));
       else {
         const term = due.terms.find((t) => t.membership.id === dr.membershipId);

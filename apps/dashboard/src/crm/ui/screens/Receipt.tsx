@@ -4,6 +4,7 @@
  */
 
 import { validateE164 } from '../../logic/members';
+import { receiptDueP } from '../../logic/membership';
 import { messageGym, receiptMessage } from '../../logic/whatsapp';
 import { whatsAppHref } from '../../shop/invite';
 import { useMemo } from 'react';
@@ -36,7 +37,7 @@ async function printPaper(): Promise<void> {
 }
 
 export function ReceiptScreen({ paymentId }: { paymentId: string }) {
-  const { snapshot, today, desk, allMemberViews } = useCrm();
+  const { snapshot, today, desk } = useCrm();
   // Review MUST 1: an online save that got no answer: its number is sure only once it is sent.
   const unconfirmed = desk?.unconfirmedIds.includes(paymentId) ?? false;
   const { offline } = useOffline();
@@ -77,15 +78,17 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
     const payment = snapshot.payments.find((p) => p.id === paymentId);
     const member = payment ? snapshot.members.find((m) => m.id === payment.memberId) : undefined;
     if (!payment || !member || payment.voided || !validateE164(member.phone)) return null;
-    // Launch audit 3 Nov 2026: what is still owed, so a part payment's receipt carries the UPI pay link.
-    const stillDueP = allMemberViews.find((v) => v.member.id === member.id)?.outstandingP ?? 0;
+    const memberPayments = snapshot.payments.filter((p) => p.memberId === member.id);
+    // Launch audit 3 Nov 2026: what is still owed, so a part payment's receipt carries the UPI pay link. R-1186: the rest
+    // of this plan and what is due now on their other plans, never the money for another plan that has not started.
+    const stillDueP = receiptDueP(payment.membershipId, snapshot.memberships.filter((m) => m.memberId === member.id), memberPayments, today);
     // F455: the plan, its dates and what is still due on it, from the same rows the printed receipt reads.
     const extra = {
       membership: payment.membershipId ? (snapshot.memberships.find((m) => m.id === payment.membershipId) ?? null) : null,
-      memberPayments: snapshot.payments.filter((p) => p.memberId === member.id),
+      memberPayments,
     };
     return whatsAppHref(receiptMessage(payment, member.fullName, messageGym(snapshot), stillDueP, extra), member.phone);
-  }, [snapshot, paymentId, allMemberViews]);
+  }, [snapshot, paymentId, today]);
 
   if (!doc) {
     return (

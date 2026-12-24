@@ -62,11 +62,13 @@ import { applySnooze, dueDayProblem, FEE_DUE_WORDS, snoozeAllowed, withMovedDueO
 import { normalizeBatch } from '../logic/batches';
 import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOf } from '../logic/passMembers';
+import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
 import {
+  AlreadyRenewedError,
   DamagedDataError,
   DuplicatePhoneError,
   EARLIEST_DATE,
@@ -437,6 +439,12 @@ export class LocalCrmData implements CrmData {
           throw new Error(alreadySavedWords(paid?.receiptNo ?? null));
         }
         return { membership: { ...done }, payment: paid ? { ...paid } : null };
+      }
+      // R-1182: Approve of a request, but a plan was sold for it by hand (also by another desk a second ago: online this
+      // runs again on the newest records). Nothing is sold until the desk answers "No, sell one more plan".
+      if (input.forRequest && !input.sellAnyway) {
+        const newer = newerPlanFor({ id: input.forRequest.id, createdAt: input.forRequest.createdAt, rosterId: input.memberId }, db.memberships, this.today());
+        if (newer) throw new AlreadyRenewedError({ ...newer });
       }
       const member = db.members.find((m) => m.id === input.memberId);
       if (!member) throw new NotFoundError('That member');
@@ -1018,6 +1026,10 @@ export class LocalCrmData implements CrmData {
           'This plan is cancelled. Undo the cancel first, or add the days to their current plan.',
         );
       }
+      // R-1182: Approve of a pause, and another desk answered the same request a second ago (online this runs again on the
+      // newest records): its mark is in the notes already, so the days are not added a second time.
+      const mark = markInReason(reason);
+      if (mark && (membership.notes ?? '').includes(mark)) return { ...membership };
       // Gym plans and PT packs run side by side (logic/pt.ts), so they never block each other. Only a
       // later GYM plan blocks a gym plan. A PT pack is never blocked: packs may overlap (sessions are
       // counted per pack and used oldest first), and extending an old pack under a new one is exactly
@@ -1043,6 +1055,26 @@ export class LocalCrmData implements CrmData {
       const before = membership.endsOn;
       membership.endsOn = addDays(membership.endsOn, days);
       membership.notes = appendNote(membership.notes, `+${days} days (${reason.trim() || 'extra days'}): ${before} -> ${membership.endsOn}`);
+      const ts = this.now();
+      // R-1182: when, and how many: a pause asked in the app is then not given a second time without a question.
+      membership.extraDaysAt = ts;
+      membership.extraDays = days;
+      membership.updatedAt = ts;
+      return { ...membership };
+    });
+  }
+
+  async markPauseByHand(membershipId: string, requestId: string): Promise<Membership> {
+    return this.update((db) => {
+      const membership = db.memberships.find((m) => m.id === membershipId);
+      if (!membership) throw new NotFoundError('That membership');
+      if (membership.cancelled) {
+        throw new Error('This plan is cancelled. Undo the cancel first, or add the days to their current plan.');
+      }
+      const mark = requestMark(requestId);
+      // The first tap was saved and its answer was lost: the mark is there already.
+      if ((membership.notes ?? '').includes(mark)) return { ...membership };
+      membership.notes = appendNote(membership.notes, `Pause given by hand (${mark})`);
       membership.updatedAt = this.now();
       return { ...membership };
     });

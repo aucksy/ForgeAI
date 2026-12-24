@@ -30,7 +30,7 @@ declare
   f record; parts text[]; kd text; sp text; ky text; bad text; seen jsonb := '{}'; agreed jsonb;
   -- These two write no plain call: _alert_talk_line picks the kind itself ("3complaint" above proves its speed), and
   -- owner_send_test_alert writes its row itself ("2row" in test 0095 proves it).
-  elsewhere text[] := array['member_question', 'member_feedback', 'member_complaint', 'test_alert'];
+  elsewhere text[] := array['member_question', 'member_feedback', 'member_complaint', 'test_alert', 'support_open']; -- support_open: 0179's own test
 begin
   insert into public.gyms(name, join_code, crm_version) values ('T75 Gym', 'T75GYA', 1) returning gym_id into gid;
   insert into public.gyms(name, join_code, crm_version) values ('T75 Other', 'T75GYB', 1) returning gym_id into gb;
@@ -164,6 +164,8 @@ begin
     "_page_chat_alert|page_question": "true",
     "staff_reset_pin_with_proof|pin_reset": "true",
     "fee_due_alerts_run|fee_due": "true",
+    "_alert_mettleup_payment|plan_paid": "true",
+    "_alert_mettleup_payment|plan_payment_refused": "true",
     "_alert_plan_request|plan_request": "depends",
     "_alert_trainer_question|trainer_question": "false",
     "hq_paid_alerts|paid_online": "false",
@@ -192,7 +194,7 @@ begin
     if not (seen ? ky) then bad := bad || ' not-found:' || ky; end if;
   end loop;
   checks := checks + 1; fails := fails || pg_temp.t75_is('10speeds', bad, '');
-  -- Every kind the table takes is on that list, or is one of the four proven elsewhere.
+  -- Every kind the table takes is on that list, or is one of the five proven elsewhere.
   bad := '';
   n := 0;
   for kd in select m[1] from regexp_matches(

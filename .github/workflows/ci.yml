@@ -919,6 +919,11 @@ jobs:
           node-version: 22
       - name: Backup restore drill
         run: bash scripts/backup/ci_drill.sh
+      # F560 (24 Dec 2026): the copy in pieces (0188) is one moment, and 100 MB of it fit the small live server.
+      - name: Backup in pieces is one moment
+        run: bash scripts/backup/ci_moment.sh
+      - name: Backup of 100 MB in pieces (memory, time, restore)
+        run: bash scripts/backup/ci_big_copy.sh
 
   # R-1099 (faster-release-check D8, task 3.1): the watch app's tests and the phone's watch-link tests (:forge-rest) ran
   # only inside the release run (U-W4). They run here now, on the release's own commit too; the release check reads this

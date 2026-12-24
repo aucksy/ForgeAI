@@ -179,11 +179,12 @@ describe('money owed', () => {
     expect(owedOn(members, ms, payments, '2026-07-31')).toBe(0);
   });
 
-  it('a plan written down before it starts is owed from the day it was written down', () => {
+  it('a plan written down before it starts is owed from its first day (owner, R-852 Q2, 2 Dec 2026)', () => {
     const m = makeMember();
     const t = makeMembership({ memberId: m.id, startsOn: '2026-11-05', endsOn: '2026-12-04', priceP: 100_000, createdAt: at('2026-10-27', 11) });
-    expect(owedOn([m], [t], [], '2026-10-26')).toBe(0);
-    expect(owedOn([m], [t], [], '2026-10-27')).toBe(100_000);
+    expect(owedOn([m], [t], [], '2026-10-27')).toBe(0);
+    expect(owedOn([m], [t], [], '2026-11-04')).toBe(0);
+    expect(owedOn([m], [t], [], '2026-11-05')).toBe(100_000);
   });
 });
 
