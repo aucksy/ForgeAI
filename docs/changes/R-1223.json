@@ -37,6 +37,9 @@
     "docs/WHATSAPP-SETUP.md",
     "docs/system-map/features.json",
     "docs/legal/data-flows.json",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-1a-signup.yaml",
     "openspec/changes/whatsapp-stop-is-told"
   ],
   "screens": [],
@@ -68,15 +71,15 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "82c76c73c, 02ee301a1, 791119d73, c91e5dad2, 98efc923f, 684857bed, b95991847, 59e29fc3a (tasks 1.1 to 1.6a); CI on land/whatsapp-alarm is the proof"
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
       "evidence": "openspec/changes/whatsapp-stop-is-told/review.md, \"Code review 23 Dec 19:35\" (fresh reviewer: 10 finds, all fixed or named under Known limits)"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/whatsapp-stop-is-told/verify.md and docs/qa/second-look-2026-12-24.md: 25 pass. Known and small: the robots of our phone tests use random numbers (branch build/robot-numbers); no false alarm is possible before 1 Jan 2027, 06:00, because the count starts then. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

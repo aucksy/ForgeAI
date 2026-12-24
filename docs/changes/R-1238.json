@@ -94,16 +94,47 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "Fresh picture review, 24 Dec 2026, 07:56 (fresh-eyes reader, pictures of run 51485305965): 5 finds, repaired in R-1243 or answered",
+      "feel_findings": [
+        {
+          "screen": "HQ > Needs you > Alerts",
+          "what": "\"Only while HQ is open\" gives no reason, and \"blocked\" gives no steps",
+          "status": "fixed",
+          "fix": "R-1243: the reason, the steps, and a sentence of its own for a browser that can never do it"
+        },
+        {
+          "screen": "HQ > Needs you > Alerts",
+          "what": "The line about an outage looks like a link, but a tap does nothing",
+          "status": "fixed",
+          "fix": "R-1243: a line with no page of its own is no link and has no arrow"
+        },
+        {
+          "screen": "HQ > Needs you > Alerts",
+          "what": "The outage stands in the red box and in the list, and \"Tell Claude: outage, site, panel\" reads like a code",
+          "status": "not_a_problem",
+          "why": "The red box stands at the top of every HQ page, so that an outage is seen from any page; the list is the page of all work. The words after \"Tell Claude\" are for the owner of MettleUp, the only reader, who gives them to Claude."
+        },
+        {
+          "screen": "HQ > System",
+          "what": "The card \"Member app downloads\" is empty",
+          "status": "not_a_problem",
+          "why": "The test server of the picture answers with an empty list of versions; the live page asks GitHub for our releases, and there are many."
+        },
+        {
+          "screen": "HQ > Needs you > Alerts",
+          "what": "A long grey paragraph; \"every minute\" against \"every 10 minutes\"",
+          "status": "not_a_problem",
+          "why": "Two different jobs: HQ counts what waits every minute, and tries our parts every 10 minutes. The paragraph says when a phone rings and when not."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-rings-the-phone/verify.md: 19 rows: 18 pass; that a second alarm sounds again is heard on a real phone after the HQ deploy. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

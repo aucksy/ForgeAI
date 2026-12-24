@@ -186,6 +186,26 @@ export interface HeldJoin {
   choice: SharingChoice;
   joined: boolean;
   at: number;
+  /**
+   * join-one-journey A4: `then` and `from` of the join page's link (/j/CODE?then=checkin&from=door), so a join that
+   * comes back after a closed app still ends at the check-in, or on the Gym tab.
+   */
+  then?: string;
+  from?: string;
+}
+
+/** `then` and `from` as a held join keeps them: plain small words only; anything else is left out. PURE. */
+export function heldRoute(then: unknown, from: unknown): Pick<HeldJoin, 'then' | 'from'> {
+  const word = (v: unknown): string | null => (typeof v === 'string' && /^[a-z]{1,12}$/.test(v) ? v : null);
+  const t = word(then);
+  const f = word(from);
+  return { ...(t ? { then: t } : {}), ...(f ? { from: f } : {}) };
+}
+
+/** The join page's link for a held join, with where it goes on to. PURE. */
+export function heldJoinPath(h: Pick<HeldJoin, 'code' | 'then' | 'from'>): string {
+  const q = [h.then ? `then=${h.then}` : '', h.from ? `from=${h.from}` : ''].filter(Boolean).join('&');
+  return `/j/${h.code}${q ? `?${q}` : ''}`;
 }
 
 const HELD_MS = 24 * 60 * 60 * 1000;
@@ -200,7 +220,7 @@ export function parseHeldJoin(raw: string | null, nowMs: number): HeldJoin | nul
     if (!(nowMs - o.at >= 0 && nowMs - o.at < HELD_MS)) return null;
     const c = (o.choice ?? {}) as Partial<Record<keyof SharingChoice, unknown>>;
     const choice: SharingChoice = { trainers: c.trainers === true, machines: c.machines === true, messages: c.messages === true };
-    return { v: 1, code: o.code, gymName: o.gymName, first: o.first, last: o.last, choice, joined: o.joined === true, at: o.at };
+    return { v: 1, code: o.code, gymName: o.gymName, first: o.first, last: o.last, choice, joined: o.joined === true, at: o.at, ...heldRoute(o.then, o.from) };
   } catch {
     // quiet: a damaged record is the same as none (the Quiet list shows again)
     return null;

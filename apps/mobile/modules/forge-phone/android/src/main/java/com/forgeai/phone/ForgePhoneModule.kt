@@ -90,6 +90,28 @@ class ForgePhoneModule : Module() {
       }
     }
 
+    // join-one-journey A1 (F483): the same with the kind of answer, so a failure is asked again. Answers within 8 s.
+    AsyncFunction("installReferrerAnswer") { promise: Promise ->
+      val c = ctx
+      if (c == null) {
+        promise.resolve(null)
+      } else {
+        InstallReferrer.readAnswer(c) { a ->
+          promise.resolve(
+            mapOf(
+              "answer" to a.kind,
+              "referrer" to a.details?.referrer,
+              "installBeginMs" to a.details?.installBeginMs?.toDouble(),
+              "clickMs" to a.details?.clickMs?.toDouble(),
+              "installBeginServerMs" to a.details?.installBeginServerMs?.toDouble(),
+              "clickServerMs" to a.details?.clickServerMs?.toDouble(),
+              "firstInstallMs" to a.firstInstallMs?.toDouble(),
+            ),
+          )
+        }
+      }
+    }
+
     Function("playUpdateFinish") {
       val c = ctx ?: return@Function false
       PlayUpdate.finish(c)

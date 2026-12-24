@@ -40,7 +40,7 @@ Not opened: the dark pictures of the credits sheet on the phone, of aiq-b1, and 
 ## Cloud
 
 - Run 51493449420: panel job 3497 passed, 1 failed (hinglish.test.ts, "talks to the owner one way"); server tests in it 436 of 436. Browser tests 190 + 193 + 193 passed; 1 passed on its second try (r861-uat, not part of this change).
-- Run 51495200569 (repair 261d09ebe) at 08:27 IST: still runs. Only the scope and razorpay jobs are done, both green. The Hinglish repair is NOT proven green yet.
+- Run 51495200569 (repair 261d09ebe) at 08:27 IST: still runs. Only the scope and razorpay jobs are done, both green. The Hinglish repair was not proven green at that time. Later, at 09:00 IST: landing run 51498634255 is green (all jobs), on main as 3358059ff.
 
 ## Counts
 

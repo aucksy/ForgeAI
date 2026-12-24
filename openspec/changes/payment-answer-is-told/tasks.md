@@ -1,12 +1,12 @@
 # Tasks (supabase, apps/dashboard, deploy/hq, deploy/panel)
 
 - [x] 1.1 `supabase/migrations/0192_payment_answer_told.sql`, `supabase/tests/0192_payment_answer_told.sql`, `supabase/tests/0075_gym_alerts.sql` (its list of agreed speeds): design A.
-- [ ] 1.2 Proof of 1.1 in the cloud (the "database" job of `.github/workflows/ci.yml`): RESULT PASS.
+- [x] 1.2 Proof of 1.1 in the cloud (the "database" job of `.github/workflows/ci.yml`): RESULT PASS. (cloud run 51485305965, 24 Dec 2026)
 - [x] 1.3 `apps/dashboard/src/crm/logic/gymAlerts.ts`, `apps/dashboard/src/crm/logic/alertHandled.ts`, `apps/dashboard/src/crm/logic/bellGroups.ts`, `apps/dashboard/src/crm/logic/alertInbox.ts`, `apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx`, `apps/dashboard/test/crm/alertNeedsSameList.test.ts`, `apps/dashboard/test/crm/bellGroups.test.ts`, `apps/dashboard/test/crm/gymAlerts.test.ts`, `apps/dashboard/test/crm/alertInbox.test.ts`: design B1 to B3 and B5. The proof runs in the cloud.
 - [x] 1.4 `deploy/hq/panelPush.js`, `deploy/hq/panelPush.test.mjs`: design C. Proof: `node --test deploy/hq/panelPush.test.mjs`, 13 of 13.
 - [x] 1.5 `apps/dashboard/src/crm/logic/whatsNew.ts`, `deploy/panel/helpArticles.js`: design B4. Proof: `node scripts/ci/help_coverage.mjs`.
 - [x] 1.11 `apps/dashboard/src/crm/assistant/execute.ts`, `apps/dashboard/src/crm/assistant/ui/useConversation.ts`, `apps/dashboard/src/crm/lang/hinglish.ts`, `apps/dashboard/test/crm/assistant/planExecute.test.ts`: design E. The proof runs in the cloud.
-- [ ] 1.6 `apps/dashboard/e2e/pay-mettleup-uat.spec.mjs`, `apps/dashboard/e2e/support.mjs`: both lines at 360 wide, "See why", the number after it, the desk sees nothing. Proof: the browser test in the cloud, pictures r1235-* read.
+- [x] 1.6 `apps/dashboard/e2e/pay-mettleup-uat.spec.mjs`, `apps/dashboard/e2e/support.mjs`: both lines at 360 wide, "See why", the number after it, the desk sees nothing. Proof: the browser test in the cloud, pictures r1235-* read. (cloud run 51485305965, 24 Dec 2026)
 - [x] 1.7 `docs/changes/R-1235.json`, `docs/system-map/features.json`.
 - [x] 1.9 `apps/dashboard/src/crm/assistant/execute.ts`, `apps/dashboard/src/crm/lang/hinglish.ts`, `apps/dashboard/test/crm/assistant/planExecute.test.ts`, `apps/dashboard/e2e/assistant-uat.spec.mjs`: design D. The proof runs in the cloud.
 - [x] 1.8 A fresh review of the plan and the code; its finds answered in `review.md`.

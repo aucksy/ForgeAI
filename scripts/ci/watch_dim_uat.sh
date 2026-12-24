@@ -10,7 +10,8 @@
 # AmbientDiag.note), and from the screen picture (a dimmed app is not all black).
 #
 # Required (exit 1 if not): H-timeout, H-sleep, I-leave, I-over, I-call, I-notify, I-link, X-heal,
-# X-noloop, R-tick, R-end, N-wakelock, N-quiet, S-saver. INFO lines are recorded only.
+# X-noloop, R-tick, R-end, N-wakelock, N-quiet, S-saver, R-restart (INFO when no try lands in its 5 s or the watch gave no answer).
+# INFO lines are recorded only.
 #
 # Usage: watch_dim_uat.sh <apk> <out-dir>
 set -uo pipefail
@@ -398,6 +399,94 @@ else
   result S-saver FAIL "neither named nor dimmed under Battery Saver ($SAVER, front: $(front))"
 fi
 adb shell cmd power set-mode 0 >/dev/null 2>&1 || adb shell settings put global low_power 0 >/dev/null 2>&1 || true
+
+# ---- R-restart: R-1162, a rest that ended just before the watch app starts again (task 4.3) ----
+# The app is stopped (its alarm is gone), a rest that ends 0, 1, then 2 s from now is saved, and the app starts. When
+# it starts 0 to 5 s after the end, it must buzz once, show "Rest over" and delete the rest. How long the start takes
+# differs, so there are 3 tries; when none lands in the 5 s, the result is INFO.
+# Old code: in these 5 s it did nothing at all. No line, no buzz, no card, and the ended rest stayed saved (endsAt).
+# So a rest that is still saved long after its end, with the app up, is a FAIL and not "not reached".
+log "R-restart: a rest ended just before the app starts again"
+RLINE='before the restart: one buzz'
+adb logcat -G 16M >/dev/null 2>&1 || true
+rr_log() { # the app's log lines after this try's mark
+  adb logcat -d -s ForgeWear:V ForgeUat:V 2>/dev/null | tr -d '\r' \
+    | awk -v m="r-restart-$LEFT-end" 'on { print } index($0, m) { on = 1 }'
+}
+rr_count() { # pattern
+  local n
+  n="$(rr_log | grep -cE "$1")" || true
+  echo "${n:-0}"
+}
+rr_saved() { # 1 = the rest is still saved, 0 = it is gone, ? = the file could not be read
+  local x
+  x="$(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | tr -d '\r')"
+  if ! grep -q "</map>" <<< "$x"; then echo "?"
+  elif grep -q 'name="endsAt"' <<< "$x"; then echo 1
+  else echo 0; fi
+}
+rr_card() { # 1 = "Rest over" (id 51002) is posted, 0 = it is not, ? = no answer from the watch
+  # As notif_up in watch_keep_screen_uat.sh: "not posted" needs a whole answer; an empty or cut one is asked again.
+  local n i
+  for i in 1 2 3 4; do
+    n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
+    if grep -Eq "NotificationRecord.*pkg=$PKG.*id=51002( |$)" <<< "$n"; then echo 1; return; fi
+    if grep -q "Current Notification Manager state" <<< "$n" && grep -q "Ranking Config:" <<< "$n"; then echo 0; return; fi
+    sleep 1
+  done
+  echo "?"
+}
+RR=none
+RWHY=""
+for LEFT in 0 1 2; do
+  adb shell am force-stop $PKG # its cards and its alarm go too
+  sleep 1
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell log -p i -t ForgeUat "r-restart-$LEFT-end" || true
+  NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
+  workout_state $((NOW + LEFT * 1000))
+  adb shell am start -W -n $ACT >/dev/null 2>&1 || true
+  END=$((SECONDS + 12)) # under the 15 s screen timeout, so nothing else starts the screen again meanwhile
+  while [ "$SECONDS" -lt "$END" ]; do
+    if [ "$(rr_count "$RLINE")" -ge 1 ]; then RR=hit; break; fi
+    if [ "$(rr_saved)" = "0" ]; then
+      # The line is written after the rest is deleted: look once more before "not reached".
+      sleep 2
+      if [ "$(rr_count "$RLINE")" -ge 1 ]; then RR=hit; fi
+      break
+    fi
+    sleep 1
+  done
+  [ "$RR" = "hit" ] && break
+  if [ "$(rr_saved)" = "1" ] && [ "$(rr_count 'diag .* resume')" -ge 1 ]; then RR=stuck; break; fi
+  RWHY="$RWHY try $((LEFT + 1)): $(rr_log | grep -E 'lost rest dropped|rest buzz' | tail -1 | cut -c1-160);"
+done
+if [ "$RR" = "hit" ]; then
+  sleep 5 # a second buzz or a late alarm for the same rest would show by now
+  N="$(rr_count "$RLINE")"
+  S="$(rr_saved)"
+  C="$(rr_card)"
+fi
+shot "R-restart"
+RSEEN="$(rr_log | tail -8 | cut -c1-220 | tr '\n' '|')"
+if [ "$RR" = "hit" ] && [ "$N" = "1" ] && [ "$S" = "0" ] && [ "$C" = "1" ]; then
+  result R-restart PASS "the app started just after a rest had ended: one buzz, the rest is deleted, \"Rest over\" (51002) is there (try $((LEFT + 1)))"
+elif [ "$RR" = "hit" ] && [ "$N" = "1" ] && [ "$S" != "1" ] && [ "$C" != "0" ]; then
+  # Nothing is wrong in what was read, but a part of it was not answered: never a PASS.
+  result R-restart INFO "no answer from the watch: one buzz, rest still saved=$S (want 0), \"Rest over\" card=$C (want 1); WatchLinkTest proves the rule"
+  echo "::warning::Watch UAT R-restart: no answer from the watch (rest still saved=$S, card=$C)"
+elif [ "$RR" = "hit" ]; then
+  result R-restart FAIL "the app started just after a rest had ended: buzz lines=$N (want 1), rest still saved=$S (want 0), \"Rest over\" card=$C (want 1). In front: $(front); last log lines: $RSEEN"
+elif [ "$RR" = "stuck" ]; then
+  result R-restart FAIL "the app is up, but the rest that ended about 10 s ago or more is still saved and nothing buzzed. In front: $(front); \"Rest over\" card=$(rr_card); last log lines: $RSEEN"
+else
+  result R-restart INFO "not reached; WatchLinkTest proves it ($RWHY)"
+  echo "::warning::Watch UAT R-restart: no start landed in the 5 s after a rest's end"
+fi
+# Nothing of this check stays: the script ends here, and a stopped app has no rest, no alarm and no card.
+adb shell am force-stop $PKG
+sleep 1
+workout_state 0
 
 adb logcat -d > "$OUT/logcat.txt" || true
 diag > "$OUT/diary.txt"

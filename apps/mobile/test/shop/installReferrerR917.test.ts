@@ -1,17 +1,18 @@
 /**
  * R-917 / R-912 (F324): Android's automatic backup restores the "referrer read" mark onto a NEW install, so the
  * new install's gym code (from the gym's QR poster) was never read. Now the mark counts only when it was written
+ * join-one-journey A2: the mark has a new name (REFERRER_DONE_KEY), and `keep` says if the phone saved the code.
  * after Play began this install; an older (restored) mark means "read again". Safe to call at every app start.
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { keepGymCodeFromPlay, REFERRER_READ_KEY, type ReferrerDeps, type ReferrerDetails } from '@/shop/installReferrer';
+import { keepGymCodeFromPlay, REFERRER_DONE_KEY, type ReferrerDeps, type ReferrerDetails } from '@/shop/installReferrer';
 
 const INSTALL_AT = 1_765_000_000_000;
 
 function deps(over: Partial<ReferrerDeps> = {}, mark?: number) {
   const store = new Map<string, string>();
-  if (mark != null) store.set(REFERRER_READ_KEY, String(mark));
+  if (mark != null) store.set(REFERRER_DONE_KEY, String(mark));
   const kept: string[] = [];
   const d: ReferrerDeps = {
     platform: 'android',
@@ -22,7 +23,11 @@ function deps(over: Partial<ReferrerDeps> = {}, mark?: number) {
     getItem: async (k) => store.get(k) ?? null,
     setItem: async (k, v) => void store.set(k, v),
     waiting: () => null,
-    keep: (c) => void kept.push(c),
+    keep: (c) => {
+      kept.push(c);
+      return true;
+    },
+    wait: async () => undefined,
     ...over,
   };
   return { d, store, kept };
@@ -33,7 +38,7 @@ describe('R-917 the Play gym code survives a reinstall', () => {
     const { d, kept, store } = deps({}, INSTALL_AT - 30 * 86_400_000);
     expect(await keepGymCodeFromPlay(d)).toBe('RAMS01');
     expect(kept).toEqual(['RAMS01']);
-    expect(Number(store.get(REFERRER_READ_KEY))).toBeGreaterThanOrEqual(INSTALL_AT);
+    expect(Number(store.get(REFERRER_DONE_KEY))).toBeGreaterThanOrEqual(INSTALL_AT);
     // The next start: the mark is now newer than the install, so nothing is kept twice.
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual(['RAMS01']);
@@ -43,7 +48,7 @@ describe('R-917 the Play gym code survives a reinstall', () => {
     const { d, kept, store } = deps({}, INSTALL_AT + 60_000);
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual([]);
-    expect(store.get(REFERRER_READ_KEY)).toBe(String(INSTALL_AT + 60_000));
+    expect(store.get(REFERRER_DONE_KEY)).toBe(String(INSTALL_AT + 60_000));
   });
 
   it('Play cannot say when the install began: a saved mark counts (the old behaviour)', async () => {
@@ -86,7 +91,7 @@ describe('R-917 the Play gym code survives a reinstall', () => {
     const { d, kept, store } = deps({ readDetails: slow, timeoutMs: 20 }, INSTALL_AT - 1);
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual([]);
-    expect(store.get(REFERRER_READ_KEY)).toBe(String(INSTALL_AT - 1));
+    expect(store.get(REFERRER_DONE_KEY)).toBe(String(INSTALL_AT - 1));
   });
 
   it('iPhone never asks Play', async () => {

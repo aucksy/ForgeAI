@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -26,7 +27,8 @@ import androidx.core.app.NotificationCompat
  * The card goes when the app opens, a rest starts, the workout ends, or after [TIMEOUT_MS].
  *
  * Only on the START of a workout: the phone sends the message only then, and each workout (its start
- * time) is handled once here, also if the message comes twice ([Rule]).
+ * time, which the phone's items carry too since R-1161) is handled once here, in whichever order the
+ * message and the item come ([Rule]).
  */
 object WorkoutStarted {
   private const val TAG = "ForgeWear"
@@ -59,45 +61,109 @@ object WorkoutStarted {
       if (startedAt <= 0L || startedAt == lastHandled) return false
       return kotlin.math.abs(now - startedAt) <= MAX_AGE_MS
     }
+
+    /** What to do with a start: open the app, only note it as handled, or nothing at all. */
+    enum class Act { OPEN, NOTE, IGNORE }
+
+    private fun justHandled(now: Long, handledAt: Long): Boolean = kotlin.math.abs(now - handledAt) <= MAX_AGE_MS
+
+    /**
+     * R-1161: the phone's item names a workout that the watch did not know. [start]: its start time (0 = an older
+     * phone app: the 10-minute rule). [switchOn]: "Open MettleUp on my watch". [alreadyOpen]: the watch had this
+     * workout open before its start time was known.
+     */
+    fun onItem(start: Long, now: Long, handled: Long, handledAt: Long, switchOn: Boolean, alreadyOpen: Boolean): Act = when {
+      start == 0L && justHandled(now, handledAt) -> Act.IGNORE
+      start == 0L -> Act.OPEN
+      start == handled -> Act.IGNORE
+      !switchOn || alreadyOpen -> Act.NOTE
+      else -> Act.OPEN
+    }
+
+    /**
+     * R-1161: the message /forge/open for the workout that started at [start]. [itemStart] / [itemOpen]: the workout
+     * that the phone's newest item named (0 = none yet, or an older phone app), and whether it is open. The switch is
+     * not asked: the phone sends the message only when it is on.
+     */
+    fun onMessage(start: Long, now: Long, handled: Long, handledAt: Long, itemStart: Long, itemOpen: Boolean): Act = when {
+      start <= 0L || start == handled -> Act.IGNORE
+      kotlin.math.abs(now - start) > MAX_AGE_MS -> Act.IGNORE // the item opens it
+      itemStart > start -> Act.IGNORE // an older workout
+      itemStart == start && !itemOpen -> Act.IGNORE // already finished
+      itemStart == 0L && justHandled(now, handledAt) -> Act.IGNORE
+      else -> Act.OPEN
+    }
+
+    /**
+     * R-1161: is the "Workout started" card still due? Not when an item closed the workout after [openedAt], the
+     * moment the watch tried to open. [itemAt]: when the newest item came.
+     */
+    fun cardDue(openedAt: Long, itemOpen: Boolean, itemAt: Long): Boolean = itemOpen || itemAt < openedAt
+  }
+
+  /** Keeps what [act] says about the workout that started at [start] (0 = unknown). */
+  private fun keep(p: SharedPreferences, act: Rule.Act, start: Long, now: Long) {
+    if (act == Rule.Act.IGNORE) return
+    val e = p.edit()
+    if (start > 0L) e.putLong("handled", start)
+    if (act == Rule.Act.OPEN) e.putLong("handledAt", now)
+    e.commit()
   }
 
   /** The phone's /forge/open message. */
   fun onRequest(ctx: Context, data: ByteArray?) {
     val app = ctx.applicationContext
     val startedAt = Rule.parse(data)
+    if (startedAt <= 0L) {
+      Log.i(TAG, "open request for $startedAt ignored")
+      return
+    }
     val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     synchronized(this) {
-      if (!Rule.shouldOpen(p.getLong("handled", 0L), startedAt, System.currentTimeMillis())) {
-        Log.i(TAG, "open request for $startedAt ignored")
+      val now = System.currentTimeMillis()
+      val handled = p.getLong("handled", 0L)
+      // The item ([onWorkoutBegan]) may have come first: Wear OS does not keep the two in order.
+      val itemStart = WatchState.workoutStart(app)
+      val act = Rule.onMessage(startedAt, now, handled, p.getLong("handledAt", 0L), itemStart, WatchState.itemOpen(app))
+      keep(p, act, startedAt, now)
+      if (act != Rule.Act.OPEN) {
+        val same = startedAt == handled || (itemStart == 0L && kotlin.math.abs(now - startedAt) <= Rule.MAX_AGE_MS)
+        Log.i(TAG, "workout start: not opened, ${if (same) "same workout" else "finished or older workout"}")
         return
       }
-      val now = System.currentTimeMillis()
-      // The backup ([onWorkoutBegan]) may have acted on this workout first: Wear OS does not keep the
-      // two messages in order. Then only note it, no second open or card.
-      val done = kotlin.math.abs(now - p.getLong("handledAt", 0L)) <= Rule.MAX_AGE_MS
-      p.edit().putLong("handled", startedAt).putLong("handledAt", now).commit()
-      if (done) return
     }
     open(app)
   }
 
   /**
-   * R-237 (31 Oct 2026): the phone said a workout is open and the watch had none: open the app (or pop
-   * the card up) as for /forge/open. Not when /forge/open was handled under [Rule.MAX_AGE_MS] ago.
+   * R-237 (31 Oct 2026): the phone's item names a workout that the watch did not know: open the app (or pop the card
+   * up) as for /forge/open, for when that message was lost. R-1161: once for each workout (its start time), and only
+   * with "Open MettleUp on my watch" on ([Rule.onItem]).
    */
-  fun onWorkoutBegan(ctx: Context) {
+  fun onWorkoutBegan(ctx: Context, startedAt: Long = 0L, switchOn: Boolean = true, alreadyOpen: Boolean = false) {
     val app = ctx.applicationContext
     val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val now = System.currentTimeMillis()
     synchronized(this) {
-      if (kotlin.math.abs(now - p.getLong("handledAt", 0L)) <= Rule.MAX_AGE_MS) return
-      p.edit().putLong("handledAt", now).commit()
+      val now = System.currentTimeMillis()
+      val act = Rule.onItem(startedAt, now, p.getLong("handled", 0L), p.getLong("handledAt", 0L), switchOn, alreadyOpen)
+      keep(p, act, startedAt, now)
+      if (act != Rule.Act.OPEN) {
+        val why = when {
+          act == Rule.Act.IGNORE -> "same workout"
+          !switchOn -> "switch off"
+          else -> "workout already open here"
+        }
+        Log.i(TAG, "workout start: not opened, $why")
+        return
+      }
     }
     open(app)
   }
 
   private fun open(app: Context) {
     if (MainActivity.visible) return
+    Log.i(TAG, "workout start: opening the watch app")
+    val openedAt = System.currentTimeMillis()
     try {
       app.startActivity(openIntent(app))
     } catch (e: Exception) {
@@ -106,6 +172,8 @@ object WorkoutStarted {
     main.postDelayed({
       if (MainActivity.visible) {
         Log.i(TAG, "watch app opened for the workout")
+      } else if (!Rule.cardDue(openedAt, WatchState.itemOpen(app), WatchState.workoutAt(app))) {
+        Log.i(TAG, "workout start: no card, the workout is closed")
       } else if (WatchState.rest(app) != null) {
         Log.i(TAG, "a rest runs: its own card opens the app")
       } else {

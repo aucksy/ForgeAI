@@ -355,6 +355,8 @@ object RestCard {
     if (was != on) {
       val r = load(ctx)
       if (r != null && r.endsAt > System.currentTimeMillis()) WearSync.rest(ctx, r)
+      // R-1161: it is a setting on the watch too, so a rest that the watch starts by itself follows it.
+      WearSync.settingsChanged(ctx)
     }
   }
 

@@ -365,7 +365,7 @@ export function periodText(input: PeriodTextInput): string {
         if (points.length >= 2) {
           const a = points[0].e1rm;
           const b = points[points.length - 1].e1rm;
-          out.push(`   Estimated 1-rep max: ${fmtW(a, u)}${each} in the first workout, ${fmtW(b, u)}${each} in the last`);
+          out.push(`   Estimated 1-rep max: ${fmtW(a, u)}${each} in the first workout, ${fmtW(b, u)}${each} in the newest one`);
         } else if (points.length === 1) {
           out.push(`   Estimated 1-rep max: ${fmtW(points[0].e1rm, u)}${each}`);
         }

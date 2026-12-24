@@ -50,6 +50,13 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    before a read or tap of the rest bar, with no optional 5 s wait for In use just before the step: on
                    a slow simulator In use opens later and covers 'Skip rest'. Waiver '# inuse-ok: <reason>'; today's
                    hits are counted in INUSE_KNOWN and may only go down.
+  inside-start     (R-1131, F481 and F483) a flow opens an inside state of a join page by a link (mettleup://find-gym,
+                   verify-gym, shop, j/ or c/ with from=), so it never walks how a member gets there; both faults were
+                   "proven" that way. Waiver '# inside-ok: <reason>' for a look at the page only. The table of every
+                   start of a join, docs/system-map/join-starts.json, is read too: each row names a proof flow that
+                   exists, or the group that will write it ("waits"). For a row that starts outside the app the flow
+                   holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
+                   after the gym's link and opened from its icon.
 
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
@@ -59,6 +66,7 @@ Self-test: python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.p
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -73,6 +81,7 @@ ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
 SRC = ROOT / "apps" / "mobile" / "src"
 SHELL = QA / "run-device-qa.sh"
+STARTS = ROOT / "docs" / "system-map" / "join-starts.json"
 SKIP = {"scrollable-screens.yaml"}
 
 
@@ -875,6 +884,130 @@ def inuse_late(cmds, lines, file, known=None):
     return hits if len(hits) > known.get(file, 0) else []
 
 
+# ------------------------------------------------------------------ inside-start
+
+# forgeai:// is the app's old scheme; it opens the same pages.
+INSIDE_LINK = re.compile(r"^(?:mettleup|forgeai):///?(?:j/|c/|find-gym|verify-gym|shop)[^?]*\?(?:.*&)?from=")
+# Made-up answers that live in the app's memory: they open no page and carry no gym, so they are no opening link.
+ANSWER_LINK = re.compile(r"^mettleup://qa-(?:google|plan)\b")
+START_IDS = [f"S{n:02d}" for n in range(1, 24)]
+OUTSIDE_IDS = {"S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S16", "S17", "S23"}
+STORE_IDS = {"S01", "S02", "S03", "S04", "S06"}  # only a real phone proves the store part (the F483 draft check)
+START_TEXTS = ("start", "opens", "end", "desk")
+WAITS = ("group B", "group C", "group D")
+PROOF_DIR = "apps/mobile/qa/"
+
+
+def link_of(c: Cmd) -> str | None:
+    if c.name != "openLink":
+        return None
+    v = c.val.get("link") if isinstance(c.val, dict) else c.val
+    return str(v or "").strip()
+
+
+def inside_links(cmds, lines, file):
+    return [f"{file}:{c.line}: inside-start: '{link_of(c)}' opens a join page from inside the app, so this flow does "
+            f"not prove how a member gets there. Walk the real start, or say '# inside-ok: <why only the page is "
+            f"looked at>'"
+            for c in cmds if INSIDE_LINK.match(link_of(c) or "") and not waived(lines, c.line, "inside-ok")]
+
+
+def new_phone(c: Cmd) -> bool:
+    return c.name == "launchApp" and isinstance(c.val, dict) and c.val.get("clearState") is True
+
+
+def icon_start(cmds) -> bool:
+    """True when, inside one new phone, the app is closed after the last opening link and then opened with no link."""
+    step = None  # None: no new phone yet; then new -> linked -> closed -> opened
+    for c in cmds:
+        if new_phone(c):
+            if step == "opened":
+                return True
+            step = "new"
+        elif step is None:
+            continue
+        elif c.name == "openLink":
+            if not ANSWER_LINK.match(link_of(c)):
+                step = "linked"
+        elif c.name in ("stopApp", "killApp") and step == "linked":
+            step = "closed"
+        elif c.name == "launchApp" and step == "closed":
+            step = "opened"
+    return step == "opened"
+
+
+def outside_problem(row_id: str, cmds) -> str | None:
+    """Why these commands (sub-flows inlined) do not prove a start from outside the app, else None."""
+    bad = next((c for c in cmds if INSIDE_LINK.match(link_of(c) or "")), None)
+    if bad:
+        return f"{bad.file}:{bad.line} opens '{link_of(bad)}'"
+    if not any(new_phone(c) for c in cmds):
+        return "no launchApp with clearState: true, so it is not a new phone"
+    if row_id == "S02" and not icon_start(cmds):
+        return "after the gym's link the app is never closed and then opened from its icon"
+    return None
+
+
+def start_table_faults(rows, qa: Path = QA) -> list[str]:
+    """The faults of the table of every start of a join (docs/system-map/join-starts.json)."""
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        return ["join-starts.json: inside-start: the table is not a list of rows"]
+    out = []
+
+    def bad(why):
+        out.append(f"join-starts.json: inside-start: {why}")
+
+    ids = [str(r.get("id")) for r in rows]
+    for i in START_IDS:
+        if ids.count(i) != 1:
+            bad(f"{i} is in the table {ids.count(i)} times, not once")
+    flows: dict[str, list[Cmd]] = {}
+    for r in rows:
+        rid = str(r.get("id"))
+        name = f"{rid} {r.get('start')}"
+        empty = [k for k in START_TEXTS if not isinstance(r.get(k), str) or not r[k].strip()]
+        if empty:
+            bad(f"{name}: no words for {', '.join(empty)}")
+        phones = r.get("phones")
+        if not isinstance(phones, list) or not phones or any(p not in ("android", "iphone") for p in phones):
+            bad(f"{name}: phones is a list of android and iphone")
+        if not isinstance(r.get("outside"), bool) or (rid in OUTSIDE_IDS and not r["outside"]):
+            bad(f"{name}: outside must be {'true' if rid in OUTSIDE_IDS else 'true or false'}")
+        if rid in STORE_IDS and not str(r.get("realPhone") or "").startswith("READY-FOR-MY-YES: "):
+            bad(f"{name}: only a real phone proves the store part; realPhone must be 'READY-FOR-MY-YES: <words>'")
+        proof, waits = r.get("proof"), r.get("waits")
+        if not isinstance(proof, list) or not all(isinstance(p, str) for p in proof):
+            bad(f"{name}: proof is a list of flow files")
+            continue
+        if waits is not None and waits not in WAITS:
+            bad(f"{name}: waits must name its group: {', '.join(WAITS)}")
+        elif waits is None and not proof:
+            bad(f"{name}: no proof. Name a flow that walks it, or the group that will ('waits': 'group B')")
+        elif waits is not None and proof:
+            bad(f"{name}: it has a proof, so remove 'waits'")
+        for p in proof:
+            f = p[len(PROOF_DIR):]
+            if not p.startswith(PROOF_DIR) or "/" in f or not (qa / f).is_file():
+                bad(f"{name}: the proof {p} does not exist")
+                continue
+            if not (r.get("outside") is True or rid in OUTSIDE_IDS):
+                continue
+            if f not in flows:
+                flows[f] = inline(f, qa)
+            why = outside_problem(rid, flows[f])
+            if why:
+                bad(f"{name}: {f} starts inside the app, so it does not prove this start ({why})")
+    return out
+
+
+def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return [f"join-starts.json: inside-start: the table cannot be read ({e})"]
+    return start_table_faults(rows, qa)
+
+
 # ------------------------------------------------------------------ all
 
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
@@ -888,6 +1021,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += saved_line_taps(cmds, lines, file)
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
+    out += inside_links(cmds, lines, file)
     return out
 
 
@@ -903,6 +1037,8 @@ def all_faults(qa: Path = QA, src: Path = SRC, argv=None) -> list[str]:
     sh = qa / SHELL.name
     if sh.is_file():
         out += standin_in_shell(sh.read_text(encoding="utf-8"), qa)
+    if qa == QA:
+        out += start_file_faults()
     return out
 
 
@@ -919,7 +1055,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start)")
     return 0
 
 

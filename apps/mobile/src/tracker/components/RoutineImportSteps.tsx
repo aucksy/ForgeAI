@@ -67,7 +67,7 @@ function setsText(e: FoundExercise): string {
   return `${s} · ${e.repMin === e.repMax ? e.repMin : `${e.repMin}–${e.repMax}`} reps`;
 }
 
-function TickRow({ label, sub, ticked, onPress }: { label: string; sub: string; ticked: boolean; onPress: () => void }) {
+function TickRow({ label, sub, ticked, onPress, testID = 'routine-import-steps-press' }: { label: string; sub: string; ticked: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
@@ -81,7 +81,7 @@ function TickRow({ label, sub, ticked, onPress }: { label: string; sub: string; 
         paddingVertical: space.sm + 2,
         opacity: pressed ? 0.7 : 1,
       })}
-      testID="routine-import-steps-press"
+      testID={testID}
     >
       <View
         style={{
@@ -374,9 +374,10 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
       <TickRow
         key={r.title}
         label={r.title}
-        sub={link ? `${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'}` : `${r.uses} workouts · last ${when(r.lastISO)}`}
+        sub={link ? `${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'}` : `${r.uses} workout${r.uses === 1 ? '' : 's'} · most recent: ${when(r.lastISO)}`}
         ticked={keep.has(r.title)}
         onPress={() => toggleRoutine(r.title)}
+        testID="routine-import-steps-press"
       />
     );
     return (
@@ -474,7 +475,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
           <Text style={CAPTION()}>
             {link
               ? 'As saved in Hevy. Untick anything you don’t want.'
-              : `From your last ${r.title} (${when(r.lastISO)}). Untick anything that is not in this routine.`}
+              : `From your most recent ${r.title} (${when(r.lastISO)}). Untick anything that is not in this routine.`}
           </Text>
         </View>
         <Card>
@@ -493,9 +494,10 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
                 <TickRow
                   key={rowKey(e)}
                   label={shownName(e.title)}
-                  sub={`last ${when(e.lastISO)} · ${setsText(e)}`}
+                  sub={`Most recent: ${when(e.lastISO)} · ${setsText(e)}`}
                   ticked={t.has(rowKey(e))}
                   onPress={() => toggleExercise(r.title, rowKey(e))}
+                  testID="routine-import-steps-press"
                 />
               ))}
             </Card>

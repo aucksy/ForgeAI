@@ -131,7 +131,7 @@ describe('(c) _layout.tsx: the verified landing', () => {
   });
   it('(g) R-1103 #1/#9: a skip stays on the Workout tab; the several-gyms pick still opens on top', () => {
     expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{[\s\S]{0,1200}if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);\s*\}/);
-    const branch = layout.slice(layout.indexOf('const landed = takeLandOnGym();'), layout.indexOf('const code = takePendingInvite();'));
+    const branch = layout.slice(layout.indexOf('const landed = takeLandOnGym();'), layout.indexOf('const code = openWaitingInvite();'));
     // No move to the Gym tab (R-1103 #9); lab round 2c: the Gym tab, when she opens it, shows My gym (her request card).
     expect(branch).not.toContain("router.replace('/shop')");
     expect(branch).toMatch(/router\.replace\('\/workout'\);[\s\S]*?requestGymSection\('gym'\);/);

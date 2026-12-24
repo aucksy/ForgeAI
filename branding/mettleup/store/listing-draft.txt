@@ -1,6 +1,6 @@
 TITLE: MettleUp: Gym Workout Tracker
-SHORT: Gym log and workout planner: beat last time's weight on every set, even offline.
-FULL1: MettleUp is a gym workout tracker and workout log for weight lifting and strength training. Use it as your gym log: tap each set as you finish it, and see what you lifted last time right beside it.
+SHORT: Gym log & workout planner: beat your previous weight on every set, even offline.
+FULL1: MettleUp is a gym workout tracker and workout log for weight lifting and strength training. Use it as your gym log: tap each set as you finish it, and see what you lifted in your previous workout right beside it.
 FULL2: LOG EVERY SET
 FULL3: • Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
 FULL4: • Mark warm-up, drop and failure sets, and rate how hard each set felt (RPE).
@@ -8,10 +8,10 @@ FULL5: • Pair exercises into supersets and keep a note on any exercise.
 FULL6: • A rest timer starts after every set and buzzes when rest is over, even with the screen off.
 FULL7: • Tick off a set from the live workout card in your phone's notifications, without opening the app.
 FULL8: • The plate calculator shows which plates to load, using the plates and bars your gym really has.
-FULL9: BEAT LAST TIME (PROGRESSIVE OVERLOAD)
-FULL10: • Each exercise suggests today's weight and reps from your own history, so you add a little weight or one more rep at a time.
+FULL9: BEAT YOUR PREVIOUS WORKOUT (PROGRESSIVE OVERLOAD)
+FULL10: • Each exercise suggests the weight and reps for this workout from your own history, so you add a little weight or one more rep at a time.
 FULL11: • Each exercise shows the weight to beat from the previous time you did it.
-FULL12: • After your workout, see which exercises went up, stayed the same or went down since last time.
+FULL12: • After your workout, see which exercises went up, stayed the same or went down since your previous workout.
 FULL13: • A pop-up tells you the moment you set a new record: heaviest weight, most reps or best set.
 FULL14: WORKOUT PLANNER AND ROUTINES
 FULL15: • Start a ready program: Push Pull Legs (PPL), Upper / Lower, Full Body Basics or Strength Starter.
@@ -39,4 +39,4 @@ FULL36: • Check in with one scan, and see your plan, end date and days left.
 FULL37: • Get your gym's messages and offers, its opening hours, and how busy it is right now.
 FULL38: • Ask the desk to pause or renew your plan from the app.
 FULL39: • If your gym offers them, you also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard.
-FULL40: Logging your workouts is free, and there are no ads. Download MettleUp and start your first workout today.
+FULL40: Logging your workouts is free, and there are no ads. Download MettleUp and start your first workout.

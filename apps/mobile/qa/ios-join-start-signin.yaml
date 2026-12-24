@@ -1,0 +1,273 @@
+# iPhone only. R-1131 (join-one-journey, design A3 and A5; his case F481): the starts of a join on a NEW iPhone. The App
+# Store passes no gym on, so after a sign-in with no gym the app opens "Find your gym" one time. Run by ios.yml, name
+# ios-r1131, with a fresh online test gym (CODE, "QA Invite Gym") for part 3. Pictures ios-r1131-*.png.
+#  1. S06: a clean install, "Continue with Apple", a new account: the setup questions, "Start training", "Find your gym".
+#     The app is closed on it and opened again: "Find your gym" again. "Skip": the Workout tab. Opened once more: it does
+#     not come back.
+#  2. S07: a clean install, the account has a profile and no gym (profile=nogym): the app opens with "Find your gym" on
+#     top, with no setup questions. "Skip": the Workout tab.
+#  3. S05: the gym's link opens the closed app, then the same account: "Join <gym>" shows and stays for 5 seconds, and
+#     "Find your gym" does not open over it.
+# Apple's answer is made up (mettleup://qa-google answers both buttons in this test build, said on screen). It lives in
+# memory only, so its link comes after the start; it opens no page. The made-up sign-in stores no account, so a new
+# start shows the once-only sign-in ask first (ios-sub-not-now.yaml); a real member has an account and never meets it.
+# The real install from TestFlight is on READY-FOR-MY-YES.md (a real phone). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. S06: a new account
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+# The made-up answer: a new account.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# The name came with the sign-in, so the units question is the first one.
+# in-view: the question at the top of the units step
+- extendedWaitUntil:
+    visible: "Kilograms or pounds[?]"
+    timeout: 60000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Kilograms(, kg and km)?$"
+- tapOn: "^Kilograms(, kg and km)?$"
+# R-874: Next has a hidden name.
+- tapOn:
+    id: "onboard-next"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Build muscle$"
+- tapOn: "^Build muscle$"
+- scrollUntilVisible:
+    element: "^New to lifting$"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "^New to lifting$"
+    optional: true
+- scrollUntilVisible:
+    element: "^Start training$"
+    timeout: 10000
+- tapOn: "^Start training$"
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+# in-view: the number box is the first field of the page
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Does your gym use MettleUp[?] .*"
+- takeScreenshot: ios-r1131-1-new-account-find-gym
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Scan the QR code at your gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Type a gym code$"
+# The phone closes the app on this page: it comes back at the next start.
+- stopApp
+- launchApp
+- runFlow: ios-sub-not-now.yaml
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+# in-view: the number box is the first field of the page
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- takeScreenshot: ios-r1131-2-closed-find-gym-again
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-skip"
+- tapOn:
+    id: "find-gym-skip"
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
+# in-view: the Workout tab, brought to its start by the look right above
+- extendedWaitUntil:
+    visible: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 30000
+- assertNotVisible: "^Join your gym$"
+- assertNotVisible: "^Find your gym$"
+- takeScreenshot: ios-r1131-3-skip-workout-tab
+# After "Skip" it never opens by itself again.
+- stopApp
+- launchApp
+- runFlow: ios-sub-not-now.yaml
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: "^Find your gym$"
+- takeScreenshot: ios-r1131-4-after-skip-not-again
+# ================================================================ 2. S07: an account with a profile and no gym
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+# in-view: the number box is the first field of the page
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 20000
+- assertNotVisible: "Kilograms or pounds[?]"
+- takeScreenshot: ios-r1131-5-saved-profile-find-gym
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-skip"
+- tapOn:
+    id: "find-gym-skip"
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
+# in-view: the Workout tab, brought to its start by the look right above
+- extendedWaitUntil:
+    visible: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 30000
+- assertNotVisible: "^Join your gym$"
+- assertNotVisible: "^Find your gym$"
+- takeScreenshot: ios-r1131-6-saved-profile-skip
+# ================================================================ 3. S05: the gym's link, then the same account
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- stopApp
+- openLink: "forgeai://j/${CODE}"
+# in-view: iOS's own question in front of everything, or the top of the page that the link opens
+- extendedWaitUntil:
+    visible: "^Open$|^Sign in to join QA Invite Gym$|^Try again$"
+    timeout: 90000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the title at the top of the sign-in screen, or its offline card
+- extendedWaitUntil:
+    visible: "^Sign in to join QA Invite Gym$|^Try again$"
+    timeout: 90000
+# F382, TF-242: the first server call of a new simulator can get no answer; a member taps "Try again", so does this.
+- repeat:
+    times: 5
+    while:
+      visible: "^Try again$"
+    commands:
+      # in-view: the offline card's button sits where the screen's top was
+      - tapOn: "^Try again$"
+      # in-view: the title at the top of the sign-in screen as the retry answers
+      - extendedWaitUntil:
+          visible: "^Sign in to join QA Invite Gym$"
+          timeout: 30000
+          optional: true
+# in-view: the title at the top of the sign-in screen
+- extendedWaitUntil:
+    visible: "^Sign in to join QA Invite Gym$"
+    timeout: 30000
+# The made-up answer: this account has a profile and no gym.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+# It stays: 5 seconds later the join is still on screen.
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+# in-view: the join screen, not moved since it opened at its top
+- assertVisible:
+    id: "join-quiet"
+- assertNotVisible: "^Find your gym$"
+- assertNotVisible: "Start empty workout|Train by body part|Up next: .*"
+- takeScreenshot: ios-r1131-7-link-join-stays

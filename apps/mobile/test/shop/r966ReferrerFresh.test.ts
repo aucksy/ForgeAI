@@ -2,6 +2,7 @@
  * R-966 (F358, F361; owner's test 10 Dec 2026, v0.82.0): a fresh install on his parents' phones opened straight on
  * "Join Crispy Curves / Gym code 3A9DE2". Play hands an install the referrer of the LAST gym link the phone followed,
  * also weeks later and after "clear data". The gym code is now trusted only when the link was tapped shortly before
+ * join-one-journey A2: the mark has a new name (REFERRER_DONE_KEY), and `keep` says if the phone saved the code.
  * THIS install (within 7 days) and the app opens within 7 days of the install; otherwise the normal welcome shows.
  */
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   keepGymCodeFromPlay,
   qaReferrerFromUrl,
-  REFERRER_READ_KEY,
+  REFERRER_DONE_KEY,
   referrerFresh,
   type ReferrerDeps,
   type ReferrerDetails,
@@ -32,7 +33,7 @@ function details(over: Partial<ReferrerDetails> = {}): ReferrerDetails {
 
 function deps(got: ReferrerDetails | null, mark?: number) {
   const store = new Map<string, string>();
-  if (mark != null) store.set(REFERRER_READ_KEY, String(mark));
+  if (mark != null) store.set(REFERRER_DONE_KEY, String(mark));
   const kept: string[] = [];
   const d: ReferrerDeps = {
     platform: 'android',
@@ -41,7 +42,11 @@ function deps(got: ReferrerDetails | null, mark?: number) {
     getItem: async (k) => store.get(k) ?? null,
     setItem: async (k, v) => void store.set(k, v),
     waiting: () => null,
-    keep: (c) => void kept.push(c),
+    keep: (c) => {
+      kept.push(c);
+      return true;
+    },
+    wait: async () => undefined,
     now: () => NOW,
   };
   return { d, store, kept };
@@ -83,7 +88,7 @@ describe('R-966 keepGymCodeFromPlay keeps only a fresh code', () => {
     const { d, kept, store } = deps(details());
     expect(await keepGymCodeFromPlay(d)).toBe('3A9DE2');
     expect(kept).toEqual(['3A9DE2']);
-    expect(store.has(REFERRER_READ_KEY)).toBe(true);
+    expect(store.has(REFERRER_DONE_KEY)).toBe(true);
   });
   it('F358 stale: nothing kept, the normal welcome shows; still read once per install', async () => {
     const read = { n: 0 };
@@ -95,7 +100,7 @@ describe('R-966 keepGymCodeFromPlay keeps only a fresh code', () => {
     };
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual([]);
-    expect(store.has(REFERRER_READ_KEY)).toBe(true);
+    expect(store.has(REFERRER_DONE_KEY)).toBe(true);
     expect(await keepGymCodeFromPlay(d)).toBeNull();
     expect(kept).toEqual([]);
   });

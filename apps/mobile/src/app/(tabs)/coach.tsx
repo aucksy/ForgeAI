@@ -219,7 +219,7 @@ function CoachScreen() {
             <EmptyState
               icon="chat"
               title="Ask your coach anything"
-              body="Log a workout, snap a meal photo, or ask what to lift today — one chat runs it all."
+              body="Log a workout, snap a meal photo, or ask what to lift next — one chat runs it all."
             />
           </View>
         ) : (

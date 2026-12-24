@@ -835,10 +835,10 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
             down,
             back ? Math.max(...back) : min,
             assisted
-              ? `${weeks} weeks since your last ${name}. Start with a little more help, ${load(down)}, and build back.`
+              ? `${weeks} weeks since your previous ${name}. Start with a little more help, ${load(down)}, and build back.`
               : cut > 0.1
-                ? `${weeks} weeks since your last ${name}. Start lighter at ${targetKgText(down)} and build back.`
-                : `${weeks} weeks since your last ${name}. Start a little lighter at ${targetKgText(down)} and build back.`,
+                ? `${weeks} weeks since your previous ${name}. Start lighter at ${targetKgText(down)} and build back.`
+                : `${weeks} weeks since your previous ${name}. Start a little lighter at ${targetKgText(down)} and build back.`,
             null,
             back,
             max,
@@ -852,7 +852,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
         'R1',
         same,
         min,
-        `Your last ${name} was ${weeks} weeks ago. ${bodyweightOnly ? 'Aim' : assisted ? 'Same help, aim' : 'Same weight, aim'} for ${min} and see how it feels.`,
+        `Your previous ${name} was ${weeks} weeks ago. ${bodyweightOnly ? 'Aim' : assisted ? 'Same help, aim' : 'Same weight, aim'} for ${min} and see how it feels.`,
       ),
       breakWeeks: weeks,
     };
@@ -1342,7 +1342,7 @@ function holdTarget(input: ProgressionInput): ProgressionTarget {
   // normal day), and the card says why (`breakWeeks`).
   if (gap >= LONG_BREAK_DAYS) {
     const weeks = Math.floor(gap / 7);
-    return { ...mk('T1', lowest, null, `Your last ${name} was ${weeks} weeks ago. Hold ${fmtDurationWords(lowest)} and see how it feels.`), breakWeeks: weeks };
+    return { ...mk('T1', lowest, null, `Your previous ${name} was ${weeks} weeks ago. Hold ${fmtDurationWords(lowest)} and see how it feels.`), breakWeeks: weeks };
   }
 
   let goal: number | null = null;
