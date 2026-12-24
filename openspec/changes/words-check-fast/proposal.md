@@ -32,7 +32,7 @@ next chat sees it before it stops a push.
 ## What changes
 
 `scripts/ci/selector_check.py`, `scripts/ci/stale_flow_words.py`, `scripts/ci/test_selector_check.py`,
-`scripts/ci/test_tryout_results.py`, `scripts/ci/prepush_fast.py`, `scripts/ci/test_prepush_fast.py`, `scripts/ci/test_step_reads.py`,
+`scripts/ci/test_tryout_results.py`, `scripts/ci/test_tryout_results_rounds.py`, `scripts/ci/prepush_fast.py`, `scripts/ci/test_prepush_fast.py`, `scripts/ci/test_step_reads.py`,
 `.github/workflows/ci.yml`.
 None of them is a phone-test tool (`PHONE_TOOLS` in `scripts/ci/land.py`), so no phone round is needed.
 
