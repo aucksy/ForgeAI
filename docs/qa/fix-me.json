@@ -88,13 +88,19 @@
     51590757445,
     51591474175,
     51594363023,
-    51617475830
+    51617475830,
+    51635947854,
+    51636396374,
+    51638387472,
+    51641773095,
+    51641892174,
+    51665741020
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [],
-   "last_flaky_at": "2026-12-24T15:43:48Z"
+   "last_flaky_at": "2026-12-24T20:57:31Z"
   },
   {
    "kind": "panel",
@@ -264,7 +270,9 @@
    "sha": "b54803f41e76c4c49bac0b6de2fa0a3357d9fa27",
    "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
    "group": null,
-   "green_dates": [],
+   "green_dates": [
+    "2026-12-24"
+   ],
    "last_flaky_at": "2026-12-24T15:43:48Z"
   },
   {
@@ -1408,6 +1416,33 @@
    "run": 51518859165,
    "sha": "efc6e4139f6857d8fb4bc3e784a66575a76c9f7c",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "part u1131g",
+   "part": "u1131g",
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "red_run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": true,
+   "why": "uat-gym-tab-join: WRONG TEST: text '^My gym$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-rel-5-finish.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
+  },
+  {
+   "flow": "phase3-d.yaml",
+   "part": null,
+   "date": "2026-12-24",
+   "run": 51665859608,
+   "sha": "4f6ab9c60591f0bfbc121db50de229f963088493",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1546,17 +1581,12 @@
    "51518887351.1",
    "51518890586.1",
    "51518893476.1",
-   "51564489524.1"
+   "51564489524.1",
+   "51665864133.1",
+   "51665866381.1",
+   "51665861887.1"
   ],
   "panel": [
-   "50136114025.1",
-   "50136484055.1",
-   "50136526741.1",
-   "50150241060.1",
-   "50152022769.1",
-   "50152041287.1",
-   "50152533203.1",
-   "50152571926.1",
    "50153256088.1",
    "50153300457.1",
    "50153310034.1",
@@ -2548,7 +2578,15 @@
    "51591474175.1",
    "51593261560.1",
    "51594363023.1",
-   "51617475830.1"
+   "51617475830.1",
+   "51635947854.1",
+   "51636396374.1",
+   "51638387472.1",
+   "51640978679.1",
+   "51641773095.1",
+   "51641892174.1",
+   "51665741020.1",
+   "51675405001.1"
   ]
  }
 }
