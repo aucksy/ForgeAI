@@ -317,6 +317,52 @@ describe('Undo keeps the filled photos (R-1153)', () => {
     await (await import('@/onboarding/store/onboardingStore')).useOnboarding.getState().start();
   }
 
+  /** The data of the restore is in, and the app closes at that moment. */
+  async function closedAfterTheData(): Promise<void> {
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    const restoring = await store();
+    const real = db.withExclusiveTransactionAsync.bind(db);
+    const before = metaOf('restore_done');
+    await new Promise<void>((stopped) => {
+      db.withExclusiveTransactionAsync = async (task) => {
+        await real(task);
+        if (metaOf('restore_done') === before) return;
+        stopped();
+        return new Promise<void>(() => undefined);
+      };
+      void restoring.restoreFound();
+    });
+    db.withExclusiveTransactionAsync = real;
+  }
+  const metaOf = (key: string): string | null => db.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key])[0]?.value ?? null;
+
+  it('the app closed right after the data was in: the undo knows what was added', async () => {
+    await backedUpThenReinstalled();
+    await closedAfterTheData();
+    await restart(true);
+    expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures()).toEqual(named());
+    expect(metaOf('restore_added')).toBeNull();
+  });
+
+  it('the app closed right after the data of a second try was in: the undo knows both', async () => {
+    await backedUpThenReinstalled();
+    const realRun = db.runAsync.bind(db);
+    db.runAsync = (sql, ...p) => (sql === 'DELETE FROM meta WHERE key = ?' && JSON.stringify(p).includes('demo_data') ? Promise.reject(new Error('disk I/O error')) : realRun(sql, ...p));
+    expect(await (await store()).checkForBackup()).toEqual({ found: true });
+    await (await store()).restoreFound().catch(() => undefined);
+    db.runAsync = realRun;
+    for (const k of ['wp', 'wp2']) h.io.remove(rows()[k]!);
+    await closedAfterTheData();
+    await restart(true);
+    expect(await (await store()).undoRestore()).toBe(true);
+    await restart(true);
+    expect(shows()).toEqual(FILLED);
+    expect(pictures()).toEqual(named());
+  });
+
   it('a workout that the restore took away comes back with its photo, also after a restart', async () => {
     await backedUpThenReinstalled();
     run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, title) VALUES ('mine', '2026-10-01', ${T + 30 * DAY}, ${T + 30 * DAY + HOUR}, 'legs', 'manual', 'Legs')`);

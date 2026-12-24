@@ -639,7 +639,8 @@ describe('the app closes before the records are worked out', () => {
   it('(f) a restore that is in, but its exercises cannot be read: the note stays until the records are right', async () => {
     const { restore } = await restoreOnNewPhone();
     throwAt(/^SELECT DISTINCT exercise_id FROM set_entries$/);
-    await expect(restore()).rejects.toThrow(/full/);
+    // R-1153 (review of 25 Dec 2026): the data is in, so it is a restore, never "Nothing was changed".
+    expect((await restore()).kind).toBe('restored');
     expect([db.count('workout_sessions'), await waiting()]).toEqual([1, ['*']]);
     hit = null;
     await drain();

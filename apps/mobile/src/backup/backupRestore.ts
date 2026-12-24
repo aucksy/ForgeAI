@@ -32,7 +32,7 @@ import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unp
 import { RestoreRunningError } from '@/cloud/backupWords';
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb, getMeta } from '@/db';
-import { eraseMark, stopIfErased } from '@/db/eraseMark';
+import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
@@ -53,6 +53,7 @@ import {
   namedPhotos,
   namesOf,
   noteNewFiles,
+  RESTORE_ADDED,
   RESTORE_DONE,
   RESTORE_OLD_FILES,
   sweepNewFiles,
@@ -406,14 +407,19 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
     await forgetCopiedState(tx);
   }
 
-  if (mode === 'replace') {
-    // R-1153: pictures that no row names any more. They stay for an undo; a later start of the app removes them.
-    const named = await namedPhotos(tx);
-    const left = picturesBefore.filter((n) => !named.has(n));
-    if (left.length > 0) {
-      const kept = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [RESTORE_OLD_FILES]);
-      await writeNames(tx, RESTORE_OLD_FILES, [...namesOf(kept?.value ?? null), ...left]);
-    }
+  // R-1153: pictures that no row names any more. They stay for an undo; a later start of the app removes them. The small
+  // ones that a full picture replaced go right after this (`removeSmallerOnes`): here for an app that closes before that.
+  const wasGone = new Map(placed.map((p) => [p.uri, p.gone ? p.before : null]));
+  const small = photos.refilled
+    .filter((x) => (x.kind === 'progress' || x.kind === 'workout') && wasGone.get(x.uri) !== x.before)
+    .map((x) => photoFileName(x.before))
+    .filter((n): n is string => n !== null);
+  const before = [...picturesBefore, ...small];
+  const named = before.length > 0 ? await namedPhotos(tx) : new Set<string>();
+  const left = before.filter((n) => !named.has(n));
+  if (left.length > 0) {
+    const kept = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [RESTORE_OLD_FILES]);
+    await writeNames(tx, RESTORE_OLD_FILES, [...namesOf(kept?.value ?? null), ...left]);
   }
 
   const kinds = (k: string): BackupItem[] => items.filter((i) => i[0] === k);
@@ -485,6 +491,7 @@ export interface PhotoLook {
 /**
  * R-1153: does this photo of the file come in? One that could not be read counts as here. A smaller picture gives way
  * only for a progress or workout photo: its id belongs to one picture; an exercise or the profile may have another by now.
+ * "Add" puts a profile photo in only from a file of this member, also when there is none: a face of another person never.
  * PURE.
  */
 export function photoStep(kind: BackupPhoto['kind'], mode: RestoreMode, l: PhotoLook): 'bring' | 'skip' {
@@ -492,13 +499,19 @@ export function photoStep(kind: BackupPhoto['kind'], mode: RestoreMode, l: Photo
     if (!l.hasRow || l.gone) return 'bring';
     return l.hereBytes !== null && l.hereBytes < l.fileBytes ? 'bring' : 'skip';
   }
-  if (mode === 'replace' || !l.before) return 'bring';
-  if (!l.gone) return 'skip';
+  if (mode === 'replace') return 'bring';
+  if (l.before && !l.gone) return 'skip';
   return kind === 'exercise' || l.sameMember ? 'bring' : 'skip';
 }
 
+interface PhotosToBring {
+  bring: PhotoToBring[];
+  /** Left out: their workout is here under another id, from another import ("Add" only). */
+  otherWorkout: number;
+}
+
 /** The photos a restore copies in: those whose picture the phone does not have. Only looks, writes nothing. */
-async function photosToBring(io: BackupIo, opened: OpenedBackup, mode: RestoreMode): Promise<PhotoToBring[]> {
+async function photosToBring(io: BackupIo, opened: OpenedBackup, mode: RestoreMode): Promise<PhotosToBring> {
   const db = getDb();
   const { file } = opened;
   const own = async (sql: string): Promise<Map<string, string>> => new Map((await db.getAllAsync<{ id: string; uri: string }>(sql)).map((r) => [r.id, r.uri]));
@@ -519,7 +532,13 @@ async function photosToBring(io: BackupIo, opened: OpenedBackup, mode: RestoreMo
     file.items.some((i) => i[0] === 'w' && workouts.has(i[1])) ||
     file.photos.some((p) => (p.kind === 'progress' && progress.has(p.id)) || (p.kind === 'workout' && workout.has(p.id)));
 
-  const out: PhotoToBring[] = [];
+  // "Add": a photo needs its workout, here already or coming in now. Without it the photo takes no room and is not unpacked.
+  const inFile = new Set(file.items.filter((i) => i[0] === 'w').map((i) => i[1]));
+  const hasWorkout = (p: BackupPhoto): boolean => !!p.sessionId && workouts.has(p.sessionId);
+  const plan = mode === 'add' && file.photos.some((p) => p.kind === 'workout' && !hasWorkout(p)) ? planAdd(file.items, await readLocalItems(db)).apply : [];
+  const comingIn = new Set(plan.filter((i) => i[0] === 'w').map((i) => i[1]));
+
+  const out: PhotosToBring = { bring: [], otherWorkout: 0 };
   const seen = new Set<string>();
   for (const photo of file.photos) {
     const { kind } = photo;
@@ -538,7 +557,12 @@ async function photosToBring(io: BackupIo, opened: OpenedBackup, mode: RestoreMo
       fileBytes: opened.entries.get(photo.file)?.size ?? 0,
       sameMember,
     };
-    if (photoStep(kind, mode, look) === 'bring') out.push({ photo, before, gone: isGone });
+    if (photoStep(kind, mode, look) === 'skip') continue;
+    if (mode === 'add' && kind === 'workout' && !hasWorkout(photo) && !comingIn.has(photo.sessionId ?? '')) {
+      if (inFile.has(photo.sessionId ?? '')) out.otherWorkout++;
+      continue;
+    }
+    out.bring.push({ photo, before, gone: isGone });
   }
   return out;
 }
@@ -582,6 +606,8 @@ interface RestoreOptions {
   settings: SettingsIo;
   onProgress?: (p: RestoreProgress) => void;
   mark?: number;
+  /** A Google Drive restore: the id its undo copy has. What it adds is then kept with its data (`addedByRun`). */
+  undoRun?: string;
 }
 
 /** One restore at a time in the app's process: a second one would look at the phone while the first is half in. */
@@ -614,15 +640,17 @@ async function restoreOnly(io: BackupIo, opened: OpenedBackup, mode: RestoreMode
   await sweepNewFiles(io).catch((e: unknown) => console.warn('[backup] the photos of an earlier restore stay until the next start', e));
   await rebasePhotoPaths(io.docDir);
   // Room first: nothing is written (not even a new phone's profile) when the photos would not fit.
-  const bring = await photosToBring(io, opened, mode);
+  const { bring, otherWorkout } = await photosToBring(io, opened, mode);
   const needBytes = bytesOf(opened, bring);
   const free = io.freeBytes();
   if (free != null && needBytes + RESTORE_SPARE_BYTES > free) return { kind: 'no-space', needBytes: needBytes + RESTORE_SPARE_BYTES, freeBytes: free };
   const madeProfile = !(await hasMemberProfile());
   await ensureProfileFor(file, mark);
-  const runId = uuid();
+  const runId = o.undoRun ?? uuid();
   try {
-    return await restoreWithProfile(io, opened, mode, o, bring, mark, runId);
+    const r = await restoreWithProfile(io, opened, mode, o, bring, mark, runId);
+    if (r.kind === 'restored') r.outcome.photosOtherWorkout += otherWorkout;
+    return r;
   } catch (e) {
     // A new phone's restore that failed: back to the welcome screen as it was (no "Member" left behind). R-1153: not
     // when this run's data is in.
@@ -640,7 +668,7 @@ async function restoreOnly(io: BackupIo, opened: OpenedBackup, mode: RestoreMode
 
 /** Free space a restore needs for its photos, or null when it fits. */
 export async function restoreRoomShort(io: BackupIo, opened: OpenedBackup, mode: RestoreMode): Promise<{ needBytes: number; freeBytes: number } | null> {
-  const needBytes = bytesOf(opened, await photosToBring(io, opened, mode)) + RESTORE_SPARE_BYTES;
+  const needBytes = bytesOf(opened, (await photosToBring(io, opened, mode)).bring) + RESTORE_SPARE_BYTES;
   const free = io.freeBytes();
   return free != null && needBytes > free ? { needBytes, freeBytes: free } : null;
 }
@@ -675,11 +703,39 @@ async function removeSmallerOnes(io: BackupIo, refilled: readonly RefilledPhoto[
   }
 }
 
+/** What a restore added beside the database's own rows, and the settings it replaced: what an undo has to take away. */
+export type RestoreAdded = Required<Pick<UndoToken, 'photoRows' | 'files' | 'refilled' | 'settings'>>;
+
+/**
+ * What the Google Drive restore `run` added, as its own transaction kept it: for an undo copy that was written before the
+ * restore and never heard of its end (the app was closed right after the data was in). Null when there is none of that
+ * run. Throws when it cannot be read.
+ */
+export async function addedByRun(run: string): Promise<RestoreAdded | null> {
+  const raw = await getMeta(RESTORE_ADDED);
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { run?: unknown; added?: RestoreAdded } | null;
+    return v?.run === run && v.added ? v.added : null;
+    // unread-ok: it was read, but it is damaged; the undo then deletes no photo, and says so here
+  } catch (e) {
+    console.warn('[backup] what the restore added is damaged; its photos stay', e);
+    return null;
+  }
+}
+
+/** The undo copy knows it now, or the undo is over. Never throws. */
+export async function forgetAddedByRun(): Promise<void> {
+  await enqueueWrite(async () => {
+    await getDb().runAsync('DELETE FROM meta WHERE key = ?', [RESTORE_ADDED]);
+  }).catch((e: unknown) => console.warn('[backup] what the restore added stays in the database', e));
+}
+
 async function restoreWithProfile(
   io: BackupIo,
   opened: OpenedBackup,
   mode: RestoreMode,
-  o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void },
+  o: RestoreOptions,
   bring: PhotoToBring[],
   mark: number,
   runId: string,
@@ -736,6 +792,10 @@ async function restoreWithProfile(
   // 2. The database, in one go.
   o.onProgress?.({ step: 'data', done: 0, total: 1 });
   const end: { outcome: DbOutcome | null } = { outcome: null };
+  const addedOf = (r: DbOutcome): RestoreAdded => {
+    const not = new Set([...r.unused, ...r.refilled.map((x) => x.uri)]);
+    return { photoRows: r.photoRows, files: placed.map((p) => p.uri).filter((u) => !not.has(u)), refilled: r.refilled, settings: oldSettings };
+  };
   // R-1132 (C-67): a close of the app before the records are worked out: they are worked out after the next start.
   const recordsDone = await holdRecordsRebuild();
   try {
@@ -744,6 +804,7 @@ async function restoreWithProfile(
       stopIfErased(mark);
       await getDb().withExclusiveTransactionAsync(async (tx) => {
         const r = await restoreInTransaction(tx, file, mode, placed);
+        if (o.undoRun) await setMetaTx(tx, RESTORE_ADDED, JSON.stringify({ run: runId, added: addedOf(r) }));
         await setMetaTx(tx, RESTORE_DONE, runId); // the last write: this mark is there = the data is in
         end.outcome = r;
       });
@@ -766,9 +827,11 @@ async function restoreWithProfile(
   for (const u of outcome.unused) io.remove(u);
   const usedFiles = placed.map((p) => p.uri).filter((u) => !outcome.unused.includes(u));
   await removeSmallerOnes(io, outcome.refilled);
-  await dropNewFiles(newNames);
+  // Only what a row names now: a photo that was not used and could not be removed goes at the next start.
+  await dropNewFiles(usedFiles.map(photoFileName).filter((n): n is string => n !== null));
 
-  // 3. Records from the sets (Replace: every exercise, as all records went).
+  // 3. Records from the sets (Replace: every exercise, as all records went). The data is in: from here on an error is no
+  // failed restore ("Nothing was changed"). Only an erase meanwhile still ends it.
   o.onProgress?.({ step: 'records', done: 0, total: 1 });
   try {
     stopIfErased(mark);
@@ -781,8 +844,9 @@ async function restoreWithProfile(
     stopIfErased(mark);
     if (ids.length > 0) await rebuildRecordsSoon(ids);
   } catch (e) {
-    await recordsDone(false); // the data is in, its records are not right: the note stays
-    throw e;
+    await recordsDone(false); // the data is in, its records are not right: the note stays, and they are tried again
+    if (e instanceof PhoneErasedError) throw e;
+    console.warn('[ForgeErr] backup: the records after a restore were not worked out (tried again later)', e);
   }
   await recordsDone();
   stopIfErased(mark);
@@ -806,15 +870,7 @@ async function restoreWithProfile(
     photos: usedFiles.length,
     photosFailed: failed,
     healthConnectWasOn,
-    undo: {
-      mode,
-      copy,
-      sessionIds: outcome.sessionIds,
-      photoRows: outcome.photoRows,
-      files: usedFiles.filter((u) => !outcome.refilled.some((x) => x.uri === u)),
-      refilled: outcome.refilled,
-      settings: oldSettings,
-    },
+    undo: { mode, copy, sessionIds: outcome.sessionIds, ...addedOf(outcome) },
   };
 }
 

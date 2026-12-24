@@ -20,15 +20,19 @@ import { fakePicture, MemIo } from './memIo';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const h = vi.hoisted(() => ({ io: null as unknown as MemIo }));
+const h = vi.hoisted(() => ({ io: null as unknown as MemIo, shrunk: 0, onShrink: null as (() => Promise<void> | void) | null }));
 // The phone's native packages share one stub module (vitest.config.ts): one mock with all their shapes.
 vi.mock('expo-file-system/legacy', async () => {
   const image = (from: string) => ({
     width: 100,
     height: 100,
     saveAsync: async () => {
-      h.io.put('file:///cache/shrunk.jpg', h.io.files.get(from)!.slice(0, 300));
-      return { uri: 'file:///cache/shrunk.jpg' };
+      const uri = `file:///cache/shrunk-${++h.shrunk}.jpg`;
+      h.io.put(uri, h.io.files.get(from)!.slice(0, 300));
+      const wait = h.onShrink;
+      h.onShrink = null; // this one only
+      await wait?.();
+      return { uri };
     },
   });
   return Object.assign((await import('./memIo')).legacyFiles(() => h.io), {
@@ -237,7 +241,10 @@ describe('what to do with each photo of the file (design D2)', () => {
     ['Replace: a picture is here', 'exercise', 'replace', {}, 'bring'],
     ['Replace: a picture is here', 'profile', 'replace', {}, 'bring'],
     ['Add: no address', 'exercise', 'add', { before: null }, 'bring'],
-    ['Add: no address, a file of another person', 'profile', 'add', { before: null, sameMember: false }, 'bring'],
+    ['Add: no address, a file of another person', 'profile', 'add', { before: null, sameMember: false }, 'skip'],
+    ['Add: no address, a file of this member', 'profile', 'add', { before: null }, 'bring'],
+    ['Add: no address, a file of another person', 'exercise', 'add', { before: null, sameMember: false }, 'bring'],
+    ['Replace: an empty phone', 'profile', 'replace', { before: null, sameMember: false }, 'bring'],
     ['Add: the picture is gone', 'exercise', 'add', { gone: true, sameMember: false }, 'bring'],
     ['Add: gone, a file of this member', 'profile', 'add', { gone: true }, 'bring'],
     ['Add: gone, a file of another person', 'profile', 'add', { gone: true, sameMember: false }, 'skip'],
@@ -371,10 +378,34 @@ describe("The member's own file fills missing photos", () => {
     const { restoredText } = await import('@/backup/backupText');
     const text = (photosOtherWorkout: number, photosFailed = 0): string =>
       restoredText({ mode: 'add', workouts: 0, routines: 0, measurements: 0, photos: r.photos, photosFailed, alreadyHere: 1, photosOtherWorkout });
-    const head = 'Restored 0 workouts, 0 routines, 0 measurements and 3 photos. 1 workout was already here, so it was left out.';
+    const head = 'Restored 0 workouts, 0 routines, 0 measurements and 2 photos. 1 workout was already here, so it was left out.';
     expect(text(3, 2)).toBe(`${head} 3 photos were not added, because their workout is already here from another import. 2 photos couldn’t be put back.`);
     expect(text(1)).toBe(`${head} 1 photo was not added, because its workout is already here from another import.`);
     expect(text(0)).toBe(head);
+  });
+
+  it('the photos of a workout that is here from another import need no room, and are not unpacked', async () => {
+    const zip = await rowsOnly();
+    await phone();
+    workout('from-hevy', T);
+    h.io.free = 30 * 1024 * 1024 + PICS.pp1.length + PICS.ex.length;
+    const written: string[] = [];
+    const openWrite = h.io.openWrite.bind(h.io);
+    h.io.openWrite = (uri) => {
+      written.push(uri);
+      return openWrite(uri);
+    };
+    const r = await restore(zip, 'add');
+    expect(r.outcome.photosOtherWorkout).toBe(3);
+    expect(written.filter((u) => u.includes('/workout-photos/'))).toEqual([]);
+  });
+
+  it('File of another person, and the member has no profile photo', async () => {
+    const zip = await rowsOnly();
+    await phone();
+    const r = await restore(zip, 'add');
+    expect(uris().me).toBeNull();
+    expect(r.photos).toBe(5);
   });
 
   it('a photo whose workout is not in the file stays out without a word', async () => {
@@ -456,6 +487,42 @@ describe('Small copies after a restore', () => {
     expect(pictureAt(`${D}photo-backup/pp1.jpg`)).toBe('small pp1');
   });
 
+  it('two jobs at once: the small copy shows the photo of the row, not the one before', async () => {
+    await fullPhone();
+    h.io.put(`${D}profile-photo/new.jpg`, PICS.otherMe);
+    let go = (): void => undefined;
+    const slow = new Promise<void>((started) => {
+      h.onShrink = () => {
+        started();
+        return new Promise<void>((r) => (go = r));
+      };
+    });
+    const first = renew();
+    await slow;
+    run('UPDATE user_profile SET photo_uri = ?', [`${D}profile-photo/new.jpg`]);
+    const second = renew();
+    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+    go();
+    await Promise.all([first, second]);
+    expect(copy()).toBe('small otherMe');
+  });
+
+  it('a photo that is removed, or an erase, while the small copy is made: no copy stays', async () => {
+    for (const how of ['removed', 'erased'] as const) {
+      await fullPhone();
+      let removed: Promise<void> = Promise.resolve();
+      h.onShrink = async () => {
+        if (how === 'removed') {
+          removed = (await import('@/tracker/services/profilePhoto')).removeProfilePhoto();
+          for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+        } else (await import('@/db/eraseMark')).noteErased();
+      };
+      await renew();
+      await removed;
+      expect(copy(), how).toBe('none');
+    }
+  });
+
   it('both restore pages call it, and the result does not wait', () => {
     for (const f of ['BackupFilePanels.tsx', 'BackupCard.tsx']) {
       const text = fs.readFileSync(path.resolve(__dirname, '../../src/components/settings', f), 'utf8');
@@ -522,6 +589,62 @@ describe('A failed restore keeps every picture that was here', () => {
     const n = await restore(zip, 'replace', { onProgress: commitThenFail });
     expect([n.photos, db.count('user_profile'), db.count('workout_sessions')]).toEqual([6, 1, 1]);
     expect(shows()).toEqual(FULL);
+  });
+
+  it('Error after the data is in, while the records are worked out: it is a restore, and the note to do them stays', async () => {
+    const zip = await rowsOnly();
+    const real = db.getAllAsync;
+    const all = db.getAllAsync.bind(db) as (sql: string, ...p: unknown[]) => Promise<unknown[]>;
+    let failed = 0;
+    db.getAllAsync = (async (sql: string, ...p: unknown[]) => {
+      if (sql === 'SELECT DISTINCT exercise_id FROM set_entries') {
+        failed++;
+        throw new Error('disk I/O error');
+      }
+      return all(sql, ...p);
+    }) as typeof db.getAllAsync;
+    const r = await restore(zip, 'replace');
+    db.getAllAsync = real;
+    expect([failed, r.photos, r.outcome.workouts]).toEqual([1, 6, 1]);
+    expect(shows()).toEqual(FULL);
+  });
+
+  it('a small picture whose row turned goes at the next start, when the app closed right after the data was in', async () => {
+    const zip = await rowsOnly();
+    h.io.put(`${D}${AT.wp1}`, small('wp1'));
+    const real: Transaction = db.withExclusiveTransactionAsync.bind(db);
+    await new Promise<void>((stopped) => {
+      void start(zip, 'add', {
+        onProgress: atData(() => {
+          db.withExclusiveTransactionAsync = async (task) => {
+            await real(task);
+            stopped();
+            return new Promise<void>(() => undefined);
+          };
+        }),
+      });
+    });
+    db.withExclusiveTransactionAsync = real;
+    expect(pictureAt(`${D}${AT.wp1}`)).toBe('small wp1');
+    await restart();
+    expect(shows()).toEqual(FULL);
+    expect(pictureFiles()).toEqual(namedFiles());
+    expect([meta('restore_old_files'), meta('restore_new_files')]).toEqual([null, null]);
+  });
+
+  it('a new photo that no row names and that could not be removed goes at the next start', async () => {
+    const zip = await rowsOnly();
+    await phone();
+    const remove = h.io.remove.bind(h.io);
+    h.io.remove = (uri) => (uri.includes('/exercise-media/') ? undefined : remove(uri));
+    // The file has a picture of an exercise that neither the phone nor the file has.
+    const r = await restore(zip, 'add', { change: (b) => void (b.file.items = b.file.items.filter((i) => i[0] !== 'x')) });
+    expect(r.outcome.unused).toHaveLength(1);
+    expect(pictureFiles()).toHaveLength(namedFiles().length + 1);
+    h.io.remove = remove;
+    await restart();
+    expect(pictureFiles()).toEqual(namedFiles());
+    expect(meta('restore_new_files')).toBeNull();
   });
 
   it('Error, and the rows cannot be read', async () => {

@@ -18,6 +18,8 @@ Read design.md first. Paths are under `apps/mobile/`. Base: a branch with R-1152
 - [x] 2.5 D7 and D12: `src/backup/backupRestore.ts`, `src/store/backupStore.ts`. Proof: test 1.3 green; `test/cloud/undoRestore.test.ts` green.
 - [x] 2.6 D14: new `src/backup/renewPhotoCopies.ts`, `src/tracker/services/profilePhoto.ts`, `src/components/settings/BackupFilePanels.tsx`, `src/components/settings/BackupCard.tsx`. Proof: test 1.2, "Small copies after a restore".
 
+- [x] 2.7 The nine points of "Code review, 25 December 2026" in review.md, each with a test that was red first. Proof: `test/backup/r1153FileFillsRows.test.ts`, `test/backup/driveBackup.test.ts`, `test/db/allOrNothingReal.test.ts` green.
+
 ## 3. Landing and proof
 
 - [ ] 3.1 New `docs/changes/R-1153.json` from `docs/changes/_TEMPLATE.json`: lane full, findings F327 and this folder. The main chat puts the commit on its landing branch with one line in `PROGRESS.md`. Proof: the CI run id with the unit tests, the type check and `scripts/ci/card_check.py` green, in verify.md.

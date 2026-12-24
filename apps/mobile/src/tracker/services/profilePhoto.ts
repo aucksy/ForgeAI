@@ -198,28 +198,59 @@ function backupFs(): ProfileBackupFs {
   };
 }
 
+let tail: Promise<unknown> = Promise.resolve();
+
+/**
+ * R-1153: one job at a time for the backup copy, so a slow one never writes an older face over a newer. Its own line, not
+ * the progress photos' (`exclusive` in photoBackup.ts): the member waits for a picked or removed photo, and that line may
+ * be shrinking a hundred pictures. The phone was erased during the job: no copy stays.
+ */
+function oneCopyJob<T>(job: () => Promise<T>): Promise<T> {
+  const run = tail.then(async () => {
+    const mark = eraseMark();
+    try {
+      return await job();
+    } finally {
+      if (mark !== eraseMark()) await backupProfilePhotoWith(null, backupFs());
+    }
+  });
+  tail = run.catch(() => undefined);
+  return run;
+}
+
 /** The phone's start-up check (see `profilePhotoAtStartWith`). */
 export function profilePhotoAtStart(): Promise<ProfileStartResult> {
-  return profilePhotoAtStartWith({
-    fs: backupFs(),
-    current: async () => (await getProfileExtras()).photoUri,
-    save: turnProfilePhoto,
-    newId: uuid,
-  });
+  return oneCopyJob(() =>
+    profilePhotoAtStartWith({
+      fs: backupFs(),
+      current: async () => (await getProfileExtras()).photoUri,
+      save: turnProfilePhoto,
+      newId: uuid,
+    }),
+  );
 }
 
 /**
- * R-1153: after a restore or its undo changed the photo, its backup copy follows. No photo: the copy goes. A photo that
- * cannot be read: nothing is touched. The phone was erased meanwhile: no copy stays. Never throws.
+ * R-1153: the photo changed (a pick, a removal, a restore or its undo): its backup copy follows the photo that the row
+ * names when this job's turn comes. No photo: the copy goes. A photo that cannot be read: nothing is touched. The phone
+ * was erased meanwhile: no copy stays. Never throws.
+ * `saved` = what the member just saved: used when the row cannot be read, so the copy never keeps the face before it.
  */
-export async function renewProfileCopy(): Promise<void> {
-  const mark = eraseMark();
+export async function renewProfileCopy(saved?: { photo: string | null }): Promise<void> {
   try {
-    const fs = backupFs();
-    const photo = (await getProfileExtras()).photoUri;
-    const here = photo ? rebasePath(photo, fs.docDir) : null;
-    if (here === null || (await fs.size(here)) != null) await backupProfilePhotoWith(here, fs);
-    if (mark !== eraseMark()) await backupProfilePhotoWith(null, fs);
+    await oneCopyJob(async () => {
+      const fs = backupFs();
+      const photo = await getProfileExtras().then(
+        (x) => x.photoUri,
+        (e: unknown) => {
+          if (!saved) throw e;
+          console.warn('[ForgeErr] profile photo: the row could not be read; the copy follows what was just saved', e);
+          return saved.photo;
+        },
+      );
+      const here = photo ? rebasePath(photo, fs.docDir) : null;
+      if (here === null || saved?.photo === photo || (await fs.size(here)) != null) await backupProfilePhotoWith(here, fs);
+    });
   } catch (e) {
     console.warn('[ForgeErr] profile photo: its backup copy did not follow (the next change tries again)', e);
   }
@@ -228,7 +259,7 @@ export async function renewProfileCopy(): Promise<void> {
 /** Keep a picked photo, then its backup copy (a failed copy never fails the pick). */
 async function keepWithBackup(asset: { uri: string }): Promise<string> {
   const dest = await keepProfilePhoto(asset, deps());
-  await backupProfilePhotoWith(dest, backupFs());
+  await renewProfileCopy({ photo: dest });
   return dest;
 }
 
@@ -265,5 +296,5 @@ export async function removeProfilePhoto(): Promise<void> {
   const before = (await getProfileExtras()).photoUri;
   await setProfileExtras({ photoUri: null });
   if (before && isOwnProfilePhoto(before)) await FileSystem.deleteAsync(before, { idempotent: true }).catch(() => undefined);
-  await backupProfilePhotoWith(null, backupFs());
+  await renewProfileCopy({ photo: null });
 }
