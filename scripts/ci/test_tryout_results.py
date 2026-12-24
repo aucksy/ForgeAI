@@ -50,8 +50,11 @@ def _template():
     unittest.addModuleCleanup(_remove, folder)
     unittest.addModuleCleanup(_template.cache_clear)
     remote, root = _slashes(os.path.join(folder, "remote.git")), os.path.join(folder, "work")
-    git(folder, "init", "-q", "--bare", remote)
-    git(folder, "init", "-q", "-b", "main", root)
+    git(folder, "init", "-q", "--template=", "--bare", remote)  # no template: 14 sample files less in each copy
+    git(folder, "init", "-q", "--template=", "-b", "main", root)
+    for repo in (remote, root):  # no clean-up program after each push, fetch and commit, and no wait for the disk
+        for key, value in (("maintenance.auto", "false"), ("gc.auto", "0"), ("receive.autogc", "false"), ("core.fsync", "none")):
+            git(repo, "config", key, value)
     git(root, "config", "user.email", "t@example.com")
     git(root, "config", "user.name", "t")
     git(root, "config", "core.autocrlf", "false")
