@@ -18,7 +18,8 @@ struct Notice: Codable, Equatable, Sendable {
   /// Only for the answer `kept`.
   let why: Why?
 
-  var id: String { set.id }
+  // `self.`: a body that starts with the bare word "set" reads as a setter, and does not compile.
+  var id: String { self.set.id }
 
   /// The notices of one message of the phone, for the sets that still wait here.
   static func made(by state: PhoneState, waiting: [WatchSet]) -> [Notice] {
