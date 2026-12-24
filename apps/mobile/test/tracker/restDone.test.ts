@@ -39,12 +39,14 @@ vi.mock('@/tracker/services/workoutAlerts', () => ({
 }));
 vi.mock('@/tracker/services/workoutSounds', () => ({ playWorkoutSound: () => undefined }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined }));
+/** R-1175: the save of the workout, so that a test can let it fail (a full storage). */
+const db = vi.hoisted(() => ({ setMeta: vi.fn(async (_key: string, _value: string): Promise<void> => undefined) }));
 vi.mock('@/db', () => ({
   getDb: () => {
     throw new Error('no db in unit tests');
   },
   getMeta: async () => null,
-  setMeta: async () => undefined,
+  setMeta: db.setMeta,
 }));
 let appState = 'background';
 /**
@@ -97,10 +99,55 @@ import { startRestDone } from '@/tracker/services/restDoneRun';
 import { fillForSet, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
+/** A set in the phone's list, as OfflineTick.kt keeps it; `log` is JSON text. */
+interface Kept {
+  workout: number;
+  exKey: string;
+  setKey: string;
+  at: number;
+  label: string | null;
+  values: string | null;
+  log?: string;
+  byApp?: boolean;
+}
+/** R-1175: the phone's list of waiting sets (OfflineTick.kt "ticks") as JSON text; null = none waits. */
+let list: string | null = null;
+const kept = (): Kept[] => JSON.parse(list ?? '[]') as Kept[];
+const keepOnly = (rows: Kept[]): void => {
+  list = rows.length > 0 ? JSON.stringify(rows) : null;
+};
+const sameSet = (a: Kept, b: Kept): boolean => a.workout === b.workout && a.exKey === b.exKey && a.setKey === b.setKey;
+/**
+ * The phone's functions for that list. `takeQueuedTicks` gives it and clears it, as the phone did before R-1175; the other
+ * three are the new way (OfflinePlan.kt `kept`, `forget`). So the same tests run on the old and on the new code.
+ */
+const listParts = {
+  takeQueuedTicks: (): string | null => {
+    const all = list;
+    list = null;
+    return all;
+  },
+  peekQueuedTicks: (): string | null => list,
+  keepQueuedTick: (tick: string): boolean => {
+    const q = JSON.parse(tick) as Kept;
+    keepOnly([...kept().filter((x) => !sameSet(x, q)), { ...q, byApp: true }]);
+    return true;
+  },
+  forgetQueuedTicks: (ticks: string): boolean => {
+    const given = JSON.parse(ticks) as Kept[];
+    keepOnly(kept().filter((x) => !given.some((g) => sameSet(g, x) && g.at === x.at)));
+    return true;
+  },
+};
+const dropList = (): void => {
+  for (const name of Object.keys(listParts) as (keyof typeof listParts)[]) delete native[name];
+  list = null;
+};
+
 // The phone's native part, as far as the real `peekPendingDone` needs it: it shows the request that waits and keeps it.
 // restCard.ts loads it with require() inside a function, which vi.mock does not reach (as in firstSetPath.test.ts).
-// `takeQueuedTicks` (the sets that the phone took with the app closed) is there only in the test that needs it.
-const native: { peekPendingDone?: () => Record<string, unknown> | null; takeQueuedTicks?: () => string | null } = { peekPendingDone: () => pending };
+// `listParts` (the sets that wait with the phone) are there only in the tests that need them.
+const native: { peekPendingDone?: () => Record<string, unknown> | null } & Partial<typeof listParts> = { peekPendingDone: () => pending };
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
 const realLoad = loader._load;
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
@@ -528,24 +575,19 @@ describe('the request kept for the app', () => {
     expect(sets()[2].done).toBe(false);
   });
 
-  it('X1: an effort of 9.5 from the watch is saved as 9.5 from the queue, after the phone app was closed', () => {
-    let queue: string | null = JSON.stringify([
-      { workout: 1_000_000, exKey: 'a', setKey: 's2', values: '80|8||', label: 'Bench Press, set 2', at: 4_900_000, log: NINE_AND_A_HALF },
-    ]);
-    native.takeQueuedTicks = () => {
-      const q = queue;
-      queue = null;
-      return q;
-    };
+  it('X1: an effort of 9.5 from the watch is saved as 9.5 from the queue, after the phone app was closed', async () => {
+    keepOnly([{ workout: 1_000_000, exKey: 'a', setKey: 's2', values: '80|8||', label: 'Bench Press, set 2', at: 4_900_000, log: NINE_AND_A_HALF }]);
+    Object.assign(native, listParts);
     try {
       start();
       expect(sets()[1].done).toBe(false); // the workout is not read back yet
       useActiveWorkout.setState({ hydrated: true });
-      expect(queue).toBeNull();
       expect(sets()[1]).toMatchObject({ ...savedWith95, doneAt: 4_900_000 });
       expect(sets()[2].done).toBe(false);
+      await vi.advanceTimersByTimeAsync(0); // R-1175: the phone lets a set go after the save, not before it
+      expect(list).toBeNull();
     } finally {
-      delete native.takeQueuedTicks;
+      dropList();
     }
   });
 
@@ -761,6 +803,88 @@ describe('the request kept for the app', () => {
     doneListener?.({ kind: 'done' });
     expect(sets()[1].done).toBe(false);
     expect(opens).toEqual([[null, null, null]]);
+  });
+
+  // R-1175 (openspec watch-kept-sets): the app can end (a crash, an update, a swipe) in the moment in which it takes a set over.
+  describe('R-1175: a set stays with the phone until it is saved', () => {
+    beforeEach(async () => {
+      await vi.advanceTimersByTimeAsync(0); // what the test before still had to save
+      db.setMeta.mockReset();
+      list = null;
+      Object.assign(native, listParts);
+    });
+    afterEach(async () => {
+      stop();
+      await vi.advanceTimersByTimeAsync(0);
+      dropList();
+    });
+    const waitingSet = (setKey: string, at: number, log: Record<string, unknown>): Kept => ({
+      workout: 1_000_000,
+      exKey: 'a',
+      setKey,
+      at,
+      label: `Bench Press, set ${setKey.slice(1)}`,
+      values: '80|8||',
+      log: JSON.stringify(log),
+    });
+    /** The app ends before its save and starts again: the workout is as it was saved before. No `await`: no save runs in between. */
+    const appEnds = (): void => {
+      stop();
+      useActiveWorkout.setState({ hydrated: false, exercises: [card('a', 'Bench Press', [row('s1', { done: true, weightKg: 80, reps: 8 }), row('s2'), row('s3')])] });
+      start();
+      expect(sets().map((s) => s.done)).toEqual([true, false, false]);
+      useActiveWorkout.setState({ hydrated: true });
+    };
+
+    it('S1, S3: two sets wait, the app takes them over and ends before its save: the next start saves both, each once', () => {
+      const two = [waitingSet('s2', 4_900_000, { w: 82.5, r: 7, rpe: 8, unit: 'kg' }), waitingSet('s3', 4_950_000, { w: 85, r: 6, rpe: 9, unit: 'kg' })];
+      const bothTicked = (): void => {
+        expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: 4_900_000 });
+        expect(sets()[2]).toMatchObject({ done: true, weightKg: 85, reps: 6, rpe: 9, doneAt: 4_950_000 });
+        nothingShown(); // the phone started their rests itself
+      };
+      keepOnly(two);
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      bothTicked();
+      expect(kept()).toEqual(two); // not saved yet
+      appEnds();
+      bothTicked();
+      expect(kept()).toEqual(two);
+    });
+
+    it('S2: a Done with the app open, and the app ends before its save: the next start saves the set once, with no second rest', () => {
+      useActiveWorkout.setState({ hydrated: true });
+      start();
+      pending = lateSet({ at: 4_999_000 });
+      doneListener?.({ kind: 'done' });
+      expect(pending).toBeNull();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8 });
+      expect(ticks).toEqual([['a', 's2']]);
+      expect(kept()).toEqual([
+        { workout: 1_000_000, exKey: 'a', setKey: 's2', at: 4_999_000, label: 'Bench Press, set 2', values: '82.5|7||', log: '{"w":82.5,"r":7,"rpe":8,"unit":"kg"}', byApp: true },
+      ]);
+      appEnds();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: 4_999_000 });
+      expect(sets()[2].done).toBe(false);
+      expect(ticks).toEqual([['a', 's2']]);
+      expect(opens).toEqual([]);
+      expect(notes).toEqual([]);
+    });
+
+    it('S2: a Done that is read 20 minutes later, and the app ends before its save: the next start saves the set once, at its own time', () => {
+      appState = 'active';
+      pending = lateSet();
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      expect(pending).toBeNull();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: LATE_AT });
+      expect(kept().map((q) => [q.setKey, q.at])).toEqual([['s2', LATE_AT]]);
+      appEnds();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: LATE_AT });
+      expect(sets()[2].done).toBe(false);
+      nothingShown();
+    });
   });
 });
 

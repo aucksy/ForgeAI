@@ -15,6 +15,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let queued: unknown = null;
+type SetRow = Pick<QueuedTick, 'workout' | 'exKey' | 'setKey' | 'at'>;
+const sameSet = (a: SetRow, b: SetRow): boolean => a.workout === b.workout && a.exKey === b.exKey && a.setKey === b.setKey;
 vi.mock('@/tracker/services/restCard', async (orig) => {
   const real = (await orig()) as typeof import('@/tracker/services/restCard');
   return {
@@ -24,6 +26,17 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
       const q = real.parseQueuedTicks(queued);
       queued = null;
       return q;
+    },
+    // R-1175: the same list, only looked at; a set goes when the app has saved it.
+    peekQueuedTicks: () => real.parseQueuedTicks(queued),
+    keepQueuedTick: (q: QueuedTick) => {
+      queued = JSON.stringify([...real.parseQueuedTicks(queued).filter((x) => !sameSet(x, q)), { ...q, byApp: true }]);
+      return true;
+    },
+    forgetQueuedTicks: (gone: SetRow[]) => {
+      const left = real.parseQueuedTicks(queued).filter((x) => !gone.some((g) => sameSet(g, x) && g.at === x.at));
+      queued = left.length > 0 ? JSON.stringify(left) : null;
+      return true;
     },
     postDoneNote: () => undefined,
     onRestCardChange: () => () => undefined,
@@ -76,7 +89,7 @@ vi.mock('react-native', () => {
 });
 
 import { parseQueuedTicks } from '@/tracker/services/restCard';
-import { decideQueuedTick, fillFromSignature, hintSignature, type RowFill } from '@/tracker/services/restDone';
+import { decideQueuedTick, fillFromSignature, hintSignature, type QueuedTick, type RowFill } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
 import { livePlan, PLAN_MAX_ROWS } from '@/tracker/services/livePlan';
 import { fillForSet, useActiveWorkout, type DraftExercise, type DraftSet, type SetFill } from '@/tracker/store/activeWorkoutStore';
@@ -308,13 +321,14 @@ describe('the app takes the queue when it next reads the workout back', () => {
       exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')], { previousSets: [{ weightKg: 75, reps: 8 }] })],
     });
   });
-  afterEach(() => {
+  afterEach(async () => {
     stop();
+    await vi.advanceTimersByTimeAsync(0); // its last save, before the next test fills the list
     vi.useRealTimers();
   });
   const sets = () => useActiveWorkout.getState().exercises[0].sets;
 
-  it('saves each tick once, in order, with the numbers shown — and starts no rest (the phone did)', () => {
+  it('saves each tick once, in order, with the numbers shown — and starts no rest (the phone did)', async () => {
     queued = JSON.stringify([
       { workout: START, exKey: 'a', setKey: 'a1', values: '82.5|8||', at: START + 1000, label: 'Bench Press, set 1' },
       { workout: START, exKey: 'a', setKey: 'a2', values: '82.5|8||', at: START + 200_000, label: 'Bench Press, set 2' },
@@ -330,7 +344,8 @@ describe('the app takes the queue when it next reads the workout back', () => {
     expect(ticks).toEqual([]); // no after-tick step: no second rest
     expect(restStarts).toEqual([]);
     expect(useRestTimer.getState().endsAt).toBeNull();
-    expect(queued).toBeNull(); // taken once
+    await vi.advanceTimersByTimeAsync(0); // R-1175: the phone lets a set go after the save, not before it
+    expect(queued).toBeNull(); // each one is saved once, and the late copy went with them
     // Review fix: a set keeps the moment it was tapped (the workout's length stays real); a time
     // from the future (a wrong phone clock) is the moment it was saved.
     expect(sets()[0].doneAt).toBe(START + 1000);

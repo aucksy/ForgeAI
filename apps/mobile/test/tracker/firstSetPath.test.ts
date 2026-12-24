@@ -100,7 +100,21 @@ const native = {
     queue = null;
     return json;
   },
+  // R-1175: the same list, only looked at; a set goes when the app has saved it (OfflinePlan.kt `kept`, `forget`).
+  peekQueuedTicks: (): string | null => queue && JSON.stringify(queue),
+  keepQueuedTick: (tick: string): boolean => {
+    const q = JSON.parse(tick) as PathQueued;
+    queue = [...(queue ?? []).filter((x) => !sameSet(x, q)), { ...q, byApp: true } as PathQueued];
+    return true;
+  },
+  forgetQueuedTicks: (ticks: string): boolean => {
+    const given = JSON.parse(ticks) as PathQueued[];
+    const left = (queue ?? []).filter((x) => !given.some((g) => sameSet(g, x) && g.at === x.at));
+    queue = left.length > 0 ? left : null;
+    return true;
+  },
 };
+const sameSet = (a: PathQueued, b: PathQueued): boolean => a.workout === b.workout && a.exKey === b.exKey && a.setKey === b.setKey;
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
 const realLoad = loader._load;
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
@@ -275,6 +289,7 @@ let stop: () => void = () => undefined;
 
 /** The workout of `input` in the real store, and the app that listens for Done. */
 function openApp(input: PathInput): void {
+  stop(); // R-1175: the app from before is gone first, or it would see its sets unticked here and tell the phone
   useActiveWorkout.setState({
     hydrated: true,
     active: true,
@@ -322,9 +337,14 @@ beforeEach(() => {
   waiting = null;
   queue = null;
 });
-afterEach(() => {
+/** The app's save of the workout runs to its end. R-1175: the phone lets a set go after it, not before it. */
+const saved = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+};
+afterEach(async () => {
   stop();
   stop = () => undefined;
+  await saved();
   vi.useRealTimers();
 });
 
@@ -427,10 +447,11 @@ describe('R-1164: the phone app is open', () => {
 });
 
 describe('R-1164: the phone app was closed', () => {
-  it('queue1: set 1 is saved with its numbers and its own time, and sets 2 and 3 stay open', () => {
+  it('queue1: set 1 is saved with its numbers and its own time, and sets 2 and 3 stay open', async () => {
     vi.setSystemTime(PATH.queue1[0].at + HOUR);
     queue = PATH.queue1;
     openApp(PATH.input);
+    await saved();
     expect(queue).toBeNull();
     expect(inStore('b1')).toEqual(sent(PATH.message1));
     expect(doneKeys()).toEqual(['b1']);
@@ -451,7 +472,7 @@ describe('R-1164: the phone app was closed', () => {
     expect(ticks).toEqual([]);
   });
 
-  it('queueAll: four sets, each with its own numbers and its own time, in order; a second read changes nothing', () => {
+  it('queueAll: four sets, each with its own numbers and its own time, in order; a second read changes nothing', async () => {
     vi.setSystemTime(PATH.queueAll[3].at + HOUR);
     expect(parseQueuedTicks(JSON.stringify(PATH.queueAll))).toEqual(PATH.queueAll.map((q, i) => ({ ...q, log: { w: null, ...MESSAGES[i].log } })));
     queue = PATH.queueAll;
@@ -467,10 +488,13 @@ describe('R-1164: the phone app was closed', () => {
     expect(ticks).toEqual([]); // the phone started these rests itself
     expect(opens).toEqual([]);
     const after = JSON.stringify(exercisesNow());
-    startApp(); // the app looks again: the phone gave its queue away
+    await saved();
+    expect(queue).toBeNull();
+    startApp(); // the app looks again: the phone let its sets go
     expect(JSON.stringify(exercisesNow())).toBe(after);
     queue = PATH.queueAll; // and the same queue once more
     startApp();
+    await saved();
     expect(queue).toBeNull();
     expect(JSON.stringify(exercisesNow())).toBe(after);
     expect(ticks).toEqual([]);
