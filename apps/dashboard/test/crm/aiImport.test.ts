@@ -19,7 +19,7 @@ import {
   parseAiPicks,
 } from '../../src/crm/logic/aiImport';
 import { idColumnKind, isAadhaar, scrubIds, verhoeffValid } from '../../src/crm/logic/importIds';
-import { emptyColumnMap, fillBlanksPatch, guessColumns, planImport, usableExtras, type ColumnMap } from '../../src/crm/logic/importMembers';
+import { applyCellEdits, emptyColumnMap, fillBlanksPatch, guessColumns, planImport, usableExtras, type ColumnMap } from '../../src/crm/logic/importMembers';
 import { gymExportSheets } from '../../src/crm/logic/gymExport';
 import { makeMember } from './fixtures';
 import { emptySnapshot } from '../../src/crm/data/local';
@@ -94,6 +94,68 @@ describe('Aadhaar and PAN', () => {
     expect(scrubIds('PAN ABCDE1234F').text).toBe('PAN [ID number removed]');
     expect(scrubIds('XXXX XXXX 0124 on file').removed).toBe(true);
     expect(scrubIds('Paid 1500 on 15/08/2026, call 9829012345').removed).toBe(false);
+  });
+
+  // R-1241 (audit find FN-A8-panel-logic-1-4-07 and its two holes, 24 Dec 2026).
+  it.each([
+    ['Hindi digits', '२३४५ ६७८९ ०१२४'],
+    ['Hindi digits in one piece', '२३४५६७८९०१२४'],
+    ['Gujarati digits', '૨૩૪૫ ૬૭૮૯ ૦૧૨૪'],
+    ['Tamil digits', '௨௩௪௫ ௬௭௮௯ ௦௧௨௪'],
+    ['Kannada digits', '೨೩೪೫ ೬೭೮೯ ೦೧೨೪'],
+    ['dots', '2345.6789.0124'],
+    ['slashes', '2345/6789/0124'],
+    ['a dash with spaces', '2345 - 6789 - 0124'],
+    ['long dashes', '2345\u20136789\u20130124'],
+    ['a space that does not break', '2345\u00a06789\u00a00124'],
+    ['Urdu digits', '۲۳۴۵ ۶۷۸۹ ۰۱۲۴'],
+    ['full-width digits', '２３４５６７８９０１２４'],
+  ])('R-1241 an Aadhaar number written with %s is an ID number too', (_how, id) => {
+    expect(isAadhaar(id)).toBe(true);
+    expect(idColumnKind([id])).toBe('aadhaar');
+    expect(scrubIds(`आधार ${id} दिया`)).toEqual({ text: 'आधार [ID number removed] दिया', removed: true });
+  });
+
+  it('R-1241 an ID number right after another number is found; other numbers stay as they were typed', () => {
+    expect(scrubIds(`1500 ${AADHAAR}`).text).toBe('1500 [ID number removed]');
+    expect(scrubIds(`${AADHAAR} 3 months`).text).toBe('[ID number removed] 3 months');
+    for (const keep of ['फ़ोन ९८२९० १२३४५', 'Paid 1500.00 on 15/08/2026', '01/08/2026 - 31/10/2026', '15.08.2026', 'Rs. 1,500/-', '+91 98290 12345 / 94140 54321',
+      // A receipt number, a landline and fees: each of these has a right check digit by chance, and stays.
+      '2025/2026/0124', '2345-6789 / 0124', 'BATCH 2024 B', 'batch 2026 a'])
+      expect(scrubIds(keep)).toEqual({ text: keep, removed: false });
+  });
+
+  it('R-1241 a PAN with spaces, a dash or Hindi digits is cut out too, and the AI never sees it', () => {
+    for (const pan of ['ABCPE1234F', 'ABCPE 1234 F', 'ABCPE-1234-F', 'ABCDE१२३४F', 'abcde1234f']) {
+      expect(scrubIds(`PAN ${pan} given`).text, pan).toBe('PAN [ID number removed] given');
+      expect(idColumnKind([pan]), pan).toBe('pan');
+      expect(maskCell(pan), pan).toBe('[PAN]');
+    }
+  });
+
+  it('R-1241 our own words in a file that is imported again: the column is still left out', () => {
+    expect(idColumnKind(['[ID number removed]', '[ID number removed]'])).toBe('aadhaar');
+  });
+
+  it('R-1241 an ID number next to the mobile, or as the name of a kept column, does not come in', () => {
+    const rows = [['Name', 'Mobile', AADHAAR], ['Ramesh Gupta', '98290 12345 / 2345/6789/0124', 'B-3']];
+    const plan = planImport(rows, 0, map({ fullName: 0, phone: 1 }), [], TODAY, { idCols: [], extras: [{ col: 2, label: AADHAAR, on: true, ai: false }] });
+    const d = plan.rows[0]!.draft!;
+    expect(d.phone).toBe('+919829012345');
+    expect(JSON.stringify(d)).not.toMatch(/6789/);
+    expect(d.notes).toContain('Other number: [ID number removed]');
+    expect(plan.rows[0]!.warnings).toContain('An Aadhaar or PAN number was left out. ID numbers are never imported.');
+  });
+
+  it('R-1241 a row that was fixed on the screen, and the same file a second time, bring no ID number in', () => {
+    const rows = [['Name', 'Mobile', 'Remarks'], ['Ramesh Gupta', '98290', 'Aadhaar २३४५ ६७८९ ०१२४']];
+    const guess = guessColumns(rows[0]!);
+    const first = planImport(rows, 0, guess, [], TODAY, { idCols: [] });
+    expect(first.rows[0]!.status).toBe('problem');
+    // "Rows to check": the owner types the right mobile, and the whole sheet is read again (the second import does the same).
+    const fixed = planImport(applyCellEdits(rows, { 1: { 1: '9829012345' } }), 0, guess, [], TODAY, { idCols: [] });
+    expect(fixed.rows[0]!.status).toBe('add');
+    expect(fixed.rows[0]!.draft!.notes).toBe('Aadhaar [ID number removed]');
   });
 
   it('the import never brings an ID number in, whatever column it was pointed at', () => {

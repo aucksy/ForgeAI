@@ -1132,4 +1132,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-1241 (id-numbers-stay-out): moves to ADMIN_NEWS at the first admin panel deploy that ships it. Words: member-words.
+    id: 'pending-import-id-numbers',
+    lines: [
+      {
+        text: 'Import members from Excel: Aadhaar numbers in Hindi digits and PAN numbers with spaces are now left out too, and the file “Download skipped rows” has no Aadhaar or PAN numbers in it.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+    ],
+  },
 ];

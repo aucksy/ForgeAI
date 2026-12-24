@@ -26,7 +26,7 @@ FULL23: • Track body weight and measurements, and keep private progress photos
 FULL24: • Get a monthly report, a year in review and badges as you keep training.
 FULL25: YOUR WORKOUTS ARE SAFE
 FULL26: • Works offline: log a full workout with no internet in the gym.
-FULL27: • Back up to Google Drive, or save one backup file you can keep.
+FULL27: • Your workouts are saved with your MettleUp account. You can also save one backup file you can keep.
 FULL28: • Export your workouts to Excel.
 FULL29: • Switching apps? Import your workout history and routines from Hevy or Strong.
 FULL30: • Use kg or pounds, and send your workouts to Health Connect.

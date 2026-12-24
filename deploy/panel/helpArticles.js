@@ -189,7 +189,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
       '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. ' +
       '5. Tap the "Add ... members" button. ' +
-      'Aadhaar and PAN numbers are never imported. A wrong file can be taken back with "Undo this import" on the same page.',
+      'Aadhaar and PAN numbers are never imported, and they are not in the skipped-rows file. A wrong file can be taken back with "Undo this import" on the same page.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
   },
   {
