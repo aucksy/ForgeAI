@@ -54,7 +54,7 @@ The server MUST delete a join record after 12 months and MUST keep one free tria
 
 #### Scenario: a free trial of 366 days
 - WHEN the nightly clean-up runs
-- THEN only number, gym and day are left, and a second free trial is still refused
+- THEN only a coded form of the number, the gym and the day are left, and a second free trial is still refused
 
 ### Requirement: The notice says what is true
 The privacy notice MUST name the join record's time, the health tick and the gym's own list of members under 18, in English and Hindi. The data agreement MUST name the gym's duty for members under 18.
