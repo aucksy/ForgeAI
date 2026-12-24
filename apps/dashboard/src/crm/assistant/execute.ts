@@ -11,7 +11,10 @@
 import { oneOrMany } from '../logic/plural';
 import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
+import { unpaidForMembership } from '../logic/membership';
+import { formatINR } from '../logic/money';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
+import type { PayRequest } from '../pay/payApi';
 import type { MessageDraft, SentMessage } from '../shop/messages';
 import { messageErrorWords, sendAtFromLocal, whenWords } from '../shop/messages';
 import { onceHash, onceIdOf } from '../../lib/onceId';
@@ -41,6 +44,11 @@ export interface ExecuteDeps {
   saveDiet: (key: string, plan: DietPayload) => Promise<{ id: string }>;
   /** Hands the members without the app to the WhatsApp send queue (Messages page), with the words to send. */
   queueWhatsApp: (people: readonly MemberView[], text: string) => void;
+  /**
+   * R-1199: pay/useDeskPay `useBeforeDeskMoney`, called just before money taken at the desk is saved: the open "please
+   * pay" request in the member's app is closed. A payment the member made online a moment ago comes back: save nothing.
+   */
+  beforeDeskMoney: (kind: 'fee' | 'shop', ref: string | null | undefined, amounts?: { amountP: number; dueP: number }) => Promise<PayRequest | null>;
   /** The owner key (p_key) of this panel. */
   key: string;
   /** Who is doing it (the receipt's "collected by", the plan's "sold by"). */
@@ -165,6 +173,20 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       return { tool: dr.tool, ok: true, words: line('Plan renewed.'), path: `/members/${encodeURIComponent(dr.memberId)}` };
     }
     case 'record_payment': {
+      // Not for a payment that this task already saved.
+      if (!savedSteps.has(`${dr.requestId}:pay`)) {
+        const plan = d.snapshot.memberships.find((m) => m.id === dr.membershipId);
+        const dueP = plan ? unpaidForMembership(plan, d.snapshot.payments) : 0;
+        const paid = await deps.beforeDeskMoney('fee', dr.membershipId, { amountP: dr.amountP, dueP });
+        if (paid) {
+          const name = d.allViews.find((v) => v.member.id === dr.memberId)?.member.fullName ?? '';
+          const words = line(
+            '{name} has just paid {amount} online, so this payment was not saved. The receipt for their online payment is made by itself in a few minutes.',
+            { name, amount: formatINR(paid.paidP || paid.amountP) },
+          );
+          return { tool: dr.tool, ok: false, words };
+        }
+      }
       await once(`${dr.requestId}:pay`, async () =>
         (
           await writer.recordPayment({

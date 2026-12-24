@@ -16,10 +16,12 @@ import { isBirthdayToday } from '../logic/homeTiles';
 import { asksForMoney, buildMessage, kindLabel, messageGym, messageKindsFor, yearsWithGym, type MessageKind } from '../logic/whatsapp';
 import { validateE164 } from '../logic/members';
 import { whatsAppHref } from '../shop/invite';
+import { useMessageMarks } from '../shop/messageMarks';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { Button, ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
 import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { MessagedMark } from './MessagedMark';
 import { HeldMoneyMark } from './offline';
 import { useOffline } from './offlineContext';
 import { navigate } from './router';
@@ -64,6 +66,7 @@ export function WhatsAppSheet({
   startWith?: MessageKind;
 }) {
   const { snapshot, today } = useCrm();
+  const { noteOpened } = useMessageMarks();
   const [lang, setLang] = useMessageLang();
   const kinds = useMemo(() => {
     // "Haven't seen you" only for a member on the Away list (logic/attendance.ts), the same rule as
@@ -99,6 +102,7 @@ export function WhatsAppSheet({
           }}
         />
       </div>
+      <MessagedMark memberId={view.member.id} style={{ marginTop: space.md }} />
       <TextField label="Message (you can change it)" value={text} onChange={setText} multiline />
       {!phoneOk && (
         <div style={{ marginTop: space.md }}>
@@ -108,7 +112,7 @@ export function WhatsAppSheet({
         </div>
       )}
       <div style={{ marginTop: space.lg }}>
-        <SendLink href={whatsAppHref(text, view.member.phone)} disabled={!phoneOk} />
+        <SendLink href={whatsAppHref(text, view.member.phone)} onSent={() => noteOpened(view.member.id, kind)} disabled={!phoneOk} />
       </div>
     </Sheet>
   );
@@ -117,6 +121,7 @@ export function WhatsAppSheet({
 export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
   const { snapshot, today } = useCrm();
   const { heldMoney } = useOffline();
+  const { noteOpened } = useMessageMarks();
   const [lang, setLang] = useMessageLang();
   // The list as it was when the queue opened. Working through it changes it (a member who pays
   // drops off "fees due"), and a live list would skip people or point past its end.
@@ -132,7 +137,8 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
   const markSent = useCallback(() => {
     if (!v) return;
     setSent((s) => new Set(s).add(v.member.id));
-  }, [v]);
+    noteOpened(v.member.id, kind);
+  }, [v, kind, noteOpened]);
 
   return (
     <Sheet
@@ -159,6 +165,7 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
             {`${i + 1} of ${people.length}: ${v.member.fullName}`}
             {sent.has(v.member.id) ? ' · sent' : ''}
           </p>
+          <MessagedMark memberId={v.member.id} />
           <p style={{ ...body, marginTop: 4 }}>
             {`${sent.size} sent so far`}
             {skipped > 0 ? ` · ${skipped} without a full mobile number left out` : ''}

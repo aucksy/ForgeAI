@@ -33,6 +33,22 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {
+    // R-1201: its own article, because today-page has 118 of its 120 words.
+    id: 'pause-on-a-day-with-no-plan',
+    who: 'owner',
+    title: 'A pause on a day with no plan',
+    text: 'A pause that starts on a day with no plan cannot be approved.',
+    unreleased: 'off: R-1201, goes live with the panel deploy that ships it',
+  },
+  {
+    // R-1201, part B: its own article, because check-in-at-the-desk has all of its 120 words.
+    id: 'member-on-a-freeze',
+    who: 'owner',
+    title: 'A member on a freeze',
+    text: 'A member on a freeze is not in the "Losing the habit" list until the freeze ends.',
+    unreleased: 'off: R-1201, goes live with the panel deploy that ships it',
+  },
+  {
     // R-526 (14 Nov 2026): the first steps of a new gym, out of Today into their own page.
     id: 'set-up-your-gym',
     who: 'owner',
@@ -69,6 +85,14 @@ export const ALL_HELP_ARTICLES = [
       'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
       'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
       'If many people join in one hour, the alerts come together every 10 minutes.',
+  },
+  {
+    // R-1200: the open page is quiet too after this tap.
+    id: 'alerts-on-shared-computer',
+    who: 'owner',
+    title: 'Alerts on a shared computer',
+    text: 'To make a device quiet, open Settings and tap Turn off on this device.',
+    unreleased: 'off: R-1200, goes live with the panel deploy that ships it',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -237,6 +261,18 @@ export const ALL_HELP_ARTICLES = [
       '5. For members without the app, tap "WhatsApp one by one". It opens your own WhatsApp with the words typed in. ' +
       'Sent messages show under "Sent in the app". The Reminders tab shows the automatic reminders.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
+  },
+  {
+    // R-1199 (member-told-right): true only with migration 0196 live, which goes before the panel deploy of this text.
+    // An article of its own: the one above is near the limit of 120 words.
+    id: 'who-was-messaged',
+    who: 'owner',
+    title: 'See who already messaged a member on WhatsApp',
+    text:
+      'A line like "Meena opened WhatsApp: Plan ending, 10:40 am" shows who already opened WhatsApp for that member. ' +
+      'It does not prove that the message was sent. ' +
+      'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
+    unreleased: 'db 0196: R-1199, true only after that database step is live',
   },
   {
     id: 'workout-offer-admin',

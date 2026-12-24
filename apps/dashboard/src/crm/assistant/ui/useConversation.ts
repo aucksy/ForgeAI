@@ -12,6 +12,7 @@ import { useCallback, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { getLang, t } from '../../lang/lang';
+import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import * as shopApi from '../../shop/api';
 import { saveDiet } from '../../shop/bodyApi';
 import { useCrm } from '../../store';
@@ -63,6 +64,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
   const turns = useTurns(key);
   const store = useCrm();
   const { session } = useAuth();
+  const beforeDeskMoney = useBeforeDeskMoney();
 
   const deps = useMemo<ExecuteDeps>(
     () => ({
@@ -87,10 +89,11 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       saveDiet,
       // The card itself offers the WhatsApp list after sending (Cards.tsx DoneView): nothing pops up by itself.
       queueWhatsApp: () => undefined,
+      beforeDeskMoney,
       key,
       taker: takerOf(session),
     }),
-    [store, key, session],
+    [store, key, session, beforeDeskMoney],
   );
 
   const ask = useCallback(

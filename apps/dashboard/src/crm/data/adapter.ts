@@ -394,13 +394,15 @@ export interface CrmData {
   /**
    * Freeze or gift days: the membership's last day moves `days` (1-365) later, with the reason in
    * its notes. Days only move forward here; a mistake is fixed by cancelling and selling again.
+   * R-1201: `pause` = the first and last day the member asked for in the app; without it a freeze begins today.
    */
-  extendMembership(id: string, days: number, reason: string): Promise<Membership>;
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership>;
   /**
    * R-1182: the desk says the days it gave by hand were this pause request: one line in the plan's notes with the
    * request's mark (the server and a retry find it). The days do not change. Given twice: one line.
+   * R-1201: `pause` = the days the member asked for; they take the place of the freeze that was given by hand.
    */
-  markPauseByHand(membershipId: string, requestId: string): Promise<Membership>;
+  markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }): Promise<Membership>;
   /** R-250: a plan that has not started yet starts on [newStart]; it keeps its length. */
   moveMembershipStart(id: string, newStart: DateISO): Promise<Membership>;
   /**

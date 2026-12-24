@@ -515,8 +515,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No plans are ending soon, and no plan ended in the last {days} days.': 'Koi plan jaldi khatam nahi ho raha, aur pichhle {days} din mein koi plan khatam nahi hua.',
   'No membership': 'Koi membership nahi',
   'Losing the habit': 'Aana kam ho gaya',
-  'Everybody is training': 'Sab aa rahe hain',
-  'Every member with a running plan is coming as usual.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain.',
+  'Nobody is losing the habit': 'Kisi ka aana kam nahi hua',
+  'Every member with a running plan is coming as usual, or is on a freeze.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain, ya unka freeze chal raha hai.',
   'Start checking members in': 'Members ka check-in shuru karo',
   'After a few days of check-ins, this fills in by itself.': 'Kuch din ke check-in ke baad yeh apne aap bhar jayega.',
   'Money to collect': 'Lene wala paisa',
@@ -1610,6 +1610,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Tap a plan above, or tap “No plan now” to add them without a plan.': 'Upar ek plan chuno, ya bina plan ke add karne ke liye “Abhi koi plan nahi” dabao.',
   'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
+  // R-1201: a money box of the assistant whose text cannot be read (assistant/plan.ts UNREAD_AMOUNT_WORDS).
+  'This amount cannot be read. Type it like 1500 or 1499.50.': 'Yeh amount padha nahi gaya. Aise likho: 1500 ya 1499.50.',
   'The date cannot be in the future.': 'Date aage ki nahi ho sakti.',
   'The date is more than a year ago. Check it.': 'Date ek saal se zyada purani hai. Check karo.',
   'The date looks wrong. Pick it again.': 'Date galat lag rahi hai. Phir se chuno.',
@@ -2228,7 +2230,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'If a length is wrong, correct the plan name in your file and choose the file again.':
     'Agar length galat hai, to file mein plan ka naam theek karein aur file dobara chunein.',
   'We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.':
-    'Naye plans ki length nahi padhi ja saki. Import ke baad Plans page kholein aur jo length galat ho, use theek karein.',
+    'Naye plans ki length nahi padhi ja saki. Import ke baad Plans page kholein aur jo length galat hai, use theek karein.',
   '{name} is archived. When you save this plan, they come back to your Members list.':
     '{name} archived hain. Yeh plan save karne par woh aapki Members list mein wapas aa jayenge.',
   '{name} is back in your Members list.':
@@ -2253,4 +2255,20 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to sign-in page par “PIN bhool gaye?” dabayein aur WhatsApp se verify karein.',
   'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
     'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
+  // R-1199: who opened WhatsApp for a member (logic/messageMarks.ts).
+  '{name} opened WhatsApp: {kind}, {when}': '{name} ne WhatsApp khola: {kind}, {when}',
+  '{name} opened WhatsApp, {when}': '{name} ne WhatsApp khola, {when}',
+  'WhatsApp opened: {kind}, {when}': 'WhatsApp khola gaya: {kind}, {when}',
+  'WhatsApp opened, {when}': 'WhatsApp khola gaya, {when}',
+  // R-1200: who gets the gym's alerts (logic/webPush.ts), and a changed number of an app member (logic/numberChange.ts).
+  'No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.':
+    'Abhi aapke gym ke kisi phone ya computer par alerts nahi aate. Naya sawaal ya request aapko tabhi dikhega jab aap admin app kholenge.',
+  'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
+    'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'While the admin app is open, this device still makes a sound for new alerts.':
+    'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
+  '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
+    '{name} purane number se MettleUp app use karte hain. Save karne ke baad app mein unka plan aur uske alerts band ho jaayenge, jab tak woh app mein naya number verify nahi karte.',
+  'Not saved. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
+  yesterday: 'kal',
 };

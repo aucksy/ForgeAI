@@ -1605,11 +1605,11 @@ export class CloudCrmData implements CrmData {
   withdrawWorkoutPlan(id: string) {
     return this.run((d) => d.withdrawWorkoutPlan(id));
   }
-  extendMembership(id: string, days: number, reason: string) {
-    return this.run((d) => d.extendMembership(id, days, reason));
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }) {
+    return this.run((d) => d.extendMembership(id, days, reason, pause));
   }
-  markPauseByHand(membershipId: string, requestId: string) {
-    return this.run((d) => d.markPauseByHand(membershipId, requestId));
+  markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }) {
+    return this.run((d) => d.markPauseByHand(membershipId, requestId, pause));
   }
 
   moveMembershipStart(id: string, newStart: DateISO) {

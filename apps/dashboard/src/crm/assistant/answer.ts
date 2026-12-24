@@ -12,7 +12,7 @@ import { addDays, diffDays, endOfMonth, formatDay, formatDayShort, isValidDateIS
 import { bucketCounts, filterEnquiries } from '../logic/enquiries';
 import { categoryLabel, monthSummary, totalsByCategory } from '../logic/expenses';
 import { inTile, isBirthdayToday } from '../logic/homeTiles';
-import { attendanceSummary, hourLabel, registerFor } from '../logic/attendance';
+import { attendanceSummary, awayFacts, hourLabel, registerFor, visitDays } from '../logic/attendance';
 import { audienceMembers, endedRecently, endingSoon, hasApp } from '../logic/audience';
 import { formatINR, sumPaise, type Paise } from '../logic/money';
 import { methodLabel } from '../logic/payments';
@@ -22,7 +22,7 @@ import { bookedP, coverageStartsOn } from '../logic/membership';
 import { cleanTrainer, gymTerms, ptLeft, runningPtPacks } from '../logic/pt';
 import { countOf, oneOrMany } from '../logic/plural';
 import { lastWeek, weekNumbers } from '../logic/weekSummary';
-import type { MemberView, Membership } from '../types';
+import type { MemberView, Membership, Visit } from '../types';
 import { line, pagePath, type Line, type Period, type ToolInputs, type ToolName } from './catalogue';
 import { bestMatch, matchMember } from './match';
 
@@ -229,6 +229,18 @@ function membershipsByMember(memberships: readonly Membership[]): Map<string, Me
   return out;
 }
 
+/** Each member's visit days up to `today`, newest first: what `awayDays` reads. Built once for a whole list. PURE. */
+export function visitDaysByMember(visits: readonly Visit[], today: DateISO): Map<string, DateISO[]> {
+  const rows = new Map<string, Visit[]>();
+  for (const v of visits) {
+    if (v.visitedOn > today) continue;
+    const list = rows.get(v.memberId);
+    if (list) list.push(v);
+    else rows.set(v.memberId, [v]);
+  }
+  return new Map([...rows].map(([id, list]) => [id, visitDays(list)]));
+}
+
 /** Trainer first names, compared the way names are typed ("Rohit sir" = "rohit"). */
 function sameTrainer(raw: string | null | undefined, said: string): boolean {
   const name = cleanTrainer(raw);
@@ -249,14 +261,13 @@ function visitDetail(v: MemberView): Line {
 
 /**
  * R-593: how many days a member with a running plan has gone without coming: since the last visit; never came: since
- * their plan's run began or they joined, whichever is later (a member who joined today has 0). PURE.
+ * their plan's run began or they joined, whichever is later (a member who joined today has 0). R-1201: the same rule as
+ * the lists (attendance.ts awayFacts): not while a freeze runs, and from the first day of a new plan after a gap.
+ * `days`: the member's visit days, newest first, none after today. PURE.
  */
-export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO): number | null {
-  if (v.daysSinceVisit !== null) return v.daysSinceVisit;
-  const start = coverageStartsOn(gymTerms(memberships), today);
-  if (!start) return null;
-  const from = v.member.joinedOn && v.member.joinedOn > start ? v.member.joinedOn : start;
-  return Math.max(0, diffDays(from, today));
+export function awayDays(v: MemberView, memberships: readonly Membership[], today: DateISO, days: readonly DateISO[]): number | null {
+  if (coverageStartsOn(gymTerms(memberships), today) === null) return v.daysSinceVisit;
+  return awayFacts(v.member, memberships, days, today).awayDaysN;
 }
 
 // ------------------------------------------------------------------ list_members
@@ -314,13 +325,13 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
         // R-593 (live, 15 Nov 2026): a member who joined TODAY, with no visit yet, was counted. Never came counts only
         // once their plan (the run of back-to-back terms) and their joining are both `days` old or more.
         const terms = membershipsByMember(s.memberships);
+        const came = visitDaysByMember(s.visits, today);
         group = views
           .filter((v) => running(v) && !isPassMember(v.member))
-          .filter((v) => {
-            const away = awayDays(v, terms.get(v.member.id) ?? [], today);
-            return away !== null && away >= days;
-          })
-          .sort((a, b) => (awayDays(b, terms.get(b.member.id) ?? [], today) ?? 0) - (awayDays(a, terms.get(a.member.id) ?? [], today) ?? 0));
+          .map((v) => ({ v, away: awayDays(v, terms.get(v.member.id) ?? [], today, came.get(v.member.id) ?? []) ?? -1 }))
+          .filter((row) => row.away >= days)
+          .sort((a, b) => b.away - a.away)
+          .map((row) => row.v);
         headline = oneOrMany(days, line('Running plan, no visit in 1 day'), line('Running plan, no visit in {days} days', { days }));
       } else {
         // The same list as Visits -> Losing the habit.
