@@ -198,8 +198,9 @@ class FakeFlow:
 class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
-    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False):
+    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None):
         super().__init__(folder / "MettleUp.app", folder / "out")
+        self.quiet = quiet or [0]  # how many looks went by since something happened
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
         self.open = self.watch_open = self.slow = False
         self.told: list = []
@@ -218,7 +219,10 @@ class FakeMac(P.Mac):
         db.close()
 
     def write(self, draft, sets):
+        self.quiet[0] = 0
         db = sqlite3.connect(self.database())
+        db.execute("PRAGMA synchronous = OFF")
+        db.execute("PRAGMA journal_mode = MEMORY")
         db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (P.DRAFT_KEY, json.dumps(draft)))
         for h in sets:
             db.execute("INSERT INTO watch_sets VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -235,6 +239,7 @@ class FakeMac(P.Mac):
         self.write(draft, sets)
 
     def line(self, text):
+        self.quiet[0] = 0
         with open(self.data[P.WATCH_ID] / "Documents" / "link-test.log", "a", encoding="utf-8") as f:
             f.write(f"LINKTEST {text}\n")
 
@@ -247,7 +252,8 @@ class FakeMac(P.Mac):
     def saved(self, keep=None):
         if self.slow:
             self.deliver(1)
-        return super().saved(keep)
+        # No copy at each look: nothing else writes here. The copy itself has its own test (the files of each part).
+        return super().saved(keep) if keep else P.read_saved(self.database())
 
     def deliver(self, most=99):
         self.slow, slow = False, self.slow
@@ -265,6 +271,7 @@ class FakeMac(P.Mac):
         self.slow = slow
 
     def sim(self, *args, **_):
+        self.quiet[0] = 0
         if args[0] == "shutdown" or args[:2] == ("terminate", "P"):
             self.open = False
         if args[:2] == ("terminate", "W"):
@@ -317,15 +324,17 @@ class Parts(unittest.TestCase):
         import contextlib
         import io
         from unittest import mock
-        clock = [1e9]
+        clock, quiet = [1e9], [0]
 
         def sleep(s):
-            clock[0] += 10 * s  # fewer looks in a wait that must run out: the test stays short
+            # Fewer looks in a wait that must run out: after 40 looks in which nothing happened, the clock runs fast.
+            quiet[0] += 1
+            clock[0] += (10 if quiet[0] <= 40 else 200) * s
 
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
                 mock.patch.object(P.time, "sleep", sleep), mock.patch.object(P.time, "time", lambda: clock[0]), \
                 mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
-            mac = FakeMac(Path(folder), **how)
+            mac = FakeMac(Path(folder), quiet=quiet, **how)
             code = mac.run_all()
             return mac, code, (mac.out / "result.txt").read_text(encoding="utf-8")
 
