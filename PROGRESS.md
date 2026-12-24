@@ -16,6 +16,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft: "Your gym now welcomes you only once, also when you leave and join again."
 - R-1141 part 0: the menu of a workout on Profile works again after Repeat or Edit.
   What's new draft: "On Profile, Repeat, Edit and Save as routine now work each time you use them."
+- R-1141 part A: a workout note that starts with the workout's name shows whole.
+  What's new draft: "Your workout notes now always show in full."
+- R-1141 part B: two quick taps open one share list, make one copy and start one payment. No What's new line.
 - R-1136 alerts-and-changes-in-time, part 1 (openspec/changes/alerts-and-changes-in-time; Android and iPhone): a changed
   workout plan, diet plan or measurement shows at once after the gym's alert, a deleted plan comes back only after a tap
   on the alert of its change, and an alert goes once its message was read in the app. Phone runs not done yet.

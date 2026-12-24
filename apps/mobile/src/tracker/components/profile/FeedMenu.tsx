@@ -154,7 +154,7 @@ export function FeedMenu({ request, onClose, onDeleted }: { request: FeedMenuReq
           const choices = actions.pickFolders ?? [];
           actions.closeFolders();
           const d = data;
-          if (d) setTimeout(() => void actions.onSaveRoutine(d, folderId, choices), SLIDE_MS);
+          if (d) void actions.onSaveRoutine(d, folderId, choices, SLIDE_MS);
         }}
       />
       {scene && data ? (

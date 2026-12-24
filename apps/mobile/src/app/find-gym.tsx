@@ -21,6 +21,7 @@ import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Share, Tex
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
+import { shareOnce } from '@/lib/shareOnce';
 import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
@@ -329,7 +330,7 @@ export default function FindGymScreen() {
 
   // R-1060 (findNone): the member's own share menu, the same message as the Gym tab door's button.
   const recommend = (): void => {
-    Share.share({ message: recommendMessage() }).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
+    shareOnce(() => Share.share({ message: recommendMessage() })).catch((e: unknown) => console.warn('[find-gym] share did not open', e));
   };
 
   // join-one-journey B1: the scanner takes the place of this page, so the old question never stays under the join.

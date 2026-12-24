@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { todayPlan, todayWords, type TodayRoutineInput, type TodaySessionInput } from '@/tracker/plans/todayPlan';
 import { todayLink, doneToday } from '@/tracker/lib/todayLink';
 import { shownNotes } from '@/tracker/lib/workoutText';
+import { computeEditedTiming } from '@/tracker/services/sessionTiming';
 import { importedWorkoutName, routineIdForName } from '@/tracker/services/hevyImport';
 import { widgetData } from '@/tracker/phone/widgets';
 
@@ -156,11 +157,44 @@ describe('HI-04: names and notes', () => {
     expect(routineIdForName('Legs', rows)).toBeNull(); // two folders, neither followed: unsure
     expect(routineIdForName('Arms', rows)).toBeNull();
   });
-  it('notes leave out a first line that only repeats the name', () => {
-    expect(shownNotes('Push 1', 'Push 1\nfelt strong')).toBe('felt strong');
-    expect(shownNotes('Push 1', 'Push 1')).toBeNull();
-    expect(shownNotes(null, 'Left shoulder sore')).toBe('Left shoulder sore');
-    expect(shownNotes('Push 1', '  ')).toBeNull();
+});
+
+describe('R-1141: a note shows whole; only an import leaves out its repeated name', () => {
+  // An import starts and ends on a whole second. A workout logged in the app never does (`liveStart`).
+  const START = Date.parse('2026-10-07T18:00:00Z');
+  const END = START + 3_600_000;
+  type W = Parameters<typeof shownNotes>[0];
+  const imported = (notes: string | null, o: Partial<W> = {}): W => ({ title: 'Push 1', notes, source: 'manual', startedAt: START, endedAt: END, ...o });
+  const typed = (notes: string | null, o: Partial<W> = {}): W => imported(notes, { startedAt: START + 1, endedAt: END + 1, ...o });
+
+  it('still works: an import leaves out a first line that only repeats the name', () => {
+    expect(shownNotes(imported('Push 1\nfelt strong'))).toBe('felt strong');
+    expect(shownNotes(imported('Push 1'))).toBeNull();
+    expect(shownNotes(imported('Push 1\nfelt strong', { endedAt: null }))).toBe('felt strong');
+    expect(shownNotes(imported('Push 1', { endedAt: null }))).toBeNull();
+  });
+  it('a note that the member typed keeps its first line, also when it is the name', () => {
+    expect(shownNotes(typed('Push 1\nfelt strong'))).toBe('Push 1\nfelt strong');
+    expect(shownNotes(typed('Push 1'))).toBe('Push 1');
+    // One of the two times on a whole second is chance, not an import.
+    expect(shownNotes(typed('Push 1\nfelt strong', { startedAt: START }))).toBe('Push 1\nfelt strong');
+    expect(shownNotes(typed('Push 1', { startedAt: START }))).toBe('Push 1');
+    // Nothing the member did in the coach's chat or in the demo is an import either.
+    expect(shownNotes(imported('Push 1\nfelt strong', { source: 'chat' }))).toBe('Push 1\nfelt strong');
+  });
+  it('moved to another day: a typed note still shows whole, an import still hides its name line', () => {
+    const move = (w: W): W => {
+      const t = computeEditedTiming({ originalDateISO: '2026-10-07', dateISO: '2026-10-04', startedAt: w.startedAt, endedAt: w.endedAt, now: START + 30 * 86_400_000 });
+      return { ...w, startedAt: t.startedAt, endedAt: t.endedAt };
+    };
+    expect(move(typed('x')).startedAt).toBeLessThan(START);
+    expect(shownNotes(move(typed('Push 1\nfelt strong')))).toBe('Push 1\nfelt strong');
+    expect(shownNotes(move(imported('Push 1\nfelt strong')))).toBe('felt strong');
+  });
+  it('an empty note is none; a workout with no name shows the note', () => {
+    expect(shownNotes(imported('  '))).toBeNull();
+    expect(shownNotes(typed(null))).toBeNull();
+    expect(shownNotes(imported('Left shoulder sore', { title: null }))).toBe('Left shoulder sore');
   });
 });
 

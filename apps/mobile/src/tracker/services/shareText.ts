@@ -21,6 +21,7 @@ import { getDb } from '@/db';
 import { tinyDateWithYear } from '@/lib/date';
 import { E1RM_MAX_REPS, estimatedOneRepMax } from '@/lib/e1rm';
 import { fmtInt, fmtTotalTime } from '@/lib/format';
+import { shareOnce } from '@/lib/shareOnce';
 import { displayUnits, fmtW, kgToShown, weightUnitOf } from '@/lib/units';
 import { countWord } from '@/lib/words';
 
@@ -185,7 +186,7 @@ export function workoutText(data: SessionSummaryData): string {
   if (data.easyWeek) out.push('This was a planned easier week.');
   out.push(`Weights are in ${weightUnitOf()}.`);
 
-  const notes = cleanNote(shownNotes(s.title, s.notes));
+  const notes = cleanNote(shownNotes(s));
   if (notes) {
     out.push('');
     out.push(...noteLines('Workout notes', notes, ''));
@@ -450,5 +451,5 @@ export async function getPeriodTextInput(p: { kind: 'month' | 'year'; label: str
 
 /** Open the phone's share menu with this text (WhatsApp, a note, any AI chat app). */
 export async function shareAsText(message: string, title: string): Promise<void> {
-  await Share.share({ message, title });
+  await shareOnce(() => Share.share({ message, title }));
 }
