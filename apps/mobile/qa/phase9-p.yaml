@@ -40,6 +40,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'More workouts a week'
+      # in-view: the step above scrolled to this button
       - tapOn:
           id: "workout-prefs-card-more"
 - runFlow:
@@ -57,6 +58,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Fewer workouts a week'
+      # in-view: the step above scrolled to this button
       - tapOn:
           id: "workout-prefs-card-fewer"
 - assertVisible:
@@ -388,6 +390,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Fewer workouts a week'
+      # in-view: the step above scrolled to this button
       - tapOn:
           id: "workout-prefs-card-fewer"
 - runFlow:
