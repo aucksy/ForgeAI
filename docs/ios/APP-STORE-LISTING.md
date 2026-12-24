@@ -35,7 +35,7 @@ Log every set, see what you lifted in your previous workout, and get a suggested
 MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted in your previous workout right beside it.
 
 LOG EVERY SET
-• Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
+• Log weight and reps, time or distance for more than 400 exercises with steps, most of them with pictures, or add your own.
 • Mark warm-up, drop and failure sets, and rate how hard each set felt (RPE).
 • Pair exercises into supersets and keep a note on any exercise.
 • A rest timer starts after every set. When rest is over, you get an alert, even with your phone locked.

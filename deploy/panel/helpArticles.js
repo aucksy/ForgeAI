@@ -866,7 +866,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Look up an exercise, or make your own',
     text:
-      '1. Open the Profile tab and tap "Exercises" under "Your progress". Search, or filter by equipment and muscle. ' +
+      '1. Open the Profile tab and tap "Exercises" under "Your progress". Search by name, like "smith" or "plate loaded". You can also filter by equipment and muscle. ' +
       '2. Tap an exercise. "Summary" shows the previous time, your best and a chart. "History" shows every time you did it. "How to" shows how to do it. ' +
       'To make your own: on Exercises, tap "Create". Type the name, then tap each row, such as "Main muscle", and pick from the list. Tap "Save exercise" at the bottom. ' +
       'To hide one you never do, open it, open its menu and tap "Hide from my lists". "Hidden exercises", at the bottom of the list, brings it back with "Show".',

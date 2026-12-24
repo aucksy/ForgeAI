@@ -39,6 +39,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- F597/F603 exercises-and-pictures, part 1 (openspec/changes/exercises-and-pictures; Android and iPhone), built on
+  build/exercises-and-pictures, not on main yet: 19 new exercises, 29 new pictures (21 for exercises that were there),
+  search words of the machines, "During the exercise" under a picture of a moving exercise, and the library update repairs
+  raw names. The pictures of the two T-bar machines come later. After the release: website number 402 -> 421 (task 9.2).
+  What's new draft: "The app has 19 new exercises, like the Smith Machine Romanian Deadlift. 21 more exercises now have new
+  pictures. To see them, open Profile and tap Exercises."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,

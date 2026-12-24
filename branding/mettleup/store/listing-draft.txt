@@ -2,7 +2,7 @@ TITLE: MettleUp: Gym Workout Tracker
 SHORT: Gym log & workout planner: beat your previous weight on every set, even offline.
 FULL1: MettleUp is a gym workout tracker and workout log for weight lifting and strength training. Use it as your gym log: tap each set as you finish it, and see what you lifted in your previous workout right beside it.
 FULL2: LOG EVERY SET
-FULL3: • Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
+FULL3: • Log weight and reps, time or distance for more than 400 exercises with steps, most of them with pictures, or add your own.
 FULL4: • Mark warm-up, drop and failure sets, and rate how hard each set felt (RPE).
 FULL5: • Pair exercises into supersets and keep a note on any exercise.
 FULL6: • A rest timer starts after every set and buzzes when rest is over, even with the screen off.

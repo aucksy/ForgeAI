@@ -197,7 +197,7 @@ Found by the impact scan (24 Dec 2026). The files that review 2 added were read 
 ## Gate
 
 - Lane: Full (changes the saved exercise list at an app update, and touches restore)
-- Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3 (planned first in a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217 (the main manager planned it and builds it)
 - Source: new work
 - Critic review: 24 Dec 2026, goldfish-critic, `review.md`: 10 serious and 9 small finds, repaired the same day; `review-2.md`: 8 finds and 7 word clashes, repaired the same day. the third critic read the changes of 24 Dec, 16:00: 10 finds, repaired the same day (end of `review.md`)
 - Preview: yes: members see new exercises, pictures and captions in the Android app
