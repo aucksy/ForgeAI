@@ -13,7 +13,7 @@
  */
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { StaffDoorCard } from '@/shop/StaffDoorCard';
@@ -319,6 +319,8 @@ function GymShop({ link }: { link: GymLink }) {
       }
     >
       <ScrollView
+        // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         ref={scrollRef}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}

@@ -11,7 +11,7 @@
  */
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import {
   Chip,
@@ -709,6 +709,8 @@ export default function RoutineEditorScreen() {
         <EmptyState icon="dumbbell" title="Routine not found" body="This routine may have been deleted." />
       ) : (
         <ScrollView
+          // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: space.lg, paddingBottom: space.xxl }}

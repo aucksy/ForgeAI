@@ -3,6 +3,7 @@
 # evidence is reading them):
 #  ios-70 Settings -> "Help and feedback" with the AI line ("When you send, Claude, an AI from Anthropic (USA) ...");
 #  ios-71 the same page with the message box tapped (keyboard up, if the simulator shows its keyboard);
+#  ios-71b (R-1156) the page scrolled with the keyboard open: Send and the AI line can stand above the keyboard;
 #  ios-72 the round feedback button's sheet on the Workout tab; ios-73 the same with the box tapped;
 #  ios-74 What my gym can see, scrolled to the gym mates switch and its caption ("Never your bio ...").
 # Nothing is sent: Send is never tapped. Each wait and tap is optional so one missing screen leaves the others.
@@ -47,7 +48,21 @@ appId: com.mettleup.app
 - inputText: "QA look"
 - waitForAnimationToEnd:
     timeout: 3000
+# R-1156: the words went into the box. On an iPhone the box reads as one element: its label, then its text.
+# in-view: the box with the cursor, tapped right above; the page keeps it above the keyboard
+- extendedWaitUntil:
+    visible: ".*QA look.*"
+    timeout: 10000
 - takeScreenshot: ios-71-settings-help-keyboard
+# R-1156: the keyboard is still open. The page has room at its end now, so Send can come to the middle of the screen.
+- scrollUntilVisible:
+    element:
+      id: "feedback-send"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+    optional: true
+- takeScreenshot: ios-71b-settings-help-send-over-keyboard
 - openLink: "forgeai://settings/gym-sees"
 # in-view: the What my gym can see page opens at its top with its title.
 - extendedWaitUntil:

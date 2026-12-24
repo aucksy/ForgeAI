@@ -26,7 +26,7 @@ import { reachedLimit } from '@/cloud/limitsFlag';
 import { explainLimit } from '@/cloud/limitsPrompt';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { IconButton, LoadError, PrimaryButton, Screen, Skeleton, askConfirm } from '@/components/ui';
 import { SHEET_CLOSE_MS } from '@/components/ui/sheetClock';
@@ -539,6 +539,8 @@ export default function NewExerciseScreen() {
       {/* R-934: this list ends above the pinned bar, which keeps the phone's bottom bar clear itself. */}
       <ScreenBottomHeld.Provider value>
       <ScrollView
+        // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         style={{ flex: 1, marginHorizontal: -space.screenX }}
         contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl, gap: space.xl }}
         keyboardShouldPersistTaps="handled"

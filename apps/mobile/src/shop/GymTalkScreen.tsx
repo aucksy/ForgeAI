@@ -23,7 +23,7 @@
  */
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Chip, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -424,6 +424,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   return (
     <Screen title={MSG_WORDS.title} onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} scroll={false}>
       <ScrollView
+        // R-1156: iPhone only: room for the keyboard, and the box with the cursor moves above it (as ui/Screen.tsx).
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: space.xxl }}
