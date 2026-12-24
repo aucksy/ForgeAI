@@ -105,9 +105,9 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
 
       - name: Pictures and checks
-        # Task A.15: only the pages of the calm look, on the smallest and the usual watch. Empty = all pages, all watches.
+        # Task A.15: only the pages of version B, on the smallest and the usual watch. Empty = all pages, all watches.
         env:
-          ONLY: W13,W14,W46,W50,W51,W52,W53,W54,W55,W01,W33,W48,W06,W47,W56,W21,W45,W57,W12,W49,D01,D13,D14,D47
+          ONLY: W14,W46,W51,W52,W53,W54,W55,W58,W01,W48,W47,W56,W21,W45,W57,W49,W59,D01,D14,D47
           WATCHES: 40mm,46mm
         run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT" --only "$ONLY" --sizes "$WATCHES"
 

@@ -86,4 +86,28 @@ Two new critics (a screen critic; a design director), who did not know which ver
 | Rest over | 4, 5 | 8, 9 / 8, 9 | the same page |
 | How hard was it? | 3, 5 | 5, 6 / 5, 6 | 7, 7 / 7, 8 |
 
-"Ready to show him: no" from both: first repair B. The finds and what I did with each: design.md 4a, "Second repair round". Eight pictures more, which both critics missed: D14 and D47 (dim pages of B), W52 rest before another exercise, W53 a warm-up comes next with a long name, W54 "Check strap", W55 all sets done, W56 drop set, W57 rest over with a long name. New pictures: run ____.
+"Ready to show him: no" from both: first repair B. The finds and what I did with each: design.md 4a, "Second repair round". Eight pictures more, which both critics missed: D14 and D47 (dim pages of B), W52 rest before another exercise, W53 a warm-up comes next with a long name, W54 "Check strap", W55 all sets done, W56 drop set, W57 rest over with a long name. New pictures: run 51576118822 (24 Dec 2026, 17:03 to 17:13, commit 9882867fc, green, 24 pages on 40 and 46 mm).
+
+## Version B after the second repair (run 51576118822)
+
+Two new critics (a screen critic; a design director) saw only version B beside the old page. Marks out of 10, calm and quick, 40 mm (critic 1 / critic 2):
+
+| Page | Marks | Would he refuse it again? | Repair |
+|---|---|---|---|
+| Next set | 9, 9 / 8, 8 | No | None |
+| New exercise, warm-up | 8, 8 / 8, 8 | No | None |
+| Drop set | 9, 9 / 8, 8 | No | None |
+| Long name, warm-up | 6, 7 / 6, 6 | No | Lower boxes, more air over Done |
+| Rest | 8, 9 / 7, 9 | No | None |
+| Rest, second page | 9, 7 / 8, 7 | No | "Rest 1:23" white |
+| Rest, long name | 6, 8 / 6, 8 | No | None |
+| Rest, new exercise next | 7, 6 / 7, 6 | No | The name in the accent |
+| Rest, "Check strap" | 6, 8 / 6, 8 | No | No heart sign where the room is short; else an empty grey one |
+| Rest, warm-up next | **4, 5 / 4, 5** | **Yes** | One orange line, the countdown large again |
+| Rest, all sets done | **3, 5 / 3, 4** | **Yes** | "Tap Finish on your phone" goes to the second page and to the page after the rest |
+| Rest over | 9, 9 / 8, 9 | No | Stands higher |
+| Rest over, new exercise, long name | 7, 8 and 5, 7 / 7, 8 and 6, 7 | No | Stands higher |
+| How hard was it? | 7, 7 / 6, 6 | No | None: the tap areas fill the gaps already |
+| Dim pages | 9, 8 / 8, 8 | No | None |
+
+The five key pages are ready; "Ready to show him: no" stands for two rare states of the rest page. The finds and answers: design.md 4a, "Third repair round". The machine missed the words beside Apple's clock; it checks them now. New pictures: run ____.

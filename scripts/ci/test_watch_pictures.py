@@ -90,9 +90,9 @@ class Facts(unittest.TestCase):
         self.assertEqual(wp.small(page(line, dict(plus, frame=[85, 147, 63, 38]))), [], "8 points are enough")
         self.assertEqual(wp.small(page(line, fact("minusBox", [11, 80, 40, 40]))), [], "a button over it is another matter")
 
-    def test_56_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (56, 56, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-3:], ("W56-drop-set-b", "W57-rest-over-long-name", "D47-new-exercise-b"))
+    def test_58_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (58, 58, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-3:], ("W58-rest-b-all-sets-done-more", "W59-effort-b-wide-numbers", "D47-new-exercise-b"))
 
     def test_a_run_can_take_only_the_named_pictures_and_watches(self):
         names, watches = wp.chosen("W01, W13,W46", "40mm,46mm")
@@ -133,6 +133,12 @@ class Pixels(unittest.TestCase):
         self.assertEqual((finds, seen["clock"], seen["middle"]), ([], [150.0, 16.0, 40.0, 12.0], 22.0))
         near = page(fact("heart", [120, 14, 45, 16], "132"))
         self.assertEqual(len(wp.clock(self.draw(time_), near)[0]), 1)
+
+    def test_words_that_the_widest_time_would_nearly_touch_are_found(self):
+        time_ = (150, 16, 40, 12)          # "20:48" would begin at 143.2
+        self.assertEqual(wp.clock(self.draw(time_), page(fact("heart", [40, 14, 98, 16], "Check strap")))[0],
+                         ["heart ends 5.2 points before the widest time of Apple's clock, at least 8"])
+        self.assertEqual(wp.clock(self.draw(time_), page(fact("heart", [40, 14, 95, 16], "Check strap")))[0], [])
 
     def test_the_round_corner_is_measured(self):
         square, rounded = self.draw((0, 0, 10, 10)), self.draw((5, 5, 5, 5))

@@ -409,13 +409,29 @@ struct TopHeart: View {
 
   var body: some View {
     let row = screen.c(24)
+    let words = self.words
     HStack(spacing: screen.c(4)) {
-      Mark(tag: "heartMark", name: paint.dim ? "heart" : "heart.fill", size: screen.c(11), color: paint.accent)
+      if hasRoom(words) {
+        // A full accent heart = the watch reads a pulse. With "Reading…" or "Check strap" it is an empty grey one.
+        Mark(
+          tag: "heartMark", name: reads && !paint.dim ? "heart.fill" : "heart", size: screen.c(11),
+          color: reads ? paint.accent : paint.grey)
+      }
       words.offset(y: -screen.c(TopLine.up))
     }
     .fixedSize()
     .frame(height: row)
     .offset(x: screen.c(side), y: screen.clockMiddle - row / 2)
+  }
+
+  private var reads: Bool {
+    if case .bpm = heart { return true }
+    return false
+  }
+
+  /// "Check strap" on the small watch beside the edge line has no room for the heart: Apple's clock stands there.
+  private func hasRoom(_ words: Words) -> Bool {
+    reads || screen.c(11 * 1.2 + 4) + words.fit.width <= screen.roomBeforeClock(from: side)
   }
 
   private var words: Words {

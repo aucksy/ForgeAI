@@ -71,6 +71,8 @@ struct RestFace: Equatable, Sendable {
   var heart: Heart?
   var steps: Int?
   var look: RestLook = .all
+  /// The next set opens another exercise: look B then writes its name in the accent, because they must go there.
+  var isNew: Bool = false
 }
 
 /// The two looks of the rest that he picks from (design.md section 4a).

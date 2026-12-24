@@ -19,7 +19,7 @@ enum Look {
   // The calm look (design.md section 4a). A page has at most three groups. Inside a group the gap is `near`; the free
   // height goes in equal parts between the groups, never less than `apart`.
   static let near: CGFloat = 2
-  static let apart: CGFloat = 8
+  static let apart: CGFloat = 11
 
   /// The boxes, the buttons and Done all begin and end this far from the edge, and Done stands as far from the bottom.
   static let block: CGFloat = 12
@@ -70,6 +70,10 @@ struct Screen: Equatable, Sendable {
 
   /// The middle of Apple's clock, measured from the line under the band. It is above it, so below 0.
   var clockMiddle: CGFloat { top * (width < 170 ? Look.barCentreSmall : Look.barCentre) - top }
+
+  /// In points: the width on the line of Apple's clock from `side` (c) up to 8 before the clock. With its widest time
+  /// ("20:48") the clock takes 68 c at the right; "11:41" is much narrower, so a picture alone does not show it.
+  func roomBeforeClock(from side: CGFloat) -> CGFloat { width - c(68 + side) - 8 }
 }
 
 struct ScreenKey: PreferenceKey {

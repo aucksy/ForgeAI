@@ -35,7 +35,8 @@ NAMES = FIRST + (
     "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
     "W45-rest-over-new-exercise", "W46-rest-b-second-page", "W47-new-exercise-b", "W48-long-name-b", "W49-effort-b",
     "W50-rest-long-name-a", "W51-rest-long-name-b", "D14-rest-b", "W52-rest-b-new-exercise", "W53-rest-b-warm-up-next",
-    "W54-rest-b-check-strap", "W55-rest-b-all-sets-done", "W56-drop-set-b", "W57-rest-over-long-name", "D47-new-exercise-b")
+    "W54-rest-b-check-strap", "W55-rest-b-all-sets-done", "W56-drop-set-b", "W57-rest-over-long-name",
+    "W58-rest-b-all-sets-done-more", "W59-effort-b-wide-numbers", "D47-new-exercise-b")
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
@@ -43,6 +44,7 @@ BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
 CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM, SMALL = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm", "small"
 MOST_LINES, CLEAR, HEAP, FINGER = 5, 6, 3, 5.5                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
+WIDEST_TIME, BEFORE_CLOCK = 3.9, 7.5    # "20:48" is 3.9 times as wide as high; real points from our words to it
 LEAST_WORDS, UNDER_NEXT = 11.4, 7.5     # real points: the smallest words, and the space from "Next: ..." down to a button
 FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
 
@@ -220,6 +222,11 @@ def clock(img, facts: dict) -> tuple[list[str], dict]:
         wide, high = overlap(f["frame"], around)
         if wide > 0 and high > 0:
             found.append(f'{f["tag"]} touches Apple\'s clock')
+            continue
+        # "Check strap 11:41" (run 51576118822) read as one phrase, and "20:48" is wider than "11:41".
+        end, start = f["frame"][0] + f["frame"][2], x1 - max(x1 - x0, WIDEST_TIME * (y1 - y0))
+        if high > 0 and f["frame"][0] < x0 and start - end < BEFORE_CLOCK:
+            found.append(f'{f["tag"]} ends {start - end:.1f} points before the widest time of Apple\'s clock, at least 8')
     return found, {"T": band, "clock": [round(v, 1) for v in place], "middle": round((y0 + y1) / 2, 1)}
 
 

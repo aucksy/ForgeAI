@@ -14,10 +14,11 @@ struct EffortPage: View {
         screen: screen, left: face.left, thickness: dim ? 1.5 : 2, color: paint.effortLine, track: paint.track)
       page(screen, paint)
       if face.moved {
+        // Wide numbers ("137.5 lb × 12") lose their unit on the small watch, before they come near the clock.
         TopWords(
-          words: Words(
-            "setNumbers", face.line, size: max(screen.c(14), Look.smallest), weight: paint.weight(.semibold),
-            color: paint.grey, room: screen.c(110), line: Look.tight),
+          words: Words.previous(
+            "setNumbers", face.line, size: screen.c(14), weight: paint.weight(.semibold), color: paint.grey,
+            room: screen.roomBeforeClock(from: Self.side)),
           screen: screen, side: Self.side)
       } else if let heart = face.heart {
         TopHeart(heart: heart, screen: screen, paint: paint, side: Self.side)

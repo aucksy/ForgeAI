@@ -87,8 +87,9 @@ private struct RestOverBody: View {
       room: screen.width - screen.c(22))
   }
 
-  /// The previous numbers are a long line at the bottom, where the edge line goes round the corner. The page goes up
-  /// from the middle as far as they need to stay 4 away from it, but not nearer than 2 to the band with the clock.
+  /// The page stands 12 over the middle: the band with the clock is empty at the left, so in the middle it looks low.
+  /// The previous numbers are a long line at the bottom, where the edge line goes round the corner. The page goes up as
+  /// far as they need to stay 4 away from it, but not nearer than 2 to the band with the clock.
   private func lift(_ lines: [Line]) -> CGFloat {
     if !face.status.isEmpty || face.previous.isEmpty { return 0 }
     let free = (screen.room - lines.reduce(0) { $0 + $1.gap + $1.words.height }) / 2
@@ -96,6 +97,6 @@ private struct RestOverBody: View {
     // The letters stand on a line one fifth of their size above the bottom of their box.
     let stands = free + old.size * 0.2
     let needed = screen.edgeHeight(clearOf: (screen.width - old.width) / 2 - screen.c(4), thickness: 2)
-    return max(0, min(needed - stands, free - screen.c(2)))
+    return max(0, min(max(needed - stands, screen.c(12)), free - screen.c(2)))
   }
 }

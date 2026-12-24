@@ -50,6 +50,8 @@ enum Samples {
       return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart))
     case "W49-effort-b":
       return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart, moved: true))
+    case "W59-effort-b-wide-numbers":
+      return .effort(EffortFace(line: "137.5 lb × 12", left: 0.75, heart: heart, moved: true))
 
     // MARK: Rest
     case "W13-rest-a":
@@ -73,7 +75,8 @@ enum Samples {
     case "W52-rest-b-new-exercise":
       return .rest(
         rest(
-          name: otherExercise.title, previous: WatchWords.previous(otherExercise.last), next: otherExercise, look: .big))
+          name: otherExercise.title, previous: WatchWords.previous(otherExercise.last), next: otherExercise, look: .big,
+          isNew: true))
     case "W53-rest-b-warm-up-next":
       return .rest(rest(name: longName, previous: WatchWords.previous("137.5 lb × 10"), next: warmUp, look: .big))
     case "W54-rest-b-check-strap":
@@ -82,6 +85,10 @@ enum Samples {
       return .rest(
         rest(
           name: WatchWords.allSetsDoneShort, previous: "", status: WatchWords.tapFinish, next: nil, look: .big))
+    case "W58-rest-b-all-sets-done-more":
+      return .rest(
+        rest(
+          name: WatchWords.allSetsDoneShort, previous: "", status: WatchWords.tapFinish, next: nil, look: .more))
     case "W15-rest-check-strap":
       return .rest(rest(heart: .checkStrap))
     case "W16-rest-no-heart-no-steps":
@@ -201,7 +208,7 @@ enum Samples {
   /// The widest numbers of a rest page.
   private static let heavySet = row(
     longName, "Set 3 of 4", last: "137.5 lb × 10", goal: "142.5 lb × 12", w: 142.5, r: 12)
-  /// The most words that can stand on a rest page: a long name, and "Next: warm-up, ..." in two lines.
+  /// A warm-up comes next: the orange line stays one line, and Done of the set page says "Warm-up".
   private static let warmUp = row(
     longName, "Warm-up 2 of 2", last: "137.5 lb × 10", goal: "137.5 lb × 10", w: 137.5, r: 10, warm: true)
   private static let otherExercise = row(
@@ -210,13 +217,14 @@ enum Samples {
   private static func rest(
     name: String = "Bench Press", now: Int64 = fixedNow, seconds: Int64 = 83, of total: Int64 = 120,
     pill: Pill = .none, previous: String = WatchWords.previous("60 kg × 8"), status: String = "",
-    next: LinkRow? = nextSet, heart: Heart? = .bpm(132), steps: Int? = 6420, look: RestLook = .all
+    next: LinkRow? = nextSet, heart: Heart? = .bpm(132), steps: Int? = 6420, look: RestLook = .all,
+    isNew: Bool = false
   ) -> RestFace {
     let end = now + seconds * 1000
     return RestFace(
       name: name, startedAt: end - total * 1000, endsAt: end, now: now, frozen: true, pill: pill, previous: previous,
       status: status, line: WatchWords.restLine(next: next, goal: next?.goal ?? ""), lineWorks: true, heart: heart,
-      steps: steps, look: look)
+      steps: steps, look: look, isNew: isNew)
   }
 
   private static func message(

@@ -211,14 +211,15 @@ extension WatchWords {
 // MARK: - The orange line of the rest screen
 
 extension WatchWords {
-  /// "Next: 62.5 kg × 8", "Next: warm-up, 40 kg × 10"; without numbers "Next set" or "Next: warm-up"; "End rest" when
-  /// no set is left (`next` is nil). The number of the set is not said (24 Dec 2026). The page adds the arrow.
+  /// "Next: 62.5 kg × 8"; without numbers "Next set" or "Next: warm-up"; "End rest" when no set is left (`next` is nil).
+  /// With numbers it does not say "warm-up": the set page says it, and here it made a second line. The number of the
+  /// set is not said (24 Dec 2026). The page adds the arrow.
   static func restLine(next: LinkRow?, goal: String) -> String {
     guard let next else { return endRest }
     let numbers = trimmed(goal)
+    if !numbers.isEmpty { return "Next: \(numbers)" }
     let kind = kindOfSet(next).lowercased()
-    if kind.isEmpty { return numbers.isEmpty ? nextSet : "Next: \(numbers)" }
-    return numbers.isEmpty ? "Next: \(kind)" : "Next: \(kind), \(numbers)"
+    return kind.isEmpty ? nextSet : "Next: \(kind)"
   }
 
   /// "Warm-up", "Drop set"; "" for a normal set. Never which set it is: the phone shows that.

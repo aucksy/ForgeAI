@@ -88,7 +88,6 @@ private struct RestPageBody: View {
         // The countdown has air of its own under its numbers: so one part over the orange line, and two parts under it.
         Spacer(minLength: 0)
         orangeLine
-        if !face.status.isEmpty { quietLine }
         Spacer(minLength: 0)
         Spacer(minLength: 0)
         HStack(spacing: gapOfB) {
@@ -114,24 +113,29 @@ private struct RestPageBody: View {
   private var buttonOfB: CGFloat { max(screen.c(44), Look.lowestButton) }
   private var gapOfB: CGFloat { max(screen.c(8), 8) }
 
-  /// The first of these sizes (c) that leaves 15 free for the gaps over and under the orange line. A long name, a warm-up
-  /// that comes next, or "Tap Finish on your phone" makes the countdown smaller, never the gaps. A dim page takes the
-  /// size of the bright one, so nothing jumps.
+  /// The first of these sizes (c) that leaves 15 free for the gaps over and under the orange line. Only a long name makes
+  /// the countdown smaller, never the gaps: all other words of this page stand on one line. A dim page takes the size of
+  /// the bright one, so nothing jumps.
   private func countdownOfB(above button: CGFloat) -> CGFloat {
     var words = nameHeight
     if !face.line.isEmpty { words += orangeWords(paint.accent).height }
-    if !face.status.isEmpty { words += screen.c(Look.near) + statusWords.height }
     let free = screen.room - words - button - screen.c(Self.bottomOfB)
     let sizes: [CGFloat] = [66, 60, 56, 50, 44, 38]
     return sizes.first { screen.c($0 + 15) <= free + 0.01 } ?? 38
   }
 
-  /// One turn of the crown down: the previous numbers and the steps, large. The countdown stays, small, at the top.
+  /// One turn of the crown down: the previous numbers and the steps, large. The countdown stays, small, at the top. When
+  /// all sets are done there are no previous numbers: "Tap Finish on your phone" stands in their place.
   private var secondPageOfB: some View {
     ZStack(alignment: .topLeading) {
       VStack(spacing: 0) {
         Spacer(minLength: 0)
-        if !face.previous.isEmpty {
+        if !face.status.isEmpty {
+          Words(
+            "status", face.status, size: screen.c(20), weight: paint.weight(.bold), color: paint.ink, room: room,
+            lines: 2)
+          Spacer(minLength: 0)
+        } else if !face.previous.isEmpty {
           large("previous", previousNumbers, under: WatchWords.previousTitle)
           Spacer(minLength: 0)
         }
@@ -145,7 +149,7 @@ private struct RestPageBody: View {
       TopWords(
         words: Words(
           "countdown", "\(WatchWords.restTitle) \(clockText)", size: max(screen.c(16), Look.smallest),
-          weight: paint.weight(.bold), color: paint.accent, room: screen.c(92), line: Look.tight, equalWidth: true),
+          weight: paint.weight(.bold), color: paint.ink, room: screen.c(92), line: Look.tight, equalWidth: true),
         screen: screen, side: Self.sideOfTop)
       pageDots.position(x: screen.c(194), y: screen.room / 2)
     }
@@ -181,19 +185,25 @@ private struct RestPageBody: View {
 
   // MARK: The name, or the pill for 2 seconds
 
-  /// A name that is too long for one line takes two smaller lines, so no name is cut.
+  /// A name that is too long for one line takes two smaller lines, so no name is cut. Look B writes the name of another
+  /// exercise in the accent: the thing to do in this rest is to go there. The heart rate keeps its place.
   private var nameWords: Words {
     Words(
-      "name", face.name, size: screen.c(17), weight: paint.nameWeight(.bold), color: paint.ink, room: room, lines: 2,
-      sizeOfMany: screen.c(14))
+      "name", face.name, size: screen.c(17), weight: paint.nameWeight(goesOn ? .bold : .extrabold),
+      color: goesOn ? paint.ink : paint.accent, room: room, lines: 2, sizeOfMany: screen.c(14))
   }
+
+  private var goesOn: Bool { !face.isNew || face.look == .all }
 
   private var nameHeight: CGFloat { max(screen.c(26), nameWords.height) }
 
   private var nameRow: some View {
     ZStack {
       switch face.pill {
-      case .none: nameWords
+      case .none:
+        // The colour alone says nothing to a screen reader.
+        nameWords.accessibilityLabel(
+          Text(verbatim: goesOn ? face.name : "\(WatchWords.newExercise): \(face.name)"))
       case .saved: pill(WatchWords.saved)
       case .savedOnWatch: pill(WatchWords.savedOnWatch)
       }
