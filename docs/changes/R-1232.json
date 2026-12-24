@@ -66,8 +66,8 @@
       "evidence": "openspec/changes/pop-ups-do-not-wait-forever/verify.md and docs/qa/second-look-2026-12-24.md: 7 of 7 pass; the next minute held in the verifier's own run. Run 51485305965"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "HQ version 569e347d (24 Dec 2026, 11:59 IST); his yes \"1A\" of 09:19 IST. openspec/changes/archive/2026-12-24-pop-ups-do-not-wait-forever/verify.md, Live."
     }
   },
   "escapes": []

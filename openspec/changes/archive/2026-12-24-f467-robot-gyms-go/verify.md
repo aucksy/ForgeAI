@@ -11,7 +11,7 @@
 | Read | 23 Dec 09:23:28 UTC | 23 Dec 15:24:33 UTC | 23 Dec 22:10:33 UTC |
 |---|---|---|---|
 | Gyms | 142 | 39 | 99 |
-| DAB8DE and 3A9DE2 there | 2 of 2 | 2 of 2 | 2 of 2 |
+| the real gym and 3A9DE2 there | 2 of 2 | 2 of 2 | 2 of 2 |
 | "QA ..." gyms over 14 hours old (0 wanted) | 0 | 0 | 0 |
 | "QA ..." gyms over 7 hours old, waiting for the next run | 4 | 2 | 8 |
 | Other gyms | 0 | 0 | 0 |
@@ -24,7 +24,7 @@ web copy 405,205 bytes, 21 tables, 1,125 rows; oldest day kept 18 Dec.
 What fills the copy (row text by table, 23 Dec 22:14 UTC, counts only): db_direct_reads 998 KB, member_items 951 KB,
 hq_audit 660 KB, shop_products 308 KB, join_photos 212 KB, gym_alerts 131 KB, crm_records 103 KB; every other table under 100 KB.
 
-HQ's switch, looked at in the owner's HQ page, 23 Dec 2026 22:12 UTC: the list says "2 gyms" (Crispy Curves, RAM Fitness Club)
+HQ's switch, looked at in the owner's HQ page, 23 Dec 2026 22:12 UTC: the list says "2 gyms" (Crispy Curves, the real gym)
 and the switch says "Show test and demo gyms (97)". Switched on, the list says "99 gyms" and shows the "QA ..." ones; switched off, 2 again.
 
 ## Every scenario, checked by a fresh agent (task 5.4), 24 Dec 2026
@@ -37,7 +37,7 @@ The database and quick-step tests ran in CI run 51450433821 (jobs 158990284254 a
 | 2 | Still works: plain call keeps its 1 hour age and every neighbour gym | PASS | 0172 test; 0174 neighbours |
 | 3 | Negative: robot-named gym with one real thing stays | PASS | 0174 check 9f: ten kept gyms, none hidden on HQ |
 | 4 | Negative: a real gym called QA Fitness | PASS | 0172; 0174 check 5b; HQ logic test |
-| 5 | Still works: nightly clean-up deletes only marked gyms | PASS | 0120: 100 of 101 marked gyms go, DAB8DE stays |
+| 5 | Still works: nightly clean-up deletes only marked gyms | PASS | 0120: 100 of 101 marked gyms go, the real gym stays |
 | 6 | Owner's case: an old robot gym goes | PASS | 0174 |
 | 7 | Negative: a robot gym still in use stays | PASS | 0174 |
 | 8 | Nothing to delete | PASS | 0174; 0172 |
