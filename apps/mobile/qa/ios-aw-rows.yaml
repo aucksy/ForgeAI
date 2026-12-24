@@ -1,0 +1,48 @@
+# iPhone only (R-1166, plan apple-watch-foundation, task 5.4). Run by scripts/ci/apple_watch_pair.py after the parts "app
+# closed" and "phone away": the rows that the watch logged must show their tick on the workout page.
+# ROW1, ROW2, ROW3: the row as the app reads it out, for example "Bench Press set 2" (the script reads it from the app's
+# own saved workout; the same row may be given three times). TAG: the name of the picture.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+# in-view: a page just opened: the workout itself, or the Workout tab with the open workout at its top.
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running.|Resume workout|.*[Ii]n use\\. .*Back in .*"
+    timeout: 90000
+- runFlow: sub-ios-inuse-close.yaml
+- runFlow:
+    when:
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Resume workout"
+      - tapOn:
+          text: "Resume workout"
+          waitToSettleTimeoutMs: 300
+# in-view: the button at the top of the workout page, which never scrolls away.
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 60000
+# in-view: "In use" is a full page over everything; it can open late.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 10000
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+- takeScreenshot: ios-aw-${TAG}-page
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '${ROW1} complete\. Tap to undo'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '${ROW2} complete\. Tap to undo'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '${ROW3} complete\. Tap to undo'
+- takeScreenshot: ios-aw-${TAG}-rows

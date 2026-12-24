@@ -3,7 +3,11 @@ name: Apple Watch link
 # R-1166 (plan apple-watch-foundation). Job `kit`: the tests of the Swift package that hands the sets from the Apple Watch
 # to the iPhone (apps/mobile/modules/forge-rest/ios/Link), on Linux, with a test of 1,000 workouts on a bad connection.
 # Job `watch`, on one Mac: with the switch METTLEUP_WATCH off the iPhone project has nothing of the watch in it; with the
-# switch on the iPhone app builds with the watch app inside. The paired simulators come later (tasks 5.3 to 5.5).
+# switch on the iPhone app builds with the watch app inside.
+# Job `pair`, on another Mac: a simulated iPhone and a simulated Apple Watch hand sets to each other
+# (scripts/ci/apple_watch_pair.py says what is proven and how it can be wrong). To run it again without the 33-minute
+# build: "Re-run failed jobs" on the same run; or, after a change of the test only, a commit with `[app-from <run id>]` in
+# its message: the app of that run is used (kept 3 days), and the job refuses it when an app file has changed since.
 # Starts by hand and on a push that touches the link. Never on a lab/ branch: that starts a whole phone try-out round.
 on:
   workflow_dispatch:
@@ -14,6 +18,8 @@ on:
       - 'apps/mobile/targets/watch/**'
       - 'apps/mobile/plugins/apple-watch/**'
       - 'apps/mobile/src/tracker/services/appleWatch/**'
+      - 'apps/mobile/qa/ios-aw-*.yaml'
+      - 'scripts/ci/apple_watch_pair.py'
       - '.github/workflows/apple-watch.yml'
 
 # One run per branch; a newer one replaces it.
@@ -23,6 +29,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   kit:
@@ -32,6 +39,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Here, so that a fault in the test's own script stops the run before a Mac starts.
+      - name: The test of the pair test
+        run: python3 -m unittest discover -s scripts/ci -p 'test_apple_watch_pair.py'
 
       - name: Swift version
         run: swift --version
@@ -43,6 +54,7 @@ jobs:
   watch:
     name: watch (iPhone app with the watch app)
     needs: kit
+    if: ${{ !contains(github.event.head_commit.message, '[app-from ') }}
     runs-on: macos-26
     # The probe (run 51351120994) needed 26 minutes for the build step alone.
     timeout-minutes: 75
@@ -217,12 +229,15 @@ jobs:
           PY
           # One tar file: an artifact made from the folder loses the "may run" mark of the apps.
           tar -C "$(dirname "$APP")" -czf "$RUNNER_TEMP/iphone-app-with-watch.tar.gz" "$(basename "$APP")"
+          git rev-parse HEAD > "$RUNNER_TEMP/built-from.txt"
 
       - name: Keep the app
         uses: actions/upload-artifact@v4
         with:
           name: iphone-app-with-watch
-          path: ${{ runner.temp }}/iphone-app-with-watch.tar.gz
+          path: |
+            ${{ runner.temp }}/iphone-app-with-watch.tar.gz
+            ${{ runner.temp }}/built-from.txt
           retention-days: 3
           if-no-files-found: error
 
@@ -231,6 +246,74 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: apple-watch-logs
+          path: ${{ env.OUT }}
+          retention-days: 7
+          if-no-files-found: warn
+
+  pair:
+    name: pair (a simulated iPhone and Apple Watch talk)
+    needs: [kit, watch]
+    if: ${{ !cancelled() && needs.kit.result == 'success' && (needs.watch.result == 'success' || needs.watch.result == 'skipped') }}
+    runs-on: macos-26
+    # The probe needed 7 minutes only to start the two devices. The script stops itself after 80 minutes.
+    timeout-minutes: 100
+    env:
+      # R-956: Maestro's iPhone driver can take minutes to start on a slow Mac.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 420000
+      OUT: ${{ github.workspace }}/pair-out
+    steps:
+      # All commits: the step "The app fits" compares with the commit the app was built from.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Which app
+        id: which
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          BUILT: ${{ needs.watch.result }}
+        run: |
+          mkdir -p "$OUT"
+          from="$GITHUB_RUN_ID"
+          if [ "$BUILT" != success ]; then
+            from=$(printf '%s' "$MESSAGE" | sed -nE 's/.*\[app-from ([0-9]+)\].*/\1/p' | head -1)
+            [ -n "$from" ] || { echo "::error::TEST: no run id in [app-from ...]"; exit 1; }
+          fi
+          echo "from=$from" >> "$GITHUB_OUTPUT"
+
+      - name: Get the app
+        uses: actions/download-artifact@v4
+        with:
+          name: iphone-app-with-watch
+          path: ${{ runner.temp }}/app
+          run-id: ${{ steps.which.outputs.from }}
+          github-token: ${{ github.token }}
+
+      - name: The app fits
+        run: |
+          sha=$(cat "$RUNNER_TEMP/app/built-from.txt")
+          changed=$(git diff --name-only "$sha" HEAD -- apps/mobile packages package.json package-lock.json ':!apps/mobile/qa' ':!apps/mobile/test')
+          [ -z "$changed" ] || { echo "::error::TEST: app files have changed since $sha, so its app is too old"; echo "$changed"; exit 1; }
+          echo "the app of commit $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Maestro (pinned)
+        uses: ./.github/actions/install-maestro
+
+      - name: The two devices talk
+        run: |
+          tar -xzf "$RUNNER_TEMP/app/iphone-app-with-watch.tar.gz" -C "$RUNNER_TEMP/app"
+          APP=$(ls -d "$RUNNER_TEMP"/app/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::TEST: no app in the build's file"; exit 1; }
+          sw_vers
+          python3 -u scripts/ci/apple_watch_pair.py "$APP" "$OUT"
+
+      - name: Pictures and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-watch-pair
           path: ${{ env.OUT }}
           retention-days: 7
           if-no-files-found: warn

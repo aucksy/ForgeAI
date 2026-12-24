@@ -1,0 +1,81 @@
+# iPhone only (R-1166, plan apple-watch-foundation, task 5.3). Run by scripts/ci/apple_watch_pair.py (job `pair` of
+# .github/workflows/apple-watch.yml) on an iPhone simulator that is paired with an Apple Watch simulator; never by ios.yml.
+# Demo data -> the routine's "Start" -> the workout is open, nothing is ticked -> the flow then only WAITS: the test's
+# script opens the watch app, which logs the next set, and that row must get its tick here.
+#
+# The steps up to the open workout are those of ios-full-workout.yaml. One difference: no `clearState`. On the iPhone that
+# removes the app and puts it back, and the iPhone then takes the watch app away with it. The simulator is new, so the
+# app is new anyway.
+appId: com.mettleup.app
+---
+- launchApp
+# in-view: the first screen of a new app; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+# in-view: the button in the top corner of a first page; not there on today's app.
+- tapOn:
+    text: "^Skip$"
+    optional: true
+# in-view: the first screen of a new app; its own words sit at the top.
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+# in-view: the pop-up "Load demo data?" that has just opened.
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+# in-view: the button of that pop-up.
+- tapOn: "(?i)^load demo$"
+- runFlow: sub-open-body-row.yaml
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 15000
+    optional: true
+# in-view: the look just above has brought it into view.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 90000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start$"
+- tapOn: "^Start$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# The tap on "Allow" can fall through to a number box (run 46402014826): close its keyboard.
+# in-view: "Done" sits on the bar of the keyboard, which is always at the foot of the screen.
+- runFlow:
+    when:
+      visible: "^Done$"
+    commands:
+      - tapOn: "^Done$"
+# in-view: the button at the top of the workout page, which never scrolls away.
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 60000
+# The script opens the watch app only after this picture.
+- takeScreenshot: ios-aw-1-open
+# Now the set comes from the watch. On a bench or machine move "In use" opens by itself after the tick and covers the rows.
+# in-view: the first open row of a workout page that has just opened, or the full page "In use".
+- extendedWaitUntil:
+    visible: '.* complete\. Tap to undo|.*[Ii]n use\. .*Back in .*'
+    timeout: 300000
+# in-view: "In use" is a full page over everything.
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 10000
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.* complete\. Tap to undo'
+- takeScreenshot: ios-aw-2-ticked

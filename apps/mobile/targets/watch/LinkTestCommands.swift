@@ -1,7 +1,10 @@
 import Foundation
+import WatchConnectivity
 
 /// The cloud test drives the watch app with launch arguments, because nothing can tap a watch simulator:
-/// `-linkTest logNext` logs the next set, `-linkTest logThree` the next three.
+/// `-linkTest logNext` logs the next set, `logThree` the next three, `logTwenty` twenty with 1.5 seconds between them.
+/// `listen` logs no set and only writes down what arrives. `ping` and `sizes` ask Apple's session itself, past our
+/// engine, whether a message gets through: so a silent pair of simulators is never taken for a fault of the link.
 enum LinkTestCommands {
   static let name: String? = {
     let arguments = ProcessInfo.processInfo.arguments
@@ -15,13 +18,48 @@ enum LinkTestCommands {
     switch name {
     case "logNext": count = 1
     case "logThree": count = 3
+    case "logTwenty": count = 20
+    case "listen": return LinkTestLog.write("listening")
+    case "ping":
+      Task.detached { await ping([0]) }
+      return
+    case "sizes":
+      Task.detached { await ping([16_384, 60_000, 65_536]) }
+      return
     default: return LinkTestLog.write("unknown command \(name)")
     }
-    Task { @MainActor in await log(count) }
+    Task { @MainActor in await log(count, gap: count == 20 ? 1500 : 0) }
+  }
+
+  /// Sends messages that our phone app cannot read as a workout: it says "got it" and changes nothing. Not on the main
+  /// actor: Apple calls the two closures on its own queue.
+  private static func ping(_ sizes: [Int]) async {
+    let session = WCSession.default
+    for _ in 0..<120 where session.activationState != .activated || !session.isReachable { await pause(500) }
+    LinkTestLog.write(
+      "session active=\(session.activationState == .activated) reachable=\(session.isReachable) "
+        + "companion=\(session.isCompanionAppInstalled)"
+    )
+    for size in sizes {
+      let message: [String: Any] = ["v": linkVersion, "pad": String(repeating: "x", count: size)]
+      session.sendMessage(message, replyHandler: { _ in
+        LinkTestLog.write("ping fast \(size) reply")
+      }, errorHandler: { error in
+        LinkTestLog.write("ping fast \(size) error \((error as NSError).code)")
+      })
+      do {
+        try session.updateApplicationContext(message)
+        LinkTestLog.write("ping sure \(size) accepted")
+      } catch {
+        LinkTestLog.write("ping sure \(size) error \((error as NSError).code)")
+      }
+      await pause(3000)
+    }
+    LinkTestLog.write("ping end")
   }
 
   @MainActor
-  private static func log(_ count: Int) async {
+  private static func log(_ count: Int, gap: Int) async {
     let session = WatchSession.shared
     LinkTestLog.write("start \(count)")
     // The phone's newest message may still be on its way when the app opens.
@@ -41,6 +79,7 @@ enum LinkTestCommands {
         LinkTestLog.write("not saved: \(error)")
       }
       LinkTestLog.write("waiting \(session.waitingCount ?? -1)")
+      if gap > 0 { await pause(gap) }
     }
   }
 
