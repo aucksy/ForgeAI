@@ -1,6 +1,7 @@
 /**
- * R-1140 (D-69): a gym link that got no clear answer is owed, and tried again. The waits, the return to the front and
- * the return of the internet are the outbox's own (lib/outbox.ts); this file only says what one try is.
+ * R-1140 (D-69): a gym link that got no clear answer is owed, and tried again. The return to the front and the
+ * return of the internet are the outbox's own (lib/outbox.ts), and so are the waits, with two rules of this file (soon):
+ * a link that is kept again starts with the short waits, and a proof is tried at least every 2 minutes.
  *
  * Two routes: 'proof' (her WhatsApp proof) and 'account' (the number of her MettleUp account). The kept work holds the
  * way, the member's id, the gym's id and the account's id, never a number or a proof. The proof itself stays in memory
@@ -9,7 +10,7 @@
  * Each repeat reads the membership from the server first: the try before may have landed with its answer lost.
  * findGymApi.ts and onboarding/gymFirstApi.ts import this file, so it must not import them. Never throws.
  */
-import { keepOutbox, type OutboxSendResult } from '@/lib/outbox';
+import { keepOutbox, outboxWaitMs, readOutbox, type OutboxSendResult } from '@/lib/outbox';
 import { isQaJoinProofBuild } from '@/plan/memberPlanStore';
 
 import { QA_PROOF } from './findGym';
@@ -20,6 +21,8 @@ import type { GymLink } from './types';
 const TAG = '[gym-link]';
 const KIND = 'gym-link';
 const PROOF_MS = 15 * 60 * 1000;
+/** The page says "We will keep trying" for these 15 minutes, so a proof never waits longer than this. */
+const PROOF_WAIT_MS = 2 * 60 * 1000;
 
 type OwedData = { route: 'proof' | 'account'; memberId: string; gymId: string; person: string | null };
 type Owed = { proof: string; at: number; link: GymLink; person: string | null };
@@ -140,10 +143,31 @@ function end(why: OwedEnd): void {
   }
 }
 
+/** One item for each key: the two routes never overwrite each other. */
+const keyOf = (d: OwedData): string => `${d.route}:${d.memberId}`;
+
+/** Tries since the link was kept, by key. The outbox itself goes on counting when a link is kept again. */
+const tries = new Map<string, number>();
+
+/**
+ * The next try of an item that is being sent now. Keeping it again brings its time forward, never back (outbox.ts).
+ * After a restart nothing is counted here: the outbox's own waits go on. An item that was erased stays away.
+ */
+async function soon(d: OwedData): Promise<void> {
+  const key = keyOf(d);
+  const n = tries.get(key);
+  if (n === undefined) return;
+  tries.set(key, n + 1);
+  const wait = d.route === 'proof' ? Math.min(outboxWaitMs(n + 1), PROOF_WAIT_MS) : outboxWaitMs(n + 1);
+  if (!(await readOutbox()).some((x) => x.kind === KIND && x.key === key)) return;
+  // keepOutbox adds the first wait itself.
+  await keepOutbox(KIND, key, d, { now: Date.now() + wait - outboxWaitMs(1) });
+}
+
 function keep(data: OwedData, start: boolean): void {
+  tries.set(keyOf(data), 1);
   void (async () => {
-    // One item for each key: the two routes never overwrite each other.
-    await keepOutbox(KIND, `${data.route}:${data.memberId}`, data);
+    await keepOutbox(KIND, keyOf(data), data);
     // On the welcome nobody has started the outbox yet.
     if (start) (await import('@/lib/outboxSenders')).startOutbox();
   })().catch((e: unknown) => console.warn(TAG, 'the owed link could not be kept', words(e)));
@@ -281,6 +305,12 @@ async function sendWithAccount(d: OwedData, link: GymLink | null): Promise<Outbo
 export async function sendGymLink(data: unknown): Promise<OutboxSendResult> {
   const d = owedData(data);
   if (!d) return 'drop';
+  const r = await oneSend(d);
+  if (r === 'retry') await soon(d);
+  return r;
+}
+
+async function oneSend(d: OwedData): Promise<OutboxSendResult> {
   try {
     const link = await gymNow();
     if (link === undefined) return 'retry';

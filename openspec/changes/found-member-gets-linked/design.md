@@ -5,7 +5,7 @@ Paths are under apps/mobile/ unless they start with openspec/, docs/ or scripts/
 ## Part 1. The link is tried again (D-69)
 
 ### D1. One new file: src/shop/gymLinkOwed.ts
-It uses the outbox that exists (src/lib/outbox.ts). It is not a second engine: it has no waits of its own. It must not import findGymApi.ts or gymFirstApi.ts (they import it).
+It uses the outbox that exists (src/lib/outbox.ts). It is not a second engine: it only brings a next try of the outbox forward (D3, Timing). It must not import findGymApi.ts or gymFirstApi.ts (they import it).
 
 **The kept work.** Outbox kind `gym-link`, key = `${route}:${memberId}` (the outbox keeps one item for each key, so the two routes never overwrite each other), data:
 ```ts
@@ -69,7 +69,7 @@ In this order:
 In src/lib/outboxSenders.ts: add 'gym-link' to `SENT_KINDS` and register the sender with no `maxTries`:
 `registerOutboxSender('gym-link', async (data) => (await import('@/shop/gymLinkOwed')).sendGymLink(data));`
 
-Timing, all from the outbox as it is: 30 seconds after the failure, then 2, 8 and 32 minutes, then each hour; at once when the app comes to the front or the internet is back (never within 30 seconds of the try before). A proof lives 15 minutes, so its last tries are the ones before that. The account route ends after 30 days.
+Timing, all from the outbox as it is: 30 seconds after the failure, then 2, 8 and 32 minutes, then each hour; at once when the app comes to the front or the internet is back (never within 30 seconds of the try before). A proof is tried at least every 2 minutes until its 15 minutes end (code review, 24 Dec 2026: with the 32-minute wait the tries stopped while the line promised more), and a link that is kept again starts with the short waits (`soon` in gymLinkOwed.ts; outbox.ts is not changed). The account route ends after 30 days.
 
 ### D4. The two quiet joins
 - src/shop/findGymApi.ts, `claimIfJoined` (206): keep the first lines; right before the claim call `forgetOwed()` (a newer proof goes in). Replace the one claim by `tryLink(link.memberKey, () => apiClaimPhone(link.memberKey, p.proof), false)`. 'linked': the present lines (noteFoundGym, the log, showVerifiedNote). 'again': `taken = { proof: p.proof, gym: p.gym }`, `loose = p.mobile ? { proof: p.proof, mobile: p.mobile, at: p.at, person: signedInAs() } : null` (so her tap on a verify page needs no WhatsApp; not `keepLooseProof`, which can give an old proof a new time) and `oweWithProof({ proof: p.proof, at: p.at, link, person: signedInAs() })`. The others: the present log line. A thrown error counts as 'again'. `forgetFound()` also calls `forgetOwed()`. New export `dropLooseProof(proof)`: `loose` goes when it has this proof.
