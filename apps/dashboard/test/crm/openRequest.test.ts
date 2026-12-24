@@ -13,7 +13,7 @@ import { cardRoute, type InboxAlert } from '../../src/crm/logic/alertInbox';
 import { BELL_VERB } from '../../src/crm/logic/bellGroups';
 import type { GymAlertKind } from '../../src/crm/logic/gymAlerts';
 import { arrivalLine, joinsToReviewIds, needsItems, needsLines } from '../../src/crm/logic/needsYou';
-import { deskOpenStep, donePage, findRequest, findRow, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
+import { deskOpenStep, donePage, findRequest, findRow, finishedLine, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
 import { deskPay, type JoinPay } from '../../src/crm/pay/payApi';
 import type { DateISO, Enquiry } from '../../src/crm/types';
 import { formIsOpen, pinPromptIsOpen } from '../../src/crm/ui/openRequest';
@@ -400,5 +400,13 @@ describe('the PIN question after a sign-in is not an open form of the desk', () 
     const lander = src('ui/RequestLander.tsx');
     expect(lander).toContain('if (!pinPromptIsOpen()) waited = true;');
     expect(lander).toContain(`closest('[data-pin-prompt], [aria-modal="true"]')`); // work inside an open form is no touch of the page
+  });
+});
+
+describe('the finished card says whose request it was (design check, 24 Dec 2026)', () => {
+  it('by first name; with no real name, the line without one', () => {
+    expect(finishedLine('Ravi  Kumar')).toEqual({ words: REQUEST_WORDS.doneNamed, values: { name: 'Ravi' } });
+    for (const none of ['App member', '  ', '', null, undefined]) expect(finishedLine(none)).toEqual({ words: REQUEST_WORDS.done });
+    for (const w of [REQUEST_WORDS.done, REQUEST_WORDS.doneNamed]) expect(HINGLISH[w]).toBeTruthy();
   });
 });

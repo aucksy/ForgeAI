@@ -751,7 +751,7 @@ export function callMatches(gyms, number) {
 export const CALL_CHECK = [
   'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask the owner to call you back from the saved number.',
   'Give no code on a call to the Google Maps number: strangers can change it. If the saved number is lost, ask Claude first.',
-  'Ask the month the gym started here, about how many members it has, and about what came in last month. The gym’s page shows all three.',
+  'Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp. The gym’s page shows both.',
   'If an answer is wrong, give no code.',
   'On the gym’s page, tap “Make a new sign-in code”. Read the code out on the same call. Then tap “Done” here.',
 ];

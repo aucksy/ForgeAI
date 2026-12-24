@@ -298,7 +298,7 @@
     },
     {
       "id": "member-account-copy",
-      "what": "The MettleUp account's copy of what the member logs: workouts, routines, own exercises, settings, body weight and measurements, progress-photo dates, profile (name, age, height, goal, gym name, bio, link); the account itself (e-mail from Google or Apple, Apple's private relay address, or a made-up e-mail for a phone-number account)",
+      "what": "The MettleUp account's copy of what the member logs: workouts, routines, own exercises, settings, body weight and measurements, progress-photo dates, profile (name, age, height, goal, gym name, bio, link); the account itself (e-mail from Google or Apple, Apple's private relay address, or a made-up e-mail for a phone-number account); and, while the copy is 80% full or more, one line that says so with its date (MettleUp only counts these lines)",
       "from": "member app",
       "to": "MettleUp account on the gym server (Supabase: member_items, profiles, sign-in users)",
       "platform": "Android, iPhone",
@@ -313,7 +313,7 @@
       "notice_section_hi": "hi-collect/A, hi-keep, hi-delete",
       "source_link": "supabase/migrations/0032_member_cloud.sql",
       "code": {
-        "tables": ["supabase:public.member_items", "supabase:public.profiles"],
+        "tables": ["supabase:public.member_items", "supabase:public.profiles", "supabase:public.member_copy_near"],
         "markers": [{ "file": "apps/mobile/src/cloud/copySync.ts", "has": "profileUnder18" }]
       }
     },

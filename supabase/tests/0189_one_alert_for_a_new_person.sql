@@ -125,6 +125,12 @@ begin
     (g, 'member', 't189-tina', '{"fullName":"Tina Das","phone":"+919000189003"}', 1);
   update public.gym_members set checkin_phone = '+919000189003', phone_checked_at = now() where member_id = m;
   checks := checks + 1; fails := fails || pg_temp.t189_is('2added', pg_temp.t189_seen(m) || ' ' || pg_temp.t189_round(g), '1/1 Tina' || on_list);
+  -- Only the record is new, and the app has not joined it to the person yet: the alert still comes at the next round. It
+  -- says where to see them, because "is on your member list" is not proven yet.
+  m := pg_temp.t189_join(g, 'Tara', interval '2 minutes', '9000189042');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'member', 't189-tara', '{"fullName":"Tara Sen","phone":"+919000189042"}', 1);
+  checks := checks + 1; fails := fails || pg_temp.t189_is('2addedRecordOnly', pg_temp.t189_round(g), 'Tara' || see);
 
   -- 3. The form is open: opened 4 minutes after the join and not sent. A new form each time ends at 30 minutes.
   m := pg_temp.t189_join(g, 'Uma', interval '12 minutes', '9000189004');
