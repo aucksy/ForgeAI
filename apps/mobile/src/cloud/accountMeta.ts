@@ -108,12 +108,12 @@ export function parseStoredAccount(raw: string | null | undefined): StoredAccoun
 /**
  * At a sign-in: what to do with the copy records already on this phone. `last` = whose they are
  * (null = unknown: never signed in, or erased). The same person: keep them (the newest edits keep
- * winning). Another person while this phone holds workouts: refuse (their workouts must never go to
- * this account). Otherwise: empty them first. PURE.
+ * winning). Another account while this phone holds someone's own data (R-1132: not only workouts): refuse, so the
+ * member is asked first. Otherwise: empty them first. PURE.
  */
-export function ownerDecision(last: string | null, next: string, phoneHasWorkouts: boolean): 'keep' | 'clear' | 'refuse' {
+export function ownerDecision(last: string | null, next: string, phoneHasOwnData: boolean): 'keep' | 'clear' | 'refuse' {
   if (last === next) return 'keep';
-  if (last && phoneHasWorkouts) return 'refuse';
+  if (last && phoneHasOwnData) return 'refuse';
   return 'clear';
 }
 

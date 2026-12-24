@@ -327,3 +327,82 @@ describe('other slow jobs stop when the phone is erased', () => {
     expect(count('workout_sessions')).toBe(1);
   });
 });
+
+describe('a phone with someone\u2019s own data asks before another account is used', () => {
+  const run = (q: string): void => db.raw.run(q);
+  /** Signs `first` in and out, then tries `user-2` (or the same account): 'in' or the refusal's words. */
+  const next = async (userId = 'user-2'): Promise<string> => {
+    const { adoptSignIn, signOutAccount } = await import('@/cloud/account');
+    await signOutAccount();
+    return adoptSignIn({ ...ACCOUNT, userId, since: 2 }, 'refused').then(() => 'in', (e: Error) => e.message);
+  };
+  const first = async (): Promise<unknown> => (await import('@/cloud/account')).adoptSignIn(ACCOUNT, 'refused');
+  /** A phone on the welcome screen: the library, no profile, nothing of anyone's. */
+  const bare = async (): Promise<void> => {
+    await phone({ member: null });
+    await (await import('@/tracker/catalog/catalogSync')).syncExerciseCatalog({ force: true, demo: false });
+    expect(count('exercises')).toBeGreaterThan(100);
+    await first();
+  };
+
+  const OWN: [string, string][] = [
+    ['body weight', "INSERT INTO body_weight(id, date_iso, weight_kg) VALUES('b', '2026-10-01', 70)"],
+    ['a measurement', "INSERT INTO body_measurements(id, date_iso, kind, value) VALUES('m', '2026-10-01', 'waist', 80)"],
+    ['an exercise of their own', "INSERT INTO exercises(id, name, muscle_group, equipment, is_compound) VALUES('own-1', 'My cable thing', 'back', 'cable', 0)"],
+    ['a folder of their own', "INSERT INTO workout_plans(id, name, is_active) VALUES('f', 'Push pull', 0)"],
+    ['a rest time', "INSERT INTO exercise_prefs(exercise_id, rest_sec) SELECT id, 100 FROM exercises LIMIT 1"],
+  ];
+  for (const [what, q] of OWN) {
+    it(`${what}, no workout: the other account is refused, the same one is not`, async () => {
+      await bare();
+      run(q);
+      expect(await next()).toBe('refused');
+      expect(await next(ACCOUNT.userId)).toBe('in');
+    });
+  }
+
+  it('a routine, no workout: refused', async () => {
+    await bare();
+    run("INSERT INTO workout_plans(id, name, is_active) VALUES('mine', 'My Routines', 1)");
+    run("INSERT INTO plan_days(id, plan_id, day_type, day_order, name) VALUES('d', 'mine', 'push', 0, 'Push')");
+    expect(await next()).toBe('refused');
+  });
+
+  it('only a profile: refused, nothing of it is sent; after an erase the other account is welcome', async () => {
+    await phone({ member: { ...MEMBER, bodyWeightKg: null } });
+    const server = new FakeServer();
+    await first();
+    expect(await next()).toBe('refused');
+    const sync = await import('@/cloud/copySync');
+    sync.setCopyApi(server.api);
+    await sync.copyNow('after', { force: true });
+    expect(server.puts).toBe(0);
+    await erase();
+    expect(await next()).toBe('in');
+  });
+
+  it('what a new phone has by itself never refuses: the library and an empty "My Routines"', async () => {
+    await bare();
+    // The names routineRepo.ensureActivePlanId and folderRepo.myRoutinesFolderId give their empty folders.
+    const { MY_ROUTINES, OTHER_ROUTINES } = await import('@/tracker/db/folderRepo');
+    for (const [i, name] of ['My Routines', MY_ROUTINES, OTHER_ROUTINES].entries()) run(`INSERT INTO workout_plans(id, name, is_active) VALUES('f${i}', '${name}', 0)`);
+    expect(await next()).toBe('in');
+  });
+
+  it('a phone that never had an account: the first sign-in is taken, with all that is on it', async () => {
+    await phone();
+    await workout(T, [[BENCH, 80, 5]]);
+    expect(await first().then(() => 'in', (e: Error) => e.message)).toBe('in');
+    expect([count('workout_sessions'), count('body_weight')]).toEqual([1, 1]);
+  });
+
+  it('the sample data never refuses; one workout of their own beside it does', async () => {
+    await phone({ member: null });
+    await (await import('@/onboarding/db/dataActions')).loadDemoData();
+    await first();
+    expect(count('workout_sessions')).toBeGreaterThan(10);
+    expect(await next()).toBe('in');
+    await workout(Date.now(), [[BENCH, 80, 5]]);
+    expect(await next('user-3')).toBe('refused');
+  });
+});

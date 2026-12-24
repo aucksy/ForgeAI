@@ -21,6 +21,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDb, getMeta, setMeta } from '@/db';
 import { noteErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
+import { EXERCISES } from '@/db/seed/exercises';
 import { PLAN_NAME } from '@/db/seed/plan';
 import { SEED_PROFILE } from '@/db/seed/profile';
 import { forceReseed } from '@/db/seed';
@@ -247,6 +248,37 @@ export async function countOwnWorkouts(): Promise<number> {
     [until],
   );
   return own?.n ?? 0;
+}
+
+/**
+ * R-1132: does this phone hold anything its member made: a profile, a workout, a routine or a folder of their own name,
+ * body weight, a measurement, a progress photo, an exercise of their own, a rest time? What a phone has by itself does
+ * not count: the exercise library, the empty "My routines" folder, the demo's rows. Reads only.
+ */
+export async function holdsOwnData(): Promise<boolean> {
+  const db = getDb();
+  const demo = await isDemoData();
+  // Not the demo: no date is before '' and no row is the demo's, so every row counts.
+  const until = demo ? await demoUntil() : '';
+  const on = demo ? 1 : 0;
+  const seeded = EXERCISES.map((e) => e.name);
+  const row = await db.getFirstAsync<{ own: number }>(
+    `SELECT (
+       (? = 0 AND EXISTS (SELECT 1 FROM user_profile))
+       OR EXISTS (SELECT 1 FROM workout_sessions WHERE ? = 0 OR NOT ${DEMO_SESSION_WHERE})
+       OR EXISTS (SELECT 1 FROM workout_plans p
+                   WHERE NOT (? = 1 AND p.name = ? AND p.source IS NULL)
+                     AND (LOWER(TRIM(p.name)) NOT IN ('my routines', 'other routines')
+                          OR EXISTS (SELECT 1 FROM plan_days d WHERE d.plan_id = p.id)))
+       OR EXISTS (SELECT 1 FROM body_weight WHERE date_iso > ?)
+       OR EXISTS (SELECT 1 FROM body_measurements WHERE date_iso > ?)
+       OR EXISTS (SELECT 1 FROM progress_photos)
+       OR EXISTS (SELECT 1 FROM exercises WHERE catalog_key IS NULL AND name NOT IN (${seeded.map(() => '?').join(', ')}))
+       OR EXISTS (SELECT 1 FROM exercise_prefs WHERE rest_sec IS NOT NULL OR records_from IS NOT NULL)
+     ) AS own`,
+    [on, on, until, on, PLAN_NAME, until, until, ...seeded],
+  );
+  return (row?.own ?? 0) === 1;
 }
 
 /** Ids of the demo's workouts (empty when the data is not the demo). */

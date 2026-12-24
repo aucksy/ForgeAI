@@ -20,7 +20,7 @@ import Constants from 'expo-constants';
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { getDb, getMeta, setMeta } from '@/db';
+import { getMeta, setMeta } from '@/db';
 
 import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
 import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
@@ -150,10 +150,11 @@ export const REFUSED_OTHER_PERSON = 'refused-other-person';
 export async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Promise<StoredAccount> {
   // Whose copy records are on this phone (kept across a sign-out; gone with an erase)?
   const last = (await getMeta(LAST_USER_KEY)) || null;
-  const workouts = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
-  const decision = ownerDecision(last, account.userId, (workouts?.n ?? 0) > 0);
+  // R-1132: a phone with someone's own data, not only workouts, asks before another account is used.
+  const { holdsOwnData } = await import('@/onboarding/db/dataActions');
+  const decision = ownerDecision(last, account.userId, await holdsOwnData());
   if (decision === 'refuse') {
-    // Another person's workouts are on this phone: never merge them into, or send them to, this account.
+    // Someone else's own data is on this phone: it stays theirs, the member chooses (sign in as them, or erase).
     try {
       await getSupabase().auth.signOut({ scope: 'local' });
     } catch (e) {
