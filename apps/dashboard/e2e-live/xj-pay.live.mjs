@@ -48,12 +48,13 @@ test('XJ8b desk sells the plan unpaid and sends the due to the member app', asyn
   await expect(s).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText('Membership saved. No money taken yet.')).toBeVisible();
 
-  // The panel's own due, before anything is asked: the plan's price, on her page and in the sheet.
-  await expect(tile(page, 'Dues').filter({ hasText: 'Still to pay' })).toContainText(ASKED);
+  // The panel's own amount, before anything is asked: the plan's price, on her page and in the sheet. Her new plan
+  // starts after the one that runs, so its money is booked, not due yet (R-1186); the desk can still ask for it now.
+  await expect(tile(page, 'Dues').filter({ hasText: 'Booked, not started' })).toContainText(ASKED);
   await page.getByRole('button', { name: 'Collect payment' }).first().tap();
   const c = sheet(page, 'Collect payment');
   await expect(c).toBeVisible();
-  await expect(c).toContainText(`${ASKED} due in total`);
+  await expect(c).toContainText(`${ASKED} booked, not started`);
   await expect(c.getByRole('button', { name: `Show UPI QR for ${ASKED}`, exact: true })).toBeVisible();
   await shot(page, testInfo, 'xj8b-due');
 
