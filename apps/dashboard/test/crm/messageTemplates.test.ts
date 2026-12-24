@@ -194,7 +194,58 @@ describe('filling the boxes', () => {
     expect(composeWords(renew, { days: '5', till: '2026-11-15' }, 'hi').title).toBe('जल्दी रिन्यू करें, 5 दिन मुफ़्त');
     const amount: Slot = { key: 'p', label: 'Price', kind: 'amount' };
     expect(slotWords(amount, { p: '999' }, 'hi')).toBe('₹999');
-    expect(slotWords(amount, { p: '12.5' }, 'en')).toBeNull();
+    // R-1201 (D5): paise are read now. Before, 12.5 was no amount.
+    expect(slotWords(amount, { p: '12.5' }, 'en')).toBe('₹12.50');
+  });
+
+  // R-1201 (D5): the ready offers read an amount with the panel's reader of typed rupees.
+  describe('ready offers never multiply a price', () => {
+    const amount: Slot = { key: 'p', label: 'Price', kind: 'amount' };
+    const discount: Slot = { key: 'd', label: 'Discount', kind: 'discount' };
+    const pct = (d: string, lang: 'en' | 'hi' = 'en') => slotWords(discount, { d }, lang);
+    const off = (d: string, lang: 'en' | 'hi' = 'en') => slotWords(discount, { d, 'd.unit': '₹' }, lang);
+
+    it('a price with .00: 1499.00 is ₹1,499 in the English and the Hindi message', () => {
+      const longer = templateById('longer-plan') as BroadcastTemplate;
+      const v = { months: '12', price: '1499.00', saving: 'Rs. 500', till: '2026-11-15' };
+      expect(missingSlots(longer, v)).toEqual([]);
+      expect(composeWords(longer, v, 'en').body).toBe('Take the 12-month plan for ₹1,499 and save ₹500 over paying monthly. Till 15 Nov.');
+      expect(composeWords(longer, v, 'hi').body).toContain('12 महीने का प्लान ₹1,499 में लें।');
+      expect(slotWords(amount, { p: '1499.50' }, 'en')).toBe('₹1,499.50');
+    });
+
+    it('a discount in percent: 10.0 and "10%" are 10%; 10.5, 150 and "₹10" are not read', () => {
+      for (const ok of ['10', '10.0', '10%', '10 %', '१०']) {
+        expect(pct(ok), ok).toBe('10%');
+        expect(pct(ok, 'hi'), ok).toBe('10%');
+      }
+      expect(pct('100')).toBe('100%');
+      for (const bad of ['10.5', '150', '0', '₹10', 'Rs 10', '10 rs', 'INR 10', '0.01k', '10%%', '%', '']) expect(pct(bad), bad).toBeNull();
+      // Words that only money has: refused with %, read with ₹.
+      for (const money of ['10 rupees', '1 Rupee', '10 only', '10/-', '10/=', '10/- only', '१० rupees']) expect(pct(money), money).toBeNull();
+      expect(off('10 rupees')).toBe('₹10');
+      expect(off('10/- only')).toBe('₹10');
+    });
+
+    it('a discount in ₹', () => {
+      expect(off('1499.00')).toBe('₹1,499');
+      expect(off('1,500', 'hi')).toBe('₹1,500');
+      expect(off('10%')).toBeNull();
+    });
+
+    it('a price that cannot be read, or above ₹10,00,000, keeps the box empty in the words', () => {
+      for (const bad of ['abc', '1499.', '15,00', '0', '0.50', '1000001', '10,00,000.50']) {
+        expect(slotWords(amount, { p: bad }, 'en'), bad).toBeNull();
+        expect(off(bad), bad).toBeNull();
+      }
+      expect(slotWords(amount, { p: '10,00,000' }, 'en')).toBe('₹10,00,000');
+      expect(slotWords(amount, { p: '1' }, 'en')).toBe('₹1');
+    });
+
+    it('still works: whole rupees', () => {
+      expect(slotWords(amount, { p: '1500' }, 'en')).toBe('₹1,500');
+      expect(slotWords(amount, { p: '1500' }, 'hi')).toBe('₹1,500');
+    });
   });
 
   it('a WhatsApp copy: bold title, the message, the gym signs it', () => {

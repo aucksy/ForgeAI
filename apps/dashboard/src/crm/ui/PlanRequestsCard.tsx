@@ -212,7 +212,7 @@ export function PlanRequestsCard() {
         const plan = planFreeze(r, now.memberships);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's freeze tool: the same write as the member page's "Freeze / extra days".
-        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason);
+        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause);
         membershipId = plan.membershipId;
       } else {
         const plan = planRenewal(r, now, today, role === 'staff' ? 'staff' : 'owner', taker);
@@ -275,7 +275,7 @@ export function PlanRequestsCard() {
     setProblem(null);
     setStillArchived(null);
     try {
-      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id);
+      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id, r.from && r.to ? { from: r.from, to: r.to } : undefined);
       await decidePlanRequest(key, r.id, 'approved', q.plan.id);
       const member = r.kind === 'renew' ? snapshot.members.find((m) => m.id === r.rosterId) : undefined;
       if (member && boughtAfterArchive(member, snapshot.memberships, today)) await backOnList(member);

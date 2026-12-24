@@ -159,6 +159,11 @@ export const CALM_DAY = 3;
 /** ...or from this in-app message in any 7 days. */
 export const CALM_WEEK = 8;
 
+/** R-1199 (0196): the kinds that ring members' phones at any number of the day. The server's `always_rings` in _message_quiet says the same. */
+export const ALWAYS_RINGS: readonly MessageKind[] = ['closed'];
+/** 0196: ... while fewer than this many messages stand on that day (timed ones of earlier days count). */
+const RINGS_UP_TO = 10;
+
 /** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st. PURE. */
 export function ordinal(n: number): string {
   const tens = n % 100;
@@ -172,20 +177,28 @@ export function ordinal(n: number): string {
  * still allowed. Counted like capProblem: India days, a timed message on the day it appears, a
  * message taken back not at all. The pop-up sentence shows only once the server says it marks
  * messages quiet (0042 live: its rows carry "quiet"). Null below those counts. PURE.
+ * R-1199 (0196): a kind in ALWAYS_RINGS still rings, and the line says so. A message to many is quiet only after two that
+ * were not a note to one single member; `toOne`: this one is such a note, so every message of the day counts for it.
  */
-export function calmNudge(sent: readonly SentMessage[] | null, now: number, at: number = now): string | null {
+export function calmNudge(sent: readonly SentMessage[] | null, now: number, at: number = now, kind?: MessageKind, toOne = false): string | null {
   if (!sent) return null;
   const today = dateISOFromEpoch(now);
   const target = dateISOFromEpoch(at);
   const weekStart = addDays(target, -6);
   const live = sent.filter((m) => !m.withdrawn);
   const dayOf = (m: SentMessage) => dateISOFromEpoch(m.sendAt ?? m.createdAt);
-  const thisDay = live.filter((m) => dayOf(m) === target).length + 1;
+  const sameDay = live.filter((m) => dayOf(m) === target);
+  const thisDay = sameDay.length + 1;
+  const loud = sameDay.filter((m) => toOne || !(m.toGroup && m.recipients === 1)).length;
   const ignore = 'Members who get many messages start to ignore them';
   if (thisDay >= CALM_DAY) {
     const day = target === today ? 'today' : 'for that day';
+    const always = kind !== undefined && ALWAYS_RINGS.includes(kind);
+    if (always && sameDay.length < RINGS_UP_TO) {
+      return `This is your ${ordinal(thisDay)} message ${day}. A “${kindLabel(kind)}” message still shows a phone pop-up.`;
+    }
     const quietLive = sent.some((m) => m.quiet !== undefined);
-    return quietLive
+    return quietLive && (always || loud >= CALM_DAY - 1)
       ? `This is your ${ordinal(thisDay)} message ${day}, so members get it in the app without a phone pop-up. ${ignore}.`
       : `This is your ${ordinal(thisDay)} message ${day}. ${ignore}, so send only what matters.`;
   }

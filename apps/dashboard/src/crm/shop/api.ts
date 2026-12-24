@@ -22,6 +22,7 @@ import {
 } from './logic';
 
 import { sentFromRow, sentFromRows, type MessageDraft, type SentMessage } from './messages';
+import { marksFromAnswer, type MarkKind, type MessageMark } from '../logic/messageMarks';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { reminderPayload, remindersFromAnswer, type ReminderSettings, type RemindersAnswer } from '../logic/autoReminders';
 import {
@@ -332,6 +333,22 @@ export async function getAutoReminders(key: string): Promise<RemindersAnswer> {
 /** Save every switch and its days. Owner only (the desk gets OWNER_ONLY). */
 export async function saveAutoReminders(key: string, settings: ReminderSettings): Promise<RemindersAnswer> {
   return remindersFromAnswer(await call<unknown>('owner_save_auto_reminders', { p_key: key, p_settings: reminderPayload(settings) }));
+}
+
+// ---------------------------------------------------------------- who opened WhatsApp (0196, R-1199)
+
+/** The newest "opened WhatsApp" line of each member, 3 days back. Throws PGRST202 on a server without 0196. */
+export async function listMessageMarks(key: string): Promise<MessageMark[]> {
+  return marksFromAnswer(await call<unknown>('desk_message_marks', { p_key: key }));
+}
+
+/**
+ * Write one line down; the same `once` twice writes it once. False: the server does not keep it (the member is not on
+ * its list yet, or 3,000 lines in 24 hours).
+ */
+export async function markMessage(key: string, m: { memberId: string; kind: MarkKind; once: string; agoS: number }): Promise<boolean> {
+  const r = await call<Row | null>('desk_mark_message', { p_key: key, p_member: m.memberId, p_kind: m.kind, p_once: m.once, p_ago_s: m.agoS });
+  return r?.ok !== false;
 }
 
 /** The Sent list, newest first, with how many members have seen each. */

@@ -1047,6 +1047,35 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-alerts-reach-someone (R-1200): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. The first
+    // line goes in only when migration 0197 is live. Words: member-words.
+    id: 'pending-desk-alerts',
+    lines: [
+      { text: 'Today now tells you when no phone or computer of your gym gets alerts, with a button to turn them on.' },
+      { text: '“Turn off on this device” is now quiet also while the admin app is open.' },
+    ],
+  },
+  {
+    // desk-lists-and-amounts, parts A and B (R-1201): moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
+    // Words: member-words, the plan's.
+    id: 'pending-desk-lists-and-amounts',
+    lines: [
+      { text: 'Members on a freeze no longer show as “stopped coming” until it ends.' },
+      { text: 'The assistant and the ready offers now read amounts like 1,500 or 1499.50 correctly, and tell you when they cannot read one.' },
+      { text: 'The assistant uses the right joining fee when you pick another plan.' },
+    ],
+  },
+  {
+    // member-told-right (R-1199): moves to ADMIN_NEWS in the commit of the panel deploy that ships it, AFTER migration 0196
+    // is live. Words: the plan's.
+    id: 'pending-member-told-right',
+    lines: [
+      { text: 'Today, Visits and the WhatsApp box now show who opened WhatsApp for a member and when, so nobody sends the same message twice.' },
+      { text: '“Gym closed” now always shows a pop-up on members\' phones, also as the third message of the day.' },
+      { text: 'A member with a gym plan and a training pack now sees the gym plan\'s own last day in the app.' },
+    ],
+  },
+  {
     // desk-day-fixes (R-1198): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
     id: 'pending-desk-day-fixes',
     lines: [

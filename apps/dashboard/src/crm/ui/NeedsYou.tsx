@@ -20,6 +20,9 @@
  * / removed are this person's own, on every device. Without 0098 everything works as before (owner_alerts + the
  * browser's own guesses, logic/alertHandled.ts). After a step that can handle something (a reply, a decision, an order
  * moved on, an enquiry saved) the list is read again a few seconds later, so the bell is right when it next opens.
+ *
+ * R-1200: the open page rings for nobody who tapped "Turn off on this device" here, and the card says when no phone or
+ * computer of the gym gets alerts (0197 owner_alert_settings `devices`), with the button to turn them on.
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -50,9 +53,9 @@ import {
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
 import { canRemoveOnToday, cardRoute, INBOX_WORDS, keepHere, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox, type HereChange } from '../logic/alertInbox';
-import { turnOnPush } from '../shop/webPushApi';
+import { alertsElsewhere, browserPushSupport, getAlertSettings, turnOnPush } from '../shop/webPushApi';
 import { PUSH_WORDS } from '../logic/webPush';
-import { usePushLost } from '../logic/pushKeepAlive';
+import { alertsOffHere, pushFirstRunDone, subscribePushState, usePushLost } from '../logic/pushKeepAlive';
 import { getTalkCount } from '../shop/memberMessagesApi';
 import { listPhoneLinks, phoneLinkServer } from '../shop/phoneLinkApi';
 import { listPlanRequests, planRequestServer } from '../shop/planRequestApi';
@@ -100,6 +103,12 @@ interface NeedsValue {
   inbox: AlertInbox | null;
   /** R-604: what this person did, sent to the server (the list changes here at once). */
   inboxDo: InboxDo;
+  /** R-1200: how many phones and computers of the gym get alerts (0197); null: not known, so nothing is said. */
+  devices: number | null;
+  /** R-1200: this device gets the alerts of another gym or branch of this person (a yes of the server). */
+  elsewhere: boolean;
+  /** R-1200: read the two above again; `turnedOn`: alerts were turned on here just now. Never throws. */
+  readSettings: (turnedOn?: boolean) => Promise<void>;
 }
 
 export interface InboxDo {
@@ -115,7 +124,7 @@ export interface InboxDo {
 const NO_INBOX_DO: InboxDo = { read: () => undefined, opened: () => undefined, remove: () => undefined, undo: () => undefined };
 
 const NeedsContext = createContext<NeedsValue | null>(null);
-const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => null, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO };
+const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => null, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO, devices: null, elsewhere: false, readSettings: async () => undefined };
 
 /** The waiting items; nothing outside the provider (the demo gym). */
 export function useNeedsYou(): NeedsValue {
@@ -150,15 +159,19 @@ function canNotify(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
-/** A chime and a browser notice (ui/notice.ts); its tap opens `route`. The tag replaces an older notice of the same thing. */
-function notify(title: string, body: string, route: string, tag: string): void {
+/**
+ * A chime and a browser notice (ui/notice.ts); its tap opens `route`. The tag replaces an older notice of the same thing.
+ * R-1200: `off`: this person turned alerts off on this device, so the open page is quiet too.
+ */
+function notify(off: boolean, title: string, body: string, route: string, tag: string): void {
+  if (off) return;
   if (!canNotify() || Notification.permission !== 'granted') return;
   chime();
   void showNotice({ title, body, tag, route });
 }
 
-function ring(fresh: NeedsItem[]): void {
-  notify(W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
+function ring(off: boolean, fresh: NeedsItem[]): void {
+  notify(off, W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
 }
 
 /** Where one alert opens: its request (R-1124), or, for a person who joined in the app, that person in the list (F482). */
@@ -167,10 +180,10 @@ function oneRoute(a: GymAlert, route: string): string {
 }
 
 /** One alert keeps its own tag (the same one the web push uses, so a pushed copy replaces it, never doubles). */
-function ringAlerts(fresh: GymAlert[]): void {
+function ringAlerts(off: boolean, fresh: GymAlert[]): void {
   const n = alertNotice(fresh);
   // R-1124, F482: a notice about one request or one new person opens them, as the bell does.
-  if (n) notify(n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
+  if (n) notify(off, n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
 }
 
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
@@ -284,6 +297,42 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     [key],
   );
 
+  // R-1200: did this person turn alerts off on this device? Read anew at each ring: a tap in Settings tells nobody.
+  const gymHere = session?.gymId ?? null;
+  const offHere = useRef(() => false);
+  offHere.current = () => (key && gymHere ? alertsOffHere(gymHere, key) : false);
+
+  // R-1200: which devices get alerts, in one state, so the card never shows a mix of two readings.
+  const [told, setTold] = useState<{ devices: number | null; elsewhere: boolean }>({ devices: null, elsewhere: false });
+  const toldStep = useRef(0);
+  const toldShown = useRef(0);
+  const readSettings = useCallback(
+    async (turnedOn = false): Promise<void> => {
+      if (!key || !gymHere) return;
+      if (turnedOn) {
+        // At least this device gets them now. An answer that is already on its way is older than this, so it is dropped.
+        toldShown.current = ++toldStep.current;
+        setTold((b) => ({ devices: b.devices === null ? null : Math.max(1, b.devices), elsewhere: false }));
+      }
+      const startedAt = ++toldStep.current;
+      // Before the first check of this sign-in has ended, this device may still be missing in the count.
+      const counts = pushFirstRunDone(key);
+      try {
+        const s = await getAlertSettings(key);
+        const elsewhere = await alertsElsewhere(gymHere);
+        if (!counts || startedAt < toldShown.current) return;
+        toldShown.current = startedAt;
+        const devices = s === 'missing' ? null : (s.devices ?? null);
+        setTold((b) => (b.devices === devices && b.elsewhere === elsewhere ? b : { devices, elsewhere }));
+      } catch (e) {
+        console.warn('[ForgeErr] needs you: which devices get alerts', e);
+      }
+    },
+    [key, gymHere],
+  );
+  // Read again when the keep-alive learned something (its first check ended, an address saved or gone).
+  useEffect(() => subscribePushState(() => void readSettings()), [readSettings]);
+
   const refresh = useCallback(
     (parts?: readonly NeedsPart[]) => readParts(parts && parts.length ? parts : LIST_PARTS),
     [readParts],
@@ -385,7 +434,11 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       const { parts, full } = all
         ? { parts: [...LIST_PARTS, 'orders' as const], full: true }
         : partsToRead({ alertsOn, sinceFullMs: now - lastFull.current, fresh, gone });
-      if (full) lastFull.current = now;
+      if (full) {
+        lastFull.current = now;
+        // R-1200: not waited for: on a bad network it can take long, and would hold back the ring.
+        void readSettings();
+      }
       if (parts.length) await readParts(parts);
       show?.();
       if (ok) markFresh('needs');
@@ -395,7 +448,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     return startVisiblePoll(async () => {
       await look();
     }, NEEDS_POLL_MS);
-  }, [key, readParts]);
+  }, [key, readParts, readSettings]);
 
   const refreshAll = useCallback(async () => (lookRef.current ? lookRef.current(true) : true), []);
 
@@ -510,7 +563,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     if (seen.current === null) return;
     const fresh = newArrivals(seen.current, items);
     seen.current = itemKeys(items);
-    if (fresh.length && !alertsOn) ring(fresh);
+    if (fresh.length && !alertsOn) ring(offHere.current(), fresh);
   }, [items, alertsOn]);
 
   // The first alerts answer counts as already seen, so opening the panel never rings.
@@ -530,7 +583,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     if (mine === null) return;
     const fresh = freshAlerts(seenAlerts.current, mine);
     seenAlerts.current = new Set([...(seenAlerts.current ?? []), ...mine.map((a) => a.id)]);
-    if (fresh.length) ringAlerts(fresh);
+    if (fresh.length) ringAlerts(offHere.current(), fresh);
   }, [mine]);
 
   // R-1007 (one count everywhere, plan s1 "Bell: Design A only"): with the server's list (0098) the number is this
@@ -582,8 +635,8 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   }, [talkRead, questionRead, planRows, linkRows, orders, snapshot.enquiries]);
 
   const value = useMemo<NeedsValue>(
-    () => ({ items, total, alerts: mine ?? [], facts, gymId, planRows, linkRows, refresh, refreshAll, inbox: inboxMine, inboxDo }),
-    [items, total, mine, facts, gymId, planRows, linkRows, refresh, refreshAll, inboxMine, inboxDo],
+    () => ({ items, total, alerts: mine ?? [], facts, gymId, planRows, linkRows, refresh, refreshAll, inbox: inboxMine, inboxDo, ...told, readSettings }),
+    [items, total, mine, facts, gymId, planRows, linkRows, refresh, refreshAll, inboxMine, inboxDo, told, readSettings],
   );
   return <NeedsContext.Provider value={value}>{children}</NeedsContext.Provider>;
 }
@@ -596,7 +649,7 @@ function alertState(): AlertState {
 
 /** The list at the top of Today. Hidden when nothing waits. */
 export function NeedsYouCard() {
-  const { items } = useNeedsYou();
+  const { items, devices, elsewhere, readSettings } = useNeedsYou();
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -607,8 +660,10 @@ export function NeedsYouCard() {
   // Turned on again from here: say so once ("Alerts are on for this device.") instead of the card just vanishing.
   const [lostOn, setLostOn] = useState(false);
   const lines = needsLines(items);
+  // R-1200: no phone or computer of the gym gets alerts.
+  const nobody = devices === 0;
   // E23: the line shows even when nothing else waits.
-  if (lines.length === 0 && !lost && !lostOn) return null;
+  if (lines.length === 0 && !lost && !lostOn && !nobody) return null;
 
   // F478: one waiting request opens as "See request" in the bell does (RequestLander.tsx); several show their list, ringed.
   const open = (l: NeedsLine): void => {
@@ -628,7 +683,7 @@ export function NeedsYouCard() {
       if (answer === 'granted') {
         chime();
         // R-506 (0076): the same yes also brings alerts with the admin app closed (quietly nothing before 0076).
-        if (key) void turnOnPush(key).catch((e: unknown) => console.warn('[needs] alerts with the app closed not turned on', e));
+        if (key) void turnOnPush(key).then((r) => readSettings(r === 'on')).catch((e: unknown) => console.warn('[needs] alerts with the app closed not turned on', e));
       }
     } catch (e) {
       console.warn('[needs] alerts permission not asked', e);
@@ -645,7 +700,8 @@ export function NeedsYouCard() {
       const r = await turnOnPush(key);
       setAlerts(alertState());
       setLostOn(r === 'on');
-      if (r !== 'on' && r !== 'blocked') setLostNote(PUSH_WORDS.failed);
+      if (r === 'on') void readSettings(true);
+      else setLostNote(r === 'blocked' ? PUSH_WORDS.blocked : PUSH_WORDS.failed);
     } catch (e) {
       console.warn('[needs] alerts on this device not turned on again', e);
       setLostNote(PUSH_WORDS.failed);
@@ -653,6 +709,18 @@ export function NeedsYouCard() {
       setLostBusy(false);
     }
   };
+
+  // R-1200: what this device can do about it, under "No phone or computer of your gym gets alerts now."
+  const support = browserPushSupport();
+  const cannot = elsewhere
+    ? t(PUSH_WORDS.elsewhere)
+    : support === 'iphone-install'
+      ? PUSH_WORDS.iphone
+      : support === 'no'
+        ? PUSH_WORDS.noSupport
+        : alerts === 'denied'
+          ? PUSH_WORDS.blocked
+          : null;
 
   const small = { margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary } as const;
   return (
@@ -686,7 +754,23 @@ export function NeedsYouCard() {
         ))}
       </ul>
       ) : null}
-      {lost === 'blocked' ? (
+      {nobody ? (
+        <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }} data-testid="needs-nobody-told">
+          <p style={{ ...small, fontSize: 14, color: color.ink }}>{t(PUSH_WORDS.nobodyTold)}</p>
+          {cannot !== null ? (
+            <p style={small}>{cannot}</p>
+          ) : (
+            <>
+              {lostNote ? <p style={small}>{lostNote}</p> : null}
+              <div>
+                <Button data-testid="nobody-turn-on" variant="ghost" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
+                  {PUSH_WORDS.turnOn}
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      ) : lost === 'blocked' ? (
         <p style={{ ...small, marginTop: space.sm }} data-push-lost="blocked">
           {PUSH_WORDS.blocked}
         </p>

@@ -41,6 +41,7 @@ import {
   composeWords,
   isPersonal,
   missingSlots,
+  slotWords,
   templateById,
   templatesIn,
   whatsAppWords,
@@ -174,8 +175,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const problem = personal ? null : missing.length > 0 ? `Fill in: ${missing.map((s) => s.label).join(', ')}.` : draftProblem(draft);
   const later = groups && when === 'later' ? sendAtFromLocal(laterText, now) : null;
   const cap = capProblem(kind, sent, now, later?.ok ? later.at : now);
-  // R-195: a calm line from the 3rd message of a day or the 8th in a week (sending stays open).
-  const nudge = cap ? null : calmNudge(sent, now, later?.ok ? later.at : now);
 
   const gymName = snapshot.gym.name;
   const sign = signLine(snapshot.gym, lang === 'hi' ? 'hi' : 'en');
@@ -201,6 +200,9 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
     if (!groups || everyone) return null;
     return appIdsOf(groupMembers, appMembers ?? []);
   }, [groups, everyone, groupMembers, appMembers]);
+  // R-195: a calm line from the 3rd message of a day or the 8th in a week (sending stays open). R-1199: by the kind, and
+  // whether it is a note to one member.
+  const nudge = cap ? null : calmNudge(sent, now, later?.ok ? later.at : now, kind, groupAppIds?.length === 1);
   const baseReach = reachOf(target, groupMembers, phones, appMembers?.length ?? 0);
   const reach = groups ? { ...baseReach, widerInApp: false } : baseReach;
   const groupEmptyInApp = groupAppIds !== null && appMembers !== null && groupAppIds.length === 0;
@@ -655,6 +657,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
           textFor={textFor}
           signature={signature}
           onePerNumber={!personal}
+          kind={personal?.waKind}
           onClose={() => setQueueOpen(false)}
         />
       )}
@@ -774,6 +777,10 @@ function LetterCount({ text, max }: { text: string; max: number }) {
 
 const OTHER = 'other';
 
+// R-1201 (D5): under a box of a ready offer whose text cannot be read.
+const UNREAD_PRICE = 'This amount cannot be read. Type it like 1500 or 1499.50.';
+const UNREAD_PERCENT = 'Type a whole number from 1 to 100.';
+
 /** One blank of a ready message, as a proper box: a date, a time, a list, an amount. */
 function SlotBox({
   slot,
@@ -787,6 +794,9 @@ function SlotBox({
   planNames: string[];
 }) {
   const v = values[slot.key] ?? '';
+  // R-1201: the box keeps the text as typed (slotWords reads it), and says it cannot be read only after he leaves the box.
+  const [typing, setTyping] = useState(false);
+  const unread = !typing && v.trim() !== '' && slotWords(slot, values, 'en') === null;
   switch (slot.kind) {
     case 'day':
     case 'date':
@@ -808,11 +818,23 @@ function SlotBox({
         </div>
       );
     case 'amount':
-      return <TextField label={slot.label} value={v} inputMode="numeric" prefix="₹" onChange={(x) => setValue(slot.key, x.replace(/\D/g, '').slice(0, 7))} />;
+      return (
+        <div style={{ minWidth: 0 }} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
+          <TextField label={slot.label} value={v} inputMode="decimal" prefix="₹" onChange={(x) => setValue(slot.key, x.slice(0, 24))} error={unread ? UNREAD_PRICE : null} />
+        </div>
+      );
     case 'discount':
       return (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px', gap: space.sm, minWidth: 0 }}>
-          <TextField label={slot.label} value={v} inputMode="numeric" onChange={(x) => setValue(slot.key, x.replace(/\D/g, '').slice(0, 7))} />
+          <div style={{ minWidth: 0 }} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
+            <TextField
+              label={slot.label}
+              value={v}
+              inputMode="decimal"
+              onChange={(x) => setValue(slot.key, x.slice(0, 24))}
+              error={unread ? (values[`${slot.key}.unit`] === '₹' ? UNREAD_PRICE : UNREAD_PERCENT) : null}
+            />
+          </div>
           <SelectField
             label="In"
             value={values[`${slot.key}.unit`] === '₹' ? '₹' : '%'}

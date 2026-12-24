@@ -9,7 +9,9 @@
 // admin app waits for the Worker's GYM_PAGES switch, read from GET /api/switches (gympage/pagesOpen.ts). The other
 // journeys get no answer there, so the parts stay hidden for them. WEBPAGE-0 proves each part hidden while it is off
 // and shown, all together and with no reload, once it is on; WEBPAGE-1 to 3 run with it on.
-import { mkdirSync } from 'node:fs';
+// WEBPAGE-4 (R-1200) is the visitor: after a question is sent, the page names the gym's number when the gym shows it.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
@@ -402,3 +404,67 @@ test('WEBPAGE-3 a question asked on the web page shows in Enquiries', async ({ p
   await expectFitsPhone(page, 'on Enquiries');
   await shot(page, 'phone-enquiry');
 });
+
+// ------------------------------------------------------------------ the visitor (R-1200)
+
+const SLUG = 'shakti-gym-sector-12';
+const PUB = new URL('../public/', import.meta.url);
+
+/** The real page (deploy/panel/gymPage.js renderGymPage), drawn by plain node (see pagechat-uat). */
+function gymPageHtml(phone) {
+  const raw = {
+    v: 1, slug: SLUG, gymName: 'Shakti Gym', area: 'Sector 12', city: 'Jaipur', joinCode: 'QA0002', brand: { accent: '#e8590c' },
+    about: 'A friendly gym near the market.', highlights: ['ac', 'parking'], photos: [], plans: [],
+    hours: { week: { mon: { kind: 'hours', ranges: [{ open: '05:30', close: '22:00' }] } }, special: [], note: '' },
+    address: '12 Example Road, Sector 12', mapsUrl: null, contact: { phone, whatsapp: false }, joinOnline: true, indexable: false, aiHelper: false,
+  };
+  const mod = new URL('../../../deploy/panel/gymPage.js', import.meta.url).href;
+  const code = `const m = await import(${JSON.stringify(mod)}); process.stdout.write(m.renderGymPage(m.pageFrom(${JSON.stringify(raw)}), { nowMs: ${Date.parse('2026-11-15T18:00:00+05:30')} }));`;
+  return execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+}
+
+/** join.mettleup.fit as the Worker serves it; each question sent is kept in `asked`. */
+async function serveGymPage(page, phone) {
+  const html = gymPageHtml(phone);
+  const asked = [];
+  await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await page.route('https://fonts.gstatic.com/**', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.route(/^https:\/\/join\.mettleup\.fit\//, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === `/${SLUG}`) return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+    if (pathname === '/gym-page/page.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(new URL('gym-page/page.js', PUB)) });
+    if (pathname === '/api/gym-page/ask') {
+      asked.push(JSON.parse(route.request().postData() || '{}'));
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    }
+    return route.fulfill({ status: 404, body: 'Not found' });
+  });
+  return asked;
+}
+
+const SENT = 'Your question is sent to Shakti Gym. The gym will call you or send you a WhatsApp message on 90XXXXXX01.';
+for (const [size, scheme] of [['phone', 'light'], ['phone', 'dark'], ['computer', 'light'], ['computer', 'dark']]) {
+  for (const c of [
+    { name: 'the gym shows its number', file: 'with-number', phone: '9000000001', words: `${SENT} To talk sooner, call the gym on 90000 00001.` },
+    { name: 'the gym shows no number', file: 'no-number', phone: null, words: SENT },
+  ]) {
+    test(`WEBPAGE-4 visitor (${size} ${scheme}): a question is sent, ${c.name}`, async ({ page }) => {
+      await page.setViewportSize(size === 'phone' ? { width: 360, height: 800 } : { width: 1280, height: 900 });
+      await page.emulateMedia({ colorScheme: scheme });
+      const asked = await serveGymPage(page, c.phone);
+      await page.goto(`https://join.mettleup.fit/${SLUG}`);
+      const form = page.locator('#ask-form');
+      await form.getByLabel('Your name').fill('Pooja Meena');
+      await form.getByLabel('Mobile number').fill('90000 93001');
+      await form.getByLabel('Your question').fill('Is there a ladies batch?');
+      await form.getByRole('checkbox').check();
+      await form.getByRole('button', { name: 'Send to the gym' }).click();
+      await expect(page.locator('#ask-msg')).toHaveText(c.words);
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toMatchObject({ slug: SLUG, name: 'Pooja Meena', phone: '9000093001', question: 'Is there a ladies batch?', consent: true });
+      if (size === 'phone') await expectFitsPhone(page, 'on the gym page after a question');
+      await page.locator('#ask-msg').scrollIntoViewIfNeeded();
+      await shot(page, `4-sent-${c.file}-${size}-${scheme}`, false);
+    });
+  }
+}

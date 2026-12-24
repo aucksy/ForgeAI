@@ -177,6 +177,9 @@ declare
     -- 0175 (F474): "is this account still here, reset by its test gym, or gone" for an app whose sign-in is lost. It
     -- takes the account's random id and answers one word (and, for a reset, its time); never a name, number or e-mail.
     'member_account_state',
+    -- 0196 (R-1199): who opened WhatsApp for a member (each checks the key itself via _owner_gym: owner, desk or trainer of
+    -- that gym; only that gym's own members and lines; no number, no words of the message, no amount).
+    'desk_mark_message','desk_message_marks',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).

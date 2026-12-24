@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react';
 
-import { useAuth } from '../auth/AuthProvider';
+import { useAuth, useRole } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
 import { unpaidForMembership } from '../logic/membership';
 import type { PlanRequestRow } from '../logic/planRequests';
@@ -19,10 +19,12 @@ import { usePanelRefresh } from '../ui/usePanelRefresh';
 import { sweepPaid } from './PaidOnline';
 import { setStuckPaid } from './paidStuck';
 import { paidOnline } from './payApi';
-import { useDeskPay } from './useDeskPay';
+import { closeWaitingFeeAsks, payStateKnown, rereadDeskPay, useDeskPay } from './useDeskPay';
 
 // R-522: was every 2 minutes, also with the tab hidden (720 calls a day per open panel).
 const EVERY_MS = 5 * 60_000;
+/** R-1199: how often a request that must still be closed is tried again (no call when the list has nothing ready). */
+const CLOSE_EVERY_MS = 60_000;
 
 /** How long one desk holds a payment while it makes the receipt (the server's CLAIM_MS, deploy/panel/pay.js). */
 export const CLAIM_MS = 5 * 60_000;
@@ -57,15 +59,16 @@ export function sweepSoon(ms: number): void {
 
 /** `planRows` (R-1182): the requests Needs you read, for a renewal that a sale by hand closed (null: not read yet, so the next sweep). */
 export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[] | null }): null {
-  const { snapshot, today, recordPayment } = useCrm();
+  const { snapshot, today, recordPayment, freshRecords } = useCrm();
   const session = useAuth().session;
+  const owner = useRole() === 'owner';
   const { state, key } = useDeskPay();
   const on = state?.on === true && state.connectOn;
   const running = useRef(false);
   // G5 review: a sweep asked by the sheet while another runs is not dropped; it runs right after.
   const again = useRef(false);
-  const latest = useRef({ snapshot, today, recordPayment, session, planRows });
-  latest.current = { snapshot, today, recordPayment, session, planRows };
+  const latest = useRef({ snapshot, today, recordPayment, session, planRows, owner, freshRecords });
+  latest.current = { snapshot, today, recordPayment, session, planRows, owner, freshRecords };
 
   const sweep = useCallback(async () => {
     if (!key || running.current) return;
@@ -107,6 +110,36 @@ export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[
   }, [on, key, sweep]);
   // R-561: the top bar's Refresh looks for online payments again too.
   usePanelRefresh(sweep, on && Boolean(key));
+
+  // R-1199: cash taken without internet, or a plan cancelled without an answer: its request in the member's app goes away
+  // as soon as this panel has internet. A gym with only a UPI ID makes requests too, so this asks for `on`, not `connectOn`.
+  // The records on screen can be old (the saved copy, a computer that slept), so it reads them again before it closes.
+  const payOn = state?.on === true;
+  useEffect(() => {
+    if (!payOn || !key) return undefined;
+    return startVisiblePoll(() => closeWaitingFeeAsks(key, latest.current.snapshot, latest.current.freshRecords), CLOSE_EVERY_MS);
+  }, [payOn, key]);
+
+  // R-1199: a panel opened without internet does not know the payment state, so the round above cannot start. While a
+  // request waits to be closed, ask again: as soon as the browser is online, and every minute (rereadDeskPay's limits).
+  const unknown = Boolean(key) && !payStateKnown(state);
+  useEffect(() => {
+    if (!unknown || !key) return undefined;
+    const read = () => {
+      const { snapshot: snap, owner: isOwner } = latest.current;
+      return rereadDeskPay(key, { gymId: snap.gym.gymId, upiId: snap.gym.upiId ?? null, name: snap.gym.name, owner: isOwner });
+    };
+    const online = () => {
+      // R-522: a hidden tab asks nothing; the round below asks at once when the tab is back in view.
+      if (!document.hidden) void read();
+    };
+    const stop = startVisiblePoll(read, CLOSE_EVERY_MS);
+    window.addEventListener('online', online);
+    return () => {
+      stop();
+      window.removeEventListener('online', online);
+    };
+  }, [unknown, key]);
 
   // Payments switched off or on, or another gym's key: the old list is not this desk's to show; the
   // next sweep fills it again.

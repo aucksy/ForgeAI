@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_MAX,
   MESSAGE_KINDS,
+  ALWAYS_RINGS,
   calmNudge,
   capProblem,
   ordinal,
@@ -150,6 +151,50 @@ describe('the calm line before sending (R-195)', () => {
       `This is your 3rd message for that day, ${POPUP}. Members who get many messages start to ignore them.`,
     );
     expect(calmNudge(tomorrow, NOW)).toBeNull();
+  });
+
+  // R-1199 (0196): what the server does with the 3rd message of a day.
+  const CLOSED = 'A “Gym closed” message still shows a phone pop-up.';
+  const note = (h: number, more: Partial<SentMessage> = {}) => today(h, { toGroup: true, recipients: 1, quiet: false, ...more });
+
+  it('"Gym closed" as the 3rd of the day still rings, and the line says so; also for another day', () => {
+    const two = [today(8, { quiet: false }), today(9, { quiet: false })];
+    expect(ALWAYS_RINGS).toEqual(['closed']);
+    expect(calmNudge(two, NOW, NOW, 'closed')).toBe(`This is your 3rd message today. ${CLOSED}`);
+    const tomorrow = [0, 1].map((i) => today(8, { sendAt: at('2026-10-23T07:00:00+05:30') + i, quiet: false }));
+    expect(calmNudge(tomorrow, NOW, at('2026-10-23T19:00:00+05:30'), 'closed')).toBe(`This is your 3rd message for that day. ${CLOSED}`);
+    // Its first two of the day: no line, as before.
+    expect(calmNudge(two.slice(1), NOW, NOW, 'closed')).toBeNull();
+  });
+
+  it('"Gym closed" when 10 messages stand on that day already: no pop-up, and the line does not promise one', () => {
+    const tomorrow = Array.from({ length: 10 }, (_, i) => today(8, { sendAt: at('2026-10-23T07:00:00+05:30') + i, quiet: false }));
+    const evening = at('2026-10-23T19:00:00+05:30');
+    expect(calmNudge(tomorrow.slice(1), NOW, evening, 'closed')).toBe(`This is your 10th message for that day. ${CLOSED}`);
+    expect(calmNudge(tomorrow, NOW, evening, 'closed')).toBe(`This is your 11th message for that day, ${POPUP}. Members who get many messages start to ignore them.`);
+  });
+
+  it('every other kind keeps the words about no pop-up', () => {
+    const two = [today(8, { quiet: false }), today(9, { quiet: false })];
+    for (const kind of ['timing', 'announcement', 'reminder', 'offer', 'event'] as const) {
+      expect(calmNudge(two, NOW, NOW, kind), kind).toBe(`This is your 3rd message today, ${POPUP}. Members who get many messages start to ignore them.`);
+    }
+  });
+
+  it('two notes to one member each, then an announcement: it rings, so nothing about a pop-up', () => {
+    expect(calmNudge([note(8), note(9)], NOW, NOW, 'announcement')).toBe(
+      'This is your 3rd message today. Members who get many messages start to ignore them, so send only what matters.',
+    );
+    // One to many and one note: still only one loud message before this one.
+    expect(calmNudge([today(7, { quiet: false }), note(9)], NOW, NOW, 'announcement')).not.toContain('pop-up');
+    // Two groups of 2 members count.
+    expect(calmNudge([note(8, { recipients: 2 }), note(9, { recipients: 2 })], NOW, NOW, 'announcement')).toContain(POPUP);
+  });
+
+  it('a note to one member after two such notes arrives silently, as before', () => {
+    expect(calmNudge([note(8), note(9)], NOW, NOW, 'announcement', true)).toBe(
+      `This is your 3rd message today, ${POPUP}. Members who get many messages start to ignore them.`,
+    );
   });
 
   it('counts with the right endings', () => {
