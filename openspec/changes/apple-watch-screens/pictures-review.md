@@ -28,3 +28,15 @@ No app code before the owner has seen the pictures (main manager, 24 Dec, 04:32)
 
 Rest page, choice a or b: the fresh reader takes a (only Apple's clock). In b the time stands there two times.
 What must stay: the big countdown, the one wide orange button, the full orange "Rest over".
+
+## Second run: the 4 new pages (24 Dec 2026, 09:11)
+
+Pictures: run 51500423088, commit 9bdadbac5: 41 pages on 3 sizes = 123 pictures, green. New: W41 question, W42 tip, W43 news, W44 nothing open, with a
+link. The 37 older pages are the same; their repairs above come with the first build step. I read them myself; no fresh reader yet.
+
+| # | Page | Find | P | Decision |
+|---|---|---|---|---|
+| 19 | W41, 40 mm | Both buttons are cut by 1.9 points at the bottom (found by the check in the pictures) | P2 | Repair: on 40 mm the second text gets one line less room: smaller gap above the heading first, then the text one step smaller. Never cut a button |
+| 20 | W43, W31, 40 mm | One word alone on a line ("rest.", "away.", "Plus.", "phone.") | P4 | Repair with 18 |
+| 21 | W24, 40 mm | The round corner takes bright points away | none | The "OK" button is whole; the check counts the tick. The builder looks at it once more |
+| 22 | W13, 49 mm | "Next: set 3 of 4, 62.5 kg × 8 ›" almost touches the ring at both sides | P4 | Repair with 12 |
