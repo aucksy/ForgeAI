@@ -152,6 +152,7 @@ describe('R-1172: the next set after other numbers than planned', () => {
       'warm-up',
       'superset',
       'each',
+      'assisted',
       'corrected',
       'hold',
     ]);

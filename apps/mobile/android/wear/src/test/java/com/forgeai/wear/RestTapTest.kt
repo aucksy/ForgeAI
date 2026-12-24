@@ -209,7 +209,37 @@ class RestTapTest {
       assertEquals("taps that ended the rest, after $p", i + 1, ended)
     }
     assertEquals("other buttons", 0, minus + plus + others)
-    assertEquals(listOf(WatchCopy.END_REST_SPOKEN), area()!!.config.getOrNull(SemanticsProperties.ContentDescription))
+    assertEquals(
+      listOf("Next: set 3 of 4, 20 kg × 16. End the rest and open the next set"),
+      area()!!.config.getOrNull(SemanticsProperties.ContentDescription),
+    )
+  }
+
+  /** Every word that the screen gives a screen reader about the next set or the end of the rest. */
+  private fun saidAboutTheLine(): List<String> {
+    pass(50L)
+    return root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).flatMap { node ->
+      node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    }.filter { "Next: " in it || "End " in it }
+  }
+
+  /**
+   * R-1173: the tap area covers the whole line, so on a large watch a screen reader never got to the line itself (cloud
+   * watch, 24 Dec 2026). Red when the area does not say the next set, or when the line is said a second time.
+   */
+  @Test
+  fun aScreenReaderHearsTheNextSetOneTime() {
+    at(start + 300L)
+    assertEquals("the first second: the line alone", listOf("Next: set 3 of 4, 20 kg × 16 ›"), saidAboutTheLine())
+    at(start + 1_100L)
+    assertEquals(listOf("Next: set 3 of 4, 20 kg × 16. End the rest and open the next set"), saidAboutTheLine())
+    // No tap area on the dim screen: the line speaks for itself again.
+    dim = true
+    assertEquals("dim", listOf("Next: set 3 of 4, 20 kg × 16"), saidAboutTheLine())
+    dim = false
+    snap = resting.copy(title = "", text = "All sets done · Finish", next = NextSet.NONE, entry = null, row = "")
+    assertEquals("no set is left", listOf("End the rest and open the next set"), saidAboutTheLine())
   }
 
   /** Red when the area grows over its neighbours (Compose makes it 48 dp high by itself) or a number ends the rest. */

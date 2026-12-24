@@ -120,6 +120,27 @@ class RestTickTest {
     assertEquals("the watch's clock went back", LogMath.OVER_MS, LogFlow.overWait(overAt, overAt - 60_000L))
   }
 
+  /** T6 of watch-first-sets: the ring of "How hard was it?" empties in 4 seconds with 10 steps in each second. */
+  @Test
+  fun theEffortRingMovesTenTimesASecond() {
+    val ui = LogUi(phase = LogPhase.EFFORT, phaseAt = start)
+    val draws = mutableListOf<Long>()
+    var now = start
+    while (LogFlow.effortLeft(ui, now) > 0f) {
+      draws.add(now)
+      now = next(now, LogFlow.tick(ui.phase), 0L)
+    }
+    assertEquals("empty after 4 seconds", 4_000L, now - start)
+    for (second in 0L..3L) {
+      assertEquals("steps in second ${second + 1}", 10, draws.count { (it - start) / 1_000L == second })
+    }
+    val left = draws.map { LogFlow.effortLeft(ui, it) }
+    assertEquals("the ring starts full", 1f, left.first(), 0f)
+    for (i in 1 until left.size) assertEquals("step $i is a 40th of the ring", 0.025f, left[i - 1] - left[i], 0.0001f)
+    // The other phases draw once a second: only this ring needs more.
+    for (phase in LogPhase.values().filter { it != LogPhase.EFFORT }) assertEquals("$phase", 1_000L, LogFlow.tick(phase))
+  }
+
   @Test
   fun theWaitsAtTheirEdges() {
     assertEquals("on a whole second: a full one", 1_020L, SelfDim.restWait(endsAt = 60_000L, now = 0L))
@@ -142,7 +163,7 @@ class RestTickTest {
       "delay(SelfDim.toNextCountUpSecond(overAt, System.currentTimeMillis()) + 20L)",
       "LaunchedEffect(logging, ui.phase, ambientTick, endsAt, overAt > 0L) {",
       "if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect",
-      "delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)",
+      "delay(LogFlow.tick(ui.phase))",
       "delay(minOf(toNextSecond + 20L, endsAt + 300L - now))",
       "val left = if (selfDim && !ambient) LogFlow.overWait(overAt, now) else 0L",
       "delay(left + 20L)",

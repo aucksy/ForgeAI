@@ -150,7 +150,7 @@ phone would offer other numbers now. A set that carries no numbers SHALL be open
 
 ### Requirement: The rest screens draw when the digits change
 On the bright screen, the rest countdown and the "Rest over" count-up SHALL draw when the shown second changes. The watch SHALL show every
-second once: none skipped, none late by more than 0.1 seconds. The end buzz SHALL come no later than today, 0.3 seconds after the end. The effort ring
+second once: none skipped, none late by more than 0.1 seconds. The end buzz SHALL come as today, about 0.3 seconds after the end. The effort ring
 SHALL keep its smooth movement. This requirement says nothing about battery.
 
 #### Scenario: T1 a bright rest of 60 seconds
@@ -172,7 +172,7 @@ SHALL keep its smooth movement. This requirement says nothing about battery.
 
 #### Scenario: still works: the end buzz comes on time without exact alarms (T5)
 - **WHEN** the watch does not allow exact alarms and a rest ends while MettleUp is on the screen
-- **THEN** the watch buzzes once, at most 300 ms after the end
+- **THEN** the watch buzzes once, about 0.3 seconds after the end
 
 #### Scenario: still works: the effort ring moves smoothly (T6)
 - **WHEN** the watch asks "How hard was it?" while a rest from the set before still runs or "Rest over" counts

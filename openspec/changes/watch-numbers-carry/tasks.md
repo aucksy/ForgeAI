@@ -37,6 +37,9 @@ Card R-1172. Read design.md first: the short names (JS, REST, RESTTEST, WEAR, TE
 - [ ] 3.2 Papers in one commit: `docs/changes/R-1172.json`; `docs/system-map/features.json`, the rows of the closed-app set and of the watch link; `docs/OWNER-INBOX.md` F512 to F514; `PROGRESS.md`, "Waiting for release": "On the watch, the next set now starts with the weight you really used." (the release task runs it through member-words); the line for the Apple Watch plan and the 4 gap lines go to the main manager in the report. Proof: test_card_check.py and the map tests green in ci.yml
 - [ ] 3.3 Push a new commit to `land/watch-numbers-carry`. Proof: its GitHub Actions run is green (id in `verify.md`)
 - [ ] 3.4 A fresh agent at high effort runs openspec-verify-change. Proof: `verify.md`, one row for each scenario with its exact title, built, the proof and PASS
+- [x] 3.5 `apps/mobile/test/fixtures/numbers-carry.json`: the line "assisted" (N8), read by `NumbersCarryTest.kt` and `numbersCarry.test.ts` (38 lines now). Proof: written; it runs in wear-build.yml and ci.yml
+- [x] 3.6 `apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/ClosedAppDoneTest.kt`: N11, N12 and "no closed app, or no rest" with the real native code. Proof: written; it runs in wear-build.yml
+- [x] 3.7 `apps/mobile/qa/watch_done.py`: the command `button`, and in `apps/mobile/qa/run-device-qa.sh` its two steps in part uf510 (N12). Proof: written, the self-test is ok; the part has not run with it
 
 ## Open from build
 

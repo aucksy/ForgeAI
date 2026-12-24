@@ -22,6 +22,12 @@ Usage: watch_done.py <command> ...                (all files go to --out, as uf5
                                                   note is up
   kept                                            what the phone keeps for its app after the last Done: 3 sets in the
                                                   list and 1 waiting set, each once, with its numbers and its time
+  button TAG --item NAME --w KG --r REPS          R-1172: "Complete set" of the running rest means the row of item NAME with
+         [--by-app TAG2]                          these numbers, from the closed app. --by-app: they are the open app's own
+                                                  now, and the rest is still the one of button TAG2. NOT PROVEN when that
+                                                  rest was over before the app was open
+  ring start|end                                  R-1164: start = notes the rest that runs. end = waits until it is over; the
+                                                  phone says one time that it posts "Rest is over" for it
   --self-test                                     the pure parts, 1 good and 3 bad samples each (no phone)
 
 Exit: 0 = right. 1 = "APP: expected ..., got ...": the app did something wrong. 2 = "TEST FAULT: ...": this script or
@@ -243,6 +249,22 @@ def cut_state(ticks, pending, set_key, w, r):
     if pending.get("set") == set_key:
         return [], "NOT PROVEN: the app ended before it took the Done, which still waits on the phone"
     return [], "NOT PROVEN: the app was faster, it had let the set go after its save"
+
+
+def button_faults(rest, set_key, w, r, by_app):
+    """What is wrong with "Complete set" of the rest that runs. `rest`: forgeai_rest_card as a dict (RestCard.setDoneTarget)."""
+    if rest.get("doneSet") != set_key:
+        return [f"expected the button for row {set_key!r}, got {rest.get('doneSet')!r}"]
+    says = f"{shown(w)} x {shown(r)}"
+    if by_app:
+        want = f"{shown(w)}|{shown(r)}|"
+        if rest.get("doneLog") or not (rest.get("doneValues") or "").startswith(want):
+            return [f"expected the open app's numbers {says}, got values {rest.get('doneValues')!r} and log {rest.get('doneLog')!r}"]
+        return []
+    log = json.loads(rest.get("doneLog") or "{}")
+    if (number(log.get("w")), number(log.get("r"))) != (w, r):
+        return [f"expected the used numbers {says}, got log {rest.get('doneLog')!r}"]
+    return []
 
 
 # ---------------------------------------------------------------------------------------------- the phone
@@ -480,6 +502,50 @@ def cmd_kept(a):
     return f"the phone keeps {says} and {shown(last['w'])} x {shown(last['r'])}, each once, at the time of its first Done"
 
 
+def cmd_button(a):
+    set_key = load(a.out, a.item)["setKey"]
+    old = load(a.out, f"button-{a.by_app}") if a.by_app else None
+    end = time.time() + 10
+    while True:
+        rest = prefs_or_none("forgeai_rest_card", a.out)
+        ends = rest.get("endsAt") or 0
+        if old and (not ends or clock() * 1000 >= old["endsAt"]):
+            return f"button {a.tag}: NOT PROVEN, the rest was over before the open app could be read"
+        faults = button_faults(rest, set_key, a.w, a.r, bool(old)) if ends else ["expected a rest that runs, got none"]
+        for k in ("startedAt", "endsAt"):
+            if old and rest.get(k) != old[k]:
+                faults.append(f"expected the same rest ({k} {old[k]}), got {rest.get(k)}")
+        if not faults:
+            break
+        if time.time() > end:
+            raise AppFault(f"button {a.tag}: " + "; ".join(faults) + f" [phone log: {phone_said()}]")
+        time.sleep(1)
+    save(a.out, f"button-{a.tag}", {"startedAt": rest.get("startedAt"), "endsAt": ends})
+    return f"button {a.tag}: {shown(a.w)} x {shown(a.r)}" + (", PROVEN: the open app's numbers, and the same rest runs on" if old else "")
+
+
+def cmd_ring(a):
+    if a.when == "start":  # before the clock moves, for the end of the rest wipes it from the phone's file
+        ends = prefs_or_none("forgeai_rest_card", a.out).get("endsAt") or 0
+        left = ends / 1000 - clock()
+        if not 0 < left <= 190:
+            raise TestFault(f"ring: expected a rest with at most 190 s left, got endsAt {ends} ({left:.0f} s left)")
+        save(a.out, "ring", {"endsAt": ends})
+        return f"the rest of the closed app runs, {left:.0f} s left"
+    ends = load(a.out, "ring")["endsAt"]
+    said = f"end {ends}: posting Rest is over"  # RestCard.fireEnd
+    end = time.time() + 200
+    while said not in adb("logcat", "-d", "-s", "ForgeRest"):
+        if time.time() > end:
+            raise AppFault(f"expected 'Rest is over' for the rest that ends at {ends}, got none [phone log: {phone_said()}]")
+        time.sleep(2)
+    time.sleep(3)
+    times = adb("logcat", "-d", "-s", "ForgeRest").count(said)
+    if times != 1:
+        raise AppFault(f"expected 'Rest is over' one time for one rest, got {times} times")
+    return "the rest of the closed app ended, and 'Rest is over' was posted one time"
+
+
 # ---------------------------------------------------------------------------------------------- self-test
 def self_test():
     def refused(fn, *args):
@@ -551,6 +617,14 @@ def self_test():
     assert cut_state([{**app, "byApp": None}], {}, "s2", 60.0, 6.0)[1].startswith("NOT PROVEN")
     script = cut_script(done_line(item, 60, 6, 1764400000000)).splitlines()
     assert script[1].endswith("2>&1 &") and script.index("kill -9 $p") > script.index("done")
+
+    # the button of the rest: right; then the numbers of the plan, another row, and the open app with the old numbers
+    closed = {"doneSet": "s6", "doneLog": '{"r":5,"unit":"kg","w":62.5}'}
+    assert button_faults(closed, "s6", 62.5, 5.0, False) == []
+    assert button_faults({"doneSet": "s6", "doneValues": "65|5||"}, "s6", 62.5, 5.0, False)
+    assert button_faults(closed, "s7", 62.5, 5.0, False)
+    assert button_faults({"doneSet": "s6", "doneValues": "62.5|5||"}, "s6", 62.5, 5.0, True) == []
+    assert button_faults(closed, "s6", 62.5, 5.0, True)
     print("watch_done.py self-test: ok")
     return 0
 
@@ -594,6 +668,16 @@ def main():
     c.set_defaults(run=cmd_note)
     c = sub.add_parser("kept")
     c.set_defaults(run=cmd_kept)
+    c = sub.add_parser("button")
+    c.add_argument("tag")
+    c.add_argument("--item", required=True)
+    c.add_argument("--w", type=float, required=True)
+    c.add_argument("--r", type=float, required=True)
+    c.add_argument("--by-app")
+    c.set_defaults(run=cmd_button)
+    c = sub.add_parser("ring")
+    c.add_argument("when", choices=["start", "end"])
+    c.set_defaults(run=cmd_ring)
     for c in sub.choices.values():
         c.add_argument("--out", required=True)
     a = p.parse_args()
