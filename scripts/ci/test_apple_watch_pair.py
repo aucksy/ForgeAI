@@ -64,6 +64,9 @@ class Ticks(unittest.TestCase):
         self.says("9 reps", self.after("a"), ["a"], [handled("a", r=9)])
         self.says("61 kg", self.after("a"), ["a"], [handled("a", w=61)])
         self.says("kept", self.after("a"), ["a"], [handled("a", "kept")])
+        # A ticked row with empty boxes, and other numbers than the ones typed on the iPhone.
+        self.says("the row has None", workout(one("a", done=True, doneAt=1, weightKg=None), one("b"), one("c")), ["a"], [handled("a")])
+        self.says("was typed as 8", workout(one("a", done=True, doneAt=1, reps=9), one("b"), one("c")), ["a"], [handled("a", r=9)])
 
     def test_the_row_as_it_is_read_out(self):
         w = workout(one("w", isWarmup=True), one("a"), one("d", setType="drop"), one("b"))
@@ -92,6 +95,8 @@ class Logs(unittest.TestCase):
         log = P.read_log(self.text)
         self.assertEqual((log["logged"], log["answers"], log["waiting"]), (["s1"], [("saved", "s1")], 0))
         self.assertEqual(log["heard"], [("stored", 900), ("fast", 950)])
+        # The set counts only when the line "waiting" behind it is there too.
+        self.assertEqual((log["counted"], P.read_log("LINKTEST logged s1 Bench\n")["counted"]), (1, 0))
 
     def test_talk(self):
         self.assertTrue(P.talk(self.text, False)["yes"])
@@ -150,6 +155,7 @@ class Database(unittest.TestCase):
             file = Path(folder) / "a.db"
             db = sqlite3.connect(file)
             self.assertEqual(P.read_saved(file), (None, []))
+            self.assertNotEqual(P.stamps([file]), P.stamps([Path(folder) / "b.db"]))
             db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             db.execute(table)
             db.execute("INSERT INTO meta VALUES (?, ?)", (P.DRAFT_KEY, json.dumps({"startedAt": 1})))
@@ -167,6 +173,9 @@ class Database(unittest.TestCase):
         link = ROOT / "apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink"
         self.assertIn('"inbox.json"', (link / "Inbox.swift").read_text(encoding="utf-8"))
         self.assertIn('"outbox.json"', (link / "Outbox.swift").read_text(encoding="utf-8"))
+        self.assertIn('"phone-state.json"', (link / "LinkEngine.swift").read_text(encoding="utf-8"))
+        self.assertIn('"install-id.json"', (link / "InstallId.swift").read_text(encoding="utf-8"))
+        self.assertIn('"sent-counter.json"', (link / "LinkSeq.swift").read_text(encoding="utf-8"))
 
 
 class FakeFlow:
@@ -189,19 +198,22 @@ class FakeFlow:
 class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
-    def __init__(self, folder, lose=None, talks=True):
+    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False):
         super().__init__(folder / "MettleUp.app", folder / "out")
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
         self.open = self.watch_open = self.slow = False
         self.told: list = []
+        self.sleeps, self.asleep = sleeps, False  # no answers are written after the 20 sets, until the app is opened again
         self.queue, self.finished, self.at = [], [], 5000
         for app_id, name in ((P.PHONE_ID, "phone"), (P.WATCH_ID, "watch")):
             self.data[app_id] = folder / name
             (folder / name / "Documents" / "SQLite").mkdir(parents=True)
             (folder / name / "Library" / "Application Support" / "apple-watch-link").mkdir(parents=True)
+        if link:
+            (folder / "phone/Library/Application Support/apple-watch-link/install-id.json").write_text("{}")
         db = sqlite3.connect(self.database())
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        db.execute("CREATE TABLE watch_sets (id TEXT PRIMARY KEY, set_key TEXT, w REAL, r INTEGER, unit TEXT, at INTEGER, answer TEXT)")
+        db.execute("CREATE TABLE watch_sets (id TEXT PRIMARY KEY, set_key TEXT, w REAL, r INTEGER, unit TEXT, at INTEGER, answer TEXT, handled_at INTEGER)")
         db.commit()
         db.close()
 
@@ -209,7 +221,8 @@ class FakeMac(P.Mac):
         db = sqlite3.connect(self.database())
         db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (P.DRAFT_KEY, json.dumps(draft)))
         for h in sets:
-            db.execute("INSERT INTO watch_sets VALUES (?, ?, ?, ?, ?, ?, ?)", [h[k] for k in ("id", "set_key", "w", "r", "unit", "at", "answer")])
+            db.execute("INSERT INTO watch_sets VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                       [h[k] for k in ("id", "set_key", "w", "r", "unit", "at", "answer", "at")])
         db.commit()
         db.close()
 
@@ -228,10 +241,13 @@ class FakeMac(P.Mac):
     def outbox(self):
         return self.queue + self.told
 
-    def saved(self):
+    def watch_rows(self):
+        return [s["key"] for _, s in P.rows_of(self.saved()[0]) if not s["done"]]
+
+    def saved(self, keep=None):
         if self.slow:
             self.deliver(1)
-        return super().saved()
+        return super().saved(keep)
 
     def deliver(self, most=99):
         self.slow, slow = False, self.slow
@@ -244,7 +260,7 @@ class FakeMac(P.Mac):
                 if key.startswith("aw_b"):
                     self.tick("aw_a_1")
             self.told.append(key)
-        while self.watch_open and self.told:
+        while self.watch_open and self.told and not self.asleep:
             self.line(f"answer saved {self.told.pop(0)}")
         self.slow = slow
 
@@ -260,6 +276,7 @@ class FakeMac(P.Mac):
             self.open = True
             return self.deliver()
         self.watch_open = True
+        self.asleep = self.sleeps and args[1] == "logTwenty"
         self.slow = args[1] == "logTwenty"  # one set at each look, so that the two sides meet
         if args[1] in ("ping", "sizes"):
             self.line("session active=true reachable=true companion=true")
@@ -303,7 +320,7 @@ class Parts(unittest.TestCase):
         clock = [1e9]
 
         def sleep(s):
-            clock[0] += s
+            clock[0] += 10 * s  # fewer looks in a wait that must run out: the test stays short
 
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
                 mock.patch.object(P.time, "sleep", sleep), mock.patch.object(P.time, "time", lambda: clock[0]), \
@@ -327,6 +344,24 @@ class Parts(unittest.TestCase):
         _, code, text = self.go(talks=False)
         self.assertEqual(code, 0, text)
         self.assertIn(f"PROBE P3 no: {P.NO_TALK}", text)
+
+    def test_silence_is_red_when_our_part_never_ran(self):
+        _, code, text = self.go(talks=False, link=False)
+        self.assertEqual(code, 1, text)
+        self.assertIn("our part of the link did not run", text)
+
+    def test_a_watch_app_that_sleeps_after_the_20_sets_is_not_red(self):
+        _, code, text = self.go(sleeps=True)
+        self.assertEqual(code, 0, text)
+
+    def test_the_files_of_each_part_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mac = FakeMac(Path(folder))
+            mac.write(workout(one("a")), [handled("a")])
+            mac.keep_files("x")
+            names = {f.name for f in (mac.out / "files" / "x").iterdir()}
+            self.assertLessEqual({"saved.json", "forgeai.db", "iphone-install-id.json"}, names)
+            self.assertEqual(P.read_saved(mac.out / "files" / "x" / "forgeai.db")[1][0]["set_key"], "a")
 
 
 class Words(unittest.TestCase):

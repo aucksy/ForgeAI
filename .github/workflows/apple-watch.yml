@@ -313,7 +313,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: apple-watch-pair
+          # The number of the try: "Re-run failed jobs" must not meet the file of the first try.
+          name: apple-watch-pair-${{ github.run_attempt }}
           path: ${{ env.OUT }}
           retention-days: 7
           if-no-files-found: warn
