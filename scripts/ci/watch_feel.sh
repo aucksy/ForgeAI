@@ -1725,13 +1725,16 @@ e_ask_link() { # K-ask-link: the phone's link opened the app and the workout com
     else result K-ask-link INFO "the question waited; the set of the late workout could not be read ($E_IS)"; fi
   fi
 }
-e_to_box() { # name: a new install, a normal start, a tap on "Allow" of the heart rate question. 0 = the box is open
-  local i
+e_to_ask() { # name: a new install, a normal start. 0 = the heart rate question is on screen; the mark stands before the start
   e_bright
   e_fresh || return 1
   d_mark
   adb shell am start -n $ACT >/dev/null 2>&1 || true
-  e_until 30 "$1" hr || return 1
+  e_until 30 "$1" hr
+}
+e_to_box() { # name: e_to_ask, then a tap on "Allow". 0 = the box is open
+  local i
+  e_to_ask "$1" || return 1
   for i in 1 2 3; do
     e_box && return 0
     tapw "$1" '^allow$' || true
@@ -1796,6 +1799,77 @@ e_ask_swipe() { # K-ask-swipe: a swipe that closes the watch's own box counts as
     0:hr) result K-ask-swipe FAIL "swipe $n closed the box, nothing is saved, and question 1 is asked again (a swipe has to count as \"Not now\")" ;;
     *) result K-ask-swipe INFO "not decided: after swipe $n the screen was $E_IS, saved answer: $k" ;;
   esac
+}
+e_ask_open() { # K-ask-open: he opens MettleUp himself (no link) in the middle of a workout, on a new install: the set, no question
+  # The workout stands on the watch already, as the phone's item leaves it. K-ask-read has the wait for the phone's data.
+  local n
+  e_bright
+  if ! e_fresh; then result K-ask-open INFO "not decided: no new install"; return; fi
+  d_mark
+  main_set; ENDS_IN=0
+  FIRST=1 OPEN_WAIT=1 load e-open
+  e_looks e-open-set 6
+  e_pic e-open-set
+  n="$(e_waited)" || true
+  if [ -n "$E_BAD" ]; then result K-ask-open FAIL "MettleUp opened by himself in the middle of a workout, on a new install: a question stands over the set ($E_BAD)"
+  elif [ -n "$n" ]; then result K-ask-open INFO "not decided: no question was read ($E_SETS of 6 looks show the set), but the app began to wait for one ($n ms)"
+  elif [ "$E_READ" -ge 4 ] && [ "$E_SETS" = "$E_READ" ]; then result K-ask-open PASS "MettleUp opened by himself in the middle of a workout, on a new install: $E_SETS looks, each one the set, no question"
+  else result K-ask-open INFO "not decided: $E_READ of 6 looks could be read, $E_SETS of them the set (last: $E_IS)"; fi
+}
+e_ask_read() { # K-ask-read: on a new install the questions wait until the phone's data was read, 2 seconds at most
+  # Right after e_to_ask. The cloud watch has no phone link, so reading the data fails; the app's own lines give the order.
+  local c r q
+  D_COPY="$(d_log)"
+  c="$(d_ms 'diag .* create')"
+  r="$(d_ms 'phone items not read|Data Layer not available')"
+  q="$(d_ms 'questions wait [0-9]+ ms')"
+  if [ "$c" = "0" ] || [ "$q" = "0" ]; then result K-ask-read INFO "not decided: the watch's log has no start of MettleUp or no \"questions wait\""
+  elif [ "$r" -gt 0 ] && [ "$r" -le "$q" ]; then
+    result K-ask-read PASS "a new install: the phone's data was asked first (answer $((r - c)) ms after the start), then the questions began ($((q - c)) ms)"
+  elif [ $((q - c)) -ge 1990 ]; then result K-ask-read PASS "a new install: no answer about the phone's data, and the questions began after $((q - c)) ms (2 seconds)"
+  elif [ "$r" -gt 0 ]; then
+    result K-ask-read FAIL "a new install: the questions began $((q - c)) ms after the start, before the answer about the phone's data ($((r - c)) ms)"
+  else result K-ask-read INFO "not decided: the questions began after $((q - c)) ms, and the log does not say when the phone's data was read"; fi
+}
+e_ask_twice() { # K-ask-twice: two quick taps on "Allow" open one box of the watch, and they answer nothing
+  # Both taps have to reach MettleUp, so the second one has to be over before the box takes the screen ("focus-lost").
+  local i xy b=0 f=0 n k no box
+  for i in 1 2; do
+    if ! e_to_ask e-twice; then
+      [ "$i" = "2" ] || result K-ask-read INFO "not decided: the first question was not seen ($E_IS)"
+      result K-ask-twice INFO "not decided: the first question was not seen ($E_IS)"
+      return
+    fi
+    [ "$i" = "2" ] || e_ask_read
+    xy="$(python3 "$FF" clicks "$F/e-twice.xml" | awk -F'\t' 'tolower($2) ~ /^allow$/ { print $1; exit }')"
+    if [ -z "$xy" ]; then result K-ask-twice INFO "not decided: no \"Allow\" button was read"; return; fi
+    sleep 1 # a touch in the first half second of a question does not count
+    d_mark
+    adb shell "input tap $xy; input tap $xy; log -p i -t ForgeUat twice-end-" >/dev/null 2>&1 || true
+    d_wait 10 e_box || true
+    sleep 3 # a second box would stand there now
+    box=0; e_box && box=1
+    n="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -oE 'ActivityRecord\{[0-9a-f]+ [^}]*GrantPermissionsActivity' | sort -u | wc -l | tr -d ' ')"
+    k="$(e_key askedHr)"
+    # Android itself refuses a second request while a box is open, and says so in the log of the app.
+    no="$(adb logcat -d -v epoch -s Activity:W ForgeUat:V 2>/dev/null | tr -d '\r' \
+      | awk -v m="d-mark-$D_MARK-" 'on && /Can request only one set of permissions/ { n++ } index($0, m) { on = 1 } END { print n + 0 }')"
+    D_COPY="$(d_log)"
+    b="$(d_ms 'twice-end-')"; f="$(d_ms 'diag .* focus-lost')"
+    shot e-twice-box
+    log "two taps at $xy: box in front $box, boxes $n, second request $no, saved answer $k, taps over at $b, box at $f"
+    if [ "$n" -gt 1 ]; then result K-ask-twice FAIL "two quick taps on Allow opened $n boxes"; return; fi
+    if [ "$no" -gt 0 ]; then result K-ask-twice FAIL "two quick taps on Allow: MettleUp asked the watch $((no + 1)) times"; return; fi
+    if [ "$box" = "1" ] && [ "$k" = "1" ]; then result K-ask-twice FAIL "two quick taps on Allow: the box is still open, and the question is saved as answered already"; return; fi
+    if [ "$b" != "0" ] && [ "$b" -lt "$f" ]; then
+      if [ "$box$n$k" = "110" ]; then
+        result K-ask-twice PASS "two quick taps on Allow (over $((f - b)) ms before the box): one box of $E_BOX, asked one time, nothing saved as answered"
+        return
+      fi
+      break
+    fi
+  done
+  result K-ask-twice INFO "not decided: box in front $box, boxes $n, saved answer $k, taps over at $b ms, box at $f ms (the taps have to be over first)"
 }
 e_ask_steps() { # K-ask-steps: "Not now" to all; the steps question comes at the next opening, not right after these
   local i t0 late=0 last="?"
@@ -2063,6 +2137,8 @@ e_first() { # part E in its order
   e_ask_link
   E_GOT=""; e_ask_dialog; e_ask_allow # the second one goes on from the question that the first one leaves there
   e_ask_swipe
+  e_ask_open
+  e_ask_twice # with K-ask-read
   e_ask_steps
   e_ask_revoked
   e_ask_settings
