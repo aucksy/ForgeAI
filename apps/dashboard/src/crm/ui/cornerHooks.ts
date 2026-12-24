@@ -29,21 +29,32 @@ export function useOverlayShowing(active: boolean): boolean {
   return showing;
 }
 
-/** A phone's keyboard is up: a text box has the focus. */
+/** After a text box the corner buttons wait this long before they come back. */
+export const BACK_AFTER_TYPING_MS = 350;
+
+/**
+ * A phone's keyboard is up: a text box has the focus. It says "no" only a moment after the box lost the focus: a tap on
+ * a button of the page takes the focus out of the box in the middle of that same tap, and a corner button that came back
+ * at once stood under the finger and took the tap (J70, CI 51452773880: "+ Add a special day" did nothing).
+ */
 export function useTyping(active: boolean): boolean {
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     if (!active) return undefined;
     const isField = (el: Element | null): boolean =>
       !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((el as HTMLInputElement).type)) || (el as HTMLElement).isContentEditable);
-    const update = (): void => setTyping(isField(document.activeElement));
-    // Focus leaving a box lands on the next one a moment later: check after it settles.
-    const later = (): void => void window.setTimeout(update, 0);
+    let wait = 0;
+    const update = (): void => {
+      window.clearTimeout(wait);
+      if (isField(document.activeElement)) setTyping(true);
+      else wait = window.setTimeout(() => setTyping(isField(document.activeElement)), BACK_AFTER_TYPING_MS);
+    };
     document.addEventListener('focusin', update);
-    document.addEventListener('focusout', later);
+    document.addEventListener('focusout', update);
     return () => {
+      window.clearTimeout(wait);
       document.removeEventListener('focusin', update);
-      document.removeEventListener('focusout', later);
+      document.removeEventListener('focusout', update);
     };
   }, [active]);
   return typing;
