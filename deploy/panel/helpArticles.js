@@ -238,6 +238,12 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/PassVisits.tsx'],
   },
   {
+    id: 'pass-company-change',
+    who: 'owner',
+    title: 'When a member’s pass company changes',
+    text: 'Earlier visits stay with the old company. If it was picked by mistake, the owner ticks "Move" in "Edit". Older days added later are normal visits.',
+  },
+  {
     id: 'import-members-from-excel',
     who: 'owner',
     title: 'Bring in members from Excel or old gym software',

@@ -87,7 +87,10 @@ export interface Member extends GymScoped {
    * Kept inside the member record like `batch`: no gym-database change. Absent or null = pays the gym.
    */
   passCompany?: string | null;
-  /** F123: the day they became a pass member; visits before it are not pass visits. */
+  /**
+   * F123: the day they became a pass member of this company; an unnamed visit before it is not a pass visit. R-829: the
+   * earlier visits of another company carry its name themselves (logic/passMembers.ts, settlePassVisits).
+   */
   passSince?: DateISO | null;
   /**
    * R-916 (owner approved 5 Dec 2026): the MettleUp app entry (gym_members.member_id) this person was added from, or

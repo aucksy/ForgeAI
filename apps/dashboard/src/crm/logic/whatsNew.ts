@@ -1254,4 +1254,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       { text: 'When you edit a member, MettleUp now saves only the details that you changed.' },
     ],
   },
+  {
+    // R-829 (part B): moves to ADMIN_NEWS in the commit of the panel deploy.
+    id: 'pending-pass-visits',
+    lines: [
+      {
+        text: 'In “Pass visits”, a member’s earlier visits now stay with the pass company they were made for. If you change or remove a member’s pass company, the earlier visits do not move, so you ask the right company for the money.',
+        go: { label: 'Open Pass visits', path: '/attendance/pass' },
+      },
+    ],
+  },
 ];

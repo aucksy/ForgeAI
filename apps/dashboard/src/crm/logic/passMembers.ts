@@ -98,19 +98,87 @@ export function passCompanyChoices(members: readonly Pick<Member, 'passCompany'>
 }
 
 /**
- * The pass part of a member. A member who already comes with a pass keeps the first day, also when none was saved;
- * a new pass member starts today; unticking clears both. `before` is the member on the list now. PURE.
+ * The pass part of a member. The same company keeps its first day, also when none was saved; a new company starts today
+ * (R-829); unticking clears both. `before` is the member on the list now. `moveFrom`: the owner said that this company was
+ * picked by mistake, so its visits move and the first day stays. The earlier visits: settlePassVisits. PURE.
  */
 export function passFields(
   on: boolean,
   company: string,
   before: Pick<Member, 'passCompany' | 'passSince'> | undefined,
   today: DateISO,
+  moveFrom: string | null = null,
 ): { passCompany: string | null; passSince: DateISO | null } {
   const name = on ? normalizePassCompany(company) : null;
   if (!name) return { passCompany: null, passSince: null };
-  const wasPass = before ? isPassMember(before) : false;
-  return { passCompany: name, passSince: wasPass ? (before?.passSince ?? null) : today };
+  const keeps = before !== undefined && isPassMember(before) && (moveFrom !== null || samePass(before.passCompany, name));
+  return { passCompany: name, passSince: keeps ? (before.passSince ?? null) : today };
+}
+
+/**
+ * R-829: the visits to save together with a member whose pass company changed or stopped. A visit before `day` gets the old
+ * company written on it, so it stays there. The visit of `day` counts for the new company; after an untick it stays with the
+ * old one too, unless the pass began on that same day (a wrong tick put right). Later visits follow the member's page.
+ * `moveFrom`: the company the owner picked by mistake; its visits before `day` get the new one. Empty: nothing changes. PURE.
+ */
+export function settlePassVisits(
+  before: Member,
+  after: Member,
+  visits: readonly Visit[],
+  day: DateISO,
+  moveFrom: string | null = null,
+): Visit[] {
+  const now = passCompanyOf(after);
+  const left = samePass(before.passCompany, now) ? null : passCompanyOf(before);
+  const from = now !== null ? moveFrom : null;
+  if (left === null && from === null) return [];
+  const out: Visit[] = [];
+  for (const v of visits) {
+    if (v.memberId !== after.id) continue;
+    const counts = passCompanyOfVisit(v, before);
+    if (counts === null) continue;
+    const early = v.visitedOn < day;
+    const stays = early || (now === null && v.visitedOn === day && (before.passSince ?? '') < day);
+    let next: string | null;
+    if (early && from !== null && samePass(counts, from)) next = now;
+    else if (left !== null && samePass(counts, left)) next = stays ? left : now;
+    else continue;
+    const { passCompany: own, ...rest } = v;
+    if (normalizePassCompany(own) === next) continue;
+    out.push(next === null ? rest : { ...rest, passCompany: next });
+  }
+  return out;
+}
+
+/**
+ * R-829: `sent` = the last tap on Save asked to move the earlier visits, and no answer came. When the same open form puts the
+ * old company back, those visits come back with it. Null: nothing to bring back. PURE.
+ */
+export function moveBackFrom(sent: { from: string; to: string } | null, company: string | null): string | null {
+  return sent !== null && company !== null && samePass(sent.from, company) ? sent.to : null;
+}
+
+/** R-829: the visits before `today` that count for the member's pass company, and the day of the first one. PURE. */
+export function earlierPassVisits(member: Member, visits: readonly Visit[], today: DateISO): { n: number; since: DateISO } | null {
+  const days = visits
+    .filter((v) => v.memberId === member.id && v.visitedOn < today)
+    .filter((v) => {
+      const counts = passCompanyOfVisit(v, member);
+      return counts !== null && samePass(counts, member.passCompany);
+    })
+    .map((v) => v.visitedOn)
+    .sort();
+  return days.length > 0 ? { n: days.length, since: days[0] } : null;
+}
+
+/** R-829: this month's visits for the company named on the member's tile. PURE. */
+export function passVisitsForTile(member: Member | undefined, visits: readonly Visit[], today: DateISO): number {
+  if (!member || !isPassMember(member)) return 0;
+  return visits.filter((v) => {
+    if (v.memberId !== member.id || monthOfDay(v.visitedOn) !== monthOfDay(today)) return false;
+    const counts = passCompanyOfVisit(v, member);
+    return counts !== null && samePass(counts, member.passCompany);
+  }).length;
 }
 
 // ---------------------------------------------------------------- the monthly count

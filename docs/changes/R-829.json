@@ -32,25 +32,38 @@
   "dark": false,
   "file_boundary": [
     "apps/dashboard/e2e/member-edit-own-fields.spec.mjs",
+    "apps/dashboard/e2e/offline3.spec.mjs",
+    "apps/dashboard/e2e/pass-visits-stay-uat.spec.mjs",
+    "apps/dashboard/e2e/pass.spec.mjs",
+    "apps/dashboard/src/crm/data/adapter.ts",
     "apps/dashboard/src/crm/data/cloud.ts",
     "apps/dashboard/src/crm/data/local.ts",
     "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/members.ts",
     "apps/dashboard/src/crm/logic/passMembers.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/types.ts",
     "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
     "apps/dashboard/test/crm/members.test.ts",
     "apps/dashboard/test/crm/offlinePayments.test.ts",
+    "apps/dashboard/test/crm/passMembers.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
     "docs/changes/R-829.json",
     "docs/system-map/**"
   ],
   "screens": [
-    "Edit member form"
+    "Edit member form",
+    "Member page",
+    "Pass visits"
   ],
   "neighbour_screens": [
-    "Member page",
-    "Members"
+    "Members",
+    "Today",
+    "Visits"
   ],
   "gates": {
     "G0_family": {
