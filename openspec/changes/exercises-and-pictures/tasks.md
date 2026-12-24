@@ -144,7 +144,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 5.3 (proof: the line is in the file) `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones
   now have pictures."
   Do not add it to `WHATS_NEW_LOG`: that happens at the release.
-- [ ] 5.4 (proof: the system map test in ci.yml) `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
+- [ ] 5.4 (proof: a green `system-map.yml` run) `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
   with ", captions Start, End, Hold, During the exercise". Add `file#apps/mobile/scripts/build-exercise-pictures.py` to the sources of
   F-phone-711 (the scan does not know it). Add `file#apps/mobile/src/tracker/plans/fit.ts` to the sources of F-phone-924 when it is missing.
 - [ ] 5.5 (`docs/OWNER-INBOX.md`; proof: the rows) Tracker: rows F597 and F603 get "part 1 built", the 64 without a current picture (25 with the old grey line drawing, 39 with steps only), and parts 2 and 3 by number. Add one new row: "Add the 20 new exercises to the trainers' list and
