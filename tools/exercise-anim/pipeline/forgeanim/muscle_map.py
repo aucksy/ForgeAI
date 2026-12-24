@@ -5,6 +5,7 @@ REST pose (a UV map), so the shapes have clean edges, lie on the skin and move w
 half and mirrored: TRUNK (x = angle round the trunk from the spine, y = height) and ARM (x = along the upper arm,
 y = angle round it). Plain numpy: the same file runs in Blender and in a quick test without Blender.
 Picture channels: R = main muscle, G = helping muscle, B = lines (1 = border of a muscle, about 0.5 = fibre)."""
+import json, os
 import numpy as np
 
 MM = 0.0005                       # metres per picture point
@@ -30,6 +31,7 @@ SHAPES = {
     "biceps": ("arm", [("p", .30, 8), ("p", .42, 40), ("p", .60, 50), ("p", .78, 42), ("p", .93, 12), ("p", .95, -5), ("p", .80, -45), ("p", .60, -55), ("p", .42, -42), ("p", .31, -10)],
                [[("p", .40, 0), ("p", .62, 3), ("p", .88, 0)]]),
 }
+SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
 ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps"}
 

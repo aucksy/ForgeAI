@@ -216,14 +216,13 @@ def write_map(body, rig, pos, normals):
         (me.uv_layers.get(nm) or me.uv_layers.new(name=nm)).data.foreach_set("uv", a.ravel())
     if act:
         me.uv_layers.active = me.uv_layers[act]
-    skin = np.unique(np.concatenate([list(p.vertices) for p in me.polygons if P[list(p.vertices)][:, 2].mean() > .9]))   # helper points stay out below
-    write_map.rest = (P, N, LM, skin)
+    write_map.rest = (P[:13380], N[:13380], LM)   # the skin only: MakeHuman's helper points come after it
 
 
 def paint(primary, secondary):
     """Draw this exercise's muscles into the two pictures the skin reads."""
     from . import muscle_map as MM, look
-    P, N, LM, _ = write_map.rest
+    P, N, LM = write_map.rest
     for nm, a in zip(("FA_MapTrunk", "FA_MapArm"), MM.pictures(primary, secondary, P, N, LM["shoulder"], LM["elbow"])):
         im = look.map_image(nm); px = np.ones(a.shape[:2] + (4,), np.float32); px[..., :3] = a
         im.pixels.foreach_set(px.ravel()); im.update()

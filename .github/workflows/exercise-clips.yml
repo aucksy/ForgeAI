@@ -160,7 +160,7 @@ jobs:
           ls $O/${K}__start.png $O/cu
 
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.mode == 'lever' }}
+        if: ${{ always() && inputs.mode == 'lever' }}
         with:
           name: lever-${{ matrix.key }}
           path: |

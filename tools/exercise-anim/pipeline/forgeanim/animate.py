@@ -174,8 +174,8 @@ class Clip:
             self.calm_armpits(self.spec["skin"]["calm_armpits"])
         R.set_grip(self.rig, 1.0, 1.0)
         self.G = {s: R.measure_grip(self.rig, s) for s in R.SIDES}
-        if spec.get("grip_fit"):   # a hand fitted round THIS handle in numbers (24 Dec 2026): palm, fingers and thumb touch it
-            self.G = R.fit_grip(self.rig, spec["grip_fit"])
+        if self.spec.get("grip_fit"):   # a hand fitted round THIS handle in numbers (24 Dec 2026): palm, fingers and thumb touch it
+            self.G = R.fit_grip(self.rig, self.spec["grip_fit"])
         self.Gphi = {s: R.grip_forearm_angle(self.rig, s, self.G[s]) for s in R.SIDES}
 
     def calm_armpits(self, cfg):

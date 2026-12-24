@@ -7,9 +7,9 @@ Ends with one CHECK line per rule: PASS or FAIL."""
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json as _j   # the recipe names its look; it must be known before the look is loaded (24 Dec 2026)
-_s = _j.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8")).get("style")
-if _s:
-    os.environ.setdefault("FA_STYLE", _s)
+_s = _j.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8"))
+for _k, _v in {**({"FA_STYLE": _s["style"]} if _s.get("style") else {}), **_s.get("env", {})}.items():   # "env": look settings of the recipe
+    os.environ.setdefault(_k, _v if isinstance(_v, str) else _j.dumps(_v))
 import bpy
 import numpy as np
 from mathutils import Vector

@@ -2,7 +2,7 @@
 
 Every visual constant lives here so 400 clips stay identical.
 """
-import os
+import json, os
 import bpy
 from mathutils import Vector
 from . import MH, MAPS
@@ -72,12 +72,14 @@ TINTS = {
     "blue": (("#1E88E5", "#1770C4"), ("#A6D2F8", "#86BBE9")),
     "teal": (("#12A594", "#0B8A7C"), ("#9BE0D6", "#7BCBC0")),
 }
+TINTS.update(json.loads(os.environ.get("FA_TINTS", "{}")))
 TINT = TINTS[os.environ.get("FA_TINT", "orange")]
 if MUSCLE:
     PALETTE["bg"] = "#FFFFFF"
     TOON.update({"skin": ("#ECEAE7", "#CFCCCA"), "hair": ("#4B4A4C", "#363537"), "shorts": ("#4A4F57", "#363A41"),
                  "FA_Frame": ("#DDE1E6", "#BCC3CB"), "FA_Chrome": ("#E6E9ED", "#BAC1C9"), "FA_Pad": ("#4C525B", "#383D44"),
                  "FA_Iron": ("#59606A", "#434951"), "FA_Rubber": ("#3A3F46", "#2A2E34")})
+    TOON.update({k: tuple(v) for k, v in json.loads(os.environ.get("FA_MTOON", "{}")).items()})
 LINE = os.environ.get("FA_LINE", "#1E2228")              # outline colour
 LINE_PX = float(os.environ.get("FA_LINE_PX", 3.0))        # outline width in pixels at the 768 px still
 LIGHT_CAM = (-0.45, 0.55, 0.70)                          # light from the upper left, in front (camera space)
