@@ -4,6 +4,9 @@ name: Apple Watch pictures
 # Lives only on the branch lab/apple-watch-design; pushed as try/apple-watch-pictures, because a push to lab/ starts a phone round too. No iPhone app, no Apple account, no signing. A Linux job compiles the
 # shared rules first, so a small fault never costs Mac time; a red test of the link stops nothing here (apple-watch.yml
 # guards it). A find in a picture never makes the job red: it stands in report.md and in the summary.
+# Part B (24 Dec 2026): the same job also builds the real watch app without the iPhone app around it (WatchAppCheck in
+# project.yml) and opens its live page one time. When it does not compile, the pictures are still taken and the job is red
+# at its end. This file never goes to main: apple-watch.yml gets the picture job.
 on:
   push:
     branches: [lab/apple-watch-design, try/apple-watch-pictures]
@@ -100,17 +103,69 @@ jobs:
             exit 1
           fi
           tail -3 "$OUT/build.log"
-          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-watchsimulator/*.app | head -1)
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-watchsimulator/WatchPictures.app)
           [ -n "$APP" ] || { echo "::error::The build passed but made no app."; exit 1; }
           echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Build the real watch app (told now, red at the end)
+        if: ${{ !cancelled() }}
+        working-directory: apps/mobile/targets/watch-pictures
+        run: |
+          set -o pipefail
+          if xcodebuild -project WatchPictures.xcodeproj -scheme WatchAppCheck -configuration Release \
+               -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+               ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO build > "$OUT/build-app.log" 2>&1; then
+            CHECK=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-watchsimulator/WatchAppCheck.app)
+            echo "CHECK=$CHECK" >> "$GITHUB_ENV"
+            echo "The real watch app compiles." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "The real watch app does NOT compile:"; grep -E "error:" "$OUT/build-app.log" | sort -u | head -80; } | tee -a "$GITHUB_STEP_SUMMARY"
+            tail -60 "$OUT/build-app.log"
+          fi
+          grep -E "warning:" "$OUT/build-app.log" | grep -v -i appintents | sort -u | head -40 || true
 
       - name: Pictures and checks
         # Task A.18: the pages of a set, a rest, "Rest over" and "How hard was it?", on the smallest and the usual watch.
         # Empty = all pages, all watches.
         env:
-          ONLY: W01,W13,W02,W03,W04,W05,W06,W07,W08,W09,W10,W11,W32,W33,W42,W60,W61,W12,W59,W15,W16,W17,W18,W19,W20,W50,W53,W63,W64,W21,W65,W45,W57,W66,W67,D,W22,W23,W25,W26,W27,W28,W29,W30,W31,W41,W43,W44
+          ONLY: W01,W13,W02,W03,W04,W05,W06,W07,W08,W09,W10,W11,W32,W33,W34,W35,W36,W37,W38,W42,W60,W61,W12,W59,W15,W16,W17,W18,W19,W20,W50,W53,W63,W64,W21,W65,W45,W57,W66,W67,D,W22,W23,W25,W26,W27,W28,W29,W30,W31,W41,W43,W44
           WATCHES: 40mm,46mm
         run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT" --only "$ONLY" --sizes "$WATCHES"
+
+      # With no iPhone beside it the live page is "Phone not connected". It proves that the app starts, draws and stays.
+      - name: The live page opens (told now)
+        if: always() && env.CHECK != ''
+        run: |
+          python3 - "$CHECK" "$OUT" <<'PY'
+          import json, subprocess, sys, time
+          app, out = sys.argv[1], sys.argv[2]
+          def sim(*a, limit=180):
+              try: r = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=limit)
+              except subprocess.TimeoutExpired: return 124, "no end after %d s" % limit
+              return r.returncode, (r.stdout + r.stderr).strip()
+          devices = json.loads(subprocess.run(["xcrun", "simctl", "list", "devices", "available", "-j"], capture_output=True, text=True).stdout)["devices"]
+          watches = [d for run, ds in devices.items() if "watchOS" in run for d in ds if "46mm" in d["name"]]
+          said = []
+          if not watches:
+              said.append("CLOUD: no 46 mm watch on this Mac")
+          else:
+              watch = sorted(watches, key=lambda d: d["state"] != "Booted")[0]["udid"]
+              if sim("list", "devices", "booted")[1].find(watch) < 0: said.append("boot %s" % (sim("boot", watch),))
+              said.append("ready %s" % sim("bootstatus", watch, "-b", limit=400)[0])
+              said.append("install %s" % (sim("install", watch, app),))
+              code, text = sim("launch", watch, "com.mettleup.watchcheck")
+              said.append("launch %d %s" % (code, text))
+              for second in (5, 15, 40):
+                  time.sleep(second if second == 5 else second - 5 if second == 15 else 25)
+                  sim("io", watch, "screenshot", "--type=png", "%s/live-46mm-%02ds.png" % (out, second))
+              alive = "com.mettleup.watchcheck" in sim("spawn", watch, "launchctl", "list")[1]
+              said.append("after 40 s the app %s" % ("still runs" if alive else "is GONE"))
+          print("\n".join(said))
+          open(out + "/live.txt", "w").write("\n".join(said) + "\n")
+          PY
+          { echo "The live page:"; cat "$OUT/live.txt"; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$OUT/crashes"
+          find ~/Library/Logs/DiagnosticReports -name 'WatchAppCheck*' -exec cp {} "$OUT/crashes/" \; 2>/dev/null || true
 
       - name: The report in the summary
         if: always()
@@ -124,3 +179,7 @@ jobs:
           path: watch-pictures
           if-no-files-found: warn
           retention-days: 14
+
+      - name: The real watch app must compile
+        if: always()
+        run: '[ -n "$CHECK" ] || { echo "::error::The real watch app does not compile: build-app.log"; exit 1; }'

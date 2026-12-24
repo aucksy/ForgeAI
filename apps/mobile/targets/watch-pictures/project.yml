@@ -1,5 +1,7 @@
 # A small watch app of its own, only for the pictures of the Apple Watch pages (plan apple-watch-screens, part A).
 # XcodeGen makes the Xcode project from this file on the cloud Mac. No member ever gets this app.
+# The second target, WatchAppCheck, is the real watch app (targets/watch with the shared link files) without the iPhone app
+# around it: it shows in 1 minute, not in 33, that the watch app compiles and that its live page opens.
 name: WatchPictures
 options:
   deploymentTarget:
@@ -33,7 +35,40 @@ targets:
         SWIFT_VERSION: "5.0"
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
+  WatchAppCheck:
+    type: application
+    platform: watchOS
+    sources:
+      - path: ../../targets/watch
+        excludes:
+          - "**/*.md"
+          - "**/*.js"
+          - Info.plist
+          - WatchLink
+          - fonts
+      - path: ../../targets/watch/fonts
+        buildPhase: resources
+        excludes:
+          - "*.md"
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink
+    info:
+      path: CheckInfo.plist
+      properties:
+        WKApplication: true
+        WKWatchOnly: true
+        CFBundleDisplayName: MettleUp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mettleup.watchcheck
+        TARGETED_DEVICE_FAMILY: "4"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
 schemes:
+  WatchAppCheck:
+    build:
+      targets:
+        WatchAppCheck: all
   WatchPictures:
     build:
       targets:
