@@ -99,7 +99,8 @@ import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore
 
 // The phone's native part, as far as the real `peekPendingDone` needs it: it shows the request that waits and keeps it.
 // restCard.ts loads it with require() inside a function, which vi.mock does not reach (as in firstSetPath.test.ts).
-const native: { peekPendingDone?: () => Record<string, unknown> | null } = { peekPendingDone: () => pending };
+// `takeQueuedTicks` (the sets that the phone took with the app closed) is there only in the test that needs it.
+const native: { peekPendingDone?: () => Record<string, unknown> | null; takeQueuedTicks?: () => string | null } = { peekPendingDone: () => pending };
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
 const realLoad = loader._load;
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
@@ -509,6 +510,43 @@ describe('the request kept for the app', () => {
     doneListener?.({ kind: 'done' });
     expect(JSON.stringify(sets())).toBe(after);
     nothingShown();
+  });
+
+  // R-1170 (openspec watch-small-faults), scenario X1: the phone's real code saves the effort 9.5 of the watch as 9.5.
+  const NINE_AND_A_HALF = '{"w":82.5,"r":7,"rpe":9.5,"unit":"kg"}';
+  const savedWith95 = { done: true, weightKg: 82.5, reps: 7, rpe: 9.5 };
+  it('X1: an effort of 9.5 from the watch is saved as 9.5 with the phone app open', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ hydrated: true });
+    start();
+    pending = lateSet({ at: 4_999_000, log: NINE_AND_A_HALF });
+    const req = parsePendingDone(pending)!;
+    expect(decideRestDone(req, useActiveWorkout.getState(), noTarget, 5_000_000)).toMatchObject({ do: 'tick', setKey: 's2', log: { rpe: 9.5 } });
+    doneListener?.({ kind: 'done' });
+    expect(pending).toBeNull();
+    expect(sets()[1]).toMatchObject(savedWith95);
+    expect(sets()[2].done).toBe(false);
+  });
+
+  it('X1: an effort of 9.5 from the watch is saved as 9.5 from the queue, after the phone app was closed', () => {
+    let queue: string | null = JSON.stringify([
+      { workout: 1_000_000, exKey: 'a', setKey: 's2', values: '80|8||', label: 'Bench Press, set 2', at: 4_900_000, log: NINE_AND_A_HALF },
+    ]);
+    native.takeQueuedTicks = () => {
+      const q = queue;
+      queue = null;
+      return q;
+    };
+    try {
+      start();
+      expect(sets()[1].done).toBe(false); // the workout is not read back yet
+      useActiveWorkout.setState({ hydrated: true });
+      expect(queue).toBeNull();
+      expect(sets()[1]).toMatchObject({ ...savedWith95, doneAt: 4_900_000 });
+      expect(sets()[2].done).toBe(false);
+    } finally {
+      delete native.takeQueuedTicks;
+    }
   });
 
   it('K2, K3: late, and another workout, an edit, a past log, a removed set, or ticked already: no set changes, nothing is shown', () => {

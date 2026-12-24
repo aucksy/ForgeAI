@@ -1637,6 +1637,40 @@ e_ask_middle() { # K-ask-middle: a workout starts while question 2 stands there;
   elif [ -z "$E_GOT" ]; then result K-ask-middle INFO "the set showed; the screen after the workout could not be read ($E_LAST)"
   elif [ "$E_GOT" = "alerts" ] && [ "$E_GOTNO" = "$no" ]; then result K-ask-middle PASS "a workout started at question 2: the set in 3 looks, then the same question with \"$no\" again"
   else result K-ask-middle FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not the alerts question with \"$no\""; fi
+  if [ "$E_GOT" = "alerts" ] && [ "$E_GOTNO" = "$no" ]; then e_ask_reopen "$no"
+  else result K-ask-reopen INFO "not decided: question 2 was not on screen after the workout"; fi
+}
+e_reopen() { # HOME, then MettleUp in the normal way. 0 = the watch's log shows both, and D_MARK stands before the new start
+  d_mark
+  adb shell input keyevent KEYCODE_HOME || true
+  d_wait 12 d_line 'diag .* stop ' || return 1
+  sleep 2
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  d_wait 12 d_line 'diag .* resume '
+}
+e_ask_reopen() { # number: K-ask-reopen, scenario "He does not look at the watch after the workout": nobody answers the
+  # question, MettleUp is left and opened again, and the same question has to come back with the same number
+  local end last="?"
+  if ! e_reopen; then result K-ask-reopen INFO "not decided: the watch's log does not show that MettleUp left the screen and came back"; return; fi
+  end=$((SECONDS + 20))
+  while :; do
+    e_look e-question-2-reopen
+    [ "$E_IS" = "?" ] || last="$E_IS"
+    case "$E_IS" in hr|alerts|alarms|question) break ;; esac
+    [ "$SECONDS" -ge "$end" ] && break
+  done
+  e_pic e-question-2-reopen
+  if [ "$E_IS" = "alerts" ] && [ "$E_NO" = "$1" ]; then result K-ask-reopen PASS "question 2 was not answered; MettleUp was left and opened again, and it came back with \"$1\""
+  elif [ "$E_IS" = "alerts" ] && [ -z "$E_NO" ]; then result K-ask-reopen INFO "question 2 came back; its number could not be read"
+  elif d_line 'diag .* stop '; then result K-ask-reopen INFO "not decided: MettleUp left the screen again by itself (last: $last)"
+  elif [ "$E_IS" = "calm" ]; then result K-ask-reopen FAIL "question 2 was not answered; MettleUp was opened again, and the question did not come back in 20 s"
+  else
+    case "$E_IS" in
+      hr|alerts|alarms|question) result K-ask-reopen FAIL "MettleUp was opened again, and there came $E_IS with \"$E_NO\", not the alerts question with \"$1\"" ;;
+      *) result K-ask-reopen INFO "not decided: the screen after the new start could not be read (last: $last)" ;;
+    esac
+  fi
 }
 e_ask_link() { # K-ask-link: the phone's link opened the app and the workout comes late: the question waits 15 s
   local looks="" t0 n is s e t early=0 late=0 first=0 bad=0
@@ -1778,6 +1812,54 @@ e_ask_steps() { # K-ask-steps: "Not now" to all; the steps question comes at the
   else
     result K-ask-steps INFO "not decided: no steps question at the next opening (screen: $last, this image counts steps: $D_CAN)"
   fi
+}
+e_perms_are() { # true|false: does the watch say this of heart rate and of alerts?
+  local x p
+  x="$(adb shell dumpsys package $PKG 2>/dev/null | tr -d '\r')"
+  for p in BODY_SENSORS POST_NOTIFICATIONS; do
+    [ "$(grep -c "android.permission.$p: granted=$1" <<< "$x")" != "0" ] || return 1
+  done
+}
+e_perms() { # grant|revoke: heart rate and alerts, as in the watch's settings. 0 = the watch says so too
+  local p want=true
+  [ "$1" = "revoke" ] && want=false
+  for p in BODY_SENSORS POST_NOTIFICATIONS health.READ_HEART_RATE; do # the third one only from Wear OS 6 on
+    adb shell pm "$1" $PKG android.permission.$p >/dev/null 2>&1 || true
+  done
+  d_wait 6 e_perms_are "$want"
+}
+e_ask_revoked() { # K-ask-revoked, scenario "A permission is taken away later": the member allowed something on its page and
+  # takes it away in the watch's settings. The spec wants: MettleUp does not ask again. So for 10 seconds after the next
+  # start: no question about heart rate, alerts or Alarms & reminders. The steps question is not part of it: it may still
+  # wait for its first answer. The answers come from K-ask-steps; an answer by "Allow" is saved under the same names.
+  local t0 i bad="" late=0
+  if [ "$(e_key askedHr)$(e_key askedNotif)$(e_key askedExact)" != "111" ]; then
+    result K-ask-revoked INFO "not decided: the questions have no saved answers from K-ask-steps"
+    return
+  fi
+  if ! e_perms grant || ! e_reopen; then
+    result K-ask-revoked INFO "not decided: MettleUp was not opened with heart rate and alerts allowed"
+    return
+  fi
+  if ! e_perms revoke; then result K-ask-revoked INFO "not decided: the watch did not take the permissions away"; return; fi
+  adb shell am force-stop $PKG || true # a new start, also on a watch that does not end the app for this
+  sleep 1
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  if ! d_wait 20 d_line 'diag .* resume '; then result K-ask-revoked INFO "not decided: the watch's log does not show the new start"; return; fi
+  t0=$SECONDS
+  while [ $((SECONDS - t0)) -lt 10 ]; do
+    i=$((SECONDS - t0)) # the start of the look: the page was there at that time or later
+    e_look e-revoked
+    case "$E_IS" in
+      hr|alerts|alarms) bad="$E_IS${E_NO:+, \"$E_NO\"}"; break ;;
+      calm|question) late=$i ;;
+    esac
+  done
+  e_pic e-revoked
+  if [ -n "$bad" ]; then result K-ask-revoked FAIL "heart rate and alerts were allowed and then taken away, and MettleUp asks again ($bad)"
+  elif [ "$late" -ge 5 ]; then result K-ask-revoked PASS "heart rate and alerts were allowed and then taken away: no question about them ${late} s after the new start"
+  else result K-ask-revoked INFO "not decided: the page 5 to 10 s after the new start could not be read ($E_IS)"; fi
 }
 e_away() { local w; w="$(e_front)"; [ -n "$w" ] && [ "${w%%/*}" != "$PKG" ]; } # 0 = another app is in front
 e_ask_settings() { # K-ask-settings: a workout comes while he is in the watch's settings: "Open settings" is no answer
@@ -1947,6 +2029,7 @@ e_first() { # part E in its order
   e_ask_dialog
   e_ask_swipe
   e_ask_steps
+  e_ask_revoked
   e_ask_settings
   e_ask_buzz
   e_buzz_closed

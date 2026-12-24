@@ -632,6 +632,88 @@ describe('(f) a set that outlives the app waits for the phone\'s items (R-1170, 
   });
 });
 
+/** (f), R-1171: a first question shows only at `askNow`, which turns true only after the phone's stored items were read. */
+const askFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const count = (code: string, text: string): number => code.split(text).length - 1;
+  const from = main.indexOf('LaunchedEffect(calm, heldRead, linkAt, frontAt) {');
+  const yes = main.indexOf('askNow = true');
+  const guard = main.indexOf('if (!calm || !heldRead) return@LaunchedEffect', from);
+  if (from < 0 || guard < from || yes < guard || count(main, 'askNow = true') !== 1) {
+    out.push('`askNow = true` has to stand one time, in LaunchedEffect(calm, heldRead, linkAt, frontAt), after `if (!calm || !heldRead) return@LaunchedEffect`. What to do: put it back, or a question shows before the open workout is on the watch.');
+  }
+  for (const line of ['val hrAsk = askHeartRate && askNow', 'val alertsAsk = askAlerts && askNow']) {
+    if (!main.includes(line)) out.push(`\`${line}\` is gone. What to do: put it back, or this question does not wait for the phone's items.`);
+  }
+  if (count(main, 'heldRead = true') !== 1 || !fnBody(main, 'resumeHeld').includes('heldRead = true')) {
+    out.push('`heldRead = true` has to stand one time, in resumeHeld, which comes after the phone\'s items.');
+  }
+  return out;
+};
+
+// Scenario "The watch app is installed or opened in the middle of a workout" (openspec watch-questions-wait).
+describe('(f) no question before the phone\'s data is read (R-1171)', () => {
+  it('the two question pages wait for askNow, and askNow waits for heldRead', () => {
+    expect(askFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a question that does not wait', () => {
+    const guard = '      if (!calm || !heldRead) return@LaunchedEffect\n';
+    const good = `  override fun onCreate() {\n    LaunchedEffect(calm, heldRead, linkAt, frontAt) {\n      askNow = false\n${guard}      askNow = true\n    }\n    val hrAsk = askHeartRate && askNow\n    val alertsAsk = askAlerts && askNow\n  }\n  private fun resumeHeld() {\n    heldRead = true\n  }\n`;
+    expect(askFaults(good)).toEqual([]);
+    expect(askFaults(good.replace(guard, ''))).toHaveLength(1);
+    expect(askFaults(good.replace(' || !heldRead', ''))).toHaveLength(1);
+    expect(askFaults(good.replace('      askNow = false\n', '      askNow = true\n'))).toHaveLength(1);
+    expect(askFaults(good.replace('askHeartRate && askNow', 'askHeartRate'))).toHaveLength(1);
+    expect(askFaults(`${good}  override fun onStart() {\n    heldRead = true\n  }\n`)).toHaveLength(1);
+  });
+});
+
+/** (f), R-1171: each function that opens the watch's own Allow box, and what it opens it with. */
+const ALLOW_BOXES = [
+  ['requestAll', 'ask.launch('],
+  ['allowNotifications', 'askNotif.launch('],
+  ['allowSteps', 'askStepsPermission.launch('],
+] as const;
+const boxFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const gate = 'if (!mayOpenBox()) return';
+  for (const [fn, open] of ALLOW_BOXES) {
+    const body = fnBody(main, fn);
+    const at = body.indexOf(gate);
+    if (at < 0 || body.indexOf(open) < at) {
+      out.push(`${fn} needs \`${gate}\` before \`${open}\`. What to do: put it back, or two quick taps on Allow ask two times.`);
+    }
+  }
+  const all = main.match(/\.launch\(/g)?.length ?? 0;
+  if (all !== ALLOW_BOXES.length) out.push(`MainActivity opens a box in ${all} places, and this test knows ${ALLOW_BOXES.length}. What to do: add the new one to ALLOW_BOXES.`);
+  if (!/\{\s*if \(boxOpen\) return false\s+boxOpen = true\s/.test(fnBody(main, 'mayOpenBox'))) {
+    out.push('mayOpenBox has to begin with `if (boxOpen) return false` and then `boxOpen = true`. What to do: put it back, or the second tap opens a second box.');
+  }
+  return out;
+};
+
+// Scenario "Two taps on Allow" (openspec watch-questions-wait): one box opens.
+describe('(f) two taps on Allow open one box (R-1171)', () => {
+  it('all three Allow paths ask mayOpenBox first, and it says no while a box is open', () => {
+    expect(boxFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a path that does not ask, one more path, and a gate that is always open', () => {
+    const gate = '    if (!mayOpenBox()) return\n';
+    const no = '    if (boxOpen) return false\n';
+    const path3 = (fn: string, open: string): string => `  private fun ${fn}() {\n${gate}    ${open}x)\n  }\n`;
+    const good = `  private fun mayOpenBox(): Boolean {\n${no}    boxOpen = true\n    return true\n  }\n${ALLOW_BOXES.map(([fn, open]) => path3(fn, open)).join('')}`;
+    expect(boxFaults(good)).toEqual([]);
+    for (const [fn, open] of ALLOW_BOXES) {
+      expect(boxFaults(good.replace(path3(fn, open), path3(fn, open).replace(gate, '')))).toEqual([expect.stringContaining(fn)]);
+      expect(boxFaults(good.replace(path3(fn, open), `  private fun ${fn}() {\n    ${open}x)\n${gate}  }\n`))).toHaveLength(1);
+    }
+    expect(boxFaults(good.replace(no, ''))).toHaveLength(1);
+    expect(boxFaults(`${good}  private fun other() {\n    ask.launch(x)\n  }\n`)).toHaveLength(1);
+  });
+});
+
 /** (g) The numbers in the watch's `val RPE = listOf(...)`; null = there is no such line. */
 const watchEfforts = (code: string): number[] | null => {
   const m = /\bval RPE = listOf\(([^)]*)\)/.exec(code);
