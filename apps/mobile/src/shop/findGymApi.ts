@@ -43,7 +43,7 @@ async function fetchJson(url: string, init?: RequestInit): Promise<{ status: num
 }
 
 /** Which MettleUp gyms list the proven number (gymApi.apiFindGyms, 0068). */
-export const findGyms = apiFindGyms;
+export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 
 /** Start the WhatsApp check for this 10-digit number. */
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
