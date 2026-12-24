@@ -421,10 +421,13 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
         }
         return 'none';
       }
-      const wrong = Number(row.wrong_msgs) + 1;
-      await env.WEB.prepare(`UPDATE phone_inbound SET wrong_msgs = ?, state = ? WHERE id_key = ? AND state IN ${LIVE}`)
-        .bind(wrong, wrong >= MAX_WRONG ? 'dead' : 'wrong_number', row.id_key)
-        .run();
+      // Counted in the statement: messages at the same moment are each counted.
+      const counted = await env.WEB.prepare(
+        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
+      )
+        .bind(MAX_WRONG, row.id_key)
+        .first();
+      const wrong = Number(counted?.wrong_msgs ?? row.wrong_msgs);
       log.warn(`[phone-inbound] code sent from a different number (${wrong} of ${MAX_WRONG}) from=${tail(from)}`);
       return 'wrong_number';
     }

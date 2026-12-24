@@ -34,6 +34,10 @@
 // R-1184 (23 Dec 2026): while that way is set up, /send and /verify are closed (NOT_AVAILABLE), also when its table cannot
 // be read: no screen uses them then. They answer again when "Verify with WhatsApp" is not set up.
 
+import { limitNet, took } from './oneStep.js';
+
+/** One form for one network (oneStep.js holds it, for every limit). */
+export { limitNet as callerNet };
 import { handleInbound, inboundAvailable, inboundConfigured } from './phoneInbound.js';
 import { indianMobile as typedMobile } from '../../packages/theme/src/indianMobile.ts';
 
@@ -106,36 +110,6 @@ export function sameText(a, b) {
 export const codeHash = (secret, id, code) => hmacHex(secret, `code:${id}:${code}`);
 export const phoneKey = (secret, phone) => hmacHex(secret, `phone:${phone}`);
 export const ipKey = async (secret, ip) => (await hmacHex(secret, `ip:${ip}`)).slice(0, 32);
-
-/**
- * One form for one network, as the gym server has it (supabase 0178 _ip_form): an IPv4 as it is, an IPv4 inside IPv6 as
- * that IPv4, any other IPv6 as its first 64 bits ("2001:db8:0:1::/64"). Text that is no address stays as it is. PURE.
- */
-export function callerNet(ip) {
-  const text = String(ip ?? '');
-  const t = text.trim().toLowerCase();
-  const v4 = (s) => {
-    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
-    const n = m ? m.slice(1).map(Number) : null;
-    return n && n.every((x) => x <= 255) ? n : null;
-  };
-  const plain = v4(t);
-  if (plain) return plain.join('.');
-  // An IPv4 at the end ("::ffff:1.2.3.4") becomes its two groups.
-  const cut = t.lastIndexOf(':') + 1;
-  const end = v4(t.slice(cut));
-  const six = end ? `${t.slice(0, cut)}${((end[0] << 8) | end[1]).toString(16)}:${((end[2] << 8) | end[3]).toString(16)}` : t;
-  const halves = six.split('::');
-  if (!six.includes(':') || halves.length > 2) return text;
-  const [head, rest] = halves.map((h) => (h ? h.split(':') : []));
-  const missing = 8 - head.length - (rest ? rest.length : 0);
-  if (rest ? missing < 1 : missing !== 0) return text;
-  const groups = [...head, ...Array(missing).fill('0'), ...(rest ?? [])];
-  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return text;
-  const n = groups.map((g) => parseInt(g, 16));
-  if (n.slice(0, 5).every((g) => g === 0) && n[5] === 0xffff) return [n[6] >> 8, n[6] & 255, n[7] >> 8, n[7] & 255].join('.');
-  return `${n.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64`;
-}
 
 /** The proof the gym server checks (0061 _phone_proof). */
 export async function makeProof(secret, purpose, phone, nowMs, nonce = hex(crypto.getRandomValues(new Uint8Array(16)))) {
@@ -235,6 +209,30 @@ async function sentToday(env, nowMs) {
   return Number(row?.n ?? 0);
 }
 
+/**
+ * One ask, written only while its number and its address (`ik`, at most `perIp` an hour) are under their limits: the
+ * count and the write are one step. Also used by phoneInbound.js. -> {ok: true, id} (id null = the database gave none)
+ * or {ok: false}: never an id then, it would be the row of somebody else.
+ */
+export async function takeAsk(db, { now, pk, ik, perIp }) {
+  const ins = await db
+    .prepare(
+      'INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) SELECT ?1, ?2, ?3, 0' +
+        ' WHERE (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?4) < ?5' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?6) < ?7' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?8) < ?9' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE ip_key = ?3 AND at > ?6) < ?10',
+    )
+    .bind(now, pk, ik, now - MIN, LIMITS.perMinute, now - HOUR, LIMITS.perHour, now - DAY, LIMITS.perDay, perIp)
+    .run();
+  return took(ins) ? { ok: true, id: ins.meta.last_row_id ?? null } : { ok: false };
+}
+
+/** The loud line of a full day (the owner must see it in the logs). */
+function capReached(cap) {
+  console.error(`[phone-code] DAILY CAP REACHED: ${cap} WhatsApp codes sent today (India day). Sending is OFF until midnight IST. Raise PHONE_CODE_DAILY_CAP only if this is real use.`);
+}
+
 /** On, and today's cap not reached. Errors (no table yet) = off. */
 export async function isAvailable(env, nowMs = Date.now()) {
   if (!configured(env)) return false;
@@ -309,7 +307,7 @@ async function send(request, env, rpc, fetcher, now, ctx) {
 
   const secret = env.PHONE_CODE_SECRET;
   const pk = await phoneKey(secret, phone);
-  const ik = await ipKey(secret, request.headers.get('CF-Connecting-IP') || 'unknown');
+  const ik = await ipKey(secret, limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'));
   let askId;
   try {
     const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
@@ -318,20 +316,12 @@ async function send(request, env, rpc, fetcher, now, ctx) {
     if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: 'TOO_MANY' }, over.why ?? 'one a minute');
     // Counted before anything else, so every later answer costs one ask, account or not.
     // R-1184: the limits stand in the same step that writes the ask, so asks in the same moment cannot all pass.
-    const ins = await env.WEB.prepare(
-      'INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) SELECT ?1, ?2, ?3, 0' +
-        ' WHERE (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?4) < ?5' +
-        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?6) < ?7' +
-        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?8) < ?9' +
-        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE ip_key = ?3 AND at > ?6) < ?10',
-    )
-      .bind(now, pk, ik, now - MIN, LIMITS.perMinute, now - HOUR, LIMITS.perHour, now - DAY, LIMITS.perDay, LIMITS.perIpHour)
-      .run();
-    if (Number(ins?.meta?.changes ?? 0) !== 1) return refused(429, { error: 'TOO_SOON', retryAfter: 60 }, 'another ask took the place in the same moment');
-    askId = ins?.meta?.last_row_id;
+    const ask = await takeAsk(env.WEB, { now, pk, ik, perIp: LIMITS.perIpHour });
+    if (!ask.ok) return refused(429, { error: 'TOO_SOON', retryAfter: 60 }, 'another ask took the place in the same moment');
+    askId = ask.id;
     const cap = dailyCap(env);
     if ((await sentToday(env, now)) >= cap) {
-      console.error(`[phone-code] DAILY CAP REACHED: ${cap} WhatsApp codes sent today (India day). Sending is OFF until midnight IST. Raise PHONE_CODE_DAILY_CAP only if this is real use.`);
+      capReached(cap);
       return answer(503, { error: 'NOT_AVAILABLE' });
     }
   } catch (e) {
@@ -378,25 +368,53 @@ async function send(request, env, rpc, fetcher, now, ctx) {
     return answer(200, NEUTRAL);
   }
 
+  // This ask's row: by its id, or by its number and moment when the database gave no id.
+  const [mine, args] = askId != null ? ['rowid = ?', [askId]] : ['phone_key = ? AND at = ?', [pk, now]];
+  const killCode = async () => {
+    try {
+      await env.WEB.prepare('UPDATE phone_codes SET dead = 1 WHERE id = ?').bind(id).run();
+    } catch {
+      // The code is never sent anyway.
+    }
+  };
+  /** -> 'sent' | 'failed' | 'cap' (the day is full, nothing was sent). */
   const deliver = async () => {
+    // R-1195: the place in the paid daily cap is taken BEFORE the send, in one step, so sends at the same moment never
+    // pass the cap together. No place known = no message: it costs money.
+    const cap = dailyCap(env);
+    let place;
+    try {
+      place = await env.WEB.prepare(
+        `UPDATE phone_code_asks SET sent = 1 WHERE ${mine} AND sent = 0 AND (SELECT COUNT(*) FROM phone_code_asks WHERE sent = 1 AND at >= ?) < ?`,
+      )
+        .bind(...args, indiaDayStart(now), cap)
+        .run();
+    } catch (e) {
+      console.error('[phone-code] the send could not be counted, so nothing was sent', e instanceof Error ? e.message : e);
+      await killCode();
+      return 'failed';
+    }
+    if (!took(place)) {
+      capReached(cap);
+      await killCode();
+      return 'cap';
+    }
     const sent = await sendWhatsApp(env, phone, code, fetcher);
     if (!sent.ok) {
       console.error(`[phone-code] WhatsApp send FAILED purpose=${purpose} status=${sent.status} code=${sent.code} message=${sent.message}`);
-      try {
-        await env.WEB.prepare('UPDATE phone_codes SET dead = 1 WHERE id = ?').bind(id).run();
-      } catch {
-        // The code is never sent anyway.
+      // Only a clear refusal (4xx, not 408) frees the place. After a timeout or a fault at WhatsApp the message may be sent and paid.
+      if (sent.status >= 400 && sent.status < 500 && sent.status !== 408) {
+        try {
+          await env.WEB.prepare(`UPDATE phone_code_asks SET sent = 0 WHERE ${mine}`).bind(...args).run();
+        } catch (e) {
+          console.warn('[phone-code] the place of a failed send was not given back', e instanceof Error ? e.message : e);
+        }
       }
-      return false;
+      await killCode();
+      return 'failed';
     }
     console.log(`[phone-code] WhatsApp sent purpose=${purpose} id=${sent.id}`);
-    try {
-      if (askId != null) await env.WEB.prepare('UPDATE phone_code_asks SET sent = 1 WHERE rowid = ?').bind(askId).run();
-      else await env.WEB.prepare('UPDATE phone_code_asks SET sent = 1 WHERE phone_key = ? AND at = ?').bind(pk, now).run();
-    } catch (e) {
-      console.warn('[phone-code] the send was not counted', e instanceof Error ? e.message : e);
-    }
-    return true;
+    return 'sent';
   };
   // Forgot PIN: answered at once and sent after, so the answer's speed does not tell who has an account.
   if (purpose === 'pin') {
@@ -404,7 +422,9 @@ async function send(request, env, rpc, fetcher, now, ctx) {
     else await deliver();
     return answer(200, NEUTRAL);
   }
-  return (await deliver()) ? answer(200, NEUTRAL) : answer(502, { error: 'SEND_FAILED' });
+  const result = await deliver();
+  if (result === 'cap') return answer(503, { error: 'NOT_AVAILABLE' });
+  return result === 'sent' ? answer(200, NEUTRAL) : answer(502, { error: 'SEND_FAILED' });
 }
 
 async function verify(request, env, now) {
