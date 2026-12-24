@@ -106,6 +106,24 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout is not backed up, so you will lose it. Backed-up workouts stay in the other account.');
     expect(sheet(0)).toBe('Erase the workouts on this phone? Backed-up workouts stay in the other account.');
   });
+  it('R-1132: no workout on the phone: the refusal, the link and the sheet speak of data', async () => {
+    const step = sf.afterSignIn({ kind: 'error', words: 'x', refused: true, noWorkouts: true, other: null, otherWay: null } as any, ctx as any);
+    expect(step).toEqual({ kind: 'refused', other: null, otherWay: null, line: 'x', noWorkouts: true });
+    expect(sf.eraseSheetBody(0, true)).toBe('Erase the data on this phone? Anything that is not backed up will be lost. Backed-up data stays in the other account.');
+    expect(sf.SIGN_FIRST_WORDS.eraseLinkNoWorkouts).toBe('Erase this phone’s data and start fresh');
+    expect(sf.SIGN_FIRST_WORDS.eraseLink).toBe('Erase the workouts on this phone and start fresh');
+    const { ACCOUNT_WORDS, otherPersonNoWorkouts } = await import('@/cloud/accountWords');
+    const { PHONE_ACCOUNT_WORDS } = await import('@/cloud/phoneAccount');
+    expect(otherPersonNoWorkouts(ACCOUNT_WORDS.otherPerson)).toBe(
+      'This phone has another person’s data. To use a different Google account, first erase this phone in Settings → "Erase or start over".',
+    );
+    expect(otherPersonNoWorkouts(PHONE_ACCOUNT_WORDS.otherPerson)).toBe(
+      'This phone has another person’s data. To back up with a different account, first erase this phone in Settings → "Erase or start over".',
+    );
+    // The screen draws the link, the sheet and the failed line by that answer.
+    const screen = src('onboarding/components/SignFirst.tsx');
+    for (const t of ['eraseSheetBody(n, noWorkouts)', 'label={refused.noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts']) expect(screen).toContain(t);
+  });
 });
 
 describe('join-one-journey A3 (F481): the made-up account that has a profile with no gym', () => {

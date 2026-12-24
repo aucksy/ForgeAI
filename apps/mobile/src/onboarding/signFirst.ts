@@ -27,6 +27,8 @@ export const SIGN_FIRST_WORDS = {
   downBody: 'We could not connect to MettleUp. You can start a workout now and sign in later. We will save this workout to your account when you sign in.',
   notNow: 'Not now',
   eraseLink: 'Erase the workouts on this phone and start fresh',
+  // R-1132: the phone holds another person's data, but no workout.
+  eraseLinkNoWorkouts: 'Erase this phone’s data and start fresh',
   eraseGo: 'Erase and start fresh',
   cancel: 'Cancel',
   retry: 'Try again',
@@ -39,6 +41,7 @@ export const SIGN_FIRST_WORDS = {
   qaSaid: (answer: string) => `QA: made-up Google answer (${answer})`,
   failed: (way: 'google' | 'apple') => `Could not sign in with ${way === 'apple' ? 'Apple' : 'Google'}. Check your internet and try again.`,
   eraseFailed: 'We could not erase the workouts on this phone. Try again.',
+  eraseFailedNoWorkouts: 'We could not erase the data on this phone. Try again.',
 } as const;
 
 /**
@@ -68,8 +71,9 @@ export function closedLine(way: 'google' | 'apple', iphone: boolean): string {
 /** S4: "Sign in as <masked account>" for a refused sign-in on a shared phone. PURE. */
 export const signInAsLine = (other: string): string => `Sign in as ${other}`;
 
-/** S4 / D19: the erase sheet, with the workouts never backed up counted (the sentence drops at 0). PURE. */
-export function eraseSheetBody(neverBackedUp: number): string {
+/** S4 / D19: the erase sheet, with the workouts never backed up counted (the sentence drops at 0). R-1132: its own words without workouts. PURE. */
+export function eraseSheetBody(neverBackedUp: number, noWorkouts = false): string {
+  if (noWorkouts) return 'Erase the data on this phone? Anything that is not backed up will be lost. Backed-up data stays in the other account.';
   const lost =
     neverBackedUp <= 0
       ? ''
@@ -168,8 +172,8 @@ export type SignInAnswer =
   | { kind: 'closed'; way?: 'google' | 'apple' }
   /** A sign-in was already running (useAccount said "cancelled" because it was busy). */
   | { kind: 'busy' }
-  /** `refused`: this phone's workouts belong to another account; `other` is that account, masked (S4). */
-  | { kind: 'error'; words: string; refused?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** `refused`: this phone's workouts belong to another account; `other` is that account, masked (S4); `noWorkouts`: it holds no workout. */
+  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   | { kind: 'signed-in'; setUp: boolean; copyFailed: boolean; note: string | null; welcomeBack?: WelcomeBack | null };
 
 /** D21/D33: the restored member's welcome-back facts for builder J's join screen (back mode). */
@@ -200,7 +204,7 @@ export type SignInStep =
   /** S3: online, but the sign-in failed: the down card with "Start a workout" and "Try again". */
   | { kind: 'down'; line: string }
   /** S4: refused on a shared phone: "Sign in as <other>", then the erase. */
-  | { kind: 'refused'; other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; line: string };
+  | { kind: 'refused'; other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; line: string; noWorkouts?: true };
 
 /** What follows a Google answer on SignFirst (note 3d, 3e). PURE. */
 export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow: boolean; name: string | null; iphone?: boolean }): SignInStep {
@@ -212,7 +216,7 @@ export function afterSignIn(a: SignInAnswer, ctx: { gymCode: boolean; offlineNow
       return { kind: 'stay', line: null };
     case 'error':
       if (ctx.offlineNow) return { kind: 'offline' };
-      if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words };
+      if (a.refused) return { kind: 'refused', other: a.other ?? null, otherWay: a.otherWay ?? null, line: a.words, ...(a.noWorkouts ? { noWorkouts: true as const } : {}) };
       return { kind: 'down', line: a.words };
     case 'signed-in':
       if (a.copyFailed) return { kind: 'retry', line: a.note ?? SIGN_FIRST_WORDS.notBack };

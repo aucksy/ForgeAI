@@ -23,7 +23,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { getMeta, setMeta } from '@/db';
 
 import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
-import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
+import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
@@ -151,7 +151,7 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   // Whose copy records are on this phone (kept across a sign-out; gone with an erase)?
   const last = (await getMeta(LAST_USER_KEY)) || null;
   // R-1132: a phone with someone's own data, not only workouts, asks before another account is used.
-  const { holdsOwnData } = await import('@/onboarding/db/dataActions');
+  const { countOwnWorkouts, holdsOwnData } = await import('@/onboarding/db/dataActions');
   const decision = ownerDecision(last, account.userId, await holdsOwnData());
   if (decision === 'refuse') {
     // Someone else's own data is on this phone: it stays theirs, the member chooses (sign in as them, or erase).
@@ -160,6 +160,7 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     } catch (e) {
       console.warn('[account] could not forget the refused sign-in', e);
     }
+    if ((await countOwnWorkouts()) === 0) throw new AccountError(otherPersonNoWorkouts(otherPersonWords), REFUSED_OTHER_PERSON);
     throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON);
   }
   if (decision === 'clear') await clearCopyTables();

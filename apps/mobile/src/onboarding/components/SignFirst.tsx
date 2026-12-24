@@ -126,7 +126,7 @@ export function SignFirst({
   const [signing, setSigning] = useState<Way | null>(null);
   const [down, setDown] = useState(false);
   const [under18, setUnder18] = useState(false);
-  const [refused, setRefused] = useState<{ other: string | null; otherWay: 'google' | 'apple' | 'phone' | null } | null>(null);
+  const [refused, setRefused] = useState<{ other: string | null; otherWay: 'google' | 'apple' | 'phone' | null; noWorkouts: boolean } | null>(null);
   const inFlight = useRef(false);
   /** The way of the last sign-in: "Try again" (workouts did not come back) uses it again. */
   const lastWay = useRef<Way>('google');
@@ -230,7 +230,7 @@ export function SignFirst({
       case 'refused':
         setDown(false);
         setLine(step.line);
-        setRefused({ other: step.other, otherWay: step.otherWay });
+        setRefused({ other: step.other, otherWay: step.otherWay, noWorkouts: step.noWorkouts === true });
         thud();
         return;
       case 'welcomeBack':
@@ -269,7 +269,7 @@ export function SignFirst({
     if (useAccount.getState().busy) return { kind: 'busy' };
     const r = await useAccount.getState().signIn({ fromWelcome: true, way, onPicked });
     if (r.kind === 'cancelled') return { kind: 'closed', way };
-    if (r.kind === 'error') return { kind: 'error', words: r.words, refused: r.refused, other: r.other, otherWay: r.otherWay };
+    if (r.kind === 'error') return { kind: 'error', words: r.words, refused: r.refused, noWorkouts: r.noWorkouts, other: r.other, otherWay: r.otherWay };
     lastName.current = r.nameParts ?? googleNameParts({ name: r.name });
     return { kind: 'signed-in', setUp: r.setUp, copyFailed: r.copyFailed === true, note: r.note, welcomeBack: restore ? null : r.welcomeBack ?? null };
   };
@@ -331,6 +331,7 @@ export function SignFirst({
 
   /** S4 / D19: erase this phone's workouts (counted first) and start fresh, after a confirm. */
   const askErase = async (): Promise<void> => {
+    const noWorkouts = refused?.noWorkouts === true;
     let n = 0;
     try {
       const { neverBackedUpWorkouts } = await import('@/cloud/copyLocal');
@@ -338,7 +339,7 @@ export function SignFirst({
     } catch (e) {
       console.warn('[signFirst] could not count the workouts never backed up', e);
     }
-    Alert.alert(SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n), [
+    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n, noWorkouts), [
       { text: SIGN_FIRST_WORDS.cancel, style: 'cancel' },
       {
         text: SIGN_FIRST_WORDS.eraseGo,
@@ -355,7 +356,7 @@ export function SignFirst({
             } catch (e) {
               console.warn('[signFirst] the erase failed', e);
               thud();
-              setLine(SIGN_FIRST_WORDS.eraseFailed);
+              setLine(noWorkouts ? SIGN_FIRST_WORDS.eraseFailedNoWorkouts : SIGN_FIRST_WORDS.eraseFailed);
             }
           })();
         },
@@ -460,7 +461,7 @@ export function SignFirst({
             {refused ? (
               <View style={{ gap: space.sm }} testID="sign-first-refused">
                 {refused.other ? <OutlinePill label={signInAsLine(refused.other)} onPress={signInAsOther} testID="sign-first-sign-in-as" /> : null}
-                <TextLink label={SIGN_FIRST_WORDS.eraseLink} onPress={() => void askErase()} testID="sign-first-erase" />
+                <TextLink label={refused.noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink} onPress={() => void askErase()} testID="sign-first-erase" />
               </View>
             ) : null}
             {qaSaid ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{qaSaid}</Text> : null}

@@ -40,8 +40,9 @@ import type { Goal } from '@/types/models';
 
 export type SignInOutcome =
   | { kind: 'cancelled' }
-  /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7). */
-  | { kind: 'error'; words: string; refused?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
+  /** R-1057 S4: `refused` = this phone's workouts belong to another account; `other` = that account, masked (D7).
+   * R-1132 `noWorkouts`: it holds their data, but no workout. */
+  | { kind: 'error'; words: string; refused?: boolean; noWorkouts?: boolean; other?: string | null; otherWay?: 'google' | 'apple' | 'phone' | null }
   /** Signed in. `broughtBack` workouts came back; `setUp`: the welcome steps are still to do. */
   | {
       kind: 'signed-in';
@@ -307,7 +308,12 @@ export const useAccount = create<AccountState>()((set, get) => ({
             console.warn('[account] could not read the last account look', e2);
             return null;
           }));
-        return { kind: 'error', words, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
+        const { countOwnWorkouts } = await import('@/onboarding/db/dataActions');
+        const noWorkouts = await countOwnWorkouts().then((n) => n === 0, (e2: unknown) => {
+          console.warn('[account] could not count the workouts here', e2);
+          return false;
+        });
+        return { kind: 'error', words, noWorkouts, refused: true, other: look?.masked ?? null, otherWay: look?.way ?? null };
       }
       return { kind: 'error', words };
     } finally {

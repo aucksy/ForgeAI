@@ -399,6 +399,22 @@ describe('a phone with someone\u2019s own data asks before another account is us
     expect(await next()).toBe('in');
   });
 
+  it('the refusal names workouts when there are workouts, and data when there are none', async () => {
+    const { ACCOUNT_WORDS } = await import('@/cloud/accountWords');
+    await phone();
+    h.userId = 'user-1';
+    const { signInWithGoogle, signOutAccount } = await import('@/cloud/account');
+    const said = async (): Promise<string> => signInWithGoogle().then(() => 'in', (e: Error) => e.message);
+    expect(await said()).toBe('in');
+    await signOutAccount();
+    h.userId = 'user-2';
+    run("INSERT INTO body_weight(id, date_iso, weight_kg) VALUES('b2', '2026-10-01', 77)");
+    expect(await said()).toBe(ACCOUNT_WORDS.otherPerson.replace('workouts', 'data'));
+    await workout(T, [[BENCH, 80, 5]]);
+    expect(await said()).toBe(ACCOUNT_WORDS.otherPerson);
+    h.userId = 'user-1';
+  });
+
   it('the set-up answers and a second body weight: refused', async () => {
     await phone();
     await first();

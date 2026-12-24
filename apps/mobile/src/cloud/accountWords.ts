@@ -87,6 +87,11 @@ export function deleteAccountBody(appleSubscription: boolean): string {
   return appleSubscription ? `${ACCOUNT_WORDS.deleteBody} ${ACCOUNT_WORDS.deleteAppleLine}` : ACCOUNT_WORDS.deleteBody;
 }
 
+/** R-1132: the refusal ("This phone has another person’s workouts. ...") for a phone that holds no workout. PURE. */
+export function otherPersonNoWorkouts(words: string): string {
+  return words.replace('another person’s workouts', 'another person’s data');
+}
+
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
   s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null } | null,
