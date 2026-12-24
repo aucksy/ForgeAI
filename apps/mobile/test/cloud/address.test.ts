@@ -76,6 +76,23 @@ describe('R-55: the block-proof server address (member app)', () => {
     expect(usingDirect(t)).toBe(true);
   });
 
+  it('R-1142: a stopped call of Expo (another name than AbortError) counts as stopped by us too', async () => {
+    let t = 0;
+    const slow = (ms: number) => {
+      const ac = new AbortController();
+      const base = (async () => {
+        t += ms;
+        ac.abort();
+        throw new Error('Fetch request has been canceled');
+      }) as unknown as typeof fetch;
+      return routedFetch(PROXY, DIRECT, base, () => t)(`${PROXY}/rest/v1/a`, { signal: ac.signal });
+    };
+    await expect(slow(2_000)).rejects.toThrow('canceled');
+    expect(usingDirect(t)).toBe(false);
+    await expect(slow(HANG_MS)).rejects.toThrow('canceled');
+    expect(usingDirect(t)).toBe(true);
+  });
+
   it("a logo or shop photo saved with Supabase's address loads through ours; anything else is left alone", () => {
     const logo = `${DIRECT}/storage/v1/object/public/gym-logos/${'a'.repeat(48)}/logo.png`;
     expect(viaOurAddress(logo, DIRECT, PROXY)).toBe(`${PROXY}/storage/v1/object/public/gym-logos/${'a'.repeat(48)}/logo.png`);

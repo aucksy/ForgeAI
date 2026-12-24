@@ -3,7 +3,7 @@
  * Device-only: the tests use an in-memory stand-in instead.
  */
 import * as FileSystem from 'expo-file-system/legacy';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import {
@@ -18,6 +18,47 @@ import {
 // R-947 switch (clipCache.ts): off = the pre-R-947 folder and no cap.
 const setup = phoneClipSetup(R947_PHONE_CLIPS, Platform.OS, FileSystem.documentDirectory, FileSystem.cacheDirectory);
 
+/**
+ * R-1142: FOREGROUND, because the default is a background download, which iPhone keeps waiting for days on a silent line:
+ * the how-to then stays a grey box. This kind stops after 60 seconds without data (not 60 seconds in all). Android always
+ * stops like that and does not use the value.
+ */
+async function downloadOnce(url: string, path: string): Promise<void> {
+  const res = await FileSystem.downloadAsync(url, path, { sessionType: FileSystem.FileSystemSessionType.FOREGROUND });
+  if (res.status !== 200) throw new Error(`download answered ${res.status}`);
+}
+
+/**
+ * R-1142, iPhone: the phone cuts a foreground download when the member leaves the app, and the failure would hide the clip
+ * for 5 minutes (clipCache.ts RETRY_AFTER_MS). So a download that failed after she left starts one more time when the app
+ * is in front again. A second failure, or one with the app in front all the time, ends as before.
+ */
+async function downloadOnIphone(url: string, path: string): Promise<void> {
+  let left = AppState.currentState === 'background';
+  let isBack: (() => void) | null = null;
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state === 'background') left = true;
+    if (state === 'active') isBack?.();
+  });
+  try {
+    try {
+      await downloadOnce(url, path);
+    } catch (e) {
+      if (!left) throw e;
+      console.warn('[clips] the download stopped while the app was away; one more try', e);
+      if (AppState.currentState !== 'active') {
+        await new Promise<void>((done) => {
+          isBack = done;
+        });
+      }
+      await FileSystem.deleteAsync(path, { idempotent: true });
+      await downloadOnce(url, path);
+    }
+  } finally {
+    sub.remove();
+  }
+}
+
 const baseFs: ClipFs = {
   // R-947 (when switched on): on iPhone the caches folder, so clips never go into the member's iCloud backup.
   dir: setup.dir,
@@ -29,10 +70,7 @@ const baseFs: ClipFs = {
     const info = await FileSystem.getInfoAsync(path);
     if (!info.exists) await FileSystem.makeDirectoryAsync(path, { intermediates: true });
   },
-  async download(url, path) {
-    const res = await FileSystem.downloadAsync(url, path);
-    if (res.status !== 200) throw new Error(`download answered ${res.status}`);
-  },
+  download: (url, path) => (Platform.OS === 'ios' ? downloadOnIphone(url, path) : downloadOnce(url, path)),
   move: (from, to) => FileSystem.moveAsync({ from, to }),
   remove: (path) => FileSystem.deleteAsync(path, { idempotent: true }),
   async list(dir) {

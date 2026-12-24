@@ -209,6 +209,15 @@ export function notMemberText(standing: CheckInStanding, posterGym: string, myGy
 // ------------------------------------------------------------------ after the check-in
 
 /**
+ * R-1142: does the page still show the check-in of another day? "You're checked in" stays on a page that was left open,
+ * and the next day it would tell her she is in when the gym has no visit. `dayOfRun` = the phone's day at the tap that
+ * started that check-in. PURE.
+ */
+export function checkInIsOld(done: boolean, dayOfRun: string, today: string): boolean {
+  return done && dayOfRun !== today;
+}
+
+/**
  * The ready Push Pull Legs program (tracker/plans/programs.ts) a member with no routines is offered
  * after checking in (OWNER-INBOX #12, decided 18 Oct 2026: "Add Push Pull Legs").
  */

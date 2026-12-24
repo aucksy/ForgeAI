@@ -7,7 +7,10 @@
  * Kept out of the pure modules: the Supabase client is native-backed (AsyncStorage), and the
  * unit tests alias those packages to throwing stubs.
  */
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+
 import { getSupabase } from '@/cloud/client';
+import { orStopped } from '@/lib/fetchTimeout';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
 import { classifyRpcError, failedRead, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
@@ -63,11 +66,30 @@ const NO_SUCH_FUNCTION = 'PGRST202';
 
 type CallResult = GymResult<unknown> & { noSuchFunction?: boolean; message?: string };
 
+/**
+ * R-1142: calls that do harm without the sign-in of a signed-in member. For a minute after a renewal that got no answer
+ * the library sends calls without it: `member_join` would make a second entry of her at the gym, and `phone_account_gyms`
+ * would answer NOT_PHONE_ACCOUNT, which clears her "A gym added you" card. All other calls work by the gym key or a proof.
+ */
+const NEEDS_SIGN_IN = new Set(['member_join', 'phone_account_gyms']);
+
 async function call(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<CallResult> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
-    const res = await getSupabase().rpc(fn, args).abortSignal(ac.signal);
+    const server = getSupabase();
+    let token: string | null = null;
+    if (NEEDS_SIGN_IN.has(fn)) {
+      const { data, error } = await orStopped(server.auth.getSession(), ac.signal);
+      if (!data.session && error && isAuthRetryableFetchError(error)) {
+        console.warn(`[gym] ${fn} not sent: the sign-in could not be renewed yet`);
+        return { ok: false, error: { kind: 'timeout' } };
+      }
+      token = data.session?.access_token ?? null;
+    }
+    const request = server.rpc(fn, args).abortSignal(ac.signal);
+    // orStopped: the client waits for the renewal of the sign-in before it looks at the stop signal.
+    const res = await orStopped(token ? request.setHeader('Authorization', `Bearer ${token}`) : request, ac.signal);
     if (res.error) {
       const noSuchFunction = (res.error as { code?: unknown }).code === NO_SUCH_FUNCTION;
       const message = (res.error as { message?: unknown }).message;

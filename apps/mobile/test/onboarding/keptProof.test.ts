@@ -264,7 +264,7 @@ describe('B2: no gym had the number, then she scans the QR or types the code (F4
   it('the 15 minutes count from the moment the phone got the proof, not from the moment it was kept', async () => {
     const real = await vi.importActual<typeof import('@/shop/findGymApi')>('@/shop/findGymApi');
     const proof = 'a'.repeat(32);
-    vi.stubGlobal('fetch', async () => ({ status: 200, json: async () => ({ ok: true, state: 'verified', proof }) }));
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ok: true, state: 'verified', proof }), { status: 200 }));
     try {
       const got = await real.checkStatus('chk-1');
       expect(got).toMatchObject({ state: 'verified', proof });
