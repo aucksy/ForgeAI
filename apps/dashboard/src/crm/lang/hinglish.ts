@@ -2244,8 +2244,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{branch}, jin rows mein plan ka naam nahi hai, unhe “Imported plan” milega: {length}',
   'and {n} more':
     'aur {n}',
-  'If a length is wrong, correct the plan name in your file and choose the file again.':
-    'Agar length galat hai, to file mein plan ka naam theek karein aur file dobara chunein.',
+  'If a length is wrong, correct the plan name in your file, then tap “Choose another file”.':
+    'Agar koi length galat hai, to apni file mein plan ka naam theek karein, phir “Choose another file” dabayein.',
   'We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.':
     'Naye plans ki length nahi padhi ja saki. Import ke baad Plans page kholein aur jo length galat hai, use theek karein.',
   '{name} is archived. When you save this plan, they come back to your Members list.':
@@ -2256,8 +2256,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Plan save ho gaya hai, par {name} abhi bhi archived hain. Unka page kholein aur “Restore member” dabayein.',
   '{name} is archived but has a plan. When the internet is on, tap “Restore member”.':
     '{name} archived hain, par unke paas plan hai. Internet aane par “Restore member” dabayein.',
-  'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.':
-    '{name} se baat karne ya message bhejne ke baad, agli call ka din chunein. Ek tap se save ho jata hai. Agar woh join karna chahte hain, ya unhone mana kar diya, to Cancel dabayein aur unke naam ke paas ke buttons use karein.',
+  'When do you want to call {name} again? Tap a day to save it, or pick a date and tap “Save date”. If they want to join or said no, tap “Cancel” and use the buttons under their name.':
+    '{name} ko dobara kab call karna hai? Din dabayein, woh save ho jayega. Ya date chunein aur “Save date” dabayein. Agar woh join karna chahte hain ya unhone mana kar diya, to “Cancel” dabayein aur unke naam ke neeche ke buttons use karein.',
+  'Tap a day to save it, or pick a date and tap “Save date”.': 'Din dabayein, woh save ho jayega. Ya date chunein aur “Save date” dabayein.',
+  'An earlier change was saved just now, because the internet came back. This day is not saved. Tap “Cancel”, look at the call-back day of {name}, and set the day again if it is wrong.':
+    'Pehle wala badlav abhi save hua, kyunki internet wapas aa gaya. Yeh din save nahi hua. “Cancel” dabayein, {name} ka call-back din dekhein, aur galat ho to din dobara chunein.',
   'Your gym stays online. To come back, sign in with your mobile number and your PIN.':
     'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein.',
   'You have no PIN yet. Tap Cancel and set your PIN first, so that you can come back by yourself. Without a PIN, ask an owner for a new sign-in code.':
@@ -2273,13 +2276,19 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
     'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
   // R-1199: who opened WhatsApp for a member (logic/messageMarks.ts).
-  '{name} opened WhatsApp: {kind}, {when}': '{name} ne WhatsApp khola: {kind}, {when}',
-  '{name} opened WhatsApp, {when}': '{name} ne WhatsApp khola, {when}',
-  'WhatsApp opened: {kind}, {when}': 'WhatsApp khola gaya: {kind}, {when}',
-  'WhatsApp opened, {when}': 'WhatsApp khola gaya, {when}',
+  '{name} opened WhatsApp with “{kind}” ({when})': '{name} ne “{kind}” ke liye WhatsApp khola ({when})',
+  '{name} opened WhatsApp ({when})': '{name} ne WhatsApp khola ({when})',
+  'today, {time}': 'aaj, {time}',
+  'WhatsApp opened with “{kind}” ({when})': '“{kind}” ke liye WhatsApp khola gaya ({when})',
+  'WhatsApp opened ({when})': 'WhatsApp khola gaya ({when})',
   // R-1200: who gets the gym's alerts (logic/webPush.ts), and a changed number of an app member (logic/numberChange.ts).
   'No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.':
     'Abhi aapke gym ke kisi phone ya computer par alerts nahi aate. Naya sawaal ya request aapko tabhi dikhega jab aap admin app kholenge.',
+  'No phone or computer gets alerts for {gym} now. You will see a new question or request only when you open the admin app.':
+    'Abhi {gym} ke alerts kisi phone ya computer par nahi aate. Naya sawaal ya request aapko tabhi dikhega jab aap admin app kholenge.',
+  'Stop the sound on this device': 'Is device par awaaz band karein',
+  'Alerts are on': 'Alerts chalu hain',
+  'This device now gets the alerts of your gym.': 'Ab is device par aapke gym ke alerts aayenge.',
   'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
     'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
   'While the admin app is open, this device still makes a sound for new alerts.':
@@ -2302,8 +2311,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Aapki file ki wajah se nahi hua. Is page ka ek hissa load nahi hua. Internet check karo, page reload karo, phir file dobara chuno.',
   'Showing the first 50. Type more of the name or number.':
     'Pehle 50 dikh rahe hain. Naam ya number thoda aur likho.',
-  'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).':
-    'Abhi tak koi MettleUp app mein aapke gym se nahi juda, isliye yeh kisi ko nahi dikhta. “Invite members” kholo (phone par More mein).',
+  'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. To bring members in, open “Invite members” (on a phone, it is under More).':
+    'Abhi tak koi MettleUp app mein aapke gym se nahi juda, isliye yeh kisi ko nahi dikhta. Members ko jodne ke liye “Invite members” kholein (phone par yeh More mein hai).',
+  'Nobody has joined your gym in the MettleUp app yet, so nobody gets these now. To bring members in, open “Invite members” (on a phone, it is under More).':
+    'Abhi tak koi MettleUp app mein aapke gym se nahi juda, isliye yeh kisi ko nahi milte. Members ko jodne ke liye “Invite members” kholein (phone par yeh More mein hai).',
   '1 member has joined your gym in the MettleUp app.':
     '1 member MettleUp app mein aapke gym se juda hai.',
   '{n} members have joined your gym in the MettleUp app.':
@@ -2312,6 +2323,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1,000 ya zyada',
   'They can see this.':
     'Unhe yeh dikh sakta hai.',
+  'They will see this after you save.': 'Save karne ke baad unhe yeh dikhega.',
   'They get these if reminders are on in their app.':
     'Agar unki app mein reminders on hain, toh unhe yeh milte hain.',
   'Ask for credits':

@@ -408,6 +408,12 @@ function offerRupees(raw: string): Paise | null {
   return p !== null && p >= 100 && p <= 10_00_000 * 100 ? p : null;
 }
 
+/** A typed amount that is a clear number above ₹10,00,000: the box then names the limit, not "cannot be read". PURE. */
+export function offerTooHigh(raw: string): boolean {
+  const p = readTypedRupees(raw);
+  return p !== null && p > 10_00_000 * 100;
+}
+
 /** R-1201 (D5): a typed percent, a whole number from 1 to 100 ("10", "10.0", "10%"); null for anything else, and for rupees. */
 function offerPercent(raw: string): number | null {
   const t = raw.normalize('NFKC').trim().replace(/%$/, '');

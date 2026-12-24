@@ -1,7 +1,7 @@
 // R-1199 (openspec member-told-right), parts D2 and D3, on the real screens of the gym panel against the pretend gym server.
 //  4.1 A "please pay" request in the member's app goes away when the desk took the money or cancelled the plan, also when
 //      there was no internet or no answer; and never when the money was not saved, or when the request is a newer right one.
-//  4.2 "Meena opened WhatsApp: Plan ending, 10:00 am" shows on every device of the gym.
+//  4.2 "Meena opened WhatsApp with “Plan ending” (today, 10:00 am)" shows on every device of the gym.
 // The pretend /api/pay here closes requests by the rule of deploy/panel/pay.js settleForDesk (the real one has its own tests).
 // Made-up people only. Pictures go to e2e/.results/uat/told-right-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
@@ -616,7 +616,7 @@ async function today(page, marks, size = 'phone') {
   await expect.poll(() => marks.reads, { timeout: 15_000 }).toBeGreaterThan(n);
 }
 
-const LINE = `${DESK.name} opened WhatsApp: Plan ending, 10:00 am`;
+const LINE = `${DESK.name} opened WhatsApp with “Plan ending” (today, 10:00 am)`;
 
 for (const size of SIZES) {
   test.describe(`who opened WhatsApp, ${size}`, () => {
@@ -634,7 +634,7 @@ for (const size of SIZES) {
       await see(box.getByRole('button', { name: 'Plan ending', pressed: true }));
       await expect(mark(box)).toHaveCount(0);
       expect(await opensWhatsApp(desk, box.getByRole('link', { name: 'Send on WhatsApp' }))).toContain(PHONES[ASHA]);
-      await expect(mark(box)).toHaveText(/^Sunita Verma opened WhatsApp: Plan ending, 10:\d\d am$/);
+      await expect(mark(box)).toHaveText(/^Sunita Verma opened WhatsApp with “Plan ending” \(today, 10:\d\d am\)$/);
       await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind, m.byName])).toEqual([[asha, 'ending', DESK.name]]);
       marks.list[0].at = NOW.getTime(); // the server's own clock
 
@@ -668,7 +668,7 @@ test.describe('who opened WhatsApp', () => {
     const { marks, asha } = await talkGym(page);
     await today(page, marks);
     await opensWhatsApp(page, messageLink(page, ASHA));
-    const plain = /^Ramesh Sharma opened WhatsApp, 10:\d\d am$/; // an empty chat: no message is named
+    const plain = /^Ramesh Sharma opened WhatsApp \(today, 10:\d\d am\)$/; // an empty chat: no message is named
     await expect(mark(rowOf(page, ASHA))).toHaveText(plain);
     await goTo(page, '/attendance/risk');
     await opensWhatsApp(page, messageLink(page, RAVI));
@@ -698,7 +698,7 @@ test.describe('who opened WhatsApp', () => {
     await expect(mark(list)).toHaveCount(0);
     await opensWhatsApp(page, list.getByRole('link', { name: 'Open WhatsApp for Dev Mehta' }));
     await see(list.getByText('2 of 3: Kabir Singh', { exact: true }));
-    await expect(mark(list)).toHaveText(`${DESK.name} opened WhatsApp: Plan ending, 9:30 am`);
+    await expect(mark(list)).toHaveText(`${DESK.name} opened WhatsApp with “Plan ending” (today, 9:30 am)`);
     await expect(list.getByRole('link', { name: 'Open WhatsApp for Kabir Singh' })).toHaveCount(1);
     await shot(page, 'phone-line-one-by-one');
     await expect.poll(() => marks.list.map((m) => [m.memberId, m.kind])).toEqual([['kabir', 'ending'], ['dev', 'ending']]);
@@ -708,7 +708,7 @@ test.describe('who opened WhatsApp', () => {
     await see(list.getByText('2 of 3: Kabir Singh', { exact: true }));
     await list.getByRole('button', { name: 'Back', exact: true }).click();
     await see(list.getByText('1 of 3: Dev Mehta · done', { exact: true }));
-    await expect(mark(list)).toHaveText(/^Ramesh Sharma opened WhatsApp: Plan ending, 10:\d\d am$/);
+    await expect(mark(list)).toHaveText(/^Ramesh Sharma opened WhatsApp with “Plan ending” \(today, 10:\d\d am\)$/);
   });
 
   test('a server without the functions: no line, no error, and WhatsApp opens', async ({ page }) => {
@@ -749,7 +749,7 @@ test.describe('who opened WhatsApp', () => {
       if (lost) marks.lose = 1;
       else marks.down = true;
       await opensWhatsApp(page, messageLink(page, ASHA));
-      const plain = /^Ramesh Sharma opened WhatsApp, (9:5\d|10:\d\d) am$/;
+      const plain = /^Ramesh Sharma opened WhatsApp \(today, (9:5\d|10:\d\d) am\)$/;
       await expect(mark(rowOf(page, ASHA))).toHaveText(plain); // at once, without an answer
       await expect.poll(() => marks.tries.length).toBe(1);
       expect(marks.list).toHaveLength(lost ? 1 : 0);

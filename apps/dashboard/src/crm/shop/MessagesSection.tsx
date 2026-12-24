@@ -41,6 +41,7 @@ import {
   composeWords,
   isPersonal,
   missingSlots,
+  offerTooHigh,
   slotWords,
   templateById,
   templatesIn,
@@ -779,6 +780,8 @@ const OTHER = 'other';
 
 // R-1201 (D5): under a box of a ready offer whose text cannot be read.
 const UNREAD_PRICE = 'This amount cannot be read. Type it like 1500 or 1499.50.';
+const TOO_HIGH = 'This amount is too high. Type ₹10,00,000 or less.';
+const priceError = (text: string): string => (offerTooHigh(text) ? TOO_HIGH : UNREAD_PRICE);
 const UNREAD_PERCENT = 'Type a whole number from 1 to 100.';
 
 /** One blank of a ready message, as a proper box: a date, a time, a list, an amount. */
@@ -820,7 +823,7 @@ function SlotBox({
     case 'amount':
       return (
         <div style={{ minWidth: 0 }} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
-          <TextField label={slot.label} value={v} inputMode="decimal" prefix="₹" onChange={(x) => setValue(slot.key, x.slice(0, 24))} error={unread ? UNREAD_PRICE : null} />
+          <TextField label={slot.label} value={v} inputMode="decimal" prefix="₹" onChange={(x) => setValue(slot.key, x.slice(0, 24))} error={unread ? priceError(v) : null} />
         </div>
       );
     case 'discount':
@@ -832,7 +835,7 @@ function SlotBox({
               value={v}
               inputMode="decimal"
               onChange={(x) => setValue(slot.key, x.slice(0, 24))}
-              error={unread ? (values[`${slot.key}.unit`] === '₹' ? UNREAD_PRICE : UNREAD_PERCENT) : null}
+              error={unread ? (values[`${slot.key}.unit`] === '₹' ? priceError(v) : UNREAD_PERCENT) : null}
             />
           </div>
           <SelectField

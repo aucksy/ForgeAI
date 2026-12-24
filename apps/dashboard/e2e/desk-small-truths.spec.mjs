@@ -137,7 +137,7 @@ for (const look of LOOKS) {
       await fresh(page, look, '/settings/timings');
       await mark(page);
       await main(page).getByRole('button', { name: /^Morning and evening/ }).tap();
-      await see(main(page).getByText(/^Not saved yet\. After you save, members see:/));
+      await see(main(page).getByText(/^Not saved yet\. After you save, members see today \(Saturday\):/));
       const closes = main(page).getByLabel('Monday closes', { exact: true });
       await closes.fill('10:30');
       await shot(page, look, 'timings-not-saved', main(page).getByText(/^Not saved yet\./));
@@ -533,11 +533,11 @@ for (const look of LOOKS) {
       await startOnlineGym(page);
       const people = (n) =>
         Array.from({ length: n }, (_, i) => ({ member_id: `app-${i}`, name: `Sample Person ${i}`, phone: `+9198292${10_000 + i}`, joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }));
-      const NOBODY = 'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).';
+      const NOBODY = 'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. To bring members in, open “Invite members” (on a phone, it is under More).';
       const JOINED = { 1: '1 member has joined your gym in the MettleUp app.', 12: '12 members have joined your gym in the MettleUp app.' };
       const PAGES = [
         ['branding', '/settings/branding', 'They can see this.'],
-        ['timings', '/settings/timings', 'They can see this.'],
+        ['timings', '/settings/timings', 'They will see this after you save.'],
         ['challenges', '/challenges', 'They can see this.'],
         ['reminders', '/messages', 'They get these if reminders are on in their app.'],
       ];
@@ -550,7 +550,7 @@ for (const look of LOOKS) {
           server.appMembers = people(n);
           await openPage(path);
           await expect(reach(page), `${name}, ${n}`).toHaveCount(1, { timeout: 15_000 });
-          await expect(reach(page)).toHaveText(n === 0 ? NOBODY : `${JOINED[n]} ${second}`);
+          await expect(reach(page)).toHaveText(n === 0 ? (name === 'reminders' ? NOBODY.replace('sees this', 'gets these') : NOBODY) : `${JOINED[n]} ${second}`);
           if (n !== 1) await shot(page, look, `reach-${name}-${n}`, reach(page));
         }
       }

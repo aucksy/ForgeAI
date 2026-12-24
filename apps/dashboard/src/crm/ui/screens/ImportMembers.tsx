@@ -1021,14 +1021,16 @@ function ActionBar({
   // second half of a split file, a retry) can still add their plans and payments.
   const { label, enabled } = importAction(plan, dupMode, role);
   return (
-    <Row gap={space.sm}>
-      <Button wrap disabled={blocked || !enabled} onClick={onRun}>
-        {label}
-      </Button>
-      <Button variant="ghost" wrap onClick={onOther}>
-        Choose another file
-      </Button>
-    </Row>
+    <div style={{ marginTop: space.lg }}>
+      <Row gap={space.sm}>
+        <Button wrap disabled={blocked || !enabled} onClick={onRun}>
+          {label}
+        </Button>
+        <Button variant="ghost" wrap onClick={onOther}>
+          Choose another file
+        </Button>
+      </Row>
+    </div>
   );
 }
 
@@ -1621,7 +1623,7 @@ export function NewPlans({
       {more > 0 && <p style={line}>{t('and {n} more', { n: more })}</p>}
       {/* "Imported plan" does not stand in the file, so its name cannot be corrected there. */}
       {plans.some((p) => p.name !== IMPORTED_PLAN_NAME) && (
-        <p style={quiet}>{t('If a length is wrong, correct the plan name in your file and choose the file again.')}</p>
+        <p style={quiet}>{t('If a length is wrong, correct the plan name in your file, then tap “Choose another file”.')}</p>
       )}
     </div>
   );

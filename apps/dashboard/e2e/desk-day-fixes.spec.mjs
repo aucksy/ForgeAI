@@ -104,7 +104,7 @@ const PREVIEW_FILE = [
   'Kiran Rao,9876543201,Gold 1500 Monthly,01/12/2026,,1500,1500,17/10/2026',
   'Meera Shah,9876543202,3 Days a Week Monthly,05/10/2026,,1000,1000,05/10/2026',
 ];
-const CORRECT = 'If a length is wrong, correct the plan name in your file and choose the file again.';
+const CORRECT = 'If a length is wrong, correct the plan name in your file, then tap “Choose another file”.';
 const newPlans = (page) => page.getByTestId('import-new-plans');
 const newPlan = (page) => page.getByTestId('import-new-plan');
 
@@ -536,7 +536,8 @@ test.describe('back on the list', () => {
     await see(requestRow(page).getByTestId('plan-request-approve'), { timeout: 15_000 });
     await requestRow(page).getByTestId('plan-request-approve').click();
     // No request is left, and the card stays for this line.
-    await expect(page.getByTestId('request-still-archived')).toHaveText(W10, { timeout: 20_000 });
+    await expect(page.getByTestId('request-still-archived')).toContainText(W10, { timeout: 20_000 });
+    await see(page.getByTestId('request-still-archived').getByRole('button', { name: 'Open member' }));
     await expect(requestRow(page)).toHaveCount(0, { timeout: 15_000 });
     await see(page.getByTestId('request-still-archived'));
     await shot(page, 'phone-request-still-archived');
@@ -631,7 +632,7 @@ async function seriesKept(page, server) {
 // ---------------------------------------------------------------- the next day after a call
 
 const KIRAN = 'Kiran Rao';
-const W11 = `After you contact ${KIRAN}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.`;
+const W11 = `When do you want to call ${KIRAN} again? Tap a day to save it, or pick a date and tap “Save date”. If they want to join or said no, tap “Cancel” and use the buttons under their name.`;
 const LATE = 'Your last change was saved just now (the internet came back). Check the screen before doing it again.';
 const enquiryChip = (page, label) => page.getByRole('group', { name: 'Show enquiries' }).getByRole('button', { name: new RegExp(`^${label}`) });
 const callBox = (page, name = KIRAN) => sheet(page, `Call ${name} again`);
@@ -687,7 +688,7 @@ for (const size of SIZES) {
       await contact(page, 'Call', KIRAN, 'tel:+919876543201');
       const box = callBox(page);
       await expect(box).toContainText(W11);
-      await expect(box).not.toContainText('Pick a day. One tap saves it.');
+      await expect(box).not.toContainText('One tap saves it');
       await expect(box.getByLabel('Or pick a date')).toHaveValue('');
       await shot(page, `${size}-call-again-box`);
       expect(daySaves(server)).toEqual([]);
@@ -781,7 +782,8 @@ test.describe('after a call', () => {
     const box = await noAnswer(page, server);
     const tomorrow = box.getByRole('button', { name: 'Tomorrow', exact: true });
     await tomorrow.click();
-    await expect(box).toContainText(LATE, { timeout: 15_000 });
+    await expect(box.getByTestId('follow-up-earlier')).toContainText(`This day is not saved. Tap “Cancel”, look at the call-back day of ${KIRAN}`, { timeout: 15_000 });
+    await expect(box).not.toContainText(LATE); // nor a red date box: the date is not the fault
     await shot(page, 'phone-call-again-late-save');
     expect(daySaves(server)).toEqual(['2026-10-20']);
     await tomorrow.click();

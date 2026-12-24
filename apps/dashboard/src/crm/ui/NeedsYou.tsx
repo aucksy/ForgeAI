@@ -650,6 +650,7 @@ function alertState(): AlertState {
 /** The list at the top of Today. Hidden when nothing waits. */
 export function NeedsYouCard() {
   const { items, devices, elsewhere, readSettings } = useNeedsYou();
+  const gymName = useCrm().snapshot.gym.name;
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -723,6 +724,15 @@ export function NeedsYouCard() {
           : null;
 
   const small = { margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary } as const;
+  // Turned on just now and nothing else waits: good news, so no red edge and no "Needs you".
+  if (lostOn && !lost && !nobody && lines.length === 0) {
+    return (
+      <Card style={{ marginBottom: space.lg }}>
+        <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{t(PUSH_WORDS.onTitle)}</h2>
+        <p style={{ ...small, marginTop: space.sm }}>{t(PUSH_WORDS.onNow)}</p>
+      </Card>
+    );
+  }
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.critical }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{W.title}</h2>
@@ -756,14 +766,14 @@ export function NeedsYouCard() {
       ) : null}
       {nobody ? (
         <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }} data-testid="needs-nobody-told">
-          <p style={{ ...small, fontSize: 14, color: color.ink }}>{t(PUSH_WORDS.nobodyTold)}</p>
+          <p style={{ ...small, fontSize: 14, color: color.ink }}>{elsewhere ? t(PUSH_WORDS.nobodyToldAt, { gym: gymName }) : t(PUSH_WORDS.nobodyTold)}</p>
           {cannot !== null ? (
             <p style={small}>{cannot}</p>
           ) : (
             <>
               {lostNote ? <p style={small}>{lostNote}</p> : null}
-              <div>
-                <Button data-testid="nobody-turn-on" variant="ghost" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
+              <div style={{ marginTop: space.sm }}>
+                <Button data-testid="nobody-turn-on" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
                   {PUSH_WORDS.turnOn}
                 </Button>
               </div>

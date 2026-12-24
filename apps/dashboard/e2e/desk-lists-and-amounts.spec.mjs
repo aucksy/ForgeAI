@@ -258,19 +258,20 @@ for (const look of LOOKS) {
       await shot(page, look, 'offer-price', field(page, 'Price (₹)'));
 
       // A price that cannot be read, or above the limit: blocked at once, the line after the box is left.
-      const line = main(page).getByText(UNREAD, { exact: true });
-      for (const bad of ['abc', '1000001']) {
+      const unread = main(page).getByText(UNREAD, { exact: true });
+      const high = main(page).getByText('This amount is too high. Type ₹10,00,000 or less.', { exact: true });
+      for (const [bad, line] of [['1000001', high], ['abc', unread]]) {
         await typeIn(field(page, 'Price (₹)'), bad);
         await expect(sendButton(page)).toBeDisabled();
         await expect(line).toHaveCount(0);
         await field(page, 'Price (₹)').press('Tab');
         await expect(line).toHaveCount(1);
       }
-      await shot(page, look, 'offer-price-cannot-be-read', line);
+      await shot(page, look, 'offer-price-cannot-be-read', unread);
 
       // Right again: the message that goes out has the price as typed.
       await typeIn(field(page, 'Price (₹)'), '1499.00');
-      await expect(line).toHaveCount(0);
+      await expect(unread).toHaveCount(0);
       await sendButton(page).click();
       await page.getByRole('button', { name: 'Yes, send' }).click();
       await expect.poll(() => server.messages.map((m) => m.body), { timeout: 15_000 }).toEqual([words]);

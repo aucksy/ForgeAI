@@ -44,7 +44,7 @@ import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, refer
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
-import { deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
+import { LATE_SAVE_WORDS, deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
 import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
 import { useOffline } from '../offlineContext';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
@@ -1045,6 +1045,7 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
   // After a call the box starts empty: today's date would change nothing.
   const [custom, setCustom] = useState(!afterContact && enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
   const [error, setError] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const save = async (date: string) => {
@@ -1058,11 +1059,13 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
     }
     setSaving(true);
     setError(null);
+    setEarlier(false);
     try {
       await updateEnquiry(enquiry.id, { followUpOn: date });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save that.');
+      if (e instanceof Error && e.message === LATE_SAVE_WORDS) setEarlier(true);
+      else setError(e instanceof Error ? e.message : 'Could not save that.');
     } finally {
       setSaving(false);
     }
@@ -1086,11 +1089,17 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
       <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
         {afterContact
           ? t(
-              'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.',
+              'When do you want to call {name} again? Tap a day to save it, or pick a date and tap “Save date”. If they want to join or said no, tap “Cancel” and use the buttons under their name.',
               { name: enquiry.name },
             )
-          : 'Pick a day. One tap saves it.'}
+          : t('Tap a day to save it, or pick a date and tap “Save date”.')}
       </p>
+      {/* An earlier change went through and this one was stopped: not a fault of the date box. */}
+      {earlier && (
+        <p role="alert" data-testid="follow-up-earlier" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+          {t('An earlier change was saved just now, because the internet came back. This day is not saved. Tap “Cancel”, look at the call-back day of {name}, and set the day again if it is wrong.', { name: enquiry.name })}
+        </p>
+      )}
       <div style={{ ...actionsGrid, marginTop: space.md }}>
         {followUpPicks(today).map((p) => (
           <Button key={p.date} variant="ghost" onClick={() => void save(p.date)} disabled={saving}>

@@ -17,32 +17,32 @@ describe('the words', () => {
   afterEach(() => setLang('en'));
 
   it('today: the name, the message and the time; an empty chat and a sign-in with no person have less to say', () => {
-    expect(markLine(mark(), NOW)).toBe('Meena opened WhatsApp: Plan ending, 10:40 am');
-    expect(markLine(mark({ kind: 'other' }), NOW)).toBe('Meena opened WhatsApp, 10:40 am');
-    expect(markLine(mark({ byName: null }), NOW)).toBe('WhatsApp opened: Plan ending, 10:40 am');
-    expect(markLine(mark({ byName: null, kind: 'other' }), NOW)).toBe('WhatsApp opened, 10:40 am');
-    expect(markLine(mark({ at: ist('2026-12-24T00:05:00') }), NOW)).toContain(', 12:05 am');
-    expect(markLine(mark({ at: ist('2026-12-24T12:30:00') }), ist('2026-12-24T18:00:00'))).toContain(', 12:30 pm');
+    expect(markLine(mark(), NOW)).toBe('Meena opened WhatsApp with “Plan ending” (today, 10:40 am)');
+    expect(markLine(mark({ kind: 'other' }), NOW)).toBe('Meena opened WhatsApp (today, 10:40 am)');
+    expect(markLine(mark({ byName: null }), NOW)).toBe('WhatsApp opened with “Plan ending” (today, 10:40 am)');
+    expect(markLine(mark({ byName: null, kind: 'other' }), NOW)).toBe('WhatsApp opened (today, 10:40 am)');
+    expect(markLine(mark({ at: ist('2026-12-24T00:05:00') }), NOW)).toContain('(today, 12:05 am)');
+    expect(markLine(mark({ at: ist('2026-12-24T12:30:00') }), ist('2026-12-24T18:00:00'))).toContain('(today, 12:30 pm)');
   });
 
   it('yesterday, then the date; days are days in India', () => {
-    expect(markLine(mark({ at: ist('2026-12-23T23:59:00') }), NOW)).toBe('Meena opened WhatsApp: Plan ending, yesterday');
-    expect(markLine(mark({ at: ist('2026-12-22T11:00:00') }), NOW)).toBe('Meena opened WhatsApp: Plan ending, 22 Dec');
+    expect(markLine(mark({ at: ist('2026-12-23T23:59:00') }), NOW)).toBe('Meena opened WhatsApp with “Plan ending” (yesterday)');
+    expect(markLine(mark({ at: ist('2026-12-22T11:00:00') }), NOW)).toBe('Meena opened WhatsApp with “Plan ending” (22 Dec)');
     // Two minutes across midnight in India (18:29 and 18:31 in UTC, the same UTC day).
-    expect(markLine(mark({ at: ist('2026-12-23T23:59:00') }), ist('2026-12-24T00:01:00'))).toContain(', yesterday');
+    expect(markLine(mark({ at: ist('2026-12-23T23:59:00') }), ist('2026-12-24T00:01:00'))).toContain('(yesterday)');
   });
 
   it('gone after 3 days, and no line without a mark', () => {
     const m = mark({ at: NOW - MARK_KEEP_MS + 1 });
-    expect(markLine(m, NOW)).toBe('Meena opened WhatsApp: Plan ending, 21 Dec');
+    expect(markLine(m, NOW)).toBe('Meena opened WhatsApp with “Plan ending” (21 Dec)');
     expect(markLine(m, NOW + 1)).toBeNull();
     expect(markLine(null, NOW)).toBeNull();
   });
 
   it('Hinglish', () => {
     setLang('hinglish');
-    expect(markLine(mark({ kind: 'other', at: ist('2026-12-23T09:00:00') }), NOW)).toBe('Meena ne WhatsApp khola, kal');
-    expect(markLine(mark({ byName: null, kind: 'other' }), NOW)).toBe('WhatsApp khola gaya, 10:40 am');
+    expect(markLine(mark({ kind: 'other', at: ist('2026-12-23T09:00:00') }), NOW)).toBe('Meena ne WhatsApp khola (kal)');
+    expect(markLine(mark({ byName: null, kind: 'other' }), NOW)).toBe('WhatsApp khola gaya (aaj, 10:40 am)');
   });
 });
 

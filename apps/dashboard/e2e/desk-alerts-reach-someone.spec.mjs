@@ -44,6 +44,7 @@ const N1 = 'No phone or computer of your gym gets alerts now. You will see a new
 const N9 = 'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.';
 const N10 = 'While the admin app is open, this device still makes a sound for new alerts.';
 const ON = 'Alerts are on for this device.';
+const ON_NOW = 'This device now gets the alerts of your gym.'; // on Today, when nothing else waits
 const OFF = 'Alerts are off for this device.';
 const TURN_ON = 'Turn on alerts on this device';
 const TURN_OFF = 'Turn off on this device';
@@ -137,7 +138,7 @@ function pretendPush() {
  * A browser that can get pushes (as in test-alert-uat.spec.mjs). The permission and the address stay in the browser's
  * storage, so a reload and a second tab see them; each new address counts (e2e.subscribes). window.__notes has each
  * notice of the open page. window.__nobodySeen: the line N1 was on the page, even for a moment; window.__bothSeen: N1
- * stood together with "Alerts are on for this device."
+ * stood together with "This device now gets the alerts of your gym."
  */
 async function pushBrowser(page) {
   await page.route('**/api/push/web-key', (route) =>
@@ -195,7 +196,7 @@ async function pushBrowser(page) {
       configurable: true,
       value: { getRegistration: async () => reg, ready: Promise.resolve(reg), register: async () => reg, addEventListener: () => {}, removeEventListener: () => {}, controller: null },
     });
-  }, ON);
+  }, ON_NOW);
 }
 
 /** The server's answers to `fn` wait until `letGo()`, on every tab of this browser. `asked()`: how many calls came. */
@@ -419,14 +420,14 @@ test.describe('nobody gets alerts', () => {
     await settle(page);
     const answer = await hold(page, 'owner_alert_settings');
     await nobody(page).getByRole('button', { name: TURN_ON }).click();
-    await see(main(page).getByText(ON, { exact: true }));
+    await see(main(page).getByText(ON_NOW, { exact: true }));
     await expect(nobody(page)).toHaveCount(0);
     await expect.poll(answer.asked).toBeGreaterThan(0);
-    await shot(page, main(page).getByText(ON, { exact: true }), 'phone-dark-nobody-turned-on');
+    await shot(page, main(page).getByText(ON_NOW, { exact: true }), 'phone-dark-nobody-turned-on');
     answer.letGo();
     await settle(page);
     await expect(nobody(page)).toHaveCount(0);
-    await see(main(page).getByText(ON, { exact: true }));
+    await see(main(page).getByText(ON_NOW, { exact: true }));
     expect(push.devices.size).toBe(1);
     expect(await page.evaluate(() => window.__bothSeen), 'the two lines never stand together').toBe(false);
   });
@@ -570,7 +571,7 @@ test.describe('two branches', () => {
       const { push } = await secondBranchOpen(page);
       await fresh(page, look, '/');
       await see(nobody(page), { timeout: 15_000 });
-      await expect(nobody(page)).toContainText(N1);
+      await expect(nobody(page)).toContainText(`No phone or computer gets alerts for ${BRANCH2} now. You will see a new question or request only when you open the admin app.`);
       await expect(nobody(page)).toContainText(N9);
       await expect(nobody(page).getByRole('button')).toHaveCount(0);
       expect([...push.devices.values()].map((d) => d.gym), 'the alerts were not moved').toEqual([GYM]);
@@ -618,7 +619,7 @@ test.describe('two branches', () => {
       answer.letGo();
       await expect(device(page)).toContainText(N10);
       await see(device(page).getByRole('button', { name: TURN_ON }));
-      await expect(device(page).getByTestId('alerts-quiet-page')).toHaveText(TURN_OFF);
+      await expect(device(page).getByTestId('alerts-quiet-page')).toHaveText('Stop the sound on this device');
       await see(device(page).getByTestId('alerts-quiet-page'));
       await shot(page, device(page), `${look}-still-rings`);
 
