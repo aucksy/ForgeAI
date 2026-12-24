@@ -162,6 +162,10 @@
     {
       "date": "2026-12-03",
       "note": "Status active -> waiting: work moved to the release after 0.81.0 by the owner. No gate marked done. Back to active when the next release work starts. Owner 3 Dec 2026: \"anything that you had completed already until that point will go into the release. Anything that you're starting after that for the app will go into the next release.\""
+    },
+    {
+      "date": "2026-12-23",
+      "note": "R-1186 (openspec/changes/desk-money-true) builds the gym panel part of Q2 (booked money is apart) and Q3 (a later renewal counts as renewed), and the older dues in the sell sheet. Still open here: Q1 (45 days everywhere), Q4 (written off), Q5, the server helper and the member app."
     }
   ],
   "waiting_for": "Next release after 0.81.0 (owner, 3 Dec 2026). Approved picks stay in owner_answers."

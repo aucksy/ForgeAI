@@ -28,10 +28,12 @@ import { inboundConfigured } from './phoneInbound.js';
 /** This many different people started and no message came: that is not a coincidence (measured 23 Dec 2026). */
 export const SILENT_PEOPLE = 5;
 /**
- * 24 Dec 2026, 06:00 India time. Tries before it are never counted: until then our phone tests used random numbers, which
- * nobody can tell from people, and their rows stay up to 2 days.
+ * 1 Jan 2027, 06:00 India time. Tries before it are never counted: until then our phone tests use random numbers, which
+ * nobody can tell from people, and their rows stay up to 2 days. The other causes (number, setup, database, token) do not
+ * wait for it. The commit that gives the tests the numbers of robotPhones.mjs (task 1.6b) brings this day forward to its own day; if it is not
+ * on main by then, the day moves on (task 2.5).
  */
-export const COUNT_FROM = Date.UTC(2026, 11, 24, 0, 30);
+export const COUNT_FROM = Date.UTC(2027, 0, 1, 0, 30);
 /** Somebody who started a moment ago may still be typing. */
 const WAIT_MS = 10 * 60 * 1000;
 /** HQ waits 6 seconds for the whole answer. */

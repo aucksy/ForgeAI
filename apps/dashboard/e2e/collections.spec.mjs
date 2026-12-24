@@ -70,15 +70,16 @@ function receiptCard(page, receiptNo) {
   return page
     .getByRole('main')
     .locator('div')
-    .filter({ has: page.getByRole('link', { name: receiptNo, exact: true }) })
+    .filter({ has: page.getByRole('link', { name: new RegExp(`^${receiptNo}`) }) })
     .filter({ hasText: '₹' })
     .last();
 }
 
 /** The receipt numbers listed on Collections, top to bottom. */
 async function listedReceipts(page) {
-  const links = page.getByRole('main').getByRole('link', { name: /^\d{4}-\d{2}\/\d{4}$/ });
-  return (await links.allTextContents()).map((t) => t.trim());
+  const links = page.getByRole('main').getByRole('link', { name: /^\d{4}-\d{2}\/\d{4}/ });
+  // F587: the link also holds the words "View receipt".
+  return (await links.allTextContents()).map((t) => t.trim().replace('View receipt', ''));
 }
 
 /** Sum of the amounts on the listed receipt cards, in rupees. */
@@ -111,7 +112,7 @@ async function sellOn(page, { day, received, method }) {
 }
 
 /** Desk: Money (only Dues for the desk) -> Collect on a member's row -> Save payment. */
-async function deskCollects(desk, name, { amount, method, day }) {
+async function deskCollects(desk, name, { amount, method, day, receipt }) {
   await open(desk, 'Money');
   const row = desk
     .getByRole('main')
@@ -127,7 +128,7 @@ async function deskCollects(desk, name, { amount, method, day }) {
   if (day) await c.getByLabel('Received on').fill(day);
   await c.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c).toBeHidden();
-  await expect(desk.getByText('Payment saved.', { exact: true })).toBeVisible();
+  await expect(desk.getByText(`Payment saved. Receipt ${receipt}.`, { exact: true })).toBeVisible();
 }
 
 test('J15 collections for a date range, by who took the money; the Excel file adds up to Collected', async ({ page, browser }) => {
@@ -151,9 +152,9 @@ test('J15 collections for a date range, by who took the money; the Excel file ad
   // Rs 1,200 today (UPI) and Rs 800 dated 12 Oct.
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
-  await deskCollects(desk, 'Bharat Singh', {});
-  await deskCollects(desk, 'Chetan Rao', { amount: '1200', method: 'UPI' });
-  await deskCollects(desk, 'Chetan Rao', { amount: '800', day: '2026-10-12' });
+  await deskCollects(desk, 'Bharat Singh', { receipt: '2026-27/0003' });
+  await deskCollects(desk, 'Chetan Rao', { amount: '1200', method: 'UPI', receipt: '2026-27/0004' });
+  await deskCollects(desk, 'Chetan Rao', { amount: '800', day: '2026-10-12', receipt: '2026-27/0005' });
   await desk.context().close();
 
   // The owner's phone picks the desk's receipts up on its next refresh.

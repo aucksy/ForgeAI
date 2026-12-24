@@ -183,16 +183,26 @@ export function clearEnglishMemo() {
   memo.clear();
 }
 
+const monthKey = (now) => `english/month/${indiaMonth(now)}`;
+
 /** This month's use: { calls, tokensIn, tokensOut, rupees }. */
 export async function monthUse(env, now) {
-  const v = await kvGet(env?.BACKUP, `english/month/${indiaMonth(now)}`);
+  return useOf(await kvGet(env?.BACKUP, monthKey(now)));
+}
+
+/** The same for the cost list on System: throws when it cannot be read, so HQ never shows 0 for "not known" (R-1236). */
+export async function monthUseOrThrow(env, now) {
+  return useOf(await env.BACKUP.get(monthKey(now), 'json'));
+}
+
+function useOf(v) {
   return { calls: Number(v?.calls) || 0, tokensIn: Number(v?.tokensIn) || 0, tokensOut: Number(v?.tokensOut) || 0, rupees: Number(v?.rupees) || 0 };
 }
 
 async function addUse(env, now, r) {
   const m = await monthUse(env, now);
   const next = { calls: m.calls + 1, tokensIn: m.tokensIn + r.tokensIn, tokensOut: m.tokensOut + r.tokensOut, rupees: Math.round((m.rupees + r.rupees) * 100) / 100 };
-  await kvPut(env?.BACKUP, `english/month/${indiaMonth(now)}`, next, 400 * 24 * 60 * 60);
+  await kvPut(env?.BACKUP, monthKey(now), next, 400 * 24 * 60 * 60);
   return next;
 }
 

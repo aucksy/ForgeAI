@@ -131,6 +131,7 @@ describe('which features light', () => {
   it('30 days from the entry day, India time: the last minute of day 30 lights, day 31 does not', () => {
     expect(DOT_DAYS).toBe(30);
     expect(liveFrom('2026-11-06')).toBe(at('2026-11-06T00:00:00+05:30'));
+    expect(liveFrom('2026-12-24b')).toBe(at('2026-12-24T00:00:00+05:30')); // the second deploy of a day
     const ids = (iso: string) => [...new Set(dotFeatures(at(iso), LOG).map((x) => x.id))];
     expect(ids('2026-12-05T23:59:00+05:30')).toEqual(['2026-11-06']);
     expect(ids('2026-12-06T00:00:00+05:30')).toEqual([]);

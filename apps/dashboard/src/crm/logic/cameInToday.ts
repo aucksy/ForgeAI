@@ -13,7 +13,7 @@ export interface CameInRow {
   view: MemberView;
   /** No plan covers today: ended, cancelled, never bought one, or one that starts later. */
   noPlan: boolean;
-  /** What they owe, in paise (0 = nothing). */
+  /** What they owe now, in paise (0 = nothing). A plan that has not started is not owed yet. */
   dueP: number;
 }
 
@@ -33,7 +33,7 @@ export function cameInWithProblem(visits: readonly Visit[], views: readonly Memb
   for (const view of views) {
     if (!came.has(view.member.id)) continue;
     const noPlan = !coveredToday(view);
-    const dueP = view.outstandingP > 0 ? view.outstandingP : 0;
+    const dueP = view.dueNowP;
     if (noPlan || dueP > 0) rows.push({ view, noPlan, dueP });
   }
   return rows.sort(

@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { takerOf } from '../auth/permissions';
 import { unpaidForMembership } from '../logic/membership';
+import type { PlanRequestRow } from '../logic/planRequests';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { useCrm } from '../store';
 import { usePanelRefresh } from '../ui/usePanelRefresh';
@@ -54,7 +55,8 @@ export function sweepSoon(ms: number): void {
   }, at - Date.now());
 }
 
-export function PaidOnlineJob(): null {
+/** `planRows` (R-1182): the requests Needs you read, for a renewal that a sale by hand closed (null: not read yet, so the next sweep). */
+export function PaidOnlineJob({ planRows }: { planRows: readonly PlanRequestRow[] | null }): null {
   const { snapshot, today, recordPayment } = useCrm();
   const session = useAuth().session;
   const { state, key } = useDeskPay();
@@ -62,8 +64,8 @@ export function PaidOnlineJob(): null {
   const running = useRef(false);
   // G5 review: a sweep asked by the sheet while another runs is not dropped; it runs right after.
   const again = useRef(false);
-  const latest = useRef({ snapshot, today, recordPayment, session });
-  latest.current = { snapshot, today, recordPayment, session };
+  const latest = useRef({ snapshot, today, recordPayment, session, planRows });
+  latest.current = { snapshot, today, recordPayment, session, planRows };
 
   const sweep = useCallback(async () => {
     if (!key || running.current) return;
@@ -73,12 +75,13 @@ export function PaidOnlineJob(): null {
         again.current = false;
         try {
           const { paid } = await paidOnline(key);
-          const { snapshot: snap, today: day, recordPayment: save, session: who } = latest.current;
+          const { snapshot: snap, today: day, recordPayment: save, session: who, planRows: rows } = latest.current;
+          const approved = (rows ?? []).filter((x) => x.kind === 'renew' && x.status === 'approved').map((x) => ({ id: x.id, membershipId: x.membershipId }));
           const unpaid = (id: string) => {
             const m = snap.memberships.find((x) => x.id === id);
             return m ? unpaidForMembership(m, snap.payments) : 0;
           };
-          setStuckPaid(await sweepPaid(key, paid, { snap, unpaid, day, taker: takerOf(who), save }));
+          setStuckPaid(await sweepPaid(key, paid, { snap, unpaid, day, taker: takerOf(who), save, approved }));
         } catch (e) {
           console.warn('[pay] paid-online check failed; trying again later', e instanceof Error ? e.message : e);
         }

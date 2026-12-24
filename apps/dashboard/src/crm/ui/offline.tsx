@@ -6,11 +6,12 @@
  * The banner, the "Waiting to send" mark, and the page shown instead of a page that needs the
  * internet. Every word here went through the member-words pass (24 Oct 2026).
  */
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
-import type { DeskState } from '../data/cloud';
-import type { WaitingRow } from '../data/outbox';
+import type { DeskState, HeldItem } from '../data/cloud';
+import type { HeldMoney, RefusedMember, WaitingRow } from '../data/outbox';
+import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { formatINR } from '../logic/money';
 import { Button, Card, EmptyState, PageHeader, Pill, color, font, space } from './kit';
 import { useOffline } from './offlineContext';
@@ -82,6 +83,95 @@ export function WaitingPill({ id }: { id: string }) {
   return <Pill tone="warn">Waiting to send</Pill>;
 }
 
+/** The day the desk did it: "23 Dec 2026". PURE. */
+function takenDay(at: number): string {
+  return formatDay(dateISOFromEpoch(at));
+}
+
+/**
+ * R-1183: what the screens that take money say about a member's money (or plan) that is on this device and not saved.
+ * Several payments become one sum. Null when there is none. PURE.
+ */
+export function heldMoneyWords(rows: readonly HeldMoney[], owner: boolean): string | null {
+  if (rows.length === 0) return null;
+  const todo = owner ? 'The bar at the top of the page shows why.' : 'Ask the owner.';
+  const paid = rows.filter((r) => r.amountP > 0);
+  if (paid.length === 0) {
+    return `A plan was sold on ${takenDay(rows[0].at)} on this device, but it is not saved. Do not sell it again. ${todo}`;
+  }
+  const money = formatINR(paid.reduce((sum, r) => sum + r.amountP, 0));
+  const when = paid.length === 1 ? `on ${takenDay(paid[0].at)}` : `in ${paid.length} payments`;
+  return `${money} was taken ${when} on this device, but it is not saved. Do not take it or type it in again. ${todo}`;
+}
+
+/** Where a list only leads to the person (never an amount). */
+export const HELD_MONEY_SHORT_WORDS = 'A payment or plan of this member is not saved. Open their page first.';
+
+const heldLineStyle = { fontFamily: font.body, fontSize: 13, lineHeight: 1.4, color: color.warning, overflowWrap: 'anywhere', whiteSpace: 'normal', textAlign: 'left' } as const;
+
+/** R-1183: the full line, where the desk takes money. Nothing when all of this member's money is saved. */
+export function HeldMoneyLine({ memberId, style }: { memberId: string; style?: CSSProperties }) {
+  const { heldMoney } = useOffline();
+  const owner = useRole() === 'owner';
+  const words = heldMoneyWords(heldMoney.filter((h) => h.memberId === memberId), owner);
+  if (!words) return null;
+  return (
+    <div data-testid="held-money-line" style={{ ...heldLineStyle, ...style }}>
+      {words}
+    </div>
+  );
+}
+
+/** R-1183: the short line with no amount, where a list only leads to the person or starts a fee message. */
+export function HeldMoneyMark({ memberId, style }: { memberId: string; style?: CSSProperties }) {
+  const { heldMoney } = useOffline();
+  if (!heldMoney.some((h) => h.memberId === memberId)) return null;
+  return (
+    <span data-testid="held-money-mark" style={{ ...heldLineStyle, display: 'block', fontSize: 12, ...style }}>
+      {HELD_MONEY_SHORT_WORDS}
+    </span>
+  );
+}
+
+/** R-1183 (D7): the typed mobile is the one of a refused new member on this device. PURE. */
+export function refusedMemberWords(m: Pick<RefusedMember, 'name' | 'amountP'>): string {
+  const money = m.amountP > 0 ? ` ${formatINR(m.amountP)} was taken.` : '';
+  return `${m.name} with this mobile number is already on this device, but not saved.${money} Look at the bar at the top before you add them again.`;
+}
+
+/** R-1183 (D7): where a new person is added. `phone`: E.164, or null while it is not complete. A warning, never a block. */
+export function RefusedMemberNote({ phone, style }: { phone: string | null; style?: CSSProperties }) {
+  const { refusedMembers } = useOffline();
+  const m = phone ? refusedMembers.find((r) => r.phone === phone) : undefined;
+  if (!m) return null;
+  return (
+    <div role="note" data-testid="refused-member-note" style={{ ...heldLineStyle, ...style }}>
+      {refusedMemberWords(m)}
+    </div>
+  );
+}
+
+type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt'>;
+
+/** "₹2,000 taken on 23 Dec 2026", or "₹2,500 taken in 2 payments". PURE. */
+function moneyTaken(m: { amountP: number; at: number; n: number }): string {
+  return `${formatINR(m.amountP)} taken ${m.n === 1 ? `on ${takenDay(m.at)}` : `in ${m.n} payments`}`;
+}
+
+/** The bar, on the line of a refused new member: the money that waits with them. PURE. */
+export function heldMemberMoneyWords(h: MemberHeld): string | null {
+  return h.moneyWithIt ? `${moneyTaken(h.moneyWithIt)} waits with this member and is not saved.` : null;
+}
+
+/** The question before "Yes, remove it": names everything that goes. PURE. */
+export function removeHeldWords(h: MemberHeld): string {
+  if (h.moneyWithIt) {
+    return `Remove ${h.memberName} from this device for good? Their plan and ${moneyTaken(h.moneyWithIt)} will be gone too. They were never saved.`;
+  }
+  if (h.planWithIt) return `Remove ${h.memberName} from this device for good? Their plan will be gone too. It was never saved.`;
+  return 'Remove it from this device for good? It was never sent, so it will be gone.';
+}
+
 /**
  * The bar at the top of every page: while offline (what still works, how many wait), while things
  * wait or were refused, a moment after everything went ("All sent"), and the notes from sending.
@@ -118,7 +208,10 @@ export function DeskBar({
   };
   const at = new Date(state.savedAt || state.since || Date.now()).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const showOffline = state.offline;
-  const sending = state.waiting - state.held.length - state.waits.length;
+  // R-1183: what is not saved is never "waiting to send".
+  const toSend = state.waiting - state.stuck;
+  const sending = toSend - state.waits.length;
+  const nameOf = (id: string) => state.heldMoney.find((h) => h.memberId === id)?.memberName ?? names(id);
   const unsentOnline = !state.offline && sending > 0;
   if (!showOffline && !unsentOnline && state.held.length === 0 && state.waits.length === 0 && state.notes.length === 0 && !allSent) return null;
   return (
@@ -141,7 +234,7 @@ export function DeskBar({
     >
       {showOffline && (
         <div>
-          <strong>{offlineHeadline(state.waiting)}</strong> No internet. Check-ins, payments and new members are saved on this
+          <strong>{offlineHeadline(toSend)}</strong> No internet. Check-ins, payments and new members are saved on this
           device and sent when the internet is back. Other things wait. Details shown are from {at}.
         </div>
       )}
@@ -152,7 +245,7 @@ export function DeskBar({
           </Button>
         </div>
       )}
-      {listOpen && state.list.length > 0 && <WaitingListView rows={state.list} names={names} />}
+      {listOpen && state.list.length > 0 && <WaitingListView rows={state.list} names={nameOf} />}
       {showOffline && !state.canPayOffline && (
         <div>Connect this device to the internet once so it can take payments offline.</div>
       )}
@@ -174,19 +267,20 @@ export function DeskBar({
       {state.held.map((h) => (
         <div key={h.id} style={{ display: 'grid', gap: 4 }}>
           <span style={{ color: color.warning }}>
-            <strong>{names(h.memberId)}:</strong> {h.words}
+            <strong>{h.memberName}:</strong> {h.words}
             {h.withIt > 0 ? ` ${h.withIt === 1 ? '1 more thing' : `${h.withIt} more things`} for this member wait with it.` : ''}
+            {h.moneyWithIt ? ` ${heldMemberMoneyWords(h)}` : ''}
           </span>
           {owner && (
             <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
-              {h.hasReceipt && (
+              {h.hasReceipt && !h.memberMissing && (
                 <Button variant="ghost" onClick={() => act('cancelled', h.id)}>
                   Save as cancelled receipt
                 </Button>
               )}
               {confirming === h.id ? (
                 <>
-                  <span>Remove it from this device for good? It was never sent, so it will be gone.</span>
+                  <span data-testid="held-remove-question">{removeHeldWords(h)}</span>
                   <Button variant="ghost" tone="danger" onClick={() => act('remove', h.id)}>
                     Yes, remove it
                   </Button>
@@ -264,14 +358,54 @@ export const CLEAR_DEVICE_WORDS = {
   done: 'Offline copy cleared. Your gym’s records online are safe. A fresh copy downloads while this device is online.',
 } as const;
 
+/** R-1183 (D4): what "Clear offline copy" deletes that was never saved. */
+export interface NotSaved {
+  /** Payments, and their sum. */
+  payments: number;
+  paidP: number;
+  /** Plans sold with nothing paid. */
+  plans: number;
+  /** Everything else that was refused: new members, changes and check-ins. */
+  others: number;
+}
+
+export const NOTHING_NOT_SAVED: NotSaved = { payments: 0, paidP: 0, plans: 0, others: 0 };
+
+/** What this device holds that the server refused, counted once each. PURE. */
+export function notSavedOf(desk: Pick<DeskState, 'stuck' | 'heldMoney'>): NotSaved {
+  const paid = desk.heldMoney.filter((h) => h.amountP > 0);
+  return {
+    payments: paid.length,
+    paidP: paid.reduce((sum, h) => sum + h.amountP, 0),
+    plans: desk.heldMoney.length - paid.length,
+    others: desk.stuck - desk.heldMoney.length,
+  };
+}
+
+/** One sentence for each kind of thing that was never saved. PURE. */
+function notSavedWords(l: NotSaved): string[] {
+  const goes = (n: number, one: string, many: string) => `${n === 1 ? `1 ${one} was` : `${n} ${many} were`} never saved. ${n === 1 ? 'It' : 'They'} will be gone too.`;
+  return [
+    ...(l.payments > 0 ? [`${formatINR(l.paidP)} in ${l.payments === 1 ? '1 payment' : `${l.payments} payments`} was never saved. It will be gone too.`] : []),
+    ...(l.plans > 0 ? [goes(l.plans, 'plan with nothing paid', 'plans with nothing paid')] : []),
+    ...(l.others > 0 ? [goes(l.others, 'new member, change or check-in', 'new members, changes or check-ins')] : []),
+  ];
+}
+
 /**
  * The confirm when something on this device has not reached the gym's records yet: what it is, and that clearing
- * deletes it for good while everything else stays safe online. PURE.
+ * deletes it for good while everything else stays safe online. `n`: what still waits to be sent; what the server
+ * refused is never called "waiting to send" (R-1183): it has its own sentences (`notSaved`). PURE.
  */
-export function clearDeviceWaitingWords(n: number, payments: number, paidP: number): string {
+export function clearDeviceWaitingWords(n: number, payments: number, paidP: number, notSaved: NotSaved = NOTHING_NOT_SAVED): string {
+  const lost = notSavedWords(notSaved);
+  if (n === 0) return ['Clear the offline copy on this device?', ...lost, 'Everything else in your gym’s records stays safe online.'].join(' ');
   const money = payments > 0 ? `, including ${payments === 1 ? '1 payment' : `${payments} payments`} of ${formatINR(paidP)}` : '';
   const them = n === 1 ? 'It is' : 'They are';
-  return `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.`;
+  return [
+    `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.`,
+    ...lost,
+  ].join(' ');
 }
 
 /** The confirm's red button: names what goes. PURE. */
@@ -323,7 +457,7 @@ export function ClearDeviceCard() {
       ) : (
         <div role="group" aria-label={`${CLEAR_DEVICE_WORDS.button}?`} style={{ display: 'grid', gap: space.sm }}>
           <span style={n > 0 ? { color: color.criticalText, fontWeight: 600 } : undefined}>
-            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n, desk.payments, desk.paidP)}
+            {n === 0 ? CLEAR_DEVICE_WORDS.askNothingWaiting : clearDeviceWaitingWords(n - desk.stuck, desk.payments, desk.paidP, notSavedOf(desk))}
           </span>
           <span style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
             <Button tone={n > 0 ? 'danger' : undefined} disabled={busy} onClick={() => void clear()}>

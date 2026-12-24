@@ -33,7 +33,7 @@ import type {
 import { DamagedDataError } from './data/adapter';
 import type { DeskState, OfflineState } from './data/cloud';
 import { DeskBar } from './ui/offline';
-import { OfflineContext, type OfflineInfo } from './ui/offlineContext';
+import { OfflineContext, offlineInfoOf, type OfflineInfo, saysAllSent, type SentMark } from './ui/offlineContext';
 import { demoSnapshot } from './data/demo';
 import { downloadTextFile } from './ui/download';
 import { emptySnapshot, LocalCrmData } from './data/local';
@@ -82,6 +82,11 @@ interface CrmContextValue {
   reload: () => Promise<void>;
   /** Online records: pull what the server changed now (a reward the server gave, 0025), then redraw. */
   refreshNow: () => Promise<void>;
+  /**
+   * R-1182: before Approve or Decline of a request: send what waits on this desk, read the server now and give back the
+   * newest records (the `snapshot` of the running tap is an old one). Throws when the server cannot be reached.
+   */
+  freshSnapshot: () => Promise<CrmSnapshot>;
   createMember: (draft: MemberDraft) => Promise<Member>;
   /** Import: many members in one save (see CrmData.createMembers). */
   createMembers: (drafts: readonly MemberDraft[]) => Promise<Member[]>;
@@ -109,6 +114,8 @@ interface CrmContextValue {
   addExpense: (draft: ExpenseDraft) => Promise<void>;
   removeExpense: (id: string) => Promise<void>;
   extendMembership: (id: string, days: number, reason: string) => Promise<void>;
+  /** R-1182: the days given by hand were this pause request (its mark in the plan's notes; no change of days). */
+  markPauseByHand: (membershipId: string, requestId: string) => Promise<void>;
   moveMembershipStart: (id: string, newStart: string) => Promise<void>;
   /** R-893: "Remind me later" on the Due amount reminders card. */
   snoozeFeeDue: (id: string, day: DateISO, who: { id: string | null; name: string | null }) => Promise<void>;
@@ -211,14 +218,14 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
   const syncOffline = useCallback(() => setDesk(db.deskState?.() ?? null), [db]);
   // "All sent": the moment the last waiting thing reached the server (while online).
   const [allSent, setAllSent] = useState(false);
-  const lastWaiting = useRef(0);
+  const lastLook = useRef<SentMark>({ waiting: 0, takenOff: 0 });
   const allSentTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(allSentTimer.current), []);
   useEffect(() => {
     const now = desk?.waiting ?? 0;
-    const was = lastWaiting.current;
-    lastWaiting.current = now;
-    if (was > 0 && now === 0 && desk && !desk.offline) {
+    const was = lastLook.current;
+    lastLook.current = { waiting: now, takenOff: desk?.takenOff ?? 0 };
+    if (saysAllSent(was, desk)) {
       setAllSent(true);
       window.clearTimeout(allSentTimer.current);
       allSentTimer.current = window.setTimeout(() => setAllSent(false), ALL_SENT_MS);
@@ -226,16 +233,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       setAllSent(false);
     }
   }, [desk]);
-  const offlineInfo = useMemo<OfflineInfo>(
-    () => ({
-      offline: desk?.offline ?? false,
-      waitingIds: new Set(desk?.waitingIds ?? []),
-      // Not yet sent and not refused (a refused one waits for the owner, filed under this gym).
-      waiting: desk ? desk.waiting - desk.held.length : 0,
-      canPayOffline: desk?.canPayOffline ?? false,
-    }),
-    [desk],
-  );
+  const offlineInfo = useMemo<OfflineInfo>(() => offlineInfoOf(desk), [desk]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // UAT U-A13: the gym saved in this browser can't be read (its own screen, below).
@@ -284,6 +282,20 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
     }
     await reload();
   }, [db, reload]);
+
+  const freshSnapshot = useCallback(async () => {
+    try {
+      if (db.refresh) {
+        await db.refresh();
+        markFresh('records');
+      }
+      const snap = await db.load();
+      setSnapshot(snap);
+      return snap;
+    } finally {
+      syncOffline();
+    }
+  }, [db, syncOffline]);
 
   // Online records: pick up what other devices saved — every few seconds while this tab is in
   // front, and at once when it comes back. Only a real change redraws the screens.
@@ -411,6 +423,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
       viewFor,
       reload,
       refreshNow,
+      freshSnapshot,
       createMember: (draft) => mutate((a) => a.createMember(draft)),
       createMembers: (drafts) => mutate((a) => a.createMembers(drafts)),
       importTerms: (items, importId) => mutate((a) => a.importTerms(items, importId)),
@@ -451,6 +464,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         await mutate((a) => a.extendMembership(id, days, reason));
         noteAccessChange({ membershipId: id });
       },
+      markPauseByHand: async (membershipId, requestId) => void (await mutate((a) => a.markPauseByHand(membershipId, requestId))),
       moveMembershipStart: async (id, newStart) => {
         await mutate((a) => a.moveMembershipStart(id, newStart));
         noteAccessChange({ membershipId: id });
@@ -487,7 +501,7 @@ export function CrmProvider({ data, children }: { data?: CrmBackend; children: R
         }
       },
     };
-  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, mutate, db, desk, syncOffline, prepareOffline]);
+  }, [snapshot, today, loading, error, memberViews, allMemberViews, viewFor, reload, refreshNow, freshSnapshot, mutate, db, desk, syncOffline, prepareOffline]);
 
   const sendAgain = useCallback(async () => {
     try {

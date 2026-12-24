@@ -40,6 +40,22 @@ for (const [name, run] of Object.entries(FORMS)) {
   });
 }
 
+test('D-92: the log words of the AI helpers never quote an answer that is not JSON; another error keeps its words', async () => {
+  let broken;
+  try {
+    JSON.parse(BROKEN);
+  } catch (e) {
+    broken = e;
+  }
+  assert.match(broken.message, /Asha/, 'the reader quotes the text: that is why');
+  const { safeMessage } = await import('./aiMatch.js');
+  const { scrub } = await import('./assist.js');
+  for (const words of [safeMessage, scrub]) {
+    assert.equal(words(broken, {}), 'SyntaxError: the answer was not JSON');
+    assert.equal(words(new Error('the AI answered 503'), {}), 'Error: the AI answered 503');
+  }
+});
+
 test('D-92: no server file logs the reader\'s own message for a text that is not JSON', () => {
   const bad = [];
   for (const dir of ['../panel/', '../hq/']) {

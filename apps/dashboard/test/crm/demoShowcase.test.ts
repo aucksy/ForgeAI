@@ -22,6 +22,7 @@ import { addDays, type DateISO } from '../../src/crm/logic/dates';
 import { makeDemoServer } from '../../src/crm/demo/demoServer';
 import { buildShowcase } from '../../src/crm/demo/showcase';
 import { demoSnapshot } from '../../src/crm/data/demo';
+import { LocalCrmData, memoryStore } from '../../src/crm/data/local';
 import { readCloudGym } from '../../src/crm/shop/cloudGym';
 import { lockForDemo } from '../../src/lib/demoLock';
 import { serveDemo } from '../../src/lib/demoServerSlot';
@@ -175,5 +176,51 @@ describe('the pretend gym server, read the way the screens read it', () => {
     } finally {
       server.setRole('owner');
     }
+  });
+});
+
+// R-1182 (design D9): a renewal by hand in the sample gym closes the sample request, as 0182 does for a real gym.
+describe('the sample gym: a request that the desk did by hand', () => {
+  const at10 = new Date(2026, 10, 14, 10, 0).getTime();
+  async function gym() {
+    const showcase = buildShowcase(TODAY);
+    const data = new LocalCrmData({ store: memoryStore(), now: () => at10, today: () => TODAY, seed: () => showcase.snapshot });
+    const srv = makeDemoServer(showcase, TODAY, () => at10, () => data.load());
+    const rows = async () => (await srv.answer('owner_plan_requests', {})) as { id: string; kind: string; status: string; rosterId: string; planId: string; membershipId: string | null; planName: string; startsOn: string; endsOn: string }[];
+    return { data, srv, rows };
+  }
+
+  it('a renewal by hand closes it, and names the plan that was sold; the pause stays open', async () => {
+    const { data, rows } = await gym();
+    const r = (await rows()).find((x) => x.kind === 'renew')!;
+    expect(r.status).toBe('pending');
+    const other = (await data.load()).plans.find((p) => p.active && p.id !== r.planId && !/PT|training/i.test(p.name))!;
+    const { membership } = await data.sellMembership({
+      memberId: r.rosterId, planId: other.id, startsOn: TODAY, priceP: other.priceP, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: 'press-1',
+    });
+    const after = await rows();
+    expect(after.find((x) => x.id === r.id)).toMatchObject({ status: 'approved', membershipId: membership.id, planName: other.name, startsOn: membership.startsOn, endsOn: membership.endsOn });
+    expect(after.find((x) => x.kind === 'freeze')!.status).toBe('pending');
+  });
+
+  it('a one-day plan closes nothing; the plan that was asked for then does', async () => {
+    const { data, rows } = await gym();
+    const r = (await rows()).find((x) => x.kind === 'renew')!;
+    const day = await data.createPlan({ name: 'Day pass', durationUnit: 'day', durationCount: 1, priceP: 20_000, joiningFeeP: 0, description: null, active: true, sortOrder: 99 });
+    const sale = { memberId: r.rosterId, startsOn: TODAY, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash' as const, reference: null, paidOn: TODAY, soldBy: null };
+    const pass = await data.sellMembership({ ...sale, planId: day.id, priceP: day.priceP, requestId: 'press-day' });
+    expect(pass.membership.endsOn).toBe(TODAY);
+    expect((await rows()).find((x) => x.id === r.id)).toMatchObject({ status: 'pending', membershipId: null });
+    const asked = (await data.load()).plans.find((p) => p.id === r.planId)!;
+    const { membership } = await data.sellMembership({ ...sale, planId: asked.id, priceP: asked.priceP, requestId: 'press-2' });
+    expect((await rows()).find((x) => x.id === r.id)).toMatchObject({ status: 'approved', membershipId: membership.id });
+  });
+
+  it('still works: Approve and Decline', async () => {
+    const { srv, rows } = await gym();
+    const [renew, pause] = await rows();
+    await srv.answer('owner_decide_plan_request', { p_request: renew!.id, p_decision: 'approved', p_membership: 'm-1' });
+    await srv.answer('owner_decide_plan_request', { p_request: pause!.id, p_decision: 'declined', p_membership: null });
+    expect((await rows()).map((x) => x.status)).toEqual(['approved', 'declined']);
   });
 });

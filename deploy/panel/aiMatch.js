@@ -528,6 +528,8 @@ export function validateAnswer(raw, columnCount) {
 
 /** A provider's error, with no key in it and short enough for a log line. PURE. */
 export function safeMessage(e, env) {
+  // D-92: the reader's own message quotes the start of the text that it could not read (a name, a number). Never log it.
+  if (e instanceof SyntaxError) return 'SyntaxError: the answer was not JSON';
   let s = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   for (const k of [env?.GEMINI_API_KEY, env?.ANTHROPIC_API_KEY]) if (k) s = s.split(k).join('***');
   return s.slice(0, 300);

@@ -51,6 +51,14 @@ begin
   checks := checks + 1;
   fails := fails || pg_temp.t192_is('3desk', pg_temp.t192_bell(kd, 'open') || pg_temp.t192_bell(kd, 'history'), '');
 
+  -- 3b. It waits for 30 days at most (the bell keeps 30 days): on day 29 it is there, on day 31 it is gone.
+  update public.gym_alerts set created_at = now() - interval '29 days' where gym_id = g and kind = 'plan_payment_refused';
+  checks := checks + 2;
+  fails := fails || pg_temp.t192_is('3day29', pg_temp.t192_bell(ko, 'open'), 'plan_payment_refused:action');
+  update public.gym_alerts set created_at = now() - interval '31 days' where gym_id = g and kind = 'plan_payment_refused';
+  fails := fails || pg_temp.t192_is('3day31', pg_temp.t192_bell(ko, 'open') || pg_temp.t192_bell(ko, 'history'), '');
+  update public.gym_alerts set created_at = now() where gym_id = g and kind = 'plan_payment_refused';
+
   -- 4. The owner sends it again: the job is over.
   r := public.owner_report_mettleup_payment(ko, 'pro', 'monthly', 149900, 'T192PAY0002', 'upi');
   select payment_id into p2 from public.mettleup_payments where gym_id = g and reference = 'T192PAY0002';
@@ -64,6 +72,11 @@ begin
   fails := fails || pg_temp.t192_is('5line', (select line from public.gym_alerts where gym_id = g and kind = 'plan_paid'),
     'MettleUp confirmed your payment of ₹1,499 for Pro. Your plan is paid until '
       || (select to_char(paid_until at time zone 'Asia/Kolkata', 'FMDD Mon YYYY') from public.gyms where gym_id = g) || '.');
+
+  -- 5b. The desk sees nothing of the good answer either, and the line is for the owner only (so no trainer and no pop-up of theirs).
+  checks := checks + 2;
+  fails := fails || pg_temp.t192_is('5desk', pg_temp.t192_bell(kd, 'open') || pg_temp.t192_bell(kd, 'history'), '');
+  fails := fails || pg_temp.t192_is('5audience', (select audience from public.gym_alerts where gym_id = g and kind = 'plan_paid'), 'owner');
 
   -- 6. A yearly amount with paise is written the Indian way, and the same answer never comes two times.
   insert into public.mettleup_payments(gym_id, plan, billing, price_paise, amount_paise, reference, method)

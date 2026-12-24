@@ -29,6 +29,20 @@ begin
     fails := fails || ' 1:write "perform public._fault(''<name>'', sqlstate);" before "raise warning" in: ' || bad;
   end if;
 
+  -- 1b. The same functions by name: a later file that takes out both the warning and its _fault line passes check 1.
+  --     A function that really goes away leaves this list in the same commit.
+  checks := checks + 1;
+  select string_agg(x.name, ', ' order by x.name) into bad
+    from unnest(string_to_array('_ai_low_alert _ai_members_limit_alert _alert _alert_done_enquiry _alert_done_phone_link _alert_done_plan_request _alert_done_question'
+         || ' _alert_done_shop_order _alert_done_talk_line _alert_done_talk_thread _alert_friend_referred _alert_handle _alert_joined_words _alert_member_joined'
+         || ' _alert_mettleup_payment _alert_phone_link _alert_plan_request _alert_report_sent _alert_shop_order _alert_talk_line _alert_trainer_question'
+         || ' _desk_ask_tidy _member_proof_joins_up _member_reuse _member_signin_on_join _push_job_message _push_job_offer _push_note _push_note_challenge'
+         || ' _push_note_diet_plan _push_note_measurement _push_note_order _push_note_plan_request _push_note_report_request _push_note_workout_plan'
+         || ' _r1082_ask_closed _r1082_closed _r1082_number_set _r950_joined fee_due_alerts_run hq_fee_request_notes hq_paid_alerts owner_answer_question'
+         || ' page_chat_sweep', ' ')) as x(name)
+   where not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = x.name and p.prosrc ~ 'perform public\._fault\(');
+  fails := fails || pg_temp.t191_is('1names', bad, null);
+
   -- 2. The functions kept what they were: they still run with the owner's rights and a fixed search path.
   checks := checks + 2;
   select count(*), string_agg(p.proname, ', ') filter (where not p.prosecdef or not coalesce('search_path=public' = any(p.proconfig), false))

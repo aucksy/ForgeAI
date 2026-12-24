@@ -233,6 +233,7 @@ export function StatTile({
   tone,
   onClick,
   fullValue,
+  'data-testid': testId,
 }: {
   label: string;
   value: string | number;
@@ -241,6 +242,7 @@ export function StatTile({
   onClick?: () => void;
   /** The exact figure behind a short one (₹1.2L → ₹1,23,456), on hover and for screen readers. */
   fullValue?: string;
+  'data-testid'?: string;
 }) {
   const valueColor =
     tone === 'good'
@@ -313,9 +315,9 @@ export function StatTile({
     color: 'inherit',
   };
 
-  if (!onClick) return <div style={shell}>{body}</div>;
+  if (!onClick) return <div data-testid={testId} style={shell}>{body}</div>;
   return (
-    <button type="button" onClick={onClick} style={{ ...shell, cursor: 'pointer', appearance: 'none' }}>
+    <button type="button" data-testid={testId} onClick={onClick} style={{ ...shell, cursor: 'pointer', appearance: 'none' }}>
       {body}
     </button>
   );

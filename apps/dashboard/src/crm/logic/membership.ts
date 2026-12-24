@@ -23,7 +23,7 @@ import type {
   Plan,
   Visit,
 } from '../types';
-import { addDays, addMonths, diffDays, formatDay, type DateISO } from './dates';
+import { addDays, addMonths, diffDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { sumPaise, type Paise } from './money';
 import { isPassMember } from './passMembers';
 import { gymTerms, isPtMembership } from './pt';
@@ -210,6 +210,79 @@ export function outstandingForMember(
   return sumPaise(memberships.filter(isChased).map((m) => unpaidForMembership(m, payments)));
 }
 
+/**
+ * R-1186 (owner, R-852 Q2, 2 Dec 2026; R-893): the day the money of a plan counts as due. Its first day; but a plan that
+ * has not started and whose pay-by day has come is due from that day. A started plan stays due from its start. PURE.
+ */
+export function owedSince(m: Pick<Membership, 'startsOn' | 'dueOn'>, today: DateISO): DateISO {
+  if (m.startsOn > today && isValidDateISO(m.dueOn) && m.dueOn <= today) return m.dueOn;
+  return m.startsOn;
+}
+
+/** R-1186: the plan has not started and its pay-by day has not come, so its money is "Booked, not started". PURE. */
+export function isBooked(m: Pick<Membership, 'startsOn' | 'dueOn'>, today: DateISO): boolean {
+  return owedSince(m, today) > today;
+}
+
+/** R-1186: what a member owes TODAY, over every plan that is chased and not booked (PT packs too). PURE. */
+export function dueNowForMember(memberships: readonly Membership[], payments: readonly Payment[], today: DateISO): Paise {
+  return outstandingForMember(
+    memberships.filter((m) => !isBooked(m, today)),
+    payments,
+  );
+}
+
+/** R-1186: the money for plans that have not started. The only place that takes one sum from the other. PURE. */
+export function bookedP(v: Pick<MemberView, 'outstandingP' | 'dueNowP'>): Paise {
+  return Math.max(0, v.outstandingP - v.dueNowP);
+}
+
+/** R-1186: `bookedP` for a place that has no member view (Renew). PURE. */
+export function bookedForMember(memberships: readonly Membership[], payments: readonly Payment[], today: DateISO): Paise {
+  return bookedP({
+    outstandingP: outstandingForMember(memberships, payments),
+    dueNowP: dueNowForMember(memberships, payments, today),
+  });
+}
+
+/**
+ * R-1186: what a receipt may ask for: the rest of ITS plan, started or not (0 for a cancelled plan, or one that is not
+ * in the list), and what is due now on the member's other plans. Never the booked money of another plan. PURE.
+ */
+export function receiptDueP(
+  membershipId: string | null,
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+): Paise {
+  return sumPaise([
+    outstandingForMember(
+      memberships.filter((m) => m.id === membershipId),
+      payments,
+    ),
+    dueNowForMember(
+      memberships.filter((m) => m.id !== membershipId),
+      payments,
+      today,
+    ),
+  ]);
+}
+
+/**
+ * R-1186 (owner, R-852 Q3, 2 Dec 2026: a renewal after a gap counts as renewed): the first day of the next plan after
+ * the running cover ends, for any length of gap; null when there is none or nothing covers today. Give it `gymTerms`:
+ * a PT pack never renews a gym plan. PURE.
+ */
+export function nextBookedStart(terms: readonly Membership[], coversUntil: DateISO | null): DateISO | null {
+  if (coversUntil === null) return null;
+  let next: DateISO | null = null;
+  for (const m of terms) {
+    if (m.cancelled || m.startsOn <= coversUntil) continue;
+    if (next === null || m.startsOn < next) next = m.startsOn;
+  }
+  return next;
+}
+
 /** Most recent visit day, or null when the member has never checked in. */
 export function lastVisitOn(visits: readonly Visit[]): DateISO | null {
   let latest: DateISO | null = null;
@@ -241,13 +314,15 @@ export function buildMemberView(
   // Status follows the whole chain of terms, not just the one running today, so an
   // early renewal immediately takes the member off the chase list.
   const coversUntil = coverageEndsOn(memberships, today);
+  // R-1186: a later plan that is already booked is a renewal too, also after a gap. The last day stays true.
+  const renewsOn = isPassMember(member) ? null : nextBookedStart(memberships, coversUntil);
 
   let state: MemberState;
   let daysRemaining: number | null;
 
   if (coversUntil) {
     daysRemaining = diffDays(today, coversUntil);
-    state = daysRemaining <= windowDays ? 'expiring' : 'active';
+    state = daysRemaining <= windowDays && renewsOn === null ? 'expiring' : 'active';
   } else if (current) {
     state = current.state;
     daysRemaining = current.daysRemaining;
@@ -277,6 +352,8 @@ export function buildMemberView(
     daysRemaining,
     // Money: every term, PT packs included — a PT pack sold on credit is still owed.
     outstandingP: outstandingForMember(allMemberships, payments),
+    dueNowP: dueNowForMember(allMemberships, payments, today),
+    renewsOn,
     lastVisitOn: visitedOn,
     daysSinceVisit: visitedOn ? diffDays(visitedOn, today) : null,
   };

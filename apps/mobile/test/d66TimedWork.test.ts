@@ -80,7 +80,7 @@ describe('D-66 family: no promised job waits in a JS timer for the app to go to 
   });
 
   it('the panel receipt sweep is mounted by the panel shell, never only by one page', () => {
-    expect(read('dashboard/src/crm/CrmApp.tsx')).toMatch(/<PaidOnlineJob\s*\/>/);
+    expect(read('dashboard/src/crm/CrmApp.tsx')).toMatch(/<PaidOnlineJob(\s[^>]*)?\s*\/>/); // with or without props (R-1182)
     expect(read('dashboard/src/crm/pay/PaidOnline.tsx')).not.toMatch(/startVisiblePoll\(/);
     expect(read('dashboard/src/crm/pay/paidOnlineJob.tsx')).toMatch(/startVisiblePoll\(/);
   });
