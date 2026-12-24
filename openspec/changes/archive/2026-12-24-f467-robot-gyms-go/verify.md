@@ -58,7 +58,7 @@ The database and quick-step tests ran in CI run 51450433821 (jobs 158990284254 a
 | 23 | Every known maker is looked at | PASS | test_test_gym_mark.py |
 | 24 | Negative: nothing goes by a name alone | PASS | test_test_gym_mark.py |
 | 25 | Still works: the quick step runs on every push | PASS | test_step_reads.py, job 158280000381 |
-| 26 | Still works: test runs make and list their gyms | WAITING | Device QA run 51450559501 |
+| 26 | Still works: test runs make and list their gyms | PASS | Device QA run 51450559501 (code 18e0a73eb, all 10 parts green): 19 gyms made in 9 parts, all 19 on their part's clean-up list; part 4-workout made two gyms in slot U (E56478, 83039A) and both are listed |
 
 Small finds left as they are: 0174 check 5e builds its "before" text from the function as it is now, so it leans on the migration's own
 one-match swap; the number check reads one line at a time, so a robot number list split over lines could hide a new number (that gym would then stay, never go wrongly).

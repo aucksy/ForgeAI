@@ -4,12 +4,12 @@
   "lane": "full",
   "family": "Test data on the live server that only a marking step nobody set up could remove: about 160 fake gyms a day piled up and pushed the nightly copy over its time",
   "findings": [
-    "openspec/changes/f467-robot-gyms-go",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go",
     "F467",
     "F463"
   ],
   "approved_by": "\"YES and YES\" (owner, 23 Dec 2026, 08:57 IST, to the F467 one-page summary; the live database change waits for a separate yes naming it)",
-  "status": "active",
+  "status": "done",
   "session_id": "ses_d8753668bffeuEMxhADMmnlQ7v",
   "dark": false,
   "file_boundary": [
@@ -25,6 +25,13 @@
     "docs/qa/live-db-changes.txt",
     "docs/release/live-db.json",
     "docs/system-map/features.json",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/proposal.md",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/design.md",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/review.md",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/tasks.md",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/verify.md",
+    "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/specs/test-gyms/spec.md",
+    "openspec/specs/test-gyms/spec.md",
     "openspec/changes/f467-robot-gyms-go/proposal.md",
     "openspec/changes/f467-robot-gyms-go/design.md",
     "openspec/changes/f467-robot-gyms-go/review.md",
@@ -56,11 +63,11 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/f467-robot-gyms-go/design.md (D1-D10)"
+      "evidence": "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/design.md (D1-D10)"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/f467-robot-gyms-go/review.md (two rounds, 23 Dec 2026; every real find answered in the plan)"
+      "evidence": "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/review.md (two rounds, 23 Dec 2026; every real find answered in the plan)"
     },
     "G3_tests_first": {
       "done": true,
@@ -72,15 +79,15 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/f467-robot-gyms-go/review.md, Code review: fresh reviewer, no serious find, 7 findings answered"
+      "evidence": "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/review.md, Code review: fresh reviewer, no serious find, 7 findings answered"
     },
     "G6_proven": {
       "done": true,
-      "evidence": "openspec/changes/f467-robot-gyms-go/verify.md: both timed runs of 23 Dec 2026 succeeded live (69 gyms in 1,529 ms, 124 in 1,865 ms), both kept gyms there, 0 robot gyms over 14 hours, HQ shows 2 gyms and hides 37 test gyms (page read 20:56 IST). Database test 0174: 40 checks, CI 51353130986. Open: the nightly copy after a clean-up, due 24 Dec 03:00 IST"
+      "evidence": "openspec/changes/archive/2026-12-24-f467-robot-gyms-go/verify.md: the three timed runs of 23 Dec 2026 succeeded live (69 gyms in 1,529 ms, 124 in 1,865 ms, 29 in 1,137 ms), both kept gyms there, 0 robot gyms over 14 hours, HQ shows 2 gyms and hides 37 test gyms (page read 20:56 IST). Nightly copy after a clean-up: 23 Dec 21:30 UTC, 4,050,657 bytes in 3,811 ms, ok. Database test 0174: 46 checks, CI 51450433821. Device QA 51450559501 green. 26 of 26 scenarios PASS"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live on the MettleUp server since 23 Dec 2026 06:55 UTC (0174, owner's \"Yes\" of 23 Dec 2026, 12:22 IST); no app or store part"
     }
   },
   "escapes": []
