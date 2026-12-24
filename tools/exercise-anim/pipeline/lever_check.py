@@ -48,6 +48,8 @@ for f in list(range(0, n, int(opt.get("--step", 1)))) + ([n - 1] if (n - 1) % in
         real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]
         r["hand_" + s] = round((real.translation - clip.lever_grip(s)).length, 4)
         r["axis_" + s] = round(math.degrees(min(real.to_3x3().col[0].angle(Vector((1, 0, 0))), real.to_3x3().col[0].angle(Vector((-1, 0, 0))))), 1)
+        r["ctl_axis_" + s] = round(math.degrees(min(Wm.to_3x3().col[0].angle(Vector((1, 0, 0))), Wm.to_3x3().col[0].angle(Vector((-1, 0, 0))))), 1)
+        r["ctl_off_" + s] = [round((Wm.translation - clip.lever_grip(s)).length, 4), round((clip.ctl[f"hand.{s}"].matrix_world.translation - W(f"wrist.{s}")).length, 4)]
         S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}")
         r["elbow_" + s] = round(math.degrees((E - S).angle(Wr - E)), 1)
         r["wrist_" + s] = round(math.degrees(clip._wrist_off_rest(s)), 1)

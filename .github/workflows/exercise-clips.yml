@@ -29,6 +29,7 @@ permissions:
 
 env:
   BLENDER_VERSION: '4.5.14'
+  BLENDER_SHA256: '9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3'
   MPFB_URL: 'https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0'
   MPFB_SHA256: 'c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad'
 
@@ -87,8 +88,10 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           cd ~
-          curl -sSL -o blender.tar.xz "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
-          curl -sSL "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}.sha256" | grep linux-x64.tar.xz | sed 's/blender-.*$/blender.tar.xz/' | sha256sum -c -
+          # 24 Dec 2026: the site once answered with an error page; try again, then an official mirror, same pinned checksum
+          F="Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          curl -fsSL --retry 4 --retry-all-errors -o blender.tar.xz "https://download.blender.org/release/$F" || curl -fsSL --retry 4 --retry-all-errors -o blender.tar.xz "https://mirrors.ocf.berkeley.edu/blender/release/$F"
+          echo "$BLENDER_SHA256  blender.tar.xz" | sha256sum -c -
           tar -xJf blender.tar.xz && mv "blender-${BLENDER_VERSION}-linux-x64" blender && rm blender.tar.xz
 
       - name: System libraries + Python packages

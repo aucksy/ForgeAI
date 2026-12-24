@@ -402,8 +402,12 @@ class Clip:
             W = S + u * reach
             du = (E - S).normalized(); fo = W - E
             h["_fk"] = (S, E, W, (fo - du * fo.dot(du)).normalized())
+            for b in self.FK_BONES:   # six solves a frame: no rounding may pile up in the bones' own place
+                self.rig.pose.bones[f"{b}.{s}"].location = (0, 0, 0)
             self.pose_arm_fk(s, h, T)
-            err = goal - self._fist[s]
+            # where the fist REALLY is (skin and bones), not where the hand control was asked to put it
+            real = self.rig.matrix_world @ self.rig.pose.bones[f"wrist.{s}"].matrix @ self.G[s]
+            err = goal - real.translation
             if err.length < 2e-4:
                 break
             off = off + err
@@ -1292,7 +1296,8 @@ class Clip:
         for p in self.spec["poses"].values():
             bone_names |= set(p.get("bones", {}).keys())
         bone_names |= {b[:-2] + ".R" for b in bone_names if b.endswith(".L")}
-        fk = any("arm" in h or h.get("lever") for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
+        # a lever recipe may keep its hands in "defaults", so ask for the lever itself (24 Dec 2026: the arms stood still)
+        fk = hasattr(self, "lever") or any("arm" in h for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
         fk_bones = [f"{b}.{s}" for b in self.FK_BONES for s in R.SIDES] if fk else []
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]
