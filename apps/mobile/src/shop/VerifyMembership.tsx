@@ -140,6 +140,8 @@ export function VerifyMembership({
   }, []);
 
   const signsInToo = configured && signInAfterVerify({ signedIn, under18 });
+  // A title such as "Join <gym>" names the gym already: the name does not stand there two times.
+  const subLine = verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
@@ -171,9 +173,7 @@ export function VerifyMembership({
         </WholeWordsText>
         {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype); also on a join that
             needs no WhatsApp message. */}
-        <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
-          {verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
-        </Text>
+        {subLine ? <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>{subLine}</Text> : null}
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
