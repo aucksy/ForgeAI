@@ -1,7 +1,7 @@
 // R-593 (live, Crispy Curves, 15 Nov 2026): the AI card's "Not seen for 10+ days: 1" counted a member who JOINED TODAY
 // (an annual plan from 15 Nov, no visit yet). Now "never came" counts only when the plan's run and the joining are both
 // 10 days old or more. And (owner, 16 Nov: "both are good") the idea names its members and has "See who".
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { BIRTHDAY_WISH_NO_AUTO, answerAsk, awayDays, membersInGroup, visitDaysByMember, type AnswerResult } from '../../../src/crm/assistant/answer';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
@@ -14,6 +14,15 @@ import type { CrmSnapshot } from '../../../src/crm/data/adapter';
 import type { Membership } from '../../../src/crm/types';
 import { makeMember, makeMembership, makeVisit } from '../fixtures';
 import { answerData, fixtureGym, TODAY, viewsOf } from './gym';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 // TODAY is Thursday 12 Nov 2026.
 const away = (over: Partial<ToolInputs['list_members']> = {}): ToolInputs['list_members'] => ({ group: 'away', days: 10, plan: '', batch: '', trainer: '', gender: '', ...over });

@@ -1,7 +1,7 @@
 /** other-forms-own-fields (R-1205): a save puts only this person's changes on top of the newest record. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { HOURS_PRESETS } from '@forgeai/theme';
 import { defaultReminderSettings } from '../../src/crm/logic/autoReminders';
@@ -16,6 +16,15 @@ import { ownAlertTimes, ownBrand, ownChallenge, ownDiet, ownMachines, ownMeasure
 import { draftFromBrand } from '../../src/crm/brand/brandLogic';
 import { draftFrom, ownPageOverNewest, savePayload, type PageDraft, type SavedPage } from '../../src/crm/gympage/logic';
 import { ownListOverNewest, ownMapOverNewest, ownOverNewest } from '../../src/crm/logic/ownOverNewest';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe('R-1205 a record, a set of values and a list', () => {
   it('a record: each detail by itself, and details that belong together as one', () => {

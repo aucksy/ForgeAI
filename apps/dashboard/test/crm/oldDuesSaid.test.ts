@@ -2,7 +2,7 @@
  * old-dues-said (R-1203, F384): money still owed on an old plan is said in every way to renew: a request from the app,
  * the AI Assistant and the renew form. One function finds it (membership.ts oldDuesOf); no name here is a real person.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { changeRows } from '../../src/crm/assistant/ui/Cards';
 import { planAction, type PlanData, type RenewDraft } from '../../src/crm/assistant/plan';
@@ -14,6 +14,15 @@ import { renewOldDues } from '../../src/crm/logic/renewPay';
 import type { Membership } from '../../src/crm/types';
 import { fixtureGym, planData } from './assistant/gym';
 import { makeMembership, makePayment } from './fixtures';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const TODAY = '2026-12-23';
 const RID = '1a2b3c4d-0000-4000-8000-000000000001';

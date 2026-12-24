@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { GymRecord } from '../../src/crm/data/adapter';
 import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
@@ -6,6 +6,15 @@ import { GYM_PHONE_UNTOUCHED, gymPhoneLanded, gymPhonePatch, gymPhoneSaved, gymP
 import { gymBoxesLanded, gymBoxesSaved, gymBoxesTried, gymTexts, gymTextsPatch, ownChanges, planEditPatch, typeInGymBox, type TypedGym } from '../../src/crm/logic/ownChanges';
 import { gymDetailsForm, gymFormKey } from '../../src/crm/logic/upiPay';
 import type { Plan, PlanDraft } from '../../src/crm/types';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const SAVED = { name: 'Shakti Gym', phone: '98290 11111', address: 'First street', gstin: '', upiId: 'first@okhdfc' };
 const NEWER = { ...SAVED, name: 'Shakti Gym Jaipur', upiId: 'second@okaxis' };
