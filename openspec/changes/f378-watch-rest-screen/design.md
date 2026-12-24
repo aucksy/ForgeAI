@@ -162,6 +162,14 @@ right, a tap on the orange line ends the rest; steps from the watch itself, aske
 5. The release he picks. Going back: the watch app before this change works with every phone app, so it can be put back alone.
 `watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from its finished watch part and keeps both parts; it lands after it.
 
+## 8b. Only a real watch, a deploy or the store can show this
+
+Moved out of the scenarios on 24 Dec 2026, word for word:
+- "Tap on the next line": "the rest ends on the phone in 2 seconds or less". Check: a real watch with its phone beside it, one set logged; tap the bottom line and count on the phone. Tests prove both halves (RestCardActionsTest, RestSkipTest); the way through the air between them is not tested.
+- "still works: rest card in the notification list" and "still works: the phone's rest ends with the watch" stay whole. The same check on the real pair: open the rest card in the watch's notification list, tap Skip, and the rest ends on both with no bell.
+- "The words are true": "a member reads the privacy notice in English or Hindi", on the live page. Check after the panel deploy (task 3.8): open the live privacy page in both languages and look in section 4C for the sentence about steps.
+- "The store forms are true": "the release with this change goes to Google Play" and "the "Health apps" and "Data safety" forms fit the new permission, with the date of the check written down". Check at the upload: open both forms in Play Console, see that "Health apps" names ACTIVITY_RECOGNITION, and write the date in the paper.
+
 ## 9. Not known
 
 - If a person finds the tap on the orange line without help. The pictures cannot show it. "What's new" says it in one line, and he tries it in the test build.

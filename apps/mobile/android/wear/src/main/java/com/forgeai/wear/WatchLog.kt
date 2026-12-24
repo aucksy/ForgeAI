@@ -595,6 +595,9 @@ object LogFlow {
   fun effortLeft(ui: LogUi, now: Long): Float =
     (1f - (now - ui.phaseAt).toFloat() / LogMath.EFFORT_MS).coerceIn(0f, 1f)
 
+  /** How long the logging screens wait before they draw again: the effort ring moves 10 times a second, the clock once. PURE. */
+  fun tick(phase: LogPhase): Long = if (phase == LogPhase.EFFORT) 100L else 1_000L
+
   /** The share of the "Rest is over" ring still left (5 s). */
   fun overLeft(overAt: Long, now: Long): Float = (1f - (now - overAt).toFloat() / LogMath.OVER_MS).coerceIn(0f, 1f)
 

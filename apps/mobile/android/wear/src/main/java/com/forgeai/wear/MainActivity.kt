@@ -526,7 +526,7 @@ class MainActivity : ComponentActivity() {
         // R-1163: the rest's own clock (above) draws once a second; a second one here would draw twice.
         if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect
         while (logging) {
-          delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)
+          delay(LogFlow.tick(ui.phase))
           now = System.currentTimeMillis()
         }
       }
@@ -693,10 +693,7 @@ class MainActivity : ComponentActivity() {
       WatchState.shiftRest(this, 15_000L)
       WatchActions.send(this, "add", "", quiet = true)
     },
-    onSkipRest = {
-      WatchState.skipRest(this)
-      WatchActions.send(this, "skip", "", quiet = true)
-    },
+    onSkipRest = { WatchActions.endRest(this) },
     onOk = {
       logUi = LogFlow.dismiss(logUi, System.currentTimeMillis())
       HeldStore.drop(this) // R-1170: he read "Not saved": the next start does not send that set
