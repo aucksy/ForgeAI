@@ -26,7 +26,7 @@ When the gym gives no answer or an error of its own, the app tries again. It rea
 
 #### Scenario: the app links her by itself
 - **WHEN** this line shows, she does nothing, and the gym answers again within 15 minutes
-- **THEN** the next try (after 30 seconds, 2 or 8 minutes, or when the internet is back) links her, and the app opens on the Workout tab with "Your {gym} membership is verified."
+- **THEN** the next try (after 30 seconds, then every 2 minutes, or when the internet is back) links her, and the app opens on the Workout tab with "Your {gym} membership is verified."
 
 #### Scenario: a tap needs no second message
 - **WHEN** this line shows and she taps the button within 15 minutes after the first message

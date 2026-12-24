@@ -429,6 +429,74 @@ describe('the sender, with her WhatsApp proof (D3)', () => {
   });
 });
 
+describe('when it is tried again (the real outbox and its waits)', () => {
+  /** Goes to the time of the next try, one time after the other; the waits in seconds. */
+  const waits = async (n: number): Promise<number[]> => {
+    const out: number[] = [];
+    for (let i = 0; i < n; i += 1) {
+      const next = (await box.readOutbox())[0]?.nextAt;
+      if (next === undefined) break;
+      out.push((next - w.now) / 1000);
+      w.now = next;
+      await box.drainOutbox();
+    }
+    return out;
+  };
+
+  it('a proof: at most 2 minutes between two tries, until its 15 minutes end', async () => {
+    const start = w.now;
+    await owe();
+    w.claims = [no('OFFLINE')];
+    expect(await waits(8)).toEqual([30, 120, 120, 120, 120, 120, 120, 120]);
+    expect(w.now - start).toBeGreaterThan(14 * MIN);
+    expect(w.calls.filter((c) => c.startsWith('claim'))).toHaveLength(8);
+    expect(await waits(9)).toEqual([120]);
+    expect(w.over).toEqual(['m1 ended proof-1']);
+    expect(await box.readOutbox()).toEqual([]);
+  });
+
+  it('a proof whose membership read fails: the same', async () => {
+    await owe();
+    w.membership = ['throw'];
+    expect(await waits(5)).toEqual([30, 120, 120, 120, 120]);
+  });
+
+  it('kept again after many tries: the short waits again, on both routes', async () => {
+    g.oweWithAccount(LINK as never, 'u1');
+    await settle();
+    w.claims = [no('OFFLINE')];
+    expect(await waits(5)).toEqual([30, 120, 480, 1920, 3600]);
+    g.oweWithAccount(LINK as never, 'u1');
+    await settle();
+    expect(await waits(4)).toEqual([30, 120, 480, 1920]);
+    await box.resetOutboxForTests();
+    w.mem.clear();
+    await open();
+    await owe();
+    expect(await waits(4)).toEqual([30, 120, 120, 120]);
+    await owe({ proof: 'proof-2' });
+    expect(await waits(3)).toEqual([30, 120, 120]);
+  });
+
+  it('after a restart the account link goes on with the waits of the outbox', async () => {
+    g.oweWithAccount(LINK as never, 'u1');
+    await settle();
+    w.claims = [no('OFFLINE')];
+    await waits(2);
+    await open();
+    expect(await waits(2)).toEqual([480, 1920]);
+  });
+
+  it('erased while the gym answers: it does not come back', async () => {
+    g.oweWithAccount(LINK as never, 'u1');
+    await settle();
+    w.claims = [no('OFFLINE')];
+    w.during = () => w.mem.clear();
+    await waits(1);
+    expect(await box.readOutbox()).toEqual([]);
+  });
+});
+
 describe('the sender, with the number of her account (D3)', () => {
   it('links her with no card, also after a restart', async () => {
     g.oweWithAccount(LINK as never, 'u1');
