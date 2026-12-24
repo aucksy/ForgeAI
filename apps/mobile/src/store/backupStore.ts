@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import type { SettingsBlob } from '@/backup/backupFormat';
 import { deviceBackupIo } from '@/backup/backupIo';
 import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
-import { putBackRefilled, restoreBackup, restoreRoomShort, stopIfRestoring, type RefilledPhoto } from '@/backup/backupRestore';
+import { addedByRun, forgetAddedByRun, putBackRefilled, restoreBackup, restoreRoomShort, stopIfRestoring, type RefilledPhoto } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
 import { noSpaceText, SAVE_EMPTY } from '@/backup/backupText';
@@ -34,6 +34,7 @@ import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
 import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
+import { uuid } from '@/lib/uuid';
 import { clearDemoFlag } from '@/onboarding/db/dataActions';
 import { RESTORE_COPY_FILE } from '@/onboarding/eraseList';
 import { readDemoMeta, writeDemoMeta } from '@/onboarding/db/importSafety';
@@ -132,6 +133,20 @@ interface SafetyFile {
    * restore.
    */
   added?: AddedByRestore;
+  /** R-1153: the id of the restore this copy was last written for. */
+  run?: string;
+  /** The restore that `added` holds last. Another than `run`: that one ended before it could be told here. */
+  addedRun?: string;
+}
+
+/**
+ * R-1153: all that the restore of this copy added. The app may have closed right after the data was in, before the copy was
+ * told: then the restore's own transaction kept it (`addedByRun`). Throws when that cannot be read.
+ */
+async function allAdded(file: SafetyFile): Promise<AddedByRestore | undefined> {
+  const late = file.run && file.run !== file.addedRun ? await addedByRun(file.run) : null;
+  if (!late) return file.added;
+  return file.added ? joinAdded(file.added, late) : late;
 }
 
 /** Has the copy expired? PURE. */
@@ -478,19 +493,21 @@ export const useBackup = create<BackupState>()((set, get) => ({
         const short = await restoreRoomShort(deviceBackupIo, found.file, 'replace');
         if (short) throw new PlainError(noSpaceText(short.needBytes, short.freeBytes));
       }
+      const run = uuid();
       try {
         // The retry of a restore whose tidy-up failed: the copy from before it stays (only the
         // workouts it brings in are updated) — unless the member has saved a workout since.
         const kept = untidyRestore ? await readSafetyFile() : null;
         const copy: SafetyFile =
           kept && (await countNewerWorkouts(kept.restoredSessionIds ?? [])) === 0
-            ? { ...kept, restoredSessionIds }
+            ? { ...kept, restoredSessionIds, added: await allAdded(kept), addedRun: kept.run, run }
             : {
                 kind: 'forgeai-before-restore',
                 savedAt: Date.now(),
                 snapshot: await exportSnapshot(),
                 meta: await readDemoMeta(),
                 restoredSessionIds,
+                run,
               };
         await writeSafetyFile(uri, copy, mark);
       } catch (e) {
@@ -510,16 +527,16 @@ export const useBackup = create<BackupState>()((set, get) => ({
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
         // records too). What it adds beside the database goes into the safety copy, for Undo.
-        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo, mark });
+        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo, mark, undoRun: run });
         if (r.kind === 'no-space') throw new PlainError(noSpaceText(r.needBytes, r.freeBytes));
         const kept = await readSafetyFile();
         if (kept) {
           const now: AddedByRestore = { photoRows: r.undo.photoRows, files: r.undo.files, refilled: r.undo.refilled, settings: r.undo.settings };
           // The copy holds what a first try added only when this is its second try (a fresh copy has nothing yet).
-          const withAdded: SafetyFile = { ...kept, added: kept.added ? joinAdded(kept.added, now) : now };
-          await writeSafetyFile(uri, withAdded, mark).catch((e: unknown) => {
+          const withAdded: SafetyFile = { ...kept, added: kept.added ? joinAdded(kept.added, now) : now, addedRun: run };
+          await writeSafetyFile(uri, withAdded, mark).then(forgetAddedByRun, (e: unknown) => {
             if (e instanceof PhoneErasedError) throw e;
-            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy', e);
+            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy (they stay in the database)', e);
           });
         }
         deviceBackupIo.remove(found.file.uri);
@@ -568,6 +585,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
         return false;
       }
       const env = parseSnapshot(file.snapshot);
+      const added = await allAdded(file); // before anything changes: not readable = no undo now
       await forgetCatalogSync().catch(() => undefined);
       // The data and its demo flags in ONE queued transaction: what was a demo is a demo again.
       await enqueueWrite(() =>
@@ -577,15 +595,16 @@ export const useBackup = create<BackupState>()((set, get) => ({
           await writeDemoMeta(tx, file.meta ?? {});
         }),
       );
-      if (file.added) {
+      if (added) {
         // R-123: the photos and settings a backup file brought in go too.
-        await undoAdded(file.added, mark);
+        await undoAdded(added, mark);
       }
       stopIfErased(mark);
       const demo = (file.meta?.demo_data ?? null) === '1';
       await resyncExerciseCatalog(demo).catch(() => undefined);
       await tidyPhotoPaths();
       await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      await forgetAddedByRun();
       untidyRestore = false;
       set({ canUndoRestore: false });
       return true;

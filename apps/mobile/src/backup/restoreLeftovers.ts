@@ -2,8 +2,9 @@
  * R-1153 (F327): the photo files a restore may leave on the phone, as two short lists in `meta`.
  *  - `restore_new_files`: the photos a restore is writing now. The app was closed half way: the next restore or the next
  *    start removes those that no row names.
- *  - `restore_old_files`: exercise and profile pictures that "Replace" took off their rows. "Undo restore" puts back rows
- *    that name them, so they go only at a start of the app, when no undo needs them any more.
+ *  - `restore_old_files`: exercise and profile pictures that "Replace" took off their rows, and small progress and workout
+ *    pictures whose row turned to the full one. "Undo restore" puts back rows that name the first kind, so they go only at
+ *    a start of the app, when no undo needs them any more.
  * A list holds "<folder>/<name>", so it stays right when the phone moves the app's folder. A file that a row names is
  * never removed, and nothing is removed while the rows cannot be read.
  */
@@ -23,6 +24,8 @@ export const UNDO_RESTORE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const RESTORE_NEW_FILES = 'restore_new_files';
 export const RESTORE_OLD_FILES = 'restore_old_files';
+/** What a Google Drive restore added (`RestoreAdded` in backupRestore.ts), for an undo copy that does not know it yet. */
+export const RESTORE_ADDED = 'restore_added';
 /** The id of the last restore whose data is in: written as the last step of its transaction. */
 export const RESTORE_DONE = 'restore_done';
 
@@ -69,7 +72,7 @@ export function doneWriting(): void {
   writing.clear(); // one restore at a time (backupRestore.ts)
 }
 
-/** After a restore that ended: its own names leave the list (another run's leftovers stay in it). Never throws. */
+/** After a restore that ended: these names leave the list. Any other stays in it for the next start. Never throws. */
 export async function dropNewFiles(names: readonly string[]): Promise<void> {
   if (names.length === 0) return;
   const mine = new Set(names);

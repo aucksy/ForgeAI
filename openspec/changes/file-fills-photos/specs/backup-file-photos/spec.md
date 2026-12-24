@@ -21,6 +21,10 @@
 - **WHEN** the profile photo is gone, and the file shares no workout and no photo with this phone
 - **THEN** "Add to what's here" does not bring the profile photo of the file
 
+#### Scenario: File of another person, and no profile photo here
+- **WHEN** the member has no profile photo, and the file shares no workout and no photo with this phone
+- **THEN** "Add to what's here" leaves the profile without a photo, and a restore on an empty phone brings it
+
 #### Scenario: Only a small copy is here
 - **WHEN** the phone has a small copy of a workout or progress photo, and the file has the full picture
 - **THEN** the full picture takes its place, and the small copy is removed after that
@@ -48,6 +52,7 @@
 #### Scenario: Workout that is here from another import
 - **WHEN** the file has 3 photos of a workout that is on this phone under another id, with "Add to what's here"
 - **THEN** they stay out, and the result says "3 photos were not added, because their workout is already here from another import."
+- **AND** they need no room on the phone
 
 #### Scenario: Number of photos in the result
 - **WHEN** a restore fills photos of rows that were here and adds new ones
@@ -82,7 +87,7 @@ A restore SHALL NOT overwrite or delete a picture of the phone before the databa
 
 #### Scenario: Error after the data is in
 - **WHEN** the database has taken the restore and gives an error after that
-- **THEN** the workouts, the profile and every new photo stay, and the member sees the normal result
+- **THEN** the workouts, the profile and every new photo stay, and the member sees the normal result, also when the error came while the records were worked out (they are worked out later)
 
 #### Scenario: Error, and the rows cannot be read
 - **WHEN** the database gives an error at the end of the restore and cannot be read after it
@@ -91,6 +96,18 @@ A restore SHALL NOT overwrite or delete a picture of the phone before the databa
 #### Scenario: Restore that was killed
 - **WHEN** the app was closed while photos came in
 - **THEN** the next start, or the next restore, removes the photos that no row names, and no other file
+
+#### Scenario: A second restore while one runs
+- **WHEN** a restore still runs and the member starts another one
+- **THEN** the second is refused with "Your backup is still being restored. Wait a minute, then try again.", and every photo of the first is there
+
+#### Scenario: Second start-up while a restore runs
+- **WHEN** Android makes the app's screen again during a restore or its undo (another font size, density or language)
+- **THEN** no photo of the restore and none that the undo needs is removed
+
+#### Scenario: Leaving the page during a restore
+- **WHEN** the member taps Back on Settings, "Restore from a backup", while a restore or its undo runs
+- **THEN** the page stays until it ends
 
 #### Scenario: Erased while photos come in
 - **WHEN** the member erases the phone during the restore
@@ -134,6 +151,14 @@ An undo of the restore SHALL take away what the restore added, and SHALL keep th
 #### Scenario: Undo the last restore, a day later
 - **WHEN** the restore came from an old Google Drive backup file, the app was closed, its folder moved, and the member taps "Undo the last restore" within 24 hours
 - **THEN** the filled photos still show, a video of an exercise as a video, and the workouts and photos that the file added are gone
+
+#### Scenario: Undo after a restart brings the photos of a removed workout
+- **WHEN** a Google Drive restore took a workout with a photo away, the app was closed and opened, and the member taps "Undo the last restore" within 24 hours
+- **THEN** the workout is back with its photo; without an undo, the photo goes at a start after the 24 hours
+
+#### Scenario: Undo when the app closed right after the data was in
+- **WHEN** the app was closed after the database took a Google Drive restore, before the restore had ended
+- **THEN** "Undo the last restore" takes away the photos that the restore added, and the filled photos still show
 
 #### Scenario: Undo after a second try
 - **WHEN** a Google Drive restore was tried again after its last steps failed, and the member taps "Undo the last restore"

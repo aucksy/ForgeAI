@@ -19,6 +19,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   restore_new_files: 'R-1153: files or mark of a restore on this phone',
   restore_old_files: 'R-1153: files or mark of a restore on this phone',
   restore_done: 'R-1153: files or mark of a restore on this phone',
+  restore_added: 'R-1153: files or mark of a restore on this phone',
   // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
   // workout, and the member can still save it from the workout's menu.
   routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
