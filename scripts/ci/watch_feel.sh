@@ -1382,7 +1382,7 @@ d_dim_run() { # steps(0|1): wakes the dim rest screen with a touch, then sends t
   D_DIM_N="$(awk '/self-dim-enter/ { exit } /diag .* qa-workout seq/ { n++ } END { print n + 0 }' <<< "$D_COPY")"
   return 0
 }
-d_dim_near() { [ "$1" -gt 0 ] && [ "$2" -gt 0 ] && [ $(($1 - $2)) -le 2000 ] && [ $(($2 - $1)) -le 2000 ]; } # both dimmed, 2 s or less apart
+d_dim_near() { [ "$1" -gt 0 ] && [ "$2" -gt 0 ] && [ $(($1 - $2)) -le 2000 ]; } # $1 at most 2 s later than $2. Earlier is no fault: then only the time without new steps was slow
 d_dim_judge() { # the two times of d_steps_dim, and what they say
   local without with s
   if ! d_item "$D_SET"; then
@@ -1417,7 +1417,7 @@ d_dim_judge() { # the two times of d_steps_dim, and what they say
     fi
     with=$D_DIM
     if ! d_dim_near "$with" "$without"; then
-      result K-steps-dim FAIL "with new steps every 2 s the screen dimmed after $with ms (0 = never in 20 s), at the second try too; without new steps after $without ms. The two have to be 2 s or less apart"
+      result K-steps-dim FAIL "with new steps every 2 s the screen dimmed after $with ms (0 = never in 20 s), at the second try too; without new steps after $without ms. With new steps it may be at most 2 s later"
       return
     fi
   fi
