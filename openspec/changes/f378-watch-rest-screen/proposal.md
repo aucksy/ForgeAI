@@ -68,7 +68,7 @@ The privacy notice changes in English and Hindi. It goes live with a panel deplo
 - **Do most members need it?** Only members with a Wear OS watch see it. We have no count of them.
 - **Why not the steps of the phone?** The phone reads steps only while the MettleUp app is in front. With the phone in a pocket the number would stand still.
 - **What does it cost?** One more question on the watch. The number can differ from "Steps today" on the phone, because another device counted that one.
-  The help article says so.
+  The privacy notice says that the watch counts them itself.
 - **Do not hide the way out.** Hevy and Strong both let a member end a rest early. So the orange line is always there, with a small arrow, and it is the
   largest line under the countdown. The phone and the rest card on the watch keep their Skip.
 - **Battery:** the watch counts steps all day anyway. MettleUp only listens while its screen is open in a workout. Not measured yet.

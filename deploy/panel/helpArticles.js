@@ -964,13 +964,16 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Watch, widgets and health apps',
     text:
-      'Open Profile, then Settings, then "Phone and watch". ' +
+      // F378: true with the old and the new rest screen (the old one has "Skip"), so it can go live before the release.
+      'Open Profile, Settings, then "Phone and watch". ' +
       '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens with your workout. ' +
-      'On the watch, tap a number, then turn the crown. Then tap "Done". New exercises with reps work too. ' +
-      '"Widgets": tap "Add Next workout" or "Add This week". Next workout starts it and shows what to beat. ' +
-      'Gym members: "Add Gym right now" shows how busy your gym is. Tap it to check in. ' +
-      '"Health apps": connect Health Connect to send workouts and read your weight or steps. ' +
-      '"Sleep and workouts" tells you, after a lighter workout, if you slept under 6 hours. ' +
+      'On the watch, tap a number, turn the crown, then tap "Done". ' +
+      'While you rest, it can show your heart rate, and in newer versions your steps. ' +
+      'If there is no "Skip" button, tap the bottom line to end the rest. ' +
+      '"Widgets": tap "Add Next workout" or "Add This week". ' +
+      'Gym members: "Add Gym right now" shows how busy your gym is. ' +
+      '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
+      '"Sleep and workouts" tells you if you slept under 6 hours. ' +
       'Your phone may not have every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
@@ -978,17 +981,6 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/settings/health.tsx',
       'apps/mobile/src/app/workout/start.tsx',
     ],
-  },
-  {
-    id: 'watch-rest-steps',
-    who: 'member',
-    title: 'Rest timer, heart rate and steps on your watch',
-    text:
-      'While you rest, the watch shows your heart rate and the steps it counted today. ' +
-      'To end a rest early, tap the line at the bottom: it starts with "Next", or it says "End rest". ' +
-      'The phone can show another step count, because another device counted it. ' +
-      'To turn the steps on or off: on the watch, open Settings, Apps, MettleUp, Permissions, Physical activity.',
-    unreleased: 'F378: the new rest screen is in the next watch release; delete this line in that release.',
   },
   {
     id: 'bring-in-from-hevy-or-strong',

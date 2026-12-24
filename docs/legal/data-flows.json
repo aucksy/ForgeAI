@@ -87,7 +87,8 @@
       { "package": "kt:androidx.wear.ongoing", "why": "The watch's ongoing-workout icon." },
       { "package": "kt:java.", "why": "The language itself." },
       { "package": "kt:kotlin.", "why": "The language itself." },
-      { "package": "kt:kotlinx.", "why": "The language itself." }
+      { "package": "kt:kotlinx.", "why": "The language itself." },
+      { "package": "kt:org.json", "why": "Android's own reader for the small text a watch set is kept in (SetSender.kt); it sends nothing." }
     ],
     "stores": [
       { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
