@@ -17,8 +17,8 @@ Card R-1179. Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to 
 - [ ] 3.4 `WEAR/WatchScreens.kt`, `PermissionScreen`: point 5 (Z9; still works: the questions). Proof: T8; WatchAsksTest unchanged and green; pictures 08, 09 and 21, bright and dim, on 384, 450 and 480 px. Built, waits for the run.
 
 ## 4. The note on the phone (apps/mobile)
-- [ ] 4.1 `REST/RestWords.kt`, `REST/RestCard.kt` (`noteQueued`, `postNote`), `JS/restDone.ts` (`noteParts`), `JS/restDoneRun.ts` (`openOrNote`): point 6 (Z10; still works: the note and the live card). Proof: T9; the other cases of `RestCardNoteTest` unchanged and green.
-- [ ] 4.2 `apps/mobile/qa/watch_done.py`: point 7. Proof: `python -c "import sys; sys.path.insert(0, 'apps/mobile/qa'); import watch_done as w; print(w.note_words('Row, Cable, set 4'))"` prints `('Set 4 is not saved yet', 'Row, Cable. ')` (seconds, allowed on the laptop); `w.note_words('Bench')` ends with ValueError.
+- [ ] 4.1 `REST/RestWords.kt`, `REST/RestCard.kt` (`noteQueued`, `postNote`), `JS/restDone.ts` (`noteParts`), `JS/restDoneRun.ts` (`openOrNote`): point 6 (Z10; still works: the note and the live card). Proof: T9; the other cases of `RestCardNoteTest` unchanged and green. Built, waits for the run.
+- [x] 4.2 `apps/mobile/qa/watch_done.py`: point 7. Proof: `python -c "import sys; sys.path.insert(0, 'apps/mobile/qa'); import watch_done as w; print(w.note_words('Row, Cable, set 4'))"` prints `('Set 4 is not saved yet', 'Row, Cable. ')` (seconds, allowed on the laptop); `w.note_words('Bench')` ends with ValueError.
 
 ## 5. Proof and papers
 - [ ] 5.1 One run of wear-build.yml and one of ci.yml on the whole branch. Read the pictures L23, L49, L67, L71, L73, 08, 09 and 21 on the smallest and the largest watch, bright and dim; the before and after of 09 and L23 go to the main manager for the owner's morning list. Proof: both runs green, ids and pictures in verify.md.

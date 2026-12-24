@@ -194,6 +194,14 @@ export function rowLabel(ex: DraftExercise, setKey: string): string | null {
   return null;
 }
 
+/** R-1179: "Bench Press, set 2" for a note: the set first, then the name. Twin: RestWords.waitingNote (Kotlin). PURE. */
+export function noteParts(label: string | null): { set: string; name: string } {
+  const full = label?.trim() ?? '';
+  const m = /^(.*), ((?:set|drop set|warm-up) \d+)$/.exec(full);
+  if (!m) return { set: 'Your set', name: full };
+  return { set: m[2][0].toUpperCase() + m[2].slice(1), name: m[1] };
+}
+
 function nextRow(ex: DraftExercise): DraftSet | null {
   let last = -1;
   ex.sets.forEach((s, i) => {

@@ -18,8 +18,8 @@ Usage: watch_done.py <command> ...                (all files go to --out, as uf5
                                                   as soon as the phone's list holds that set, so before the app's save.
                                                   It says PROVEN when the list held the set after the app was gone, and
                                                   NOT PROVEN when the app was faster (then the set must be saved already)
-  note up|none --item NAME                        the note "Open MettleUp to save <the set of NAME>" is up / no such
-                                                  note is up
+  note up|none --item NAME                        the note "Set 4 is not saved yet" is up for the set of NAME, and its
+                                                  second line begins with the exercise / no such note is up
   kept                                            what the phone keeps for its app after the last Done: 3 sets in the
                                                   list and 1 waiting set, each once, with its numbers and its time
   button TAG --item NAME --w KG --r REPS          R-1172: "Complete set" of the running rest means the row of item NAME with
@@ -51,7 +51,7 @@ EXERCISE = "Dumbbell Preacher Curl"
 SETS = 4
 PATH_WORKOUT = "/forge/workout"
 WAIT_S = 25  # the longest wait for an item or a note
-NOTE = "Open MettleUp to save "
+NOTE = " is not saved yet"  # R-1179: the end of the title (RestWords.waitingNote)
 LOCKED = "the watch is locked, the demo member has no MettleUp Plus"
 
 
@@ -447,27 +447,39 @@ def cmd_cut(a):
     return f"cut {a.tag} ({item['label']}, {shown(a.w)} kg x {shown(a.r)}, app open): {words} [{look.group(0)}]"
 
 
+def note_words(label):
+    """R-1179: ("Set 4 is not saved yet", "Bench Press. ") for "Bench Press, set 4": the title and the start of the text."""
+    m = re.fullmatch(r"(.*), ((?:set|drop set|warm-up) \d+)", label or "")
+    if not m:
+        raise ValueError(f"this label names no set: {label!r}")
+    return m.group(2)[0].upper() + m.group(2)[1:] + NOTE, m.group(1) + ". "
+
+
 def cmd_note(a):
-    want = NOTE + load(a.out, a.item)["label"]
+    try:
+        want, name = note_words(load(a.out, a.item)["label"])
+    except ValueError as e:
+        raise TestFault(str(e)) from e
     end = time.time() + WAIT_S
     while True:
         dump = adb("shell", "dumpsys", "notification", "--noredact")
         with open(os.path.join(a.out, f"notif-uf510-note-{a.state}.txt"), "w", encoding="utf-8") as f:
             f.write(dump)
-        titles = [notif.title(b) for b in notif.records(dump)]
-        notes = [t for t in titles if t.startswith(NOTE)]
+        shown = [(notif.title(b), notif.text_of(b)) for b in notif.records(dump)]
+        titles = [t for t, _ in shown]
+        notes = [(t, text) for t, text in shown if t.endswith(NOTE)]
         if a.state == "none" and notes:
-            raise AppFault(f"expected no note '{NOTE}...', got {notes} [phone log: {phone_said()}]")
+            raise AppFault(f"expected no note '...{NOTE}', got {notes} [phone log: {phone_said()}]")
         if a.state == "none" and titles:
             return f"no note, the app shows {titles}"
-        if a.state == "up" and notes == [want]:
-            return f"the note is up: {want!r}"
+        if a.state == "up" and len(notes) == 1 and notes[0][0] == want and notes[0][1].startswith(name):
+            return f"the note is up: {notes[0]}"
         if time.time() > end:
             if not titles and a.state == "none":
                 raise TestFault("no notification of the app could be read, so 'no note' proves nothing")
             if "NotificationRecord(" not in dump:
                 raise TestFault("the list of notifications could not be read")
-            raise AppFault(f"expected the note {want!r}, got {titles} [phone log: {phone_said()}]")
+            raise AppFault(f"expected the note {want!r} with a text that starts with {name!r}, got {shown} [phone log: {phone_said()}]")
         time.sleep(1)
 
 
@@ -625,6 +637,12 @@ def self_test():
     assert button_faults(closed, "s7", 62.5, 5.0, False)
     assert button_faults({"doneSet": "s6", "doneValues": "62.5|5||"}, "s6", 62.5, 5.0, True) == []
     assert button_faults(closed, "s6", 62.5, 5.0, True)
+
+    # the words of the note: a name with a comma; then a label with no set, no label, a set with no number
+    assert note_words("Row, Cable, set 4") == ("Set 4 is not saved yet", "Row, Cable. ")
+    assert refused(note_words, "Bench")
+    assert refused(note_words, None)
+    assert refused(note_words, "Bench, set")
     print("watch_done.py self-test: ok")
     return 0
 

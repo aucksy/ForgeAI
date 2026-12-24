@@ -43,6 +43,7 @@ import {
   decideRestDone,
   hintSignature,
   LATE_MAX_AGE_MS,
+  noteParts,
   restTarget,
   rowKg,
   watchPatch,
@@ -322,10 +323,14 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     const step = decideRestDone(req, w, rowFill, now);
     // An "open" Done launched the app itself; otherwise only an app on screen may change screens.
     const front = req.open || AppState.currentState === 'active';
-    const name = req.label ?? 'your set';
     const openOrNote = (exKey: string, setKey: string, missing: TickMissing | null): void => {
-      if (front) deps.openSet(exKey, setKey, missing);
-      else postDoneNote(`Open MettleUp to log ${name}`, missing ? `${missingText(missing)} — nothing was saved.` : 'Nothing was saved yet.');
+      if (front) {
+        deps.openSet(exKey, setKey, missing);
+        return;
+      }
+      // R-1179: the set stands in the title, so a long exercise name never cuts it.
+      const { set, name } = noteParts(req.label);
+      postDoneNote(`${set} is not saved yet`, `${name ? `${name}. ` : ''}${missing ? `Open MettleUp. ${missingText(missing)}.` : 'Open MettleUp to save it.'}`);
     };
     switch (step.do) {
       case 'ignore':

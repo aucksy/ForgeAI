@@ -47,7 +47,7 @@ describe('how long a Done counts (F12, F14)', () => {
     expect(constant(read('OfflinePlan.kt'), 'FIX_MS')).toBe(45_000);
   });
 
-  it('the note "Open it within 10 min to log this set" goes away after 10 minutes', () => {
+  it('the note "Set 4 is not saved yet" goes away after 10 minutes', () => {
     const card = read('RestCard.kt');
     expect(kotlinFunction(card, 'postNote')).toContain('b.setTimeoutAfter(DONE_MAX_AGE_MS)');
     expect(constant(card, 'DONE_MAX_AGE_MS')).toBe(10 * 60_000);
