@@ -185,6 +185,7 @@ hand only when its file is on the main branch [SRC 12]. Not a `lab/` branch: a p
 - P2 = **yes**: one app in `Watch/`, id `com.mettleup.app.watchkitapp`, companion `com.mettleup.app`, version 0.86.0 (1) in both, `WKApplication` true.
 - P7 = **yes**: `Podfile.lock` is the same with and without the package, no `ExtensionStorage`; with the switch off `watchos` stands 0 times in the project. So task 3.2 is built as **A**.
 - P3, P4 and P6 = **no answer yet**. The step ran out of its 20 minutes: the cloud Mac needed 7 minutes only to start the two devices, and it was still installing the apps. This is a fault of the probe, not a "no".
+- 25 Dec 2026, the small probe without our app (run 51647418991): **P3 = yes, but late.** The pair compared its lists of apps for 20 minutes after the start. Until then the watch says active=false and nothing crosses. Then the iPhone put the watch app on the watch by itself, and the watch got the first message 3 seconds before the probe gave up and wrote "NO" [MEASURED in the system log of the watch, 19:22:51]. So the test now waits up to 10 minutes for the app and 20 for the first message, and it starts no device again in between. P4 and P6: still open.
   Round 2 has 45 minutes for that step and writes the time of each part. Learned for tasks 5.2 and 5.4: a paired test needs more than 20 minutes on this Mac, so its limit must be 45 or more.
 - P5 (signing) is task 1.4: it waits for his yes to a new App ID (READY-FOR-MY-YES.md).
 
