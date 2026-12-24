@@ -68,3 +68,17 @@ The words are those of design section 6. One line is new: "You closed this reque
 | Eyes, small: 9 finds on words and order (a number already on the list is said late, "Which plan do they want?" for an existing member, and others) | Backlog rows, not in this change |
 
 Member-words, 24 Dec 2026: Gemini rewrote the 3 new lines (test payment, plan beside the bill, no internet at "Done"); facts read again, one shortened by hand.
+
+## Design check of the finished build, 24 Dec 2026
+
+Skills loaded first: `impeccable` (critique, operate, clarify) and `ui-ux-pro-max` (priorities 1, 2, 5, 6, 8 and its checklist). A fresh reviewer read only the real pictures. Words: the member-words rules.
+
+| Level | Find | What we did |
+|---|---|---|
+| P2 | "This request is already finished." does not say whose request it was | Repaired: "Ravi's request is already finished."; with no real name, the old line |
+| P3 | "Next request: Asha (2 from today)" can be read as "in two days" | Repaired: "(2 asked today)" |
+| P2 | "Invite poster" stands on buttons of the page | Already repaired before this check: it stays the small round button while a button of the page is under it (F596); the pictures of this find were older |
+| P2 | Asha was just added, but "Latest from your members" still says "You can add them" and counts | Only in the pretend server of the browser test: the real server marks the alert done when the request ends (0167, the done rule). The live look checks it |
+| P3 | The Today tile and the round button have two different icons | Open, backlog |
+| P3 | The page scrolls so far that the title of the card is hidden, and the text is close to the orange frame | Open, backlog |
+| P2 | HQ, call list: "how many members it has" and "what came in last month" are things a stranger can learn at the gym | Repaired: "Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp." |

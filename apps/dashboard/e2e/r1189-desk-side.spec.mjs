@@ -742,7 +742,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       await expect.poll(() => enquiryOf(server, 'join-neha').status, { timeout: 15_000 }).toBe('joined');
       const next = page.getByTestId('next-request');
       await see(next);
-      await expect(next).toHaveText('Next request: Asha (2 from today)'); // Kiran asked yesterday: not offered, not counted
+      await expect(next).toHaveText('Next request: Asha (2 asked today)'); // Kiran asked yesterday: not offered, not counted
       await shot1b(page, size, 'next-request-two');
 
       await next.click();
@@ -764,7 +764,7 @@ test.describe('slice 1b: the next person, and what an answer did', () => {
       await next.click();
       slow.answersIn(0);
       const card = page.getByTestId('request-card');
-      await expect(card).toContainText('This request is already finished.', { timeout: 15_000 });
+      await expect(card).toContainText('Ravi’s request is already finished.', { timeout: 15_000 });
       await expect(card.getByTestId('request-card-go')).toHaveText('Open Enquiries');
       await expect(anyForm(page)).toHaveCount(0);
       await shot1b(page, size, 'next-request-already-finished');

@@ -43,3 +43,12 @@
 | 7 | SMALL | The number is hard to compare; an iPhone makes a link of the number that we must not call | "98290 12345"; no number becomes a link by itself |
 | 8 | SMALL | The steps stood under the "Call" button | The steps come first |
 | 9 | SMALL | Left as it is: no "90 days" hint on the card; a number corrected after opening; another time makes a second card; closed and asked again within 10 minutes sends no second email | None of them loses a request |
+
+# Design check of the finished build, 24 Dec 2026
+
+Skills loaded first: `impeccable` (critique, operate, clarify) and `ui-ux-pro-max` (priorities 1, 2, 5, 6, 8 and its checklist). A fresh reviewer read only the real pictures.
+
+| Level | Find | Result |
+|---|---|---|
+| P2 | HQ: the call card asked about the number of members and the income of last month; a stranger can learn those at the gym, and the gym page asks other things | Repaired: "Ask the day the gym started on MettleUp, and its plan or last payment to MettleUp. The gym's page shows both." |
+| P3 | The form in "Other ways back in" seemed to open with no title | Was already right in the last build: the title stands above the first field |

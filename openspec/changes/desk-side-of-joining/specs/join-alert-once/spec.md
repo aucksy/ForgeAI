@@ -10,7 +10,7 @@ Before this change every person who joins the gym in the app gives an alert afte
 - **THEN** the desk gets "Vikram joined your gym in the MettleUp app. Their phone number is on your member list." 40 to 110 seconds after the join
 
 ### Requirement: One alert for one new person
-The desk SHALL get one alert for a new person who joins and sends a request in the same visit. The phone, the open panel, the bell and Today SHALL follow the same rule at the same time.
+The desk SHALL get one alert for a new person who joins and sends a request in the same visit. The phone, the open panel, the bell and Today SHALL follow the same rule. Only in a busy hour (more than 10 joins) the phone waits for the round of 10 minutes; the open panel and the bell show each person at once.
 
 #### Scenario: The person asks the desk
 - **WHEN** Asha joins, and 3 minutes later taps "Ask the desk to add me"
@@ -65,7 +65,7 @@ A person who joins and sends no request SHALL give the "joined" alert when the w
 
 #### Scenario: The number comes onto the list in the wait
 - **WHEN** the desk adds Ravi's number by hand during the wait
-- **THEN** the alert comes at the next run and says that his number is on the member list
+- **THEN** the alert comes at the next run. When the app has joined him to that record, it says that his number is on the member list; before that it says "See them in Members using the app."
 
 #### Scenario: The person installs again in the wait
 - **WHEN** Ravi installs the app again in the wait and the two entries are joined
@@ -88,11 +88,11 @@ A person who joins and sends no request SHALL give the "joined" alert when the w
 - **THEN** "Members using the app" opens with Ravi marked, and a tap on him opens the add form
 
 ### Requirement: The gym's texts say the same
-The help article, the alert settings and What's new SHALL say how fast the alert comes in both cases, from the moment that the rule is live.
+The help article SHALL say how fast the alert comes in both cases, from the moment that the rule is live. The alert settings and What's new SHALL say nothing that is false about it; they give no minutes.
 
 #### Scenario: Help and settings
-- **WHEN** the owner reads "Alerts when someone joins" or the alert settings after the change
-- **THEN** they read about 2 minutes for a number on the list and about 5 minutes for a number that is not, and that a joined person never waits for the summary
+- **WHEN** the owner reads the help article "Alerts when someone joins" after the change
+- **THEN** they read about 2 minutes for a number on the list and about 5 minutes for a number that is not; the alert settings say that a joined person never waits for the summary
 
 ### Requirement: The neighbours of the rule stay the same
 
