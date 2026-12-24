@@ -1114,7 +1114,7 @@ function alertsControl() {
   return box;
 }
 
-const NEEDS_ICONS = { outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 async function needsPage(withLoading = true) {
   if (withLoading) loading();

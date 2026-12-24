@@ -28,9 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { aiCostRows, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
+import { aiCostRows, callRequest, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
