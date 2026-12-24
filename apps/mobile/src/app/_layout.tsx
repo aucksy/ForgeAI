@@ -23,6 +23,7 @@ import { startUnitSync } from '@/lib/useUnits';
 import { FEATURES } from '@/lib/features';
 import { screenStrip } from '@/lib/feedbackButton';
 import { bottomHeldBelow } from '@/lib/screenBottom';
+import { PageFront } from '@/components/ui/PageFront';
 import { ScreenBottomHeld } from '@/components/ui/Screen';
 import { useFeedbackButton } from '@/lib/feedbackButtonStore';
 import { reportCaught } from '@/lib/reportCaught';
@@ -386,7 +387,9 @@ function ButtonStrip({ routeName, children }: { routeName: string; children: Rea
 /** Every screen of the navigator gets its own boundary: one crash never closes the app. */
 const screenLayout = ({ children, route }: { children: ReactElement; route: { name: string } }) => (
   <ScreenErrorBoundary>
-    <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    <PageFront>
+      <ButtonStrip routeName={route.name}>{children}</ButtonStrip>
+    </PageFront>
   </ScreenErrorBoundary>
 );
 

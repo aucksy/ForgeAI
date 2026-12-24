@@ -78,7 +78,8 @@ describe('the closed body-part row asks the page to show it when it opens', () =
   // F438 build (20 Dec 2026, run 50578950882, 7 routines): the card was the page's last box and the scroll asked for at
   // once stopped at the page's old end; the 2 buttons stayed cut. The scroll now waits for the page's new length.
   it('the scroll waits for the page to take its new length (or 300 ms at most)', () => {
-    expect(screen).toContain('onContentSizeChange={runPendingReveal}');
+    // R-1156: the same moment also keeps the box with the cursor above the iPhone keyboard; the reveal comes first.
+    expect(screen).toMatch(/onContentSizeChange=\{\(\) => \{\s*runPendingReveal\(\);/);
     expect(screen).toContain('timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS)');
     expect(screen).toContain('export const REVEAL_WAIT_MS = 300;');
   });

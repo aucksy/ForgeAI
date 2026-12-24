@@ -26,6 +26,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { Card, Chip, GhostButton, PrimaryButton, Screen } from '@/components/ui';
+import { useTypingRoom } from '@/components/ui/useTypingRoom';
 import { color, radius, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
@@ -89,6 +90,8 @@ const inputStyleOf = () =>
 
 function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const router = useRouter();
+  const scrollRef = useRef<ScrollView>(null);
+  const typing = useTypingRoom(scrollRef);
   const pushOn = usePhonePrefs((s) => s.gymMessagesOn);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [pulling, setPulling] = useState(false);
@@ -435,6 +438,9 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   return (
     <Screen title={MSG_WORDS.title} onBack={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} scroll={false}>
       <ScrollView
+        ref={scrollRef}
+        // R-1156: iPhone: room for the keyboard, and the box with the cursor stays above it (ui/useTypingRoom.ts).
+        {...typing}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: space.xxl }}
