@@ -64,8 +64,11 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
   func sendNow(_ message: [String: Any]) {
     // The phone's "got it" changes nothing here: only a final answer takes a set out of the outbox.
-    WCSession.default.sendMessage(message, replyHandler: { _ in }, errorHandler: { error in
+    WCSession.default.sendMessage(message, replyHandler: { _ in
+      LinkTestLog.write("fast reply")
+    }, errorHandler: { error in
       NSLog("[WatchLink] the fast road failed: %d", (error as NSError).code)
+      LinkTestLog.write("fast error \((error as NSError).code)")
     })
   }
 
@@ -83,7 +86,10 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
       return
     }
     let stored = session.receivedApplicationContext
-    if !stored.isEmpty { received(stored, fresh: false) }
+    if !stored.isEmpty {
+      heard("stored", stored)
+      received(stored, fresh: false)
+    }
     try? readyEngine().connected()
     pageChanged()
   }
@@ -93,6 +99,7 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   }
 
   func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    heard("fast", message)
     received(message, fresh: true)
   }
 
@@ -104,10 +111,16 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   }
 
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    heard("sure", applicationContext)
     received(applicationContext, fresh: true)
   }
 
   // MARK: - Inside
+
+  /// For the cloud test only: which road brought a message, and how many bytes its text has.
+  private func heard(_ road: String, _ message: [String: Any]) {
+    LinkTestLog.write("heard \(road) \((message["json"] as? String)?.utf8.count ?? 0)")
+  }
 
   private func received(_ message: [String: Any], fresh: Bool) {
     guard let engine = try? readyEngine() else { return }

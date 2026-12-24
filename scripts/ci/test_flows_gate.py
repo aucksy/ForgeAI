@@ -376,6 +376,9 @@ class PhonesBeforeLanding(unittest.TestCase):
         for p in sorted((self.ROOT / "apps/mobile/qa").glob("ios-*.yaml")):
             if p.name.startswith("ios-sub-") or p.name == "ios-r908-terms.yaml":
                 continue
+            if p.name.startswith("ios-aw-"):  # R-1166: run by job `pair` of apple-watch.yml, never by ios.yml
+                self.assertIn(f'"{p.stem}"', self._text("scripts/ci/apple_watch_pair.py"))
+                continue
             self.assertIn(p.name, mapped)
 
     def test_a_plus_flow_change_reaches_the_plus_trial(self):

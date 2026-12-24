@@ -1,0 +1,42 @@
+# iPhone only (R-1166, plan apple-watch-foundation, task 5.4). Run by scripts/ci/apple_watch_pair.py for the part "both
+# sides at the same moment". The script has put a workout with 30 open rows into the app. This flow ticks and unticks
+# ONE row, 60 taps in all, and each tap sends a message to the watch, while the watch app logs 20 other rows.
+# ROW: that row as the app reads it out ("Link Row A set 1"). It is the first row of the page.
+appId: com.mettleup.app
+---
+- launchApp:
+    stopApp: false
+# in-view: a page just opened: the workout itself, or the Workout tab with the open workout at its top.
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running.|Resume workout"
+    timeout: 90000
+- runFlow:
+    when:
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Resume workout"
+      - tapOn:
+          text: "Resume workout"
+          waitToSettleTimeoutMs: 300
+# in-view: the button at the top of the workout page, which never scrolls away.
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 60000
+# The page opens at the exercise in progress; the row stands above it.
+- scrollUntilVisible:
+    element: 'Mark ${ROW} complete|${ROW} complete\. Tap to undo'
+    direction: UP
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: ios-aw-4-before
+- repeat:
+    times: 60
+    commands:
+      - tapOn:
+          text: 'Mark ${ROW} complete|${ROW} complete\. Tap to undo'
+          retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 300
+- takeScreenshot: ios-aw-4-after
