@@ -299,6 +299,27 @@ describe.each([
     await c.sync(LINK, { now: T0 + MIN });
     expect([kept(c.key).includes(c.sign), gym.asks[c.slot]]).toEqual([true, 3]);
   });
+  it.each([['no internet', OFFLINE], ['a server error', SERVER]])('a newer read that ends with %s: the older good answer is kept', async (_what, bad) => {
+    const slow = later();
+    gym.next[c.slot] = [slow.answer, bad];
+    const one = c.sync(LINK, { now: T0 });
+    tapIt();
+    await c.sync(LINK, { now: T0 });
+    slow.land(c.older);
+    await one;
+    expect(kept(c.key)).toContain(c.first);
+  });
+  it('an older read that fails after a newer good one changes nothing, and the gym is not asked again at once', async () => {
+    const slow = later();
+    gym.next[c.slot] = [slow.answer, c.newer];
+    const one = c.sync(LINK, { now: T0 });
+    tapIt();
+    await c.sync(LINK, { now: T0 });
+    slow.land(OFFLINE);
+    expect(await one).toEqual(c.quiet);
+    await c.sync(LINK, { now: T0 + MIN });
+    expect([kept(c.key).includes(c.sign), gym.asks[c.slot]]).toEqual([true, 2]);
+  });
   it('in no gym: no ask', async () => {
     tapIt();
     expect(await c.sync(null, { now: T0 })).toEqual(c.quiet);

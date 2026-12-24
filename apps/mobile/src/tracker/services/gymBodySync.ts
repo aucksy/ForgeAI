@@ -31,8 +31,10 @@ export const GYM_BODY_EVERY_MS = 10 * 60 * 1000;
 
 const lastAsked = new Map<string, { key: string; at: number }>();
 
-/** R-1136: the number of the newest read of each slot. An older answer that lands later never writes over a newer one. */
+/** R-1136: the number of the newest read of each slot that started. */
 const newest = new Map<string, number>();
+/** R-1136: the number of the newest read of each slot with a GOOD answer. An older answer that lands later never writes over it. */
+const newestGood = new Map<string, number>();
 
 /** May this read start now? Its number, or null: asked too short ago. `wanted`: the gym's pop-up said that it changed. */
 function due(what: string, link: GymLink, now: number, force: boolean | undefined, wanted: boolean): number | null {
@@ -44,18 +46,19 @@ function due(what: string, link: GymLink, now: number, force: boolean | undefine
   return no;
 }
 
-/** A newer read of this slot started after read `no`. */
-const overtaken = (what: string, no: number): boolean => (newest.get(what) ?? 0) > no;
+/** A read of this slot that started after read `no` had a good answer. One that failed takes nothing from read `no`. */
+const overtaken = (what: string, no: number): boolean => (newestGood.get(what) ?? 0) > no;
 
 /**
  * R-764 (D-46): a failure for no internet (or no answer in time) does not count as asked, so the
  * next look asks again instead of waiting 10 minutes. A server error still waits (no hammering).
  * True when the gym did answer (R-1136: its pop-up's mark is then done), false for no internet or no answer in time.
  */
-function quietFail(what: string, slot: string, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): boolean {
+function quietFail(what: string, slot: string, no: number, r: { ok: false } & ({ missing: true } | { error: { kind: string } })): boolean {
   if ('missing' in r) return true;
   if (r.error.kind === 'offline' || r.error.kind === 'timeout') {
-    lastAsked.delete(slot);
+    // An older read that fails says nothing about the newer one on its way.
+    if (newest.get(slot) === no) lastAsked.delete(slot);
     return false;
   }
   console.warn(`[ForgeErr] gym ${what}`, r.error);
@@ -86,13 +89,14 @@ export async function syncGymMeasures(link: GymLink | null, opts: { force?: bool
     const r = await apiGymMeasures(link.memberKey);
     if (overtaken('measures', no)) return false;
     if (!r.ok) {
-      if (quietFail('measurements', 'measures', r)) freshCovered('measurement', n);
+      if (quietFail('measurements', 'measures', no, r)) freshCovered('measurement', n);
       return false;
     }
     if (!r.data.ok) {
       freshCovered('measurement', n);
       return false;
     }
+    newestGood.set('measures', no);
     const before = await readGymMeasures();
     if (overtaken('measures', no)) return false;
     const old = before[r.data.gymId];
@@ -146,7 +150,7 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
     const r = await apiGymDiets(link.memberKey);
     if (overtaken('diets', no)) return { kind: 'kept' };
     if (!r.ok) {
-      if (quietFail('diet plans', 'diets', r)) freshCovered('diet_plan', n);
+      if (quietFail('diet plans', 'diets', no, r)) freshCovered('diet_plan', n);
       dietsFailed = !('missing' in r);
       return dietsFailed ? { kind: 'kept', failed: true } : { kind: 'kept' };
     }
@@ -155,6 +159,7 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
       freshCovered('diet_plan', n);
       return { kind: 'problem', problem: r.data.problem };
     }
+    newestGood.set('diets', no);
     const copy: GymDietsCopy = { gymId: r.data.gymId, gymName: r.data.gymName, plans: r.data.plans, at: now };
     await AsyncStorage.setItem(GYM_DIETS_KEY, JSON.stringify(copy));
     freshCovered('diet_plan', n);
@@ -176,5 +181,6 @@ export async function forgetGymDiets(): Promise<void> {
 export function resetGymBodySyncForTests(): void {
   lastAsked.clear();
   newest.clear();
+  newestGood.clear();
   dietsFailed = false;
 }
