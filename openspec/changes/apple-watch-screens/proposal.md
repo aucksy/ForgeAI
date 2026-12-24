@@ -10,6 +10,11 @@
   the time and the exercise from the B, and I like the lower section in A. Once this is built and tested, let's start The Apple Watch app."
 - 23 Dec 2026, 22:39 IST: the watch always opens a set at its weight and reps, "in Android watch I mean, and then also the iPhone watch app".
 
+- 24 Dec 2026, 10:42 IST, after the first pictures: "I looked at the Apple Watch designs, and they are too crammed up. A lot of those screenshots has information that is way too crammed up. I suspect that you did not use your actual design skills from Claude Design, MCP, or whatever it is, and you just had any agent casually design anything, and that is bullshit. I have a rule against it. I want to remove the phrase set x of x to reduce the amount of information. So whenever we show the previous and then next, it says what set number it is. That can go. That is not that useful. People can see that in the phone. So we can save some space. But for Apple Watch, make it less crammed. Have a good design in place."
+
+**So the first look is not approved.** The 5 key screens are designed again (design.md section 4a, task A.15): next set, new exercise, rest, rest over, How hard was it. The other pages follow the look he picks. "Set 2 of 4" leaves both watches; "Warm-up", "Drop set" and "New exercise" stay.
+The time options are gone: only Apple's clock. The two options are now: rest A = everything on one page; rest B = a much larger countdown, with the previous numbers and the steps on a second page, one turn of the crown down.
+
 **My view, in 3 lines**
 - Copy the screens he already picked. Change only what a rectangular screen and Apple's own clock force us to change.
 - Show him real pictures first (part A). Nothing is joined to the phone before his yes.

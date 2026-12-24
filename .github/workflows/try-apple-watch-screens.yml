@@ -105,7 +105,11 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
 
       - name: Pictures and checks
-        run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT"
+        # Task A.15: only the pages of the calm look, on the smallest and the usual watch. Empty = all pages, all watches.
+        env:
+          ONLY: W13,W14,W46,W01,W33,W06,W21,W45,W12,D01,D13
+          WATCHES: 40mm,46mm
+        run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT" --only "$ONLY" --sizes "$WATCHES"
 
       - name: The report in the summary
         if: always()

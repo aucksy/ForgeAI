@@ -1,6 +1,6 @@
 import Foundation
 
-// The 42 faces of design.md section 9 (plan apple-watch-screens). The names are the names of the pictures. Only sample
+// The faces of design.md section 9 (plan apple-watch-screens). The names are the names of the pictures. Only sample
 // numbers: nothing here comes from a member.
 
 enum Samples {
@@ -49,9 +49,9 @@ enum Samples {
       // would never give two equal pictures.
       return .rest(rest(seconds: 60))
     case "W14-rest-b":
-      // Our own clock stands beside Apple's here, so both must show the same time: this one picture takes the time of
-      // its start. It stands still after that, as all the others do.
-      return .rest(rest(now: Int64(Date().timeIntervalSince1970 * 1000), ownClock: true))
+      return .rest(rest(look: .big))
+    case "W46-rest-b-second-page":
+      return .rest(rest(look: .more))
     case "W15-rest-check-strap":
       return .rest(rest(heart: .checkStrap))
     case "W16-rest-no-heart-no-steps":
@@ -69,12 +69,12 @@ enum Samples {
     case "W21-rest-over", "D21-rest-over":
       return .restOver(
         RestOverFace(
-          setLine: WatchWords.nextPlace(nextSet), previous: WatchWords.previous(nextSet.last), goal: nextSet.goal,
+          kind: WatchWords.kindOfSet(nextSet), previous: WatchWords.previous(nextSet.last), goal: nextSet.goal,
           status: "", left: 0.8))
     case "W45-rest-over-new-exercise":
       return .restOver(
         RestOverFace(
-          name: otherExercise.title, setLine: WatchWords.nextPlace(otherExercise),
+          name: otherExercise.title, kind: WatchWords.kindOfSet(otherExercise),
           previous: WatchWords.previous(otherExercise.last), goal: otherExercise.goal, status: "", left: 0.8))
 
     // MARK: Messages
@@ -167,13 +167,13 @@ enum Samples {
   private static func rest(
     name: String = "Bench Press", now: Int64 = fixedNow, seconds: Int64 = 83, of total: Int64 = 120,
     pill: Pill = .none, previous: String = WatchWords.previous("60 kg × 8"), status: String = "",
-    next: LinkRow? = nextSet, heart: Heart? = .bpm(132), steps: Int? = 6420, ownClock: Bool = false
+    next: LinkRow? = nextSet, heart: Heart? = .bpm(132), steps: Int? = 6420, look: RestLook = .all
   ) -> RestFace {
     let end = now + seconds * 1000
     return RestFace(
       name: name, startedAt: end - total * 1000, endsAt: end, now: now, frozen: true, pill: pill, previous: previous,
       status: status, line: WatchWords.restLine(next: next, goal: next?.goal ?? ""), lineWorks: true, heart: heart,
-      steps: steps, ownClock: ownClock)
+      steps: steps, look: look)
   }
 
   private static func message(

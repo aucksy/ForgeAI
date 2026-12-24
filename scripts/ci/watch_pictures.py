@@ -2,10 +2,10 @@
 """R-1167 (plan apple-watch-screens, design.md sections 9 and 10): real pictures of the Apple Watch pages, on a cloud Mac.
 
     python3 scripts/ci/watch_pictures.py start
-    python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder>
+    python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder> [--only W01,W13] [--sizes 40mm,46mm]
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
-(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 42 pictures of each. The app writes one line
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 43 pictures of each (or only the ones that are named). The app writes one line
 "READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Seven checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
@@ -33,7 +33,7 @@ NAMES = FIRST + (
     "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
     "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
     "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
-    "W45-rest-over-new-exercise")
+    "W45-rest-over-new-exercise", "W46-rest-b-second-page")
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
@@ -315,11 +315,13 @@ def sheet(files: list[tuple[str, Path]], columns: int, out: Path) -> None:
     page.save(out, optimize=True)
 
 
-def report(done: dict, missing: dict, corner_proven: bool, broken: dict | None, out: Path) -> str:
+def report(done: dict, missing: dict, corner_proven: bool, broken: dict | None, out: Path, wanted: int = 0) -> str:
     lines = ["# Apple Watch pictures", ""]
     for size, watch in SIZES:
-        made, gone = done.get(size, {}), missing.get(size, {})
-        lines += [f"## {size} ({watch}): {len(made)} of {len(NAMES)} pictures", ""]
+        if size not in done:
+            continue
+        made, gone = done[size], missing.get(size, {})
+        lines += [f"## {size} ({watch}): {len(made)} of {wanted or len(NAMES)} pictures", ""]
         clocks = [m["clock"] for m in made.values() if m["clock"].get("clock")]
         if made:
             lines.append(f"- The band of Apple's clock (T): {sorted({m['clock']['T'] for m in made.values()})} points.")
@@ -341,7 +343,19 @@ def report(done: dict, missing: dict, corner_proven: bool, broken: dict | None, 
     return text
 
 
-def run(app: str, out: Path) -> int:
+def chosen(only: str, sizes: str) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
+    """The pictures and the watches of this run: all, or the ones named ("W13" = every picture that begins so)."""
+    starts = tuple(p.strip() for p in only.split(",") if p.strip())
+    wanted = tuple(s.strip() for s in sizes.split(",") if s.strip())
+    names = tuple(n for n in NAMES if not starts or n.startswith(starts))
+    watches = tuple(s for s in SIZES if not wanted or s[0] in wanted)
+    if not names or not watches:
+        raise SystemExit("::error::No picture or no watch has this name.")
+    return names, watches
+
+
+def run(app: str, out: Path, only: str = "", sizes: str = "") -> int:
+    all_names, all_sizes = chosen(only, sizes)
     started = float(os.environ.get("JOB_START") or time.time())
     out.mkdir(parents=True, exist_ok=True)
     work = out / "work"
@@ -349,11 +363,11 @@ def run(app: str, out: Path) -> int:
     done: dict[str, dict] = {}
     missing: dict[str, dict] = {}
     broken, corner_proven, paired = None, False, False
-    for size, watch in SIZES:
+    for size, watch in all_sizes:
         made, gone = done.setdefault(size, {}), missing.setdefault(size, {})
-        names = list(NAMES)
-        if size == SIZES[0][0]:
-            names.insert(len(FIRST), BROKEN)
+        names = list(all_names)
+        if size == all_sizes[0][0]:
+            names.insert(min(len(FIRST), len(names)), BROKEN)
         problem = None
         if time.time() - started > LAST_PICTURE_AT:
             problem = "no time left"
@@ -375,7 +389,7 @@ def run(app: str, out: Path) -> int:
                 gone[name] = "no time left"
                 continue
             got = picture(udid, name, work)
-            if isinstance(got, str) and "READY" in got and not made and not paired and size == SIZES[0][0]:
+            if isinstance(got, str) and "READY" in got and not made and not paired and size == all_sizes[0][0]:
                 paired = True
                 if pair_with_iphone(udid) and install(udid, app):
                     got = picture(udid, name, work)
@@ -397,10 +411,10 @@ def run(app: str, out: Path) -> int:
         sim("shutdown", udid)
         in_order = sorted(made, key=lambda n: (n[0] == "D", n))
         sheet([(n, out / f"{size}-{n}.png") for n in in_order], 7, out / f"sheet-{size}.png")
-    sheet([(f"{size} {n}", out / f"{size}-{n}.png") for size, _ in SIZES for n in FIRST if n in done.get(size, {})], 2,
+    sheet([(f"{size} {n}", out / f"{size}-{n}.png") for size, _ in all_sizes for n in FIRST if n in done.get(size, {})], 2,
           out / "sheet-options.png")
     (out / "facts.json").write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(report(done, missing, corner_proven, broken, out))
+    print(report(done, missing, corner_proven, broken, out, len(all_names)))
     if not any(done.values()):
         print("::error::No picture was made.")
         return 1
@@ -417,13 +431,15 @@ def main() -> int:
     r = commands.add_parser("run")
     r.add_argument("--app", required=True)
     r.add_argument("--out", required=True, type=Path)
+    r.add_argument("--only", default="")
+    r.add_argument("--sizes", default="")
     a = parser.parse_args()
     if a.command == "start":
         udid = device("watchOS", SIZES[0][1])
         sim("boot", udid)
         print(f"{SIZES[0][1]} {udid} starts", flush=True)
         return 0
-    return run(a.app, a.out)
+    return run(a.app, a.out, a.only, a.sizes)
 
 
 if __name__ == "__main__":

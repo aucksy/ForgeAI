@@ -186,6 +186,30 @@ W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). 
 
 **The news** (W43): title 19 XB, down to 15; gap 5; two texts 14 M grey, 5 between them, both in one size; gap 8; "Got it" 110 × 40, accent. "Your watch can show heart rate and steps while you rest." / "Phone away? The watch keeps your sets and sends them later."
 
+## 4a. The calm look (24 Dec 2026; counts before section 4 for the 5 key screens)
+
+He said the first look is "way too crammed up" (proposal.md). Read before the new code: the skills `impeccable` (distill, layout, ios, craft-floor), `ui-ux-pro-max` and `frontend-design`, the `design` topic of the claude-artifacts guide, and Apple's pages (watchOS, layout, typography, workouts, Digital Crown, buttons; WWDC23 talk 10138). Not read: Hevy's watch page (it refuses, 403).
+
+**The 5 rules**
+1. One job for a page, and one hero: its size is at least 1.7 times the next text. (Apple: "single-screen", a gesture or two; impeccable layout: the squint test.)
+2. At most three groups. Inside a group 2; the free height goes in equal parts between the groups, never less than 8. (impeccable layout: tight and generous; ui-ux-pro-max: whitespace-balance.)
+3. All blocks begin and end on the same two lines, 12 from the edge; the words stand in the middle. (impeccable distill: one alignment; Apple: the main button has the full width.)
+4. A line of words must earn its place. What the shape says, no words say. (impeccable distill; his words about "set x of x".)
+5. Orange is for the thing to do. All other parts are white, grey or a dark block. (impeccable distill: one or two colours; Apple: at most two strong buttons.)
+
+**What each page is now (c)**
+| Page | From the top down |
+|---|---|
+| Next set | Name 20 XB (two lines 16). Only when true: "New exercise" accent, "Warm-up" or "Drop set" white, 15 B, in one line. "Previous workout ..." 14 M grey. Then two equal boxes, 89 wide, 6 between: number 36 XB, under it "kg" and "reps" 13 grey; only the box of the crown has a line. Then Done 184 × 46. The steps when lines need room: 62/36/46, 58/34/44, 54/32/44, 50/30/42, 46/28/40 (box, number, Done) |
+| Rest A | Name 17 B in a row of 26; countdown 48 with −15s and +15s beside it. Then "Next: 62.5 kg × 8 ›" 20 B accent, and "Previous workout ..." 14 grey under it. Then one row: heart and 132 left, steps and 6,420 right, 20 B, symbol 14 |
+| Rest B | Name; countdown 72 from side to side; "Next: ..." ; in the bottom corners −15s and +15s with the heart rate between them. Two dots at the right. The second page: the countdown small at the top left, "Previous workout" with 60 kg × 8 at 30, "Steps" with 6,420 at 30 |
+| Rest over | "Rest over" 24 XB; gap 8; the next numbers 36 XB, the largest words; gap 6; "Previous workout ..." 14 SB. Another exercise: its name 18 B over the numbers. A warm-up or drop set: that word 16 B over the numbers. The black edge line at 40% |
+| How hard was it? | The question 20 XB with "20 kg × 15" 14 grey under it. Then 8 buttons 43 × 46, number 20 B, from dark grey (6) to deep orange (10); "easy" stands in the 6 and "max" in the 10. Then "Skip" as plain words, tap area 120 × 26 |
+
+**What left, and why:** "Set 2 of 4", "set 3 of 4" and "final set" (his words). The words "bpm" and "steps" under the numbers (the symbols say it; VoiceOver still says the words). The line "6 easy · 10 max" (its words stand in the buttons). The line around the box that is not picked, the "×" between the boxes, the pill around "Warm-up", the plate of "Skip". The orange crown line shows only after a tap on a box. Option B with a second clock of our own.
+**What stays by his yes:** previous, next, heart rate, steps, the exercise name, −15s and +15s, "Previous workout" in full (item 11, 29 Nov 2026).
+**Apple's clock** stands at 0.388 of T on the 40 mm watch and in the middle on the others (run 51500423088): the heart rate now stands on its line on all.
+
 ## 5. The crown (part B)
 
 Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written again in Swift in `LINK/LogRules.swift`:

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The rest between two sets. It draws only from `face.now` and holds no clock of its own; on the dim screen Apple
-/// writes the countdown itself.
+/// writes the countdown itself. Look A has everything on one page; look B has a larger countdown and a second page.
 struct RestPage: View {
   let face: RestFace
   var onMinus: () -> Void = {}
@@ -26,6 +26,8 @@ private struct RestPageBody: View {
   let onEnd: () -> Void
 
   private var room: CGFloat { screen.width - screen.c(2 * Look.sideWithLine) }
+  /// The previous numbers are the longest line; they stand in the middle of the height, where the edge line is straight.
+  private var roomOfPrevious: CGFloat { screen.width - screen.c(22) }
 
   /// The edge line of the bright page, in c.
   private static let edgeThickness: CGFloat = 5
@@ -35,19 +37,114 @@ private struct RestPageBody: View {
       screen: screen, left: LogRules.shareLeft(now: face.now, startedAt: face.startedAt, endsAt: face.endsAt),
       thickness: paint.dim ? 1.5 : Self.edgeThickness, color: paint.accent, track: paint.track)
 
-    VStack(spacing: 0) {
-      nameRow
-      Gap(screen.c(1))
-      countdownRow
-      middleText
-      orangeLine
-      Spacer(minLength: screen.c(4))
-      vitals
-      Gap(screen.c(Look.bottomWithLine))
+    Group {
+      switch face.look {
+      case .all: pageA
+      case .big: pageB
+      case .more: secondPageOfB
+      }
     }
     .frame(width: screen.width, height: screen.room, alignment: .top)
 
-    if face.ownClock { ownClock }
+    if face.look != .all && !paint.dim { pageDots }
+  }
+
+  // MARK: The three pages
+
+  /// Three groups: the time; what comes next, with the previous numbers under it; heart rate and steps.
+  private var pageA: some View {
+    VStack(spacing: 0) {
+      nameRow
+      countdownRow(size: 48) {
+        if !paint.dim {
+          circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, action: onMinus)
+            .position(x: screen.c(32), y: screen.c(24))
+          circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, action: onPlus)
+            .position(x: screen.c(176), y: screen.c(24))
+        }
+      }
+      Spacer(minLength: 0)
+      orangeLine
+      quietLine
+      Spacer(minLength: 0)
+      vitals
+      Gap(screen.c(Look.bottomWithLine))
+    }
+  }
+
+  /// The countdown from side to side; the two buttons in the corners, with the heart rate between them.
+  private var pageB: some View {
+    VStack(spacing: 0) {
+      nameRow
+      countdownRow(size: 72) { EmptyView() }
+      orangeLine
+      if !face.status.isEmpty { quietLine }
+      Spacer(minLength: 0)
+      ZStack {
+        if !paint.dim {
+          circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, action: onMinus)
+            .position(x: screen.c(42), y: screen.c(20))
+          circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, action: onPlus)
+            .position(x: screen.c(166), y: screen.c(20))
+        }
+        if let heart = face.heart { heartRow(heart) }
+      }
+      .frame(width: screen.width, height: screen.c(40))
+      Gap(screen.c(20))
+    }
+  }
+
+  /// One turn of the crown down: the previous numbers and the steps, large. The countdown stays, small, at the top.
+  private var secondPageOfB: some View {
+    ZStack(alignment: .topLeading) {
+      VStack(spacing: 0) {
+        Spacer(minLength: 0)
+        if !face.previous.isEmpty {
+          large("previous", previousNumbers, under: WatchWords.previousTitle)
+          Spacer(minLength: 0)
+        }
+        if let steps = face.steps {
+          large("steps", WatchWords.count(steps), under: WatchWords.stepsTitle)
+          Spacer(minLength: 0)
+        }
+        Gap(screen.c(Look.bottomWithLine))
+      }
+      .frame(width: screen.width, height: screen.room)
+      Words(
+        "countdown", clockText, size: screen.c(20), weight: paint.weight(.bold), color: paint.accent,
+        room: screen.c(80), line: Look.tight, equalWidth: true
+      )
+      .offset(x: screen.c(24), y: screen.clockMiddle - screen.c(10))
+    }
+  }
+
+  /// "60 kg × 8" out of "Previous workout 60 kg × 8".
+  private var previousNumbers: String {
+    let title = WatchWords.previousTitle
+    guard face.previous.hasPrefix(title) else { return face.previous }
+    return WatchWords.trimmed(String(face.previous.dropFirst(title.count)))
+  }
+
+  private func large(_ tag: String, _ text: String, under title: String) -> some View {
+    VStack(spacing: screen.c(Look.near)) {
+      Words(
+        tag + "Title", title, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey, room: room)
+      Words(
+        tag, text, size: screen.c(30), weight: paint.weight(.extrabold), color: paint.ink, room: room,
+        line: Look.tight, equalWidth: true)
+    }
+  }
+
+  /// Two pages, one under the other: beside the crown, as Apple shows it.
+  private var pageDots: some View {
+    let first = face.look == .big
+    return VStack(spacing: screen.c(4)) {
+      Circle().fill(first ? paint.ink : paint.greyMark).frame(width: screen.c(5), height: screen.c(5))
+      Circle().fill(first ? paint.greyMark : paint.ink).frame(width: screen.c(5), height: screen.c(5))
+    }
+    .position(x: screen.width - screen.c(14), y: screen.room / 2)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 
   // MARK: The name, or the pill for 2 seconds
@@ -95,35 +192,32 @@ private struct RestPageBody: View {
     WatchWords.clock(LogRules.secondsLeft(now: face.now, endsAt: face.endsAt))
   }
 
-  /// "10:00" and longer is smaller, in the same height.
-  private var countdownSize: CGFloat { screen.c(clockText.count > 4 ? 35 : 46) }
+  /// "10:00" and longer is smaller, in the same height. On page A the two buttons stand beside it.
+  private func countdownWords(_ size: CGFloat, color: Color) -> Words {
+    let besideButtons = face.look == .all && !paint.dim
+    return Words(
+      "countdown", clockText, size: screen.c(size), weight: paint.weight(.extrabold), color: color,
+      room: besideButtons ? screen.c(102) : room, line: Look.tight, equalWidth: true)
+  }
 
-  private var countdownRow: some View {
+  private func countdownRow<Buttons: View>(size: CGFloat, @ViewBuilder buttons: () -> Buttons) -> some View {
     ZStack {
       if paint.dim && face.startedAt < face.endsAt {
-        dimCountdown
+        dimCountdown(countdownWords(size, color: .clear))
       } else {
-        Words(
-          "countdown", clockText, size: countdownSize, weight: paint.weight(.extrabold), color: paint.ink,
-          room: screen.c(106), line: Look.tight, equalWidth: true)
+        countdownWords(size, color: paint.ink)
       }
-      if !paint.dim {
-        circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, middle: 31, action: onMinus)
-        circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, middle: 177, action: onPlus)
-      }
+      buttons()
     }
-    .frame(width: screen.width, height: screen.c(46))
+    .frame(width: screen.width, height: screen.c(size))
     .zIndex(1)
   }
 
   /// Apple writes this text, also while our app does not draw. In the samples it stands still at `now`.
-  private var dimCountdown: some View {
+  private func dimCountdown(_ words: Words) -> some View {
     let start = date(face.startedAt)
     let end = date(face.endsAt)
     let still: Date? = face.frozen ? min(end, max(start, date(face.now))) : nil
-    let words = Words(
-      "countdown", clockText, size: countdownSize, weight: paint.weight(.extrabold), color: .clear,
-      room: screen.c(192), line: Look.tight, equalWidth: true)
     return ZStack {
       // Only for its place and its size: the text itself is Apple's.
       words
@@ -133,15 +227,13 @@ private struct RestPageBody: View {
         .multilineTextAlignment(.center)
         .lineLimit(1)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: screen.c(192), height: words.height)
+        .frame(width: room, height: words.height)
     }
   }
 
   private func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
-  private func circle(
-    _ tag: String, _ text: String, spoken: String, middle: CGFloat, action: @escaping () -> Void
-  ) -> some View {
+  private func circle(_ tag: String, _ text: String, spoken: String, action: @escaping () -> Void) -> some View {
     Tap(spoken, action: action) {
       ZStack {
         Plate(
@@ -150,26 +242,23 @@ private struct RestPageBody: View {
           tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.buttonGrey, room: screen.c(38),
           inside: tag + "Box")
       }
-      .frame(width: screen.c(46), height: screen.c(62))
+      .frame(width: screen.c(50), height: screen.c(60))
     }
-    .position(x: screen.c(middle), y: screen.c(23))
   }
 
-  // MARK: The previous numbers, or what to do when all sets are done
+  // MARK: The quiet line: the previous numbers, or what to do when all sets are done
 
-  private var hasMiddleText: Bool { !face.status.isEmpty || !face.previous.isEmpty }
-
-  @ViewBuilder private var middleText: some View {
+  @ViewBuilder private var quietLine: some View {
     if !face.status.isEmpty {
-      Gap(screen.c(3))
+      Gap(screen.c(Look.near))
       Words(
         "status", face.status, size: screen.c(14), weight: paint.weight(.semibold), color: paint.grey, room: room,
         lines: 2)
     } else if !face.previous.isEmpty {
-      Gap(screen.c(3))
+      Gap(screen.c(Look.near))
       Words(
-        "previous", face.previous, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey, room: room,
-        least: Look.smallestPrevious)
+        "previous", face.previous, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey,
+        room: roomOfPrevious, least: Look.smallestPrevious)
     }
   }
 
@@ -178,12 +267,8 @@ private struct RestPageBody: View {
   @ViewBuilder private var orangeLine: some View {
     if paint.dim {
       // Nothing can be tapped on the dim screen, so there is no arrow and no "End rest".
-      if !face.line.isEmpty && face.line != WatchWords.endRest {
-        Gap(screen.c(3))
-        dimOrangeWords
-      }
+      if !face.line.isEmpty && face.line != WatchWords.endRest { dimOrangeWords }
     } else if !face.line.isEmpty {
-      Gap(screen.c(3))
       Button {
         if face.lineWorks { onEnd() }
       } label: {
@@ -191,8 +276,7 @@ private struct RestPageBody: View {
       }
       .buttonStyle(
         OrangeLook(
-          words: { pressed in orangeWords(pressed ? .white : paint.accent) },
-          above: screen.c(hasMiddleText ? 8 : 3), below: screen.c(8)))
+          words: { pressed in orangeWords(pressed ? .white : paint.accent) }, above: screen.c(8), below: screen.c(14)))
       .accessibilityLabel(Text(verbatim: WatchWords.endRestSpoken))
     }
   }
@@ -200,8 +284,8 @@ private struct RestPageBody: View {
   /// The words of the bright page, always in its weight and with the arrow.
   private func orangeWords(_ color: Color) -> Words {
     Words(
-      "next", face.line + WatchWords.arrow, size: screen.c(15), weight: .bold, color: color, room: room, lines: 2,
-      breakAfter: ", ", roomOfOne: orangeRoomOfOne)
+      "next", face.line + WatchWords.arrow, size: screen.c(20), weight: .bold, color: color, room: room, lines: 2,
+      leastOfOne: screen.c(17), sizeOfMany: screen.c(17), breakAfter: ", ")
   }
 
   /// The dim page has no arrow and thinner letters, but the size and the break of the bright page: nothing jumps when
@@ -210,112 +294,61 @@ private struct RestPageBody: View {
     let bright = orangeWords(paint.accent).fit
     return Words(
       "next", face.line, size: bright.size, weight: paint.weight(.bold), color: paint.accent, room: room, lines: 2,
-      breakAfter: ", ", roomOfOne: orangeRoomOfOne, neverOne: bright.lines.count > 1)
+      breakAfter: ", ", neverOne: bright.lines.count > 1)
   }
 
-  /// One line only when 8 real points stay free between the words and the edge line, at both sides.
-  private var orangeRoomOfOne: CGFloat {
-    screen.width - 2 * (screen.c(EdgeShape.inset + Self.edgeThickness / 2) + 8)
-  }
-
-  // MARK: Heart rate and steps
+  // MARK: Heart rate and steps, in one row: a symbol and a number each
 
   @ViewBuilder private var vitals: some View {
     if face.heart != nil || face.steps != nil {
-      let height = screen.c(24) + vitalLabelHeight
-      ZStack {
-        if let heart = face.heart {
-          vital(
-            "heart", heartWords(heart), mark: paint.dim ? "heart" : "heart.fill", markColor: paint.accent,
-            label: WatchWords.bpm
-          )
-          .position(x: heartMiddle, y: height / 2)
-        }
+      HStack(spacing: screen.c(22)) {
+        if let heart = face.heart { heartRow(heart) }
         if let steps = face.steps {
           vital(
-            "steps", stepsWords(steps), mark: "shoeprints.fill", markColor: paint.grey,
-            label: WatchWords.steps
-          )
-          .position(x: stepsMiddle, y: height / 2)
+            "steps", number("steps", WatchWords.count(steps)), mark: "shoeprints.fill", markColor: paint.grey,
+            spoken: "\(WatchWords.count(steps)) \(WatchWords.steps)")
         }
       }
-      .frame(width: screen.width, height: height)
+      .frame(height: screen.c(24))
     }
   }
 
-  private var heartMiddle: CGFloat { screen.c(face.steps == nil ? 104 : 62) }
-  private var stepsMiddle: CGFloat { screen.c(face.heart == nil ? 104 : 146) }
-  /// The height of the line with "bpm" and "steps".
-  private var vitalLabelHeight: CGFloat { max(screen.c(13), Look.smallest) * Look.loose }
+  private func heartRow(_ heart: Heart) -> some View {
+    let words: Words
+    var spoken = ""
+    switch heart {
+    case .bpm(let beats):
+      words = number("heart", "\(beats)")
+      spoken = "\(beats) \(WatchWords.bpm)"
+    case .reading: words = heartState(WatchWords.reading)
+    case .checkStrap: words = heartState(WatchWords.checkStrap)
+    }
+    return vital(
+      "heart", words, mark: paint.dim ? "heart" : "heart.fill", markColor: paint.accent,
+      spoken: spoken.isEmpty ? words.text : spoken)
+  }
 
-  private func vital(_ tag: String, _ words: Words, mark: String, markColor: Color, label: String) -> some View {
-    let box = screen.c(23)
-    return VStack(spacing: screen.c(1)) {
-      // Two lines of 12 points are higher than this box on the small watch: they stand on its bottom and reach up into
-      // the free space, never down onto the label.
-      words.frame(height: box, alignment: words.height > box ? .bottom : .center)
-      HStack(spacing: screen.c(4)) {
-        Mark(tag: tag + "Mark", name: mark, size: screen.c(11), color: markColor)
-          .frame(height: screen.c(13))
-        Words(
-          tag + "Label", label, size: screen.c(13), weight: paint.weight(.medium), color: paint.grey,
-          room: screen.c(60))
-      }
+  private func vital(_ tag: String, _ words: Words, mark: String, markColor: Color, spoken: String) -> some View {
+    HStack(spacing: screen.c(5)) {
+      Mark(tag: tag + "Mark", name: mark, size: screen.c(14), color: markColor)
+      words
     }
     .fixedSize()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: spoken))
   }
 
   private func number(_ tag: String, _ text: String) -> Words {
     Words(
-      tag, text, size: screen.c(23), weight: paint.weight(.bold), color: paint.ink, room: screen.c(84),
+      tag, text, size: screen.c(20), weight: paint.weight(.bold), color: paint.ink, room: screen.c(80),
       line: Look.tight, equalWidth: true)
   }
 
-  private func heartWords(_ heart: Heart) -> Words {
-    switch heart {
-    case .bpm(let beats): return number("heart", "\(beats)")
-    case .reading: return heartState(WatchWords.reading)
-    case .checkStrap: return heartState(WatchWords.checkStrap)
-    }
-  }
-
-  private func stepsWords(_ steps: Int) -> Words { number("steps", WatchWords.count(steps)) }
-
-  /// "Check strap" and "Reading…" keep 12 to the steps and 4 to the edge line, which goes round the corner here. When
-  /// one line has no room for that: two lines of the smallest size.
+  /// "Check strap" and "Reading…" stand in place of the number; "Check strap" in two lines.
   private func heartState(_ text: String) -> Words {
-    let size = max(screen.c(14), Look.smallest)
-    // From the bottom edge of the glass up to the lowest point of the one line.
-    let height = screen.c(Look.bottomWithLine + 1 + 11.5) + vitalLabelHeight - size * Look.loose / 2
-    let left = screen.edgeInner(at: height, thickness: Self.edgeThickness) + screen.c(4)
-    var right = screen.width - left
-    if let steps = face.steps {
-      right = stepsMiddle - stepsWords(steps).fit.width / 2 - screen.c(12)
-    }
-    return Words(
-      "heart", text, size: size, weight: paint.weight(.semibold), color: paint.grey, room: screen.c(84), lines: 2,
-      sizeOfMany: Look.smallest, roomOfOne: 2 * min(heartMiddle - left, right - heartMiddle), line: Look.tight)
-  }
-
-  // MARK: Option B: our own clock
-
-  private var ownClock: some View {
     Words(
-      "ownClock", clockOfDay, size: screen.c(24), weight: paint.weight(.semibold), color: paint.ownClock,
-      room: screen.c(80)
-    )
-    .position(x: screen.width / 2, y: screen.clockMiddle)
-  }
-
-  /// The time as the watch writes it, without AM or PM, like Apple's clock beside it.
-  private var clockOfDay: String {
-    let format = DateFormatter()
-    format.setLocalizedDateFormatFromTemplate("jmm")
-    var text = format.string(from: date(face.now))
-    for half in [format.amSymbol, format.pmSymbol] {
-      if let half, !half.isEmpty { text = text.replacingOccurrences(of: half, with: "") }
-    }
-    return WatchWords.trimmed(text)
+      "heart", text, size: Look.smallest, weight: paint.weight(.semibold), color: paint.grey, room: screen.c(66),
+      lines: 2, line: Look.tight)
   }
 }
 

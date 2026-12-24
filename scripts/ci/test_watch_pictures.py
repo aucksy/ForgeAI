@@ -55,10 +55,18 @@ class Facts(unittest.TestCase):
         self.assertEqual(found("Incline Dumbbell", "Press"), 0, "fewer than 4 words")
         self.assertEqual(wp.alone(page(BOX)), [], "a box has no words")
 
-    def test_42_names_each_one_time_his_two_first_the_four_of_r1168_and_the_new_rest_over_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (42, 42, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-5:], ("W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",
-                                           "W45-rest-over-new-exercise"))
+    def test_43_names_each_one_time_his_two_first_and_the_second_page_of_rest_b_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (43, 43, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-3:], ("W44-nothing-open-with-link", "W45-rest-over-new-exercise",
+                                           "W46-rest-b-second-page"))
+
+    def test_a_run_can_take_only_the_named_pictures_and_watches(self):
+        names, watches = wp.chosen("W01, W13,W46", "40mm,46mm")
+        self.assertEqual(names, ("W13-rest-a", "W01-next-set", "W46-rest-b-second-page"))
+        self.assertEqual([s for s, _ in watches], ["46mm", "40mm"])
+        self.assertEqual(wp.chosen("", ""), (wp.NAMES, wp.SIZES), "nothing named = all")
+        with self.assertRaises(SystemExit):
+            wp.chosen("Z99", "")
 
     def test_only_a_whole_line_with_the_exact_name_counts(self):
         with tempfile.TemporaryDirectory() as d:

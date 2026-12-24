@@ -10,6 +10,7 @@ enum WatchWords {
 
   static let newExercise = "New exercise"
   static let warmUp = "Warm-up"
+  static let dropSet = "Drop set"
   static let turnTheCrown = "Turn the crown"
   static let logOnPhone = "Log this set on your phone"
   static let setWeightAndReps = "Set weight and reps first"
@@ -27,7 +28,9 @@ enum WatchWords {
   // MARK: How hard was it?
 
   static let howHard = "How hard was it?"
-  static let effortScale = "6 easy · 10 max"
+  /// Under the 6 and under the 10.
+  static let effortEasy = "easy"
+  static let effortMax = "max"
   static let skip = "Skip"
 
   // MARK: Rest
@@ -43,6 +46,9 @@ enum WatchWords {
   static let arrow = " ›"
   static let bpm = "bpm"
   static let steps = "steps"
+  static let stepsTitle = "Steps"
+  static let previousTitle = "Previous workout"
+  static let nextSet = "Next set"
   static let checkStrap = "Check strap"
   static let reading = "Reading…"
 
@@ -194,35 +200,20 @@ extension WatchWords {
 // MARK: - The orange line of the rest screen
 
 extension WatchWords {
-  /// "Next: set 3 of 4, 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; without numbers only the place of
-  /// the set; "End rest" when no set is left (`next` is nil) or its place is not known. The page adds the arrow.
+  /// "Next: 62.5 kg × 8", "Next: warm-up, 40 kg × 10"; without numbers "Next set" or "Next: warm-up"; "End rest" when
+  /// no set is left (`next` is nil). The number of the set is not said (24 Dec 2026). The page adds the arrow.
   static func restLine(next: LinkRow?, goal: String) -> String {
     guard let next else { return endRest }
     let numbers = trimmed(goal)
-    let place = nextPlace(next)
-    if place.isEmpty { return numbers.isEmpty ? endRest : "Next: \(numbers)" }
-    return numbers.isEmpty ? place : "\(place), \(numbers)"
+    let kind = kindOfSet(next).lowercased()
+    if kind.isEmpty { return numbers.isEmpty ? nextSet : "Next: \(numbers)" }
+    return numbers.isEmpty ? "Next: \(kind)" : "Next: \(kind), \(numbers)"
   }
 
-  /// "Next: set 3 of 4", "Next: final set", "Next: warm-up"; "" when its place is not known.
-  static func nextPlace(_ row: LinkRow) -> String {
-    let place = placeOfSet(row)
-    return place.isEmpty ? "" : "Next: \(place)"
-  }
-
-  private static func placeOfSet(_ row: LinkRow) -> String {
-    if row.warm { return "warm-up" }
-    guard let (index, count) = setOf(row.set) else { return "" }
-    return index == count ? "final set" : "set \(index) of \(count)"
-  }
-
-  /// "Set 3 of 5" and "Set 3 of 5 · drop" -> (3, 5); nil for any other text.
-  static func setOf(_ label: String) -> (index: Int, count: Int)? {
-    let words = label.split(separator: " ")
-    guard let at = words.firstIndex(of: "Set"), at + 3 < words.count, words[at + 2] == "of",
-      let index = Int(words[at + 1]), let count = Int(words[at + 3].prefix { "0"..."9" ~= $0 }), count > 0
-    else { return nil }
-    return (index, count)
+  /// "Warm-up", "Drop set"; "" for a normal set. Never which set it is: the phone shows that.
+  static func kindOfSet(_ row: LinkRow) -> String {
+    if row.warm || LogRules.isWarmUp(row.set) { return warmUp }
+    return row.set.lowercased().contains("drop") ? dropSet : ""
   }
 }
 

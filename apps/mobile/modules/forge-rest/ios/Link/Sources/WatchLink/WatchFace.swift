@@ -65,15 +65,24 @@ struct RestFace: Equatable, Sendable {
   var lineWorks: Bool
   var heart: Heart?
   var steps: Int?
-  /// Option B: our own clock in the middle of the top band.
-  var ownClock: Bool
+  var look: RestLook = .all
+}
+
+/// The two looks of the rest that he picks from (design.md section 4a).
+enum RestLook: Equatable, Sendable {
+  /// A: everything on one page.
+  case all
+  /// B: the countdown is much larger; the previous numbers and the steps stand on a second page, one turn down.
+  case big
+  /// The second page of B.
+  case more
 }
 
 struct RestOverFace: Equatable, Sendable {
   /// The name of the next exercise when it is another one; "" = the same exercise goes on.
   var name: String = ""
-  /// "Next: set 3 of 4", from `WatchWords.nextPlace`; "" = not known.
-  var setLine: String
+  /// "Warm-up" or "Drop set", from `WatchWords.kindOfSet`; "" = a normal set.
+  var kind: String
   var previous: String
   /// The numbers of the next set.
   var goal: String

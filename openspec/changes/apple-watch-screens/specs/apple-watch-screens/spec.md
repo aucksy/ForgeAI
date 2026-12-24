@@ -68,7 +68,7 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 
 #### Scenario: a set with weight and reps
 - WHEN set 2 of 4 of Bench Press is next, with 20 kg and 15
-- THEN he sees the exercise name, "Set 2 of 4", "Previous workout 20 kg × 15", both boxes, and Done
+- THEN he sees the exercise name, "Previous workout 20 kg × 15", 20 over "kg", 15 over "reps", and Done; no text says which set it is
 
 #### Scenario: the next exercise after the final set
 - WHEN the rest after the final set of an exercise is over, or there is no rest
@@ -81,7 +81,7 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 #### Scenario: an empty set takes the numbers of the set above
 - GIVEN a new member has logged set 1 with 60 kg × 8 on the watch, and the phone is away
 - WHEN set 2 of the same exercise opens and has no numbers of its own
-- THEN the orange line of the rest says "Next: set 2 of 3, 60 kg × 8 ›", the boxes show 60 kg and 8, he can change both, and Done works; a warm-up or a drop set takes nothing, and nothing is taken when he changed between kg and lb
+- THEN the orange line of the rest says "Next: 60 kg × 8 ›", the boxes show 60 kg and 8, he can change both, and Done works; a warm-up or a drop set takes nothing, and nothing is taken when he changed between kg and lb
 
 #### Scenario: his number stays when the phone comes back
 - GIVEN the phone is away, set 2 took 60 kg × 8 from set 1, and he turned the weight to 62.5 kg
@@ -102,7 +102,7 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 
 #### Scenario: warm-up, drop set, timed set, weight only, reps only
 - WHEN one of these sets is next
-- THEN a warm-up stands in a pill, a drop set says "· drop", a timed set with a time shows its goal with no box and Done logs it as the phone shows it, and the other two show their one box
+- THEN the line under the name says "Warm-up" or "Drop set", a timed set with a time shows its goal with no box and Done logs it as the phone shows it, and the other two show their one box
 
 #### Scenario: the phone changes a number
 - WHEN he changed the reps on the watch and then types another weight for the same set on the phone
@@ -162,7 +162,7 @@ The rest screen SHALL show Apple's clock, the exercise name with clear space und
 - THEN the bottom of the rest screen is empty, and no number is made up
 
 #### Scenario: the orange line ends the rest
-- WHEN he taps "Next: set 3 of 4, 62.5 kg × 8 ›" after it was there for 1 second
+- WHEN he taps "Next: 62.5 kg × 8 ›" after it was there for 1 second
 - THEN the rest ends on the watch at once, the set opens at its boxes with no "Rest over" in between, and the phone's rest ends within 2 seconds
 
 #### Scenario: the rest does not come back
@@ -175,7 +175,7 @@ The rest screen SHALL show Apple's clock, the exercise name with clear space und
 
 #### Scenario: the next set has no numbers, or no set is left
 - WHEN the next set has no numbers, or all sets are done
-- THEN the line says "Next: set 1 of 3 ›" or "End rest ›", so a rest can always be ended
+- THEN the line says "Next set ›" or "End rest ›", so a rest can always be ended
 
 #### Scenario: -15s and +15s reach the phone
 - WHEN he taps "+15s" two times and the message arrives two times

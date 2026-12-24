@@ -9,7 +9,8 @@ struct RestOverPage: View {
     let paint = Paint(dim: dim)
     Stage(fill: dim ? .black : paint.accent) { screen in
       EdgeLine(
-        screen: screen, left: face.left, thickness: dim ? 1.5 : 2, color: dim ? paint.accent : .black, track: nil)
+        screen: screen, left: face.left, thickness: dim ? 1.5 : 2, color: dim ? paint.accent : .black.opacity(0.4),
+        track: nil)
       RestOverBody(face: face, screen: screen, paint: paint)
     }
   }
@@ -24,7 +25,7 @@ private struct RestOverBody: View {
   private var ink: Color { paint.dim ? paint.ink : .black }
   private var second: Color { paint.dim ? paint.grey : .black }
 
-  /// What comes next stands first: the exercise when it is another one, the set, its numbers. Then the old numbers.
+  /// What to lift now: the exercise when it is another one, then the numbers, the largest words. Then the old numbers.
   var body: some View {
     let lines = self.lines
     VStack(spacing: 0) {
@@ -44,43 +45,44 @@ private struct RestOverBody: View {
   }
 
   private var lines: [Line] {
+    // The numbers are the largest words. Without numbers "Rest over" is.
     var all = [
       Line(
         gap: 0,
         words: Words(
-          "restOver", WatchWords.restOver, size: screen.c(34), weight: paint.weight(.extrabold), color: ink,
-          room: room))
+          "restOver", WatchWords.restOver, size: screen.c(face.goal.isEmpty ? 34 : 24),
+          weight: paint.weight(.extrabold), color: ink, room: room))
     ]
     if !face.status.isEmpty {
       let status = Words(
         "status", face.status, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room, lines: 3)
-      return all + [Line(gap: screen.c(4), words: status)]
+      return all + [Line(gap: screen.c(6), words: status)]
     }
     if !face.name.isEmpty {
       let name = Words(
-        "name", face.name, size: screen.c(17), weight: paint.weight(.bold), color: ink, room: room, lines: 2)
-      all.append(Line(gap: screen.c(4), words: name))
+        "name", face.name, size: screen.c(18), weight: paint.weight(.bold), color: ink, room: room, lines: 2)
+      all.append(Line(gap: screen.c(10), words: name))
     }
-    if !face.setLine.isEmpty {
-      let set = Words("set", face.setLine, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room)
-      all.append(Line(gap: face.name.isEmpty ? screen.c(4) : 0, words: set))
+    if !face.kind.isEmpty {
+      let kind = Words("kind", face.kind, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room)
+      all.append(Line(gap: screen.c(face.name.isEmpty ? 10 : 0), words: kind))
     }
     if !face.goal.isEmpty {
       let goal = Words(
-        "goal", face.goal, size: screen.c(face.goal.count > 10 ? 26 : 30), weight: paint.weight(.extrabold),
+        "goal", face.goal, size: screen.c(36), weight: paint.weight(.extrabold),
         color: paint.dim ? paint.accent : .black, room: room)
-      all.append(Line(gap: screen.c(2), words: goal))
+      all.append(Line(gap: screen.c(face.name.isEmpty && face.kind.isEmpty ? 8 : 0), words: goal))
     }
     if !face.previous.isEmpty {
-      all.append(Line(gap: screen.c(4), words: previous))
+      all.append(Line(gap: screen.c(6), words: previous))
     }
     return all
   }
 
   private var previous: Words {
     Words(
-      "previous", face.previous, size: screen.c(14), weight: paint.weight(.semibold), color: second, room: room,
-      least: Look.smallestPrevious)
+      "previous", face.previous, size: screen.c(14), weight: paint.weight(.semibold), color: second,
+      room: screen.width - screen.c(22), least: Look.smallestPrevious)
   }
 
   /// The previous numbers are a long line at the bottom, where the edge line goes round the corner. The page goes up
