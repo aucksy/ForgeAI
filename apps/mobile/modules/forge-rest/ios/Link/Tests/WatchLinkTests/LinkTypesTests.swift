@@ -84,6 +84,21 @@ final class LinkTypesTests: XCTestCase {
     XCTAssertEqual(sets.first?.w, 5000)
   }
 
+  // Scenario: still works: an older iPhone app (and an older watch app). Red when: the field is required, is written
+  // when there is none, or a broken one spoils the sets of its message.
+  func testTheRestAskIsOptional() throws {
+    var message = Make.message([Make.set("a")], seq: 5)
+    XCTAssertFalse(try LinkWire.text(message).contains("restAsk"))
+    XCTAssertNil(try LinkWire.read(Contract.self, text: contractText()).watch.restAsk)
+    message.restAsk = RestAsk(id: "ask", startedAt: 1_766_500_000_000, endsAt: 1_766_500_090_000, at: 1_766_500_060_000)
+    XCTAssertEqual(try LinkWire.read(WatchState.self, text: LinkWire.text(message)), message)
+
+    let broken = #"{"v":1,"watch":"w","seq":5,"sets":[{"id":"a"}],"restAsk":{"id":"ask"}}"#
+    let state = try LinkWire.read(WatchState.self, text: broken)
+    XCTAssertNil(state.restAsk)
+    XCTAssertEqual(state.sets.map { $0.id }, ["a"])
+  }
+
   // Red when: a workout that cannot be read turns into "no workout is open".
   func testABrokenWorkoutIsNotNoWorkout() {
     XCTAssertThrowsError(

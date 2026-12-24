@@ -451,6 +451,57 @@ final class LinkEngineTests: XCTestCase {
     XCTAssertNotNil(pair.fromPhone.context)
   }
 
+  // Scenario: -15s and +15s reach the phone. Red when: an older message that comes late brings the older button back.
+  func testTheNewestRestAskWins() throws {
+    let pair = try Pair()
+    pair.open(threeRows)
+    let first = pair.watch.askRest(startedAt: 1000, endsAt: 91_000)
+    let older = try XCTUnwrap(pair.fromWatch.context)
+    let second = pair.watch.askRest(startedAt: 1000, endsAt: 106_000)
+    XCTAssertNotEqual(first.id, second.id)
+    XCTAssertTrue(pair.phone.receive(try XCTUnwrap(pair.fromWatch.context), fresh: true))
+    XCTAssertTrue(pair.phone.receive(older, fresh: true))
+    XCTAssertEqual(pair.phone.restAsk, second)
+  }
+
+  // Red when: the ask is gone after it was read, or after a message without one: the phone may have to wait for the
+  // rest that it names.
+  func testAnAskStaysReadableUntilANewerOne() throws {
+    let pair = try Pair()
+    pair.open(threeRows)
+    XCTAssertNil(pair.phone.restAsk)
+    let ask = pair.watch.askRest(startedAt: 1000, endsAt: 91_000)
+    pair.exchange()
+    XCTAssertEqual(pair.phone.restAsk, ask)
+    pair.watch.connected()
+    XCTAssertEqual(try watchState(pair.fromWatch.context).restAsk, ask, "it goes with each message")
+    pair.watch.dropRestAsk()
+    pair.watch.connected()
+    XCTAssertNil(try watchState(pair.fromWatch.context).restAsk)
+    pair.exchange()
+    XCTAssertEqual(pair.phone.restAsk, ask)
+    let newer = pair.watch.askRest(startedAt: 200_000, endsAt: 290_000)
+    pair.exchange()
+    XCTAssertEqual(pair.phone.restAsk, newer)
+    try pair.phone.clearAll(newLink: "phone-2")
+    XCTAssertNil(pair.phone.restAsk, "nothing of the old member stays")
+  }
+
+  // Red when: a button is used although the sets of its message could not be stored.
+  func testAnAskWaitsForTheSetsOfItsMessage() throws {
+    let pair = try Pair()
+    pair.open(threeRows)
+    try pair.done()
+    pair.watch.askRest(startedAt: 1000, endsAt: 91_000)
+    let message = try XCTUnwrap(pair.fromWatch.context)
+    pair.phoneDisk.isFull = true
+    XCTAssertFalse(pair.phone.receive(message, fresh: true))
+    XCTAssertNil(pair.phone.restAsk)
+    pair.phoneDisk.isFull = false
+    XCTAssertTrue(pair.phone.receive(message, fresh: true))
+    XCTAssertNotNil(pair.phone.restAsk)
+  }
+
   // Red when: more than 40 rows go into one message.
   func testAtMost40Rows() throws {
     let pair = try Pair()

@@ -67,6 +67,8 @@ final class WatchEngine: @unchecked Sendable {
   private var phone: PhoneState?
   /// Answers in the phone's previous message for sets that are not here. The phone has heard that once.
   private var confirmed: Set<String> = []
+  /// Goes with each message until `dropRestAsk`. Only in memory: `WatchPages` keeps it over a restart.
+  private var restAsk: RestAsk?
 
   /// `watch` is the watch's install id. After making the engine, call `connected()` as soon as the session is active.
   init(
@@ -162,6 +164,23 @@ final class WatchEngine: @unchecked Sendable {
     }
   }
 
+  /// Asks the phone to end the rest that began at `startedAt` at `endsAt`. It takes the place of the ask before it.
+  /// After a restart give the old `id` and `at` again: the phone then knows that it is no new tap.
+  @discardableResult
+  func askRest(startedAt: Int64, endsAt: Int64, id: String = UUID().uuidString, at: Int64? = nil) -> RestAsk {
+    locked {
+      let ask = RestAsk(id: id, startedAt: startedAt, endsAt: endsAt, at: at ?? clock.now())
+      restAsk = ask
+      send()
+      return ask
+    }
+  }
+
+  /// The phone has heard the ask, or a newer rest runs: the next message goes without it.
+  func dropRestAsk() {
+    locked { restAsk = nil }
+  }
+
   /// At start, when the session is active, and when the phone becomes reachable.
   func connected() {
     locked { send() }
@@ -181,7 +200,9 @@ final class WatchEngine: @unchecked Sendable {
   private func send() {
     let part = outbox.waiting(max: maxSets)
     guard let seq = try? counter.next(now: clock.now()) else { return }
-    let state = WatchState(v: linkVersion, watch: watch, seq: seq, app: app, sets: part.sets, more: part.more)
+    let state = WatchState(
+      v: linkVersion, watch: watch, seq: seq, app: app, sets: part.sets, more: part.more, restAsk: restAsk
+    )
     guard let message = try? LinkWire.pack(state) else { return }
     try? transport.putContext(message)
     if transport.isReachable { transport.sendNow(message) }
@@ -217,6 +238,7 @@ final class PhoneEngine: @unchecked Sendable {
   /// Sets of a watch app newer than this phone app. Not stored: they stay on the watch, and after the phone app is
   /// updated the same message must count as new.
   private var tooNew: [String: [SetAnswer]] = [:]
+  private var newestAsk: RestAsk?
 
   /// `link` is the phone's install id.
   init(
@@ -271,8 +293,18 @@ final class PhoneEngine: @unchecked Sendable {
         seq: new.seq, link: new.watch, lastSeq: inbox.lastSeq, lastLink: inbox.lastWatch, fresh: fresh
       )
       // Not accepted = the second copy of a message, or an older one: its sets were stored then.
-      return accepted ? inbox.store(new) : true
+      guard accepted else { return true }
+      // Not stored = the message comes again, and its rest button must not run before its sets.
+      guard inbox.store(new) else { return false }
+      if let ask = new.restAsk { newestAsk = ask }
+      return true
     }
+  }
+
+  /// The newest rest button of the watch. It stays readable, also after a message without one: whoever uses it
+  /// remembers which ids are used. Read it after the sets of the same message are settled.
+  var restAsk: RestAsk? {
+    locked { newestAsk }
   }
 
   /// The sets the app's rules must still settle.
@@ -297,6 +329,7 @@ final class PhoneEngine: @unchecked Sendable {
       try inbox.clearAll()
       link = newLink
       tooNew = [:]
+      newestAsk = nil
       latest = .nothingOpen
       unsent = true
       send()

@@ -306,9 +306,11 @@ struct WatchState: Codable, Equatable, Sendable {
   var sets: [WatchSet]
   /// How many sets wait behind them.
   var more: Int
+  /// The newest −15s, +15s or end of a rest that the phone has not heard yet. An older phone app ignores it.
+  var restAsk: RestAsk?
 
   enum CodingKeys: String, CodingKey {
-    case v, watch, seq, app, sets, more
+    case v, watch, seq, app, sets, more, restAsk
   }
 }
 
@@ -321,6 +323,23 @@ extension WatchState {
     app = box.value(.app, or: "")
     sets = box.list(.sets)
     more = box.value(.more, or: 0)
+    restAsk = box.maybe(.restAsk)
+  }
+}
+
+/// "This rest shall end then." Never "15 more", so a repeat changes nothing.
+struct RestAsk: Codable, Equatable, Sendable {
+  /// Made at the tap. The phone uses one id one time.
+  var id: String
+  /// The first start of the rest that he changed, ms.
+  var startedAt: Int64
+  /// The wanted end, ms; the moment of the tap when he ended the rest.
+  var endsAt: Int64
+  /// The time of the tap, ms.
+  var at: Int64
+
+  enum CodingKeys: String, CodingKey {
+    case id, startedAt, endsAt, at
   }
 }
 
