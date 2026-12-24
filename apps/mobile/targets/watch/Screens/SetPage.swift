@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 /// The next set: its name, its weight and reps boxes, and Done.
 struct SetPage: View {
@@ -6,6 +7,9 @@ struct SetPage: View {
   var onWeight: () -> Void = {}
   var onReps: () -> Void = {}
   var onDone: () -> Void = {}
+  /// So many steps of the crown, up or down; true = a number on the page changed. nil = the page does not listen to
+  /// the crown, as in the pictures.
+  var onCrown: ((Int) -> Bool)? = nil
   @Environment(\.isLuminanceReduced) private var dim
 
   var body: some View {
@@ -13,6 +17,53 @@ struct SetPage: View {
       SetPageBody(
         face: face, screen: screen, paint: Paint(dim: dim), onWeight: onWeight, onReps: onReps, onDone: onDone)
     }
+    .modifier(CrownIfAsked(picked: face.picked, onCrown: onCrown))
+  }
+}
+
+/// The crown on the whole page (design.md section 5), only when somebody listens.
+private struct CrownIfAsked: ViewModifier {
+  let picked: Box
+  let onCrown: ((Int) -> Bool)?
+
+  func body(content: Content) -> some View {
+    if let onCrown {
+      content.modifier(Crown(picked: picked, onCrown: onCrown))
+    } else {
+      content
+    }
+  }
+}
+
+private struct Crown: ViewModifier {
+  let picked: Box
+  let onCrown: (Int) -> Bool
+  /// Only its changes count. It is never set back, so a new set does not look like a turn.
+  @State private var turn: Double = 0
+  @FocusState private var hasCrown: Bool
+  @Environment(\.isLuminanceReduced) private var dim
+
+  func body(content: Content) -> some View {
+    content
+      .focusable()
+      .focused($hasCrown)
+      .focusEffectDisabled()
+      // Apple's own click is off: it would also click at a limit.
+      .digitalCrownRotation(
+        detent: $turn, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
+        isHapticFeedbackEnabled: false
+      )
+      .onChange(of: turn) { old, new in
+        let steps = Int(new.rounded()) - Int(old.rounded())
+        guard steps != 0, !dim, onCrown(steps) else { return }
+        WKInterfaceDevice.current().play(.click)
+      }
+      .onAppear { hasCrown = true }
+      // After a dim screen and after a tap on a box the crown must be here again.
+      .onChange(of: dim) { _, isDim in
+        if !isDim { hasCrown = true }
+      }
+      .onChange(of: picked) { hasCrown = true }
   }
 }
 

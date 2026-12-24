@@ -5,6 +5,8 @@ struct WatchActions {
   var weight: () -> Void = {}
   var reps: () -> Void = {}
   var done: () -> Void = {}
+  /// Steps of the crown on the set page; true = a number changed. nil = the page does not listen to the crown.
+  var crown: ((Int) -> Bool)? = nil
   var effort: (Double) -> Void = { _ in }
   var skipEffort: () -> Void = {}
   var restMinus: () -> Void = {}
@@ -24,7 +26,8 @@ struct WatchPageView: View {
   var body: some View {
     switch face {
     case .set(let face):
-      SetPage(face: face, onWeight: actions.weight, onReps: actions.reps, onDone: actions.done)
+      SetPage(
+        face: face, onWeight: actions.weight, onReps: actions.reps, onDone: actions.done, onCrown: actions.crown)
     case .effort(let face):
       EffortPage(face: face, onEffort: actions.effort, onSkip: actions.skipEffort)
     case .rest(let face):

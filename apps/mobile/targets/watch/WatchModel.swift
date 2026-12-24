@@ -99,6 +99,52 @@ final class WatchModel {
     redraw()
   }
 
+  // MARK: - The taps and the crown
+
+  func tapWeight() { act { $0.tapWeight() } }
+
+  func tapReps() { act { $0.tapReps() } }
+
+  /// True = a number on the page changed, so he feels one click.
+  func turn(_ steps: Int) -> Bool {
+    guard let pages, pages.crown(steps: steps, now: moment()) else { return false }
+    redraw()
+    return true
+  }
+
+  /// `face` is the page that he saw at the tap: its row and its numbers are saved, whatever came since.
+  func done(_ face: SetFace) {
+    let shown = ShownSet(workout: face.workout, row: face.row, unit: face.unit)
+    let now = moment()
+    act { $0.done(shown: shown, w: face.w, r: face.r, now: now) }
+  }
+
+  /// nil = Skip.
+  func effort(_ rpe: Double?) { act { $0.effort(rpe) } }
+
+  func minus15() {
+    let now = moment()
+    act { $0.minus15(now: now) }
+  }
+
+  func plus15() {
+    let now = moment()
+    act { $0.plus15(now: now) }
+  }
+
+  func endRest() {
+    let now = moment()
+    act { $0.endRest(now: now) }
+  }
+
+  func ok() { act { $0.ok() } }
+
+  private func act(_ work: (WatchPages) -> Void) {
+    guard let pages else { return }
+    work(pages)
+    redraw()
+  }
+
   // MARK: - Inside
 
   private func redraw() { change += 1 }

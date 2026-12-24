@@ -15,11 +15,30 @@ struct WatchRoot: View {
 
   var body: some View {
     TimelineView(.explicit(model.moments())) { timeline in
-      WatchPageView(face: model.face(at: timeline.date))
+      let face = model.face(at: timeline.date)
+      WatchPageView(face: face, actions: actions(on: face))
         .onChange(of: timeline.date) { _, date in model.drew(at: date) }
     }
     .onChange(of: isAwake) { _, awake in
       if awake { model.woke() } else { model.left() }
     }
+  }
+
+  /// What each button of this page does. Done gives back the page itself: the set that he saw is saved. The pages stop
+  /// every tap on the dim screen, and `WatchPages` those of the first 700 ms after it woke.
+  private func actions(on face: WatchFace) -> WatchActions {
+    let model = self.model
+    var actions = WatchActions()
+    actions.weight = { model.tapWeight() }
+    actions.reps = { model.tapReps() }
+    if case .set(let set) = face { actions.done = { model.done(set) } }
+    actions.crown = { steps in model.turn(steps) }
+    actions.effort = { rpe in model.effort(rpe) }
+    actions.skipEffort = { model.effort(nil) }
+    actions.restMinus = { model.minus15() }
+    actions.restPlus = { model.plus15() }
+    actions.restEnd = { model.endRest() }
+    actions.messageOK = { model.ok() }
+    return actions
   }
 }
