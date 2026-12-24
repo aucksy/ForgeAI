@@ -27,6 +27,8 @@ on:
       - 'apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/QuietInstall.kt'
       - 'apps/mobile/modules/forge-phone/android/src/test/**'
       - 'apps/mobile/modules/forge-phone/android/build.gradle'
+      # R-1139: the crashes our screen code cannot see (:forge-crash).
+      - 'apps/mobile/modules/forge-crash/**'
       - '.github/workflows/wear-build.yml'
       - 'scripts/ci/watch_keep_screen_uat.sh'
       - 'scripts/ci/watch_dim_uat.sh'
@@ -97,7 +99,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest --no-daemon --stacktrace
+          ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest :forge-crash:testDebugUnitTest --no-daemon --stacktrace
 
       # R-897 (4 Dec 2026): release-apk.yml runs the RELEASE unit tests (:wear / :forge-rest testReleaseUnitTest). A
       # test that only the debug build can compile (it read a src/debug resource) was green here for 4 days and stopped
