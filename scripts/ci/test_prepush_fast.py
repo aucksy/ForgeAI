@@ -66,6 +66,14 @@ class MustRun(unittest.TestCase):
         self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
         self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
         self.assertIn(pf.R1050, pf.MUST_RUN)
+        self.assertEqual(pf.MUST_RUN["Phone-run tools self-tests (R-1174)"], 600)  # split off the words check
+
+    def test_a_step_that_comes_near_its_limit_says_so(self):
+        name = "Phone-test scroll lint"
+        self.assertEqual(pf.near_limit(name, 301), "NOTE Phone-test scroll lint: used 301 of 600 s; make it faster "
+                                                   "before it stops a push")
+        self.assertIsNone(pf.near_limit(name, 299))
+        self.assertIsNone(pf.near_limit("Phone-test fault lint", 59))  # no limit of its own: it is left to the cloud
 
     def test_the_same_checks_run_directly_are_never_left_to_ci_either(self):
         self.assertEqual(pf.must_run_name("python3 scripts/ci/changed_words_guard.py --base a"), pf.R1050)
@@ -356,6 +364,13 @@ class PushChecksWithoutHoles(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             problems, skipped = pf.run_steps(work, A, B, ref, sys.executable, "", files, timeout=timeout)
         return problems, skipped, [ln.strip() for ln in buf.getvalue().splitlines()]
+
+    def test_a_step_near_its_limit_prints_one_line_and_changes_no_answer(self):
+        work = self.work_with("true")
+        with mock.patch.dict(pf.MUST_RUN, {"Slow one": 60}), mock.patch.object(pf, "NEAR", 0):  # each time is "near" now
+            problems, skipped, lines = self.run_steps(work, "refs/heads/land/x", ["a.txt"])
+        self.assertEqual((problems, skipped), ([], []), lines)
+        self.assertRegex("\n".join(lines), r"(?m)^NOTE Slow one: used \d+ of 60 s; make it faster before it stops a push$")
 
     def test_a_flow_push_runs_the_tap_lint_with_its_flow(self):
         import inspect

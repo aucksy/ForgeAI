@@ -72,9 +72,12 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
             # lints are the same kind (a phone flow against the app): never left to CI either.
             "Phone-test scroll lint": 600,
             "Phone-test words still in the app (TF-031)": 600,
+            # R-1174: these self-tests were lines of the step above until 24 Dec 2026; they keep its rule and its limit.
+            "Phone-run tools self-tests (R-1174)": 600,
             "Phone-test tap lint (R-874)": 600,
             # 22 Dec 2026 (framework closing, fix 4): tests that still expect words or code this push removed.
             "Stale-test guards (R-1050)": 600}
+NEAR = 0.5  # R-1174: a MUST_RUN step that used more than this part of its limit says so, before it stops a push
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
@@ -365,6 +368,15 @@ def on_timeout(name, ref):
     return "skip", timeout_line(name, ref)
 
 
+def near_limit(name, took):
+    """PURE. The line for a MUST_RUN step that used more than NEAR of its limit, else None (R-1174: the words check grew
+    from 3 lines to 27 and nobody saw it, until it stopped three good pushes in one night)."""
+    limit = MUST_RUN.get(name)
+    if limit is None or took <= limit * NEAR:
+        return None
+    return f"NOTE {name}: used {took:.0f} of {limit} s; make it faster before it stops a push"
+
+
 def timeout_line(name, ref):
     if ref.startswith("refs/heads/lab/"):
         return f"{name}: runs first in the try-out (over {STEP_TIMEOUT} s here)"
@@ -615,6 +627,9 @@ def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
                     continue
                 rc, out = r
                 print(f"  {'ok ' if rc == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
+                note = near_limit(s["name"], took)
+                if note:
+                    print(f"  {note}", flush=True)
                 if rc != 0:
                     tail = out.strip().splitlines()[-25:]
                     problems.append(f"{s['name']} (ci.yml would fail on it):\n      " + "\n      ".join(tail))
