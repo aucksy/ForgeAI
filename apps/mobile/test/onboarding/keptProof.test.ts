@@ -1502,6 +1502,72 @@ describe('R-1140: the gym did not answer the link', () => {
     }
   });
 
+  it('she signs out while the line shows: the promise goes; other words stay', async () => {
+    await lost();
+    forgetFound();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: null, number: '' });
+    useGymFirst.setState({ error: GYM_FIRST_WORDS.verifyError });
+    forgetFound();
+    expect(useGymFirst.getState().error).toBe(GYM_FIRST_WORDS.verifyError);
+  });
+
+  describe('/verify-gym: she changes the number while the link is owed', () => {
+    const OTHER = '9876500104';
+    const changed = async (): Promise<void> => {
+      oldGym();
+      openVerify('Old Gym', 'Asha', 'AAAAAA');
+      keepLooseProof('p1', NUMBER);
+      setVerifyNumber(NUMBER);
+      Object.assign(srv, { claim: { ok: false, problem: 'OFFLINE' }, membership: NONE });
+      await startVerify();
+      setVerifyNumber(OTHER);
+      srv.order.length = 0;
+    };
+    const old = { route: 'proof', memberId: 'm-old', gymId: 'gym-old', person: 'u1' };
+
+    it('a repeat linked her meanwhile: her tap reads the membership and opens no WhatsApp', async () => {
+      await changed();
+      srv.claim = { ok: true };
+      expect(await sendGymLink(old)).toBe('sent');
+      await vi.waitFor(() => expect(srv.cards).toEqual(['Old Gym']));
+      Object.assign(srv, { membership: THERE });
+      srv.order.length = 0;
+      await startVerify();
+      expect(srv.order[0]).toBe('read');
+      expect(srv.checks).toEqual([]);
+      expect(useGymFirst.getState().step).toBe('found');
+    });
+
+    it('not linked, or no answer: WhatsApp opens for the new number', async () => {
+      for (const membership of [NONE, { ok: false, error: { kind: 'offline' } }]) {
+        forgetGymFirst();
+        srv.checks.length = 0;
+        await changed();
+        srv.membership = membership;
+        await startVerify();
+        expect(srv.order).toEqual(['read']);
+        expect(srv.checks).toEqual([OTHER]);
+      }
+    });
+
+    it('she leaves the page during that read: no WhatsApp', async () => {
+      await changed();
+      srv.duringMembership = clearJoined;
+      await startVerify();
+      expect(srv.checks).toEqual([]);
+      expect(useGymFirst.getState().step).toBe('form');
+    });
+
+    it('nothing was owed: no read, as today', async () => {
+      oldGym();
+      openVerify('Old Gym', 'Asha', 'AAAAAA');
+      setVerifyNumber(OTHER);
+      await startVerify();
+      expect(srv.order).toEqual([]);
+      expect(srv.checks).toEqual([OTHER]);
+    });
+  });
+
   it('two joins in a row: the late answer of gym 1 leaves the link and the line of gym 2 alone', async () => {
     const TWO = '9876500103';
     srv.duringClaim = async () => {
