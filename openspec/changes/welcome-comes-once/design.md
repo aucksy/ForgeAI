@@ -15,9 +15,9 @@ Paths are under apps/mobile. Read at 838c21afc (train 2); the same code is on ma
 
 ## D1. The history lives for each gym
 - `GYM_REMINDERS_SENT_KEY` keeps `{ gyms: { [gymId]: { [onceKey]: day } } }`.
-- Read: the entry of the link's gym. If there is none and the kept value has the old form `{ memberId, sent }` with the link's member entry, use `sent`, with each key that starts with `welcome:` renamed to `welcome`.
+- Read: the entry of the link's gym. When the kept value has the old form `{ memberId, sent }` with the link's member entry, its `sent` counts too, with each key that starts with `welcome:` renamed to `welcome`.
 - Write (at the end of `scheduleNow`): the gym's entry; the entries of the other gyms go through `deliveredOnly` (their alerts ahead were cancelled: a change of gym without a leave); the old form goes away only when it was of this member entry. When an old form of another member entry stays, the kept value is `{ gyms, memberId, sent }`.
-- `noteAppJoin` runs in the same queue (`serial`), so the forgetting of a leave just before it never takes the new join day away.
+- `noteAppJoin` writes the join day at once (trainer sharing starts on it, and the queue can wait for a slow read) and again in the queue (`serial`), so the forgetting of a leave just before it never takes the new day away.
 - `cancelNow`: `deliveredOnly` on every gym's entry and on the old form, if it is there. Nothing is written when the key is not there.
 - `forgetGymReminders(how?: { erase?: boolean })`: without `erase` it keeps `GYM_REMINDERS_SENT_KEY` and removes the other six keys; with `erase: true` it removes all seven. `eraseDevice.ts` passes `{ erase: true }`. The two callers in gymActions.ts stay as they are.
 - What stays on the phone after a leave: a gym's id and, for each one-time alert that came, its key and day. An away key holds the day of a gym visit. It is the member's own phone, no name is in it, and erase removes it.
@@ -32,6 +32,7 @@ Paths are under apps/mobile. Read at 838c21afc (train 2); the same code is on ma
 Words, time, channel, permission, the owner's switch, the panel, the server, the iPhone.
 
 ## Known limits
+- When the phone's storage fails at the moment of the read, the history starts new and one more welcome can come within 7 days of a join (as today for one member entry).
 - "Erase all data" or a new install starts a new memory. Then the 7 days on the gym's list decide.
 - A second person who joins the same gym on the same phone gets no welcome alert. The "Welcome to" page at the join still shows.
 - After 400 days the history entry goes (as today).

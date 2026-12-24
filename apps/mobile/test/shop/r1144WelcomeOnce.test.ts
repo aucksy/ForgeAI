@@ -14,10 +14,11 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-const api = vi.hoisted(() => ({ auto: null as unknown, plan: null as unknown, calls: [] as string[] }));
+const api = vi.hoisted(() => ({ auto: null as unknown, plan: null as unknown, /** While it is set, the gym's answer waits (a slow network). */ wait: null as Promise<void> | null, calls: [] as string[] }));
 vi.mock('@/shop/gymApi', () => ({
   apiAutoReminders: async () => {
     api.calls.push('member_auto_reminders');
+    await api.wait;
     return api.auto;
   },
   apiMembership: async () => {
@@ -40,6 +41,7 @@ import { useGymShop } from '@/shop/gymStore';
 import {
   GYM_REMINDERS_SENT_KEY,
   GYM_REMINDER_STORAGE_KEYS,
+  appJoinedOn,
   cancelGymReminders,
   forgetGymReminders,
   noteAppJoin,
@@ -107,6 +109,7 @@ beforeEach(() => {
   at(20, 18);
   api.auto = { ok: true, data: autoAnswerFromRow(JOINED_ROW) };
   api.plan = NO_PLAN;
+  api.wait = null;
   setGymNotificationsForTest(fake);
   usePhonePrefs.setState({ gymRemindersOn: true });
   useGymShop.setState({ link: null });
@@ -182,6 +185,19 @@ describe('R-1144: a gym welcomes a phone one time', () => {
     expect(welcomes()).toEqual(['2026-10-21']);
   });
 
+  it('a slow read of the gym never holds the join day back (trainer sharing starts on it)', async () => {
+    let answer = () => {};
+    api.wait = new Promise<void>((done) => (answer = done));
+    useGymShop.setState({ link: LINK });
+    const reading = syncGymReminders();
+    const noted = noteAppJoin('m1');
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(await appJoinedOn('m1')).toBe('2026-10-20');
+    answer();
+    await Promise.all([reading, noted]);
+    expect(await appJoinedOn('m1')).toBe('2026-10-20');
+  });
+
   it('update from 0.86.0: what that app kept still counts, also after a leave and a new join', async () => {
     mem.set(GYM_REMINDERS_SENT_KEY, JSON.stringify({ memberId: 'm1', sent: { 'welcome:m1': '2026-10-20' } }));
     await join();
@@ -193,6 +209,15 @@ describe('R-1144: a gym welcomes a phone one time', () => {
 
   it('update from 0.86.0 and leave before the phone read the gym: the same member entry still counts', async () => {
     mem.set(GYM_REMINDERS_SENT_KEY, JSON.stringify({ memberId: 'm1', sent: { 'welcome:m1': '2026-10-20' } }));
+    await leave();
+    await join();
+    expect(welcomes()).toEqual([]);
+  });
+
+  it('update from 0.86.0, leave, join as a new member entry, leave, and back as the first one: it still counts', async () => {
+    mem.set(GYM_REMINDERS_SENT_KEY, JSON.stringify({ memberId: 'm1', sent: { 'welcome:m1': '2026-10-20' } }));
+    await leave();
+    await join({ memberId: 'm2', memberKey: 'k2' });
     await leave();
     await join();
     expect(welcomes()).toEqual([]);

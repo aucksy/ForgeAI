@@ -178,12 +178,11 @@ function cameOnly(h: SentHistory): SentHistory {
 
 /** The one-offs already set for this gym. */
 function sentOf(h: SentHistory, link: GymLink): Sent {
-  const own = h.gyms[link.gymId];
-  if (own) return own;
-  if (h.old?.memberId !== link.memberId) return {};
   const out: Sent = {};
-  for (const [k, d] of Object.entries(h.old.sent)) out[k.startsWith('welcome:') ? WELCOME_ONCE_KEY : onceFor(k, link.memberId)] = d;
-  return out;
+  if (h.old?.memberId === link.memberId) {
+    for (const [k, d] of Object.entries(h.old.sent)) out[k.startsWith('welcome:') ? WELCOME_ONCE_KEY : onceFor(k, link.memberId)] = d;
+  }
+  return { ...out, ...h.gyms[link.gymId] };
 }
 
 let toldMissing = false;
@@ -346,10 +345,14 @@ async function cancelNow(): Promise<void> {
  * The phone joined a gym in the app just now (joinGym): kept so a member new to the app gets the
  * welcome (review SHOULD 1). A phone that joined before R-86 has no record: no app welcome.
  */
-export function noteAppJoin(memberId: string): Promise<void> {
-  const at = Date.now();
-  // R-1144: in the same queue, so the forgetting of a leave just before it never takes the new join day away.
-  return serial(() => writeJson(GYM_REMINDERS_JOINED_KEY, { memberId, at }));
+export async function noteAppJoin(memberId: string): Promise<void> {
+  const joined = { memberId, at: Date.now() };
+  // At once: trainer sharing starts on this day (R-551), and the queue below can wait for a slow read of the gym.
+  await writeJson(GYM_REMINDERS_JOINED_KEY, joined);
+  // R-1144: and again behind the forgetting of a leave just before it, which takes the day away.
+  await serial(async () => {
+    if (useGymShop.getState().link?.memberId === memberId) await writeJson(GYM_REMINDERS_JOINED_KEY, joined);
+  });
 }
 
 async function readAppJoinedAt(memberId: string): Promise<number | null> {
