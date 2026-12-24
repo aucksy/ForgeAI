@@ -21,7 +21,7 @@
 | 1 | You verify with WhatsApp, and the connection drops at that moment. The app says "We could not verify your number. Please try again." A tap opens WhatsApp for a second message | The app says "We could not reach your gym. We will keep trying. You can also tap the button to try now." It tries again by itself, and a tap needs no second message (15 minutes long) |
 | 2 | The link went through, but the answer was lost. The app may still call it a failure | The app reads your membership first, and lets you in |
 | 3 | You join a gym that "Find my gym" found, and the link fails. The app says nothing and never tries again | It tries again by itself. Then the Workout tab shows "Your Iron Paradise membership is verified." |
-| 4 | You tap "Join" on the card "Iron Paradise added you", and the link fails. The app never tries again | It tries again by itself, for up to 30 days |
+| 4 | You tap "Join" on the card "Iron Paradise added you", and the link fails. The app never tries again | It tries again by itself while the app is open, for up to 30 days |
 | 5 | The number is not on the gym's list | No repeated tries. The page says it and offers the front desk, as now |
 | 6 | The new terms page is open, and the page "Join this gym" covers it (your find, 8 Dec) | The terms page stays until you tap Continue or go back. Then the join page opens |
 
@@ -93,7 +93,7 @@ His answers of 3 Dec 2026 that this plan follows: Q2 (retry a temporary failure,
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: his test (F348) and my find (audit D-69)
-- Critic review: not yet run
+- Critic review: review.md, 24 Dec 2026, 07:35 IST; each of its 11 points is answered there
 - Preview: no: one line of words and behaviour with the same layout; his words of 23 Dec 2026 leave these to me
 - No new design: no new screen, card or page; one line of words changes in its present place
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

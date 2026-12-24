@@ -50,7 +50,15 @@ When the gym gives no answer or an error of its own, the app tries again. It rea
 
 #### Scenario: the added-you card
 - **WHEN** a member with a phone sign-in tapped "Join" on the card and the link got no answer
-- **THEN** the app tries again by itself for up to 30 days, also after the app was closed
+- **THEN** the app tries again by itself while it is open, for up to 30 days; after the app was closed it goes on at the next opening
+
+#### Scenario: the sign-in finishes late
+- **WHEN** on a slow connection the same WhatsApp proof signs her in to her account after the line showed
+- **THEN** the repeats go on, and a tap still needs no WhatsApp
+
+#### Scenario: she closes the page on an iPhone
+- **WHEN** this line shows on the join page, she swipes back, and a repeat links her
+- **THEN** the "verified" card shows one time, and her next scan of the gym's QR shows "Check in now"
 
 #### Scenario: no internet for an hour
 - **WHEN** the phone has no internet for an hour after her WhatsApp message
@@ -65,6 +73,10 @@ When the gym gives no answer or an error of its own, the app tries again. It rea
 #### Scenario: not on the list, found by a repeat
 - **WHEN** the first try got no answer and a repeat hears that the number is not on the list
 - **THEN** the repeats stop, the line becomes "We could not verify your number. Please try again.", and a tap within the 15 minutes shows the page with the front desk with no WhatsApp
+
+#### Scenario: she tries another number
+- **WHEN** a link is owed for one number and she verifies another number
+- **THEN** the first number is not tried any more, whatever the gym answers about the second one
 
 #### Scenario: the name does not match
 - **WHEN** the gym answers that the name does not match
