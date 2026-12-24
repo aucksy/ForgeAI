@@ -14,6 +14,10 @@ Usage: watch_done.py <command> ...                (all files go to --out, as uf5
   send TAG --item NAME --w KG --r REPS            sends Done for the row of item NAME. --since TAG2: the phone's clock
        [--since TAG2 --min S --max S]             must be MIN to MAX seconds after send TAG2 (it waits for MIN when at
                                                   most 45 s are missing).
+  cut TAG --item NAME --w KG --r REPS             R-1175: the app runs. Sends Done for the row of item NAME and ends the app
+                                                  as soon as the phone's list holds that set, so before the app's save.
+                                                  It says PROVEN when the list held the set after the app was gone, and
+                                                  NOT PROVEN when the app was faster (then the set must be saved already)
   note up|none --item NAME                        the note "Open MettleUp to save <the set of NAME>" is up / no such
                                                   note is up
   kept                                            what the phone keeps for its app after the last Done: 3 sets in the
@@ -201,6 +205,46 @@ def as_done(row, set_key):
     return {"setKey": row.get(set_key), "w": number(log.get("w")), "r": number(log.get("r")), "at": row.get("at") or 0}
 
 
+CUT_LOOKS = 3000  # so many looks at the phone's list (a few ms each) before the app is ended in any case
+
+
+def cut_script(line, pref_dir=PREFS):
+    """What runs on the phone: the Done [line] goes out, and the app ends as soon as its set stands in the phone's list.
+
+    The app marks that set "byApp" (OfflinePlan.kept), and the closed phone never does."""
+    return "\n".join([
+        f"p=$(pidof {PKG})",
+        f"{line} > /data/local/tmp/uf510-said.txt 2>&1 &",
+        "i=0; seen=no",
+        f"while [ $i -lt {CUT_LOOKS} ]; do",
+        f"  if grep -q byApp {pref_dir}/forgeai_offline_ticks.xml 2>/dev/null; then seen=yes; break; fi",
+        "  i=$((i+1))",
+        "done",
+        "kill -9 $p",
+        "wait",
+        'echo "seen=$seen looks=$i pid=$p"',
+        "cat /data/local/tmp/uf510-said.txt",
+    ]) + "\n"
+
+
+def cut_state(ticks, pending, set_key, w, r):
+    """Where the set stood when the app was gone: (faults, words). `ticks`: the phone's list, `pending`: its one waiting Done."""
+    mine = [t for t in ticks if t.get("setKey") == set_key]
+    says = f"{shown(w)} x {shown(r)}"
+    if len(mine) > 1:
+        return [f"expected the set one time in the phone's list, got {len(mine)}"], ""
+    if mine:
+        got = as_done(mine[0], "setKey")
+        if (got["w"], got["r"]) != (w, r):
+            return [f"expected {says} in the phone's list, got {shown(got['w'])} x {shown(got['r'])}"], ""
+        if mine[0].get("byApp") is True:
+            return [], f"PROVEN: the app ended before its save, and the phone's list still holds {says}"
+        return [], f"NOT PROVEN: the closed phone took {says} itself"
+    if pending.get("set") == set_key:
+        return [], "NOT PROVEN: the app ended before it took the Done, which still waits on the phone"
+    return [], "NOT PROVEN: the app was faster, it had let the set go after its save"
+
+
 # ---------------------------------------------------------------------------------------------- the phone
 def adb(*args, limit=60):
     try:
@@ -332,6 +376,55 @@ def cmd_send(a):
     return f"sent {a.tag}: Done for {item['label']}, {shown(a.w)} kg x {shown(a.r)}, phone clock {now}{gap}"
 
 
+def prefs_or_none(name, out):
+    """A preference file, or {} when it is not there or was cut in the middle of its writing."""
+    try:
+        return prefs(name, out)
+    except ValueError:
+        return {}
+
+
+def cmd_cut(a):
+    item = load(a.out, a.item)
+    if not adb("shell", "pidof", PKG).strip():
+        raise TestFault(f"cut {a.tag}: the app does not run, so this step cannot end it")
+    # A set of an earlier step may still be on its way into the app's save.
+    end = time.time() + WAIT_S
+    while "byApp" in (prefs_or_none("forgeai_offline_ticks", a.out).get("ticks") or ""):
+        if time.time() > end:
+            raise TestFault(f"cut {a.tag}: another set still waits in the phone's list after {WAIT_S} s")
+        time.sleep(1)
+    now = clock()
+    try:
+        line = done_line(item, a.w, a.r, now * 1000)
+    except ValueError as e:
+        raise TestFault(f"cut {a.tag}: {e}") from e
+    path = os.path.join(a.out, f"uf510-send-{a.tag}.sh")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(cut_script(line))
+    save(a.out, f"send-{a.tag}", {"clock": now, "w": a.w, "r": a.r, "item": a.item, "line": line})
+    pushed = adb("push", path, "/data/local/tmp/uf510-cut.sh")
+    if "1 file pushed" not in pushed:
+        raise TestFault(f"cut {a.tag}: the file did not reach the phone: {pushed.strip()[-160:]!r}")
+    said = adb("shell", "su", "0", "sh", "/data/local/tmp/uf510-cut.sh", limit=120)
+    with open(os.path.join(a.out, "uf510-broadcasts.txt"), "a", encoding="utf-8") as f:
+        f.write(f"{a.tag}: {said}\n")
+    look = re.search(r"seen=(yes|no) looks=\d+ pid=[\d ]+", said)
+    if not look or re.search(r"Exception|Error:", said):
+        raise TestFault(f"cut {a.tag}: the Done was not sent or the app was not ended: {said.strip()[-200:]!r}")
+    if look.group(1) == "no" and "Broadcast completed" not in said:
+        raise TestFault(f"cut {a.tag}: Android did not deliver the Done: {said.strip()[-200:]!r}")
+    time.sleep(1)
+    try:
+        ticks = json.loads(prefs_or_none("forgeai_offline_ticks", a.out).get("ticks") or "[]")
+    except ValueError:
+        ticks = []
+    faults, words = cut_state(ticks, prefs_or_none("forgeai_rest_done", a.out), item["setKey"], a.w, a.r)
+    if faults:
+        raise AppFault(f"cut {a.tag}: " + "; ".join(faults) + f" [phone log: {phone_said()}]")
+    return f"cut {a.tag} ({item['label']}, {shown(a.w)} kg x {shown(a.r)}, app open): {words} [{look.group(0)}]"
+
+
 def cmd_note(a):
     want = NOTE + load(a.out, a.item)["label"]
     end = time.time() + WAIT_S
@@ -447,6 +540,17 @@ def self_test():
     assert one_done("x", {**good, "w": 60.0}, want)
     assert one_done("x", {**good, "setKey": "s1"}, want)
     assert one_done("x", {**good, "at": 200}, want)
+
+    # the app ended right after a Done: the list has the set; then a double set, a wrong number, and the app was faster
+    app = {"setKey": "s2", "at": 150, "byApp": True, "log": '{"w":60,"r":6,"unit":"kg"}'}
+    assert cut_state([app], {}, "s2", 60.0, 6.0)[1].startswith("PROVEN")
+    assert cut_state([app, app], {}, "s2", 60.0, 6.0)[0]
+    assert cut_state([app], {}, "s2", 62.5, 6.0)[0]
+    assert cut_state([], {}, "s2", 60.0, 6.0)[1].startswith("NOT PROVEN")
+    assert cut_state([], {"set": "s2"}, "s2", 60.0, 6.0)[1].startswith("NOT PROVEN")
+    assert cut_state([{**app, "byApp": None}], {}, "s2", 60.0, 6.0)[1].startswith("NOT PROVEN")
+    script = cut_script(done_line(item, 60, 6, 1764400000000)).splitlines()
+    assert script[1].endswith("2>&1 &") and script.index("kill -9 $p") > script.index("done")
     print("watch_done.py self-test: ok")
     return 0
 
@@ -478,6 +582,12 @@ def main():
     c.add_argument("--min", type=int, default=0)
     c.add_argument("--max", type=int, default=10 ** 9)
     c.set_defaults(run=cmd_send)
+    c = sub.add_parser("cut")
+    c.add_argument("tag")
+    c.add_argument("--item", required=True)
+    c.add_argument("--w", type=float, required=True)
+    c.add_argument("--r", type=float, required=True)
+    c.set_defaults(run=cmd_cut)
     c = sub.add_parser("note")
     c.add_argument("state", choices=["up", "none"])
     c.add_argument("--item", required=True)

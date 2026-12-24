@@ -433,6 +433,7 @@ uf510_quick_starts() {  # R-1175 (T6): the app is ended before it has read the w
 }
 ```
   Then the flow of today checks the 4 sets, each once, with their numbers: only this can make the part red. A round that did not hit its moment says "NOT PROVEN" and is no fault. **Not proven on a phone:** an end in the short moment between the read and the save. Nothing outside the app can hit it for sure; the cases of T1 carry it. So T6 is no red proof for the old app.
+- **T7 (S2, S7), the real app:** `uf510_ended_app`, the last steps of phone part uf510. `watch_done.py cut` sends a Done with the app open and ends the app as soon as the phone's list holds that set. It says PROVEN when the list still held the set after the app was gone, and NOT PROVEN when the app was faster. Flow `uat-rel-f510-d.yaml` then reads sets 6 and 7, each one time with their numbers, and only a lost, double or wrong set makes the part red for the app.
 
 **User states.** App open, closed by the system, ended during the save, second start: S1 to S3, S6. "Not saved" and Done again: S7. Save fails: S4. A set that cannot be ticked: S8. Unticked, finished, thrown away: S5. Older workout, edit, past workout: S6, still works. No watch, older watch app, flight mode: the table in 2. Paused workout: as today. Locked, signed out, no gym: does not apply, the watch names no set there.
 
