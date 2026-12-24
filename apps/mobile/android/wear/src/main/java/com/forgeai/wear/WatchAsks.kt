@@ -28,9 +28,12 @@ object WatchAsks {
 
   /**
    * How long a question still waits when the phone's link opened the app [sinceLink] ms ago (null = no link): the
-   * workout can come a moment later, and a question would flash up before the first set. PURE.
+   * workout can come a moment later, and a question would flash up before the first set. R-1175, [again]: MettleUp was
+   * opened again on a screen that was kept: 3 seconds, as for the question about steps, because a new workout can still
+   * be on its way. PURE.
    */
-  fun wait(sinceLink: Long?): Long = if (sinceLink == null) 0L else maxOf(0L, StepsRule.ASK_AFTER_LINK_MS - sinceLink)
+  fun wait(sinceLink: Long?, again: Boolean = false): Long =
+    maxOf(if (again) StepsRule.ASK_AFTER_MS else 0L, if (sinceLink == null) 0L else StepsRule.ASK_AFTER_LINK_MS - sinceLink)
 
   /**
    * Did the member answer the watch's own box? A box that was closed for him (a workout opened MettleUp) gives an empty

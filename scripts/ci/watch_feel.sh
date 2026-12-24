@@ -1640,6 +1640,9 @@ e_ask_middle() { # K-ask-middle: a workout starts while question 2 stands there;
   if [ "$E_GOT" = "alerts" ] && [ "$E_GOTNO" = "$no" ]; then e_ask_reopen "$no"
   else result K-ask-reopen INFO "not decided: question 2 was not on screen after the workout"; fi
 }
+e_waited() { # how long the questions wait at this opening, in the app's own words after the newest mark; "" = no line
+  d_log | grep -oE 'questions wait [0-9]+ ms' | tail -1 | grep -oE '[0-9]+'
+}
 e_reopen() { # HOME, then MettleUp in the normal way. 0 = the watch's log shows both, and D_MARK stands before the new start
   d_mark
   adb shell input keyevent KEYCODE_HOME || true
@@ -1651,7 +1654,8 @@ e_reopen() { # HOME, then MettleUp in the normal way. 0 = the watch's log shows 
 }
 e_ask_reopen() { # number: K-ask-reopen, scenario "He does not look at the watch after the workout": nobody answers the
   # question, MettleUp is left and opened again, and the same question has to come back with the same number
-  local end last="?"
+  # R-1175, K-ask-wait: at this second opening the questions wait 3 seconds for a workout
+  local end last="?" n t e bad=0
   if ! e_reopen; then result K-ask-reopen INFO "not decided: the watch's log does not show that MettleUp left the screen and came back"; return; fi
   end=$((SECONDS + 20))
   while :; do
@@ -1661,6 +1665,13 @@ e_ask_reopen() { # number: K-ask-reopen, scenario "He does not look at the watch
     [ "$SECONDS" -ge "$end" ] && break
   done
   e_pic e-question-2-reopen
+  n="$(e_waited)" || true
+  D_COPY="$(d_log)"; t="$(d_ms 'diag .* resume ')"; e="$(d_ms "look-$D_LOOK-end-")"
+  case "$E_IS" in hr|alerts|alarms) if [ "$t" != "0" ] && [ "$e" != "0" ] && [ $((e - t)) -lt 2000 ]; then bad=1; fi ;; esac
+  if [ "$bad" = "1" ]; then result K-ask-wait FAIL "opened again, and a question was there after $((e - t)) ms (it waits 3 seconds for a workout)"
+  elif [ -z "$n" ]; then result K-ask-wait INFO "not decided: the app did not say how long the questions wait"
+  elif [ "$n" -lt 3000 ]; then result K-ask-wait FAIL "opened again, and the questions wait only $n ms (want 3000)"
+  else result K-ask-wait PASS "opened again: the questions waited $n ms, none was read in the first 2 seconds"; fi
   if [ "$E_IS" = "alerts" ] && [ "$E_NO" = "$1" ]; then result K-ask-reopen PASS "question 2 was not answered; MettleUp was left and opened again, and it came back with \"$1\""
   elif [ "$E_IS" = "alerts" ] && [ -z "$E_NO" ]; then result K-ask-reopen INFO "question 2 came back; its number could not be read"
   elif d_line 'diag .* stop '; then result K-ask-reopen INFO "not decided: MettleUp left the screen again by itself (last: $last)"
@@ -1746,6 +1757,24 @@ e_ask_dialog() { # K-ask-dialog: a workout closes the watch's own box; nothing c
   elif [ -z "$E_GOT" ]; then result K-ask-dialog INFO "the set showed, nothing saved; the screen after the workout could not be read ($E_LAST)"
   elif [ "$E_GOT" = "hr" ] && [ "$E_GOTNO" = "$(e_want)" ]; then result K-ask-dialog PASS "a workout closed the box of $E_BOX: the set, nothing saved as answered, then the same question with \"$E_GOTNO\""
   else result K-ask-dialog FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not hr with \"$(e_want)\""; fi
+}
+e_ask_allow() { # K-ask-allow: "Allow" in the watch's own box, then question 2 with no 3 seconds of waiting (R-1175)
+  local i n
+  if [ "$E_GOT" != "hr" ]; then result K-ask-allow INFO "not decided: question 1 was not on screen after the workout"; return; fi
+  for i in 1 2 3; do tapw e-allow '^allow$' || true; d_wait 8 e_box && break; done
+  if ! e_box; then result K-ask-allow INFO "not decided: the watch's own box was not seen"; return; fi
+  d_mark
+  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using the app|allow all the time)$' || true; sleep 1; done
+  if e_box; then result K-ask-allow INFO "not decided: the box of $E_BOX did not close after Allow"; return; fi
+  e_until 20 e-allow-next alerts alarms || true
+  e_pic e-allow-next
+  n="$(e_waited)" || true
+  case "$E_IS" in
+    alerts|alarms)
+      if [ "${n:-0}" -ge 3000 ]; then result K-ask-allow FAIL "after Allow question 2 waited $n ms, with an empty waiting page in between"
+      else result K-ask-allow PASS "Allow in the box of $E_BOX, then question 2 with no wait (${n:-no new opening})"; fi ;;
+    *) result K-ask-allow INFO "not decided: question 2 was not read after Allow ($E_IS)" ;;
+  esac
 }
 e_ask_swipe() { # K-ask-swipe: what does a swipe over the watch's own box count as? Only measured
   local k
@@ -2026,7 +2055,7 @@ e_first() { # part E in its order
   e_ask_after
   e_ask_middle
   e_ask_link
-  e_ask_dialog
+  E_GOT=""; e_ask_dialog; e_ask_allow # the second one goes on from the question that the first one leaves there
   e_ask_swipe
   e_ask_steps
   e_ask_revoked

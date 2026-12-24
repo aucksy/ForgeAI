@@ -567,4 +567,11 @@ data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L, val zero: Boo
 
   /** How long from [nowMs] until the hold is over and the screen must redraw ("Reading…"); null = nothing to wake for. */
   fun wakeInMs(nowMs: Long): Long? = ageMs(nowMs)?.let { WatchCopy.HEART_HOLD_MS + 50L - it }?.takeIf { it > 0L }
+
+  /**
+   * R-1175: does the screen change with [next], which came at [nowMs]? Another number, a 0 after a number (grey) or a good
+   * reading after it, or a number again after "Reading…". The same number again draws nothing. PURE.
+   */
+  fun draws(next: HeartHold, nowMs: Long): Boolean =
+    RestText.bpm(bpm) != RestText.bpm(next.bpm) || zero != next.zero || (ageMs(nowMs) ?: 0L) > WatchCopy.HEART_HOLD_MS
 }

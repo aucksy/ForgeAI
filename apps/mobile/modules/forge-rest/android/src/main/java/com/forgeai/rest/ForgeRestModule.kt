@@ -38,7 +38,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * v0.37.1 (notification audit):
  *  - showWorkoutCard / hideWorkoutCard take a 5th argument, `plan` (JSON, livePlan.ts): the sets
  *    ahead, so a tap with the app closed works on the phone ([OfflineTick]);
- *  - takeQueuedTicks()             — those taps' ticks (JSON array), once;
+ *  - peekQueuedTicks()             — those taps' ticks (JSON array), only looked at (R-1175);
+ *  - keepQueuedTick(tick)          — a Done that the open app ticks now waits there too, until its save (R-1175);
+ *  - forgetQueuedTicks(ticks)      — the app saved these, or will not save them: they go (R-1175);
  *  - setRestAllDone(on)            — the next rest follows the last set (before show());
  *  - dismissRestOver()             — an old "Rest is over" goes, the live card is back;
  *  - setAccent(hex)                — the gym's accent for both cards.
@@ -270,9 +272,21 @@ class ForgeRestModule : Module() {
     }
 
     // v0.37.1 (C1): the ticks a "Complete set" / Done made while ForgeAI was closed (JSON array).
-    Function("takeQueuedTicks") {
+    // R-1175: only looked at; they go with forgetQueuedTicks, after the app has saved them.
+    Function("peekQueuedTicks") {
       val c = ctx ?: return@Function null
-      OfflineTick.take(c)
+      OfflineTick.peek(c)
+    }
+
+    // R-1175: a Done with the app open waits in the same list until the app has saved it.
+    Function("keepQueuedTick") { tick: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.keep(c, tick)
+    }
+
+    Function("forgetQueuedTicks") { ticks: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.forget(c, ticks)
     }
 
     // v0.37.1 (C9): the next rest follows the workout's last set.

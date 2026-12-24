@@ -133,8 +133,9 @@ internal object OfflinePlan {
       // quiet: first numbers that do not read back could not be saved; the new ones are complete, so they count.
       JSONObject()
     }
-    if (!n.has("rpe") && o.has("rpe")) n.put("rpe", o.getDouble("rpe"))
-    if (o.has("at")) n.put("at", o.getLong("at"))
+    // R-1175: an empty effort (null) is no effort.
+    if (n.isNull("rpe") && !o.isNull("rpe")) n.put("rpe", o.getDouble("rpe"))
+    if (!o.isNull("at")) n.put("at", o.getLong("at"))
     val same = n.optString("unit") == o.optString("unit") && listOf("w", "r", "rpe").all { n.optDouble(it, -1.0) == o.optDouble(it, -1.0) }
     return if (same) null else n.toString()
   }
@@ -168,6 +169,63 @@ internal object OfflinePlan {
       named.add(OfflineTick.keyOf(workout, exKey, setKey))
     }
     return taken.filter { it !in named }
+  }
+
+  // ------------------------------------------------------------------ a set stays until the app has saved it (R-1175)
+  /**
+   * R-1175: the [queue] with the open app's Done [entry] at its end, marked `byApp` (the phone started no rest for it),
+   * one entry for each row; null = the entry names no row, or [max] sets wait. PURE.
+   */
+  fun kept(queue: JSONArray, entry: JSONObject, max: Int): JSONArray? {
+    val exKey = str(entry, "exKey") ?: return null
+    val setKey = str(entry, "setKey") ?: return null
+    val workout = entry.optLong("workout", 0L)
+    val out = JSONArray()
+    for (k in 0 until queue.length()) {
+      val q = queue.optJSONObject(k) ?: continue
+      if (!isRow(q, workout, exKey, setKey)) out.put(q)
+    }
+    return if (out.length() >= max) null else out.put(entry.put("byApp", true))
+  }
+
+  /**
+   * R-1175: the [queue] without the open app's own Done for the row of [step]: that app ended before its save, the watch
+   * said "Not saved", and they tap Done again. So this Done is a new one, with its numbers, its rest and the next set. PURE.
+   */
+  fun withoutApps(queue: JSONArray, step: Step): JSONArray {
+    val out = JSONArray()
+    for (k in 0 until queue.length()) {
+      val q = queue.optJSONObject(k) ?: continue
+      if (!(q.optBoolean("byApp", false) && sameRow(q, step))) out.put(q)
+    }
+    return out
+  }
+
+  /**
+   * R-1175: the [queue] without the [given] sets (the same row and the same `at`) and without entries that the app
+   * cannot read (no row, no workout); and the rows ([OfflineTick.keyOf]) of the given sets that are ticked (`done`). PURE.
+   */
+  fun forget(queue: JSONArray, given: JSONArray): Pair<JSONArray, List<String>> {
+    val gone = HashSet<String>()
+    val ticked = ArrayList<String>()
+    for (k in 0 until given.length()) {
+      val g = given.optJSONObject(k) ?: continue
+      val exKey = str(g, "exKey") ?: continue
+      val setKey = str(g, "setKey") ?: continue
+      val row = OfflineTick.keyOf(g.optLong("workout", 0L), exKey, setKey)
+      gone.add("$row|${g.optLong("at", 0L)}")
+      if (g.optBoolean("done", false)) ticked.add(row)
+    }
+    val left = JSONArray()
+    for (k in 0 until queue.length()) {
+      val q = queue.optJSONObject(k) ?: continue
+      val workout = q.optLong("workout", 0L)
+      val exKey = str(q, "exKey") ?: continue
+      val setKey = str(q, "setKey") ?: continue
+      val row = OfflineTick.keyOf(workout, exKey, setKey)
+      if (workout > 0L && "$row|${q.optLong("at", 0L)}" !in gone) left.put(q)
+    }
+    return Pair(left, ticked)
   }
 
   // ------------------------------------------------------------------ a Done that the plan cannot place

@@ -312,6 +312,88 @@ class OfflinePlanTest {
     assertEquals(emptyList<String>(), OfflinePlan.forgetTaken(emptyList(), p))
   }
 
+  // ------------------------------------------------------------------ a set stays until the app has saved it (R-1175)
+  /** A set in the list; [byApp] = the open app put it there. */
+  private fun entry(set: String, at: Long, byApp: Boolean = false, inWorkout: Long = workout): JSONObject =
+    OfflinePlan.queueEntry(step(set, said(60.0, 8, at), inWorkout = inWorkout), at).apply { if (byApp) put("byApp", true) }
+
+  private fun listOfSets(vararg sets: JSONObject): JSONArray = JSONArray().apply { sets.forEach { put(it) } }
+
+  /** The sets of [queue] as "row at", with "app" behind the ones of the open app. */
+  private fun names(queue: JSONArray): List<String> = (0 until queue.length()).map {
+    val q = queue.getJSONObject(it)
+    "${q.getString("setKey")} ${q.getLong("at") - t0}" + if (q.optBoolean("byApp", false)) " app" else ""
+  }
+
+  @Test
+  fun aKeptDoneStandsOnceAtTheEnd() {
+    val queue = listOfSets(entry("b1", t0), entry("b2", t0 + 1L))
+    assertEquals(listOf("b1 0", "b2 1", "b3 5 app"), names(OfflinePlan.kept(queue, entry("b3", t0 + 5L), 100)!!))
+    assertEquals("one entry for each row", listOf("b2 1", "b1 9 app"), names(OfflinePlan.kept(queue, entry("b1", t0 + 9L), 100)!!))
+    assertEquals("the same keys in another workout are another row", 3, OfflinePlan.kept(queue, entry("b1", t0, inWorkout = workout + 1L), 100)!!.length())
+    assertNull("no row", OfflinePlan.kept(queue, JSONObject().put("workout", workout).put("setKey", "b1"), 100))
+  }
+
+  @Test
+  fun aFullListKeepsNoMore() {
+    val queue = listOfSets(entry("b1", t0), entry("b2", t0 + 1L))
+    assertNull(OfflinePlan.kept(queue, entry("b3", t0 + 5L), 2))
+    assertEquals("a row that is there already takes no new place", listOf("b1 0", "b2 9 app"), names(OfflinePlan.kept(queue, entry("b2", t0 + 9L), 2)!!))
+  }
+
+  /** What the app says about a set that it saved ([done]) or will not save. */
+  private fun given(set: String, at: Long, done: Boolean): JSONObject =
+    JSONObject().put("workout", workout).put("exKey", "bench").put("setKey", set).put("at", at).put("done", done)
+
+  @Test
+  fun forgetTakesOnlyTheGivenOnes() {
+    val queue = listOfSets(entry("b1", t0), entry("b2", t0 + 1L), entry("b2", t0 + 2L), entry("b3", t0 + 3L))
+    val (left, ticked) = OfflinePlan.forget(queue, listOfSets(given("b1", t0, true), given("b2", t0 + 1L, true)))
+    assertEquals("another time is another Done", listOf("b2 2", "b3 3"), names(left))
+    assertEquals(listOf(OfflineTick.keyOf(workout, "bench", "b1"), OfflineTick.keyOf(workout, "bench", "b2")), ticked)
+    assertEquals("nothing given: all stay", 4, OfflinePlan.forget(queue, JSONArray()).first.length())
+  }
+
+  @Test
+  fun anUntickedSetMayBeLoggedAgain() {
+    val (left, ticked) = OfflinePlan.forget(listOfSets(entry("b1", t0)), listOfSets(given("b1", t0, false)))
+    assertEquals(0, left.length())
+    assertTrue("it is not remembered as taken", ticked.isEmpty())
+  }
+
+  @Test
+  fun anEntryWithNoRowGoes() {
+    val noRow = JSONObject().put("workout", workout).put("setKey", "b1").put("at", t0)
+    val noWorkout = JSONObject().put("exKey", "bench").put("setKey", "b1").put("at", t0)
+    assertEquals(listOf("b2 1"), names(OfflinePlan.forget(listOfSets(noRow, noWorkout, entry("b2", t0 + 1L)), JSONArray()).first))
+  }
+
+  @Test
+  fun aNewDoneTakesThePlaceOfTheAppsOwn() {
+    val again = step("b1", said(62.5, 8, t0 + 20_000L))
+    val queue = listOfSets(entry("b1", t0, byApp = true), entry("b2", t0 + 1L, byApp = true), entry("b3", t0 + 2L))
+    val left = OfflinePlan.withoutApps(queue, again)
+    assertEquals(listOf("b2 1 app", "b3 2"), names(left))
+    assertFalse("so it is a first Done, with its rest", OfflinePlan.alreadyWaiting(left, again))
+    assertNull("and not a correction", OfflinePlan.corrected(left, again, t0 + 20_000L))
+    // The closed phone took the first Done itself: it stays, and the second one corrects it, as before.
+    val own = OfflinePlan.withoutApps(listOfSets(entry("b1", t0)), again)
+    assertEquals(listOf("b1 0"), names(own))
+    assertNotNull(OfflinePlan.corrected(own, again, t0 + 20_000L))
+  }
+
+  @Test
+  fun anEmptyEffortIsNoEffort() {
+    val first = """{"w":60,"r":8,"rpe":null,"unit":"kg","at":$t0}"""
+    val fixed = OfflinePlan.fixLog(needsWeight, first, said(62.5, 8, t0 + 20_000L))
+    assertSaid(fixed, 62.5, 8, t0)
+    assertTrue(JSONObject(fixed!!).isNull("rpe"))
+    val queue = listOfSets(entry("b1", t0).put("log", first))
+    val left = OfflinePlan.corrected(queue, step("b1", said(62.5, 8, t0 + 20_000L)), t0 + 20_000L)
+    assertSaid(left!!.getJSONObject(0).getString("log"), 62.5, 8, t0)
+    assertNull("the same numbers", OfflinePlan.fixLog(needsWeight, first, said(60.0, 8, t0 + 20_000L)))
+  }
+
   // ------------------------------------------------------------------ a Done that the plan cannot place
   private fun waits(set: String, log: String?, at: Long, ex: String = "bench", inWorkout: Long = workout, open: Boolean = false): RestCard.PendingDone =
     RestCard.PendingDone(inWorkout, ex, set, 0L, at, open, "Bench Press, $set", null, log)

@@ -368,6 +368,8 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
   const offline = fs.readFileSync(path.join(DIR, 'OfflineTick.kt'), 'utf8');
   const card = fs.readFileSync(path.join(DIR, 'WorkoutCard.kt'), 'utf8');
   const mod = fs.readFileSync(path.join(DIR, 'ForgeRestModule.kt'), 'utf8');
+  /** One function of a Kotlin object, from its name to its last bracket. */
+  const body = (src: string, name: string): string => src.match(new RegExp(`fun ${name}\\([\\s\\S]*?\\r?\\n {2}\\}`))?.[0] ?? '';
 
   it('review fixes: the last-set card says "All sets done" from its first post; a late duplicate tap after the app took the queue is ignored', () => {
     const rest = fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8');
@@ -375,7 +377,31 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(rest).toMatch(/val r = Rest\(startedAt, endsAt, next, takeAllDone\(ctx\) \|\| same\)/);
     expect(rest).toMatch(/\.putBoolean\("allDone", r\.allDone\)/);
     expect(offline).toMatch(/if \(keyOf\(s\.workout, s\.exKey, s\.setKey\) in takenKeys\(p\)\) return Queued\.ALREADY/);
-    expect(offline).toMatch(/remove\("ticks"\)\.putString\("taken"/);
+    // R-1175: the rows that the app ticked are remembered when it lets them go.
+    expect(body(offline, 'forget')).toMatch(/if \(ticked\.isNotEmpty\(\)\) edit\.putString\("taken", /);
+  });
+  it('R-1175: a set stays in the list until the app says that it is saved', () => {
+    expect(offline).not.toMatch(/fun take\(/);
+    expect(offline).toMatch(/@Synchronized\s*\n\s*fun peek\(ctx: Context\): String\? = [^\n]*\.getString\("ticks", null\)\s*\n/); // it only looks
+    for (const name of ['keep', 'forget']) {
+      expect(offline, name).toMatch(new RegExp(`@Synchronized\\s*\\n\\s*fun ${name}\\(`));
+      expect(body(offline, name), name).toMatch(/\.commit\(\)\s*\n {2}\}$/); // written at once, and its answer is the result
+    }
+    // The open app's own Done gives way to a second one before anything else is decided.
+    expect(body(offline, 'enqueue')).toMatch(/val arr = OfflinePlan\.withoutApps\(waiting\(p\), s\)[\s\S]*OfflinePlan\.corrected\(arr[\s\S]*OfflinePlan\.alreadyWaiting\(arr/);
+    expect(mod).not.toContain('takeQueuedTicks');
+    expect(mod).toMatch(/Function\("peekQueuedTicks"\) \{[^}]*OfflineTick\.peek\(c\)/);
+    expect(mod).toMatch(/Function\("keepQueuedTick"\) \{ tick: String ->[^}]*OfflineTick\.keep\(c, tick\)/);
+    expect(mod).toMatch(/Function\("forgetQueuedTicks"\) \{ ticks: String ->[^}]*OfflineTick\.forget\(c, ticks\)/);
+  });
+  it('R-1175: a Done with the app open stands in the list before it is taken; an old one that is let go never does', () => {
+    const run = fs.readFileSync(path.join(__dirname, '../../src/tracker/services/restDoneRun.ts'), 'utf8');
+    const part = (name: string): string => run.match(new RegExp(`\\n {2}const ${name} = \\([\\s\\S]*?\\r?\\n {2}\\};`))?.[0] ?? '';
+    const handle = part('handle');
+    expect(handle.indexOf('keepFirst(first')).toBeGreaterThan(-1);
+    expect(handle.indexOf('const req = takePendingDone()')).toBeGreaterThan(handle.indexOf('keepFirst(first'));
+    expect(part('letOldGo')).toContain('takePendingDone()');
+    expect(part('letOldGo')).not.toContain('keep');
   });
   it('with no JS running, a Done / Complete set goes to OfflineTick first; the note only when the plan cannot place it', () => {
     expect(receiver).toMatch(/if \(l == null\) \{[\s\S]*?if \(OfflineTick\.run\(ctx, intent\)\) return[\s\S]*?RestCard\.noteQueued/);
@@ -388,7 +414,7 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(offline).toContain('Queued.ALREADY -> return true');
     expect(offline).toContain('.commit()');
   });
-  it('the plan rides with every live-card post and is taken by the app once', () => {
+  it('the plan rides with every live-card post', () => {
     expect(card).toMatch(/fun show\([^)]*plan: String\? = null[^)]*\)[\s\S]*?keepPlan\(ctx, plan\)/);
     expect(card).toMatch(/fun hide\([^)]*plan: String\? = null[^)]*\)[\s\S]*?keepPlan\(ctx, plan\)/);
     expect(mod).toMatch(/Function\("showWorkoutCard"\) \{ title: String, text: String, image: String\?, done: String\?, plan: String\?, clock: String\? ->/);
@@ -396,7 +422,6 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(mod).toContain('WorkoutCard.show(c, title, text, image, done, plan, clock)');
     expect(mod).toContain('WorkoutCard.hide(c, title, text, image, done, plan, clock)');
     expect(card).toMatch(/if \(clockJson != null\) e\.putString\("clock", clockJson\)/);
-    expect(mod).toMatch(/Function\("takeQueuedTicks"\)[\s\S]*?OfflineTick\.take\(c\)/);
   });
   // N3 (watch-and-phone-agree): so an item sent with the app closed has the saved counter, start time and switches too.
   it('the closed-app path reaches the watch only through WearSync, never with a put of its own', () => {

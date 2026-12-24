@@ -252,6 +252,8 @@ export interface QueuedTick {
   label: string | null;
   /** Watch logging: the numbers (and effort) logged on the watch; absent = the card's numbers. */
   log?: WatchLog | null;
+  /** R-1175: the open app put it there (restDoneRun.ts `keepFirst`): the phone started no rest for it. */
+  byApp?: true;
 }
 
 /** The fill a `hintSignature` stands for ("80|8||" → 80 kg × 8; "none" → null). PURE. */

@@ -48,6 +48,9 @@ vi.mock('@/db', () => ({
   getMeta: async () => null,
   setMeta: db.setMeta,
 }));
+/** R-1175: a set that could not be ticked is recorded here. The real file reads expo-constants, which a unit test cannot load. */
+const report = vi.hoisted(() => ({ caught: vi.fn() }));
+vi.mock('@/lib/reportCaught', () => ({ reportCaught: report.caught }));
 let appState = 'background';
 /**
  * What the app does when it comes to the front ('active'). The newest listener wins: the workout store adds its own one
@@ -96,7 +99,7 @@ vi.mock('react-native', () => {
 import { parsePendingDone, peekPendingDone } from '@/tracker/services/restCard';
 import { cardDoneTarget, decideRestDone, DONE_MAX_AGE_MS, hintSignature, parseWatchLog, restTarget, WATCH_AT_MAX_MS, watchRestStart } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
-import { fillForSet, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { fillForSet, setBeforeActivity, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import type { DraftExercise, DraftSet } from '@/tracker/store/activeWorkoutStore';
 
 /** A set in the phone's list, as OfflineTick.kt keeps it; `log` is JSON text. */
@@ -811,13 +814,39 @@ describe('the request kept for the app', () => {
       await vi.advanceTimersByTimeAsync(0); // what the test before still had to save
       db.setMeta.mockReset();
       list = null;
+      asked = [];
+      report.caught.mockClear();
       Object.assign(native, listParts);
+      native.forgetQueuedTicks = (ticks) => {
+        asked.push(...(JSON.parse(ticks) as Asked[]));
+        return listParts.forgetQueuedTicks(ticks);
+      };
     });
     afterEach(async () => {
       stop();
+      setBeforeActivity(null);
       await vi.advanceTimersByTimeAsync(0);
       dropList();
     });
+    /** The sets that the app asked the phone to let go, in order; `done`: it is ticked in the app. */
+    type Asked = Pick<Kept, 'workout' | 'exKey' | 'setKey' | 'at'> & { done: boolean };
+    let asked: Asked[] = [];
+    /** The queued save has run, and what follows it. */
+    const saved = async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const openApp = (): void => {
+      useActiveWorkout.setState({ hydrated: true });
+      start();
+    };
+    /** A Done comes from the watch now, with the app open. */
+    const done = (p: Record<string, unknown> = {}): void => {
+      pending = lateSet({ at: 4_999_000, ...p });
+      doneListener?.({ kind: 'done' });
+    };
+    const tapRow = (setKey: string): void => {
+      useActiveWorkout.getState().toggleDone('a', setKey);
+    };
     const waitingSet = (setKey: string, at: number, log: Record<string, unknown>): Kept => ({
       workout: 1_000_000,
       exKey: 'a',
@@ -884,6 +913,239 @@ describe('the request kept for the app', () => {
       expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: LATE_AT });
       expect(sets()[2].done).toBe(false);
       nothingShown();
+    });
+
+    it('S3: after the save the phone keeps nothing, and it hears that the sets are ticked', async () => {
+      keepOnly([waitingSet('s2', 4_900_000, { w: 82.5, r: 7, unit: 'kg' })]);
+      openApp();
+      done({ setKey: 's3', label: 'Bench Press, set 3' });
+      expect(kept().map((q) => q.setKey)).toEqual(['s2', 's3']); // a second Done before the save: both wait
+      await saved();
+      expect(list).toBeNull();
+      expect(asked.map((a) => [a.setKey, a.done])).toEqual([['s2', true], ['s3', true]]);
+      expect(sets().map((s) => s.done)).toEqual([true, true, true]);
+    });
+
+    it('S4: the save fails: the set stays with the phone, and the next look of the app after a good save lets it go', async () => {
+      db.setMeta.mockRejectedValue(new Error('disk full'));
+      openApp();
+      done();
+      await saved();
+      expect(sets()[1].done).toBe(true);
+      expect(kept()).toHaveLength(1);
+      expect(asked).toEqual([]);
+      db.setMeta.mockReset();
+      frontListener('active');
+      await saved();
+      expect(list).toBeNull();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7 });
+      expect(ticks).toEqual([['a', 's2']]);
+      await vi.advanceTimersByTimeAsync(2_000); // the store's own second try
+    });
+
+    it('S4: the storage is full, so the phone did not keep the Done: it leaves the memory of the phone too, and an untick stays', async () => {
+      native.keepQueuedTick = (tick) => {
+        listParts.keepQueuedTick(tick);
+        return false;
+      };
+      openApp();
+      done();
+      expect(sets()[1].done).toBe(true); // ticked as before
+      expect(ticks).toEqual([['a', 's2']]);
+      expect(list).toBeNull();
+      tapRow('s2');
+      frontListener('active');
+      await saved();
+      expect(sets()[1].done).toBe(false);
+    });
+
+    it('S5: unticked before the save: the phone forgets it at once, no later start ticks it, and a new Done counts', async () => {
+      openApp();
+      done();
+      expect(kept()).toHaveLength(1);
+      tapRow('s2');
+      expect(list).toBeNull();
+      expect(asked).toEqual([{ workout: 1_000_000, exKey: 'a', setKey: 's2', at: 4_999_000, done: false }]);
+      appEnds();
+      expect(sets().map((s) => s.done)).toEqual([true, false, false]);
+      done({ at: 4_999_500 });
+      expect(sets()[1].done).toBe(true);
+      expect(ticks).toEqual([['a', 's2'], ['a', 's2']]);
+      await saved();
+      expect(list).toBeNull();
+    });
+
+    it.each<[string, () => void]>([
+      ['deleted', () => useActiveWorkout.getState().removeSet('a', 's2')],
+      ['finished', () => useActiveWorkout.setState({ active: false, startedAt: null, exercises: [] })],
+    ])('S5: %s before the save: the phone forgets the set at once', (_name, act) => {
+      openApp();
+      done();
+      expect(kept()).toHaveLength(1);
+      act();
+      expect(list).toBeNull();
+      expect(asked.map((a) => a.done)).toEqual([false]);
+    });
+
+    it('S5: the workout is thrown away: nothing waits any more', async () => {
+      openApp();
+      done();
+      await useActiveWorkout.getState().discard();
+      expect(list).toBeNull();
+    });
+
+    it('S5: the phone cannot let an unticked set go: this app never ticks it again, and asks again at its next look', async () => {
+      native.forgetQueuedTicks = () => false;
+      openApp();
+      done();
+      await saved();
+      tapRow('s2');
+      frontListener('active');
+      await saved();
+      expect(kept()).toHaveLength(1);
+      expect(sets()[1].done).toBe(false);
+      native.forgetQueuedTicks = listParts.forgetQueuedTicks;
+      frontListener('active');
+      await saved();
+      expect(list).toBeNull();
+      expect(sets()[1].done).toBe(false);
+    });
+
+    it('S6: what the app does not save goes in the same run: another workout, no weight, no numbers', () => {
+      keepOnly([
+        { ...waitingSet('s2', 4_900_000, { w: 60, r: 8, unit: 'kg' }), workout: 900_000 },
+        { ...waitingSet('s2', 4_910_000, { r: 7, unit: 'kg' }), values: 'none' },
+        { workout: 1_000_000, exKey: 'a', setKey: 's3', at: 4_920_000, label: 'Bench Press, set 3', values: 'none' },
+      ]);
+      openApp();
+      expect(list).toBeNull();
+      expect(asked.map((a) => [a.at, a.done])).toEqual([[4_900_000, false], [4_910_000, false], [4_920_000, false]]);
+      expect(sets().map((s) => s.done)).toEqual([true, false, false]);
+      nothingShown();
+    });
+
+    it('a Done that the app does not tick never comes into the list: another hint, over 3 hours old, an older workout', () => {
+      const keep = vi.fn(listParts.keepQueuedTick);
+      native.keepQueuedTick = keep;
+      vi.setSystemTime(20_000_000);
+      openApp();
+      done({ at: 19_999_000, log: undefined, values: '70|8||' });
+      done({ at: 20_000_000 - 3 * 60 * 60_000 - 1 });
+      done({ at: 19_999_000, workout: 900_000 });
+      expect(pending).toBeNull();
+      expect(sets()[1].done).toBe(false);
+      expect(keep).not.toHaveBeenCalled();
+      done({ at: 19_999_000 }); // the same way takes one that counts
+      expect(keep).toHaveBeenCalledTimes(1);
+    });
+
+    it('a typed 85 over the hint 80: the list has the 85, and so has a start from before the typing', () => {
+      openApp();
+      useActiveWorkout.getState().updateSet('a', 's2', { weightKg: 85 });
+      done({ log: undefined, values: '80|8||' });
+      expect(kept().map((q) => q.values)).toEqual(['85|8||']);
+      appEnds();
+      expect(sets()[1]).toMatchObject({ done: true, weightKg: 85, reps: 8 });
+    });
+
+    it.each<[boolean, { weightKg: number; reps: number }, string[][], number]>([
+      [true, { weightKg: 62.5, reps: 8 }, [['a', 's2']], 4_950_000],
+      [false, { weightKg: 60, reps: 8 }, [], 4_900_000],
+    ])("S7: Done again while the app opens; the entry is the app's own (byApp %s)", async (byApp, numbers, rests, at) => {
+      keepOnly([{ ...waitingSet('s2', 4_900_000, { w: 60, r: 8, unit: 'kg' }), ...(byApp ? { byApp } : {}) }]);
+      pending = lateSet({ at: 4_950_000, log: '{"w":62.5,"r":8,"unit":"kg"}' });
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      expect(sets()[1]).toMatchObject({ done: true, ...numbers });
+      expect(ticks).toEqual(rests); // the app's own Done had its rest in an app that ended: the new one starts it; the phone's own runs
+      expect(kept().map((q) => q.at)).toEqual([at]);
+      expect(pending).toBeNull();
+      await saved();
+      expect(list).toBeNull();
+    });
+
+    describe('S8: a set that cannot be ticked', () => {
+      const BAD_AT = 4_900_000;
+      const breakFirst = (): void =>
+        setBeforeActivity((at) => {
+          if (at === BAD_AT) throw new Error('bad set');
+        });
+      /** Three sets wait, and the first one goes wrong: the app starts, and the other two are saved. */
+      const startWithABadSet = async (): Promise<void> => {
+        useActiveWorkout.setState({
+          exercises: [card('a', 'Bench Press', [row('s1', { done: true, weightKg: 80, reps: 8 }), row('s2'), row('s3'), row('s4')])],
+        });
+        const log = { w: 82.5, r: 7, unit: 'kg' };
+        keepOnly([waitingSet('s2', BAD_AT, log), waitingSet('s3', 4_910_000, log), waitingSet('s4', 4_920_000, log)]);
+        breakFirst();
+        expect(openApp).not.toThrow();
+        expect(sets().map((s) => s.done)).toEqual([true, false, true, true]);
+        await saved();
+        expect(kept().map((q) => q.setKey)).toEqual(['s2']);
+        await vi.dynamicImportSettled();
+        expect(report.caught).toHaveBeenCalledWith('watch set', expect.objectContaining({ message: 'bad set' }));
+      };
+
+      it('the next look ticks it, and after the save nothing waits', async () => {
+        await startWithABadSet();
+        frontListener('active');
+        expect(sets()[1].done).toBe(false); // still wrong
+        expect(kept().map((q) => q.setKey)).toEqual(['s2']);
+        setBeforeActivity(null);
+        frontListener('active');
+        expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, doneAt: BAD_AT });
+        await saved();
+        expect(list).toBeNull();
+        expect(ticks).toEqual([]);
+      });
+
+      it('they tick it by hand: it goes at the next look, after the save', async () => {
+        await startWithABadSet();
+        setBeforeActivity(null);
+        tapRow('s2');
+        expect(sets()[1].done).toBe(true);
+        frontListener('active');
+        await saved();
+        expect(list).toBeNull();
+      });
+
+      it('they tick it by hand and untick it: no later start ticks it', async () => {
+        await startWithABadSet();
+        setBeforeActivity(null);
+        tapRow('s2');
+        tapRow('s2');
+        expect(list).toBeNull();
+        appEnds();
+        expect(sets()[1].done).toBe(false);
+      });
+
+      it.each<[string, () => void]>([
+        ['they delete it', () => useActiveWorkout.getState().removeSet('a', 's2')],
+        ['another workout is open', () => useActiveWorkout.setState({ startedAt: 2_000_000 })],
+      ])('%s: the next look lets it go', async (_name, act) => {
+        await startWithABadSet();
+        act();
+        frontListener('active');
+        expect(list).toBeNull();
+      });
+
+      it('a Done with the app open goes wrong: nothing stops, the set stays with the phone, and the next look ticks it with no rest', async () => {
+        setBeforeActivity(() => {
+          throw new Error('bad set');
+        });
+        openApp();
+        expect(() => done()).not.toThrow();
+        expect(pending).toBeNull();
+        expect(sets()[1].done).toBe(false);
+        await saved();
+        expect(kept().map((q) => q.setKey)).toEqual(['s2']);
+        setBeforeActivity(null);
+        frontListener('active');
+        expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: 4_999_000 });
+        expect(ticks).toEqual([]);
+        await saved();
+        expect(list).toBeNull();
+      });
     });
   });
 });

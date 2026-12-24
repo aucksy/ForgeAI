@@ -2837,6 +2837,30 @@ uf510_shade() {  # $1 = picture name: the open notification shade
   adb exec-out screencap -p > "$OUT/uat-release/$1.png" 2>/dev/null || true
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 }
+uf510_quick_starts() {  # R-1175 (T6): the app is ended before it has read the waiting sets, and again right after it has saved them
+  local kind i pid line early="NOT PROVEN" late="NOT PROVEN"
+  for kind in early early late; do
+    [ "$kind" = early ] && [ "$early" = "PROVEN" ] && continue
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    pid=""; line=""
+    for i in $(seq 1 180); do
+      [ -n "$pid" ] || pid=$(adb shell pidof "$PKG" | tr -d '\r')
+      [ -n "$pid" ] && [ "$kind" = early ] && break
+      [ -n "$pid" ] && line=$(adb logcat -d --pid="${pid%% *}" -s ForgeRest 2>/dev/null | grep -oE "waiting sets: [0-9]+ saved by the app, [0-9]+ left" | tail -1)
+      [ -n "$line" ] && break
+      sleep 0.5
+    done
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    sleep 1
+    [ -z "$pid" ] || line=$(adb logcat -d --pid="${pid%% *}" -s ForgeRest 2>/dev/null | grep -oE "waiting sets: [0-9]+ saved by the app, [0-9]+ left" | tail -1)
+    if [ -n "$pid" ] && [ "$kind" = early ] && [ -z "$line" ]; then early="PROVEN"; fi
+    if [ "$kind" = late ] && [ -n "$line" ]; then late="PROVEN"; fi
+    echo "[uf510 quick start $kind] ended; the app's line before it: ${line:-none}" >> "$OUT/uf510-steps.txt"
+  done
+  # Only the flow after this can make the part red: it reads the 4 sets, each once. "NOT PROVEN" = a round did not hit its moment.
+  echo "[uf510 quick starts] ended before the read: $early; ended right after the save: $late" >> "$OUT/uf510-steps.txt"
+  sleep 2
+}
 uf510_flow_b() {
   local said
   gate_wake
@@ -2887,6 +2911,7 @@ uf510_play() {
   uf510_watch kept || return 1
   # The app opens more than 10 minutes after the last Done (K1) and holds the 4 sets (F10).
   uf510_clock_on 10 || return 1
+  uf510_quick_starts || true
   uf510_flow_b || return 1
   # R-1172: sets 5 and 6 have numbers from the app (65 x 5, as set 4). Set 5 is done with 62.5 kg while the app is closed:
   # set 6 takes 62.5 (N1), also on the rest card, and the open app shows the same numbers (N10).

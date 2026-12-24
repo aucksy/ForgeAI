@@ -79,6 +79,16 @@ class WatchAsksTest {
     assertEquals("an old link", 0L, WatchAsks.wait(3_600_000L))
   }
 
+  /** R-1175 (openspec watch-kept-sets), T5. */
+  @Test
+  fun aSecondOpeningWaitsThreeSeconds() {
+    assertEquals("no link", 3_000L, WatchAsks.wait(null, again = true))
+    assertEquals("the link counts longer", 11_000L, WatchAsks.wait(4_000L, again = true))
+    assertEquals("an old link", 3_000L, WatchAsks.wait(3_600_000L, again = true))
+    assertEquals("the first opening asks at once", 0L, WatchAsks.wait(null, again = false))
+    assertEquals("the first opening after the link", 11_000L, WatchAsks.wait(4_000L, again = false))
+  }
+
   @Test
   fun aBoxThatWasClosedForHimIsNoAnswer() {
     assertFalse("closed, not allowed", WatchAsks.isAnswer(emptyMap(), allowed = false))

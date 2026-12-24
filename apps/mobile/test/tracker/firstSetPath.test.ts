@@ -64,7 +64,7 @@ import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
 import { setInWords, setWordsForm } from '@/tracker/lib/previousSource';
 import { liveCardContent, watchEntry, type WatchLines } from '@/tracker/services/liveCard';
 import { livePlan, watchWithPlanRest, type LivePlan } from '@/tracker/services/livePlan';
-import { parsePendingDone, parseQueuedTicks, showLiveWorkoutCard } from '@/tracker/services/restCard';
+import { parsePendingDone, parseQueuedTicks, peekQueuedTicks, showLiveWorkoutCard } from '@/tracker/services/restCard';
 import { watchPatch } from '@/tracker/services/restDone';
 import { rowFill, startRestDone } from '@/tracker/services/restDoneRun';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
@@ -499,6 +499,20 @@ describe('R-1164: the phone app was closed', () => {
     expect(JSON.stringify(exercisesNow())).toBe(after);
     expect(ticks).toEqual([]);
     expect(opens).toEqual([]);
+  });
+
+  it('R-1175: a Done with no effort reaches the phone with no empty effort field, and comes back as the same set, marked as the one of the app', async () => {
+    const at = PATH.message1.log?.at ?? 0;
+    openApp(PATH.input);
+    hear(tapOf({ ...PATH.message1, log: { w: 60, r: 8, unit: 'kg', at } }, at));
+    expect(queue).toHaveLength(1);
+    expect(JSON.parse(queue?.[0].log ?? 'null')).toEqual({ w: 60, r: 8, unit: 'kg', at }); // the phone would read an empty field as a number
+    const { exKey, setKey, label } = PATH.message1;
+    expect(peekQueuedTicks()).toEqual([
+      { workout: PATH.input.startedAt, exKey, setKey, at, label, values: '60|8||', log: { w: 60, r: 8, rpe: null, unit: 'kg', at }, byApp: true },
+    ]);
+    await saved();
+    expect(peekQueuedTicks()).toEqual([]);
   });
 });
 
