@@ -307,8 +307,9 @@ object WatchState {
         return
       }
       // R-1172: they ended this rest here, and the phone's answer to an earlier "-15" comes after it. A later end ("+15"
-      // on the phone) or another start is a rest to count down.
-      if (RestText.sameEnd(startedAt, endsAt, p.getLong("skipStart", 0L), p.getLong("skipEnd", 0L))) {
+      // on the phone) or another start is a rest to count down, and one that runs here again takes each new end ("-15").
+      val runsHere = cur?.startedAt == startedAt
+      if (!runsHere && RestText.sameEnd(startedAt, endsAt, p.getLong("skipStart", 0L), p.getLong("skipEnd", 0L))) {
         Log.i(TAG, "rest item for a rest that they ended here: ignored")
         return
       }

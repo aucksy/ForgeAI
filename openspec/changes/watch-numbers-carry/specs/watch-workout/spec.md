@@ -39,6 +39,10 @@ When a set was logged on the watch with other numbers than planned and the phone
 #### Scenario: N11 "Complete set" in the watch's rest notification
 - **WHEN** they log 62.5 kg x 8, or correct a set to 57.5 kg x 8 within 45 seconds, with the phone app closed, and a rest runs
 - **THEN** "Complete set" in the watch's rest notification saves 62.5 kg x 8 (or 57.5 kg x 8), and a correction does not start the rest again and does not buzz
+#### Scenario: N12 they open the phone app during the rest and type other numbers
+- **WHEN** they log 62.5 kg x 8 with the phone app closed, open the phone app in that rest and type 50 kg x 10 in the next set, or type nothing and the app shows another hint there (57.5 kg x 9)
+- **THEN** within 2 seconds "Complete set" in the watch's rest notification means what the phone app shows: it saves these numbers or opens the set on the phone, and never saves the numbers from before the app was opened
+- **AND** the rest does not start again and does not buzz, and with the phone app closed the button still saves 62.5 kg x 8
 #### Scenario: still works: a set as planned
 - **WHEN** they log a set with the numbers that the watch showed, with the phone app open or closed
 - **THEN** the next set shows the same numbers as before this change on the watch and on the phone's live card, the rest after the set is as long as before, and the crown and both boxes work

@@ -83,4 +83,54 @@ class RestCardNoteTest {
     RestCard.setDoneTarget(ctx, planned)
     assertNull(RestCard.doneTarget(ctx)?.log)
   }
+
+  /** The app's row as restCard.ts `rowJson` writes it. */
+  private fun appRow(setKey: String, values: String?, workout: Long = 1_000_000L, open: Boolean = false): String {
+    val v = if (values == null) "null" else "\"$values\""
+    return """{"workout":$workout,"exKey":"a","setKey":"$setKey","open":$open,"values":$v,"label":"Bench Press, set 2","watch":{"set":"Set 2 of 3"}}"""
+  }
+
+  private val fromTheClosedApp = RestCard.DoneTarget(1_000_000L, "a", "s2", true, null, """{"w":57.5,"r":8,"unit":"kg"}""")
+
+  /**
+   * R-1172, N12: set 1 was logged with the app closed, and they open the app in that rest (C2: it shows 57.5 x 9). The button
+   * means the app's row from then on. No rest runs in this test, so nothing goes to Google Play services.
+   */
+  @Test
+  fun theOpenAppTakesTheButtonOver() {
+    RestCard.setDoneTarget(ctx, fromTheClosedApp)
+    assertTrue(RestCard.followApp(ctx, appRow("s2", "57.5|9||")))
+    val t = RestCard.doneTarget(ctx)
+    assertEquals(RestCard.DoneTarget(1_000_000L, "a", "s2", false, "57.5|9||"), t)
+    // What the watch sends back has no numbers of its own, so the app decides with its row.
+    val sent = WearWire.parseDone(WearWire.restRow(t, "Bench Press, set 2", 5_000L).toByteArray(Charsets.UTF_8))
+    assertNotNull(sent)
+    assertNull(sent?.log)
+    assertEquals("57.5|9||", sent?.values)
+    // They type, and the app posts again: nothing changes, so nothing is sent.
+    assertFalse(RestCard.followApp(ctx, appRow("s2", "57.5|9||")))
+    assertEquals(t, RestCard.doneTarget(ctx))
+    // A row with nothing to save has no button.
+    val open = RestCard.appTarget(fromTheClosedApp, appRow("s2", null, open = true))
+    assertEquals("", WearWire.restRow(open, "Bench Press, set 2", 5_000L))
+  }
+
+  /** R-1172, N12, the other side: the button keeps the numbers of the closed app, and a rest of the app is left alone. */
+  @Test
+  fun theButtonStaysWithoutARowOfTheAppForIt() {
+    RestCard.setDoneTarget(ctx, fromTheClosedApp)
+    // No row, the set above (the waiting set is not saved yet), another workout, not JSON.
+    for (row in listOf(null, "", appRow("s1", "60|8||"), appRow("s2", "60|8||", workout = 2_000_000L), "no json")) {
+      assertFalse("row $row", RestCard.followApp(ctx, row))
+      assertEquals("row $row", fromTheClosedApp, RestCard.doneTarget(ctx))
+    }
+    // A button with no numbers of the closed app: the same as before this change, and nothing is sent.
+    val planned = RestCard.DoneTarget(1_000_000L, "a", "s2", false, "60|8||")
+    RestCard.setDoneTarget(ctx, planned)
+    assertFalse(RestCard.followApp(ctx, appRow("s2", "57.5|9||")))
+    assertEquals(planned, RestCard.doneTarget(ctx))
+    RestCard.setDoneTarget(ctx, null)
+    assertFalse(RestCard.followApp(ctx, appRow("s2", "57.5|9||")))
+    assertNull(RestCard.doneTarget(ctx))
+  }
 }

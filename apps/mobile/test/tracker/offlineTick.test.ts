@@ -400,6 +400,20 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(fixed).toContain('RestCard.setDoneTarget(ctx, target)');
     expect(fixed).toContain('WearSync.rest(ctx, r)');
   });
+  it('R-1172 N12: the open app takes the button of the rest over at each post of its card, after the lock of the card', () => {
+    for (const name of ['show', 'hide']) {
+      const body = mod.match(new RegExp(`Function\\("${name}WorkoutCard"\\) \\{[\\s\\S]*?\\r?\\n {4}\\}`))?.[0] ?? '';
+      const posted = body.indexOf(`WorkoutCard.${name}(c, title, text, image, done, plan, clock)`);
+      expect(posted, name).toBeGreaterThan(-1);
+      expect(body.indexOf('RestCard.followApp(c, done)'), name).toBeGreaterThan(posted);
+    }
+    const rest = fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8');
+    const follow = rest.match(/fun followApp\([\s\S]*?\r?\n {2}\}/)?.[0] ?? '';
+    expect(follow).toContain('?.let { WearSync.rest(ctx, it) }');
+  });
+  it('R-1172 N12, phone app closed: nothing on that way takes the numbers off the button', () => {
+    for (const src of [offline, card, receiver]) expect(src).not.toContain('followApp');
+  });
   it("R-1172: the rest's Done row is made in WearWire", () => {
     expect(fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8')).toContain('WearWire.restRow(');
   });

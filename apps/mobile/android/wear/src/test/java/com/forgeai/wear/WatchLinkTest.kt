@@ -1088,6 +1088,36 @@ class WatchLinkTest {
     }
   }
 
+  /** R-1172 M3: the end was lost, "+15" on the phone brings the rest back, and "-15" on the phone counts for it too. */
+  @Test
+  fun anEndedRestThatRunsAgainTakesMinus15() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends + 15_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the countdown has the end of the phone", ends, WatchState.rest(ctx)?.endsAt)
+    // They end it here once more: it stays ended.
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("ended again: no countdown", WatchState.rest(ctx))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M2, the other way round: a late answer about the ended rest never touches the rest of the next set. */
+  @Test
+  fun aLateAnswerAboutAnEndedRestLeavesTheNextRestAlone() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began + 10_000L, endsAt = ends + 60_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the next rest runs on", ends + 60_000L, WatchState.rest(ctx)?.endsAt)
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
   /** R8: with no rest running a tap changes nothing. */
   @Test
   fun theRestButtonsWithNoRestChangeNothing() {

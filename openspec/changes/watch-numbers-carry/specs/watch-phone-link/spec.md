@@ -17,6 +17,7 @@ After they end a rest on the watch, a late message of the phone about the same r
 #### Scenario: M3 the end did not reach the phone and they add time there
 - **WHEN** they end a rest on the watch, the message "end" is lost, and they add 15 seconds to that rest on the phone
 - **THEN** the watch counts down again to the new end
+- **AND** when they then take 15 seconds off on the phone, the watch ends the rest 15 seconds sooner too
 #### Scenario: still works: the next rest
 - **WHEN** the next set starts a new rest, or they correct the set
 - **THEN** the new rest counts down, ends by itself with one buzz, and "-15" and "+15" work as before

@@ -25,6 +25,7 @@ import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 
 /**
  * The rest timer's swipe-away card (v0.26.1). Wear OS copies a phone alert to the watch only
@@ -356,6 +357,36 @@ object RestCard {
     val workout = p.getLong("doneWorkout", 0L)
     if (workout <= 0L) return null
     return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null), p.getString("doneLog", null))
+  }
+
+  /**
+   * R-1172: the button [t] after the open app posted its card with the row [doneJson] (restCard.ts `rowJson`); null = it
+   * stays. Only numbers from the closed app ([DoneTarget.log]) go, and only for the same set: a post from before the app
+   * saved the waiting sets still names the set above. PURE.
+   */
+  internal fun appTarget(t: DoneTarget?, doneJson: String?): DoneTarget? {
+    if (t == null || t.log == null || doneJson.isNullOrEmpty()) return null
+    return try {
+      val o = JSONObject(doneJson)
+      val same = o.optLong("workout", 0L) == t.workout && OfflinePlan.str(o, "exKey") == t.exKey && OfflinePlan.str(o, "setKey") == t.setKey
+      if (same) DoneTarget(t.workout, t.exKey, t.setKey, o.optBoolean("open", false), OfflinePlan.str(o, "values")) else null
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "the app's row not read for the rest's button", e)
+      null
+    }
+  }
+
+  /**
+   * R-1172: the app is open and posted its card: "Complete set" of the running rest means what the app shows, as in a rest
+   * that the app started ([appTarget]). True when the button changed; a later post finds no `log`, so it sends nothing.
+   * Called by ForgeRestModule only, with no lock of [WorkoutCard] held.
+   */
+  @Synchronized
+  fun followApp(ctx: Context, doneJson: String?): Boolean {
+    val t = appTarget(doneTarget(ctx), doneJson) ?: return false
+    setDoneTarget(ctx, t)
+    load(ctx)?.takeIf { it.endsAt > System.currentTimeMillis() }?.let { WearSync.rest(ctx, it) }
+    return true
   }
 
   /**
