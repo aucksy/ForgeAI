@@ -50,7 +50,8 @@ const before = (min) => new Date(NOW.getTime() - min * MIN).toISOString();
 /** `name`: "<phone|computer>-<state>". On a phone nothing may be wider than the screen. */
 async function shot(page, name) {
   if (name.startsWith('phone-')) {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name}: no sideways scroll`).toBeLessThanOrEqual(SIZE.phone.width);
+    // Polled: the page is drawn again after a change of size.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${name}: no sideways scroll` }).toBeLessThanOrEqual(SIZE.phone.width);
   }
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/r1189-part-${name}.png` });
@@ -282,9 +283,14 @@ test('R-1189 part: phone: an old page: refused by the browser, the alert is stil
     };
   });
   await tapAlert(page, `/request/${uuid(1)}`);
-  expect(await worker.evaluate(() => self.part.fronts), 'in front while the load still runs').toBe(1);
-  expect(await readMark(page)).toBe('same page');
-  await expect(form).toHaveCount(0);
+  // The worker is asked, not the page: a page that waits for its load answers no question of the test.
+  const seen = await worker.evaluate(async () => ({
+    fronts: self.part.fronts,
+    urls: (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).map((c) => c.url),
+  }));
+  expect(seen.fronts, 'in front while the load still runs').toBe(1);
+  expect(seen.urls).toHaveLength(1);
+  expect(seen.urls[0], 'still the old page').toMatch(/#\/members$/);
   await worker.evaluate(() => self.part.go());
   await see(form, { timeout: 20_000 });
   await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
@@ -311,7 +317,7 @@ test('R-1189 part: phone and computer: a reply on Member questions and a form un
   const form = sheet(page, 'Membership request');
 
   // A reply is half typed: "Cancel" keeps the reply and the alert.
-  const reply = main.getByLabel('Your reply');
+  const reply = main.getByRole('textbox', { name: 'Your reply' });
   await see(reply, { timeout: 15_000 });
   await reply.fill('No, two places are free');
   await tapAlertAndAnswer(page, `/request/${uuid(1)}`, false);
@@ -497,7 +503,9 @@ test('R-1189 part: phone and computer, owner: "I have paid by UPI" opens at the 
     await expect.poll(() => asked, { timeout: 15_000 }).toEqual([bank]);
     if (yes) continue;
     await expect(form).toContainText('Nothing was saved.');
-    expect(deskSaves(server)).toBe(saves);
+    // The request itself was read again (two desks on one request), and it still waits: no member, no plan, no money.
+    expect(enquiryOf(server, 'join-upi').status).toBe('open');
+    for (const kind of ['member', 'membership', 'payment']) expect(server.rows(kind), kind).toHaveLength(0);
     expect(pay.recorded).toHaveLength(0);
   }
   await see(page.getByTestId('r995-saved'), { timeout: 15_000 });
