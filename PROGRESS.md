@@ -34,6 +34,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   (The release task runs these words through the member-words skill before a member reads them.)
   Also in it, with no line for members: one buzz after -15s near the end of a rest; a set outlives the watch app for 10 minutes;
   a new workout takes away the note of an older watch set; no effort question for a timed or distance set (the answer was lost).
+- R-1171 watch-questions-wait (openspec/changes/watch-questions-wait; Wear OS watch only, NOT on main yet):
+  "On your watch, your first set shows at once. MettleUp asks its questions after your workout."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: MettleUp stays in front in a workout while alerts are not allowed; a late rest alarm
+  still buzzes up to 5 minutes after the end.
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

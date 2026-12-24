@@ -41,6 +41,7 @@ Priority: P1 = a member cannot start. P2 = most new watch members meet it. P3 = 
 The words are drafts. They go through the member-words check before a build.
 
 ### 1. Questions never cover a set (P2, small repair)
+- **State:** built as R-1171 (openspec/changes/watch-questions-wait); it waits for landing.
 - **Now:** the watch asks about alerts as soon as it opens, also over a running workout. The heart rate question then takes the place of "Workout saved".
 - **After:** he starts on the phone, the watch opens, and he sees his first set at once. When no workout is open, and after "Workout saved", the watch asks: heart rate, then rest alerts. The number is true ("1 of 3", "2 of 3", "3 of 3" when the watch needs three). The steps question waits for another day.
 - **Screens:** the 3 question screens on the watch. Same look; only the moment and the number change.

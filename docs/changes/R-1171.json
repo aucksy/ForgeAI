@@ -85,15 +85,15 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": ""
+   "evidence": "c3535556d (watch checks) and 237c64a22 (tests): red on the old code by reading; the cloud runs are still to do"
   },
   "G4_build": {
    "done": false,
-   "evidence": ""
+   "evidence": "Build 1 (tasks 2.1 to 2.6) and build 2 (tasks 3.1 to 3.5, 9104eb2a4) are built on build/watch-questions-wait; the green cloud run is still to do"
   },
   "G5_review": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/watch-questions-wait/code-review.md: 0 serious, 1 P2, 2 P4. The review of the pictures is still to do"
   },
   "G6_proven": {
    "done": false,
