@@ -37,7 +37,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   For the six swap tests the own exercise is "Pendulum Squat" or "pendulum squat", made before the restart. All three places first ask
   `exerciseIdsForKeys(['pendulum_squat'])`. Workout: `getExerciseById`, then `swapExercise` of the store (copy the helper `swap` in
   `test/tracker/phase2PacketE.test.ts`), and the card has the own id. Routine: `replaceRoutineExercise` (`src/tracker/db/routineRepo.ts`), and the
-  `plan_exercises` row has the own id. Plan builder: a plan from `src/tracker/plans/builder.ts` with its first key changed to `pendulum_squat`, then `saveBuiltPlan`, and
+  `plan_exercises` row has the own id. Plan builder: `buildPlan`, then `swapInPlan(plan, input, 0, 0, 'pendulum_squat')` (`src/tracker/plans/builder.ts`), then `saveBuiltPlan`, and
   the saved routine has as many exercises as the plan and holds the own id. Each one also: the number of `exercises` rows is the same before and after the swap, and
   the own row still has no `catalog_key`.
 
