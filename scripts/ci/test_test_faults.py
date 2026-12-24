@@ -310,7 +310,22 @@ class CommittedLog(unittest.TestCase):
         if not have:
             self.skipTest("no git history here (CI's shallow checkout)")
         with open(LOG, encoding="utf-8") as f:
-            self.assertEqual(tf.lock_commit_problems(tf.load(f.read())), [])
+            rows = tf.load(f.read())
+        # F614: the landing robot can give a commit a new number (a rebase). The old number is then only on the
+        # laptop that made it, so a row that is on main already is judged by its commit only where that commit exists.
+        old = subprocess.run(["git", "show", "origin/main:docs/qa/test-faults.jsonl"], cwd=os.path.dirname(LOG),
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(tf.lock_commit_problems(tf.unless_lost(rows, tf.load(old.stdout) if old.returncode == 0 else [])), [])
+
+    def test_a_lost_lock_commit_counts_only_in_a_new_row(self):
+        a = dict(A, id="TF-900", lock="deadbeef0")
+        self.assertEqual(tf.unless_lost([a], [a]), [])
+        self.assertEqual(tf.unless_lost([a], []), [a])
+        self.assertEqual(tf.unless_lost([dict(a, lock="deadbeef1")], [a]), [dict(a, lock="deadbeef1")])
+        real = dict(a, lock="8f09c011d")
+        import subprocess
+        if subprocess.run(["git", "cat-file", "-e", "8f09c011d^{commit}"], cwd=os.path.dirname(LOG), capture_output=True).returncode == 0:
+            self.assertEqual(tf.unless_lost([real], [real]), [real])
 
 
 # machine-wait (F406 change 10): rows for class FaultIds
