@@ -1,0 +1,84 @@
+{
+  "id": "R-1231",
+  "title": "HQ: \"Sign out of all devices\" for a lost phone, and \"Needs you\" reads only open messages (F561, F554)",
+  "lane": "full",
+  "family": "A sealed sign-in that nobody can end from far away; and a count that reads finished rows each minute",
+  "findings": [
+    "openspec/changes/hq-signs-out-everywhere",
+    "F561",
+    "F554"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1231.json",
+    "deploy/hq/auth.js",
+    "deploy/hq/worker.js",
+    "deploy/hq/api.js",
+    "deploy/hq/web.js",
+    "deploy/hq/signOutAll.test.mjs",
+    "deploy/hq/needsReads.test.mjs",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "docs/system-map/features.json",
+    "openspec/changes/hq-signs-out-everywhere"
+  ],
+  "screens": [
+    "HQ, System page: the card \"Your sign-in to HQ\"",
+    "HQ, the signed-out page"
+  ],
+  "neighbour_screens": [
+    "HQ, Needs you",
+    "HQ, Log"
+  ],
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "HQ's Worker, page and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/hq-signs-out-everywhere/proposal.md"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/hq-signs-out-everywhere/review.md: 10 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/signOutAll.test.mjs 9 of 9, deploy/hq/needsReads.test.mjs 3 of 3 (2 of 3 red with the old SQL: \"SCAN feedback\")"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/hq-signs-out-everywhere/review.md \"Code review\": PASS, 5 finds, all answered",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

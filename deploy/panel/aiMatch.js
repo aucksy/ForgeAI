@@ -734,8 +734,8 @@ export async function whoIsAsking(key, fetchImpl = fetch) {
     console.warn('[ai-match] gym server refused staff_me', res.status, body.slice(0, 160));
     return { unreachable: true };
   }
-  const me = await res.json().catch((e) => {
-    console.warn('[ai-match] staff_me answer was not JSON', safeMessage(e));
+  const me = await res.json().catch(() => {
+    console.warn('[ai-match] staff_me answer was not JSON');
     return null;
   });
   if (!me || typeof me.gymId !== 'string' || !me.gymId) return { denied: true };

@@ -1,0 +1,82 @@
+{
+  "id": "R-1228",
+  "title": "When a part of MettleUp stops, the owner gets an email in 10 to 25 minutes (F559)",
+  "lane": "standard",
+  "family": "A watch that nobody watches: GitHub's timer runs 33 times in 7 days in place of 1,008, and no test or alarm said so (MONITOR-NOT-PROVEN)",
+  "findings": [
+    "openspec/changes/outage-check-on-time",
+    "F559",
+    "A-51"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1228.json",
+    "deploy/hq/outageAlarm.js",
+    "deploy/hq/outageAlarm.test.mjs",
+    "deploy/hq/alarmMail.js",
+    "deploy/hq/whatsappAlarm.js",
+    "deploy/hq/whatsappAlarm.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    ".github/workflows/watch.yml",
+    "scripts/watch/outage.mjs",
+    "scripts/watch/watch.test.mjs",
+    "docs/system-map/features.json",
+    "openspec/changes/outage-check-on-time"
+  ],
+  "screens": [
+    "none: an email to the owner"
+  ],
+  "neighbour_screens": [
+    "none"
+  ],
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "HQ's Worker, GitHub's watch and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/outage-check-on-time/proposal.md; live step 2.3 reads a run that the timer itself started"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no screen: the words of the email are in design.md B"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/outage-check-on-time/review.md: 14 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/outageAlarm.test.mjs red before (module missing), 26 of 26 after; 6 faults put into the code on purpose are each caught"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/outage-check-on-time/review.md \"Code review\": a fresh helper found 5; 1 to 3 repaired with tests that were red first, 4 and 5 are known limits",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
