@@ -227,7 +227,7 @@ describe('a copy that is still reading stops when the phone is erased', () => {
   it('signed out during the read: nothing is written; signed in again it all comes', async () => {
     const { server, sync } = await copied();
     const w = server.live('w')[0];
-    server.rows.set('w:later', { ...w, id: 'later', data: w.data!.replace('80', '77'), editedAt: Date.now() });
+    server.rows.set('w:later', { ...w, id: 'later', data: w.data!.replace('80', '77'), editedAt: w.editedAt + 1 });
     pending(true);
     const slow = slowRead(server);
     sync.setCopyApi(server.api);

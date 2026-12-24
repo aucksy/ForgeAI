@@ -64,7 +64,7 @@ describe('members under 18 (audit FN-L4-phone-cloud-backup-ai-02)', () => {
 
   it('the copy and the sign-in both check the age', () => {
     const sync = read('src/cloud/copySync.ts');
-    expect(sync).toMatch(/if \(!\(await getStoredAccount\(\)\)\) return result;\n {2}if \(await profileUnder18\(\)\) return result;/);
+    expect(sync).toMatch(/if \(!account \|\| !sitting\) return result;\n {2}if \(await profileUnder18\(\)\) return result;/);
     expect(sync).toMatch(/if \(await profileUnder18\(\)\) return;\n {4}\/\/ Never during a workout/);
     expect(read('src/store/accountStore.ts')).toMatch(/if \(await profileUnder18\(\)\) \{/);
   });
