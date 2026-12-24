@@ -197,6 +197,15 @@ features:
       # R-899: the iPhone app's In-App Purchase capability (prebuild makes ios/ fresh, so it comes from app config).
       plugins: [./modules/forge-billing/ios/withInAppPurchase.js]
 
+  - id: crash-reports-phone-part
+    name: Crashes that the screen code cannot see are reported (R-1139)
+    android: done
+    ios: done
+    reason: "iPhone reads Apple's own crash reports. Not seen on iPhone: the app closed because memory is full."
+    blocking: false
+    covers:
+      functions: [forge-crash.collect, forge-crash.done, forge-crash.testCrash]
+
   - id: shared-file-import
     name: A Hevy/Strong export shared to the app from the share menu [1a]
     android: done

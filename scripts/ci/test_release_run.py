@@ -97,6 +97,18 @@ class ReleaseRun(unittest.TestCase):
               if "upload-artifact" in str(s.get("uses")) and "mettleup-" in str(s["with"].get("path"))]
         self.assertEqual([(s["with"]["name"], s["with"].get("retention-days")) for s in up], [("forgeai-build", 1)])
 
+    def test_the_files_that_make_a_crash_readable_go_out_with_the_release(self):
+        """R-1139: the JS source map and the Kotlin/Java names, from the build job to the published release."""
+        build, publish = self.jobs["build"]["steps"], self.jobs["publish"]["steps"]
+        kept = next(s for s in build if (s.get("with") or {}).get("name") == "forgeai-build")["with"]["path"]
+        sent = next(s for s in publish if "action-gh-release" in str(s.get("uses")))["with"]["files"]
+        for files in (kept, sent):
+            self.assertLessEqual({"mettleup-*.js.map", "mettleup-*.mapping.txt"}, set(files.split()))
+        stage = next(s for s in build if s.get("name") == "Stage artifacts")["run"]
+        self.assertIn("app/build/outputs/mapping/release/mapping.txt", stage)
+        self.assertIn('cp "$NAMES" "mettleup-${GITHUB_REF_NAME}.mapping.txt"', stage)
+        self.assertRegex(stage, r"::warning::No mapping\.txt")  # a missing file never stops a release
+
     def test_the_signing_key_stays_in_the_build_job(self):
         self.assertEqual([n for n, j in self.jobs.items() if "ANDROID_KEYSTORE" in str(j)], ["build"])
 

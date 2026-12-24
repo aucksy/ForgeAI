@@ -136,6 +136,18 @@ jobs:
               tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
           tail -40 "$RUNNER_TEMP/archive.log"
 
+      # R-1139: Apple's crash reports name a place as a number only; these files turn it back into a function. Kept as
+      # long as we keep crash reports. A failed upload of them never holds back the store upload.
+      - name: Keep the files that make a crash place readable (dSYMs)
+        if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-dsyms
+          path: ${{ runner.temp }}/MettleUp.xcarchive/dSYMs
+          if-no-files-found: warn
+          retention-days: 90
+
       # R-900: seconds. The archive must hold the app with its entitlements, or the upload would make a store build
       # without associated domains (links that open the app).
       - name: Check the archive kept the app's entitlements
