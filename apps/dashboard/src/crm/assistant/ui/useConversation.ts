@@ -12,6 +12,7 @@ import { useCallback, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { getLang, t } from '../../lang/lang';
+import { checkForUpdate } from '../../logic/panelUpdate';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import * as shopApi from '../../shop/api';
 import { saveDiet } from '../../shop/bodyApi';
@@ -116,6 +117,8 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
       }
       noteLeft(data.today, r.left);
       const cards = cardsFor(r.actions, data, newId);
+      // R-1202: an answer this page does not know can mean that the page is old: the line at the top then says so.
+      if (cards.length === 0) void checkForUpdate(true);
       updateTurn(id, (t) => ({
         ...t,
         status: 'done',

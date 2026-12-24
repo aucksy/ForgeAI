@@ -199,7 +199,8 @@ describe('Monday summary', () => {
           { amountP: 70000, paidOn: '2026-11-02', voided: false },
         ] as never,
         memberships: [],
-        members: [{ joinedOn: '2026-10-30' }, { joinedOn: '2026-10-01' }] as never,
+        // R-1202: an archived member is not counted, as in Today's numbers.
+        members: [{ joinedOn: '2026-10-30' }, { joinedOn: '2026-10-01' }, { joinedOn: '2026-10-29', archived: true }] as never,
         visits: [{ visitedOn: '2026-10-27' }, { visitedOn: '2026-11-02' }] as never,
         enquiries: [],
       },

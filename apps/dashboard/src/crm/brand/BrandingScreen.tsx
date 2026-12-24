@@ -22,8 +22,10 @@ import { JoinCodeCard } from '../shop/JoinCode';
 import { useShop } from '../shop/ShopProvider';
 import { useCrm } from '../store';
 import { tickGetStarted } from '../ui/GetStartedCard';
+import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, ErrorBanner, PageHeader, SectionTitle, Sheet, Toast, color, font, radius, space, useIsCompact } from '../ui/kit';
 import { navigate } from '../ui/router';
+import { forgetTyped, useUnsavedWork } from '../ui/unsavedWork';
 import { CLEAR_ARGS, LOGO_WORDS, brandErrorWords, logoSuggestionLines, draftChanged, draftFromBrand, hexError, previewPalette, saveArgs, shortcutColoursOf, type BrandDraft } from './brandLogic';
 import { LogoError, prepareLogo, readLogoColours, readSavedLogoColours, uploadGymLogo, type LogoPrep } from './logoUpload';
 import { gymLogos } from './GymLogo';
@@ -117,6 +119,8 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   const palette = live ?? lastGood.current ?? previewPalette(draftFromBrand(null))!;
   const report = useMemo(() => (live ? brandReport(live) : []), [live]);
 
+  useUnsavedWork(load.state === 'ready' && draftChanged(draft, load.saved));
+
   if (load.state === 'loading') {
     return (
       <Card>
@@ -152,6 +156,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
       gymLogos.set(cloudGymId, next);
       setDraft(draftFromBrand(next));
       tickGetStarted(gymId, 'brand');
+      forgetTyped();
       flash(savedWords());
     } catch (e) {
       setError(brandErrorWords(e));
@@ -189,6 +194,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   return (
     <>
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      <AppReachLine margin={`0 0 ${space.lg}px`} />
       <div
         style={{
           display: 'grid',

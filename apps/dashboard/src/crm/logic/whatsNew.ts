@@ -1061,6 +1061,15 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-small-truths (R-1202): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-desk-small-truths',
+    lines: [
+      { text: 'When MettleUp is updated while you have it open, a line at the top now says so, with a Reload button.' },
+      { text: 'Gym timings: before you save, the page now says “Not saved yet”, so you know what members really see.' },
+      { text: '“Download all your gym’s data”: the times in the Excel file are now India time. Before, they were 5 and a half hours behind.' },
+    ],
+  },
+  {
     // desk-alerts-reach-someone (R-1200): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. The first
     // line goes in only when migration 0197 is live. Words: member-words.
     id: 'pending-desk-alerts',

@@ -60,7 +60,9 @@ import { navigate } from '../router';
 import { tickGetStarted } from '../GetStartedCard';
 import { useCrm } from '../../store';
 import { ChoiceRow } from './WorkoutPlans';
+import { AppReachLine } from '../AppReachLine';
 import { DayField } from '../DayField';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; saved: TimingsAnswer };
 
@@ -222,6 +224,9 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
     return payload ? openStatus(payload, Date.now()).line : null;
   }, [draft, today]);
 
+  // Also a template that was only tapped, and never saved.
+  useUnsavedWork(draft !== null && (!saved.hours || timingsChanged(draft, saved.hours, today)));
+
   if (!draft) {
     return (
       <Card>
@@ -233,6 +238,7 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
           ))}
         </div>
         <p style={{ ...quiet, fontSize: 13, marginTop: space.md }}>{MEMBERS_SEE_TIMINGS}</p>
+        <AppReachLine />
         {/* "Removed" is said here: the editor is gone once the timings are. */}
         {toast && <Toast message={toast} />}
       </Card>
@@ -255,6 +261,7 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
       const answer = await timingsApi.saveTimings(ownerKey, payload);
       onSaved(answer);
       setDraft(answer.hours);
+      forgetTyped();
       flash(TIMINGS_SAVED);
     } catch (e) {
       console.warn('[ForgeErr] gym timings: saving', e);
@@ -286,15 +293,20 @@ function TimingsEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: 
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <Card style={{ marginBottom: space.lg }}>
         <p aria-live="polite" style={{ ...quiet, color: color.ink }}>
-          {preview ? (
+          {saved.hours && !changed ? (
             <>
-              Right now members see: <strong>{preview}</strong>
+              Right now members see: <strong>{openStatus(saved.hours, Date.now()).line}</strong>
+            </>
+          ) : preview ? (
+            <>
+              Not saved yet. After you save, members see: <strong>{preview}</strong>
             </>
           ) : (
             'Fix the times below to see what members will see.'
           )}
         </p>
         <p style={{ ...quiet, fontSize: 13, marginTop: space.xs }}>{MEMBERS_SEE_TIMINGS}</p>
+        <AppReachLine />
         {saved.hours && saved.updatedAt && (
           <p style={{ ...quiet, fontSize: 12, color: color.inkMuted, marginTop: space.xs }}>
             {`Last saved ${formatDay(dateISOFromEpoch(saved.updatedAt))}${saved.updatedByName ? ` by ${saved.updatedByName}` : ''}.`}

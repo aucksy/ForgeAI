@@ -3,7 +3,8 @@
  * R-449: the owner's "MettleUp access" card (let MettleUp support look, and every look) lives here, under
  * the questions, where an owner goes when support needs to see his records (it was under Settings → Sign-in & data).
  * F209: a question sent here is paid from the gym's AI credits (the sign-in key goes with it). With no credit left the
- * answer comes from the help pages; the owner then gets a button to the AI Assistant, where the credits are.
+ * answer comes from the help pages; the owner then gets "Ask for credits" (R-1202: starts the message, sends nothing) and a
+ * button to the AI Assistant, where the credits are.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   FEEDBACK_MAX,
   FEEDBACK_WORDS,
+  asksForCredits,
   markHistorySeen,
   rateHelp,
   readHistory,
@@ -20,6 +22,7 @@ import {
 } from '../../logic/feedback';
 import { anyWaiting, HELP_HISTORY_WORDS as H, questionShows, type HelpQuestion } from '../../logic/helpHistory';
 import { useAuth, useCan } from '../../auth/AuthProvider';
+import { t } from '../../lang/lang';
 import { ForgeAccessCard } from '../ForgeAccessCard';
 import { Button, Card, PageHeader, TextField, color, font, space } from '../kit';
 import { navigate } from '../router';
@@ -29,7 +32,8 @@ const POLL_MS = 5_000;
 export function FeedbackScreen() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; words: string; reply?: HelpReply } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; words: string; reply?: HelpReply; aboutCredits?: boolean } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [rated, setRated] = useState<'yes' | 'no' | null>(null);
   // MettleUp access: owners of an online gym only (the server refuses anyone else), as on Settings before.
   const session = useAuth().session;
@@ -53,10 +57,17 @@ export function FeedbackScreen() {
     setSending(false);
     if (r.ok) {
       setText('');
-      setNote({ ok: true, words: FEEDBACK_WORDS.sent, reply: r.reply });
+      setNote({ ok: true, words: FEEDBACK_WORDS.sent, reply: r.reply, aboutCredits: asksForCredits(text) });
     } else {
       setNote({ ok: false, words: r.words });
     }
+  };
+
+  /** R-1202: starts the message for the owner; he adds the number and taps "Send". */
+  const askForCredits = () => {
+    setNote(null);
+    setText(t(FEEDBACK_WORDS.creditsStart));
+    box.current?.querySelector('textarea')?.focus();
   };
 
   return (
@@ -64,22 +75,31 @@ export function FeedbackScreen() {
       <PageHeader title="Help and feedback" />
       <Card>
         <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, lineHeight: 1.5, color: color.inkSecondary }}>{FEEDBACK_WORDS.intro}</p>
-        <TextField
-          label="Your message"
-          value={text}
-          onChange={(v) => {
-            setText(v.slice(0, FEEDBACK_MAX));
-            if (note?.ok) setNote(null);
-          }}
-          multiline
-        />
+        <div ref={box}>
+          <TextField
+            label="Your message"
+            value={text}
+            onChange={(v) => {
+              setText(v.slice(0, FEEDBACK_MAX));
+              if (note?.ok) setNote(null);
+            }}
+            multiline
+          />
+        </div>
         <p style={{ margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkMuted }}>{FEEDBACK_WORDS.aiPrivacy}</p>
         {note?.reply?.credits ? (
           // F209: the AI was not asked (no credit left, or today's AI questions used): the help pages' answer.
           <div role="status" style={{ marginTop: space.md, padding: space.md, borderRadius: 12, border: `1px solid ${color.border}`, background: color.surfaceSunken }}>
-            <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, lineHeight: 1.5, color: color.ink, whiteSpace: 'pre-wrap' }}>{note.reply.text}</p>
+            <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, lineHeight: 1.5, color: color.ink, whiteSpace: 'pre-wrap' }}>{note.aboutCredits ? note.reply.text.replace(FEEDBACK_WORDS.serverAsk, '') : note.reply.text}</p>
             {note.reply.credits === 'no_credits' && owner ? (
-              <div style={{ marginTop: space.sm }}>
+              <div style={{ marginTop: space.sm, display: 'grid', justifyItems: 'start', gap: space.sm }}>
+                {note.aboutCredits ? (
+                  <p style={{ margin: 0, fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.goodText }}>{t(FEEDBACK_WORDS.creditsAsked)}</p>
+                ) : (
+                  <Button variant="ghost" onClick={askForCredits} data-testid="credits-ask">
+                    {t(FEEDBACK_WORDS.askCredits)}
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={() => navigate('/assistant')}>
                   {FEEDBACK_WORDS.getCredits}
                 </Button>
