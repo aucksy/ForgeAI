@@ -127,7 +127,6 @@ set-row-delete  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of th
 set-row-fix  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 set-row-keep  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 set-row-start-the-timer-for  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
-share-sheet-share-picture  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 share-text-row-press  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 strength-level-line-open-body-weight  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 strength-level-line-what-this-means  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it

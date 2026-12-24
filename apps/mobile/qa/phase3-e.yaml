@@ -219,7 +219,9 @@ appId: com.mettleup.app
     env:
       FIND: 'Share picture'
 # R-1141: two quick taps open ONE share menu (the button's own guard, ShareSheet.tsx).
-- doubleTapOn: "Share picture"
+# in-view: the look just above found this same button by its words
+- doubleTapOn:
+    id: "share-sheet-share-picture"
 # Android's share menu (the chooser) lists the apps that can take a picture. Assert text only the
 # SYSTEM chooser shows: ForgeAI's own sheet says "Share picture", which an old loose regex matched.
 - extendedWaitUntil:
