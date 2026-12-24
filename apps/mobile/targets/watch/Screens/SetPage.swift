@@ -49,12 +49,18 @@ private struct SetPageBody: View {
       Spacer(minLength: 0)
       numbers(step).frame(height: screen.c(step.box))
       Spacer(minLength: 0)
-      done(height: screen.c(step.done))
+      done(height: doneHeight(step))
       Gap(screen.c(Look.block))
     }
     .frame(width: screen.width, height: screen.room, alignment: .top)
 
-    if let heart = face.heart {
+    if face.moved && face.isNew {
+      TopWords(
+        words: Words(
+          "newExercise", WatchWords.newExercise, size: max(screen.c(15), Look.smallest), weight: paint.weight(.bold),
+          color: paint.accent, room: screen.c(130), line: Look.tight),
+        screen: screen)
+    } else if let heart = face.heart {
       TopHeart(heart: heart, screen: screen, paint: paint)
     }
     crownLine
@@ -75,16 +81,18 @@ private struct SetPageBody: View {
     var step = Look.setSteps[0]
     for next in Look.setSteps {
       step = next
-      let needed = lines + screen.c(next.box + next.done + Look.block + 2 * Look.apart)
+      let needed = lines + doneHeight(next) + screen.c(next.box + Look.block + 2 * Look.apart)
       if needed <= screen.room + 0.01 { break }
     }
     return step
   }
 
+  private func doneHeight(_ step: Step) -> CGFloat { max(screen.c(step.done), Look.lowestButton) }
+
   // MARK: "New exercise", "Warm-up", "Drop set"
 
   private var kind: String { WatchWords.kindOfSet(row) }
-  private var hasTag: Bool { face.isNew || !kind.isEmpty }
+  private var hasTag: Bool { !face.moved && (face.isNew || !kind.isEmpty) }
   private var tagSize: CGFloat { max(screen.c(15), Look.smallest) }
 
   private var tagLine: some View {
@@ -138,9 +146,11 @@ private struct SetPageBody: View {
 
   @ViewBuilder private func numbers(_ step: Step) -> some View {
     if row.wOn && row.rOn {
-      let wide = (blocks - screen.c(Look.blockGap)) / 2
+      // At least 6 real points: a finger must not hit the wrong box.
+      let gap = max(screen.c(Look.blockGap), 6)
+      let wide = (blocks - gap) / 2
       let size = min(numberSize(weightText, step, in: wide), numberSize(repsText, step, in: wide))
-      HStack(spacing: screen.c(Look.blockGap)) {
+      HStack(spacing: gap) {
         box(.weight, size: size, width: wide, height: screen.c(step.box))
         box(.reps, size: size, width: wide, height: screen.c(step.box))
       }
@@ -210,6 +220,7 @@ private struct SetPageBody: View {
             line: Look.tight, equalWidth: true, inside: tag + "Box")
           label(tag + "Unit", unit, inside: tag + "Box")
         }
+        .offset(y: -screen.c(Look.unitUp))
       }
     }
   }
@@ -232,14 +243,23 @@ private struct SetPageBody: View {
 
   private func done(height: CGFloat) -> some View {
     let works = LogRules.canLog(row, w: face.w, r: face.r)
-    return Tap(WatchWords.done, action: onDone) {
+    let color = works ? paint.doneMark : paint.greyMark
+    let named = face.moved && !kind.isEmpty
+    return Tap(named ? "\(WatchWords.done), \(kind)" : WatchWords.done, action: onDone) {
       ZStack {
         Plate(
           tag: "doneBox", width: blocks, height: height, corner: height / 2,
           fill: works ? paint.doneFill : paint.buttonFill, line: paint.buttonLine, lineWidth: screen.c(1))
-        Mark(
-          tag: "doneMark", name: Symbol.check.rawValue, size: screen.c(22),
-          color: works ? paint.doneMark : paint.greyMark, weight: .bold, inside: "doneBox")
+        HStack(spacing: screen.c(8)) {
+          Mark(
+            tag: "doneMark", name: Symbol.check.rawValue, size: screen.c(named ? 19 : 22), color: color, weight: .bold,
+            inside: "doneBox")
+          if named {
+            Words(
+              "kind", kind, size: screen.c(20), weight: paint.weight(.extrabold), color: color, room: screen.c(120),
+              inside: "doneBox")
+          }
+        }
       }
     }
     .disabled(!works)

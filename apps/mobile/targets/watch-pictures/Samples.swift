@@ -35,10 +35,19 @@ enum Samples {
     case "W33-long-name-new-warm-up":
       return set(
         row(longName, "Warm-up 1 of 2", last: "137.5 lb × 10", w: 137.5, r: 10, warm: true), unit: "lb", isNew: true)
+    case "W47-new-exercise-b":
+      return set(
+        row("Squat", "Warm-up 1 of 2", last: "20 kg × 10", w: 20, r: 10, warm: true), isNew: true, moved: true)
+    case "W48-long-name-b":
+      return set(
+        row(longName, "Warm-up 1 of 2", last: "137.5 lb × 10", w: 137.5, r: 10, warm: true), unit: "lb", isNew: true,
+        moved: true)
 
     // MARK: How hard was it?
     case "W12-effort", "D12-effort":
       return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart))
+    case "W49-effort-b":
+      return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart, moved: true))
 
     // MARK: Rest
     case "W13-rest-a":
@@ -52,6 +61,11 @@ enum Samples {
       return .rest(rest(look: .big))
     case "W46-rest-b-second-page":
       return .rest(rest(look: .more))
+    case "W50-rest-long-name-a":
+      return .rest(rest(name: longName, previous: WatchWords.previous("137.5 lb × 10"), next: heavySet))
+    case "W51-rest-long-name-b":
+      return .rest(
+        rest(name: longName, previous: WatchWords.previous("137.5 lb × 10"), next: heavySet, look: .big))
     case "W15-rest-check-strap":
       return .rest(rest(heart: .checkStrap))
     case "W16-rest-no-heart-no-steps":
@@ -148,10 +162,11 @@ enum Samples {
   }
 
   private static func set(
-    _ row: LinkRow, unit: String = "kg", picked: Box = .none, isNew: Bool = false
+    _ row: LinkRow, unit: String = "kg", picked: Box = .none, isNew: Bool = false, moved: Bool = false
   ) -> WatchFace {
     .set(
-      SetFace(workout: 1, row: row, unit: unit, w: row.w, r: row.r, picked: picked, isNew: isNew, heart: heart))
+      SetFace(
+        workout: 1, row: row, unit: unit, w: row.w, r: row.r, picked: picked, isNew: isNew, heart: heart, moved: moved))
   }
 
   private static func benchPress(w: Double = 20, picked: Box = .none, tip: Bool = false) -> SetFace {
@@ -161,6 +176,9 @@ enum Samples {
   }
 
   private static let nextSet = row("Bench Press", "Set 3 of 4", last: "60 kg × 8", goal: "62.5 kg × 8", w: 62.5, r: 8)
+  /// The widest numbers of a rest page.
+  private static let heavySet = row(
+    longName, "Set 3 of 4", last: "137.5 lb × 10", goal: "142.5 lb × 12", w: 142.5, r: 12)
   private static let otherExercise = row(
     "Incline Dumbbell Press", "Set 1 of 3", last: "20 kg × 12", goal: "22.5 kg × 11", w: 22.5, r: 11)
 

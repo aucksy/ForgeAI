@@ -31,6 +31,8 @@ enum WatchWords {
   /// Under the 6 and under the 10.
   static let effortEasy = "easy"
   static let effortMax = "max"
+  /// Look B: both in one line under the question.
+  static let effortScale = "6 easy · 10 max"
   static let skip = "Skip"
 
   // MARK: Rest

@@ -52,3 +52,21 @@ link. The 37 older pages are the same; their repairs above come with the first b
 | 32 | W43 | "Shows heart rate" is not true for a member who said no | P3 | Repair, new words: "can show" |
 | 33 | W43 | White text, grey on W31, W41, W44 | P4 | Repair: the same grey |
 | 34 | W44 | The link says "Show", but it turns something on, and it is thin text | P3 | Repair: "Turn on heart rate and steps", as a dark button like "OK" on W24 |
+
+## The calm look, first pictures (24 Dec 2026, run 51534128512, 40 and 46 mm)
+
+Two fresh critics (a screen critic; a design director with the impeccable critique) and the builder looked at 11 pages, old beside new. Marks out of 10 (critic 1 calm and quick / critic 2):
+
+| Page | Marks | Would he refuse it again? | Repair |
+|---|---|---|---|
+| Next set | 8, 8 / 7 | No | Done 38 pt |
+| New exercise, short name | - / 6 | No | Version B |
+| New exercise, long name, warm-up | 3, 4 / 4 | **Yes**: four lines on one heap | Version B; "reps" away from the line |
+| Rest A | 6, 7 / 5 | **One says yes**: the countdown row | Countdown 45, 9 free at both sides |
+| Rest B | 7, 9 / 7 | No | Dots beside the countdown, buttons 38 pt |
+| Rest B, second page | 8, 7 / 8 | No | Small countdown clear of the edge line |
+| Rest over | 7, 7 / 7 | No | "Rest over" smaller |
+| How hard was it? | 4, 5 / 6 | **One says yes**: the grid | One grey, 6 pt between, version B |
+| Dim pages | - / 8 and 7 | No | They follow |
+
+Both critics pick rest B. Repairs: design.md 4a, "Repair round". New pictures: run ____.

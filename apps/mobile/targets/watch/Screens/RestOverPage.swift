@@ -50,7 +50,7 @@ private struct RestOverBody: View {
       Line(
         gap: 0,
         words: Words(
-          "restOver", WatchWords.restOver, size: screen.c(face.goal.isEmpty ? 34 : 24),
+          "restOver", WatchWords.restOver, size: screen.c(face.goal.isEmpty ? 34 : 20),
           weight: paint.weight(.extrabold), color: ink, room: room))
     ]
     if !face.status.isEmpty {

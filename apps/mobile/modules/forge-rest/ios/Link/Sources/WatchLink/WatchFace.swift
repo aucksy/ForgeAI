@@ -36,6 +36,9 @@ struct SetFace: Equatable, Sendable {
   var heart: Heart?
   /// "Tap a number, turn the crown" stands in the place of the previous numbers.
   var tip: Bool = false
+  /// Look B (design.md section 4a): "New exercise" stands on the line of the clock in place of the heart rate, and
+  /// "Warm-up" or "Drop set" stands in Done.
+  var moved: Bool = false
 }
 
 struct EffortFace: Equatable, Sendable {
@@ -44,6 +47,8 @@ struct EffortFace: Equatable, Sendable {
   /// The share of the 4 seconds that is left, 1 down to 0.
   var left: Double
   var heart: Heart?
+  /// Look B: the set stands on the line of the clock in place of the heart rate, and "6 easy · 10 max" under the question.
+  var moved: Bool = false
 }
 
 struct RestFace: Equatable, Sendable {

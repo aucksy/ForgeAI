@@ -33,14 +33,15 @@ NAMES = FIRST + (
     "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
     "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
     "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
-    "W45-rest-over-new-exercise", "W46-rest-b-second-page")
+    "W45-rest-over-new-exercise", "W46-rest-b-second-page", "W47-new-exercise-b", "W48-long-name-b", "W49-effort-b",
+    "W50-rest-long-name-a", "W51-rest-long-name-b")
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
 CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm"
-MOST_LINES, CLEAR = 5, 6                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
+MOST_LINES, CLEAR, HEAP, FINGER = 5, 6, 3, 5.5                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
 FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
 
 
@@ -132,7 +133,8 @@ def alone(facts: dict) -> list[str]:
 
 def calm(facts: dict) -> list[str]:
     """Too much on one page (his words of 24 Dec 2026: "way too crammed up"): too many lines of words under the clock, or
-    three lines and more on one heap: fewer than two clear spaces between the groups."""
+    three lines and more on one heap: fewer than two clear spaces between the groups; four lines of free text with no
+    clear space between them; or two buttons so near that a wet finger hits the wrong one (real points)."""
     unit = facts["width"] / 208
     low = [f for f in facts["facts"] if f["frame"][1] + f["frame"][3] / 2 > facts["T"]]
     words = [f for f in low if f.get("text")]
@@ -140,9 +142,13 @@ def calm(facts: dict) -> list[str]:
     for f in words:
         largest[f.get("inside", "")] = max(largest.get(f.get("inside", ""), 0), f["size"])
     middles: list[float] = []
+    free: list[tuple[float, float]] = []
     for f in words:
         if f.get("inside") and f["size"] < largest[f["inside"]]:
             continue                       # "kg" under its number: one thing to read
+        if not f.get("inside"):
+            lines = len(f.get("lines") or [1])
+            free += [(f["frame"][1] + f["frame"][3] / lines * i, f["frame"][3] / lines) for i in range(lines)]
         x, y, w, h = f["frame"]
         count = len(f.get("lines") or [1])
         for i in range(count):
@@ -159,6 +165,22 @@ def calm(facts: dict) -> list[str]:
     found = []
     if len(middles) > MOST_LINES:
         found.append(f"{len(middles)} lines of words, at most {MOST_LINES}")
+    heap, last = 0, None
+    for y, h in sorted(free):
+        if last is None or y - last[1] >= CLEAR * unit:
+            heap = 0
+        if last is None or y - last[0] > 5:
+            heap += 1                      # words side by side are one line
+        last = (y, y + h)
+        if heap == HEAP + 1:
+            found.append(f"{heap} lines of words on one heap, at most {HEAP}")
+    boxes = [f for f in low if f["tag"].endswith("Box") and f["tag"] != "pillBox"]
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            wide, high = overlap(a["frame"], b["frame"])
+            apart = max(-wide, -high)
+            if 0 <= apart < FINGER:
+                found.append(f'{a["tag"]} and {b["tag"]}: {apart:.1f} points between two buttons, at least {FINGER}')
     if len(middles) >= 3 and clear < 2:
         found.append(f"{len(middles)} lines of words with {clear} clear space(s) between them, at least 2")
     return found

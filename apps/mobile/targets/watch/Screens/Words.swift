@@ -359,11 +359,28 @@ struct PressLook: ButtonStyle {
   }
 }
 
+/// One short text on the line of Apple's clock, where the heart rate stands on the other pages (look B).
+struct TopWords: View {
+  let words: Words
+  let screen: Screen
+  /// The free space at its left, in c.
+  var side: CGFloat = 22
+
+  var body: some View {
+    let row = screen.c(24)
+    words
+      .frame(height: row)
+      .offset(x: screen.c(side), y: screen.clockMiddle - row / 2)
+  }
+}
+
 /// The heart rate on the line of Apple's clock: set page, effort page and "Not saved".
 struct TopHeart: View {
   let heart: Heart
   let screen: Screen
   let paint: Paint
+  /// The free space at its left, in c: more on a page with the edge line, which goes round the corner there.
+  var side: CGFloat = 22
 
   var body: some View {
     let row = screen.c(24)
@@ -373,7 +390,7 @@ struct TopHeart: View {
     }
     .fixedSize()
     .frame(height: row)
-    .offset(x: screen.c(22), y: screen.clockMiddle - row / 2)
+    .offset(x: screen.c(side), y: screen.clockMiddle - row / 2)
   }
 
   private var words: Words {

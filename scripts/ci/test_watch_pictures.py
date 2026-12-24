@@ -71,10 +71,20 @@ class Facts(unittest.TestCase):
                                       *(fact(str(i), [20, 121 + 26 * i, 160, 18], "x") for i in range(3)))),
                          ["6 lines of words, at most 5"])
 
-    def test_43_names_each_one_time_his_two_first_and_the_second_page_of_rest_b_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (43, 43, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-3:], ("W44-nothing-open-with-link", "W45-rest-over-new-exercise",
-                                           "W46-rest-b-second-page"))
+    def test_four_lines_on_one_heap_and_two_buttons_too_near(self):
+        """Run 51534128512: the long name with "New exercise" and the previous numbers, and the eight effort buttons 3
+        apart. The first check let both pass; two critics did not."""
+        lines = (fact("name", [12, 54, 184, 38], "a b", lines=["a", "b"]), fact("new", [20, 94, 80, 18], "New exercise"),
+                 fact("kind", [104, 94, 60, 18], "Warm-up"), fact("third", [15, 114, 178, 17], "Previous workout"))
+        self.assertEqual(wp.calm(page(*lines, fact("doneBox", [12, 190, 184, 46]), fact("x", [12, 145, 20, 20], "x"))),
+                         ["4 lines of words on one heap, at most 3"])
+        near = page(fact("6Box", [12, 100, 43, 46]), fact("7Box", [59, 100, 43, 46]), fact("8Box", [12, 152, 43, 46]))
+        self.assertEqual(wp.calm(near), ["6Box and 7Box: 4.0 points between two buttons, at least 5.5"])
+
+    def test_48_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (48, 48, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-5:], ("W47-new-exercise-b", "W48-long-name-b", "W49-effort-b", "W50-rest-long-name-a",
+                                           "W51-rest-long-name-b"))
 
     def test_a_run_can_take_only_the_named_pictures_and_watches(self):
         names, watches = wp.chosen("W01, W13,W46", "40mm,46mm")

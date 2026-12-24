@@ -45,8 +45,6 @@ private struct RestPageBody: View {
       }
     }
     .frame(width: screen.width, height: screen.room, alignment: .top)
-
-    if face.look != .all && !paint.dim { pageDots }
   }
 
   // MARK: The three pages
@@ -55,12 +53,12 @@ private struct RestPageBody: View {
   private var pageA: some View {
     VStack(spacing: 0) {
       nameRow
-      countdownRow(size: 48) {
+      countdownRow(size: 45) {
         if !paint.dim {
           circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, action: onMinus)
-            .position(x: screen.c(32), y: screen.c(24))
+            .position(x: screen.c(31), y: screen.c(22.5))
           circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, action: onPlus)
-            .position(x: screen.c(176), y: screen.c(24))
+            .position(x: screen.c(177), y: screen.c(22.5))
         }
       }
       Spacer(minLength: 0)
@@ -74,25 +72,32 @@ private struct RestPageBody: View {
 
   /// The countdown from side to side; the two buttons in the corners, with the heart rate between them.
   private var pageB: some View {
-    VStack(spacing: 0) {
+    let button = max(screen.c(44), Look.lowestButton)
+    return VStack(spacing: 0) {
       nameRow
-      countdownRow(size: 72) { EmptyView() }
+      countdownRow(size: Self.bigCountdown) {
+        if !paint.dim { pageDots.position(x: screen.c(194), y: screen.c(Self.bigCountdown / 2)) }
+      }
+      Spacer(minLength: 0)
       orangeLine
       if !face.status.isEmpty { quietLine }
       Spacer(minLength: 0)
       ZStack {
         if !paint.dim {
-          circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, action: onMinus)
-            .position(x: screen.c(42), y: screen.c(20))
-          circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, action: onPlus)
-            .position(x: screen.c(166), y: screen.c(20))
+          circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, size: button, action: onMinus)
+            .position(x: screen.c(42), y: button / 2)
+          circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, size: button, action: onPlus)
+            .position(x: screen.c(166), y: button / 2)
         }
         if let heart = face.heart { heartRow(heart) }
       }
-      .frame(width: screen.width, height: screen.c(40))
-      Gap(screen.c(20))
+      .frame(width: screen.width, height: button)
+      Gap(screen.c(18))
     }
   }
+
+  /// The countdown of look B, in c.
+  private static let bigCountdown: CGFloat = 66
 
   /// One turn of the crown down: the previous numbers and the steps, large. The countdown stays, small, at the top.
   private var secondPageOfB: some View {
@@ -114,7 +119,8 @@ private struct RestPageBody: View {
         "countdown", clockText, size: screen.c(20), weight: paint.weight(.bold), color: paint.accent,
         room: screen.c(80), line: Look.tight, equalWidth: true
       )
-      .offset(x: screen.c(24), y: screen.clockMiddle - screen.c(10))
+      .offset(x: screen.c(38), y: screen.clockMiddle - screen.c(10))
+      if !paint.dim { pageDots.position(x: screen.c(194), y: screen.room / 2) }
     }
   }
 
@@ -142,7 +148,6 @@ private struct RestPageBody: View {
       Circle().fill(first ? paint.ink : paint.greyMark).frame(width: screen.c(5), height: screen.c(5))
       Circle().fill(first ? paint.greyMark : paint.ink).frame(width: screen.c(5), height: screen.c(5))
     }
-    .position(x: screen.width - screen.c(14), y: screen.room / 2)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
@@ -197,7 +202,7 @@ private struct RestPageBody: View {
     let besideButtons = face.look == .all && !paint.dim
     return Words(
       "countdown", clockText, size: screen.c(size), weight: paint.weight(.extrabold), color: color,
-      room: besideButtons ? screen.c(102) : room, line: Look.tight, equalWidth: true)
+      room: besideButtons ? screen.c(98) : room - screen.c(12), line: Look.tight, equalWidth: true)
   }
 
   private func countdownRow<Buttons: View>(size: CGFloat, @ViewBuilder buttons: () -> Buttons) -> some View {
@@ -233,11 +238,14 @@ private struct RestPageBody: View {
 
   private func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
-  private func circle(_ tag: String, _ text: String, spoken: String, action: @escaping () -> Void) -> some View {
-    Tap(spoken, action: action) {
+  /// `size` in points; nil = the smaller button beside the countdown of page A.
+  private func circle(
+    _ tag: String, _ text: String, spoken: String, size: CGFloat? = nil, action: @escaping () -> Void
+  ) -> some View {
+    let wide = size ?? screen.c(40)
+    return Tap(spoken, action: action) {
       ZStack {
-        Plate(
-          tag: tag + "Box", width: screen.c(40), height: screen.c(40), corner: screen.c(20), fill: paint.buttonFill)
+        Plate(tag: tag + "Box", width: wide, height: wide, corner: wide / 2, fill: paint.buttonFill)
         Words(
           tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.buttonGrey, room: screen.c(38),
           inside: tag + "Box")

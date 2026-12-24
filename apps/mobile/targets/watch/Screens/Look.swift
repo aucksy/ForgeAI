@@ -29,12 +29,17 @@ enum Look {
   /// The set page takes the first of these that leaves `apart` between its groups: the height of the boxes, the largest
   /// number in them, and the height of Done.
   static let setSteps: [(box: CGFloat, number: CGFloat, done: CGFloat)] = [
-    (box: 62, number: 36, done: 46),
-    (box: 58, number: 34, done: 44),
-    (box: 54, number: 32, done: 44),
-    (box: 50, number: 30, done: 42),
-    (box: 46, number: 28, done: 40),
+    (box: 62, number: 36, done: 48),
+    (box: 58, number: 34, done: 48),
+    (box: 54, number: 32, done: 48),
+    (box: 51, number: 29, done: 46),
+    (box: 48, number: 26, done: 44),
   ]
+
+  /// Real points on the watch: no main button is lower, also on the small watch.
+  static let lowestButton: CGFloat = 38
+  /// The unit under a number stays this far from the line around its box.
+  static let unitUp: CGFloat = 3
 
   /// The bottom margin of a page with the edge line, and the side margin of its words.
   static let bottomWithLine: CGFloat = 16
@@ -130,7 +135,7 @@ struct Paint {
   let dim: Bool
 
   var ink: Color { dim ? Color(rgb: 0xBDBDBD) : .white }
-  var grey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xA0A0A0) }
+  var grey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xB0B0B0) }
   var accent: Color { dim ? Color(rgb: 0xB9592C) : Color(rgb: 0xF26B2A) }
 
   var boxFill: Color { dim ? .clear : Color(rgb: 0x161616) }
