@@ -11,7 +11,9 @@ for p in [q for q in sys.argv[1:] if os.path.isfile(q)]:
         x, y, w, h, area = st[i]
         if 2 * k * k <= area <= 60 * k * k and max(w, h) < 11 * k:
             r = g[max(0, y - 3):y + h + 3, max(0, x - 3):x + w + 3]
-            if np.median(r) - g[lab == i].mean() > 25:
+            sp = np.zeros(r.shape, np.uint8); y0, x0 = max(0, y - 3), max(0, x - 3); sp[lab[y0:y0 + r.shape[0], x0:x0 + r.shape[1]] == i] = 1
+            ring = r[(cv2.dilate(sp, np.ones((7, 7), np.uint8)) - cv2.dilate(sp, np.ones((3, 3), np.uint8))) > 0]   # clean all round = a lone spot; a piece of a line goes on into this ring
+            if len(ring) and np.median(r) - g[lab == i].mean() > 25 and ring.min() > 110:
                 hits.append((int(ce[i][0]), int(ce[i][1]), int(area)))
     bad += len(hits); print("DOTS", p.split("/")[-1], len(hits), hits[:12])
 print("CHECK", "PASS" if not bad else "FAIL", "tiny black dots =", bad)

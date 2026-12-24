@@ -346,7 +346,7 @@ def muscle_skin(name="FA_Skin"):
     mat = bpy.data.materials.get(name)
     if mat:
         return mat
-    mat = toon_material(name, *TOON["skin"], over=("fa_scalp", 0.5, TOON["hair"]), flat_attr="fa_face")
+    mat = toon_material(name, *TOON["skin"], over=("fa_scalp", float(os.environ.get("FA_SCALP_AT", 0.78)), TOON["hair"]), flat_attr="fa_face")
     N = mat.node_tree.nodes; L = mat.node_tree.links
     g = next(n for n in N if n.type == "GROUP")
     ch = []
@@ -415,6 +415,8 @@ def add_outline(ob, width=None):
         if len(me.materials) == 0:
             me.materials.append(bpy.data.materials.new(ob.name + "_Base"))
         me.materials.append(mat)
+    if MUSCLE and width is None and "_Grip" in ob.name:   # a thick shell round the handle came through the skin of the closed hand (white scraps)
+        width = float(os.environ.get("FA_HULL_GRIP", 0.0004))
     idx = [m.name if m else "" for m in me.materials].index(mat.name)
     sc = max(1e-6, sorted(abs(s) for s in ob.matrix_world.to_scale())[1])   # median: a rod is stretched along one axis only
     s = ob.modifiers.new("FA_Outline", "SOLIDIFY")

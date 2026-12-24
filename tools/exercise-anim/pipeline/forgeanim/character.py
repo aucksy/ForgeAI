@@ -223,7 +223,7 @@ def _cut_field(bm, f):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in newv and f(v.co) < 0], context="VERTS")
 
 
-def _shell(body, keep, name, mat, gap, thick, field=None):
+def _shell(body, keep, name, mat, gap, thick, field=None, smooth=0):
     """A cloth shell grown from the body's own faces (the shorts method): the faces whose vertices are all in `keep`
     (a per-vertex bool list) and on the real skin, pushed out by `gap` along the normal and given `thick`ness; then
     cut along `field` = 0 (a function of the rest position) for clean edges. Follows the rig for free."""
@@ -244,6 +244,15 @@ def _shell(body, keep, name, mat, gap, thick, field=None):
     bm = bmesh.new(); bm.from_mesh(sh.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in faces], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    if smooth:   # calm the stepped edge: each edge point moves toward the middle of its two neighbours on the edge
+        for _ in range(smooth):
+            new = {}
+            for v in bm.verts:
+                nb = [e.other_vert(v).co for e in v.link_edges if e.is_boundary]
+                if len(nb) == 2:
+                    new[v] = v.co * 0.5 + (nb[0] + nb[1]) * 0.25
+            for v, c in new.items():
+                v.co = c
     if field is not None:
         mw = sh.matrix_world
         _cut_field(bm, lambda co: field(mw @ co))
@@ -349,7 +358,8 @@ def _make_hair(body, rig):
     if keep.sum() < 50:
         return None
     return _shell(body, list(keep), "FA_HairCap", look.toon_material("FA_HairCap", *look.TOON["hair"]),
-                  gap=float(os.environ.get("FA_HAIR_GAP", 0.006)), thick=0.004)
+                  gap=float(os.environ.get("FA_HAIR_GAP", 0.006)), thick=0.004,
+                  smooth=int(os.environ.get("FA_HAIR_SMOOTH", 12)) if look.MUSCLE else 0)
 
 
 def _mark_face(body, rig, pos):
