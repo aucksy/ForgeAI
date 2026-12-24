@@ -29,6 +29,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { applyInTransaction, forgetCopiedState, readLocalItems } from '@/cloud/copyLocal';
 import type { LocalItem, MergeApply, MergePlan } from '@/cloud/copyPlan';
 import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
+import { RestoreRunningError } from '@/cloud/backupWords';
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb, getMeta } from '@/db';
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
@@ -47,12 +48,12 @@ import type { BackupIo } from './backupIo';
 import type { OpenedBackup } from './backupOpen';
 import type { SettingsIo } from './backupSettings';
 import {
+  doneWriting,
   dropNewFiles,
   namedPhotos,
   namesOf,
   noteNewFiles,
   RESTORE_DONE,
-  RESTORE_NEW_FILES,
   RESTORE_OLD_FILES,
   sweepNewFiles,
   writeNames,
@@ -577,13 +578,35 @@ export async function ensureProfileFor(file: BackupFile, mark: number = eraseMar
   }, mark);
 }
 
-/** `mark` = the erase mark at the member's tap (R-1132); without it, the mark now. Throws PhoneErasedError after an erase. */
-export async function restoreBackup(
-  io: BackupIo,
-  opened: OpenedBackup,
-  mode: RestoreMode,
-  o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void; mark?: number },
-): Promise<RestoreResult> {
+interface RestoreOptions {
+  settings: SettingsIo;
+  onProgress?: (p: RestoreProgress) => void;
+  mark?: number;
+}
+
+/** One restore at a time in the app's process: a second one would look at the phone while the first is half in. */
+let running = false;
+
+export function stopIfRestoring(): void {
+  if (running) throw new RestoreRunningError();
+}
+
+/**
+ * `mark` = the erase mark at the member's tap (R-1132); without it, the mark now. Throws PhoneErasedError after an erase,
+ * RestoreRunningError while another restore runs (then nothing was looked at or changed).
+ */
+export async function restoreBackup(io: BackupIo, opened: OpenedBackup, mode: RestoreMode, o: RestoreOptions): Promise<RestoreResult> {
+  stopIfRestoring();
+  running = true;
+  try {
+    return await restoreOnly(io, opened, mode, o);
+  } finally {
+    doneWriting();
+    running = false;
+  }
+}
+
+async function restoreOnly(io: BackupIo, opened: OpenedBackup, mode: RestoreMode, o: RestoreOptions): Promise<RestoreResult> {
   const { file } = opened;
   const mark = o.mark ?? eraseMark();
   // R-1153: what an earlier restore left behind goes first; then the rows name the app's present folder (a failure of
@@ -726,6 +749,7 @@ async function restoreWithProfile(
       });
     });
   } catch (e) {
+    doneWriting();
     const isIn = end.outcome === null ? 'no' : await dataIsIn(runId);
     if (isIn !== 'yes') {
       if (end.outcome === null) for (const p of placed) io.remove(p.uri);
@@ -738,6 +762,7 @@ async function restoreWithProfile(
   }
   const outcome = end.outcome;
   if (!outcome) throw new Error('restore transaction ended without a result');
+  doneWriting();
   for (const u of outcome.unused) io.remove(u);
   const usedFiles = placed.map((p) => p.uri).filter((u) => !outcome.unused.includes(u));
   await removeSmallerOnes(io, outcome.refilled);

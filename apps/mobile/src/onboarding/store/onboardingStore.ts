@@ -193,18 +193,11 @@ async function openAndUpgrade(): Promise<void> {
       },
     );
   // R-1153: photos of a restore that was closed half way, and old pictures after "Replace" that no undo needs. Waited
-  // for, so it never runs beside a restore; no file is looked at when no restore left anything.
+  // for, and only once in a process, so it never runs beside a restore. Then the photos whose workout is gone (rows and
+  // files). Never blocks start-up; a failure tries again next launch.
   await import('@/backup/restoreLeftovers')
-    .then(({ sweepAtStart }) => sweepAtStart())
+    .then(({ sweepPhotosAtStart }) => sweepPhotosAtStart(placesRight))
     .catch((e: unknown) => repairFailed('restore leftovers', e));
-  // Photos whose workout is gone (an import's Replace, Remove demo data, an older restore): rows
-  // and files go. Never blocks start-up; it logs and tries again next launch. Not over old addresses
-  // (R-1152): the row would go and its file would stay on the phone for ever.
-  if (placesRight) {
-    await import('@/tracker/services/workoutPhotos')
-      .then(({ sweepOrphanWorkoutPhotos }) => sweepOrphanWorkoutPhotos())
-      .catch((e: unknown) => console.warn('[ForgeErr] workout photo', e));
-  }
   // History's paging index (Phase 3). Speed only — History is correct without it — so a failure
   // never blocks start-up. Not inside initTrackerSchema: that returns early once its version is
   // stored, so existing installs would never get the index.

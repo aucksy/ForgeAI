@@ -685,3 +685,53 @@ describe('Undo keeps the filled photos', () => {
     expect(shows()).toEqual(FULL);
   });
 });
+
+describe('One restore at a time (code review, 25 December 2026)', () => {
+  const during = (n: number, f: () => void) => (p: RestoreProgress): void => {
+    if (p.step === 'photos' && p.done === n) f();
+  };
+
+  it('a second restore while one runs is refused, and the photos of the first stay', async () => {
+    const zip = await rowsOnly();
+    let second: Promise<string> = Promise.resolve('not tried');
+    const r = await restore(zip, 'add', { onProgress: during(3, () => void (second = errorOf(start(zip, 'add')))) });
+    expect(await second).toBe('Your backup is still being restored. Wait a minute, then try again.');
+    expect(r.photos).toBe(6);
+    expect(shows()).toEqual(FULL);
+    expect(pictureFiles()).toEqual(namedFiles());
+    // The first is over: the next one runs.
+    expect((await restore(zip, 'add')).photos).toBe(0);
+  });
+
+  it('a second start-up in the same process leaves the photos that a restore writes', async () => {
+    const zip = await rowsOnly();
+    let swept: Promise<void> = Promise.resolve();
+    const { sweepAtStart } = await import('@/backup/restoreLeftovers');
+    const r = await restore(zip, 'add', { onProgress: during(3, () => void (swept = sweepAtStart())) });
+    await swept;
+    expect(r.photos).toBe(6);
+    expect(shows()).toEqual(FULL);
+    expect(meta('restore_new_files')).toBeNull();
+  });
+
+  it('a second start-up in the same process takes nothing that "Undo restore" on the page needs', async () => {
+    await fullPhone();
+    const zip = await save();
+    const { useOnboarding: app } = await import('@/onboarding/store/onboardingStore');
+    await app.getState().start();
+    workout('mine', T + 5 * 86_400_000);
+    run('INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES (?, ?, ?, 0, ?)', ['minePhoto', 'mine', `${D}workout-photos/mine.jpg`, T]);
+    h.io.put(`${D}workout-photos/mine.jpg`, PICS.other);
+    const before = shows();
+    const r = await restore(zip, 'replace');
+    await app.getState().start();
+    await undo(r);
+    expect(shows()).toEqual(before);
+    expect(before).toEqual({ ...FULL, minePhoto: 'other' });
+  });
+
+  it('the page holds Back while a restore or its undo runs', () => {
+    const text = fs.readFileSync(path.resolve(__dirname, '../../src/components/settings/BackupFilePanels.tsx'), 'utf8');
+    expect(text).toContain("useHoldLeave(phase === 'working')");
+  });
+});

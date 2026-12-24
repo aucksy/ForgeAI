@@ -51,13 +51,22 @@ export async function namedPhotos(db?: Pick<SQLiteDatabase, 'getAllAsync'>): Pro
   return new Set((await photoAddresses(db)).map(photoFileName).filter((n): n is string => n !== null));
 }
 
+/** The photos that a restore of THIS process writes now. No row names them yet, and no sweep may take them. In memory: a restart ends every restore. */
+const writing = new Set<string>();
+
 /** Before the first photo of a restore is written: its names, beside any that are in the list. Throws = write no photo. */
 export async function noteNewFiles(names: readonly string[], mark: number): Promise<void> {
   if (names.length === 0) return;
+  for (const n of names) writing.add(n);
   await enqueueWrite(async () => {
     stopIfErased(mark);
     await writeNames(getDb(), RESTORE_NEW_FILES, [...namesOf(await getMeta(RESTORE_NEW_FILES)), ...names]);
   });
+}
+
+/** The database has said yes or no to the restore, or it broke off: from now on a sweep may look at its photos. */
+export function doneWriting(): void {
+  writing.clear(); // one restore at a time (backupRestore.ts)
 }
 
 /** After a restore that ended: its own names leave the list (another run's leftovers stay in it). Never throws. */
@@ -79,18 +88,23 @@ async function removeUnnamed(io: BackupIo, names: readonly string[]): Promise<st
   return unnamed.filter((n) => !gone.has(io.docDir + n));
 }
 
-/** The leftovers of a restore that was closed half way (`also`: names that may not be in the list). Throws when the rows cannot be read. */
+/** The leftovers of a restore that was closed half way (`also`: names that may not be in the list). Those that a
+ *  restore is writing now stay, on the phone and in the list. Throws when the rows cannot be read. */
 export async function sweepNewFiles(io: BackupIo, also: readonly string[] = []): Promise<void> {
   await enqueueWrite(async () => {
     const raw = await getMeta(RESTORE_NEW_FILES);
     const names = [...namesOf(raw), ...also];
     if (raw === null && names.length === 0) return;
-    await writeNames(getDb(), RESTORE_NEW_FILES, await removeUnnamed(io, names));
+    const now = names.filter((n) => writing.has(n));
+    await writeNames(getDb(), RESTORE_NEW_FILES, [...now, ...(await removeUnnamed(io, names.filter((n) => !writing.has(n))))]);
   });
 }
 
-/** Is the undo of a Google Drive restore still offered, or not to be told? Its copy holds rows that name the old pictures. */
-async function undoMayNeedThem(): Promise<boolean> {
+/**
+ * Is the undo of a Google Drive restore still offered, or not to be told? Its copy holds rows that name the old pictures,
+ * and workouts whose photo rows are still on the phone.
+ */
+export async function undoMayNeedThem(): Promise<boolean> {
   try {
     const info = await FileSystem.getInfoAsync(`${presentDocDir()}${RESTORE_COPY_FILE}`);
     if (!info.exists) return false;
@@ -118,4 +132,26 @@ export async function sweepAtStart(): Promise<void> {
   const { deviceBackupIo } = await import('./backupIo');
   if (fresh) await sweepNewFiles(deviceBackupIo);
   if (old) await sweepOldFiles(deviceBackupIo);
+}
+
+/** The start-up has looked at the photos already, in this process. */
+let swept = false;
+
+/**
+ * The whole look at the photos, at the FIRST start-up of the process only. Android can make the app's screen again (another
+ * font size, density or language) and start-up runs again; a restore or its undo may then be busy, and their photos have no
+ * row yet, or not any more. What stays goes at the next start.
+ *
+ * Then the photos whose workout is gone (an import's Replace, Remove demo data, an older restore): rows and files go. Not
+ * while the undo of a Google Drive restore can bring such a workout back; and not over old addresses (R-1152,
+ * `placesRight` false): the row would go and its file would stay on the phone for ever. Never throws.
+ */
+export async function sweepPhotosAtStart(placesRight: boolean): Promise<void> {
+  if (swept) return;
+  swept = true;
+  await sweepAtStart().catch((e: unknown) => console.warn('[ForgeErr] start-up repair: restore leftovers failed (tries again next start)', e));
+  if (!placesRight || (await undoMayNeedThem())) return;
+  await import('@/tracker/services/workoutPhotos')
+    .then(({ sweepOrphanWorkoutPhotos }) => sweepOrphanWorkoutPhotos())
+    .catch((e: unknown) => console.warn('[ForgeErr] workout photo', e));
 }

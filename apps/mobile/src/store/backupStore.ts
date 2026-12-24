@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import type { SettingsBlob } from '@/backup/backupFormat';
 import { deviceBackupIo } from '@/backup/backupIo';
 import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
-import { putBackRefilled, restoreBackup, restoreRoomShort, type RefilledPhoto } from '@/backup/backupRestore';
+import { putBackRefilled, restoreBackup, restoreRoomShort, stopIfRestoring, type RefilledPhoto } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
 import { noSpaceText, SAVE_EMPTY } from '@/backup/backupText';
@@ -462,6 +462,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
   restoreFound: async () => {
     const found = get().found;
     if (!found) return false; // already applied / cleared — caller must not claim success
+    stopIfRestoring(); // R-1153: before the undo copy: one written now would hold a phone that is half restored
     set({ busy: true });
     const mark = eraseMark();
     try {
@@ -557,6 +558,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
   undoRestore: async () => {
     const uri = safetyUri();
     if (!uri) return false;
+    stopIfRestoring();
     set({ busy: true });
     const mark = eraseMark();
     try {

@@ -23,6 +23,13 @@ export class RestoredUntidyError extends PlainError {
   }
 }
 
+/** R-1153: one restore at a time. The first one goes on; the second changes nothing. */
+export class RestoreRunningError extends PlainError {
+  constructor() {
+    super('Your backup is still being restored. Wait a minute, then try again.');
+  }
+}
+
 /** A Google Drive problem. Its message is plain words; `detail` is the developer text (logged). */
 export class DriveError extends PlainError {
   constructor(

@@ -28,6 +28,9 @@ vi.mock('@react-native-async-storage/async-storage', async () =>
       setItem: async (k: string, v: string) => void h.store.set(k, v),
       removeItem: async (k: string) => void h.store.delete(k),
     },
+    Platform: { OS: 'android', select: (o: { android?: unknown; default?: unknown }) => o.android ?? o.default },
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    NativeModules: {},
   }),
 );
 vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
@@ -306,6 +309,35 @@ describe('Undo keeps the filled photos (R-1153)', () => {
     expect(left()).toEqual([]);
     expect(shows()).toEqual({ ...FILLED, wp2: 'wp2' });
     expect(pictures()).toEqual(named());
+  });
+
+  /** The app is closed and opened again, with its own whole start-up. */
+  async function reopen(): Promise<void> {
+    await bootRealApp({ db, startup: false });
+    await (await import('@/onboarding/store/onboardingStore')).useOnboarding.getState().start();
+  }
+
+  it('a workout that the restore took away comes back with its photo, also after a restart', async () => {
+    await backedUpThenReinstalled();
+    run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source, title) VALUES ('mine', '2026-10-01', ${T + 30 * DAY}, ${T + 30 * DAY + HOUR}, 'legs', 'manual', 'Legs')`);
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('mine-1', 'mine', 'file:///docs/workout-photos/mine-1.jpg', 0, ${T})`);
+    h.io.put('file:///docs/workout-photos/mine-1.jpg', PIC.old);
+    await restoreDrive();
+    await reopen();
+    expect(await (await store()).undoRestore()).toBe(true);
+    expect(db.all("SELECT id FROM workout_sessions WHERE id = 'mine'")).toEqual([{ id: 'mine' }]);
+    expect(shows()).toEqual({ ...FILLED, 'mine-1': 'old' });
+  });
+
+  it('after the 24 hours the photo of that workout goes, row and file', async () => {
+    await backedUpThenReinstalled();
+    run(`INSERT INTO workout_photos (id, session_id, uri, position, created_at) VALUES ('mine-1', 'gone-workout', 'file:///docs/workout-photos/mine-1.jpg', 0, ${T})`);
+    h.io.put('file:///docs/workout-photos/mine-1.jpg', PIC.old);
+    await restoreDrive();
+    h.io.times.set(`file:///docs/${COPY}`, Date.now() - 25 * HOUR);
+    await reopen();
+    expect(Object.keys(shows())).not.toContain('mine-1');
+    expect(h.io.files.has('file:///docs/workout-photos/mine-1.jpg')).toBe(false);
   });
 
   it('still works: old Google Drive backup', async () => {

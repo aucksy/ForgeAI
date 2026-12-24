@@ -44,6 +44,8 @@ import {
   UNDO_DONE,
   UNDO_FAILED,
 } from '@/backup/backupText';
+import { RestoreRunningError } from '@/cloud/backupWords';
+import { useHoldLeave } from '@/components/settings/SettingsPage';
 import { Card, ConfirmSheet, GhostButton, PrimaryButton } from '@/components/ui';
 import { success, warn } from '@/lib/haptics';
 import { isDemoData } from '@/onboarding/db/dataActions';
@@ -165,6 +167,7 @@ export function RestoreBackupPanel({
 }) {
   const [phase, setPhase] = useState<Phase>('pick');
   useEffect(() => onBusy?.(phase === 'working'), [phase, onBusy]);
+  useHoldLeave(phase === 'working'); // R-1153: the Settings page stays while a restore or its undo runs, like the welcome
   const [opened, setOpened] = useState<OpenedBackup | null>(null);
   const [phone, setPhone] = useState({ workouts: 0, folders: 0, measurements: 0 });
   const [demo, setDemo] = useState(false);
@@ -258,7 +261,7 @@ export function RestoreBackupPanel({
         console.warn('[ForgeErr] backup: the restore failed', e);
         warn();
         setPhase('chosen');
-        setNote({ text: RESTORE_FAILED, tone: 'error' });
+        setNote({ text: e instanceof RestoreRunningError ? e.message : RESTORE_FAILED, tone: 'error' });
       } finally {
         setProgress(null);
       }

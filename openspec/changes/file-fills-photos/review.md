@@ -33,3 +33,19 @@ A fresh critic read this folder. The planner looked at each point in the code.
 | C4 | Two entries with one id | True: the reader does not filter them | D2: the first counts |
 | C5 | "Replace" leaves the old exercise picture or video | True. But right after the commit is too early: "Undo restore" and the Google Drive undo (24 hours) put back rows that name it, so the exercise would show an empty square | D9: they go at a later start, when no row and no undo names them |
 | C6 | Tests | `driveBackup.test.ts` has two file stores, so a dead address cannot show there | Tasks 1.1 to 1.4 |
+
+## Code review, 25 December 2026
+
+A fresh reviewer read the finished code. A = a photo can be lost, B = wrong result, C = small.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 (A) | A second restore, or a second start-up in the same process (Android makes the screen again after a change of font size, density or language), deletes the photos that a running restore writes; the Settings page does not hold Back | Repaired. One restore at a time in the process: the second is refused before it looks at anything, also a Google Drive restore and its undo ("Your backup is still being restored. Wait a minute, then try again."). The sweeps leave the names that this process writes. The start-up looks at photos once in a process: a second start-up beside an undo could take the old pictures that the undo names a moment later. The page holds Back while a restore or its undo runs |
+| 2 (A) | "Undo the last restore" brings workouts back without their photos after a restart: the start-up removed the photos of the workouts that the restore took away | Repaired. While the undo is offered (or cannot be told) the photos without a workout stay, rows and files; after the 24 hours the start-up removes them as before |
+| 3 (B) | A Google Drive restore that stops after its data is in leaves an undo copy that does not know what was added | Open |
+| 4 (B) | "Nothing was changed" can be untrue: an error after the data is in | Open |
+| 5 (B) | "Add" puts another person's face on a member who has no profile photo | Open |
+| 6 (B) | Two small-copy jobs can overlap and keep the wrong face | Open |
+| 7 (C) | A small picture whose row turned stays for ever when the app closes right after the data is in | Open |
+| 8 (C) | The names of all new photos leave the list, also of one that could not be removed | Open |
+| 9 (C) | Photos that will stay out ("Add", their workout is here from another import) need room and are unpacked first | Open |
