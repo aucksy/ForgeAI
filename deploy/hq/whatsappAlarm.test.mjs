@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
 import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn, whatsappState } from './whatsappAlarm.js';
+import { withPhone } from './alarmPhoneFixture.mjs';
 import { everyMinute } from './worker.js';
 
 const MIN = 60_000;
@@ -466,5 +467,16 @@ test('the pop-ups of that minute are really sent, before the alarm, also when th
       return run;
     });
     assert.equal(result.sent, 1, alarm);
+  }
+});
+
+test('R-1238: a WhatsApp alarm rings the phone; by night "no message came" is an email only, a sure fault still rings', async () => {
+  const night = T0 + 13 * HOUR; // 00:35 am India time
+  for (const [answer, start, rang] of [[SILENT, T0, 1], [SETUP, T0, 1], [SILENT, night, 0], [SETUP, night, 1]]) {
+    const w = hq();
+    const rings = await withPhone(w);
+    await w.run(answer, start);
+    await w.run(answer, start + 10 * MIN);
+    assert.deepEqual([w.mails.length, rings.length], [1, rang], `${answer.down} at ${new Date(start).toISOString()}`);
   }
 });

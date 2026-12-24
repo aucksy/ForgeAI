@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { ENQUIRY_PAY_WORDS, approveQuestion, approveSale, canApprove, enquiryPayLine, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing } from '../../src/crm/logic/joinPay';
+import { ENQUIRY_PAY_WORDS, approveQuestion, approveSale, canApprove, enquiryPayLine, isRealMoney, joinLeftover, joinPaidDay, joinPayFor, openJoinPays, paidWhileClosing, soldSinceJoin } from '../../src/crm/logic/joinPay';
 import { approveWords, payLine } from '../../src/crm/ui/JoinedOnlineCard';
 import type { JoinPay } from '../../src/crm/pay/payApi';
-import type { EnquirySelfJoin, Plan } from '../../src/crm/types';
+import type { EnquirySelfJoin, Membership, Plan } from '../../src/crm/types';
 
 const TODAY = '2026-11-14';
 const EID = 'join-0a1b2c3d4e5f60718293a4b5c6d7e8f9';
@@ -256,5 +256,16 @@ describe('R-950 piece D: how a "Joined online" request is paid, on its Enquiries
       said: 'Says they paid {total} by UPI (check the bank)',
     });
     expect(Object.values(ENQUIRY_PAY_WORDS).join(' ')).not.toMatch(/\b(she|he|her|him)\b/i);
+  });
+});
+
+describe('R-1182: Approve after the desk sold a plan by hand', () => {
+  it('knows the sale of this very payment from a hand sale', () => {
+    const sale = approveSale({ memberId: 'm1', join: JOIN, pay: pay({ status: 'paid', testMode: false, paidP: 200000 }), plans: [{ id: 'plan-month', name: 'Monthly', active: true } as Plan], today: TODAY, taker: { id: null, name: null } });
+    const at = Date.parse('2026-11-14T10:00:00+05:30');
+    const plan = { id: 'ms1', memberId: 'm1', planName: 'Monthly', startsOn: TODAY, endsOn: '2026-12-13', cancelled: false, createdAt: at + 60_000, requestId: sale?.requestId } as Membership;
+    expect(sale?.requestId).toBe('pay-pr_aaaaaaaaaaaaaaaaaaaa');
+    expect(soldSinceJoin('m1', at, [plan], TODAY, sale?.requestId)).toBeNull();
+    expect(soldSinceJoin('m1', at, [{ ...plan, requestId: 'press-1' }], TODAY, sale?.requestId)?.id).toBe('ms1');
   });
 });

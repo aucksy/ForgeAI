@@ -77,7 +77,7 @@ test('J26 front desk: archives a member; cannot open Expenses by link; Collect r
   await c.getByLabel('Received on').fill('2026-09-16');
   await c.getByRole('button', { name: 'Save payment' }).tap();
   await expect(c).toBeHidden();
-  await expect(desk.getByText('Payment saved.', { exact: true })).toBeVisible();
+  await expect(desk.getByText('Payment saved. Receipt 2026-27/0002.', { exact: true })).toBeVisible();
   const paid = server.rows('payment').find((p) => p.paidOn === '2026-09-16');
   expect(paid?.amountP).toBe(100000);
   expect(paid?.collectedByName).toBe(DESK.name);

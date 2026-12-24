@@ -27,7 +27,7 @@ The database SHALL write the nightly copy as text pieces of about 6 MB into a cl
 
 #### Scenario: the answer of the make call is lost
 - WHEN the make call gets no answer, or a gateway answers for it, but the pieces are there
-- THEN HQ asks up to 3 times and takes them only when they are later than the web copy
+- THEN HQ asks up to 3 times and takes them only when they are later than the start of the web copy (with 60 seconds of room, because the two clocks can differ)
 
 #### Scenario: the database is almost full
 - WHEN the pieces could bring the database over 450 MB

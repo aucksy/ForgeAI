@@ -24,6 +24,7 @@ import {
   collectionSummary,
   duesByMember,
   duesLedger,
+  duesLines,
   filterLedger,
   lateMemberCount,
   ledgerTakers,
@@ -42,7 +43,7 @@ import { csvDocument, csvFilename } from '../../logic/csv';
 import { formatINR, paiseToRupees, sumPaise } from '../../logic/money';
 import { countOf, unpaidMemberships } from '../../logic/plural';
 import { formatPhone, phoneForExport } from '../../logic/members';
-import { methodLabel, methodOptions } from '../../logic/payments';
+import { methodLabel, methodOptions, savedPaymentWords } from '../../logic/payments';
 import type { MemberView, Payment, PaymentMethod } from '../../types';
 import { CollectPaymentSheet } from '../forms/CollectPaymentSheet';
 import { VoidPaymentSheet } from '../forms/VoidPaymentSheet';
@@ -74,7 +75,7 @@ import {
 import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
-import { WaitingPill } from '../offline';
+import { HeldMoneyLine, WaitingPill } from '../offline';
 import { DayField } from '../DayField';
 import type { DueRow } from '../../logic/collections';
 import { dueState, payByWords } from '../../logic/feeDue';
@@ -586,11 +587,19 @@ function LedgerTableRow({
         )}
       </Td>
       <Td align="right">
-        {!payment.voided && onVoid && (
-          <Button variant="quiet" tone="danger" needsInternet onClick={onVoid}>
-            Cancel receipt
-          </Button>
-        )}
+        {/* F587: the number alone does not look like a way to open the receipt. */}
+        <div style={{ display: 'flex', gap: space.sm, justifyContent: 'flex-end' }}>
+          <Link to={`/receipts/${payment.id}`}>
+            <span data-testid="view-receipt" style={{ ...tapTarget, ...viewReceiptText }}>
+              View receipt
+            </span>
+          </Link>
+          {!payment.voided && onVoid && (
+            <Button variant="quiet" tone="danger" needsInternet onClick={onVoid}>
+              Cancel receipt
+            </Button>
+          )}
+        </div>
       </Td>
     </tr>
   );
@@ -644,8 +653,12 @@ function LedgerCard({ row, onVoid, found }: { row: LedgerRow; onVoid?: () => voi
 
       <Row gap={space.sm} wrap={false}>
         <Link to={`/receipts/${payment.id}`} title="Open printable receipt">
-          <span style={{ ...tapTarget, fontFamily: font.mono, fontSize: 12, color: color.accentBright }}>
-            {payment.receiptNo}
+          {/* F587: one link with the number and the words; two buttons do not fit on a small phone. */}
+          <span style={{ ...tapTarget, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
+            <span style={{ fontFamily: font.mono, fontSize: 12, color: color.inkSecondary }}>{payment.receiptNo}</span>
+            <span data-testid="view-receipt" style={viewReceiptText}>
+              View receipt
+            </span>
           </span>
         </Link>
         <WaitingPill id={payment.id} />
@@ -682,7 +695,7 @@ function tileTone(bucket: AgingBucket): 'accent' | 'warn' | 'critical' | undefin
 function Dues({ onToast }: { onToast: (msg: string) => void }) {
   const { snapshot, today, viewFor } = useCrm();
   const compact = useIsCompact();
-  const [collecting, setCollecting] = useState<MemberView | null>(null);
+  const [collecting, setCollecting] = useState<{ view: MemberView; membershipId?: string } | null>(null);
   const [bucket, setBucket] = useState<AgingBucket | 'all'>('all');
   const [error, setError] = useState<string | null>(null);
   const seeTotals = useCan()('seeTotals');
@@ -698,23 +711,29 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
   const totals = useMemo(() => agingTotals(rows), [rows]);
 
   const allPeople = useMemo(() => duesByMember(rows), [rows]);
-  const people = useMemo(
-    () => allPeople.filter((p) => bucket === 'all' || p.bucket === bucket),
-    [allPeople, bucket],
-  );
+  // R-1186: what is due now, with booked money (a plan that has not started) apart from it.
+  const people = useMemo(() => duesLines(allPeople, bucket), [allPeople, bucket]);
 
   // Follows the bucket filter, like every other number on this screen. A headline
   // "Total owed ₹1.2L" above a list summing ₹30,000 is the exact disagreement
   // between a total and its rows that this screen exists to avoid.
+  // R-1186: only money that is due now, the same number as "Fees due" on Today. Booked money stands in the sub line.
   const shownRows = useMemo(() => people.flatMap((p) => p.terms), [people]);
-  const owedP = useMemo(() => sumPaise(shownRows.map((r) => r.unpaidP)), [shownRows]);
+  const dueLines = people.filter((p) => !p.booked);
+  const owedP = sumPaise(dueLines.map((p) => p.amountP));
+  const shownBookedP = sumPaise(people.map((p) => (p.booked ? p.amountP : p.alsoBookedP)));
+  const allDueN = allPeople.filter((p) => p.dueNowP > 0).length;
+  const dueSub =
+    dueLines.length === allDueN
+      ? countOf(allDueN, 'member')
+      : `${dueLines.length} of ${countOf(allDueN, 'member')} shown`;
 
   const exportCsv = () => {
     // Exports what is on screen, matching the Collections tab. Exporting all 42
     // dues from a list filtered to 5 is a file that quietly disagrees with the
     // screen it came from.
     const contents = csvDocument(
-      ['Member', 'Mobile', 'Batch', 'Membership', 'PT sessions used', 'Trainer', 'Started', 'Days due', 'Age', 'Amount due (INR)', 'Archived'],
+      ['Member', 'Mobile', 'Batch', 'Membership', 'PT sessions used', 'Trainer', 'Started', 'Days due', 'Age', 'Unpaid (INR)', 'Archived'],
       shownRows.map((r) => [
         r.member.fullName,
         phoneForExport(r.member.phone),
@@ -723,7 +742,8 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
         // A PT pack on credit: how much of it was used, and with whom (blank for a gym plan).
         ...ptExportCells(r.membership),
         r.membership.startsOn,
-        r.ageDays,
+        // R-1186: a plan that has not started is not late, so it has no days.
+        r.bucket === 'upcoming' ? '' : r.ageDays,
         AGING_LABEL[r.bucket],
         paiseToRupees(r.unpaidP),
         r.member.archived ? 'Yes' : 'No',
@@ -737,7 +757,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
     );
   };
 
-  const openCollect = (memberId: string) => {
+  const openCollect = (memberId: string, membershipId?: string) => {
     const view = viewFor(memberId);
     if (!view) {
       setError(
@@ -746,7 +766,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
       return;
     }
     setError(null);
-    setCollecting(view);
+    setCollecting({ view, membershipId });
   };
 
   if (rows.length === 0) {
@@ -768,18 +788,15 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
       {seeTotals && (
         <>
         <Grid min={165}>
-          <StatTile
-            label="Total due"
-            value={formatINR(owedP)}
-            tone="warn"
-            sub={
-              people.length === allPeople.length
-                ? allPeople.length === 1
-                  ? `${allPeople.length} member`
-                  : `${allPeople.length} members`
-                : `${people.length} of ${countOf(allPeople.length, 'member')} shown`
-            }
-          />
+          {/* R-1186: with the filter "Booked, not started" the tile of that name is the sum of the list. */}
+          {bucket === 'upcoming' ? null : (
+            <StatTile
+              label="Total due"
+              value={formatINR(owedP)}
+              tone={owedP > 0 ? 'warn' : undefined}
+              sub={shownBookedP > 0 ? `${dueSub}. Booked, not started: ${formatINR(shownBookedP)}` : dueSub}
+            />
+          )}
           {totals.map((t) => (
             <StatTile
               key={t.bucket}
@@ -820,7 +837,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
             ...totals.map((t) => ({
               value: t.bucket,
               label: AGING_LABEL[t.bucket],
-              count: allPeople.filter((p) => p.bucket === t.bucket).length,
+              count: duesLines(allPeople, t.bucket).length,
             })),
           ]}
         />
@@ -829,6 +846,11 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
         {allPeople.some((p) => p.terms.length > 1) && (
           <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
             A member with more than one unpaid membership is listed once, in the group of the oldest one.
+          </p>
+        )}
+        {allPeople.some((p) => p.dueNowP > 0 && p.bookedP > 0) && (
+          <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
+            Their booked plan is also in "Booked, not started".
           </p>
         )}
 
@@ -856,11 +878,11 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                     <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>
                       {unpaidMemberships(p.terms.length)} ·{' '}
                       {/* R-693: the phone row has no 'Due for' header, so the words say it ('due for 70 days'). */}
-                      <span style={{ whiteSpace: 'nowrap' }}>{dueForWords(p.oldestAgeDays)}</span>
+                      <span style={{ whiteSpace: 'nowrap' }}>{dueForWords(p.ageDays)}</span>
                     </div>
                     {/* R-893 G5: the pay-by day, with its label (the phone row has no column header). */}
-                    <div data-testid="dues-pay-by" style={{ fontFamily: font.body, fontSize: 12, color: payByOf(p.terms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
-                      {`Pay by: ${payByOf(p.terms, snapshot.payments, today).words}`}
+                    <div data-testid="dues-pay-by" style={{ fontFamily: font.body, fontSize: 12, color: payByOf(p.payTerms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
+                      {`Pay by: ${payByOf(p.payTerms, snapshot.payments, today).words}`}
                     </div>
                     <Row gap={space.xs}>
                       <Pill tone={BUCKET_TONE[p.bucket]}>{AGING_LABEL[p.bucket]}</Pill>
@@ -868,14 +890,16 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                     </Row>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: font.mono, fontSize: 15, fontWeight: 700, color: color.warning }}>
-                      {formatINR(p.totalP)}
+                    <div style={{ fontFamily: font.mono, fontSize: 15, fontWeight: 700, color: p.booked ? color.inkSecondary : color.warning }}>
+                      {formatINR(p.amountP)}
                     </div>
-                    <Button variant="quiet" onClick={() => openCollect(p.member.id)}>
+                    <AlsoBooked amountP={p.alsoBookedP} />
+                    <Button variant="quiet" onClick={() => openCollect(p.member.id, p.payTerms[0]?.membership.id)}>
                       Collect
                     </Button>
                   </div>
                 </Row>
+                <HeldMoneyLine memberId={p.member.id} style={{ marginTop: space.sm }} />
               </div>
             ))}
           </div>
@@ -906,22 +930,24 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                           <Pill tone="muted">Archived</Pill>
                         </span>
                       )}
+                      <HeldMoneyLine memberId={p.member.id} style={{ marginTop: space.xs, maxWidth: 320 }} />
                     </Td>
                     <Td mono>{formatPhone(p.member.phone)}</Td>
-                    <Td>{ageLabel(p.oldestAgeDays)}</Td>
+                    <Td>{ageLabel(p.ageDays)}</Td>
                     <Td>
                       <Pill tone={BUCKET_TONE[p.bucket]}>{AGING_LABEL[p.bucket]}</Pill>
                     </Td>
                     <Td>
-                      <span data-testid="dues-pay-by" style={{ color: payByOf(p.terms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
-                        {payByOf(p.terms, snapshot.payments, today).words}
+                      <span data-testid="dues-pay-by" style={{ color: payByOf(p.payTerms, snapshot.payments, today).late ? color.criticalText : color.inkSecondary }}>
+                        {payByOf(p.payTerms, snapshot.payments, today).words}
                       </span>
                     </Td>
                     <Td align="right" mono>
-                      <span style={{ color: color.warning, fontWeight: 700 }}>{formatINR(p.totalP)}</span>
+                      <span style={{ color: p.booked ? color.inkSecondary : color.warning, fontWeight: 700 }}>{formatINR(p.amountP)}</span>
+                      <AlsoBooked amountP={p.alsoBookedP} />
                     </Td>
                     <Td align="right">
-                      <Button variant="quiet" onClick={() => openCollect(p.member.id)}>
+                      <Button variant="quiet" onClick={() => openCollect(p.member.id, p.payTerms[0]?.membership.id)}>
                         Collect
                       </Button>
                     </Td>
@@ -935,12 +961,23 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
 
       {collecting && (
         <CollectPaymentSheet
-          view={collecting}
+          view={collecting.view}
+          startWith={collecting.membershipId}
           onClose={() => setCollecting(null)}
-          onCollected={() => onToast('Payment saved.')}
+          onCollected={(p) => onToast(savedPaymentWords(p))}
         />
       )}
     </>
+  );
+}
+
+/** R-1186: under the amount that is due, the money for a plan that has not started. */
+function AlsoBooked({ amountP }: { amountP: number }) {
+  if (amountP <= 0) return null;
+  return (
+    <div data-testid="dues-also-booked" style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>
+      {`Booked, not started: ${formatINR(amountP)}`}
+    </div>
   );
 }
 
@@ -948,6 +985,13 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
  * An inline link that is still a comfortable thumb target. Text links default to
  * their line height (~19px); the kit's floor is 44.
  */
+const viewReceiptText: React.CSSProperties = {
+  fontSize: 13,
+  fontWeight: 600,
+  color: color.accentBright,
+  whiteSpace: 'nowrap',
+};
+
 const tapTarget: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -969,14 +1013,14 @@ function payByOf(terms: readonly DueRow[], payments: readonly Payment[], today: 
 
 /** How long the money has been owed, in the plainest words available. */
 function ageLabel(ageDays: number): string {
-  if (ageDays < 0) return 'Not started yet';
+  if (ageDays < 0) return 'Not due yet';
   if (ageDays === 0) return 'Due today';
   return ageDays === 1 ? `${ageDays} day` : `${ageDays} days`;
 }
 
 /** R-693: the same age for the phone row, which has no 'Due for' column header above it. */
 function dueForWords(ageDays: number): string {
-  if (ageDays < 0) return 'not started yet';
+  if (ageDays < 0) return 'not due yet';
   if (ageDays === 0) return 'due today';
   return `due for ${ageLabel(ageDays)}`;
 }

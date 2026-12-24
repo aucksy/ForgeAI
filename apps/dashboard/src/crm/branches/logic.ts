@@ -10,6 +10,7 @@ import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
 import { lateMembers } from '../logic/collections';
 import { addDays, type DateISO } from '../logic/dates';
+import { endingSoon } from '../logic/audience';
 import { collectedOn, inTile } from '../logic/homeTiles';
 import { buildMemberView } from '../logic/membership';
 import type { Paise } from '../logic/money';
@@ -191,7 +192,7 @@ export function branchSummary(
     gymId,
     name,
     active: views.filter((v) => inTile(v, 'active', today)).length,
-    endingSoon: views.filter((v) => v.coversUntil !== null && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= 6).length,
+    endingSoon: views.filter((v) => endingSoon(v)).length,
     expired: views.filter((v) => v.state === 'expired').length,
     owing: dues.length,
     dueP: dues.reduce((s, d) => s + d.totalP, 0),
@@ -262,7 +263,7 @@ export function acrossBranches(
       const dueP = 0;
       const keep =
         list === 'ending'
-            ? view.coversUntil !== null && view.daysRemaining !== null && view.daysRemaining >= 0 && view.daysRemaining <= 6
+            ? endingSoon(view)
             : view.state === 'expired' && view.current !== null && view.current.endsOn >= monthAgo;
       if (keep) out.push({ gymId: b.gymId, branchName: b.name, view, dueP });
     }
