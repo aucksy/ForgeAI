@@ -38,12 +38,12 @@ const newsOf = (id: string) => {
 };
 
 describe('the list itself', () => {
-  it('is newest first, one entry per day, real days, every line short and in plain words', () => {
+  it('is newest first, one entry per deploy, real days, every line short and in plain words', () => {
     const ids = ADMIN_NEWS.map((e) => e.id);
     expect([...ids].sort().reverse()).toEqual(ids);
     expect(new Set(ids).size).toBe(ids.length);
     for (const e of ADMIN_NEWS) {
-      expect(e.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.id).toMatch(/^\d{4}-\d{2}-\d{2}[b-z]?$/); // a letter: a later deploy of the same day
       expect(newsDay(e.id)).not.toBe(e.id);
       for (const l of e.lines) {
         expect(l.text.length).toBeLessThanOrEqual(220);
@@ -83,11 +83,12 @@ describe('the list itself', () => {
     expect(ADMIN_NEWS_PENDING.flatMap((e) => e.lines).some((l) => l.text === tap!.text || l.text === joined!.text)).toBe(false);
   });
 
-  it('R-1189: the form of a request and the tap on an alert wait for their deploy, in the words of the plan', () => {
-    expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-desk-side')?.lines).toEqual([
-      { text: 'When you open a request to join, the form now starts at the step that needs you.' },
-      { text: "A tap on an alert about a request now opens that request, also when the admin app was open for days." },
-    ]);
+  it('R-1189: the form of a request and the tap on an alert are in the deploy of 24 Dec, in the words of the plan', () => {
+    const lines = ADMIN_NEWS.find((e) => e.id === '2026-12-24b')!.lines;
+    for (const text of [
+      'When you open a request to join, the form now starts at the step that needs you.',
+      'A tap on an alert about a request now opens that request, also when the admin app was open for days.',
+    ]) expect(lines).toContainEqual({ text });
   });
 
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
@@ -155,20 +156,10 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1235: MettleUp's answer to a plan payment; waits for 0192 and the deploy that ships it.
-      'pending-payment-answer-alert',
-      // R-1224: the alert when MettleUp opens the records; waits for 0179 and the deploy that ships it.
-      'pending-opened-records-alert',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
-      // R-1190: the invite button on every page; waits for the panel deploy that ships it.
-      'pending-invite-button',
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
       'pending-iphone-link',
-      // R-1191: the X on a news line on Today; waits only for its own panel deploy.
-      'pending-news-line-close',
-      // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
-      'pending-desk-side',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',
@@ -178,12 +169,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
-      // R-1182: a renewal by hand closes the request; waits for 0182 and the panel deploy after it.
-      'pending-request-done-by-hand',
-      // R-1183: refused offline money is said where the desk asks for money; waits for the deploy that ships it.
-      'pending-offline-money-said',
-      // R-1186: money that is not due yet has its own words; waits for the deploy that ships it.
-      'pending-desk-money-true',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.
@@ -260,14 +245,37 @@ describe('words and buttons', () => {
   });
 });
 
-it('the updates stand newest first, one per day', () => {
+it('the updates stand newest first, one per deploy', () => {
   const ids = ADMIN_NEWS.map((e) => e.id);
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the 24 Dec 2026 deploy (R-1220, F480: the gym QR works on every phone)', () => {
-  it('is on top: the poster line first, with a button to Invite members', () => {
+describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the night)', () => {
+  it('is on top, says each change once, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-24b');
+    expect(newsDay(entry.id)).toBe('24 Dec 2026');
+    const all = entry.lines.map((l) => l.text).join(' ');
+    for (const fact of [
+      'renewal request from the app now closes by itself', 'asks you before it adds anything a second time', 'taken without internet could not be saved',
+      '"Fees due" no longer counts a plan that has not started', '"Booked, not started"', '“View receipt”', '“Invite & QR poster”', 'tap the X on that line',
+      'MettleUp confirms the payment', 'opens your records in an emergency',
+    ]) expect(all, fact).toContain(fact);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+    // Not proven on a real iPhone yet, so it is not said.
+    expect(all).not.toMatch(/iPhone|TestFlight/);
+  });
+
+  it('a browser that saw the update of that morning shows this one too', () => {
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24b']);
+    expect(newsToShow('2026-12-24b')).toEqual([]);
+  });
+});
+
+describe('the 24 Dec 2026 deploy (R-1220, F480: the gym QR works on every phone)', () => {
+  it('the poster line first, with a button to Invite members', () => {
+    const entry = newsOf('2026-12-24');
     expect(entry.id).toBe('2026-12-24');
     expect(entry.lines).toHaveLength(3);
     for (const fact of ['Invite members', 'QR poster', 'Google Play', 'Android phones', 'computer pages']) expect(entry.lines[0].text, fact).toContain(fact);

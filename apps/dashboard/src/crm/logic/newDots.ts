@@ -37,7 +37,7 @@ export interface NewFeature {
 /** 00:00 India time on the entry's day, in ms; null for a bad id. PURE. */
 export function liveFrom(id: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return null;
-  const t = Date.parse(`${id}T00:00:00+05:30`);
+  const t = Date.parse(`${id.slice(0, 10)}T00:00:00+05:30`);
   return Number.isFinite(t) ? t : null;
 }
 
