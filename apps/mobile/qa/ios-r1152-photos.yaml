@@ -47,6 +47,7 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: ios-r1152-02-workout
 # ---------------------------------------------------------------- 3. the own photo of the exercise
+# below: the exercises stand under the photos on this page
 - scrollUntilVisible:
     element: "^Dips\\. Open the exercise$"
     centerElement: true
