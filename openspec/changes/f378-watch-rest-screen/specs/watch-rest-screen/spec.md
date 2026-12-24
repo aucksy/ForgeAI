@@ -66,7 +66,7 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 
 #### Scenario: The next set has no numbers
 - **WHEN** the next set is known but has no weight and reps
-- **THEN** the line says "Next: set 1 of 3" ("Next: warm-up", "Next: final set") and a tap ends the rest
+- **THEN** the line says "Next set" ("Next: warm-up", "Next: drop set") and a tap ends the rest
 
 #### Scenario: No set is left
 - **WHEN** all sets are done and a rest still runs

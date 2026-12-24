@@ -59,7 +59,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 
 #### Scenario: F11 what shows next with the phone app closed
 - **WHEN** he logged set 1 of a new exercise with 60 kg and 8 reps and the phone app is closed
-- **THEN** the watch shows "Next: set 2 of 3, 60 kg × 8" during the rest and set 2 with 60 kg and 8 reps in the boxes after it
+- **THEN** the watch shows "Next: 60 kg × 8" during the rest and set 2 with 60 kg and 8 reps in the boxes after it
 - **AND** the phone's card says "Set 2 of 3 · 60 kg × 8", not "add reps in the app"
 - **AND** after the last set of that exercise the watch shows the next exercise, with empty boxes when that one is new too, and "All sets done" at the end
 
@@ -91,7 +91,7 @@ the set above. The phone app SHALL save each kept set once, in order and at its 
 #### Scenario: still works: a Done for a ticked set changes nothing (F17)
 - **WHEN** the phone app is open and ticked set 1 of a new exercise with 60 kg and 8 reps, and a second Done for set 1 comes with 62.5 kg
 - **THEN** set 1 keeps 60 kg, 8 reps, its effort and its time, and no rest starts
-- **AND** when the item with set 2 is on the watch, it says "Saved" and shows "Next: set 2 of 3, 60 kg × 8" with 60 kg and 8 reps in the boxes: the numbers that were saved
+- **AND** when the item with set 2 is on the watch, it says "Saved" and shows "Next: 60 kg × 8" with 60 kg and 8 reps in the boxes: the numbers that were saved
 
 #### Scenario: F18 a Done without a needed number does not hold the place
 - **WHEN** the phone cannot name the next set and keeps a Done for set 4 that has reps and no weight (a watch app from before 0.81.0), or that has no watch numbers, and 3 minutes later a Done for set 4 comes with 60 kg and 8 reps

@@ -5,7 +5,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: W1 the first set of the next exercise
 - **WHEN** he logs the final set of Bench Press on the watch, the phone names Incline Press, set 1 of 3, and the rest ends
-- **THEN** after "Rest over" the watch shows Incline Press, "New exercise · Set 1 of 3", both boxes and Done, with no tap
+- **THEN** after "Rest over" the watch shows Incline Press, "New exercise", both boxes and Done, with no tap
 - **AND** the crown changes the reps at once, and a tap on the weight box lets the crown change the weight
 
 #### Scenario: W2 the suggested weight is raised
@@ -15,7 +15,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: W3 he logs the next sets on the phone
 - **WHEN** he logs the final set of Bench Press on the watch, and then ticks set 1 and set 2 of Incline Press on the phone
-- **THEN** after each rest the watch shows the boxes of the next set, "Set 2 of 3" and "Set 3 of 3", with no words "New exercise"
+- **THEN** after each rest the watch shows the boxes of the next set, with no set number and no words "New exercise"
 
 #### Scenario: W4 the end of a rest with a tap
 - **WHEN** he taps the bottom line of the rest screen after the final set of an exercise
@@ -36,7 +36,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: W8 the first exercise of a workout
 - **WHEN** a workout starts, also when an earlier workout ended with another exercise
-- **THEN** the set line says "Set 1 of 3" with no words "New exercise"
+- **THEN** the words "New exercise" do not show
 
 #### Scenario: W9 the watch app starts in the middle of a workout
 - **WHEN** the watch app was closed and opens at set 1 of the third exercise
@@ -57,7 +57,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: still works: the rest after the final set
 - **WHEN** the final set of an exercise is logged on the watch
-- **THEN** the rest screen shows the name of the next exercise and "Next: set 1 of 3" with its numbers
+- **THEN** the rest screen shows the name of the next exercise and "Next: " with its numbers
 
 #### Scenario: still works: "Rest over"
 - **WHEN** a rest runs to its end

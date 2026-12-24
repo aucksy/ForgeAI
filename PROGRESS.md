@@ -21,8 +21,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
   rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
-  (task 2.6). In the release: copy the 8 files of
-  openspec/changes/f378-watch-rest-screen/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+  (task 2.6). In the release: copy the 14 files of
+  openspec/changes/watch-no-set-number/site-pictures to apps/dashboard/public/member-site (the website shows the new screen only then).
+- R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
+  "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
+  No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.
 - R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
   "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
