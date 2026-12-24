@@ -222,14 +222,25 @@ describe('welcome, birthday, one year', () => {
     const first = planGymReminders(fresh);
     expect(first.reminders.map((r) => `${r.day} ${r.kase}`)).toEqual(['2026-10-23 welcome']);
     expect(first.reminders[0].body).toBe("Welcome to RAM'S FITNESS! Your plan and the gym's news are in MettleUp.");
-    expect(first.sent).toEqual({ 'welcome:m1': '2026-10-23' });
+    expect(first.sent).toEqual({ welcome: '2026-10-23' });
     // The next day: it was delivered (its morning passed), so it is not set again.
     const next = planGymReminders({ ...fresh, now: new Date(2026, 9, 24, 8, 0), sent: first.sent });
     expect(next.reminders).toEqual([]);
-    expect(next.sent).toEqual({ 'welcome:m1': '2026-10-23' });
+    expect(next.sent).toEqual({ welcome: '2026-10-23' });
     // Joined in the app 10 days ago, or before R-86 (no record): no welcome.
     expect(kinds(input({ appJoinedAt: new Date(2026, 9, 13, 18, 0).getTime(), membership: null }))).toEqual([]);
     expect(kinds(input({ appJoinedAt: null, membership: null }))).toEqual([]);
+  });
+
+  it('R-1144 (F599): somebody who is on the gym list for 7 days or more gets no welcome when they join in the app', () => {
+    const joinedInApp = { appJoinedAt: new Date(2026, 9, 22, 18, 0).getTime(), membership: null };
+    expect(kinds(input({ ...joinedInApp, dates: { ...NO_DATES, joinedOn: '2024-01-10' } }))).toEqual([]);
+    expect(kinds(input({ ...joinedInApp, dates: { ...NO_DATES, joinedOn: '2026-10-15' } }))).toEqual([]);
+    // The next morning is day 7: the welcome that was set stays set (the day of the join counts).
+    expect(kinds(input({ ...joinedInApp, now: new Date(2026, 9, 24, 8, 0), dates: { ...NO_DATES, joinedOn: '2026-10-16' } }))).toEqual(['2026-10-24 welcome']);
+    // On the list for 6 days, or a joining day still ahead: new.
+    expect(kinds(input({ ...joinedInApp, dates: { ...NO_DATES, joinedOn: '2026-10-16' } }))).toEqual(['2026-10-23 welcome']);
+    expect(kinds(input({ ...joinedInApp, dates: { ...NO_DATES, joinedOn: '2026-10-25' } }))).toEqual(['2026-10-23 welcome']);
   });
 
   it('review SHOULD 1: a recent "joined on" alone is not a new member; the plan must be new too', () => {
@@ -255,7 +266,7 @@ describe('welcome, birthday, one year', () => {
   it('a one-off set for a later morning is planned again (not "delivered") until its day passes', () => {
     const fresh = input({ appJoinedAt: new Date(2026, 9, 22, 18, 0).getTime(), membership: null, now: LATE });
     const a = planGymReminders(fresh);
-    expect(a.sent).toEqual({ 'welcome:m1': '2026-10-24' });
+    expect(a.sent).toEqual({ welcome: '2026-10-24' });
     const again = planGymReminders({ ...fresh, sent: a.sent });
     expect(again.reminders.map((r) => r.day)).toEqual(['2026-10-24']);
   });
@@ -294,7 +305,7 @@ describe("we haven't seen you (off by default)", () => {
     const longer = plan({ current: { planName: 'Yearly', startsOn: '2026-01-01', endsOn: '2026-12-31', ptSessions: null, ptUsed: 0 } });
     const back = planGymReminders(input({ settings: s, membership: longer, now: new Date(2026, 9, 30, 8), dates: { ...NO_DATES, lastVisitOn: '2026-10-30' }, sent: r.sent }));
     expect(back.reminders.map((x) => `${x.day} ${x.kase}`)).toEqual(['2026-11-13 miss_you']);
-    expect(back.sent).toEqual({ 'away:2026-10-15': '2026-10-29', 'away:2026-10-30': '2026-11-13' });
+    expect(back.sent).toEqual({ 'away:2026-10-15:m1': '2026-10-29', 'away:2026-10-30:m1': '2026-11-13' });
   });
   it('off by default, and never past the plan (the plan-ended reminder speaks then)', () => {
     expect(kinds(input({ dates: { ...NO_DATES, lastVisitOn: '2026-10-15' }, settings: settings({ plan_ends_soon: { on: false }, plan_ends_today: { on: false }, plan_ended: { on: false } }) }))).toEqual([]);
@@ -337,7 +348,7 @@ describe('the workout offer and personal training', () => {
     const r = out.reminders;
     expect(r.map((x) => `${x.day} ${x.kase}`)).toEqual(['2026-10-23 pt_low']);
     expect(r[0].body).toBe('Personal training: 2 of 12 left. Ask the desk to add more.');
-    expect(out.sent).toEqual({ 'pt:2026-09-01': '2026-10-23' });
+    expect(out.sent).toEqual({ 'pt:2026-09-01:m1': '2026-10-23' });
     // Next week one more is used (1 left): the same pack, so no second reminder.
     const oneLeft = plan({ current: { planName: 'PT 12', startsOn: '2026-09-01', endsOn: '2027-02-28', ptSessions: 12, ptUsed: 11 } });
     expect(planGymReminders(input({ settings: s, membership: oneLeft, now: new Date(2026, 9, 30, 8), sent: out.sent })).reminders).toEqual([]);

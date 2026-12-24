@@ -146,7 +146,7 @@ describe('R-763 gym reminders follow the age of what the gym said', () => {
     const out = planGymReminders(input({ plan: t - 72 * H, dates: t - H, offer: t - H }));
     expect(out.reminders.map((r) => `${r.day} ${r.kase}`)).toEqual(['2026-11-10 birthday']);
     // Not written as sent: a fresh read can still set it.
-    expect(out.sent['away:2026-10-05']).toBeUndefined();
+    expect(out.sent['away:2026-10-05:m1']).toBeUndefined();
   });
 
   it('the last visit read 3 days ago: "we miss you" waits for a fresh read; the plan reminders stand', () => {
