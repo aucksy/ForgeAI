@@ -173,7 +173,7 @@ test('R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is c
   await fixClock(page, NOW);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${HQ}/#needs`);
-  const words = page.getByText('When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.');
+  const words = page.getByText('When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am. For an outage, it is at any hour.');
   await words.scrollIntoViewIfNeeded();
   await see(words);
   await shot(page, '6-needs-alerts');
