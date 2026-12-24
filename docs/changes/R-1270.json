@@ -59,6 +59,7 @@
   "apps/mobile/test/tracker/notifAudit.test.ts",
   "apps/mobile/test/onboarding/",
   "openspec/changes/erase-clears-the-watch/",
+  "docs/ios/PARITY.yaml",
   "docs/system-map/features.json",
   "PROGRESS.md",
   "docs/changes/R-1270.json"
@@ -78,15 +79,15 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": ""
+   "evidence": "2f5e41a78 holds only tests; its red cloud run is still to do"
   },
   "G4_build": {
    "done": false,
-   "evidence": ""
+   "evidence": "Built: b9d5d3ec7 (watch), 261058340 (phone), and the repairs of the code review. Not compiled yet: the cloud run is still to do"
   },
   "G5_review": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/erase-clears-the-watch/code-review.md: 7 finds, no serious one, all answered. No picture review: no screen changes"
   },
   "G6_proven": {
    "done": false,

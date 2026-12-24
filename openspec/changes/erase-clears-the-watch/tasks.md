@@ -22,6 +22,6 @@ Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to T9 stand ther
 - [ ] 4.6 A fresh agent at high effort runs openspec-verify-change. Proof: verify.md with one row for each of the 11 scenarios, by its exact title, built, the proof and PASS.
 
 ## Open from build
-- The "also" cases of T2 and T4 are tests of their own, with their own names, and not lines inside another test.
-- The extra mock of 3.3 was not used: by reading, no file of `test/onboarding` needs it. The run of 4.1 shows it.
-- Nothing was compiled or run on the laptop. Red and green of "Red first" are from reading, until the runs of 1.2 and 4.1.
+- The "also" cases of T2 and T4 are tests of their own, with their own names, and not lines inside another test. Answer: good, a red test then names its own fault.
+- The extra mock of 3.3 was not used: by reading, no file of `test/onboarding` needs it. The run of 4.1 shows it. Answer: right; the code review read the same files and found the same.
+- Nothing was compiled or run on the laptop. Red and green of "Red first" are from reading, until the runs of 1.2 and 4.1. Answer: known; both runs are asked for in the push line.

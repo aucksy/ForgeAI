@@ -622,7 +622,9 @@ export async function retryEraseLeft(opts: { hasProfile: boolean; fs?: FileApi }
     let steps: string[] = [];
     if (left.steps.length > 0) {
       if (await phoneStillEmpty(opts.hasProfile, left)) {
-        const all = [...(fs ? fileEraseSteps(fs) : []), ...deviceSteps(), WATCH_STEP];
+        // R-1270: the watch first, right after the check: a slow step before it could give the member time to start a
+        // workout, and a "forget" that is made then would close it on the watch.
+        const all = [WATCH_STEP, ...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()];
         steps = await runEraseSteps(all.filter((s) => left.steps.includes(s.name)));
       } else {
         console.warn(`[ForgeErr] erase: dropped ${left.steps.join(', ')}: someone new uses this phone now`);

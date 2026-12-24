@@ -36,7 +36,7 @@ export async function eraseWatchCopy(): Promise<string[]> {
   return runEraseSteps([WATCH_STEP]);
 }
 ```
-   In `retryEraseLeft` (:611) the list `all` ends with `WATCH_STEP`: `[...(fs ? fileEraseSteps(fs) : []), ...deviceSteps(), WATCH_STEP]`. That retry runs only while the phone has no profile, so no workout can be open. A failure is named 'watch' and goes the way of each other step: tried again, "Try again", kept for the next start.
+   In `retryEraseLeft` (:611) the list `all` begins with `WATCH_STEP`: `[WATCH_STEP, ...(fs ? fileEraseSteps(fs) : []), ...deviceSteps()]`. That retry runs only while the phone has no profile, so no workout can be open at the moment of the check; a slow step before it could give one time to start (code review, find 2). A failure is named 'watch' and goes the way of each other step: tried again, "Try again", kept for the next start.
 2. **What the phone sends.** REST/WearWire.kt, beside `PATH_WATCH_DIAG`: `const val PATH_CLEAR = "/forge/clear"`. REST/WearSync.kt:
 ```kotlin
   /**
@@ -239,7 +239,7 @@ export function clearWatch(): void {
 | Sign out | The watch keeps its copy | `signOutAccount`: "the workouts stay" (account.ts:204-206); `erase` is not called |
 | No watch, or no Wear OS on the phone | Nothing to see; the erase does not fail | `put` keeps the item and never throws |
 
-**Known limits.** The watch gives no sign that it is cleared, and the phone does not wait for it. The diary begins again with the next screen event. If Android ends the app in the second between the wipe and the "forget", none is sent. If MettleUp is removed from the phone right after the erase, before the watch is near, the item can go with it, and the watch keeps its copy until the watch app is removed. A workout that another install left open on the watch stays until that phone, or a new workout, closes it. An old watch app writes its diary again after the erase; the phone has it until the watch app is updated.
+**Known limits.** The watch gives no sign that it is cleared, and the phone does not wait for it. The diary begins again with the next screen event. If Android ends the app in the second between the wipe and the "forget", none is sent. If MettleUp is removed from the phone right after the erase, before the watch is near, the item can go with it, and the watch keeps its copy until the watch app is removed. A workout that another install left open on the watch stays until that phone, or a new workout, closes it. The closed rest and the closed workout that go beside the "forget" are read as every closing item of another install is today: they close an open workout of that watch (an old phone that still reaches it; a Finish there does the same). The deleted diary item is also one of the signs that this watch has our app: with a watch app of 0.76.0 or older, or a watch that is away, the phone can offer the install again until the watch's next screen event. An old watch app writes its diary again after the erase; the phone has it until the watch app is updated.
 
 ## Who sees what
 | Who | What he sees | What he can do |
@@ -261,7 +261,7 @@ Made by reading the files named here. The main chat runs the impact scan before 
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| `erase` in the onboarding store | "Erase all data", "Start over on this phone", "Delete my account" on that page; "Try again" | still works: the other erase steps ("Erase all data"; "Start over on this phone"; "Delete my account" on that page; "Try again") | onboardingStore.test.ts, and the four files that also start it: demoRemovalLeave, f445Landing, onboardingNight, startup |
+| `erase` in the onboarding store | "Erase all data", "Start over on this phone", "Delete my account" on that page; "Try again" | still works: the other erase steps ("Erase all data"; "Start over on this phone"; "Delete my account" on that page; "Try again") | onboardingStore.test.ts (the only file that runs the store's `erase()`) |
 | `retryEraseLeft` | The next start after an erase that left something | still works: the other erase steps | eraseQuietRetry, eraseLeftBehind |
 | `resetInMemoryState` | Loading the demo, finishing the welcome (they get no "forget") | still works: the other erase steps (Loading the demo and finishing the welcome run the same reset and send no "forget") | onboardingStore.test.ts, demoSandbox.test.ts |
 | `WearOutbox.restore` | Each state that waits for the watch over a restart of the app | still works: a normal workout after an erase (each state that waits for the watch over a restart of the app is taken back for 6 hours, as today) | WearWireTest, the outbox cases |

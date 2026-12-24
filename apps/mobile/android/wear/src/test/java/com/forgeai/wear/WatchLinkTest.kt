@@ -1393,6 +1393,16 @@ class WatchLinkTest {
     assertEquals("one opening", 1, openings())
   }
 
+  /** E1: they start a workout, throw it away and erase, all within 4 seconds: the card that still waits never comes. */
+  @Test
+  fun aCardThatWaitsGoesWithTheErase() {
+    phone.start(start, sets())
+    pass(1_000L)
+    phone.close()
+    forget(clearItem(phone))
+    assertNoCard("erased", wait = 4_000L)
+  }
+
   /** E4: the item that ends the old rest comes after the "forget" and is read, so that rest does not run on in the new workout. */
   @Test
   fun theOldRestEndsAlsoAfterTheForget() {

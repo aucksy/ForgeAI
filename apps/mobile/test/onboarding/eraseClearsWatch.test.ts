@@ -122,11 +122,45 @@ describe('what an erase left for the next start', () => {
     expect(JSON.parse(mem.get(ERASE_LEFT_KEY) ?? '{}')).toEqual({ steps: ['watch'], files: [] });
   });
 
+  it('the watch is told first: a slow step before it could give a new workout time to start', async () => {
+    const order: string[] = [];
+    clear.mockImplementation(() => order.push('watch') > 0);
+    const slow = {
+      ...noFiles,
+      cacheDirectory: 'cache/',
+      readDirectoryAsync: async () => {
+        order.push('cache');
+        return [] as string[];
+      },
+    };
+    mem.set(ERASE_LEFT_KEY, JSON.stringify({ steps: ['cache', 'watch'], files: [] }));
+    await retryEraseLeft({ hasProfile: false, fs: slow });
+    expect(order).toEqual(['watch', 'cache']);
+  });
+
   it('negative: someone set the app up meanwhile: the watch is not told', async () => {
     leaveNote();
     await retryEraseLeft({ hasProfile: true, fs: noFiles });
     expect(clear).not.toHaveBeenCalled();
     expect(mem.has(ERASE_LEFT_KEY)).toBe(false);
+  });
+});
+
+describe('[source-text check] the copy of the watch\'s screen diary goes on both sides', () => {
+  const read = (file: string): string => readFileSync(join(__dirname, '../..', file), 'utf8');
+  /** The text of one Kotlin function, up to its closing brace at two spaces. */
+  const body = (src: string, name: string): string => new RegExp(`\\n  fun ${name}\\([\\s\\S]*?\\n  \\}`).exec(src)?.[0] ?? '';
+
+  it('the phone deletes its own copy of the item', () => {
+    const fn = body(read('modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt'), 'clearWatch');
+    expect(fn).toContain('.path(WearWire.PATH_WATCH_DIAG)');
+    expect(fn).toContain('.deleteDataItems(uri)');
+  });
+
+  it('the watch deletes the item that it wrote', () => {
+    const fn = body(read('android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt'), 'forget');
+    expect(fn).toContain('.path(PATH)');
+    expect(fn).toContain('.deleteDataItems(uri)');
   });
 });
 

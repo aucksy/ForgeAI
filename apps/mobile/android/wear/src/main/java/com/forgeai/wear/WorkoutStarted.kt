@@ -241,6 +241,7 @@ object WorkoutStarted {
     val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     synchronized(this) {
       if (p.getLong("handled", 0L) > at) return
+      main.removeCallbacksAndMessages(null) // a card that still waits for its check ([open]) is of the erased workout
       cancel(ctx)
       p.edit().clear().commit()
     }

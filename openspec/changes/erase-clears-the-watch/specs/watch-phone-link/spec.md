@@ -18,13 +18,13 @@ When the data on the phone is erased ("Erase all data", "Start over on this phon
 - **THEN** the watch is told then, and forgets its copy
 
 ### Requirement: A late "forget" never touches what came after the erase
-The "forget" SHALL name the phone's last number before the erase. A workout, a rest or a set that began after the erase SHALL stay on the watch, whatever comes first and however late the "forget" is sent. An open workout, its rest and its set that came from another phone, or from another install of MettleUp, SHALL never be touched. The same "forget" SHALL count one time.
+The "forget" SHALL name the phone's last number before the erase. A workout, a rest or a set that began after the erase SHALL stay on the watch, whatever comes first and however late the "forget" is sent. An open workout, its rest and its set that came from another phone, or from another install of MettleUp, SHALL never be touched by the "forget". The same "forget" SHALL count one time.
 #### Scenario: E4 a new workout starts before the "forget" arrives
 - **WHEN** he erases, starts a new workout with a rest, and the "forget", the workout and the rest reach the watch in any order, with the "forget" sent first, last or again after a failed send, or read again at a later start of the watch app
 - **THEN** the new workout, its rest, its set page and a set of it that waits stay as they are, the watch opens one time and the rest buzzes one time; only the diary and a set of an older workout go
 #### Scenario: E5 another phone, another person or another install
 - **WHEN** the watch now follows another phone with another person's workout open, or MettleUp was installed again and a backup brought the old "forget" along, and that "forget" comes or is still stored
-- **THEN** nothing of the open workout is wiped: its set page, its rest and a set of it that waits stay, whether it began before or after that erase
+- **THEN** the "forget" wipes nothing of the open workout: its set page, its rest and a set of it that waits stay, whether it began before or after that erase
 #### Scenario: E6 an old app on one side
 - **WHEN** the watch app is older than this change and the phone is erased, or the phone app is older and the watch app is new
 - **THEN** nothing breaks: the old watch app keeps its copy as today and forgets it at its first start after an update, without the workout that is open by then; an old phone app sends no "forget"
