@@ -51,7 +51,7 @@ def main(argv):
     if cmd == "new":
         # R-1194: an owner who asks for a call ('sign-in/call-me') is closed in HQ only, after the call.
         # R-441: watch screen logs ride with a member's message; they are read with `watch`, not sorted.
-        show(d1("SELECT * FROM feedback WHERE status = 'new' AND screen NOT IN ('watch-diary', 'sign-in/call-me') ORDER BY id"))
+        show(d1("SELECT * FROM feedback WHERE status = 'new' AND screen <> 'watch-diary' AND screen <> 'sign-in/call-me' ORDER BY id"))
     elif cmd == "watch":
         # R-441: "Add my watch's screen log" (member app, Help and feedback). Each log is its own row,
         # screen 'watch-diary', sent right after the member's message (same sender, same minute).

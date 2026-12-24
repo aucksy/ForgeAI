@@ -59,6 +59,7 @@ export function CallMe({ startPhone }: { startPhone: string }) {
         full
         wrap
         variant="ghost"
+        data-testid="call-me-open"
         onClick={() => {
           // The number typed on the page since then.
           if (!phone) setPhone(startPhone);
@@ -81,10 +82,10 @@ export function CallMe({ startPhone }: { startPhone: string }) {
         </div>
       )}
       <div style={{ display: 'grid', gap: space.sm, marginTop: space.md }}>
-        <Button full disabled={busy} onClick={() => void send()}>
+        <Button full disabled={busy} data-testid="call-me-send" onClick={() => void send()}>
           {busy ? t(W.sending) : t(W.send)}
         </Button>
-        <Button full variant="quiet" disabled={busy} onClick={() => setStep('closed')}>
+        <Button full variant="quiet" data-testid="call-me-cancel" disabled={busy} onClick={() => setStep('closed')}>
           {t(W.cancel)}
         </Button>
       </div>
