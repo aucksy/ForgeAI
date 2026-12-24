@@ -168,6 +168,9 @@ test('masks mobiles, Aadhaar, long numbers, emails and PAN; keeps dates, money a
   assert.equal(maskCell('2345 6789 0123'), '23XXXXXXXX23');
   assert.equal(maskCell('ramesh.g@gmail.com'), '[email]');
   assert.equal(maskCell('pan ABCDE1234F ok'), 'pan [PAN] ok');
+  // R-1241: the same rule as maskCell in apps/dashboard/src/crm/logic/aiImport.ts.
+  for (const pan of ['ABCPE 1234 F', 'ABCPE-1234-F', 'ABCDE१२३४F']) assert.equal(maskCell(pan), '[PAN]', pan);
+  assert.equal(maskCell('BATCH 2024 B'), 'BATCH 2024 B');
   assert.equal(maskCell('Call 9829012345 / 9414054321'), 'Call 98XXXXXXXXXXXXXXXX21'); // two numbers: one run, all hidden
   assert.equal(maskCell('15-08-2026'), '15-08-2026');
   assert.equal(maskCell('15/08/2026'), '15/08/2026');

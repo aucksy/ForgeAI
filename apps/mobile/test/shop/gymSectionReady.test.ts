@@ -90,10 +90,16 @@ describe('the gate and the hook (source of src/shop/gymSectionReady.tsx)', () =>
   });
 
   it('the hidden parts: opacity 0, no touches, hidden from screen readers on both phones (review C2)', () => {
-    const hidden = g.match(/<View style=\{\{ opacity: 0 \}\}[^>]*>/)?.[0] ?? '';
+    const hidden = g.match(/<View [^>]*style=\{\{ opacity: 0 \}\}[^>]*>/)?.[0] ?? '';
     expect(hidden).toContain('pointerEvents="none"');
     expect(hidden).toContain('accessibilityElementsHidden');
     expect(hidden).toContain('importantForAccessibility="no-hide-descendants"');
+  });
+
+  it('the View around the parts stays on screen before and after, so a card that fades in keeps its place (run 51547634224)', () => {
+    const around = [...g.matchAll(/<View([^>]*)>\s*\{children\}/g)].map((m) => m[1]);
+    expect(around).toHaveLength(2);
+    for (const view of around) expect(view).toContain('collapsable={false}');
   });
 });
 

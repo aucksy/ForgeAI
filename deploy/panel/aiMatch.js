@@ -88,7 +88,8 @@ export const FIELD_NAMES = Object.keys(FIELDS);
 // ---------------------------------------------------------------- hiding private details
 
 const EMAIL = /[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
-const PAN = /\b[A-Za-z]{5}\d{4}[A-Za-z]\b/g;
+/** R-1241: also with Hindi digits, and with a space or a dash between (then with the P of a person as 4th letter). */
+const PAN = /\b(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|[A-Za-z]{3}[Pp][A-Za-z][\s-]{0,2}\p{Nd}{4}[\s-]{0,2}[A-Za-z])\b/gu;
 /**
  * A run of digits in ANY script (Devanagari ९८७६…, too) with spaces, dashes, dots, slashes or
  * brackets between them: "98765/43210" and "9876.54.3210" are one run (review of #47).

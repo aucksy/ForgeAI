@@ -231,6 +231,15 @@ export function notesWithLine(notes: string | null | undefined, line: string): s
   return before ? `${before}\n${line}` : line;
 }
 
+/** An earlier change went through first, so the one of now was stopped: look at the screen before you tap again. */
+export const LATE_SAVE_WORDS =
+  'Your last change was saved just now (the internet came back). Check the screen before doing it again.';
+
+/** What the request card says when a save failed. Only "look at the screen first" is said as it is: "try again" would be wrong there. PURE. */
+export function askSaveError(e: unknown): string {
+  return e instanceof Error && e.message === LATE_SAVE_WORDS ? LATE_SAVE_WORDS : 'We could not save your change. Please try again.';
+}
+
 /**
  * "Update number on this record" -> "Change number": refused first (ALREADY_DONE, nothing saved) when another desk
  * already handled the request; then the record's number and its note line; then the request joined to that record.

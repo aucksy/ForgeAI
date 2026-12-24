@@ -11,26 +11,26 @@ Short names for the proof:
 | # | Scenario | Proof | Result |
 |---|---|---|---|
 | 1 | A part stops | alarm "a part stops: asked twice in each check"; "the words" (name, since when, what to tell Claude) | PASS |
-| 2 | The join page opens but cannot find gyms | alarm "F564 the join page" (page opens without a gym answer = bad) | PASS |
-| 3 | A part that fails now and then | alarm "3 bad of the 6 newest" (email at the third bad check) | PASS |
-| 4 | Two parts, one bad check each | alarm "two parts, one bad check each" | PASS |
-| 5 | One bad check only | alarm "two bad in a row tell" (row gone after 6 good); own run: the entry in the store is gone, no email | PASS |
-| 6 | A slow first answer | alarm "a slow first answer" (wait of 5000 ms is checked in "a part stops") | PASS |
-| 7 | A big fault after a small one | alarm "a big fault after a small one" | PASS |
-| 8 | It stays broken | alarm "it stays broken": 150 bad checks, one reminder after 24 hours | PASS |
-| 9 | It works again | alarm "works again after 2 good in a row"; "a part stops" (30 minutes, to the first good check) | PASS |
-| 10 | A second stop in the evening | alarm "a second stop within 2 hours", second part | PASS |
-| 11 | A second stop within 2 hours | the same test, first part: the email goes at exactly 2 hours | PASS |
-| 12 | The email could not be sent | alarm "Cloudflare refuses the email", for "is down" and for "works again" | PASS |
-| 13 | KV does not answer | alarm "KV does not answer" and "written first, then sent". Pop-ups: own run, a whole minute with KV refusing everything: 19 pop-ups went, no email | PASS |
-| 14 | The gym server hangs | alarm "the gym server hangs before the pop-ups" (2 cases, with a short wait); the 20 seconds read in deploy/hq/worker.js (OUTAGE_WAIT_MS) | PASS |
-| 15 | A test by hand | alarm "a test by hand" | PASS |
-| 16 | Still works: the pop-ups of the same minute | alarm "the pop-ups of that minute go before the check"; own run: the worst minute (all parts bad, pop-ups without end) uses 44 outside calls, 50 are free | PASS |
-| 17 | Still works: the read log | readLogAlert.test "the every-minute run notes a failed pull at :03"; alarm "it runs in the minutes that end in 8 only" | PASS |
-| 18 | Still works: the WhatsApp alarm | whatsappAlarm.test "the every-minute run: at :05" and "its own switch". The switch is "off" in wrangler.jsonc today, as planned | PASS |
-| 19 | Still works: the backup's status | own run: the same answer with and without the outage entry | PASS |
-| 20 | Still works: GitHub's outage issue | watch "an outage opens one issue" and "GitHub's timer and the job's condition hold the same text". That GitHub starts it by the new timer is a live look (task 2.3) | PASS |
-| 21 | Still works: the public read gives no gym | supabase/tests/security.sql check 5: a visitor reads no row of any table | PASS |
+| 2 | The join page opens but cannot find gyms | alarm "F564 the join page" (page opens without a gym answer = bad). In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 3 | A part that fails now and then | alarm "3 bad of the 6 newest" (email at the third bad check). In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 4 | Two parts, one bad check each | alarm "two parts, one bad check each". In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 5 | One bad check only | alarm "two bad in a row tell" (row gone after 6 good); own run: the entry in the store is gone, no email. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 6 | A slow first answer | alarm "a slow first answer" (wait of 5000 ms is checked in "a part stops"). In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 7 | A big fault after a small one | alarm "a big fault after a small one". In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 8 | It stays broken | alarm "it stays broken": 150 bad checks, one reminder after 24 hours. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 9 | It works again | alarm "works again after 2 good in a row"; "a part stops" (30 minutes, to the first good check). In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 10 | A second stop in the evening | alarm "a second stop within 2 hours", second part. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 11 | A second stop within 2 hours | the same test, first part: the email goes at exactly 2 hours. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 12 | The email could not be sent | alarm "Cloudflare refuses the email", for "is down" and for "works again". In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 13 | KV does not answer | alarm "KV does not answer" and "written first, then sent". Pop-ups: own run, a whole minute with KV refusing everything: 19 pop-ups went, no email. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 14 | The gym server hangs | alarm "the gym server hangs before the pop-ups" (2 cases, with a short wait); the 20 seconds read in deploy/hq/worker.js (OUTAGE_WAIT_MS). In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 15 | A test by hand | alarm "a test by hand". In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 16 | Still works: the pop-ups of the same minute | alarm "the pop-ups of that minute go before the check"; own run: the worst minute (all parts bad, pop-ups without end) uses 44 outside calls, 50 are free. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 17 | Still works: the read log | readLogAlert.test "the every-minute run notes a failed pull at :03"; alarm "it runs in the minutes that end in 8 only". In full: deploy/hq/readLogAlert.test.mjs, deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
+| 18 | Still works: the WhatsApp alarm | whatsappAlarm.test "the every-minute run: at :05" and "its own switch". The switch is "off" in wrangler.jsonc today, as planned. In full: deploy/hq/whatsappAlarm.test.mjs; green in run 51501110120 | PASS |
+| 19 | Still works: the nightly backup's status | own run: the same answer with and without the outage entry | PASS |
+| 20 | Still works: GitHub's outage issue | watch "an outage opens one issue" and "GitHub's timer and the job's condition hold the same text". That GitHub starts it by the new timer is a live look (task 2.3). In full: scripts/watch/watch.test.mjs; green in run 51501110120 | PASS |
+| 21 | Still works: the public read gives no gym | supabase/tests/security.sql check 5: a visitor reads no row of any table. In full: supabase/tests/security.sql; green in run 51501110120 | PASS |
 
 ## Live later
 
@@ -48,3 +48,13 @@ Short names for the proof:
 ## Counts
 
 21 scenarios: 21 PASS, 0 NOT PROVEN, 0 LIVE LATER. Three live looks above stay open.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- The log of 12:08:58 and 12:18:58 IST: "[outage-alarm] site ok, panel ok, data ok, signin ok, join ok".
+- TEST entry set by hand at 12:02: both TEST alarms left at 12:09:05 and 12:09:09, 2 of 2 devices took them, Cloudflare says "Delivered" for both emails, and the entry is gone (store list read at 12:24).
+- GitHub's own timer started "Watch" on 24 Dec 09:13 IST (run 51502806979): green, its log has "[outage] OK". Not seen by us: whether Gmail put the emails in the Inbox or in spam.
+
+## Full test names (24 Dec 2026, Websites chat)
+
+- "In full" in a row writes out the short name of the list at the top; the judgement of the fresh verifier is not changed. Run 51501110120 is the full green run of 3358059ff, the build that is live. In its log I found each of these test files, or for deploy/hq and scripts the titles of their tests.

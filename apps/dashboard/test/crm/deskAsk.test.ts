@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import {
+  LATE_SAVE_WORDS,
+  askSaveError,
   changeNumberOnRecord,
   claimRecentOk,
   closeAsNotMember,
@@ -348,11 +350,17 @@ describe('the card on Today (source text)', () => {
     expect(card).toContain('closeAsNotMember(');
     expect(card).toContain("if (isAlreadyDone(e)) onHandledElsewhere();");
     expect(card).toContain("t('Someone else already handled this request.')");
-    expect(card).toContain("t('We could not save your change. Please try again.')");
+    expect(card).toContain('onError(t(askSaveError(e)))');
     expect(card).toContain("t('You are offline. These buttons work when you are back online.')");
     expect(card).toContain('<MakeMemberFlow');
     // "Add as member" marks the number verified in the one member form.
     expect(SRC('ui/screens/Enquiries.tsx')).toContain('phoneChecked: deskAskOf(enquiry) !== null');
+  });
+  it('R-1189: another change went through first: the card says to look at the screen, not to try again', () => {
+    expect(askSaveError(new Error(LATE_SAVE_WORDS))).toBe(LATE_SAVE_WORDS);
+    expect(HINGLISH[LATE_SAVE_WORDS]).toBeTruthy();
+    for (const e of [new Error('500'), 'x', undefined]) expect(askSaveError(e)).toBe('We could not save your change. Please try again.');
+    expect(SRC('data/cloud.ts').match(/new Error\(LATE_SAVE_WORDS\)/g)).toHaveLength(2);
   });
   it('the Hinglish twins the design gives, exactly', () => {
     expect(HINGLISH['Members not on your list']).toBe('Aapki list mein nahi hain');

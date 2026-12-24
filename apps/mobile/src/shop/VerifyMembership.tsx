@@ -8,7 +8,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -27,7 +27,7 @@ import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
@@ -181,23 +181,27 @@ export function VerifyMembership({
         <Card style={{ gap: space.sm }}>
           {attempt > 1 ? <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.verifyOther(gymName)}</Text> : null}
           <Text style={label}>{GYM_FIRST_WORDS.numberLabel}</Text>
-          <TextInput
-            value={number}
-            editable={!wait}
-            onChangeText={(t) => {
-              if (wait) return;
-              setVerifyNumber(mobileInput(number, t));
-            }}
-            {...phoneBoxProps()}
-            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('verify-membership') : undefined}
-            placeholder="e.g. 98765 43210"
-            placeholderTextColor={color.inkFaint}
-            accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
-            returnKeyType="go"
-            onSubmitEditing={() => void go()}
-            testID="verify-membership-number"
-            style={inputStyle()}
-          />
+          <WithPadDone screen="verify-membership">
+            {(barId) => (
+              <TextInput
+                value={number}
+                editable={!wait}
+                onChangeText={(t) => {
+                  if (wait) return;
+                  setVerifyNumber(mobileInput(number, t));
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                placeholder="e.g. 98765 43210"
+                placeholderTextColor={color.inkFaint}
+                accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
+                returnKeyType="go"
+                onSubmitEditing={() => void go()}
+                testID="verify-membership-number"
+                style={inputStyle()}
+              />
+            )}
+          </WithPadDone>
           {noWhatsApp ? (
             <Text style={small} testID="verify-membership-proof-kept">
               {JOIN_QUIET_WORDS.proofKept}
@@ -216,7 +220,6 @@ export function VerifyMembership({
             {verifyPrivacyLine(signsInToo)}
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
-          <NumberPadDone id={doneBarId('verify-membership')} />
         </Card>
       ) : null}
 

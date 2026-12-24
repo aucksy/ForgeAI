@@ -139,7 +139,7 @@ import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 const GOAL_OPTIONS: readonly RadioOption<Goal>[] = [
@@ -1328,21 +1328,25 @@ export function WelcomeScreen() {
 
                 <View onLayout={at('phone')} style={{ marginBottom: space.lg }}>
                   <Text style={overline()}>Mobile number · optional</Text>
-                  <TextInput
-                    ref={phoneRef}
-                    value={draft.phone}
-                    // R-580: an Indian number keeps only its 10 digits ("+91 98765 43210" -> 9876543210); a number
-                    // with another country's "+" code stays as typed (any country, SH-26), at most 24 characters.
-                    onChangeText={(t) => patch({ phone: anyCountryMobileInput(draft.phone, t) })}
-                    placeholder="e.g. +91 98765 43210"
-                    placeholderTextColor={color.inkMuted}
-                    accessibilityLabel="Mobile number, optional"
-                    {...phoneBoxProps()}
-                    inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('welcome-form') : undefined}
-                    returnKeyType="done"
-                    onSubmitEditing={onNext}
-                    style={[inputStyle(), errFor('phone') ? { borderColor: color.criticalText } : null]}
-                  />
+                  <WithPadDone screen="welcome-form">
+                    {(barId) => (
+                      <TextInput
+                        ref={phoneRef}
+                        value={draft.phone}
+                        // R-580: an Indian number keeps only its 10 digits ("+91 98765 43210" -> 9876543210); a number
+                        // with another country's "+" code stays as typed (any country, SH-26), at most 24 characters.
+                        onChangeText={(t) => patch({ phone: anyCountryMobileInput(draft.phone, t) })}
+                        placeholder="e.g. +91 98765 43210"
+                        placeholderTextColor={color.inkMuted}
+                        accessibilityLabel="Mobile number, optional"
+                        {...phoneBoxProps()}
+                        inputAccessoryViewID={barId}
+                        returnKeyType="done"
+                        onSubmitEditing={onNext}
+                        style={[inputStyle(), errFor('phone') ? { borderColor: color.criticalText } : null]}
+                      />
+                    )}
+                  </WithPadDone>
                   <FieldError message={errFor('phone')} />
                   {/* R-691 S26 (G2 promises 2, R-631 D5 A; G5 review fix): only true facts, the same words as Your
                       profile. The labels stay as before R-691 (G5 13c). It no longer says the member can take the
@@ -1366,7 +1370,6 @@ export function WelcomeScreen() {
                     Your {switchApp === 'hevy' ? 'Hevy' : 'Strong'} workouts and routines come in right after you tap Start training.
                   </Text>
                 ) : null}
-                <NumberPadDone id={doneBarId('welcome-form')} />
               </>
             ) : null}
 

@@ -8,6 +8,8 @@ import {
   CHANNEL_ID,
   accessToken,
   fcmHelpReplyMessage,
+  fcmHqMessage,
+  HQ_LINE_MAX,
   fcmMessage,
   fcmNoteMessage,
   fcmOutcome,
@@ -296,6 +298,14 @@ test('a member note pops up on the same channel and a tap opens its own page', (
   assert.deepEqual(JSON.parse(m.data.body), { kind: 'gym-message', route: '/shop/orders', push: 'order', noteId: NOTE.noteId, gymId: 'g1' });
   // A route that is not an app path never reaches the phone.
   assert.equal(JSON.parse(fcmNoteMessage({ ...NOTE, route: 'https://evil.test' }, 't').message.data.body).route, '/shop');
+});
+
+test('R-1245: an alarm of HQ in the app: its own title, no page to open, 120 letters at most and then "Open HQ."', () => {
+  const m = fcmHqMessage('The gym panel has not answered.', 'tok-1', 'hq-x').message;
+  assert.deepEqual([m.token, m.data.title, m.data.message, m.data.tag, m.data.push], ['tok-1', 'MettleUp HQ', 'The gym panel has not answered. Open HQ.', 'hq-x', 'hq_alarm']);
+  assert.deepEqual(JSON.parse(m.data.body), { kind: 'gym-message', push: 'hq_alarm' });
+  assert.ok(Object.values(m.data).every((v) => typeof v === 'string'), 'Google takes text only');
+  assert.equal(fcmHqMessage('x'.repeat(300), 't').message.data.message.length, HQ_LINE_MAX + ' Open HQ.'.length);
 });
 
 test('a help reply pop-up opens Help and feedback', () => {

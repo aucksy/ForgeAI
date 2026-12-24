@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
-import { DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn, whatsappState } from './whatsappAlarm.js';
+import { backMail, DOWN_KEY, REPLIES_KEY, runWhatsappAlarm, stoppedMail, whatsappAlarmDue, whatsappAlarmOn, whatsappState } from './whatsappAlarm.js';
+import { RING_CALLS } from './alarmPhones.js';
 import { withPhone } from './alarmPhoneFixture.mjs';
 import { everyMinute } from './worker.js';
 
@@ -132,6 +133,20 @@ test('the words of each fault', async () => {
     'Members can still verify, but MettleUp cannot answer them in WhatsApp. The key for WhatsApp ended or was removed. Tell Claude: whatsapp alarm, token.']);
   const long = await told({ ...SILENT, heardAt: null });
   assert.match(long.mails[0].text, /no message has reached MettleUp in the last 2 days\. New members/);
+});
+
+test('R-1245: the short words of the alert of each fault, a day later, and when it works again', () => {
+  const at = Date.UTC(2026, 11, 23, 5, 24);
+  const say = (...a) => stoppedMail(...a).alert;
+  assert.equal(say('setup', null), 'WhatsApp does not work, so new members cannot join.');
+  assert.equal(say('number', null, true), 'WhatsApp still does not work, so new members cannot join.');
+  assert.equal(say('silent', at), 'No WhatsApp message has reached MettleUp since 23 Dec, 10:54 am. New members may not be able to join.');
+  assert.equal(say('silent', null, true), 'Still no WhatsApp message has reached MettleUp in the last 2 days. New members may not be able to join.');
+  assert.equal(say('token', null), 'MettleUp cannot answer members in WhatsApp.');
+  assert.equal(say('token', null, true), 'MettleUp still cannot answer members in WhatsApp.');
+  assert.equal(backMail(12 * MIN).alert, 'WhatsApp works again. It was broken for about 12 minutes.');
+  assert.equal(backMail(12 * MIN, true).alert, 'WhatsApp works again. Members can join again, but MettleUp cannot answer them yet.');
+  for (const why of ['setup', 'database', 'silent', 'number', 'token']) for (const still of [false, true]) assert.ok(say(why, at, still).length <= 120);
 });
 
 test('KV refuses the write: no email (it would come every 10 minutes)', async () => {
@@ -479,4 +494,27 @@ test('R-1238: a WhatsApp alarm rings the phone; by night "no message came" is an
     await w.run(answer, start + 10 * MIN);
     assert.deepEqual([w.mails.length, rings.length], [1, rang], `${answer.down} at ${new Date(start).toISOString()}`);
   }
+});
+
+test('R-1245: the pop-ups of this minute leave room for two alarms on all his devices', async () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const account = { type: 'service_account', project_id: 'forgeai-d7eea', client_email: 'push@forgeai-d7eea.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' };
+  const maxAt = [];
+  // First a minute without this job (it also pays for the access token), then this one, then one without it again.
+  for (const now of [T0 - MIN, T0, T0 + MIN]) {
+    const w = hq();
+    Object.assign(w.env, { FCM_SERVICE_ACCOUNT: JSON.stringify(account), SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' });
+    const fetchImpl = async (url, init) => {
+      const u = String(url);
+      if (u.startsWith('https://oauth2.googleapis.com/')) return new Response(JSON.stringify({ access_token: 'at-1', expires_in: 3599 }), { status: 200 });
+      if (u.endsWith('/api/whatsapp/status')) return new Response(JSON.stringify(FINE), { status: 200 });
+      if (u.endsWith('/rpc/hq_push_next')) maxAt.push(JSON.parse(init.body).p_max);
+      return new Response(u.endsWith('/rpc/hq_push_next') ? 'null' : JSON.stringify({ notes: [] }), { status: 200 });
+    };
+    await quietly(() => everyMinute(w.env, { fetchImpl, now: () => now }));
+  }
+  assert.equal(maxAt.length, 3);
+  // The storage check of this minute, our question to the panel, and two alarms with one Google key, less the 3 calls that a run
+  // has free anyway.
+  assert.equal(maxAt[2] - maxAt[1], 1 + 1 + 2 * RING_CALLS - 1 - 3);
 });

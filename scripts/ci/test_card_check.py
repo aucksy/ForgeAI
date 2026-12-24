@@ -659,5 +659,49 @@ class ReleaseTrustsNoClaim(unittest.TestCase):
         self.assertTrue(out and "card id" in out[0])
 
 
+class TermsGoLiveInOrder(unittest.TestCase):
+    """R-1242 (audit find FN-B-time-panel-auth-data-04): the panel's terms date must be in the live database first."""
+    LIST = "create or replace function public._terms_versions() returns text[] as $$ select array[%s] $$;"
+    OLD, NEW = "supabase/migrations/0067_a.sql", "supabase/migrations/0157_b.sql"
+
+    def run_it(self, live, day="2026-12-12", drop=()):
+        files = {cc.TERMS_FILE: f"export const TERMS_VERSION = '{day}';", self.OLD: self.LIST % "'2026-11-10'",
+                 self.NEW: self.LIST % "'2026-11-10', '2026-12-12'", "supabase/migrations/0158_c.sql": "select 1;"}
+        for d in drop:
+            del files[d]
+        return cc.terms_problems(files.get, set(files), live)
+
+    def test_live_first_is_fine(self):
+        self.assertEqual(self.run_it('{"live_up_to": "0090", "migrations": {"0157": "proof"}}'), [])
+        self.assertEqual(self.run_it('{"live_up_to": "0157"}'), [])
+
+    def test_not_live_yet_stops_the_deploy(self):
+        for live in ('{"live_up_to": "0090", "migrations": {"0158": "x"}}', '{"live_up_to": "0157", "not_live_known": {"0157": "x"}}'):
+            out = self.run_it(live)
+            self.assertEqual(len(out), 1)
+            self.assertIn("0157", out[0])
+
+    def test_a_date_without_a_database_change_stops_the_deploy(self):
+        self.assertIn("2027-01-05", self.run_it('{"live_up_to": "0157"}', day="2027-01-05")[0])
+        self.assertIn("no database change", self.run_it('{"live_up_to": "0157"}', drop=(self.OLD, self.NEW))[0])
+
+    def test_nothing_to_read_stops_the_deploy(self):
+        for live in (None, "", "no json", "[]"):
+            self.assertEqual(len(self.run_it(live)), 1)
+        self.assertIn("cannot be read", self.run_it('{"live_up_to": "0157"}', drop=(cc.TERMS_FILE,))[0])
+
+    def test_the_real_files_of_today(self):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+        def read(path):
+            try:
+                with open(os.path.join(root, path), encoding="utf-8") as f:
+                    return f.read()
+            except OSError:
+                return None
+        paths = {"supabase/migrations/" + f for f in os.listdir(os.path.join(root, "supabase", "migrations"))}
+        self.assertEqual(cc.terms_problems(read, paths, read(cc.LIVE_DB_FILE)), [])
+
+
 if __name__ == "__main__":
     unittest.main()

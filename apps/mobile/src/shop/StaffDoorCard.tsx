@@ -8,7 +8,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { Platform, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -19,7 +19,7 @@ import { color, space, type } from '@/theme/tokens';
 import { apiStaffGymCode } from './gymApi';
 import { shopInputStyle } from './ShopParts';
 import { STAFF_DOOR, STAFF_PHONE_ERROR, STAFF_PIN_ERROR, staffDoorProblem, staffMobile, staffPin } from './staffDoor';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 export function StaffDoorCard() {
@@ -75,20 +75,24 @@ export function StaffDoorCard() {
       {plusOn ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{STAFF_DOOR_PLUS}</Text> : null}
       {open ? (
         <View style={{ gap: space.sm }}>
-          <TextInput
-            value={phone}
-            onChangeText={(t) => {
-              // R-580: the 10 digits, whatever the keyboard or autofill put in (no maxLength: it cut them first).
-              setPhone(mobileInput(phone, t));
-              setError(null);
-            }}
-            {...phoneBoxProps()}
-            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('staff-door') : undefined}
-            placeholder={STAFF_DOOR.phoneLabel}
-            placeholderTextColor={color.inkFaint}
-            accessibilityLabel={STAFF_DOOR.phoneLabel}
-            style={shopInputStyle()}
-          />
+          <WithPadDone screen="staff-door">
+            {(barId) => (
+              <TextInput
+                value={phone}
+                onChangeText={(t) => {
+                  // R-580: the 10 digits, whatever the keyboard or autofill put in (no maxLength: it cut them first).
+                  setPhone(mobileInput(phone, t));
+                  setError(null);
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                placeholder={STAFF_DOOR.phoneLabel}
+                placeholderTextColor={color.inkFaint}
+                accessibilityLabel={STAFF_DOOR.phoneLabel}
+                style={shopInputStyle()}
+              />
+            )}
+          </WithPadDone>
           <TextInput
             value={pin}
             onChangeText={(t) => {
@@ -113,7 +117,6 @@ export function StaffDoorCard() {
           <GhostButton label={STAFF_DOOR.close} onPress={close} />
           <Text style={small}>{STAFF_DOOR.kept}</Text>
           <Text style={small}>{STAFF_DOOR.forgot}</Text>
-          <NumberPadDone id={doneBarId('staff-door')} />
         </View>
       ) : (
         <GhostButton label={STAFF_DOOR.open} icon="key" onPress={() => setOpen(true)} />

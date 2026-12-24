@@ -92,7 +92,7 @@ class Iphone(unittest.TestCase):
 
     def test_both_scripts_print_the_same_ios_key_on_the_real_repo(self):
         run = lambda *a: subprocess.run([sys.executable, *a], cwd=ROOT, capture_output=True, text=True,  # noqa: E731
-                                        timeout=60).stdout.strip()
+                                        timeout=300).stdout.strip()  # a full laptop needs more than 60 s
         new = run("scripts/ci/app_key.py", "ios", "macos-15 Xcode 16.4")
         self.assertRegex(new, r"^[0-9a-f]{40}$")
         self.assertEqual(new, run("scripts/ci/ios_app_key.py", "macos-15 Xcode 16.4"))

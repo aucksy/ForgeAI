@@ -98,3 +98,60 @@ Slice 2, database 0189, one alert (27, the whole file join-alert-once):
 - still works: a busy hour comes together
 - still works: the bell opens the person who joined
 - still works: a reset takes the join alert
+
+## Slice 1b and 0189 (fresh check, 24 Dec 2026)
+
+A fresh reader opened each named test and read what it checks. The runs were named to the reader as green: database test 0189 (60 checks) in private run 51516689969; panel unit tests and 99 browser tests in private run 51511436313. The reader did not read the logs of these runs. 13 pictures of the browser run were opened. No alert was tapped on a real phone or computer: that is LIVE OWED (tasks 1b.7 and 4.6). The list "Left out" above is older than this part.
+
+Count: 39 scenarios, 29 PASS, 10 PARTLY, 0 NOT PROVEN. Slice 1b: 12 scenarios, 7 PASS, 5 PARTLY. Database 0189: 27 scenarios, 22 PASS, 5 PARTLY.
+
+"0189", "0076" and so on = the test file in `supabase/tests/` with that number; the name after it is the label of the check. "desk-side" = `apps/dashboard/e2e/r1189-desk-side.spec.mjs`. Unit tests are in `apps/dashboard/test/crm/`.
+
+### Slice 1b
+
+| Scenario (exact title) | Built in | Proof | Verdict |
+|---|---|---|---|
+| A slow phone | `RequestLander.tsx`, `JOIN_MS` | desk-side, "R-1189 1b phone, owner: answers after 5 seconds: the form opens; after 9 seconds: only the row"<br>picture: r1189-1b-phone-dark-opening-the-request.png | PASS |
+| No fresh records | `RequestLander.tsx`, `JOIN_MS`, `READ_MS` | The same test: after 9 seconds the row has the ring and no form opens; picture r1189-1b-phone-dark-only-the-row.png. The card "We could not load your requests.": `r1124-see-request.spec.mjs`, "R-1124 push alert with the panel closed: ..." | PARTLY: when the row is not known, the code shows the card after 10 seconds; the spec says 8. No test checks this time |
+| A check-in number on a slow phone | `RequestLander.tsx`, `FRESH_MS`, `early` | desk-side, "R-1189 1b phone, owner: a check-in number shows its row after 3 seconds, also when the answers take 9"<br>picture: r1189-1b-phone-dark-check-in-number.png | PARTLY: a pause or renew request was not tried |
+| Several asked today | `nextRequest.ts`, `NextRequestButton.tsx` | `nextRequest.test.ts`, "the newest of this day is first, of both kinds, and all of this day are counted" (3 wait) and "the button: one, more, and no name"<br>desk-side, "R-1189 1b phone, owner" and "computer, front desk: "Next request" opens the newest of today; ..." (2 wait, the tap opens Asha)<br>pictures: r1189-1b-phone-dark-next-request-two.png, r1189-1b-computer-light-next-request-two.png, r1189-1b-phone-dark-next-request-one.png | PASS |
+| Only older requests wait | `nextRequest.ts` | `nextRequest.test.ts`, "a request of yesterday is not offered and not counted, also when it is the only one"; the browser test above: Kiran of yesterday is not counted and stays open | PASS |
+| The next one was finished by another desk | `NextRequestButton.tsx`, `RequestLander.tsx` | desk-side, the same "Next request" test<br>picture: r1189-1b-phone-dark-next-request-already-finished.png ("Open Enquiries", "Close") | PASS |
+| The number was updated | `DeskAskCard.tsx` `run`, `deskAsk.ts` `askResult` | desk-side, "R-1189 1b ${size}, owner: "Change number" and "Close request" say what happened, also for the only row; a failed save keeps the row"<br>picture: r1189-1b-phone-dark-number-changed.png | PASS |
+| The request was closed | the same | the same test; pictures r1189-1b-phone-dark-request-closed.png, r1189-1b-computer-light-request-closed.png<br>member's side: 0167 "22declined"; `apps/mobile/test/shop/deskAskCard.test.ts`, "the gym takes members online + a desk number: ..." | PASS |
+| The save failed | `DeskAskCard.tsx` `run` | the same browser test (tried with "Close request")<br>picture: r1189-1b-phone-dark-close-failed.png | PASS |
+| The save failed and the desk taps again | `data/cloud.ts` `sameAnswer`, `DeskAskCard.tsx` `run` | `offlineReview.test.ts`, "R-1189: "Close request" fails and is tapped again: ..."; the browser test above for the result line | PARTLY: for a change that waited for another request, the data part says "Check the screen before doing it again.", but the card shows "We could not save your change. Please try again." for every such error |
+| One pop-up on a computer | `ui/notice.ts` `showNotice` | `notice.test.ts`, "a computer with an active worker: the worker, with the tag, the page and the pictures of a push"<br>desk-side, "R-1189 1b computer, owner: the open panel and the push show one notice, and it opens the request" | PARTLY: this browser test skips itself when the browser refuses notifications, and the log was not read. The tap is started by the test. LIVE OWED |
+| A phone keeps its one pop-up | `ui/notice.ts` `showNotice` | `notice.test.ts`, "%s: the page, as before, also with an active worker" (phone, phone in computer mode, Android tablet, iPad) | PARTLY: the test proves that the panel takes its old way. That the phone then shows only the server's pop-up was not seen. LIVE OWED |
+
+### Database 0189, one alert
+
+| Scenario (exact title) | Built in | Proof | Verdict |
+|---|---|---|---|
+| The baseline stays for a number on the list | `_alert_joined_due` | 0189 "1early", "1due", "1once" | PASS |
+| The person asks the desk | `_alert_request_says_it`, `_alert_request_people` | 0189 "4ask" (the real call), "10back" (the request is in the bell's list) | PASS |
+| The person sends the "Become a member" form | the same | 0189 "4form-paid", "4form-notpaid", "4form-trial", "9ticket" (join 7 minutes ago, form opened 4 minutes ago), "3open". The test writes the request and its alert itself | PASS |
+| The person types a number at the check-in poster | the same | 0189 "4poster"; 0076 "14poster" | PASS |
+| The form was sent before the app was installed | `_alert_joined_heard` | 0189 "6hour", "6day" | PARTLY: no "joined" alert is proven. That the request still stands in the bell was not read |
+| The person asks after the "joined" alert | `_alert_request_says_it` | 0189 "5first", "5ask", "5form", "5poster" | PASS |
+| The time in the bell | `owner_alert_list` | `gymAlerts.test.ts`, the check "12 min ago"; 0189 "12joined" (the row keeps the time of the join) | PARTLY: the time that the list gives for a "joined" row after the wait was not read |
+| An open panel | `owner_alerts`, `_alert_joined_shown` | 0189 "1early", "2early", "3open" (not in the panel's list) and "2due" (in it); the panel rings only for a row that is new in this list (`NeedsYou.tsx`, `freshAlerts`) | PASS |
+| The person skips | `_alert_joined_due`, `_alert_joined_line` | 0189 "2early", "2due", "2once" | PASS |
+| The app is closed in the middle | `_alert_joined_due` | the same checks: after the join the test makes no call from the app | PASS |
+| The member app that is public today | the same | the same checks: the rule reads only what the server has | PASS |
+| No number yet | the same | 0189 "2noNumberEarly", "2noNumber". For a person under 18 the server keeps no number (0147), so it is the same state | PASS |
+| The form is open | `_alert_joined_due` | 0189 "3open", "3left", "3again", "3end" | PASS |
+| The number comes onto the list in the wait | `_alert_joined_due`, `_alert_joined_words` (0175) | 0189 "2beforeAdd", "2added"; 0076 "14newwords" | PARTLY: the alert comes at the next run. The words are true only when a plan is sold too. With the list record alone, 0076 "14newwords" gets "See them in Members using the app." The test 0189 links the number by hand |
+| The person installs again in the wait | `_member_join_into` | 0189 "12joined", "12push", "12second", "12account", "12accountPush" | PASS |
+| Two people share one number | `_alert_request_people` | 0189 "8mother", "8child", "9one number", "9the other" | PASS |
+| The alert part fails | `_alert_request_says_it` | 0189 "15broken": saved, no error, the alert's row is there | PARTLY: no round was run after the failure, so it was not seen that the alert goes |
+| The person leaves before the alert | `_alert_joined_wanted`, `_alert_joined_shown` | 0189 "11left", "11after"; 0076 "14left" | PASS |
+| A tap on the alert | `public/sw.js`, `AppMembers.tsx` | `webPush.test.ts`, "each of the lines (0189: a new end ...)"; `bell-history-open.spec.mjs` (the person is marked); `tapcards.spec.mjs`, "J37 ... one not on the list opens Add member" | PASS |
+| Help and settings | `helpArticles.js`, `webPush.ts`, `whatsNew.ts` | `helpArticles.test.mjs`, "R-1180: "Needs you", the bell and the join alert say what opens, ..."; `webPush.test.ts`, "fresh eyes: what comes at once, ..."<br>pictures: phone-alerts-5-settings.png, phone-alerts-6-desk-settings.png | PARTLY: the help says 2 and 5 minutes. The settings and What's new say no time; the spec asks for it in all three |
+| still works: other alerts go at once | `hq_panel_push_instant` | 0189 "13others", "4poster"; 0076 part with "friend_referred" | PASS |
+| still works: the bell's list, number and History | `owner_alert_list` | 0098 "8acount", "8bread", "8copened", "8caction", "8dremove" | PASS |
+| still works: other alerts touch no join row | the trigger's condition | 0189 "13others" | PASS |
+| still works: a reinstall joins the two entries | `_member_join_into` | 0189 "12second", "12kept"; 0151 "14reuse", "14joinup", "14norow" | PASS |
+| still works: a busy hour comes together | `_alert_joined_hold` (0175) | 0076 "14four", "14nine", "14busy", "14busyover" | PASS for the phones. The bell and the open panel do not wait in a busy hour |
+| still works: the bell opens the person who joined | `alertInbox.ts` | `alertInbox.test.ts`, "reads the person from the line the server wrote" (old and new words) and "an app join opens Joined in the app at that person"; `bell-history-open.spec.mjs` | PASS |
+| still works: a reset takes the join alert | `owner_remove_test_member` (0175) | 0132 "10a2", "10d" | PASS |
