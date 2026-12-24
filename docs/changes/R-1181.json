@@ -111,7 +111,93 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "openspec/changes/receipt-link-on-whatsapp/review.md: a privacy reading (23 Dec), a fresh code and privacy review (24 Dec, 09:58), fresh eyes on 15 pictures (10:11) and the design check with impeccable and ui-ux-pro-max; every must and P1 repaired"
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/review.md: a privacy reading (23 Dec), a fresh code and privacy review (24 Dec, 09:58), fresh eyes on 15 pictures (10:11) and the design check with impeccable and ui-ux-pro-max; every must and P1 repaired",
+      "feel_findings": [
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "A cancelled receipt did not say what to do and had no Hinglish",
+          "status": "fixed",
+          "fix": "One line under it, in both languages."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The made-up long gym name shows a UPI ID of another made-up gym",
+          "status": "not_a_problem",
+          "why": "Test data only. The page takes the ID from the gym's own record."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"Already paid?\" confuses a person who paid one minute ago",
+          "status": "fixed",
+          "fix": "The line names the amount that is left."
+        },
+        {
+          "screen": "Member page (admin panel)",
+          "what": "\"Invite poster\" covers a button on the saved step",
+          "status": "fixed",
+          "fix": "F596 moved the button; it is on main before this change."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "The send button with no internet, the number under it, its name while the link is made, its place on a phone",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The dates of free days, much text under the receipt, the sum in one line",
+          "status": "not_a_problem",
+          "why": "It is the same paper as the one the desk prints and hands out; the two must be equal. Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"This receipt link does not work\" could say \"expired\"",
+          "status": "not_a_problem",
+          "why": "The server gives one answer for each closed link on purpose, so nobody can learn which links once worked."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "Another desk cancelled the receipt: the send button went away with no word, and \"Print\" still printed a paper that looks valid",
+          "status": "fixed",
+          "fix": "The line \"This receipt was just cancelled at another desk. Do not give it to the member.\", no \"Print\", and the panel reads the records at once."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "With no internet the send button went away with no reason, and \"Print\" became the big orange button",
+          "status": "fixed",
+          "fix": "The line \"There is no internet. “Send on WhatsApp” comes back when you are connected.\"; \"Print\" stays quiet."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "A cancelled plan read like a running one",
+          "status": "fixed",
+          "fix": "\"This plan was cancelled.\" in red under the name, the dates grey."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The new end date is said three times",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"Pay with UPI\" is under the first phone screen",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The Hinglish of \"could not load\" left out the last step",
+          "status": "fixed",
+          "fix": "The last step is in the Hinglish line too."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "\"Open receipt\" and \"Send receipt on WhatsApp\" stood side by side",
+          "status": "fixed",
+          "fix": "One on each line."
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

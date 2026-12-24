@@ -170,7 +170,7 @@ export const ALL_HELP_ARTICLES = [
       'If you sent it to a wrong number, correct the number on the member\'s page: the old link stops at once. ' +
       'Send receipts from a computer that only your gym uses, because the link stays in its browser history.',
     screens: ['apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
-    unreleased: 'F484: the link works only after 0177 is live; delete this line in the panel deploy after that step.',
+    unreleased: 'db 0177: F484, the link works only after 0177 is live; delete this line in the panel deploy after that step.',
   },
   {
     id: 'check-in-at-the-desk',
@@ -452,7 +452,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See a member\'s workout progress on their page',
     text:
       'Open Members and tap a member. The "Progress" card shows, for the owner and the member\'s own trainer: ' +
-      'their workouts each week, a line of the "Strength score" of each main exercise with its best set, and their recent workouts. "How is this worked out?" explains the score. ' +
+      'their workouts each week, a line of the strength score of each main exercise with its best set, and their recent workouts. The card also explains how the score is worked out. ' +
       'It shows only while the member has "Share my workouts with my trainers" switched on in their app. Body weight, photos and notes are never shared. ' +
       'A line like "No new best in 6 weeks" is only for staff: it suggests a good time to offer personal training. ' +
       'For every workout, use "Full workout history" on the same page.',

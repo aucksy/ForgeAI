@@ -190,7 +190,7 @@ for (const [size, use] of SIZES) {
       ['pt', '3-pt-pack-with-free-days', ['PT 12 sessions', '12 sessions, Trainer: Rohit Meena', 'Now ends 23 Dec 2026', 'Extended free by 7 days (freeze) to 23 Dec 2026']],
       ['imported', '4-imported-plan', ['Payment received₹1,500', 'Paid in full']],
       ['gst', '5-gst-invoice', ['Tax invoice 2026-27/0051 for Pooja Rani', 'CGST @ 2.5%₹47.62', 'Authorised signatory']],
-      ['void', '6-cancelled-receipt', ['Cancelled: this receipt does not count', 'Ask your gym\'s front desk about this payment.']],
+      ['void', '6-cancelled-receipt', ['Cancelled: this receipt does not count']],
       ['stopped', '7-cancelled-plan', ['This plan was cancelled.']],
       ['long', '8-long-name-no-logo', [LONG_GYM.name, 'Venkata Naga Lakshmi Subramaniam Iyer', '₹5,000 due'], { gym: LONG_GYM, brand: null }],
     ];
@@ -203,6 +203,13 @@ for (const [size, use] of SIZES) {
         for (const w of words) await expect(paper(page)).toContainText(w);
         await expect(paper(page)).not.toContainText(/Rahul|Friend or family|medical/);
         await expect(page.getByTestId('receipt-pay')).toHaveCount(TO_PAY.includes(id) ? 1 : 0);
+        // The next step of a cancelled receipt stands in the card under the paper, never on the paper.
+        const next = page.getByTestId('receipt-cancelled-next');
+        if (id === 'void') {
+          await see(next);
+          await expect(next).toContainText('Ask your gym\'s front desk about this payment.');
+          await expect(next).toContainText('Is payment ke baare mein apne gym ke front desk se poochhiye.');
+        } else await expect(next).toHaveCount(0);
         const logo = page.getByTestId('receipt-logo').locator('img');
         if (options?.brand === null) await expect(logo).toHaveCount(0);
         else await expect.poll(() => logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
