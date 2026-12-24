@@ -19,6 +19,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { t } from '../lang/lang';
 import { Button, Card, CheckField, ErrorBanner, SectionTitle, color, font, space } from '../ui/kit';
 import { useAuth } from './AuthProvider';
+import { NewPinAsks } from './NewPinAsks';
 import { authErrorWords } from './signin';
 import { acceptTerms, DATA_AGREEMENT_URL, getTerms, needsTerms, TERMS_URL, TERMS_VERSION, updatedTermsWords, type TermsState } from './terms';
 
@@ -146,6 +147,8 @@ function AskTerms({ sessionKey, updated, onAccepted, onSignOut }: { sessionKey: 
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: space.lg, background: color.bg, color: color.ink }}>
       <div style={{ maxWidth: 480, width: '100%' }}>
+        {/* R-1188: this card takes the place of the panel, so an open question about a new PIN shows here too. */}
+        <NewPinAsks />
         <Card>
           <SectionTitle>Before you go on</SectionTitle>
           <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: 1.5, color: color.inkSecondary }}>

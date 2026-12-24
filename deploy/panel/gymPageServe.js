@@ -18,6 +18,7 @@
 import { PAGE_ORIGIN, pageFrom, renderGymPage, slugOk } from './gymPage.js';
 import { handleChat, handleChatContact } from './pageChat.js';
 import { onceOf, rpcOnce, stillSaving } from './once.js';
+import { limitNet, takeAddressPlace } from './oneStep.js';
 import { pageAiOn } from './switches.js';
 import { indianMobile } from '../../packages/theme/src/indianMobile.ts';
 
@@ -181,12 +182,10 @@ export async function overLimit(env, request, now, prefix, perDay) {
     return false;
   }
   const at = now.toISOString();
-  const ipHash = await hashIp(prefix, request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, at.slice(0, 10));
+  const ipHash = await hashIp(prefix, limitNet(request.headers.get('CF-Connecting-IP') || 'unknown'), env.FEEDBACK_SALT, at.slice(0, 10));
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   try {
-    const row = await env.WEB.prepare('SELECT COUNT(*) AS n FROM friend_asks WHERE ip_hash = ? AND at > ?').bind(ipHash, dayAgo).first();
-    if (row && Number(row.n) >= perDay) return true;
-    await env.WEB.prepare('INSERT INTO friend_asks (at, ip_hash) VALUES (?, ?)').bind(at, ipHash).run();
+    return !(await takeAddressPlace(env.WEB, { at, since: dayAgo, ipHash, perDay }));
   } catch (e) {
     console.warn(`[gym-page] ${prefix}: no address limit, friend_asks unusable (apply D1 migration 0010)`, e instanceof Error ? e.message : e);
   }

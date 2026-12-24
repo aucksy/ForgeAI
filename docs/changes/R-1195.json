@@ -1,0 +1,54 @@
+{
+  "id": "R-1195",
+  "title": "Counts of forms, messages and codes are taken at one moment",
+  "lane": "full",
+  "family": "count, then write",
+  "findings": [],
+  "approved_by": "\"1A 2A 3A\" (24 Dec 2026, about 16:37 IST): the counts go live tonight, after the panel of the same evening",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/**",
+    "docs/changes/R-1195.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md of limits-hold-in-one-step: every server file that counts rows and then writes was listed; limitsAtOnce.test.mjs reads each file and fails on a new one"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md of limits-hold-in-one-step (D0 to D8); no screen and no word changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 24 Dec 2026: 10 finds, 5 of them blocking, all answered in review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/limitsAtOnce.test.mjs: 33 of 34 red on the code before, 1 green as planned; 40 of 40 green now"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "one new file, deploy/panel/oneStep.js, used by the forms, messages, crash reports and codes"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "two fresh code reviews, 24 Dec 2026, 07:31 and 08:53: every must and should repaired",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "server tests through the real handlers and a real SQLite: run 51499164454 and, on top of the newest sign-in code, run 51561997896 (HQ 446 of 446, panel 694 of 695; the one left reads a file that the test place does not hold). The live look at the pages follows after the deploy"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Gym panel version 551671e4 (24 Dec 2026, 23:30 IST), his yes \"1A 2A 3A\" (24 Dec 2026, 16:37 IST). The pages open; a script with hundreds of forms was tried in the cloud only."
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

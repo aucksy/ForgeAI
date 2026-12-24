@@ -76,7 +76,7 @@
    "evidence": "Written before the build and failing on HEAD: supabase/tests/0120_test_gym_mark.sql (no is_test / qa_mark_test_gym), supabase/tests/0121_number_is_not_identity.sql (no staff_sign_in_gym / PICK_GYM; Forgot PIN reset 3 gyms), supabase/tests/0066 (unmarked QA gym now stays), apps/hq/test/logic.test.mjs (QA Fitness hidden by name: failed, 29/29 after), scripts/ci/test_test_gym_mark.py (2 checks failed on a git archive of HEAD), apps/dashboard/test/crm/gymPick.test.ts (no module), rosterIdFor/audience/awayIdea tests (server match), e2e r653-which-gym-uat.spec.mjs (PICK_GYM showed the catch-all error).",
    "checks": {
     "examples": "n/a: touches has no numbers (no example-history table).",
-    "item_kinds": "Kinds covered: one gym, two branches of one business, two businesses, two gyms with one name, unknown gym id, used proof, wrong PIN with a pick, typed vs proven vs desk-approved app member, marked / unmarked / paying / young / DAB8DE gym."
+    "item_kinds": "Kinds covered: one gym, two branches of one business, two businesses, two gyms with one name, unknown gym id, used proof, wrong PIN with a pick, typed vs proven vs desk-approved app member, marked / unmarked / paying / young / the real gym."
    }
   },
   "G4_build": {

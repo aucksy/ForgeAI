@@ -6,6 +6,7 @@
 
 do $$
 declare
+  mk text;
   sec text := 'test-secret-r653-0123456789abcdef0123456789abcd';
   own_ph text := '9000121001'; solo_ph text := '9000121002'; mem_ph text := '9000121003'; chk_ph text := '9000121004';
   grp uuid; g1 uuid; g1b uuid; g2 uuid; s1 uuid; s1b uuid; s2 uuid; s3 uuid; s3b uuid;
@@ -31,11 +32,12 @@ begin
   insert into public.gym_staff(gym_id, name, phone, role) values (g1b, 'Coach R', solo_ph, 'staff') returning staff_id into s3b;
   k1 := public._new_session(s1, 'r653-phone-1');
   k2 := public._new_session(s2, 'r653-phone-2');
+  mk := public.staff_remember_browser(k1)->>'mark';  -- 0193: a known browser, so the new PIN starts at once
 
   -- 1. Forgot PIN, number on two businesses, no pick: "Which gym?" and the WhatsApp proof is NOT used up.
   body := 'v1.pin.' || own_ph || '.' || (now_s + 900) || '.' || repeat('c', 32);
   p := body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex');
-  r := public.staff_reset_pin_with_proof(p, '730611');
+  r := public.staff_ask_new_pin(p, '730611', mk);
   checks := checks + 1;
   if r->>'error' is distinct from 'PICK_GYM' or jsonb_array_length(coalesce(r->'gyms', '[]')) <> 2 then
     fails := fails || ' 1pick:' || coalesce(r::text, 'null');
@@ -49,7 +51,7 @@ begin
   if exists (select 1 from public.gym_staff_pins where staff_id in (s1, s1b, s2)) then fails := fails || ' 1nopin'; end if;
 
   -- 2. The pick resets only the picked business (both of its branches), with the same proof.
-  r := public.staff_reset_pin_with_proof_gym(p, '730611', g1b);
+  r := public.staff_ask_new_pin(p, '730611', mk, g1b);
   checks := checks + 1;
   if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 2 then fails := fails || ' 2reset:' || coalesce(r::text, 'null'); end if;
   select count(*) into n from public.gym_staff_pins where staff_id in (s1, s1b) and pin_hash = extensions.crypt('730611', pin_hash);
@@ -57,7 +59,7 @@ begin
   checks := checks + 1;
   if exists (select 1 from public.gym_staff_pins where staff_id = s2) then fails := fails || ' 2other'; end if;
   -- The proof works once.
-  r := public.staff_reset_pin_with_proof_gym(p, '730612', g2);
+  r := public.staff_ask_new_pin(p, '730612', mk, g2);
   checks := checks + 1; if r->>'error' is distinct from 'BAD_PROOF' then fails := fails || ' 2once:' || coalesce(r::text, 'null'); end if;
 
   -- 3. The reset ends every open sign-in of the reset logins (a recycled SIM signs the real owner out) ...
@@ -76,7 +78,8 @@ begin
 
   -- 4. One business only: Forgot PIN resets as before (no pick).
   body := 'v1.pin.' || solo_ph || '.' || (now_s + 900) || '.' || repeat('d', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730613');
+  mk := public.staff_remember_browser(public._new_session(s3, 'r653-solo'))->>'mark';
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730613', mk);
   checks := checks + 1;
   if r->>'ok' is distinct from 'true' or (r->>'people')::int <> 2 then fails := fails || ' 4solo:' || coalesce(r::text, 'null'); end if;
 

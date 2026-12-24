@@ -79,10 +79,10 @@ test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing 
   await signOutHere(page);
   // The reset matches one gym (no list); the new PIN is then also the PIN of a login at another gym.
   const resets = [];
-  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+  await page.route('**/rest/v1/rpc/staff_ask_new_pin', async (route) => {
     resets.push(route.request().postDataJSON() ?? {});
     Object.assign(server.people.get(OWNER_TEN), { pin: '314159', pinTries: 0, pinLocked: false });
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, people: 1 }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, now: true, people: 1 }) });
   });
   server.pickGyms.set(OWNER_TEN, TWO_GYMS);
 
@@ -105,7 +105,7 @@ test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing 
   await page.getByRole('button', { name: 'Body Shop Gym · Staff' }).tap();
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
   expect(resets).toHaveLength(1);
-  expect(server.calls).not.toContain('staff_reset_pin_with_proof_gym');
+  expect(resets[0].p_gym, 'no gym was picked for the new PIN').toBeNull();
   expect(server.picked).toEqual(['gym-b']);
 });
 
@@ -133,7 +133,7 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
   wa.on = true;
   await signOutHere(page);
   const resets = [];
-  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+  await page.route('**/rest/v1/rpc/staff_ask_new_pin', async (route) => {
     resets.push(route.request().postDataJSON() ?? {});
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'IDLE_LOGIN' }) });
   });

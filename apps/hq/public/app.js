@@ -60,7 +60,11 @@ import {
   megabytes,
   planPickValue,
   planWords,
+  newPinLines,
+  ownerBackWords,
+  presentOwnersLine,
   recordCells,
+  removedOwnerLine,
   rupees,
   rupeesExact,
   ringWords,
@@ -393,15 +397,20 @@ function createGymForm(box, { gymName = '', phone = '', leadId = null }) {
   name.focus();
 }
 
-function codeCard(gymName, code, lead, phone) {
+/** `call`: made in "Owner lost their sign-in", while the owner is on the call: 'call' (the saved number) or 'video' (that number is gone). */
+function codeCard(gymName, code, lead, phone, call, moved) {
   const msg = codeMessage(gymName, code, phone);
   const copied = h('span', { class: 'muted' });
   return h('div', { class: 'card good' },
     lead ? h('p', {}, lead) : null,
     h('p', {}, 'The owner’s sign-in code (works once, for 30 minutes):'),
     h('p', { class: 'code' }, code),
-    h('p', { class: 'muted' }, 'Send it on WhatsApp. It is not kept anywhere: copy it now.'),
-    h('textarea', { readonly: true, rows: '6' }, msg),
+    h('p', { class: 'muted' }, call ? 'Read this code out on the same call. It is not kept anywhere.' : 'Send it on WhatsApp. It is not kept anywhere: copy it now.'),
+    call === 'video' ? note(`Do not send it to ${phone}.`, 'warn') : null,
+    // The code belongs to the login, and the login has this number: the owner's own old number does not open it after a move.
+    call === 'video' ? h('p', {}, `The owner taps “Sign in”, types the number ${phone} and this code.${moved ? ' That is not their own number now: then they tap “Change number” in Staff & sign-in at once.' : ''}`) : null,
+    // No message to send when the number is gone: it would go to the lost phone.
+    ...(call === 'video' ? [] : [h('textarea', { readonly: true, rows: '6' }, msg),
     h('button', {
       class: 'button', type: 'button', onclick: async () => {
         try {
@@ -412,7 +421,7 @@ function codeCard(gymName, code, lead, phone) {
           copied.textContent = ' Could not copy: select the text above.';
         }
       },
-    }, 'Copy the message'), copied);
+    }, 'Copy the message'), copied]));
 }
 
 // ------------------------------------------------------------------ One gym
@@ -474,7 +483,81 @@ function planCard(g, id, ready) {
       planOut));
 }
 
-async function gymPage(id, flash = '') {
+/**
+ * The card "Owner lost their sign-in" (R-1188): what happened with a new PIN in the last 14 days, how HQ made sure,
+ * the new sign-in code, and the owners who were removed in the last 30 days. `ownerBack` = { staffId, words } right
+ * after "Bring this owner back": the words show here, and that owner is picked for the code.
+ */
+function resetCard(g, id, ownerBack) {
+  const pins = h('div', { class: 'stack' });
+  const showPins = (rows) => pins.replaceChildren(...newPinLines(rows).map((l) => (l.tone === 'warn' ? note(l.words, 'warn') : h('p', { class: l.tone === 'muted' ? 'muted' : null }, l.words))));
+  showPins(g.newPins);
+
+  const ownerPick = g.owners.length > 1 ? select(g.owners.map((o) => [o.staffId, `${o.name} (${o.phone})`])) : null;
+  if (ownerPick && ownerBack && g.owners.some((o) => o.staffId === ownerBack.staffId)) ownerPick.value = ownerBack.staffId;
+
+  const how = select([
+    ['', 'Choose one'],
+    ['call', 'I called the number that was saved before, and the owner confirmed'],
+    ['video', 'The number is gone: the owner showed the gym and an ID on a video call, and knew 2 things about it'],
+  ], '');
+  const howHint = h('p', { class: 'muted' }, 'Ask 2 things that you can compare on this page: the day the gym started on MettleUp, and its plan or last payment to MettleUp.');
+  // A phone cuts the long choice in its closed box: the whole sentence stands under it.
+  const howSaid = h('p', { class: 'muted' }, '');
+  howSaid.hidden = true;
+  how.addEventListener('change', () => {
+    howSaid.hidden = !how.value;
+    howSaid.textContent = how.value ? `You say: ${how.options[how.selectedIndex].textContent}.` : '';
+    // A choice is made: "Choose how you made sure first." goes. A code that was made stays.
+    for (const out of [resetOut, removedOut]) if (out.querySelector('.note.bad')) out.replaceChildren();
+  });
+  const needHow = () => { if (!how.value) throw new HqError('CONFIRM_CALL'); };
+
+  const resetOut = h('div');
+  const removed = Array.isArray(g.removedOwners) ? g.removedOwners : [];
+  const removedOut = h('div');
+  return h('div', { class: 'card', id: 'owner-signin-card' },
+    h('h2', {}, 'Owner lost their sign-in'),
+    ownerBack ? note(ownerBack.words, 'good') : null,
+    h('ol', {},
+      h('li', {}, 'Call the number that was saved before, never a number from the email.'),
+      h('li', {}, 'Ask the 2 things below on every call: somebody else can hold that number. If an answer is wrong, make no code.'),
+      h('li', {}, 'The code works at once, also while a new PIN waits. All sign-ins of this owner end; they set a new PIN after signing in with this code.')),
+    pins,
+    ownerPick ? field('Which owner', ownerPick) : null,
+    field('How did you make sure?', how),
+    howSaid,
+    howHint,
+    action('Make a new sign-in code', async () => {
+      needHow();
+      const madeSure = how.value;
+      const r = await api('/api/gym/reset-signin', { gymId: id, staffId: ownerPick ? ownerPick.value : null, called: true, how: madeSure });
+      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`, r.phone, madeSure,
+        (Array.isArray(g.newPins) ? g.newPins : []).some((p) => p.newNumber && p.state === 'started')));
+      // The code ended the request that waited: read the lines again. The code on the page must stay in any case.
+      try {
+        showPins((await api(`/api/gym?id=${encodeURIComponent(id)}`)).gym.newPins);
+      } catch (e) {
+        console.warn('[hq] the new PIN lines were not read again', e);
+      }
+    }, { out: resetOut }),
+    resetOut,
+    removed.length
+      ? h('div', { class: 'stack' },
+          h('h3', {}, 'Removed owners, last 30 days'),
+          g.owners.length ? note(presentOwnersLine(g.owners), 'warn') : null,
+          removed.map((o) => h('div', { class: 'stack' },
+            h('p', {}, removedOwnerLine(o)),
+            action('Bring this owner back', async () => {
+              needHow();
+              const r = await api('/api/gym/restore-owner', { gymId: id, staffId: o.staffId, how: how.value });
+              await gymPage(id, '', { staffId: o.staffId, words: r.error === 'ALREADY' ? `${o.name} is on the list already.` : ownerBackWords(r.name) });
+            }, { tone: 'danger', out: removedOut, sure: () => (how.value ? `Bring ${o.name} back? Every other owner of this gym is signed out and needs a new sign-in code.` : null) }))),
+          removedOut)
+      : null);
+}
+
+async function gymPage(id, flash = '', ownerBack = null) {
   loading();
   const data = await api(`/api/gym?id=${encodeURIComponent(id)}`);
   const g = data.gym;
@@ -498,20 +581,7 @@ async function gymPage(id, flash = '') {
     statusActions.push(action('Un-pause the gym', async () => { await api('/api/gym/status', { gymId: id, status: 'active' }); await gymPage(id, 'The gym is working again.'); }, { out }));
   }
 
-  // Reset the owner's sign-in.
-  const called = h('input', { type: 'checkbox' });
-  const ownerPick = g.owners.length > 1 ? select(g.owners.map((o) => [o.staffId, `${o.name} (${o.phone})`])) : null;
-  const resetOut = h('div');
-  const reset = h('div', { class: 'card' },
-    h('h2', {}, 'Owner lost their sign-in'),
-    h('p', { class: 'muted' }, 'Call the gym’s own number first. Make a code only when the owner confirms on that call. The owner’s old PIN stops working; they set a new one after signing in with this code.'),
-    ownerPick ? field('Which owner', ownerPick) : null,
-    h('label', { class: 'check' }, called, ' I called the gym’s own number and the owner confirmed'),
-    action('Make a new sign-in code', async () => {
-      const r = await api('/api/gym/reset-signin', { gymId: id, staffId: ownerPick ? ownerPick.value : null, called: called.checked });
-      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`, r.phone));
-    }, { out: resetOut }),
-    resetOut);
+  const reset = resetCard(g, id, ownerBack);
 
   // Sign out everywhere.
   const soWhy = h('input', { placeholder: 'Why (for example: owner reported a lost phone)', maxlength: '300' });
@@ -601,6 +671,7 @@ async function gymPage(id, flash = '') {
     h('div', { class: 'card' }, h('h2', {}, 'What HQ did here'),
       g.recentHq.length ? h('ul', { class: 'plain' }, g.recentHq.map((a) => h('li', {}, `${when(a.at)} · ${actionWords(a.action)}${a.reason ? ` · ${a.reason}` : ''}`))) : h('p', {}, 'Nothing yet.')),
   );
+  if (ownerBack) reset.scrollIntoView({ block: 'start' });
 }
 
 function creditsCard(g, id, data) {
