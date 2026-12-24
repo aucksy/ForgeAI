@@ -1,0 +1,56 @@
+name: Quick check
+
+# F614 (owner, 24 Dec 2026): the checks before a push run here, not on the laptop. A push to check/<topic> starts
+# this one job and nothing else (ci.yml leaves check/ out): no phone, no Mac, no build. It runs the laptop's own check,
+# scripts/ci/prepush_fast.py, as for a push to land/<topic> (check/lab/<topic>: lab/<topic>; try/ and build/ the same).
+# The laptop hook then lets the same commit go there without a second check. How and why: scripts/ci/quick_check.py.
+#
+# The repository is public: only a push starts this (never a pull request of a fork), it may only read, and it gets
+# no secret.
+on:
+  push:
+    branches: ['check/**']
+
+run-name: ${{ format('Quick check ({0})', github.ref_name) }}
+
+# A newer push to the same branch stops the older check.
+concurrency:
+  group: quick-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: quick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      # The last 200 commits whole, all older ones without file contents: the point where the branch left main must be
+      # the same one the laptop finds.
+      - name: Main and the history
+        id: range
+        run: |
+          main=+refs/heads/main:refs/remotes/origin/main
+          git fetch --quiet --no-tags --depth=200 origin "$GITHUB_SHA" "$main"
+          git fetch --quiet --no-tags --filter=blob:none --unshallow origin "$GITHUB_SHA" "$main"
+          python3 -m pip install --quiet pyyaml
+          js=$(python3 scripts/ci/prepush_fast.py --cloud-js)
+          echo "js=$js" >> "$GITHUB_OUTPUT"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ${{ steps.range.outputs.js == 'true' && 'npm' || '' }}
+      # Only for a push that changes a JavaScript test (about a minute).
+      - name: Install JS dependencies
+        if: ${{ steps.range.outputs.js == 'true' }}
+        run: npm ci
+      - name: Exercise pictures (RepDB, fetched at build time)
+        if: ${{ steps.range.outputs.js == 'true' }}
+        uses: ./.github/actions/exercise-pictures
+      - name: The quick checks
+        run: python3 scripts/ci/prepush_fast.py --cloud "${GITHUB_REF_NAME#check/}"

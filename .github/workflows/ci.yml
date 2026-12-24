@@ -8,7 +8,7 @@ name: CI
 # and it is the workspace that handles money.
 on:
   push:
-    branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
+    branches: ['**', '!lab/**', '!try/**', '!check/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check; check/ = quick-check.yml (F614)
     tags-ignore: ['v*'] # a v* tag's release run repeats none of these: its gate needs this check green on the commit (R-1099 D8)
   pull_request:
   workflow_dispatch:
@@ -425,7 +425,7 @@ jobs:
       - name: Landing robot and pre-push self-tests (R-929)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/test_behind_main_folder.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
+          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/test_behind_main_folder.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/quick_check.py scripts/ci/test_quick_check.py .github/workflows/quick-check.yml scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
@@ -433,6 +433,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_sweep_gaps.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cancel_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_quick_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_test_trust.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
 
