@@ -160,18 +160,22 @@ export function makeSessionStore(b: { secure: SecureBackend; legacy: LegacyBacke
 /** How long the first use waits for the phone's database before it leaves everything as it is. */
 const OWNER_WAIT_MS = 8000;
 
-/** Is the sign-in in the storage somebody's (a stored account, or a linked gym account)? undefined = could not be told. */
-async function signInHasOwner(): Promise<boolean | undefined> {
+/** Whose sign-in may be in the storage: the user ids of the stored account and the linked gym account. undefined = could not be told. */
+async function signInOwners(): Promise<string[] | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const read = async (): Promise<boolean | undefined> => {
+  const read = async (): Promise<string[] | undefined> => {
     try {
       // The first use can come before the database is open: wait for the open that runs already (as plan/plusServer.ts).
       const { initDb } = await import('@/db');
       await initDb();
       const { getStoredAccount } = await import('./accountMeta');
-      if ((await getStoredAccount()) !== null) return true;
       const { getIdentity } = await import('./session');
-      return (await getIdentity()) !== null;
+      const owners: string[] = [];
+      const account = await getStoredAccount();
+      if (account) owners.push(account.userId);
+      const gym = await getIdentity();
+      if (gym) owners.push(gym.memberId);
+      return owners;
     } catch (e) {
       console.warn('[account] could not check whose sign-in is on this phone', e);
       return undefined;
@@ -187,15 +191,36 @@ async function signInHasOwner(): Promise<boolean | undefined> {
   }
 }
 
+/** The user id inside a stored sign-in; null = not readable (the library then decides itself). PURE. */
+export function signInUserOf(kept: string | null): string | null {
+  if (!kept) return null;
+  try {
+    const id = (JSON.parse(kept) as { user?: { id?: unknown } | null } | null)?.user?.id;
+    return typeof id === 'string' && id ? id : null;
+  } catch {
+    // Never print the value itself.
+    console.warn('[account] the kept sign-in could not be read at the start');
+    return null;
+  }
+}
+
 /**
- * R-1132: the first use after an app start. No account is stored and no gym account is linked: a sign-in still in the
- * storage belongs to nobody (the app stopped in the middle of an erase, a sign-out or a sign-in), so it goes before the
- * client can read it. In doubt (the database does not answer) nothing changes.
+ * R-1132: the first use after an app start. A sign-in still in the storage belongs to nobody (no account is stored and
+ * no gym account is linked), or to another account than the one of this phone: the app stopped in the middle of an
+ * erase, a sign-out or a sign-in. It goes before the client can read it. In doubt (the database does not answer, or the
+ * sign-in does not say whose it is) nothing changes.
  */
 async function clearOwnerless(store: AppSessionStore): Promise<void> {
-  if ((await signInHasOwner()) !== false) return;
+  const owners = await signInOwners();
+  if (owners === undefined) return;
   const [{ SUPABASE_URL }, { sessionKey }] = await Promise.all([import('./config'), import('./address')]);
-  if (SUPABASE_URL) await store.takeSession(sessionKey(SUPABASE_URL));
+  if (!SUPABASE_URL) return;
+  const key = sessionKey(SUPABASE_URL);
+  if (owners.length > 0) {
+    const user = signInUserOf(await store.getItem(key));
+    if (user === null || owners.includes(user)) return;
+  }
+  await store.takeSession(key);
 }
 
 /** The app's one store: the native modules load only when first used (the test lane stubs them). */

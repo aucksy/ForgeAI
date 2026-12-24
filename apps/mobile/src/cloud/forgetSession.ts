@@ -5,7 +5,8 @@
  * 1. the client of this sign-in is closed (client.ts dropSupabase): a renewal still on its way writes nothing any more,
  *    and the next call or sign-in gets a new client;
  * 2. the sign-in and the library's two extra keys leave the storage;
- * 3. the server is told with the access token taken in step 2, for at most TELL_SERVER_MS. This call never touches the
+ * 3. `alsoHere` runs: the caller forgets whose sign-in it was, before anything waits for the internet;
+ * 4. the server is told with the access token taken in step 2, for at most TELL_SERVER_MS. This call never touches the
  *    storage, so a late answer cannot end a newer sign-in.
  * The app stops between the steps: the next start clears a sign-in that belongs to nobody (sessionStore.ts).
  * Rejects only when the phone's own storage could not be opened.
@@ -50,9 +51,13 @@ async function tellServer(token: string): Promise<void> {
   clearTimeout(timer);
 }
 
-export async function forgetSession(): Promise<void> {
-  if (!isCloudConfigured()) return;
+export async function forgetSession(alsoHere?: () => Promise<void>): Promise<void> {
+  if (!isCloudConfigured()) {
+    await alsoHere?.();
+    return;
+  }
   dropSupabase();
   const token = accessTokenOf(await sessionStorage.takeSession(sessionKey(SUPABASE_URL)));
+  await alsoHere?.();
   if (token) await tellServer(token);
 }

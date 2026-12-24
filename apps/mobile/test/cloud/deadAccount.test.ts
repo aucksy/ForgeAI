@@ -30,7 +30,12 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 // R-1132: the sign-out itself has its own test (signOutEndsHere.test.ts).
-vi.mock('@/cloud/forgetSession', () => ({ forgetSession: async () => void (h.signedOut += 1) }));
+vi.mock('@/cloud/forgetSession', () => ({
+  forgetSession: async (alsoHere?: () => Promise<void>) => {
+    h.signedOut += 1;
+    await alsoHere?.();
+  },
+}));
 vi.mock('@/db', () => ({
   getMeta: async (k: string) => h.meta.get(k) ?? null,
   setMeta: async (k: string, v: string) => void h.meta.set(k, v),

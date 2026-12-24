@@ -90,7 +90,12 @@ vi.mock('@/db', () => ({
   },
   setMeta: async (k: string, v: string) => void h.s.meta.set(k, v),
 }));
-vi.mock('@/cloud/forgetSession', () => ({ forgetSession: async () => void (h.s.session = { data: { session: null }, error: null }) }));
+vi.mock('@/cloud/forgetSession', () => ({
+  forgetSession: async (alsoHere?: () => Promise<void>) => {
+    h.s.session = { data: { session: null }, error: null };
+    await alsoHere?.();
+  },
+}));
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     auth: {

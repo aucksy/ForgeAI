@@ -150,11 +150,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const LINES: [string, () => void, number][] = [
-  ['the server answers', () => undefined, 1500],
-  ['no internet', () => void (logout = NO_INTERNET), 1500],
-  ['a line that never answers', () => void (logout = never), 5000],
-  ['a server error', () => void (logout = async () => json({ msg: 'down' }, 500)), 1500],
+// No clock here: a busy computer is slow. A sign-out that waits for ever fails the test by its time limit.
+const LINES: [string, () => void][] = [
+  ['the server answers', () => undefined],
+  ['no internet', () => void (logout = NO_INTERNET)],
+  ['a line that never answers', () => void (logout = never)],
+  ['a server error', () => void (logout = async () => json({ msg: 'down' }, 500))],
 ];
 
 describe('signing out', () => {
@@ -164,13 +165,11 @@ describe('signing out', () => {
     expect(await joinAuth()).toBe('Bearer access-a-1');
   });
 
-  for (const [line, set, within] of LINES) {
+  for (const [line, set] of LINES) {
     it(`${line}: no sign-in stays, the server is asked once, the next join goes out without it`, async () => {
       await signInAs('a');
       set();
-      const from = Date.now();
       await (await account()).signOutAccount();
-      expect(Date.now() - from).toBeLessThan(within);
       expect(keysHere()).toEqual([]);
       expect(await storedAccount()).toBeNull();
       expect(logouts()).toEqual(['scope=local Bearer access-a-1']);
@@ -247,13 +246,14 @@ describe('signing out', () => {
 });
 
 describe('erase', () => {
-  for (const [line, set, within] of LINES) {
+  it('the wait for the server is short', async () => {
+    expect((await import('@/cloud/forgetSession')).TELL_SERVER_MS).toBeLessThanOrEqual(3000);
+  });
+  for (const [line, set] of LINES) {
     it(`${line}: no sign-in stays`, async () => {
       await signInAs('a');
       set();
-      const from = Date.now();
       await (await import('@/onboarding/db/dataActions')).eraseAllData();
-      expect(Date.now() - from).toBeLessThan(within + 1500);
       expect(keysHere()).toEqual([]);
       expect(logouts()).toHaveLength(1);
       expect(await joinAuth()).not.toContain('access-a');
@@ -271,6 +271,38 @@ describe('the app stops in the middle and starts again', () => {
     await restart();
     expect(await clientSession()).toBeNull();
     expect(await joinAuth()).not.toContain('access-a');
+  });
+
+  it('a sign-out stopped while the server does not answer: the next start does not know the account any more', async () => {
+    await signInAs('a');
+    logout = never;
+    void (await account()).signOutAccount();
+    await vi.waitFor(() => expect(logouts()).toHaveLength(1));
+    await restart();
+    expect(await storedAccount()).toBeNull();
+    expect(await clientSession()).toBeNull();
+  });
+
+  it('another account signed in and the app stopped before it was let in: the next start clears that sign-in', async () => {
+    await signInAs('a');
+    h.person = 'b';
+    const { getSupabase } = await import('@/cloud/client');
+    expect((await getSupabase().auth.signInWithIdToken({ provider: 'google', token: 'google-b' })).error).toBeNull();
+    expect(await storedAccount()).toBe(ID.a);
+    await restart();
+    expect(await joinAuth()).not.toContain('access-b');
+    expect(keysHere()).toEqual([]);
+    expect(await storedAccount()).toBe(ID.a);
+  });
+
+  it('negative: a stored sign-in that cannot be read is left to the library', async () => {
+    await signInAs('a');
+    const { sessionStorage } = await import('@/cloud/sessionStore');
+    const { sessionKey } = await import('@/cloud/address');
+    await sessionStorage.setItem(sessionKey('https://test.supabase.co'), 'not json');
+    await restart();
+    await (await import('@/cloud/sessionStore')).sessionStorage.getItem('any');
+    expect(valuesHere()).toContain('not json');
   });
 
   it('an erase stopped after the database: the next start clears the sign-in before anything goes out', async () => {

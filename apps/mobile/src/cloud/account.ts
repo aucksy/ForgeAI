@@ -251,9 +251,11 @@ export async function hasLiveSignIn(): Promise<boolean> {
  */
 export async function signOutAccount(): Promise<void> {
   // R-1132: with or without the internet. Fails only when the phone's own storage does: then nobody is told "signed out".
-  await forgetSession();
-  await setStoredAccount(null);
-  await setMeta(NEEDS_SIGN_IN_KEY, '');
+  // The account goes before the wait for the server: an app closed in that wait never says "Sign in again" at the next start.
+  await forgetSession(async () => {
+    await setStoredAccount(null);
+    await setMeta(NEEDS_SIGN_IN_KEY, '');
+  });
   if ((await getMeta('drive_linked')) !== '1') {
     try {
       await GoogleSignin.signOut();
