@@ -35,9 +35,12 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
     earlier numbers, so nothing pops up there.
 11. The two sides miss each other in part 4. The watch starts at the iPhone's first tick, and the test counts the
     iPhone's ticks between the watch's first and last set. Under 3 = NOT PROVEN, not a pass.
-12. The simulators of this Mac do not pass messages at all. `ping` asks Apple's session itself, past our code. When
-    nothing crosses, both devices start again once and are asked again. Still nothing = the job says so in one line and
-    is not red (P3 = no). It IS red when the iPhone app never made its link files: then our part did not run at all.
+12. Nothing crosses, and the test calls that a "no" too early. A new pair first compares its lists of apps; on this slow
+    Mac that took 20 minutes after the start, and until then the watch says active=false (run 51647418991: the first
+    message came 3 seconds before the test gave up). So the iPhone gets 10 minutes to put the watch app on the watch by
+    itself, `ping` asks Apple's session itself, past our code, again and again for 20 minutes, and no device starts
+    again in between (that begins the 20 minutes anew). Still nothing = the job says so in one line and is not red
+    (P3 = no). It IS red when the iPhone app never made its link files: then our part did not run at all.
 13. An app that broke and started again would look fine. The process number of part 4 is compared, and every crash
     report of the two apps makes the job red.
 14. The watch still has the rows of the part before when part 4 starts, and logs one that is no longer there. So part 4
@@ -66,7 +69,10 @@ DRAFT_KEY = "activeWorkoutDraft"
 NO_TALK = "the simulators of this Mac do not pass messages"
 ROW_A = "Link Row A"
 ROW_B = "Link Row B"
-TOTAL_S = 80 * 60
+TOTAL_S = 105 * 60
+PUT_S = 600  # the iPhone puts the watch app on the watch by itself
+HELLO_S = 1200  # the first message of a new pair
+LATE_S = 600  # after the iPhone was off or its app closed: late is not lost
 
 
 class Unproven(Exception):
@@ -339,7 +345,7 @@ class Mac:
         if len(watch_apps) != 1:
             raise Unproven(f"TEST: {len(watch_apps)} apps in the Watch folder of the built app")
         # An iPhone may hand its watch app to the watch by itself. A second copy on top would end the app at a bad moment.
-        if self.wait("the iPhone has put the watch app on the watch by itself", 30, self.watch_app_there, every=5):
+        if self.wait("the iPhone has put the watch app on the watch by itself", PUT_S, self.watch_app_there, every=10):
             self.say("the watch app came by the pair")
         else:
             self.sim("install", self.watch, str(watch_apps[0]), limit=600)
@@ -502,10 +508,9 @@ class Mac:
         return base is not None and (base / "Library" / "Application Support" / "apple-watch-link" / name).exists()
 
     def silent(self) -> bool:
-        """Apple's session runs on the watch, and not one message has crossed so far."""
+        """Not one message has crossed so far."""
         self.inbox()
-        t = talk(self.watch_text + self.text(), self.phone_heard)
-        return t["none"] and t["started"]
+        return talk(self.watch_text + self.text(), self.phone_heard)["none"]
 
     def keep_files(self, tag: str) -> None:
         """What both apps have on their disks now: enough to find a fault without a second run."""
@@ -633,23 +638,27 @@ class Mac:
         return draft
 
     def hello(self) -> None:
-        """P3 without our engine: does one message get an answer?"""
-        for attempt in (1, 2):
-            self.open_phone()
-            self.folder(self.phone, PHONE_ID)
-            time.sleep(15)
+        """P3 without our engine: does one message get an answer? The first one of a new pair can take 20 minutes."""
+        self.open_phone()
+        self.folder(self.phone, PHONE_ID)
+        time.sleep(15)
+        start, tries = time.time(), 0
+        while True:
+            tries += 1
+            # The watch app starts anew each time: a session that began before the lists were compared stays silent.
             self.command("ping")
             self.wait("the ping has ended", 150, lambda: "ping end" in self.text())
             time.sleep(5)
-            self.say(f"  session: {self.log()['session']}; ping: {self.log()['ping']}; the iPhone's link files: "
+            self.say(f"  ping {tries}, session: {self.log()['session']}; ping: {self.log()['ping']}; the iPhone's link files: "
                      f"{self.phone_has('install-id.json')}, it has sent its state: {self.phone_has('sent-counter.json')}")
-            self.picture(f"0-hello-{attempt}")
-            if attempt == 2 or not self.silent():
+            quiet = self.silent()
+            if not quiet or time.time() - start > HELLO_S or self.left() < 1500:
+                self.say(f"  {'nothing has crossed' if quiet else 'the first message has crossed'} after {time.time() - start:.0f} s")
+                self.picture("0-hello")
                 return
-            self.say("nothing has crossed: both devices start again, once")
-            for udid in (self.watch, self.phone):
-                self.sim("shutdown", udid, limit=180, must=False)
-            self.boot_both()
+            if tries % 4 == 0:
+                self.open_phone()
+            time.sleep(15)
 
     def near(self) -> str:
         flow = self.flow("ios-aw-link", {})
@@ -657,9 +666,9 @@ class Mac:
         before = self.open_workout()
         self.picture("1-near-open")
         logged = self.log_sets("logNext", 1, 240)
-        answers = self.answers_for(logged, 60)
+        answers = self.answers_for(logged, 180)
         self.inbox()
-        self.wait("the row is ticked on the iPhone", 30, lambda: set(logged) <= ticked(self.saved()[0]))
+        self.wait("the row is ticked on the iPhone", 120, lambda: set(logged) <= ticked(self.saved()[0]))
         self.picture("1-near-logged")
         self.judge(before, logged, answers)
         flow.finish(300)
@@ -678,8 +687,8 @@ class Mac:
                                                    if arrived else "did not reach the closed app") + " within 90 s")
         self.picture("2-closed-before-open")
         self.open_phone()
-        self.wait("the row is ticked after the app was opened", 120, lambda: set(logged) <= ticked(self.saved()[0]))
-        after = self.judge(before, logged, self.answers_for(logged, 60))
+        self.wait("the row is ticked after the app was opened", LATE_S, lambda: set(logged) <= ticked(self.saved()[0]))
+        after = self.judge(before, logged, self.answers_for(logged, 180))
         self.show_rows(after, logged, "2")
         return ""
 
@@ -710,12 +719,12 @@ class Mac:
         self.folder(self.phone, PHONE_ID)
         self.open_phone()
         here = lambda: set(logged) & ticked(self.saved()[0])  # noqa: E731
-        alone = self.wait("a row is ticked while the watch app is closed", 90, here)
+        alone = self.wait("a row is ticked while the watch app is closed", 240, here)
         self.probes["sure road"] = ("the sets arrived while the watch app was closed" if alone
                                     else "nothing arrived while the watch app was closed")
         if not alone:
             self.command("listen")
-            if not self.wait("a row is ticked with the watch app open", 120, here):
+            if not self.wait("a row is ticked with the watch app open", LATE_S, here):
                 raise Bad(f"LOST or late: none of {logged} reached the iPhone; waiting on the watch: {self.outbox()}")
         self.wait("all three rows are ticked", 60, lambda: set(logged) <= ticked(self.saved()[0]))
         if alone:
@@ -818,17 +827,17 @@ class Mac:
         t = talk(self.watch_text, self.phone_heard)
         session = read_log(self.watch_text)["session"] or ""
         no_talk = our_part = False
-        if t["none"] and t["started"]:
+        if t["none"] and session:
             our_part = self.phone_has("install-id.json")
             no_talk = our_part
         ways = ", ".join(f"{k} {'yes' if v else 'no'}" for k, v in t["ways"].items())
         if self.probes.get("sure road"):
             ways += f", watch->iPhone sure: {self.probes['sure road']}"
-        if no_talk and "companion=false" in session:
-            p3 = f"not known: Apple's session on the watch says that the iPhone app is not installed ({session})"
+        if no_talk and ("companion=false" in session or "active=false" in session):
+            p3 = f"not known: Apple's session on the watch was not ready yet, or does not know the iPhone app ({session})"
         elif no_talk:
             p3 = f"no: {NO_TALK} ({session}; the app was built without signing, which nobody has ruled out as the reason)"
-        elif t["none"] and t["started"]:
+        elif t["none"] and session:
             p3 = "not known: nothing crossed, and the iPhone app never made its link files: our part of the link did not run"
         elif not t["started"] and t["none"]:
             p3 = "not known: the watch app never got as far as Apple's session"
