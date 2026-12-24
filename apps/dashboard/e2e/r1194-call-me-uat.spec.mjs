@@ -61,11 +61,13 @@ test.describe('R1194 the sign-in page', () => {
     await expectFitsPhone(page, 'with the button "Ask MettleUp to call me"');
     await shot(page, 'phone-1-button');
 
-    await ways(page).getByRole('button', { name: 'Ask MettleUp to call me' }).click();
+    await expect(ways(page).getByTestId('call-me-open')).toHaveText('Ask MettleUp to call me');
+    await ways(page).getByTestId('call-me-open').click();
     // The number typed before is there; the gym's name is empty, so nothing is sent.
     const typed = await box(page).getByLabel('Your mobile number').inputValue();
     expect(typed.replace(/\D/g, '')).toBe(OWNER_TEN);
-    await box(page).getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(box(page).getByTestId('call-me-send')).toHaveText('Send');
+    await box(page).getByTestId('call-me-send').click();
     await see(box(page).getByText('Type your gym’s name.'));
     expect(w.asks).toHaveLength(0);
     await expectFitsPhone(page, 'with the boxes open');
@@ -73,7 +75,7 @@ test.describe('R1194 the sign-in page', () => {
 
     await box(page).getByLabel('Your gym’s name').fill('Iron House');
     await box(page).getByLabel('Another number, if you lost that one (optional)').fill('98765');
-    await box(page).getByRole('button', { name: 'Send', exact: true }).click();
+    await box(page).getByTestId('call-me-send').click();
     await see(box(page).getByText('Type a 10-digit mobile number, like 98290 12345.'));
     expect(w.asks).toHaveLength(0);
     await box(page).getByLabel('Another number, if you lost that one (optional)').fill('');
@@ -81,7 +83,7 @@ test.describe('R1194 the sign-in page', () => {
 
     // No internet: the words, and what was typed stays.
     w.answer = 0;
-    await box(page).getByRole('button', { name: 'Send', exact: true }).click();
+    await box(page).getByTestId('call-me-send').click();
     await expect(box(page).getByRole('alert')).toContainText('We could not confirm that we got your request.');
     await expect(box(page).getByLabel('Your gym’s name')).toHaveValue('Iron House');
     await shot(page, 'phone-3-no-internet');
@@ -129,7 +131,7 @@ test.describe('R1194 the sign-in page', () => {
     await ways(page).getByRole('button', { name: 'Ask MettleUp to call me' }).click();
     await see(box(page));
     await shot(page, 'computer-1-boxes');
-    await box(page).getByRole('button', { name: 'Cancel' }).click();
+    await box(page).getByTestId('call-me-cancel').click();
     await expect(box(page)).toHaveCount(0);
     await see(ways(page).getByRole('button', { name: 'Ask MettleUp to call me' }));
   });
