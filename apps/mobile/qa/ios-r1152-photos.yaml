@@ -73,10 +73,10 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Open$"
     optional: true
+# With one photo this page does not scroll, so the photo can never come to the middle (run 51676918492): no centerElement.
 - scrollUntilVisible:
     element:
       id: "photos-progress-photo"
-    centerElement: true
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 3000
