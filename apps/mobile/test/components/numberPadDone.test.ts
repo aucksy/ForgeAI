@@ -3,6 +3,9 @@
  * render, so the part is called as a function (one call = one time on screen) and its tree is read. That every phone box
  * uses it is phoneBox.test.ts; that the bar shows on a real pad is ios-gym-tab-join.yaml.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,6 +84,13 @@ describe('I22: WithPadDone', () => {
     expect(phone.closed).toBe(0);
     (button?.props.onPress as () => void)();
     expect(phone.closed).toBe(1);
+  });
+
+  it('Settings, phone sign-in: the number box takes the name of its bar', () => {
+    const src = readFileSync(join(__dirname, '..', '..', 'src/components/settings/PhoneBackup.tsx'), 'utf8');
+    const held = src.slice(src.indexOf('<WithPadDone screen="phone-backup">'), src.indexOf('</WithPadDone>'));
+    expect(held).toContain('testID="phone-backup-number"');
+    expect(held).toContain('inputAccessoryViewID={barId}');
   });
 
   it('the join page keeps its own name for the button', () => {

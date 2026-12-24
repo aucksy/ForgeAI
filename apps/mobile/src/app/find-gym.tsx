@@ -401,7 +401,7 @@ export default function FindGymScreen() {
           <Card style={{ gap: space.sm }}>
             <Text style={body}>{iphoneCode ? FIND_GYM.introIphoneCode : FIND_GYM.intro}</Text>
             <Text style={label}>{FIND_GYM.phoneLabel}</Text>
-            <WithPadDone screen="find-gym">
+            <WithPadDone screen="find-gym" testID="pad-done-done-bar-find-gym">
               {(barId) => (
                 <TextInput
                   value={phone}
