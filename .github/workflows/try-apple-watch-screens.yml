@@ -183,3 +183,68 @@ jobs:
       - name: The real watch app must compile
         if: always()
         run: '[ -n "$CHECK" ] || { echo "::error::The real watch app does not compile: build-app.log"; exit 1; }'
+
+  # Question P3 of the plan apple-watch-foundation with two empty apps: do a simulated iPhone and a simulated watch pass
+  # messages? It answers in about 15 minutes what the talk test (job `pair` of apple-watch.yml) needs 90 for, and it tells
+  # if the missing signature is the reason of a "no". An answer "no" is not red.
+  talk-probe:
+    name: talk-probe (do two simulated devices talk at all)
+    runs-on: macos-26
+    timeout-minutes: 50
+    env:
+      OUT: ${{ github.workspace }}/talk-probe
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: The small test of the probe
+        run: python3 -m unittest discover -s scripts/ci -p 'test_watch_talk_probe.py'
+
+      - name: Tools (XcodeGen)
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT" "$RUNNER_TEMP/xcodegen" "$RUNNER_TEMP/apps/unsigned" "$RUNNER_TEMP/apps/signed"
+          cd "$RUNNER_TEMP/xcodegen"
+          curl -fsSL --retry 4 --retry-delay 5 -o xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          XCODEGEN=$(find "$PWD" -type f -name xcodegen -path '*bin*' | head -1)
+          [ -n "$XCODEGEN" ] || { echo "::error::No xcodegen in the file."; exit 1; }
+          chmod +x "$XCODEGEN"
+          echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
+
+      - name: Build the two empty apps, with and without a signature
+        working-directory: scripts/ci/watch-talk-probe
+        run: |
+          set -o pipefail
+          "$XCODEGEN" generate
+          build() { # <signed|unsigned> <scheme> <platform> <products folder> <setting>
+            if ! xcodebuild -project TalkProbe.xcodeproj -scheme "$2" -configuration Release -destination "generic/platform=$3" \
+                 -derivedDataPath "$RUNNER_TEMP/dd-$1" ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO "$5" build > "$OUT/build-$1-$2.log" 2>&1; then
+              grep -E "error:" "$OUT/build-$1-$2.log" | sort -u | head -30 | tee -a "$GITHUB_STEP_SUMMARY"
+              tail -40 "$OUT/build-$1-$2.log"
+              return 1
+            fi
+            cp -R "$RUNNER_TEMP/dd-$1/Build/Products/$4/$2.app" "$RUNNER_TEMP/apps/$1/"
+          }
+          build unsigned ProbePhone 'iOS Simulator' Release-iphonesimulator CODE_SIGNING_ALLOWED=NO
+          build unsigned ProbeWatch 'watchOS Simulator' Release-watchsimulator CODE_SIGNING_ALLOWED=NO
+          build signed ProbePhone 'iOS Simulator' Release-iphonesimulator CODE_SIGNING_ALLOWED=YES
+          build signed ProbeWatch 'watchOS Simulator' Release-watchsimulator CODE_SIGNING_ALLOWED=YES
+
+      - name: Do they talk
+        run: python3 -u scripts/ci/watch_talk_probe.py "$RUNNER_TEMP/apps" "$OUT"
+
+      - name: The answer in the summary
+        if: always()
+        run: '[ ! -f "$OUT/answer.txt" ] || cat "$OUT/answer.txt" >> "$GITHUB_STEP_SUMMARY"'
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-talk-probe
+          path: talk-probe
+          if-no-files-found: warn
+          retention-days: 14
