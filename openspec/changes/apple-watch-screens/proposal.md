@@ -101,9 +101,10 @@ Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb (the Watch Apps chat; the app shows i
 Source: new work
 Critic review: goldfish-critic, 24 Dec 2026: 8 blockers, 11 fixes, 1 note, all answered in review.md
 Preview: no: iPhone and Apple Watch work, the Preview app is Android only
-**The look has NO owner yes yet.** He must approve real pictures of the built screens first ("designs to be approved", 23 Dec 2026, 17:23 IST). When he does, his exact words with date and time go here.
+Owner yes: "1A 2A" (24 Dec 2026, 20:43 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+What it covers: 2A = yes to "Do we build the new Apple Watch pages from the two picture sheets?" The sheets are `apple-watch-round3-46mm.png` and `apple-watch-round3-40mm.png` of run 51607566257 (commit 2953d71c4). The 6 small changes are in this yes: the orange ring is no longer round the top left corner; "Warm-up 1 of 2" is "Warm-up"; before a warm-up set the rest page says "Warm-up: 20 kg × 10"; the previous line leaves "kg" out where it does not fit; no "bpm"; the tip is "Tap a box, turn the crown". The words and the numbers of the live pages stay exactly as on these two sheets. 1A is the answer to another question.
 His words to start the Apple Watch app, which are not a yes to this look: "we start building apple watch app now after a change I want to make in android" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217).
 Pictures only: "1A 2wait 3A 4A 5A" (24 Dec 2026 09:19, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217).
-What it means: 5A = a chat may build a new screen on a picture-only branch (lab/ or try/, never land/ or build/) before his yes, for pictures only. This is a new design. Part A gives nothing to a member and nothing to main. Part B cannot start without his "Owner yes" line here.
+What it means: 5A = a chat may build a new screen on a picture-only branch (lab/ or try/, never land/ or build/) before his yes, for pictures only. This is a new design. Part A gives nothing to a member and nothing to main. Part B could not start without his "Owner yes" line; it stands above since 24 Dec 2026.
 The night rule for part A: "The first Apple Watch screens may be built on a lab branch; take real pictures and keep them for the morning." (main manager, 23 Dec 2026, 22:20 IST; not his words).
-Part B starts after his yes on the pictures.
+Part B may start: his yes is above.

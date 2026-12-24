@@ -294,6 +294,14 @@ One look. Look A and look B left the code: `SetFace.moved`, `EffortFace.moved`, 
 
 **The check after this round:** all pages of a set, a rest, "Rest over" and "How hard was it?" are measured (no list of names any more). The gap over the boxes and over Done counts against the largest gap between two NEIGHBOUR lines (name, "New exercise · Warm-up", previous). Four lines on one heap only with a name of two lines and "New exercise · Warm-up". New: on "Rest over" the line at the left and at the right have the same length. The heart rate may be away only on W16, W61 and W63.
 
+## 4c. The live pages (part B) keep round 3 (his yes: "1A 2A", 24 Dec 2026, 20:43)
+- **The look is finished.** The approved look = SCREENS, the fonts, `WatchWords.swift`, `LogRules.swift` and `WatchFace.swift` of commit 2953d71c4, and the sheets `apple-watch-round3-46mm.png` and `apple-watch-round3-40mm.png` of run 51607566257. Part B joins them to live numbers. It changes no size, no place, no colour and no word on a page of the two sheets.
+- **Words come only from `WatchWords`.** Where sections 1 to 8 still say "Next: set 2 of 3, 60 kg × 8", "Set 2 of 4", "Warm-up 1 of 2" or "final set", that is history. Live: `restLine` ("Next: 60 kg × 8", before a warm-up "Warm-up: 20 kg × 10", without numbers "Next set" or "Next: warm-up", with no set left "End rest") and `kindOfSet` ("Warm-up", "Drop set", ""). No page says which set of how many it is.
+- The list of a message page keeps "Bench Press, set 2: 62.5 kg × 8": there he must know which set is missing. It names no total.
+- The steps are decided one time when a rest starts (`RestFace.steps`). Until step 4 `heart` and `steps` are nil on each live page.
+- **The rest page with a long name keeps its 6 lines** (W50; the question of 24 Dec, 20:44: can it be 5?). Its lines are the name (2), the countdown, "Next", the previous workout and the steps. Each one is a thing that he asked for, so 5 lines means that one of them goes. The page keeps equal air and touches nothing on both sizes. It stays.
+- **Where part B is built:** branch `build/apple-watch-live` = the picture branch joined with the link branch (`build/apple-watch-phone`, R-1166). It does not wait for the landing of the link. **It lands after it:** first the Android watch batch, then `apple-watch-foundation`, then this change as one straight line on the newest main.
+
 ## 5. The crown (part B)
 
 Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written again in Swift in `LINK/LogRules.swift`:
