@@ -119,7 +119,7 @@ only, and the T-bar fallback.
 
 Exercise list and picker, exercise page, workout, history, share, routines, swaps, plan builder, quick workout, focus block,
 "Go easy on", first set-up, app update, cloud copy and restore, gym plans, Android watch, gym panel plan view, website number.
-Found by the scan of catalogSync, fit, copyLocal and ExercisePictures (24 Dec 2026). Three files are scanned in task 7.3.
+Found by the scan of catalogSync, fit, copyLocal and ExercisePictures (24 Dec 2026). The pop-up file, the picture script and the website page were scanned the same day.
 
 ## Gate
 

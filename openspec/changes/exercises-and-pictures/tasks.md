@@ -91,7 +91,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 5.3 `PROGRESS.md`, waiting list, and the What's new draft there, exact line: "20 new exercises, like the Plate-Loaded T-Bar Row, and pictures for 21 older ones."
   Do not add it to `WHATS_NEW_LOG`: that happens at the release.
 - [ ] 5.4 `docs/system-map/features.json`: F-phone-1100 name says 422 exercises; F-phone-1101 name ends with ", repairs raw names from an older app"; F-phone-711 name ends
-  with ", captions Start, End, Hold, During the exercise". Add `NEVER_SUGGESTED` to the source list of F-phone-924 as `file#apps/mobile/src/tracker/plans/fit.ts`.
+  with ", captions Start, End, Hold, During the exercise". Add `file#apps/mobile/scripts/build-exercise-pictures.py` to the sources of
+  F-phone-711 (the scan does not know it). Add `file#apps/mobile/src/tracker/plans/fit.ts` to the sources of F-phone-924 when it is missing.
 - [ ] 5.5 Tracker: rows F597 and F603 get "part 1 built", the 64 without a picture, and parts 2 and 3 by number. Add one new row: "Add the 20 new exercises to the trainers' list and
   the 4 Smith machine ones to busy machines, when at least 80% of active phones have the new version."
 
@@ -135,8 +136,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 8. Land and full test (about 1 hour of work, then cloud time)
 
-- [ ] 8.1 Push the new commit of 7.4 to `land/exercises-and-pictures`. Proof: ci.yml green, run id.
-- [ ] 8.2 The library is a shared part, so the whole Android set runs: `python scripts/ci/qa_dispatch.py --ref land/exercises-and-pictures --only "" --profile default`. It proves the still-works
+- [ ] 8.1 Push the new commit of 7.4 to `land/exercises-and-pictures`. Proof: ci.yml green and main moved to this commit; run id.
+- [ ] 8.2 The library is a shared part, so the whole Android set runs: `python scripts/ci/qa_dispatch.py --ref main --only "" --profile default`. It proves the still-works
   scenarios of the plan builder, quick workout, focus block, search, share, routines and restore. Label every red with evidence.
 - [ ] 8.3 iPhone: the shared iPhone set through `ios.yml`, with `ios-r985` and `ios-update` in the trial. Android watch: `wear-build.yml`. Proof: run ids and pictures read.
 - [ ] 8.4 Fresh-eyes code review (Full lane) of the diff, above all `catalogSync.ts`. Fix the finds.
