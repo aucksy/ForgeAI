@@ -32,7 +32,7 @@ What must stay: the big countdown, the one wide orange button, the full orange "
 ## Second run: the 4 new pages (24 Dec 2026, 09:11)
 
 Pictures: run 51500423088, commit 9bdadbac5: 41 pages on 3 sizes = 123 pictures, green. New: W41 question, W42 tip, W43 news, W44 nothing open, with a
-link. The 37 older pages are the same; their repairs above come with the first build step. I read them myself; no fresh reader yet.
+link. The 37 older pages are the same; their repairs above come with the first build step. I read them myself; a fresh reader (24 Dec 2026, 09:27) gave 23 to 34.
 
 | # | Page | Find | P | Decision |
 |---|---|---|---|---|
@@ -40,3 +40,15 @@ link. The 37 older pages are the same; their repairs above come with the first b
 | 20 | W43, W31, 40 mm | One word alone on a line ("rest.", "away.", "Plus.", "phone.") | P4 | Repair with 18 |
 | 21 | W24, 40 mm | The round corner takes bright points away | none | The "OK" button is whole; the check counts the tick. The builder looks at it once more |
 | 22 | W13, 49 mm | "Next: set 3 of 4, 62.5 kg × 8 ›" almost touches the ring at both sides | P4 | Repair with 12 |
+| 23 | W41, all sizes | "Allow" and "Not now" stand before Apple's own page. Apple's design guide for private data wants one button with a word like "Continue" there, and never "Allow"; a developer reports an app that App Review refused for "Not now" | P2 | Repair: one wide orange button "Continue". This also ends 19 (no second button). The rules behind it are changed in R-1168 (design.md 5) |
+| 24 | W41 | It does not say that Apple's page comes next | P3 | Repair, new words: "See your heart rate and steps while you rest. Apple will ask you next." |
+| 25 | W41 | "MettleUp stays on screen" gives no benefit | P3 | Repair, new words: "MettleUp stays open during your workout." |
+| 26 | W41 | "Stops other workout apps" does not say why | P3 | Repair, new words: "Your watch runs one workout app at a time." |
+| 27 | W41, 46 and 49 mm | The second text is a little smaller than the first | P4 | Repair: one size, when it fits |
+| 28 | W42 | The tip takes the place of "Previous", which helps to choose a weight | none | Agreed on purpose: 3 times at most, as on the Android watch |
+| 29 | W42 | The boxes stand lower than on W01 | P3 | Repair: the tip gets the height of the "Previous" line and one line more above the tick; the boxes keep their place. When 40 mm has no room: the boxes may move there only |
+| 30 | W42 | The tip is orange like the lines that he can tap | P3 | Repair: white text |
+| 31 | W43 | "Your sets stay on the watch when your phone is away" can sound as if they never reach the phone | P3 | Repair, new words: "Phone away? The watch keeps your sets and sends them later." |
+| 32 | W43 | "Shows heart rate" is not true for a member who said no | P3 | Repair, new words: "can show" |
+| 33 | W43 | White text, grey on W31, W41, W44 | P4 | Repair: the same grey |
+| 34 | W44 | The link says "Show", but it turns something on, and it is thin text | P3 | Repair: "Turn on heart rate and steps", as a dark button like "OK" on W24 |
