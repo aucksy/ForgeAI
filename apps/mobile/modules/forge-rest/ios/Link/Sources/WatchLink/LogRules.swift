@@ -50,6 +50,169 @@ enum LogRules {
   }
 }
 
+// MARK: - The crown and the two boxes (design.md section 5)
+
+/// One set, and the numbers its boxes open with.
+struct SetPlace: Equatable, Sendable {
+  var workout: Int64
+  var exKey: String
+  var setKey: String
+  var unit: String
+  var w: Double?
+  var r: Int?
+  /// The numbers come from the set above, which the phone has not heard of yet.
+  var taken: Bool = false
+
+  /// The unit counts too: 60 typed as kg must never be saved as 60 lb.
+  func isSameSet(as other: SetPlace) -> Bool {
+    workout == other.workout && exKey == other.exKey && setKey == other.setKey && unit == other.unit
+  }
+}
+
+/// His own copy of the numbers of one set, from the first tap or turn until Done.
+struct SetEdit: Equatable, Sendable {
+  /// The set, with the numbers that the phone had sent when they were last compared.
+  var place: SetPlace
+  var w: Double?
+  var r: Int?
+  var picked: Box = .none
+}
+
+/// The exercise that the watch shows now, for the words "New exercise".
+struct ExerciseNow: Equatable, Sendable {
+  var workout: Int64 = 0
+  var name: String = ""
+  /// The set it was named with first: "Set 1", "Warm-up 1".
+  var first: String = ""
+  /// Every exercise that was named in this workout.
+  var seen: Set<String> = []
+  /// Named for the first time, after another exercise.
+  var isNew: Bool = false
+}
+
+extension LogRules {
+  static let mostWeight: Double = 2000
+  static let mostReps = 999
+  /// A turn or a tap this soon after the screen woke only wakes it.
+  static let wakeMs: Int64 = 700
+
+  /// One step on the grid of `step`: 21 with step 2.5 goes up to 22.5 and down to 20.
+  static func stepWeight(_ base: Double?, step: Double, up: Bool) -> Double {
+    let from = base ?? 0
+    guard step > 0, step.isFinite, from.isFinite else { return from }
+    let place = from / step
+    let near = place.rounded()
+    let line: Double
+    if abs(place - near) < 1e-6 {
+      line = up ? near + 1 : near - 1
+    } else {
+      line = up ? place.rounded(.up) : place.rounded(.down)
+    }
+    let next = (max(0, line * step) * 1000).rounded() / 1000
+    return min(next, mostWeight)
+  }
+
+  /// One rep up or down, from 1 to 999; an empty box goes to 1.
+  static func stepReps(_ base: Int?, up: Bool) -> Int {
+    let from = min(max(base ?? 0, 0), mostReps)
+    return min(max(up ? from + 1 : from - 1, 1), mostReps)
+  }
+
+  /// His copy of this set: the one he has, or a new one with the numbers of `place`.
+  static func own(_ edit: SetEdit?, place: SetPlace) -> SetEdit {
+    if let edit, edit.place.isSameSet(as: place) { return edit }
+    return SetEdit(place: place, w: place.w, r: place.r)
+  }
+
+  /// A tap on a box: the crown changes that one from now on. A second tap keeps it.
+  static func tap(_ edit: SetEdit?, box: Box, row: LinkRow, place: SetPlace) -> SetEdit? {
+    guard (box == .weight && row.wOn) || (box == .reps && row.rOn) else { return edit }
+    var mine = own(edit, place: place)
+    mine.picked = box
+    return mine
+  }
+
+  /// Turns the crown. With nothing tapped the reps change, or the weight of a set with weight only. A timed set stays.
+  static func crown(_ edit: SetEdit?, row: LinkRow, place: SetPlace, steps: Int) -> SetEdit? {
+    guard steps != 0 else { return edit }
+    var mine = own(edit, place: place)
+    if mine.picked == .none { mine.picked = crownPick(row) }
+    guard mine.picked != .none else { return edit }
+    for _ in 0..<steps.magnitude {
+      let before = mine
+      if mine.picked == .weight {
+        mine.w = stepWeight(mine.w, step: row.step, up: steps > 0)
+      } else {
+        mine.r = stepReps(mine.r, up: steps > 0)
+      }
+      if mine == before { break }  // At a limit.
+    }
+    return mine
+  }
+
+  /// The phone sent the same set again: a box that changed THERE takes the phone's number, the other one keeps his.
+  static func fromPhone(_ edit: SetEdit, place: SetPlace) -> SetEdit {
+    var mine = edit
+    // Numbers taken from the set above count as the phone's numbers. When that set has left the watch and the phone's
+    // row is still empty for a moment, "empty" is no number that he typed there.
+    if place.w != mine.place.w && !(mine.place.taken && place.w == nil) {
+      mine.w = place.w
+      mine.place.w = place.w
+    }
+    if place.r != mine.place.r && !(mine.place.taken && place.r == nil) {
+      mine.r = place.r
+      mine.place.r = place.r
+    }
+    return mine
+  }
+
+  /// Did the screen wake less than 700 ms ago? nil = it never slept.
+  static func wakeTurn(_ wokeAt: Int64?, now: Int64) -> Bool {
+    guard let wokeAt else { return false }
+    return now >= wokeAt && now - wokeAt < wakeMs
+  }
+
+  /// Is the effort asked after Done? Not after a warm-up, and not after a set with no box: the phone cannot keep it.
+  static func asksEffort(_ row: LinkRow) -> Bool {
+    row.askEffort && !row.warm && (row.wOn || row.rOn)
+  }
+}
+
+// MARK: - "New exercise"
+
+extension LogRules {
+  /// Remembers the exercise of `row`, and each one of this workout. No workout: all is forgotten. No row: no change.
+  static func named(_ was: ExerciseNow, workout: Int64?, row: LinkRow?) -> ExerciseNow {
+    guard let workout else { return ExerciseNow() }
+    guard let row else { return was }
+    let name = WatchWords.trimmed(row.title)
+    if name.isEmpty { return was }
+    var now = was.workout == workout ? was : ExerciseNow(workout: workout)
+    if name == now.name { return now }
+    now.isNew = !now.seen.isEmpty && !now.seen.contains(name)
+    now.name = name
+    now.first = setName(row.set)
+    now.seen.insert(name)
+    return now
+  }
+
+  /// Does the page say "New exercise"? Only on the first set of an exercise that comes after another one.
+  static func newExercise(_ now: ExerciseNow, row: LinkRow) -> Bool {
+    now.isNew && now.name == WatchWords.trimmed(row.title) && firstSet(row.set) && setName(row.set) == now.first
+  }
+
+  /// "Set 1 of 4", "Warm-up 1 of 2"
+  static func firstSet(_ setLine: String) -> Bool {
+    WatchWords.trimmed(setLine).range(of: "^(Set|Warm-up) +1 +of +[0-9]+", options: .regularExpression) != nil
+  }
+
+  /// "Set 1" of "Set 1 of 4": the same set when he adds one ("Set 1 of 5").
+  private static func setName(_ setLine: String) -> String {
+    guard let of = setLine.range(of: " of ") else { return WatchWords.trimmed(setLine) }
+    return WatchWords.trimmed(String(setLine[..<of.lowerBound]))
+  }
+}
+
 // MARK: - The countdown
 
 extension LogRules {

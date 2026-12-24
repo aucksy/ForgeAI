@@ -120,6 +120,15 @@ enum Make {
   }
 }
 
+extension LinkRow {
+  /// The same row with some fields changed.
+  func with(_ change: (inout LinkRow) -> Void) -> LinkRow {
+    var copy = self
+    change(&copy)
+    return copy
+  }
+}
+
 /// A new empty folder for one test, deleted after it.
 func freshFolder(_ test: XCTestCase) -> URL {
   let folder = FileManager.default.temporaryDirectory.appendingPathComponent("watch-link-\(UUID().uuidString)")
