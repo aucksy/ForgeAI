@@ -27,6 +27,23 @@ describe('member crash reports', () => {
     expect(describeError(new RangeError('bad')).message).toBe('RangeError: bad');
   });
 
+  it('a long path is cut to the name of the script; the place in the script stays', () => {
+    const id = '7A1B2C3D-0E4F-4A5B-8C6D-7E8F9A0B1C2D';
+    const app = `/var/containers/Bundle/Application/${id}/MettleUp.app`;
+    const stack = [
+      'TypeError: x',
+      `    at show (address at ${app}/main.jsbundle:1:1234567)`,
+      `    at file:///private${app}/main.jsbundle:1:89`,
+      `close@${app}/main.jsbundle:1:90`,
+    ].join('\n');
+    const b = JSON.parse(crashBody(`Error: no file /var/mobile/Containers/Data/Application/${id}/Documents/a.db`, stack, '0.87.0', 'app', true));
+    expect(JSON.stringify(b)).not.toContain(id);
+    expect(b.message).toBe('Error: no file Documents/a.db');
+    expect(b.stack.split('\n')).toEqual(['TypeError: x', '    at show (address at main.jsbundle:1:1234567)', '    at main.jsbundle:1:89', 'close@main.jsbundle:1:90']);
+    const android = '    at show (address at index.android.bundle:1:1234567)';
+    expect(JSON.parse(crashBody('m', android, '0.87.0', 'app', true)).stack).toBe(android);
+  });
+
   it('each kind once, at most a few per run', () => {
     const send = vi.fn(async () => undefined);
     const report = makeReporter(send, '0.59.0');
@@ -107,6 +124,9 @@ describe('a report that can wait', () => {
     ['400', [400], 'refused', 1],
     ['413', [413], 'refused', 1],
     ['429', [429], 'keep', 1],
+    ['403 (a guard in front of the server)', [403], 'keep', 1],
+    ['408', [408], 'keep', 1],
+    ['404, then 403', [404, 403], 'keep', 2],
     ['404 on both', [404, 404], 'keep', 2],
     ['404, then 201', [404, 201], 'sent', 2],
     ['500 on both', [500, 503], 'keep', 2],
@@ -123,7 +143,15 @@ describe('a report that can wait', () => {
 
   const phone = () => {
     const files: Record<string, string> = {};
-    return { files, read: (n: string) => files[n] ?? null, write: (n: string, t: string) => void (files[n] = t) };
+    return {
+      files,
+      read: (n: string) => files[n] ?? null,
+      write: (n: string, t: string) => void (files[n] = t),
+      move: (from: string, to: string) => {
+        files[to] = files[from];
+        delete files[from];
+      },
+    };
   };
   const body = crashBody('TypeError: x', 'at A', '0.87.0', 'app', true);
 
@@ -148,7 +176,7 @@ describe('a report that can wait', () => {
     const send = vi.fn(async (_b: string) => 'sent' as const);
     useCrashOutbox(null);
     await sendKept(body, send);
-    useCrashOutbox(makeOutbox({ read: () => null, write: () => { throw new Error('disk full'); } }));
+    useCrashOutbox(makeOutbox({ read: () => null, write: () => { throw new Error('disk full'); }, move: () => undefined }));
     await sendKept(body, send);
     expect(send.mock.calls.map((c) => c[0])).toEqual([body, body]);
     useCrashOutbox(null);

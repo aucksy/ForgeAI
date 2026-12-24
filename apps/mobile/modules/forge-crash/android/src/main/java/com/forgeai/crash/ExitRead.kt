@@ -57,12 +57,16 @@ internal object ExitRead {
 
   /**
    * The lines of the exits after the stamp and up to [now], oldest first. The stamp moves to [now] BEFORE a trace is
-   * opened, so a bad trace can break one start and never the next. No stamp yet (the first start with this code):
-   * nothing is told, because the older exits carry no version.
+   * opened, so a bad trace can break one start and never the next. No stamp yet (no start with this code came as far
+   * as this read): only an exit that carries the version that CrashStart left is told, so a crash that ended the very
+   * first start is not lost. The exits of older versions carry none.
    */
   fun read(prefs: SharedPreferences, mainProcess: String, now: Long, exits: () -> List<Exit>): List<String> {
-    val stamp = prefs.getLong(STAMP, now)
-    val fresh = exits().filter { it.process == mainProcess && it.at > stamp && it.at <= now }.sortedBy { it.at }
+    val stamp = if (prefs.contains(STAMP)) prefs.getLong(STAMP, now) else null
+    val fresh = exits()
+      .filter { it.process == mainProcess && it.at <= now }
+      .filter { if (stamp != null) it.at > stamp else versionFrom(it.summary).isNotEmpty() }
+      .sortedBy { it.at }
     // Not saved (full phone): open nothing now, the next start reads the same exits again.
     if (!prefs.edit().putLong(STAMP, now).commit()) return emptyList()
     return fresh.mapNotNull { lineOf(it) }

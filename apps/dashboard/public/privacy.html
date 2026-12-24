@@ -153,7 +153,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <li><strong>Our replies:</strong> when our team writes you a reply, Google Gemini may reword it so it reads clearly. Gemini then sees our draft, which can quote your message. Mobile numbers, emails and ID numbers you type are hidden before any AI sees them. We keep only a monthly count of this.</li>
 <li><strong>Spoken feedback (the "Speak" button):</strong> your recording goes through our server to Groq, which turns it into text. We do not keep the recording. Groq says it keeps no data from such requests by default; when it keeps a log to fix a fault or look into misuse, it keeps it for up to 30 days, in the USA. To stop misuse, we count how many recordings each phone and each coded internet address makes a day.</li>
 <li><strong>"Add my watch's screen log"</strong> (Android with a Wear OS watch only; off unless you switch it on): the times your watch screen turned on, off or dim, and your watch's Battery Saver and screen settings.</li>
-<li><strong>Crash reports:</strong> when the app crashes or freezes, it sends a short error message, where in the app it broke, the screen and the app version. If it cannot send the report at that moment, the report waits on your phone for up to 30 days. It is sent when you open the app again with internet. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
+<li><strong>Crash reports:</strong> when the app crashes, or freezes and then closes, it sends us a short error message, where in the app it broke, the screen and the app version. The report can also say if the app was on the screen, and how many days ago it happened. If the report cannot go out at once, it waits on your phone. It is sent at a later start of the app with internet. A report older than 30 days is not sent. The app deletes it the next time it starts. We remove anything that looks like an email or phone number. Reports are built to leave out your workouts, name and gym. The error text is copied to our private bug list on GitHub.</li>
 <li><strong>Sign in with your phone number:</strong> when you verify your mobile number in the app, we look for it on the member and staff lists of gyms that use MettleUp, only to show you your own gym and your role there. You prove the number by sending us one WhatsApp message. WhatsApp (Meta) tells us which number sent it, and we keep only a coded form of the number and of the code, for 2 days. The number itself is kept locked (encrypted) only until the check finishes. MettleUp's WhatsApp number may write back to say whether the check worked; we send you nothing else. The gym search keeps no number. The proven number also makes your MettleUp account (section 4A).</li>
 </ul>
 
@@ -245,7 +245,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>The code that lets pop-ups reach your phone</td><td>Until you leave the gym or turn messages off, or after 60 days unused. The pop-up notes: 30 days.</td></tr>
 <tr><td>Feedback, help questions and watch screen logs</td><td>1 year</td></tr>
 <tr><td>Voice recordings</td><td>Not kept by us. What Groq keeps is in section 5. The daily counts: 7 days.</td></tr>
-<tr><td>Crash reports</td><td>Up to 30 days on your phone, until the report is sent. Then 90 days with us. The error text on GitHub has no personal details and stays with the record of the fix.</td></tr>
+<tr><td>Crash reports</td><td>On your phone until the report is sent. A report older than 30 days is not sent, and the app deletes it the next time it starts. We keep a sent report for 90 days. The error text on GitHub has no personal details and stays with the record of the fix.</td></tr>
 <tr><td>Demo form on our website</td><td>12 months, unless you become a customer</td></tr>
 <tr><td>WhatsApp number checks</td><td>2 days</td></tr>
 <tr><td>Admin app sign-in records</td><td>7 days until 12 May 2027. From 13 May 2027, 1 year.</td></tr>
@@ -356,7 +356,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p>Before a change that affects you, we tell you in the app. The date at the top shows the latest version.</p>
 <p>Last updated: 24 Dec 2026. What changed on 24 December 2026:</p>
 <ul>
-<li>Section 4D: a crash report can now wait on your phone, and the app also reports when it freezes.</li>
+<li>Section 4D: a crash report can now wait on your phone, and the app also reports when it freezes and then closes.</li>
 </ul>
 <p>What changed on 21 December 2026:</p>
 <ul>
@@ -585,7 +585,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <li><strong>हमारे जवाब:</strong> जब हमारी टीम आपको जवाब लिखती है, तो Google Gemini उसे साफ़ शब्दों में दोबारा लिख सकता है। तब Gemini हमारा ड्राफ़्ट देखता है, जिसमें आपका संदेश भी हो सकता है। आप जो मोबाइल नंबर, ईमेल और ID नंबर टाइप करते हैं, वे किसी भी AI के देखने से पहले छिपा दिए जाते हैं। हम इसकी सिर्फ़ महीने की गिनती रखते हैं।</li>
 <li><strong>बोलकर फीडबैक ("Speak" बटन):</strong> आपकी रिकॉर्डिंग हमारे सर्वर से होकर Groq के पास जाती है, जो उसे टेक्स्ट में बदलता है। हम रिकॉर्डिंग नहीं रखते। Groq कहता है कि वह ऐसी रिक्वेस्ट का डेटा डिफ़ॉल्ट रूप से नहीं रखता; जब वह किसी खराबी को ठीक करने या गलत इस्तेमाल की जाँच के लिए लॉग रखता है, तो उसे ज़्यादा से ज़्यादा 30 दिन तक, अमेरिका (USA) में रखता है। गलत इस्तेमाल रोकने के लिए हम गिनते हैं कि हर फोन, और कोड में बदला हुआ हर इंटरनेट पता, दिन में कितनी रिकॉर्डिंग करता है।</li>
 <li><strong>"Add my watch's screen log"</strong> (सिर्फ़ Android पर, Wear OS घड़ी के साथ; तब तक बंद, जब तक आप इसे चालू न करें): आपकी घड़ी की स्क्रीन कब चालू, बंद या धीमी (dim) हुई, और आपकी घड़ी की Battery Saver और स्क्रीन की सेटिंग।</li>
-<li><strong>क्रैश रिपोर्ट:</strong> ऐप क्रैश होने या अटक जाने पर वह एक छोटा एरर संदेश, ऐप में गड़बड़ी की जगह, स्क्रीन और ऐप का वर्ज़न भेजता है। अगर रिपोर्ट उसी समय न जा सके, तो वह 30 दिन तक आपके फोन में रुकी रहती है। जब आप इंटरनेट के साथ ऐप फिर खोलते हैं, तब वह भेजी जाती है। जो कुछ भी ईमेल या फोन नंबर जैसा दिखे, उसे हम हटा देते हैं। रिपोर्ट इस तरह बनाई जाती है कि उसमें आपके वर्कआउट, नाम और जिम न हों। एरर का टेक्स्ट GitHub पर हमारी निजी बग-सूची में कॉपी होता है।</li>
+<li><strong>क्रैश रिपोर्ट:</strong> जब ऐप क्रैश होता है, या अटककर बंद हो जाता है, तब वह हमें एक छोटा एरर संदेश, ऐप में गड़बड़ी की जगह, स्क्रीन और ऐप का वर्ज़न भेजता है। रिपोर्ट यह भी बता सकती है कि ऐप उस समय स्क्रीन पर था या नहीं, और यह कितने दिन पहले हुआ। अगर रिपोर्ट उसी समय न जा सके, तो वह आपके फोन में रुकी रहती है। बाद में जब ऐप इंटरनेट के साथ शुरू होता है, तब वह भेजी जाती है। 30 दिन से पुरानी रिपोर्ट नहीं भेजी जाती। ऐप अगली बार शुरू होने पर उसे मिटा देता है। जो कुछ भी ईमेल या फोन नंबर जैसा दिखे, उसे हम हटा देते हैं। रिपोर्ट इस तरह बनाई जाती है कि उसमें आपके वर्कआउट, नाम और जिम न हों। एरर का टेक्स्ट GitHub पर हमारी निजी बग-सूची में कॉपी होता है।</li>
 <li><strong>फोन नंबर से साइन इन:</strong> जब आप ऐप में अपने मोबाइल नंबर की पुष्टि करते हैं, तो हम उसे MettleUp इस्तेमाल करने वाले जिमों की सदस्य और स्टाफ़ सूचियों में ढूँढते हैं, सिर्फ़ आपको आपका अपना जिम और वहाँ आपकी भूमिका दिखाने के लिए। आप हमें एक WhatsApp संदेश भेजकर साबित करते हैं कि नंबर आपका है। WhatsApp (Meta) हमें बताता है कि वह किस नंबर से आया, और हम नंबर और कोड का सिर्फ़ कोड में बदला हुआ रूप 2 दिन तक रखते हैं। नंबर ख़ुद सिर्फ़ जाँच पूरी होने तक बंद (एन्क्रिप्ट) करके रखा जाता है। MettleUp का WhatsApp नंबर जवाब में बता सकता है कि जाँच हुई या नहीं; इसके अलावा हम आपको कुछ नहीं भेजते। जिम ढूँढने के लिए कोई नंबर नहीं रखा जाता। साबित किया गया नंबर आपका MettleUp खाता भी बनाता है (सेक्शन 4A)।</li>
 </ul>
 
@@ -677,7 +677,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>वह कोड जिससे पॉप-अप आपके फोन तक पहुँचते हैं</td><td>जब तक आप जिम न छोड़ें या संदेश बंद न करें, या 60 दिन तक इस्तेमाल न होने पर। पॉप-अप के नोट: 30 दिन।</td></tr>
 <tr><td>फीडबैक, मदद के सवाल और घड़ी की स्क्रीन के लॉग</td><td>1 साल</td></tr>
 <tr><td>आवाज़ की रिकॉर्डिंग</td><td>हम नहीं रखते। Groq क्या रखता है, यह सेक्शन 5 में है। रोज़ कितनी रिकॉर्डिंग हुईं, उसकी गिनती: 7 दिन।</td></tr>
-<tr><td>क्रैश रिपोर्ट</td><td>भेजे जाने तक आपके फोन में, ज़्यादा से ज़्यादा 30 दिन। उसके बाद हमारे पास 90 दिन। GitHub पर एरर टेक्स्ट में कोई निजी जानकारी नहीं होती, और वह गड़बड़ी ठीक करने के रिकॉर्ड के साथ रहता है।</td></tr>
+<tr><td>क्रैश रिपोर्ट</td><td>भेजे जाने तक आपके फोन में। 30 दिन से पुरानी रिपोर्ट नहीं भेजी जाती, और ऐप अगली बार शुरू होने पर उसे मिटा देता है। भेजी गई रिपोर्ट हम 90 दिन रखते हैं। GitHub पर एरर टेक्स्ट में कोई निजी जानकारी नहीं होती, और वह गड़बड़ी ठीक करने के रिकॉर्ड के साथ रहता है।</td></tr>
 <tr><td>हमारी वेबसाइट का डेमो फ़ॉर्म</td><td>12 महीने, सिवाय तब जब आप हमारे ग्राहक बन जाएँ</td></tr>
 <tr><td>WhatsApp से नंबर की जाँच</td><td>2 दिन</td></tr>
 <tr><td>एडमिन ऐप के साइन इन रिकॉर्ड</td><td>12 मई 2027 तक 7 दिन। 13 मई 2027 से 1 साल।</td></tr>
@@ -732,7 +732,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <p>आप पर असर डालने वाले किसी बदलाव से पहले हम आपको ऐप में बताते हैं। ऊपर लिखी तारीख़ सबसे नया वर्ज़न दिखाती है।</p>
 <p>आखिरी बदलाव: 24 दिसंबर 2026। 24 दिसंबर 2026 को क्या बदला:</p>
 <ul>
-<li>सेक्शन 4D: क्रैश रिपोर्ट अब आपके फोन में रुक सकती है, और ऐप अटक जाने पर भी रिपोर्ट भेजता है।</li>
+<li>सेक्शन 4D: क्रैश रिपोर्ट अब आपके फोन में रुक सकती है, और ऐप अटककर बंद हो जाने पर भी रिपोर्ट भेजता है।</li>
 </ul>
 <p>21 दिसंबर 2026 को क्या बदला:</p>
 <ul>

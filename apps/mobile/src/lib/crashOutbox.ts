@@ -3,7 +3,8 @@
  *
  * One small file in the cache folder: [{ body, key, at }]. The cache is not in a phone backup, and "Erase all data"
  * removes every cache file whose name starts with "mettleup". The file is read again for each step, so an erase in
- * between is respected. No import of a native package here: crashStart.ts gives the real file.
+ * between is respected. A save writes a second file and moves it over the first, so a full phone keeps the old one.
+ * No import of a native package here: crashStart.ts gives the real file.
  */
 
 /** sent = the server took it; refused = it can never pass; keep = not now, try at a later start. */
@@ -11,16 +12,20 @@ export type CrashAnswer = 'sent' | 'refused' | 'keep';
 export type CrashSend = (body: string) => Promise<CrashAnswer>;
 
 export const CRASH_FILE = 'mettleup-crash.json';
+export const CRASH_FILE_NEW = 'mettleup-crash.json.new';
 export const KEEP_REPORTS = 10;
 export const KEEP_DAYS = 30;
 /** Waiting reports that may go out in one app run, all calls of sendWaiting together. */
 export const WAITING_PER_RUN = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The phone's files, both calls synchronous: a crashing app has no time to wait. They may throw. */
+/** The phone's files, all calls synchronous: a crashing app has no time to wait. They may throw. */
 export interface CrashStore {
   read(name: string): string | null;
+  /** A write that fails can leave the file empty (a full phone). */
   write(name: string, text: string): void;
+  /** Over the file that is there. */
+  move(from: string, to: string): void;
 }
 
 export interface WaitingReport {
@@ -36,8 +41,8 @@ export interface CrashRun {
   /** The server gave no yes and no no: nothing more goes out from the file in this run. */
   stopped: boolean;
   sending: Map<string, Promise<CrashAnswer>>;
-  /** Answered for good in this run, so a file that cannot be written does not send it twice. */
-  finished: Set<string>;
+  /** Answered for good in this run, and when: a file that cannot be written, or a second read, does not send it twice. */
+  finished: Map<string, number>;
 }
 
 export interface CrashOutbox {
@@ -100,11 +105,12 @@ function isReport(v: unknown): v is WaitingReport {
 }
 
 export function makeOutbox(store: CrashStore, now: () => number = Date.now): CrashOutbox {
-  const run: CrashRun = { sends: 0, stopped: false, sending: new Map(), finished: new Set() };
+  const run: CrashRun = { sends: 0, stopped: false, sending: new Map(), finished: new Map() };
 
   const read = (): WaitingReport[] => {
     try {
-      const text = store.read(CRASH_FILE);
+      // Only the new file is there: the app ended in the middle of the move, and the new one is whole.
+      const text = store.read(CRASH_FILE) ?? store.read(CRASH_FILE_NEW);
       if (text === null) return [];
       const list: unknown = JSON.parse(text);
       return Array.isArray(list) ? list.filter(isReport).sort((a, b) => a.at - b.at) : [];
@@ -116,7 +122,8 @@ export function makeOutbox(store: CrashStore, now: () => number = Date.now): Cra
   };
   const write = (list: WaitingReport[]): boolean => {
     try {
-      store.write(CRASH_FILE, JSON.stringify(list));
+      store.write(CRASH_FILE_NEW, JSON.stringify(list));
+      store.move(CRASH_FILE_NEW, CRASH_FILE);
       return true;
     } catch (e) {
       console.warn('[crash] the waiting reports could not be saved', e);
@@ -126,8 +133,10 @@ export function makeOutbox(store: CrashStore, now: () => number = Date.now): Cra
 
   const waiting = (): WaitingReport[] => {
     const all = read();
-    const young = all.filter((r) => now() - r.at <= KEEP_DAYS * DAY_MS);
-    if (young.length < all.length) write(young);
+    const time = now();
+    // A crash time after now comes from a clock that was wrong then; without this the report could stay for ever.
+    const young = all.map((r) => (r.at > time ? { ...r, at: time } : r)).filter((r) => time - r.at <= KEEP_DAYS * DAY_MS);
+    if (young.length < all.length || all.some((r) => r.at > time)) write(young);
     return young;
   };
   const remove = (key: string): void => {
@@ -145,7 +154,10 @@ export function makeOutbox(store: CrashStore, now: () => number = Date.now): Cra
       const key = crashKey(body);
       const all = waiting();
       if (all.some((r) => r.key === key)) return { key, saved: true };
-      // A crash time after now comes from a wrong clock; without this the report could stay for ever.
+      // Told in this run already, and this crash is from before that: the phone part has given it twice. A crash of
+      // the same kind that happens now is a new one, and is saved.
+      const told = run.finished.get(key);
+      if (told !== undefined && at < told) return { key, saved: true };
       const next = [...all, { body, key, at: Math.min(at, now()) }].sort((a, b) => a.at - b.at).slice(-KEEP_REPORTS);
       return { key, saved: write(next) };
     },
@@ -162,7 +174,7 @@ export function makeOutbox(store: CrashStore, now: () => number = Date.now): Cra
         if (answer === 'keep') {
           run.stopped = true;
         } else {
-          run.finished.add(key);
+          run.finished.set(key, now());
           remove(key);
         }
         run.sending.delete(key);

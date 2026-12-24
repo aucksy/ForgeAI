@@ -24,8 +24,8 @@ export interface NativeCrash {
   addListener?(event: 'onCrash', cb: () => void): unknown;
 }
 
-/** The app's cache folder. Both calls are synchronous, and may throw (the outbox catches and logs). */
-const phoneStore: CrashStore = {
+/** The app's cache folder. All calls are synchronous, and may throw (the outbox catches and logs). */
+export const phoneStore: CrashStore = {
   read(name) {
     const file = new File(Paths.cache, name);
     return file.exists ? file.textSync() : null;
@@ -34,6 +34,9 @@ const phoneStore: CrashStore = {
     const file = new File(Paths.cache, name);
     if (!file.exists) file.create();
     file.write(text);
+  },
+  move(from, to) {
+    new File(Paths.cache, from).moveSync(new File(Paths.cache, to), { overwrite: true });
   },
 };
 

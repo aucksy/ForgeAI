@@ -1,19 +1,29 @@
 // R-1139 (design D6): a crash report waits on the phone until the server took it.
 import { describe, expect, it, vi } from 'vitest';
 
-import { CRASH_FILE, KEEP_DAYS, KEEP_REPORTS, WAITING_PER_RUN, crashKey, makeOutbox, sendWaiting, withDayLine } from '@/lib/crashOutbox';
+import { CRASH_FILE, CRASH_FILE_NEW, KEEP_DAYS, KEEP_REPORTS, WAITING_PER_RUN, crashKey, makeOutbox, sendWaiting, withDayLine } from '@/lib/crashOutbox';
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.UTC(2030, 0, 10, 12);
 
 type Answer = 'sent' | 'refused' | 'keep';
 
+/** A phone's files. A full phone does what a real one does: the write first empties the file, then fails. */
 function memory(files: Record<string, string> = {}) {
   return {
     files,
-    read: (name: string): string | null => files[name] ?? null,
-    write: (name: string, text: string): void => {
-      files[name] = text;
+    full: false,
+    read(name: string): string | null {
+      return files[name] ?? null;
+    },
+    write(name: string, text: string): void {
+      files[name] = this.full ? '' : text;
+      if (this.full) throw new Error('disk full');
+    },
+    move(from: string, to: string): void {
+      if (!(from in files)) throw new Error('no such file');
+      files[to] = files[from];
+      delete files[from];
     },
   };
 }
@@ -188,18 +198,27 @@ describe('a report waits until it is delivered', () => {
   it('a report that was sent but could not be deleted is not sent again in this run', async () => {
     const warn = quiet();
     const phone = memory();
-    const outbox = makeOutbox({ read: phone.read, write: (n, t) => (full ? fail() : phone.write(n, t)) }, () => START);
-    let full = false;
-    const fail = (): never => {
-      throw new Error('disk full');
-    };
+    const outbox = makeOutbox(phone, () => START);
     outbox.add(report('a'));
-    full = true;
+    phone.full = true;
     const send = answers('sent');
     await sendWaiting(outbox, send);
+    expect(messages(outbox)).toEqual(['a']); // really not deleted
     await sendWaiting(outbox, send);
     expect(send).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+
+  it('a crash that was told in this run and is read again is not saved again; a new crash of the same kind is', async () => {
+    let clock = START;
+    const outbox = makeOutbox(memory(), () => clock);
+    outbox.add(report('a'), START - 1000);
+    await sendWaiting(outbox, answers('sent'));
+    expect(outbox.add(report('a'), START - 1000).saved).toBe(true);
+    expect(outbox.waiting()).toHaveLength(0);
+    clock += 1;
+    outbox.add(report('a'));
+    expect(messages(outbox)).toEqual(['a']);
   });
 });
 
@@ -227,6 +246,15 @@ describe('limits on the phone', () => {
     makeOutbox(phone, () => START).add(report('a'), START + 400 * DAY);
     expect(makeOutbox(phone, () => START).waiting()[0].at).toBe(START);
   });
+
+  it('the clock was a year ahead at the crash and is right again: the report ends 30 days after that', () => {
+    const phone = memory();
+    makeOutbox(phone, () => START + 365 * DAY).add(report('a'));
+    expect(makeOutbox(phone, () => START).waiting()[0].at).toBe(START);
+    expect(JSON.parse(phone.files[CRASH_FILE])[0].at).toBe(START);
+    expect(makeOutbox(phone, () => START + KEEP_DAYS * DAY).waiting()).toHaveLength(1);
+    expect(makeOutbox(phone, () => START + KEEP_DAYS * DAY + 1).waiting()).toHaveLength(0);
+  });
 });
 
 describe('a broken or full phone file', () => {
@@ -240,6 +268,32 @@ describe('a broken or full phone file', () => {
     warn.mockRestore();
   });
 
+  it('a full phone: a new crash is not saved, still goes out, and the reports that wait stay whole', async () => {
+    const warn = quiet();
+    const phone = memory();
+    const outbox = makeOutbox(phone, () => START);
+    for (const m of ['a', 'b', 'c']) outbox.add(report(m));
+    phone.full = true;
+    const added = outbox.add(report('new'));
+    expect(added.saved).toBe(false);
+    const send = answers('sent');
+    await outbox.deliver(added.key, report('new'), send);
+    expect(sentMessages(send)).toEqual(['new']);
+    expect(messages(makeOutbox(phone, () => START + 1))).toEqual(['a', 'b', 'c']);
+    warn.mockRestore();
+  });
+
+  it('the app ends in the middle of the move: the new file is read, and the next save makes one file again', () => {
+    const first = memory();
+    makeOutbox(first, () => START).add(report('a'));
+    const phone = memory({ [CRASH_FILE_NEW]: first.files[CRASH_FILE] });
+    const outbox = makeOutbox(phone, () => START);
+    expect(messages(outbox)).toEqual(['a']);
+    outbox.add(report('b'));
+    expect(messages(outbox)).toEqual(['a', 'b']);
+    expect(Object.keys(phone.files)).toEqual([CRASH_FILE]);
+  });
+
   it('a file that cannot be read or written: nothing throws, the failure is logged, and a new report still goes out', async () => {
     const warn = quiet();
     const broken = {
@@ -247,6 +301,9 @@ describe('a broken or full phone file', () => {
         throw new Error('no access');
       },
       write: (): void => {
+        throw new Error('disk full');
+      },
+      move: (): void => {
         throw new Error('disk full');
       },
     };

@@ -38,6 +38,10 @@ The app SHALL save each report on the phone before it sends it, and SHALL delete
 - **WHEN** the server answers 400 or 413
 - **THEN** the report is deleted and never sent again
 
+#### Scenario: another refusal
+- **WHEN** the server, or a guard in front of it, answers 403, 408 or any other 4xx than 400 and 413
+- **THEN** the report stays, and the next start tries again
+
 #### Scenario: two different crashes with the same words
 - **WHEN** two crashes have the same message but another place or another app version
 - **THEN** both reports are kept and sent
@@ -50,9 +54,13 @@ The app SHALL save each report on the phone before it sends it, and SHALL delete
 - **WHEN** there are more than 10 kinds, or a report is older than 30 days
 - **THEN** the oldest goes first, and an old one is deleted without sending
 
+#### Scenario: the clock was ahead at the crash
+- **WHEN** the phone's clock was a year ahead at the crash and is right again
+- **THEN** the report counts as new at the next start, and ends 30 days after it
+
 #### Scenario: a broken or full phone file
 - **WHEN** the file cannot be read or written
-- **THEN** the app starts as usual and a new report is still sent directly
+- **THEN** the app starts as usual, a new report is still sent directly, and the reports that wait stay whole
 
 ### Requirement: Crashes of the phone part are reported
 The app SHALL report at the next start an uncaught Java or Kotlin error, a deep crash, a freeze that ended the app, a failed start, and on Android a memory stop while on screen.
@@ -92,6 +100,10 @@ The app SHALL report at the next start an uncaught Java or Kotlin error, a deep 
 #### Scenario: first start with this version
 - **WHEN** the phone holds exits from before this version
 - **THEN** none of them is reported
+
+#### Scenario: the first start with this version crashes
+- **WHEN** a deep crash ends the very first start of this version on Android 11 or newer
+- **THEN** the first start that lives reports it, with this version, once
 
 ### Requirement: Normal ends are not crashes
 The app SHALL report nothing for an end that the member or the phone wanted.
@@ -138,6 +150,10 @@ A report SHALL hold only kind, class or signal name, on screen or background, co
 - **WHEN** a Java error, an abort text or an iPhone exception holds a member's words
 - **THEN** none of these words is in the saved or the sent report
 
+#### Scenario: a path is short
+- **WHEN** a screen-code error on iPhone names the script by its full path
+- **THEN** the report holds the script's name and place, and not the long path before it
+
 #### Scenario: no account, signed out, no gym
 - **WHEN** a member with no account, signed out or in no gym has a crash
 - **THEN** the report is the same as for others, and says none of this
@@ -152,7 +168,7 @@ A report SHALL hold only kind, class or signal name, on screen or background, co
 
 #### Scenario: the notice says it
 - **WHEN** a visitor opens the live privacy page before the app version is released
-- **THEN** section 4D says, in English and Hindi, that a report can wait on the phone and that a freeze is reported, and the list of keeping times says up to 30 days on the phone
+- **THEN** section 4D says, in English and Hindi, that a report can wait on the phone and that a freeze is reported, and the list of keeping times says that a report older than 30 days is not sent and is deleted at the next start
 
 #### Scenario: still works: legal pages and data list agree
 - **WHEN** the notice changes

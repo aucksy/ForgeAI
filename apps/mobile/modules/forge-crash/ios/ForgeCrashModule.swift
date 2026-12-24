@@ -82,9 +82,28 @@ final class CrashSubscriber: NSObject, MXMetricManagerSubscriber {
     guard let tree = try? JSONSerialization.jsonObject(with: crash.callStackTree.jsonRepresentation(), options: []) else {
       return plain
     }
-    out["tree"] = tree
+    out["tree"] = crashedOnly(tree)
     // A very deep tree (an endless call of itself) can be too deep to write: then the crash is told without places.
     return text(out) ?? plain
+  }
+
+  /**
+   * Apple gives the places of every thread; JS reads only the thread that crashed, else the first one (the same rule
+   * as in crashNative.ts). The others are left out here, so the start of the app has less to read. An unknown form
+   * stays as it is.
+   */
+  private static func crashedOnly(_ tree: Any) -> Any {
+    guard let top = tree as? [String: Any] else { return tree }
+    let inner = top["callStackTree"] as? [String: Any]
+    var stacksHolder = inner ?? top
+    guard let stacks = stacksHolder["callStacks"] as? [[String: Any]] else { return tree }
+    let crashed = stacks.first(where: { ($0["threadAttributed"] as? Bool) == true })
+    guard let kept = crashed ?? stacks.first else { return tree }
+    stacksHolder["callStacks"] = [kept]
+    if inner == nil { return stacksHolder }
+    var result = top
+    result["callStackTree"] = stacksHolder
+    return result
   }
 
   private static func text(_ out: [String: Any]) -> String? {

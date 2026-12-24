@@ -74,9 +74,9 @@ describe('R-632: every file left behind is found (R-680: logged, never shown)', 
     warn.mockRestore();
   });
 
-  // R-1139: a crash report that waits, and the phone part's own three files, are gone after an erase.
+  // R-1139: a crash report that waits (also the copy of a save that was cut off), and the phone part's own three files, are gone after an erase.
   it('the waiting crash reports are removed, and files of the app itself stay', async () => {
-    const crash = ['mettleup-crash.json', 'mettleup-crash-java.txt', 'mettleup-crash-iphone.txt', 'mettleup-crash-reading.txt'];
+    const crash = ['mettleup-crash.json', 'mettleup-crash.json.new', 'mettleup-crash-java.txt', 'mettleup-crash-iphone.txt', 'mettleup-crash-reading.txt'];
     for (const name of crash) expect(isPrivateCacheEntry(name), name).toBe(true);
     const phone = fakeFiles('nothing-fails', [...crash, 'beep.wav']);
     const removed: string[] = [];

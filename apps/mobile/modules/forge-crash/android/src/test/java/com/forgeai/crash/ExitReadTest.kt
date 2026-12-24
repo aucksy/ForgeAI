@@ -65,9 +65,19 @@ class ExitReadTest {
     assertEquals("", where(7, 100))
   }
 
-  @Test fun no_stamp_tells_nothing_and_sets_it() {
-    assertTrue(read(200, exit(5)).isEmpty())
+  @Test fun no_stamp_tells_no_exit_of_an_older_version_and_sets_it() {
+    assertTrue(read(200, exit(5, summary = null), exit(6, summary = ByteArray(0)), exit(5, summary = "not ours".toByteArray())).isEmpty())
     assertEquals(200L, prefs.getLong(ExitRead.STAMP, 0))
+  }
+
+  @Test fun no_stamp_tells_the_crash_that_ended_the_first_start_of_this_version_once() {
+    val exits = arrayOf(exit(5, at = 150), exit(5, at = 120, summary = null), exit(6, at = 250), exit(5, at = 140, process = "$app:other"))
+    val told = read(200, *exits)
+    assertEquals(listOf(150L), told.map { it.getLong("at") })
+    assertEquals("0.87.0", told[0].getString("app"))
+    // The one of 250 lies after this read; the next read tells it, and none a second time.
+    assertEquals(listOf(250L), read(300, *exits).map { it.getLong("at") })
+    assertTrue(read(400, *exits).isEmpty())
   }
 
   @Test fun only_new_exits_of_the_main_process_oldest_first_and_each_once() {

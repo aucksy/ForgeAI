@@ -47,9 +47,19 @@ export function describeError(reason: unknown): { message: string; stack: string
   }
 }
 
+/**
+ * A path in an error text is cut: the script keeps only its name, and a path inside the app folder starts after that
+ * folder, so the same error reads the same on each phone. PURE.
+ */
+function shortPaths(text: string): string {
+  return text
+    .replace(/[^\s()@'"]*\/(?=main\.jsbundle)/g, '')
+    .replace(/[^\s()@'"]*\/Application\/[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\/?/gi, '');
+}
+
 /** The report's body. PURE. */
 export function crashBody(message: string, stack: string, app: string, screen: string, fatal: boolean): string {
-  return JSON.stringify({ source: 'member', message: message.slice(0, 300), stack: stack.slice(0, 1500), app, screen, fatal });
+  return JSON.stringify({ source: 'member', message: shortPaths(message).slice(0, 300), stack: shortPaths(stack).slice(0, 1500), app, screen, fatal });
 }
 
 export type Send = (body: string) => Promise<unknown>;
@@ -114,7 +124,8 @@ export function reportCaughtFailure(where: string, error: unknown): Promise<unkn
 
 /**
  * One report to the first address that answers (the old address stays, like Send feedback). What the answer means
- * for the copy on the phone: 'sent' (2xx), 'refused' (it can never pass), 'keep' (429, or no good answer from both).
+ * for the copy on the phone: 'sent' (2xx), 'refused' (400 and 413: this report can never pass), 'keep' (all else: a
+ * later try can pass, for example after a 403 of a guard in front of the server).
  */
 export async function sendCrash(body: string, post: typeof fetch = fetch): Promise<CrashAnswer> {
   for (const url of CRASH_URLS) {
@@ -123,8 +134,9 @@ export async function sendCrash(body: string, post: typeof fetch = fetch): Promi
     try {
       const res = await post(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctrl.signal });
       if (res.status >= 200 && res.status < 300) return 'sent';
-      if (res.status !== 404 && res.status < 500) return res.status >= 400 && res.status !== 429 ? 'refused' : 'keep';
+      if (res.status === 400 || res.status === 413) return 'refused';
       console.warn('[crash] report address answered', res.status, url);
+      if (res.status !== 404 && res.status < 500) return 'keep';
     } catch (e) {
       console.warn('[crash] report address gave no answer', url, e);
     } finally {

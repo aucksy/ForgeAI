@@ -6,9 +6,37 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '0.99.0', extra: {} } } }));
 
-import { CRASH_FILE, type CrashAnswer } from '@/lib/crashOutbox';
+/** The cache folder behind expo-file-system 56: a write empties the file first, a move wants "overwrite". */
+const disk = vi.hoisted(() => ({ files: {} as Record<string, string>, full: false }));
+vi.mock('expo-file-system', () => ({
+  Paths: { cache: 'cache' },
+  File: class {
+    constructor(_folder: string, public name: string) {}
+    get exists(): boolean {
+      return this.name in disk.files;
+    }
+    textSync(): string {
+      return disk.files[this.name];
+    }
+    create(): void {
+      if (this.exists) throw new Error('file already exists');
+      disk.files[this.name] = '';
+    }
+    write(text: string): void {
+      disk.files[this.name] = disk.full ? '' : text;
+      if (disk.full) throw new Error('disk full');
+    }
+    moveSync(to: { name: string }, options?: { overwrite?: boolean }): void {
+      if (to.name in disk.files && !options?.overwrite) throw new Error('destination already exists');
+      disk.files[to.name] = disk.files[this.name];
+      delete disk.files[this.name];
+    }
+  },
+}));
+
+import { CRASH_FILE, makeOutbox, type CrashAnswer } from '@/lib/crashOutbox';
 import { sendKept, useCrashOutbox } from '@/lib/crashReport';
-import { startCrashReports, type NativeCrash } from '@/lib/crashStart';
+import { phoneStore, startCrashReports, type NativeCrash } from '@/lib/crashStart';
 
 const NOW = Date.UTC(2030, 0, 10, 12);
 const now = () => NOW;
@@ -25,10 +53,15 @@ function phone(log: string[] = []) {
     read(name: string): string | null {
       return files[name] ?? null;
     },
+    /** A full phone does what a real one does: the write first empties the file, then fails. */
     write(name: string, text: string): void {
+      files[name] = this.full ? '' : text;
       if (this.full) throw new Error('disk full');
+    },
+    move(from: string, to: string): void {
       log.push('save');
-      files[name] = text;
+      files[to] = files[from];
+      delete files[from];
     },
   };
 }
@@ -118,7 +151,23 @@ describe('a start', () => {
     expect(waitingIn(p)).toBe(0);
   });
 
-  it('the same crash read twice (the app died before "done") is one report', async () => {
+  it('the same crash read twice is told once, also when the first copy goes out before the second read', async () => {
+    const p = phone();
+    const { native } = phonePart(p.log, [[line(1)], [line(1)]]);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const done = native.done;
+    native.done = vi.fn(async (): Promise<void> => Promise.reject(new Error('died')));
+    await startCrashReports({ dev: false, store: p, native, send: sender([], 'keep'), now });
+    native.done = done;
+    const send = sender(p.log);
+    await startCrashReports({ dev: false, store: p, native, send, now });
+    expect(native.collect).toHaveBeenCalledTimes(2);
+    expect(waitingIn(p)).toBe(0);
+    await startCrashReports({ dev: false, store: p, native, send, now });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('the same crash read twice with no internet is one report on the phone', async () => {
     const p = phone();
     const { native } = phonePart(p.log, [[line(1)], [line(1)]]);
     native.done = vi.fn(async (): Promise<void> => Promise.reject(new Error('died')));
@@ -129,13 +178,29 @@ describe('a start', () => {
     expect(waitingIn(p)).toBe(1);
   });
 
-  it('a full phone: "done" is not called, so the phone part keeps the crash for the next start', async () => {
+  it('a full phone: "done" is not called, so the phone part keeps the crash, and what waits already stays', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const p = phone();
+    const { native } = phonePart(p.log, [[line(2)], [line(1)]]);
+    await startCrashReports({ dev: false, store: p, native, send: sender([], 'keep'), now });
+    native.done.mockClear();
     p.full = true;
-    const { native } = phonePart(p.log, [[line(1)]]);
-    await startCrashReports({ dev: false, store: p, native, send: sender(p.log), now });
+    await startCrashReports({ dev: false, store: p, native, send: sender([], 'keep'), now });
     expect(native.done).toHaveBeenCalledTimes(0);
+    expect(waitingIn(p)).toBe(1);
+  });
+
+  it('the real file of the phone: a second save goes over the first, and a full phone keeps the old one', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const outbox = makeOutbox(phoneStore, now);
+    expect(outbox.waiting()).toHaveLength(0);
+    expect(outbox.add('{"message":"a"}').saved).toBe(true);
+    expect(outbox.add('{"message":"b"}').saved).toBe(true);
+    expect(Object.keys(disk.files)).toEqual([CRASH_FILE]);
+    disk.full = true;
+    expect(outbox.add('{"message":"c"}').saved).toBe(false);
+    disk.full = false;
+    expect(makeOutbox(phoneStore, now).waiting().map((r) => r.body)).toEqual(['{"message":"a"}', '{"message":"b"}']);
   });
 
   it('a line that says nothing, or a crash the screen code told already, is dropped for good', async () => {
