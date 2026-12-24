@@ -53,7 +53,7 @@ import {
   getPriorBestsMany,
   setExerciseRestSec,
 } from '@/tracker/db/exercisePrefs';
-import { historyScopeOrAll, preferAnywhere, readByScope, routineIdByName, scopeFor, scopeIsStale, type HistoryScope } from '@/tracker/db/historyScope';
+import { CARD_LOOKBACK, historyScopeOrAll, preferAnywhere, readByScope, routineIdByName, scopeFor, scopeIsStale, type HistoryScope } from '@/tracker/db/historyScope';
 import { getWorkoutSourceNames } from '@/tracker/db/workoutSourceNames';
 import { bestSetOf } from '@/tracker/lib/previousSource';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
@@ -253,6 +253,8 @@ export interface DraftExercise {
    * weights, an edited workout) its weight is never hinted: machines differ between gyms. Optional (older drafts: absent).
    */
   prevElsewhere?: true;
+  /** F350: with `prevElsewhere`: this routine has its own workout with the exercise, over 8 weeks old. Absent = it has none. */
+  ownIsOld?: true;
   sets: DraftSet[];
   /**
    * Phase 2 — how this exercise is logged and counted. Optional so drafts saved before
@@ -994,9 +996,6 @@ export function cardOccurrences(exerciseIds: readonly string[]): number[] {
   });
 }
 
-/** Sessions a later card reads back through to find its own last sets (#11). */
-const CARD_LOOKBACK = 12;
-
 /**
  * PREVIOUS for the `card`-th card of a lift: its own sets from the newest workout that had that
  * card. Review fix (#11): a later card (1, 2…) that never had sets of its own — every set saved
@@ -1164,6 +1163,53 @@ export function elsewhereOf(
   return best ? { scope: scope.kind, dateISO: last.dateISO, set: best, name: names.get(last.sessionId) ?? null } : undefined;
 }
 
+/** What `readLastTimes` finds for the cards of a workout. */
+type LastTimes = Pick<CardFacts, 'hist' | 'fellBack' | 'ownIsOld'>;
+
+/**
+ * Last time for these cards, and only that (THE rule of PREVIOUS): each exercise's newest workout in the scope, else, when
+ * it has none there or it is over 8 weeks old, the newest one anywhere. A later card (back-off) may need to look past last
+ * time for its own sets (#11).
+ */
+async function readLastTimes(
+  cards: readonly { exerciseId: string; card: number }[],
+  before: HistoryBefore | null,
+  scopeOf: (id: string) => HistoryScope | null,
+): Promise<LastTimes> {
+  const ids = [...new Set(cards.map((c) => c.exerciseId))];
+  const deep = new Set(cards.filter((c) => c.card > 0).map((c) => c.exerciseId));
+  const shallow = ids.filter((id) => !deep.has(id));
+  const none = new Map<string, ExerciseHistoryEntry[]>();
+  const histories = (list: string[], limit: number): Promise<Map<string, ExerciseHistoryEntry[]>> =>
+    readByScope(list, scopeOf, (g, s) => getBoundedExerciseHistories(g, limit, { skipEasy: true, before: before ?? undefined, scope: s }));
+  const [h1, h12] = await Promise.all([
+    shallow.length > 0 ? histories(shallow, 1) : Promise.resolve(none),
+    deep.size > 0 ? histories([...deep], CARD_LOOKBACK) : Promise.resolve(none),
+  ]);
+  const hist = new Map([...h1, ...h12]);
+  // R-727 (F285): nothing in this routine yet = last time anywhere (a back-off card looks as far back as its own
+  // read). R-136: a body-weight move already read every workout (no scope), so it is never in this list.
+  // R-951 (F350, owner 8 Dec 2026): ... or when this routine's last time is over 8 weeks old and a newer one exists
+  // anywhere (`preferAnywhere`; his 26 Dec 2024 routine record beat his 1 Dec 2026 workout). Only stale cards read again.
+  const refISO = before?.dateISO ?? todayISO();
+  const empty = ids.filter((id) => scopeOf(id)?.kind != null && scopeIsStale(hist.get(id)?.[0]?.dateISO, refISO));
+  const fellBack = new Set<string>();
+  const ownIsOld = new Set<string>();
+  if (empty.length > 0) {
+    const [f1, f12] = await Promise.all([
+      readFallback(empty.filter((id) => !deep.has(id)), 1, before),
+      readFallback(empty.filter((id) => deep.has(id)), CARD_LOOKBACK, before),
+    ]);
+    for (const [id, h] of [...f1, ...f12]) {
+      if (!preferAnywhere(hist.get(id)?.[0]?.dateISO, h[0]?.dateISO, refISO)) continue;
+      if (hist.get(id)?.[0]) ownIsOld.add(id); // this routine has its own, over 8 weeks old
+      hist.set(id, h);
+      fellBack.add(id);
+    }
+  }
+  return { hist, fellBack, ownIsOld };
+}
+
 /**
  * The facts for these cards; null when last time cannot be read in one go (each card then
  * reads its own, as before). The extras never block a start: a failed read is "none".
@@ -1176,9 +1222,6 @@ async function prefetchCardFacts(
 ): Promise<CardFacts | null> {
   if (cards.length === 0) return null;
   const ids = [...new Set(cards.map((c) => c.exerciseId))];
-  // A later card (back-off) may need to look past last time for its own sets (#11).
-  const deep = new Set(cards.filter((c) => c.card > 0).map((c) => c.exerciseId));
-  const shallow = ids.filter((id) => !deep.has(id));
   const none = <V,>(): Map<string, V> => new Map<string, V>();
   try {
     // R-136: under "Same routine" a body-weight move reads every workout (`scopeFor`), so how each
@@ -1186,11 +1229,8 @@ async function prefetchCardFacts(
     const infosRead = getTrackerExercisesByIds(ids).catch(() => none<TrackerExercise>());
     const known = scope ? await infosRead : null;
     const scopeOf = (id: string): HistoryScope | null => (known ? scopeFor(scope, known.get(id)) : null);
-    const histories = (list: string[], limit: number): Promise<Map<string, ExerciseHistoryEntry[]>> =>
-      readByScope(list, scopeOf, (g, s) => getBoundedExerciseHistories(g, limit, { skipEasy: true, before: before ?? undefined, scope: s }));
-    const [h1, h12, rest, notes, bests, infos] = await Promise.all([
-      shallow.length > 0 ? histories(shallow, 1) : Promise.resolve(none<ExerciseHistoryEntry[]>()),
-      deep.size > 0 ? histories([...deep], CARD_LOOKBACK) : Promise.resolve(none<ExerciseHistoryEntry[]>()),
+    const [{ hist, fellBack, ownIsOld }, rest, notes, bests, infos] = await Promise.all([
+      readLastTimes(cards, before, scopeOf),
       getExerciseRestSecs(ids).catch(() => none<number | null>()),
       before
         ? Promise.resolve(none<string | null>())
@@ -1198,27 +1238,6 @@ async function prefetchCardFacts(
       before ? Promise.resolve(none<PriorBests | null>()) : getPriorBestsMany(ids).catch(() => none<PriorBests | null>()),
       infosRead,
     ]);
-    const hist = new Map([...h1, ...h12]);
-    // R-727 (F285): nothing in this routine yet = last time anywhere (a back-off card looks as far back as its own
-    // read). R-136: a body-weight move already read every workout (no scope), so it is never in this list.
-    // R-951 (F350, owner 8 Dec 2026): ... or when this routine's last time is over 8 weeks old and a newer one exists
-    // anywhere (`preferAnywhere`; his 26 Dec 2024 routine record beat his 1 Dec 2026 workout). Only stale cards read again.
-    const refISO = before?.dateISO ?? todayISO();
-    const empty = ids.filter((id) => scopeOf(id)?.kind != null && scopeIsStale(hist.get(id)?.[0]?.dateISO, refISO));
-    const fellBack = new Set<string>();
-    const ownIsOld = new Set<string>();
-    if (empty.length > 0) {
-      const [f1, f12] = await Promise.all([
-        readFallback(empty.filter((id) => !deep.has(id)), 1, before),
-        readFallback(empty.filter((id) => deep.has(id)), CARD_LOOKBACK, before),
-      ]);
-      for (const [id, h] of [...f1, ...f12]) {
-        if (!preferAnywhere(hist.get(id)?.[0]?.dateISO, h[0]?.dateISO, refISO)) continue;
-        if (hist.get(id)?.[0]) ownIsOld.add(id); // this routine has its own, over 8 weeks old
-        hist.set(id, h);
-        fellBack.add(id);
-      }
-    }
     // Warm-ups on PREVIOUS: one more read for every card, from the workout each card's PREVIOUS
     // comes from. A failed read never blocks a start (the warm-up rows then show no PREVIOUS).
     const sources = cards.flatMap((c) => {
@@ -1408,6 +1427,7 @@ async function buildDraftExercise(
     prevTyped: true,
     ...(lastFrom ? { lastFrom } : {}),
     ...(fellBack ? { prevElsewhere: true as const } : {}),
+    ...(fellBack && ownIsOld ? { ownIsOld: true as const } : {}),
     sets,
     restSec: cardRest,
     bests,
@@ -1482,7 +1502,7 @@ async function cardsWithTargets(
   return tidySupersets(exercises);
 }
 
-/** How long a restore waits for the Targets before showing the workout anyway. */
+/** How long a restore waits, for PREVIOUS and the Targets together, before showing the workout anyway. */
 export const RESTORE_TARGETS_WAIT_MS = 3000;
 
 /**
@@ -1496,67 +1516,93 @@ async function targetsBeforeHints(
   easy: boolean,
   previousFrom?: PreviousFrom | null,
   /** R-698 (H2): the routine PREVIOUS reads (routine day, else the one it counts as); null = every workout. */
-  historyRoutineId: string | null = planDayId,
+  historyRoutineId: string | null,
+  /** The one limit of the whole restore (`RESTORE_TARGETS_WAIT_MS`). */
+  limit: Promise<void>,
 ): Promise<void> {
   try {
     const effort = useTrackerPrefs.getState().advancedSets;
-    let timer: ReturnType<typeof setTimeout> | null = null;
     await Promise.race([
       loadTargets(targetQuery(planDayId, exercises, { easy, effort, previousFrom: previousFrom ?? undefined, historyRoutineId, loose: true })),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, RESTORE_TARGETS_WAIT_MS);
-      }),
+      limit,
     ]);
-    if (timer) clearTimeout(timer);
   } catch {
     // No Targets yet: the screen loads them.
   }
 }
 
+/** F350: what a card says about last time: the part `previousAgain` reads again. */
+type LastTimeOnCard = Pick<DraftExercise, 'previousSets' | 'previousWarmups' | 'prevTyped' | 'lastFrom' | 'prevElsewhere' | 'ownIsOld'>;
+
+/**
+ * F350 (C2): the numbers that `previousAgain` replaced, by card, and when. A "Done" pressed while the app was closed waits
+ * with the phone until the workout is open: it is a tick from before, so its card gets these numbers back (`toggleDone`).
+ */
+let replacedLastTimes: { at: number; cards: Map<string, LastTimeOnCard> } = { at: 0, cards: new Map() };
+
+/** The card with the numbers it was saved with, when a tick made at `tickedAt` is from before the workout was opened. */
+function withSavedLastTime(e: DraftExercise, tickedAt: number | undefined): DraftExercise {
+  const was = tickedAt != null && tickedAt > 0 && tickedAt <= replacedLastTimes.at ? replacedLastTimes.cards.get(e.key) : undefined;
+  if (!was) return e;
+  replacedLastTimes.cards.delete(e.key);
+  return { ...e, ...was };
+}
+
 /**
  * F350: a saved workout that is opened again. A card with NO ticked set reads PREVIOUS again: a workout that was saved
  * by the app without the 8-week rule then shows the workout its Target comes from. A card with a ticked set keeps its
- * numbers (`targetQuery` tells the Target so). Only the rule's own case changes a card (`fellBack`); its rows, what was
- * typed and its note stay. A slow or failed read keeps the cards as they were saved, and never keeps the workout shut.
+ * numbers (`targetQuery` tells the Target so). Only the rule's own case changes a card (`ownIsOld`, `fellBack`); its rows,
+ * what was typed and its note stay. The history is read first, and nothing else when nothing is old. A slow (`limit`) or
+ * failed read keeps the cards as they were saved, and never keeps the workout shut.
  */
-async function previousAgain(exercises: DraftExercise[], scopeRead: Promise<HistoryScope | null>): Promise<DraftExercise[]> {
-  let timer: ReturnType<typeof setTimeout> | null = null;
+async function previousAgain(exercises: DraftExercise[], scopeRead: Promise<HistoryScope | null>, limit: Promise<void>): Promise<DraftExercise[]> {
+  replacedLastTimes = { at: 0, cards: new Map() };
   const read = async (): Promise<DraftExercise[]> => {
     const scope = await scopeRead;
-    const open = new Set(exercises.filter((e) => !e.prevElsewhere && !e.sets.some((s) => s.done)));
-    if (!scope?.kind || open.size === 0) return exercises;
-    const facts = await prefetchCardFacts([...open].map((e) => ({ exerciseId: e.exerciseId, card: e.card ?? 0 })), null, scope);
-    if (!facts) return exercises;
+    const open = exercises.filter((e) => !e.prevElsewhere && !e.sets.some((s) => s.done));
+    if (!scope?.kind || open.length === 0) return exercises;
+    const known = await getTrackerExercisesByIds([...new Set(open.map((e) => e.exerciseId))]).catch(() => new Map<string, TrackerExercise>());
+    const cards = open.map((e) => ({ exerciseId: e.exerciseId, card: e.card ?? 0 }));
+    const { hist, fellBack, ownIsOld } = await readLastTimes(cards, null, (id) => scopeFor(scope, known.get(id)));
+    const old = open.filter((e) => fellBack.has(e.exerciseId));
+    if (old.length === 0) return exercises;
+    const sourceOf = (e: DraftExercise) => lastCardSource(hist.get(e.exerciseId) ?? [], e.card ?? 0);
+    const sources = old.flatMap((e) => {
+      const src = sourceOf(e);
+      return src ? [{ sessionId: src.sessionId, exerciseId: e.exerciseId }] : [];
+    });
+    const [warm, names] = await Promise.all([readWarmups(sources), readSourceNames(sources.map((x) => x.sessionId))]);
     return exercises.map((e) => {
-      if (!open.has(e) || !facts.fellBack.has(e.exerciseId)) return e;
-      const hist = facts.hist.get(e.exerciseId) ?? [];
-      const source = lastCardSource(hist, e.card ?? 0);
-      const dateISO = hist.find((h) => h.sessionId === source?.sessionId)?.dateISO;
+      if (!old.includes(e)) return e;
+      const h = hist.get(e.exerciseId) ?? [];
+      const source = sourceOf(e);
+      const dateISO = h.find((x) => x.sessionId === source?.sessionId)?.dateISO;
       const logType = e.logType ?? 'weight_reps';
       const mode = e.loadMode ?? 'one';
-      const previousSets = lastSetsOfCard(hist, e.card ?? 0).map((s) => toPrevSet(s, logType, mode));
+      const previousSets = lastSetsOfCard(h, e.card ?? 0).map((s) => toPrevSet(s, logType, mode));
       if (!source || !dateISO || previousSets.length === 0) return e;
       return {
         ...e,
         previousSets,
-        previousWarmups: (warmupsOfSource(facts.warm, e.exerciseId, source) ?? []).map((s) => toPrevSet(s, logType, mode)),
+        previousWarmups: (warmupsOfSource(warm, e.exerciseId, source) ?? []).map((s) => toPrevSet(s, logType, mode)),
         prevTyped: true as const,
-        lastFrom: { dateISO, name: facts.names.get(source.sessionId) ?? null },
+        lastFrom: { dateISO, name: names.get(source.sessionId) ?? null },
         prevElsewhere: true as const,
+        ...(ownIsOld.has(e.exerciseId) ? { ownIsOld: true as const } : {}),
       };
     });
   };
   try {
-    return await Promise.race([
-      read(),
-      new Promise<DraftExercise[]>((resolve) => {
-        timer = setTimeout(() => resolve(exercises), RESTORE_TARGETS_WAIT_MS);
-      }),
-    ]);
+    const next = await Promise.race([read(), limit.then(() => exercises)]);
+    exercises.forEach((e, i) => {
+      if (next[i] === e) return;
+      const { previousSets, previousWarmups, prevTyped, lastFrom, prevElsewhere, ownIsOld } = e;
+      replacedLastTimes.cards.set(e.key, { previousSets, previousWarmups, prevTyped, lastFrom, prevElsewhere, ownIsOld });
+    });
+    replacedLastTimes.at = Date.now();
+    return next;
   } catch {
     return exercises;
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
 
@@ -2185,6 +2231,8 @@ function rawFillForSet(
   }
   if (reps == null) return null;
   if (lt === 'reps') return { weightKg: 0, reps };
+  // F350 (C4): an assisted machine done here long ago, with no Target: 0 kg of help is no hint, and "Done" would save it.
+  if (weightKg == null && lt === 'assisted' && ex.ownIsOld === true && machineElsewhere && target == null) return null;
   if (weightKg == null) return lt === 'weight_reps' ? null : { weightKg: 0, reps };
   return { weightKg, reps };
 }
@@ -2490,10 +2538,15 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
           // Targets too (an edit left open is dropped above and never gets here).
           if ((snap.planDayId || snap.exercises.length > 0) && !snap.editingSessionId) {
-            // F350: before the Targets, which follow what each card shows.
+            // F350: PREVIOUS before the Targets, which follow what each card shows; one limit for both.
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const limit = new Promise<void>((resolve) => {
+              timer = setTimeout(resolve, RESTORE_TARGETS_WAIT_MS);
+            });
             snap.exercises = await previousAgain(
               snap.exercises,
               scopeOfWorkout({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null, previousFrom: snap.previousFrom ?? null }),
+              limit,
             );
             await targetsBeforeHints(
               snap.planDayId ?? null,
@@ -2501,7 +2554,9 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
               snap.easyWeek === true,
               snap.previousFrom ?? null,
               historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
+              limit,
             );
+            clearTimeout(timer);
             // A workout may have been started while they loaded — don't clobber it. One that was begun and ended
             // meanwhile has set this one aside already (`draftUnread` is false): opening it too would double it.
             if (busy() || !draftUnread) {
@@ -3276,7 +3331,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           // The row passes the exact fill it is hinting, so the hint and the tick never disagree.
           const hint = fill !== undefined ? fill : fillForSet(e, setKey);
           const lt: LogType = e.logType ?? 'weight_reps';
-          return {
+          const next: DraftExercise = {
             ...e,
             sets: e.sets.map((s) => {
               if (s.key !== setKey) return s;
@@ -3314,6 +3369,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
               return next;
             }),
           };
+          // F350 (C2): a "Done" from before the workout was opened again: the card keeps the numbers it was saved with.
+          return wasDone || missing ? next : withSavedLastTime(next, at);
         }),
         true,
       );
@@ -3608,6 +3665,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // R-727 (F285): nothing in this routine before this workout = last time anywhere, as a live
       // workout does. A failed fallback read keeps the empty one (never refuses the edit).
       const fellBack = new Set<string>();
+      const ownIsOld = new Set<string>();
       const histories = await Promise.all(
         scoped.map(async (h) => {
           // R-951 (F350): also when this routine's last time is over 8 weeks before this workout's day and a newer
@@ -3617,6 +3675,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           const any = await getBoundedExerciseHistory(h.exerciseId, 1, { before, skipEasy: true }).catch(() => h.history);
           if (!preferAnywhere(own, any.find((x) => x.sessionId !== session.id && x.sets.length > 0)?.dateISO, session.dateISO)) return h;
           fellBack.add(h.exerciseId);
+          if (own) ownIsOld.add(h.exerciseId);
           return { ...h, history: any };
         }),
       );
@@ -3654,6 +3713,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         previousWarmups: warmOf(e.exerciseId),
         ...fromOf(e.exerciseId),
         ...(fellBack.has(e.exerciseId) ? { prevElsewhere: true as const } : {}),
+        ...(ownIsOld.has(e.exerciseId) ? { ownIsOld: true as const } : {}),
       }));
       set({
         active: true,

@@ -54,7 +54,7 @@ describe('F350: PREVIOUS never keeps a routine record much older than your lates
   it('the "Same routine" setting says so', () => {
     const line = PREVIOUS_FROM_CHOICES.find((c) => c.value === 'routine')!.line;
     expect(line).toBe(
-      'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout. Applies from your next workout.',
+      'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout.',
     );
   });
 });

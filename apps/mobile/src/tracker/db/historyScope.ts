@@ -293,7 +293,7 @@ export const PREVIOUS_FROM_CHOICES: readonly { value: PreviousFrom; label: strin
   {
     value: 'routine',
     label: 'Same routine',
-    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout. Applies from your next workout.',
+    line: 'Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout.',
   },
   // R-61 (owner, 22 Oct 2026: "It shouldn't be even folder"): "Same folder" is retired; a saved one
   // reads as Any workout (`shownPreviousFrom`). Its scope stays for the Target's folder check.
@@ -313,6 +313,13 @@ export const BODY_WEIGHT_SWITCH = {
  * over PREVIOUS and the Target (8 weeks). His Machine Lat Pulldown showed 26 Dec 2024 though he did it on 1 Dec 2026.
  */
 export const STALE_SCOPE_DAYS = 56;
+
+/**
+ * #11: a later card (a back-off, a second Bench) finds its own last sets in the exercise's newest this many workouts;
+ * with none there it reads the first card of the newest workout. PREVIOUS (the workout store) and the Target
+ * (`progressionHistory`) both use it, so they always name the same workout (F350 review, A1).
+ */
+export const CARD_LOOKBACK = 12;
 
 /** The day `days` before `iso` (both YYYY-MM-DD). PURE. */
 function daysBefore(iso: string, days: number): string {

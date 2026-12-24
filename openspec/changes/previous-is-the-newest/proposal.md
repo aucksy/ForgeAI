@@ -102,8 +102,8 @@ So the switched-off rule alone repairs his line, but not the weight box, the not
 
 | Where | Before | After |
 |---|---|---|
-| Settings, "Previous numbers", under "Same routine" | "Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout." | "Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout. Applies from your next workout." |
-| Help page "Next weight and previous numbers", one sentence | `With "Same routine", an exercise new to a routine gets its target from your other workouts.` | `With "Same routine", an exercise that is new to a routine, or that you have not done there for 8 weeks, gets its numbers from your latest other workout.` |
+| Settings, "Previous numbers", under "Same routine" | "Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. Applies from your next workout." | "Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout." |
+| Help page "Next weight and previous numbers", one sentence | `With "Same routine", an exercise new to a routine gets its target from your other workouts.` | `With "Same routine", an exercise that is new to a routine, or that you have not done there for 8 weeks but did somewhere else since then, gets its numbers from your latest other workout.` |
 
 ## Agreed-behaviour lock
 

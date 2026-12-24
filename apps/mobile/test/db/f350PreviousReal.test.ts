@@ -107,13 +107,13 @@ const exId = (name: string): string => {
   return row.id;
 };
 
-/** Routines "Pull 1" and "Pull 2" (with the pulldown in `withLift`), as the routine screens save them. */
+/** Routines "Pull 1" and "Pull 2" (with the pulldown in `withLift`; named twice = twice in it), as the routine screens save them. */
 async function makeRoutines(withLift: readonly string[] = []): Promise<Record<string, string>> {
   const { createFolderWithRoutines } = await import('@/tracker/db/folderRepo');
   const rowOf = (name: string) => ({ exerciseId: exId(name), sets: 3, repMin: 8, repMax: 12 });
   const folder = await createFolderWithRoutines(
     'Gym',
-    ['Pull 1', 'Pull 2'].map((name) => ({ name, dayType: 'pull' as const, exercises: [rowOf('Barbell Row'), ...(withLift.includes(name) ? [rowOf(LIFT)] : [])] })),
+    ['Pull 1', 'Pull 2'].map((name) => ({ name, dayType: 'pull' as const, exercises: [rowOf('Barbell Row'), ...withLift.filter((x) => x === name).map(() => rowOf(LIFT))] })),
   );
   const ids: Record<string, string> = {};
   for (const r of db.all<{ id: string; name: string }>('SELECT id, name FROM plan_days WHERE plan_id = ?', [folder])) ids[r.name] = r.id;
@@ -121,7 +121,7 @@ async function makeRoutines(withLift: readonly string[] = []): Promise<Record<st
 }
 
 /** A workout done in the app, as Finish stores it. `routineId` '' = an empty workout ("Morning workout"). */
-function doneInApp(day: string, kg: number, reps: readonly number[], o: { routineId?: string; title?: string; exerciseId?: string; easy?: boolean; warm?: boolean; mode?: string } = {}): string {
+function doneInApp(day: string, kg: number, reps: readonly number[], o: { routineId?: string; title?: string; exerciseId?: string; easy?: boolean; warm?: boolean; mode?: string; second?: { kg: number; reps: number[] } } = {}): string {
   seq += 1;
   const id = `app${seq}`;
   const at = dateOf(day);
@@ -132,6 +132,12 @@ function doneInApp(day: string, kg: number, reps: readonly number[], o: { routin
   reps.forEach((r, i) =>
     db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup, load_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
       `${id}-${i}`, id, o.exerciseId ?? exId(LIFT), i + 1, kg, r, o.warm ? 1 : 0, o.mode ?? null,
+    ]),
+  );
+  // The second card of the exercise in the same workout.
+  o.second?.reps.forEach((r, i) =>
+    db.raw.run('INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup, card_index) VALUES (?, ?, ?, ?, ?, ?, 0, 1)', [
+      `${id}-b${i}`, id, o.exerciseId ?? exId(LIFT), reps.length + i + 1, o.second!.kg, r,
     ]),
   );
   return id;
@@ -179,7 +185,7 @@ const OLD_B_LINE = `${OLD_B}: 105x9, 105x8, 105x7`;
 const note = (sessionId: string, text: string) => db.raw.run('UPDATE set_entries SET note = ? WHERE id = ?', [text, `${sessionId}-0`]);
 
 /** The Targets as the workout screen loads them (the query of `active.tsx`), and what a card's weight box, the notification and the watch show. */
-async function numbersOf(card: Card) {
+async function numbersOf(card: Card, units: 'metric' | 'imperial' = 'metric') {
   const { fillForSet, historyRoutineOf, isCorrecting } = await import('@/tracker/store/activeWorkoutStore');
   const { loadTargets, targetQuery, useTargets } = await import('@/tracker/store/targetStore');
   const { rowTargetFill } = await import('@/tracker/engine/progression');
@@ -189,7 +195,7 @@ async function numbersOf(card: Card) {
   const t = useTargets.getState().targets.get(card.key);
   const fill = (e: Card, k: string, target = t) => fillForSet(e, k, target ? rowTargetFill(target) : null);
   const open = card.sets.find((x) => !x.done)!.key;
-  const live = liveCardContent({ startedAt: 1, exercises: [card] }, (e, k) => fill(e, k), 'metric');
+  const live = liveCardContent({ startedAt: 1, exercises: [card] }, (e, k) => fill(e, k), units);
   return {
     target: t ? `${t.last?.dateISO}: ${t.last?.weightKg}` : 'none',
     targetKg: t?.targetWeightKg ?? null,
@@ -206,22 +212,43 @@ async function numbersOf(card: Card) {
  * without the rule (the routine's own workout of two years ago). `tick` = one set was done before.
  */
 async function reopenedAfterUpdate(routineId: string, tick: boolean): Promise<Card> {
-  const S = await store();
   const added = await addDuring(routineId);
-  if (tick) S.getState().toggleDone(added.key, added.sets[0].key, { weightKg: 100, reps: 10 });
+  if (tick) (await store()).getState().toggleDone(added.key, added.sets[0].key, { weightKg: 100, reps: 10 });
+  await closeAndOpen((all) => {
+    const card = all.find((e) => e.key === added.key)!;
+    card.previousSets = [11, 9, 7].map((reps) => ({ weightKg: 105, reps }));
+    card.lastFrom = { dateISO: OLD, name: 'Pull 2' };
+    delete card.prevElsewhere;
+  });
+  return cardOf(LIFT);
+}
+
+/** The app is closed with the workout open, and opened again; `change` = what the saved cards hold instead; `before` = just before it opens. */
+async function closeAndOpen(change: (cards: Card[]) => void = () => undefined, before: () => void = () => undefined): Promise<void> {
+  const S = await store();
   const { flushDraft } = await import('@/tracker/store/activeWorkoutStore');
   const { writeQueueIdle } = await import('@/db/writeQueue');
   await flushDraft();
   await writeQueueIdle();
   const saved = JSON.parse(db.all<{ value: string }>("SELECT value FROM meta WHERE key = 'activeWorkoutDraft'")[0].value) as { exercises: Card[] };
-  const card = saved.exercises.find((e) => e.key === added.key)!;
-  card.previousSets = [11, 9, 7].map((reps) => ({ weightKg: 105, reps }));
-  card.lastFrom = { dateISO: OLD, name: 'Pull 2' };
-  delete card.prevElsewhere;
+  change(saved.exercises);
   db.raw.run("UPDATE meta SET value = ? WHERE key = 'activeWorkoutDraft'", [JSON.stringify(saved)]);
   S.setState({ hydrated: false, active: false, exercises: [] });
+  // A new start of the app has no Target in memory.
+  (await import('@/tracker/store/targetStore')).useTargets.setState({ sig: null, plus: null, targets: new Map() });
+  (await import('@/tracker/services/coachTargets')).forgetTargetMemo();
+  before();
   await S.getState().hydrate();
-  return cardOf(LIFT);
+}
+
+/** Every card of the pulldown, in order. */
+const liftCards = async (): Promise<Card[]> => (await store()).getState().exercises.filter((e) => e.exerciseId === exId(LIFT));
+
+/** For each card: PREVIOUS and the last time its Target is planned from, as "day: kg". */
+async function both(cards: readonly Card[]): Promise<string[][]> {
+  const out: string[][] = [];
+  for (const c of cards) out.push([`${c.lastFrom?.dateISO ?? 'none'}: ${c.previousSets[0]?.weightKg}`, (await numbersOf(c)).target]);
+  return out;
 }
 
 /** An old workout opened with "Edit workout", as the history page does it. */
@@ -358,6 +385,69 @@ describe('F350, the note when PREVIOUS left the routine\'s old workout: the one 
   });
 });
 
+describe('F350, the same exercise twice: the Target comes from the workout that PREVIOUS shows', () => {
+  /** "Pull 2" of 2024 had the exercise twice (105 kg, then 60 kg); `n` workouts with it once since then, the newest at 80 kg. */
+  async function twiceIn2024(n: number): Promise<Record<string, string>> {
+    await importFile([{ ...HEVY_2024[0], secondBlock: { kg: 60, reps: [15, 15] } }]);
+    const r = await makeRoutines(['Pull 2', 'Pull 2']);
+    for (let i = n - 1; i >= 0; i--) doneInApp(daysAgo(4 + 3 * i), i === 0 ? 80 : 75, i === 0 ? [10, 10, 9] : [10, 10, 10]);
+    return r;
+  }
+
+  it.each(['routine', 'any'] as const)('12 workouts with it once since: the second card has PREVIOUS, Target and box of the newest one ("%s")', async (from) => {
+    await setting(from);
+    const r = await twiceIn2024(12);
+    await startWith(r['Pull 2']);
+    expect(await both(await liftCards())).toEqual([[`${NEWEST}: 80`, `${NEWEST}: 80`], [`${NEWEST}: 80`, `${NEWEST}: 80`]]);
+    const second = await numbersOf((await liftCards())[1]);
+    expect(second.box).toBe(second.targetKg);
+    // Added twice during a workout that does not have it.
+    await addDuring(r['Pull 1']);
+    await (await store()).getState().addExercise(await exercise(LIFT));
+    expect((await both(await liftCards()))[1]).toEqual([`${NEWEST}: 80`, `${NEWEST}: 80`]);
+  });
+
+  it('11 workouts since: PREVIOUS still finds the workout that had it twice, and so does the Target', async () => {
+    const r = await twiceIn2024(11);
+    await startWith(r['Pull 2']);
+    expect((await both(await liftCards()))[1]).toEqual([`${OLD}: 60`, `${OLD}: 60`]);
+  });
+
+  /** The routine did the exercise 10 days ago (once, 70 kg) and twice in 2024; "Pull 1" did it twice 4 days ago. */
+  async function secondCardIsOld(): Promise<Record<string, string>> {
+    await importFile([{ ...HEVY_2024[0], secondBlock: { kg: 60, reps: [15, 15] } }]);
+    const r = await makeRoutines(['Pull 2', 'Pull 2']);
+    doneInApp(daysAgo(10), 70, [12, 12, 12], { routineId: r['Pull 2'], title: 'Pull 2' });
+    doneInApp(NEWEST, 90, [8, 8, 8], { routineId: r['Pull 1'], title: 'Pull 1', second: { kg: 65, reps: [12, 12] } });
+    return r;
+  }
+  const FIRST = `${daysAgo(10)}: 70`;
+  const SECOND = `${OLD}: 60`;
+
+  it('the age is the exercise\'s, not the card\'s: Targets read at the start, after a card is added, and after it is removed', async () => {
+    const r = await secondCardIsOld();
+    await startWith(r['Pull 2']);
+    const { useTargets } = await import('@/tracker/store/targetStore');
+    const seeded = (await liftCards()).map((c) => {
+      const last = useTargets.getState().targets.get(c.key)?.last;
+      return [`${c.lastFrom?.dateISO}: ${c.previousSets[0]?.weightKg}`, `${last?.dateISO}: ${last?.weightKg}`];
+    });
+    expect(seeded).toEqual([[FIRST, FIRST], [SECOND, SECOND]]);
+    await (await store()).getState().addExercise(await exercise('Pec Deck Fly'));
+    const added = await both(await liftCards());
+    (await store()).getState().removeExercise((await cardOf('Pec Deck Fly')).key);
+    expect([added, await both(await liftCards())]).toEqual([seeded, seeded]);
+  });
+
+  it('Up next and the AI coach name the same last time for both cards', async () => {
+    const r = await secondCardIsOld();
+    const { getTodaysWorkoutWithTargets } = await import('@/tracker/services/coachTargets');
+    const tw = await getTodaysWorkoutWithTargets();
+    expect(tw.planDayId).toBe(r['Pull 2']);
+    expect(tw.targets.filter((t) => t.exerciseId === exId(LIFT)).map((t) => `${t.last?.dateISO}: ${t.last?.weightKg}`)).toEqual([FIRST, SECOND]);
+  });
+});
+
 describe('F350, still works: no note goes away outside this fault', () => {
   it('"Any workout": the note of an easy week, and of a workout with only warm-ups, still shows', async () => {
     await setting('any');
@@ -415,6 +505,66 @@ describe('F350, a workout that is opened again after the update', () => {
     const card = await reopenedAfterUpdate(r['Pull 2'], true);
     expect([shown(card), (await numbersOf(card)).target, card.sets.filter((x) => x.done).length]).toEqual([OLD_LINE, `${OLD}: 105`, 1]);
   });
+
+  it('"Done" was pressed on the notification while the app was closed: the card keeps its numbers, as with a ticked set', async () => {
+    await importFile(HEVY_2024);
+    const r = await makeRoutines();
+    doneInApp(NEWEST, 80, [10, 10, 9]);
+    const card = await reopenedAfterUpdate(r['Pull 2'], false);
+    // What the app does with the tap the phone kept (restDoneRun.ts): the numbers of the card, at the tap's own moment.
+    const { decideQueuedTick } = await import('@/tracker/services/restDone');
+    const S = await store();
+    const tap = { workout: S.getState().startedAt!, exKey: card.key, setKey: card.sets[0].key, values: '105|11||', at: Date.now() - 1000, label: null };
+    const step = decideQueuedTick(tap, S.getState());
+    if (step.do !== 'tick') throw new Error(step.do);
+    S.getState().toggleDone(step.exKey, step.setKey, step.fill, tap.at);
+    const after = await cardOf(LIFT);
+    expect([shown(after), after.sets[0].weightKg, after.sets[0].reps, (await numbersOf(after)).target]).toEqual([OLD_LINE, 105, 11, `${OLD}: 105`]);
+  });
+
+  it('a set that is ticked on the phone after it opened keeps the newest numbers', async () => {
+    await importFile(HEVY_2024);
+    const r = await makeRoutines();
+    doneInApp(NEWEST, 80, [10, 10, 9]);
+    const card = await reopenedAfterUpdate(r['Pull 2'], false);
+    (await store()).getState().toggleDone(card.key, card.sets[0].key, { weightKg: 80, reps: 10 });
+    expect(shown(await cardOf(LIFT))).toBe(NEW_LINE);
+  });
+
+  it('nothing is old: only the history is read for it, not the warm-ups or the names', async () => {
+    const r = await makeRoutines(['Pull 2']);
+    doneInApp(daysAgo(10), 70, [12, 12, 12], { routineId: r['Pull 2'], title: 'Pull 2' });
+    await startWith(r['Pull 2']);
+    const reads: string[] = [];
+    const real = db.getAllAsync.bind(db);
+    await closeAndOpen(undefined, () => {
+      (db as unknown as { getAllAsync: (q: string, ...a: unknown[]) => unknown }).getAllAsync = (q, ...a) => {
+        reads.push(q);
+        return (real as (...x: unknown[]) => unknown)(q, ...a);
+      };
+    });
+    expect(shown(await cardOf(LIFT))).toBe(`${daysAgo(10)}: 70x12, 70x12, 70x12`);
+    expect(reads.length).toBeGreaterThan(0);
+    expect(reads.filter((q) => /is_warmup = 1|note IS NOT NULL|personal_records/.test(q))).toEqual([]);
+  });
+
+  it('a history that cannot be read holds the workout for 3 seconds in all, not 3 for PREVIOUS and 3 for the Target', async () => {
+    const r = await makeRoutines(['Pull 2']);
+    doneInApp(daysAgo(10), 70, [12, 12, 12], { routineId: r['Pull 2'], title: 'Pull 2' });
+    await startWith(r['Pull 2']);
+    const real = db.getAllAsync.bind(db);
+    const set = (f: unknown) => ((db as unknown as { getAllAsync: unknown }).getAllAsync = f);
+    let t0 = 0;
+    await closeAndOpen(undefined, () => {
+      t0 = Date.now();
+      set((q: string, ...a: unknown[]) => (q.includes('set_entries') ? new Promise(() => undefined) : (real as (...x: unknown[]) => unknown)(q, ...a)));
+    });
+    const took = Date.now() - t0;
+    set(real);
+    expect((await liftCards()).length).toBe(1);
+    expect(took).toBeGreaterThan(2500);
+    expect(took).toBeLessThan(4500);
+  });
 });
 
 describe('F350, still works', () => {
@@ -461,6 +611,55 @@ describe('F350, still works', () => {
     const r = await makeRoutines();
     expect(shown(await addDuring(r['Pull 2']))).toBe(OLD_LINE);
     expect(shown(await addDuring(r['Pull 2'], 'Pec Deck Fly'))).toBe('none: ');
+  });
+
+  it('exactly 8 weeks: day 56 is still the routine\'s own number, day 57 is the newest one; the Target too', async () => {
+    const r = await makeRoutines(['Pull 1', 'Pull 2']);
+    doneInApp(daysAgo(57), 72, [12, 12, 12], { routineId: r['Pull 1'], title: 'Pull 1' });
+    doneInApp(daysAgo(56), 70, [12, 12, 12], { routineId: r['Pull 2'], title: 'Pull 2' });
+    doneInApp(NEWEST, 80, [10, 10, 9]);
+    const day56 = await startWith(r['Pull 2']);
+    const at56 = [shown(day56), (await numbersOf(day56)).target];
+    const day57 = await startWith(r['Pull 1']);
+    expect([...at56, shown(day57), (await numbersOf(day57)).target]).toEqual([`${daysAgo(56)}: 70x12, 70x12, 70x12`, `${daysAgo(56)}: 70`, NEW_LINE, `${NEWEST}: 80`]);
+  });
+
+  it('pounds: the newest number, and the box, the notification and the watch show the Target in lb', async () => {
+    const { setDisplayUnits } = await import('@/lib/units');
+    setDisplayUnits('imperial');
+    await importFile(HEVY_2024);
+    const r = await makeRoutines();
+    const kg = 180 * 0.45359237;
+    doneInApp(NEWEST, kg, [10, 10, 9]);
+    const card = await addDuring(r['Pull 2']);
+    const n = await numbersOf(card, 'imperial');
+    expect([card.lastFrom?.dateISO, card.previousSets[0].weightKg]).toEqual([NEWEST, kg]);
+    expect(n.target.slice(0, 11)).toBe(`${NEWEST}:`);
+    expect(Math.abs(Number(n.target.slice(12)) - kg)).toBeLessThan(0.01);
+    const lb = Number(n.box) / 0.45359237;
+    expect(Math.abs(lb - Math.round(lb))).toBeLessThan(0.01);
+    expect(lb).toBeGreaterThanOrEqual(179.9);
+    expect(n.notification.replace(/\u00a0/g, ' ')).toContain(`${Math.round(lb)} lb`);
+    expect(n.notification).not.toContain('231');
+  });
+
+  it('an assisted machine with no Target, done here long ago: no 0 kg in the box, which "Done" would save', async () => {
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    useTrackerPrefs.getState().setBodyWeightAnyWorkout(false);
+    try {
+      const r = await makeRoutines();
+      const lift = { exerciseId: exId('Assisted Pull-Up') };
+      doneInApp(OLD, 40, [8, 8, 8], { ...lift, routineId: r['Pull 2'], title: 'Pull 2' });
+      doneInApp(NEWEST, 25, [8, 8, 8], lift);
+      const { fillForSet } = await import('@/tracker/store/activeWorkoutStore');
+      const old = await addDuring(r['Pull 2'], 'Assisted Pull-Up');
+      const oldBox = fillForSet(old, old.sets[0].key, null);
+      const first = await addDuring(r['Pull 1'], 'Assisted Pull-Up');
+      // The first time in a routine stays as it was before F350 (design.md D4).
+      expect([old.lastFrom?.dateISO, oldBox, fillForSet(first, first.sets[0].key, null)?.weightKg]).toEqual([NEWEST, null, 0]);
+    } finally {
+      useTrackerPrefs.getState().setBodyWeightAnyWorkout(true);
+    }
   });
 });
 

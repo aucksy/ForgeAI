@@ -244,11 +244,19 @@ async function targetsFor(
   // lift new to the routine (R-660 D) it keeps its weights and kg to beat: the lift was done here, just long ago.
   const fresher = new Map<number, ProgSession[]>();
   const newestCounted = (h: readonly ProgSession[]): string | undefined => h.find(counts)?.dateISO;
+  // F350 review (A1): how old the routine's own record is, is asked of the EXERCISE, as PREVIOUS does, not of the card:
+  // a second card last done in 2024 is not old while the routine's first card was done last week.
+  const ownScopes =
+    scope?.kind === 'routine'
+      ? items.map((it, i) => scopeFor(scope, infos.get(ids[i]) ?? (ids[i] === it.pe.exerciseId ? it.pe.exercise : null), allForBodyWeight))
+      : [];
+  const ownDays = scope?.kind === 'routine' ? await newestDays(items, includeToday, ownScopes) : [];
+  const newestOwn = (i: number): string | undefined => ownDays[i] ?? newestCounted(histories[i]);
   const otherAt =
     scope?.kind === 'routine'
       ? items.flatMap((it, i) => {
-          const own = scopeFor(scope, infos.get(ids[i]) ?? (ids[i] === it.pe.exerciseId ? it.pe.exercise : null), allForBodyWeight);
-          const newest = newestCounted(histories[i]);
+          const own = ownScopes[i];
+          const newest = newestOwn(i);
           // F350: a card that shows the routine's own numbers (a set was ticked before the app was updated) keeps them.
           if (it.own && newest != null) return [];
           return own && scopeIsStale(newest, today) ? [i] : [];
@@ -261,8 +269,8 @@ async function targetsFor(
     ]);
     otherAt.forEach((i, k) => {
       const w = wide[k] ?? [];
-      const ownNewest = newestCounted(histories[i]);
-      if (!preferAnywhere(ownNewest, newestCounted(w), today)) return;
+      const ownNewest = newestOwn(i);
+      if (!preferAnywhere(ownNewest, breakFrom?.[i] ?? newestCounted(w), today)) return;
       if (ownNewest == null) other.set(i, { sessions: w, routine: names.get(ids[i]) ?? null });
       else fresher.set(i, w);
     });
@@ -355,6 +363,7 @@ async function targetsFor(
 async function historiesByScope(
   requests: readonly { exerciseId: string; card?: number }[],
   scopes: readonly (HistoryScope | null)[],
+  limit: number = HISTORY_SESSIONS + 1,
 ): Promise<Awaited<ReturnType<typeof getProgressionHistoryMany>>> {
   const groups = new Map<string, { scope: HistoryScope | null; at: number[] }>();
   scopes.forEach((s, i) => {
@@ -368,7 +377,7 @@ async function historiesByScope(
     [...groups.values()].map(async (g) => {
       const rows = await getProgressionHistoryMany(
         g.at.map((i) => requests[i]),
-        HISTORY_SESSIONS + 1,
+        limit,
         { scope: g.scope },
       );
       g.at.forEach((i, j) => {
@@ -629,18 +638,21 @@ async function scopedTargets(
   prefs: TargetPrefs = targetPrefs(),
 ): Promise<ProgressionTarget[]> {
   if (scope == null) return targetsFor(items, includeToday, null, prefs);
-  return targetsFor(items, includeToday, scope, prefs, await newestAnywhere(items, includeToday));
+  return targetsFor(items, includeToday, scope, prefs, await newestDays(items, includeToday, items.map(() => null)));
 }
 
-/** R-61 review: each lift's newest day in any workout (null when none, or the read failed). */
-async function newestAnywhere(items: readonly TargetItem[], includeToday: boolean): Promise<(string | null)[]> {
+/**
+ * R-61 review: each lift's newest day, whichever card was done, in the workouts of its scope (null = any workout);
+ * null when none, or the read failed.
+ */
+async function newestDays(items: readonly TargetItem[], includeToday: boolean, scopes: readonly (HistoryScope | null)[]): Promise<(string | null)[]> {
   const today = todayISO();
   try {
-    const rows = await getProgressionHistoryMany(
+    const rows = await historiesByScope(
       items.map((it) => ({ exerciseId: it.exerciseId ?? it.pe.exerciseId })),
+      scopes,
       // Review: a lift done twice today must still find the day before.
       6,
-      { scope: null },
     );
     return rows.map((h) => h.find((s) => (includeToday ? s.dateISO <= today : s.dateISO < today))?.dateISO ?? null);
   } catch (e) {

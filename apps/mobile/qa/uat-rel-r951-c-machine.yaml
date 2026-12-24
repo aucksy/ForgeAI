@@ -79,6 +79,8 @@ appId: com.mettleup.app
     visible: 'Set 2 of 3 · .*[0-9].kg.*'
     timeout: 15000
 - assertNotVisible: '.*add the weight in the app.*'
+# The number of 2024 is not there either: the step above is green with any weight.
+- assertNotVisible: '.*105.kg.*'
 - takeScreenshot: rel-r951-09-machine-notification
 - back
 - runFlow: sub-uat-r576-discard.yaml

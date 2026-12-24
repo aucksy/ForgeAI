@@ -4,7 +4,7 @@ Code read on 24 December 2026 in `wt-mobile-crash`. Paths that start with `src/`
 
 **Never edit:** `src/engine/*`, `src/db/schema.ts`, `src/db/repos/*`, `restDone.ts`, `restDoneRun.ts`. No database change. No server change.
 
-**The exact code is `code.patch` in this folder** (5 files, made again on 24 December 2026 from the built code, base 810fed144, with the narrowed D5). With it, `test/db/f350PreviousReal.test.ts` is 30 of 30 green in the small runner. It has not been type-checked.
+**The exact code is `code.patch` in this folder** (6 files, made again on 24 December 2026 after the code review, base 810fed144). With it, `test/db/f350PreviousReal.test.ts` is 42 of 42 green in the small runner. It has not been type-checked.
 
 ## How PREVIOUS is chosen today
 
@@ -36,6 +36,8 @@ The test file is `test/db/f350PreviousReal.test.ts` (real database code, real im
 
 ## Decisions
 
+**D11. The same exercise twice (code review A1, 24 December 2026).** The Target picks its workout as PREVIOUS does. (1) How old the routine's own record is, is asked of the exercise, not of the card (`newestDays` in `coachTargets.ts`). (2) A second card counts its own last sets only in the exercise's newest 12 workouts (`CARD_LOOKBACK`, now in `historyScope.ts`; `place` in `progressionHistory.ts`); with none there, both read the first card of the newest workout. The look-back is the same code for "Any workout", so the same mix is cured there too. No number changes for a first card or an exercise that is in the workout once. The Targets that are read at the start of a routine, Up next and the AI coach follow the same rule without the `own` mark of D6.
+
 **D1. One rule, in one place (`src/tracker/db/historyScope.ts`).** With "Same routine", PREVIOUS is the routine's own newest workout while it is at most 56 days older than the day of the workout. When the routine has none, or its own is older and a newer one exists anywhere, PREVIOUS is the newest workout anywhere. It is the same for every exercise: in the routine, added or swapped in. `scopeIsStale` loses the line that asked the switch; `STALE_SCOPE_RULE`, `ROUTINE_LINE` and `ROUTINE_LINE_8_WEEKS` are deleted: a switch that nobody turns on is how this fault stayed. `preferAnywhere` and its 4 callers do not change.
 
 **D2. Why there is no second rule for an added exercise.** Row F350 asks for an own record that is "old (for example over 8 weeks)", and R-698 H2 (5 Dec 2026) keeps this routine's own numbers for an added exercise. So "added, own number 5 weeks old, newer one elsewhere" stays the routine's number on purpose. "Any workout" is the way to the newest number.
@@ -57,6 +59,8 @@ The test file is `test/db/f350PreviousReal.test.ts` (real database code, real im
 | Done here over 8 weeks ago, newer one elsewhere | The Target's weight |
 | The same, but no Target: no suggested weights, an old workout that is edited, or the Target is not read yet | Empty, asks for the weight, as today for a card that fell back |
 
+One exercise type falls outside `null` = "asks for the weight": an assisted machine. With no Target its empty weight became a grey 0 kg, which "Done" would save (code review C4). A card done here long ago has no grey number then (`ownIsOld` on the card). The first time in a routine keeps the grey 0 kg, as today: the old mark on the card could not tell the two apart, and that case is not part of this fault. It is worth a row of its own.
+
 **D5. The note (`src/tracker/db/exercisePrefs.ts`, new `getNotesFrom`).** Narrowed on 24 December 2026: no note goes away for members outside this fault.
 
 | The card | The note |
@@ -71,13 +75,14 @@ The test file is `test/db/f350PreviousReal.test.ts` (real database code, real im
 **D6. A workout that is opened again (`previousAgain` in the store, `own` in `src/tracker/store/targetStore.ts` and `src/tracker/services/coachTargets.ts`).** Cards are saved with their PREVIOUS, but the Target is planned again at each opening. So after the update an open workout would show PREVIOUS of 2024 beside a Target of last week.
 - A card with no ticked set reads PREVIOUS again before its Target is planned. Only the rule's own case changes a card. The rows, what was typed and the note stay: the member can have written that note in this workout. After the update this card can keep a note of the routine's old workout.
 - A card with a ticked set keeps its numbers. `targetQuery` marks each card that shows the routine's own numbers with `own: true`; `targetsFor` then plans the Target from the routine's own workouts, whatever their age. The mark also keeps PREVIOUS and Target together when a workout runs past midnight on day 56.
-- It waits at most 3 seconds (`RESTORE_TARGETS_WAIT_MS`). A slow or failed read opens the workout as it was saved.
+- PREVIOUS and the Targets together wait at most 3 seconds (`RESTORE_TARGETS_WAIT_MS`, one limit for both). The history is read first; when nothing is old, nothing else is read. A slow or failed read opens the workout as it was saved.
+- "Done" pressed while the app was closed (code review C2): the phone hands these ticks over once, after the workout is open, and there is no way to look without taking them. Taking them earlier could lose a set when the app is closed again in those seconds. So the store keeps the numbers it replaced (`replacedLastTimes`), and a tick from before the opening gives them back to its card (`toggleDone`). The set is saved with the numbers that the notification showed. One rare tap goes another way: a tap that the phone could not place itself. It opens the set when the numbers have changed and saves nothing, as today; that card has no ticked set, so it shows the new numbers.
 
 **D7. The words under "Same routine"** (`PREVIOUS_FROM_CHOICES`, a plain `line` again):
 
-"Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout. Applies from your next workout."
+"Previous, Target and notes come from the previous time you did the exercise in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout. Applies from your next workout."
 
-The help article `more-workout-choices` in `deploy/panel/helpArticles.js`, in the same commit: `With "Same routine", an exercise that is new to a routine, or that you have not done there for 8 weeks, gets its numbers from your latest other workout.` in place of `With "Same routine", an exercise new to a routine gets its target from your other workouts.`. It goes live with the next panel deploy after the release.
+The help article `more-workout-choices` in `deploy/panel/helpArticles.js`, in the same commit: `With "Same routine", an exercise that is new to a routine, or that you have not done there for 8 weeks but did somewhere else since then, gets its numbers from your latest other workout.` in place of `With "Same routine", an exercise new to a routine gets its target from your other workouts.`. It goes live with the next panel deploy after the release.
 
 **D8. Why 8 weeks.** A routine that is in use gives its own number every 1 or 2 weeks. After 8 weeks the number is no help for the next set. The Target already treats 6 weeks without an exercise as a long break. It is the example that row F350 gives.
 
@@ -104,7 +109,7 @@ The help article `more-workout-choices` in `deploy/panel/helpArticles.js`, in th
 | Data | Source | How a screen gets it |
 |---|---|---|
 | Which workout PREVIOUS shows | the phone's own workouts, chosen when a card is made | an added card reads at once; an open workout keeps its numbers; when it is opened again, cards with no ticked set read again (D6) |
-| The Target of a card | the same workout as the card's PREVIOUS | planned again when the cards change or the workout is opened again |
+| The Target of a card | the same workout as the card's PREVIOUS, also for a second card of the exercise (D11) | planned again when the cards change or the workout is opened again |
 
 ## Android and iPhone
 
@@ -135,8 +140,8 @@ The same shared code on both. The Android watch and the notification card follow
 | `src/tracker/store/activeWorkoutStore.ts`, opening a saved workout | ticked sets, typed numbers, a paused workout | still works: ticked sets, typed numbers and a paused workout, opened again | test/db/pauseWorkoutReal.test.ts; qa/uat-rel-r951-b.yaml |
 | `src/tracker/db/exercisePrefs.ts` (the note) | a routine's own note; a note that was cleared | still works: a routine's own note, and a cleared note stays away | test/db/routinesHevyReal.test.ts; test/db/auditC3RoutinesReal.test.ts; test/db/realRepos.test.ts |
 | `getCarriedNote`, `getCarriedNotes` (kept) | every note outside this fault: "Any workout", a fresh own record, the first time in a routine | still works: no note goes away outside this fault | test/db/f350PreviousReal.test.ts; test/db/historyScopeReal.test.ts; test/tracker/phase8Batch.test.ts |
-| `src/tracker/services/coachTargets.ts`, `src/tracker/store/targetStore.ts` | Up next; the start screen; the Profile goal | still works: Up next, the start screen and the Profile goal | test/db/targetsReal.test.ts; test/db/r138KgToBeat.test.ts; test/tracker/r499NextGoal.test.ts |
-| `getTodaysWorkoutWithTargets` | the AI coach (`src/ai/localCoach.ts`, `src/ai/tools.ts`; found by the impact scan of the build) | still works: the AI coach names the same Target as Up next | read in the code: both call the function that Up next calls; test/db/targetsReal.test.ts |
+| `src/tracker/services/coachTargets.ts`, `src/tracker/store/targetStore.ts` | Up next; the start screen; the Profile goal | still works: Up next, the start screen and the Profile goal | test/db/f350PreviousReal.test.ts; test/db/targetsReal.test.ts; test/db/r138KgToBeat.test.ts; test/tracker/r499NextGoal.test.ts |
+| `getTodaysWorkoutWithTargets` | the AI coach (`src/ai/localCoach.ts`, `src/ai/tools.ts`; found by the impact scan of the build) | still works: the AI coach names the same Target as Up next | test/db/f350PreviousReal.test.ts (the function that both call); test/db/targetsReal.test.ts |
 | the card's numbers | the notification card; the watch; the finish screen | still works: the notification card, the watch and the finish screen | test/db/r688LiveTotalReal.test.ts; test/db/finishReal.test.ts; qa/uat-rel-r951.yaml |
 
 ## Who sees what
@@ -235,6 +240,8 @@ appId: com.mettleup.app
     visible: 'Set 2 of 3 · .*[0-9].kg.*'
     timeout: 15000
 - assertNotVisible: '.*add the weight in the app.*'
+# The number of 2024 is not there either: the step above is green with any weight.
+- assertNotVisible: '.*105.kg.*'
 - takeScreenshot: rel-r951-09-machine-notification
 - back
 - runFlow: sub-uat-r576-discard.yaml

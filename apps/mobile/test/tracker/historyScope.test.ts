@@ -98,7 +98,7 @@ describe('the workout’s routine and the setting', () => {
     // R-727 (G5 member-words): "Same routine" names the routine first, then the first-time fallback.
     // F350 (24 Dec 2026): the 8-week rule is on. The note comes from another workout only then, not the first time.
     expect(PREVIOUS_FROM_CHOICES[1].line).toContain(
-      'in this routine. The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout.',
+      'in this routine. The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout.',
     );
     expect(PREVIOUS_FROM_CHOICES[0].line).toContain('in any folder');
     // R-138: the Target reads the same last time as PREVIOUS; no heavy / light day exception.
@@ -107,6 +107,6 @@ describe('the workout’s routine and the setting', () => {
 
   it('the help page says the 8-week rule too (F350)', () => {
     const help = fs.readFileSync(path.join(__dirname, '../../../..', 'deploy/panel/helpArticles.js'), 'utf8');
-    expect(help).toContain('or that you have not done there for 8 weeks, gets its numbers from your latest other workout.');
+    expect(help).toContain('or that you have not done there for 8 weeks but did somewhere else since then, gets its numbers from your latest other workout.');
   });
 });

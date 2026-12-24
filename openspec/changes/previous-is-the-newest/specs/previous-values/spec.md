@@ -33,6 +33,21 @@ With "Same routine" on, a card SHALL show the routine's own newest workout with 
 - **WHEN** the member adds an exercise to a workout of 10 days ago
 - **THEN** the routine as it is now decides which workouts are its own, the 8 weeks count back from that day, and no number of a later workout shows
 
+### Requirement: The same exercise twice has one workout for each card
+When an exercise is in a workout twice, the Target of each card SHALL be planned from the workout that its PREVIOUS shows, with "Same routine" and with "Any workout". The 8 weeks SHALL count from the exercise's newest workout in the routine, whichever card was done in it. A second card SHALL look for its own last sets in the exercise's newest 12 workouts, and with none there SHALL show the first card of the newest workout.
+
+#### Scenario: The second card's own sets are 12 or more workouts back
+- **WHEN** "Pull 2" of 2024 had the exercise twice, at least 12 workouts had it once since then, the newest with 80 kg, and the member starts a routine with it twice, or adds it twice
+- **THEN** PREVIOUS, the Target and the weight box of the second card come from the newest workout
+
+#### Scenario: The second card's own sets are fewer than 12 workouts back
+- **WHEN** 11 workouts had the exercise once since then
+- **THEN** PREVIOUS and the Target of the second card both come from the workout of 2024 that had it twice
+
+#### Scenario: Only the second card is old
+- **WHEN** the routine did the exercise once 10 days ago and twice in 2024, and another routine did it twice 4 days ago
+- **THEN** both cards stay with this routine's own workouts, PREVIOUS and Target alike, at the start of the routine, after another exercise is added, and after it is removed; Up next and the AI coach name the same
+
 ### Requirement: The Target's weight fills the box of a machine that fell back
 When a machine or cable shows a newer workout because the routine's own is over 8 weeks old, the weight box, the notification card and the watch SHALL show the Target's weight. The box SHALL stay empty and ask for the weight only when the machine was never done in this routine, or when the card has no Target.
 
@@ -47,6 +62,14 @@ When a machine or cable shows a newer workout because the routine's own is over 
 #### Scenario: A member without suggested weights
 - **WHEN** a member with no Targets adds a machine whose own workout is of 2024
 - **THEN** PREVIOUS shows the newest workout, and the weight box is empty and asks for the weight
+
+#### Scenario: An assisted machine without a Target
+- **WHEN** an assisted machine was last done in this routine over 8 weeks ago, a newer workout has it, and the card has no Target
+- **THEN** the weight box shows no 0 kg
+
+#### Scenario: Pounds
+- **WHEN** the member uses pounds and the newest workout replaces the routine's own of 2024
+- **THEN** the box and the notification show the Target of the newest workout in lb
 
 ### Requirement: The note goes with PREVIOUS when PREVIOUS left an old workout
 With "Same routine", when a card shows a newer workout because the routine's own is over 56 days old, its note SHALL be the note of the workout that PREVIOUS names, and there SHALL be no note when that workout has none. In every other case the note SHALL be found as before this change. A routine's own note SHALL come first, as today.
@@ -64,7 +87,7 @@ With "Same routine", when a card shows a newer workout because the routine's own
 - **THEN** the card shows that workout and "seat on 6"
 
 ### Requirement: A workout that is opened again shows one workout for each card
-When a saved workout is opened again, a card with no ticked set SHALL read PREVIOUS again with the rule of now. A card with a ticked set SHALL keep its numbers and its Target. Rows, typed numbers and the note SHALL stay.
+When a saved workout is opened again, a card with no ticked set SHALL read PREVIOUS again with the rule of now. A card with a ticked set SHALL keep its numbers and its Target, also when that set was done with "Done" on the notification or the watch while the app was closed. Rows, typed numbers and the note SHALL stay. PREVIOUS and the Targets together SHALL hold the workout for at most 3 seconds.
 
 #### Scenario: No ticked set
 - **WHEN** a workout was saved with PREVIOUS of 2024, the app is updated, and the workout is opened again
@@ -74,12 +97,20 @@ When a saved workout is opened again, a card with no ticked set SHALL read PREVI
 - **WHEN** one set of that card was ticked before the update
 - **THEN** the card keeps PREVIOUS of 2024, its Target is planned from the same workout, and the set stays ticked
 
+#### Scenario: "Done" pressed while the app was closed
+- **WHEN** the member pressed "Done" on the notification for a set of that card while the app was closed, and opens the app
+- **THEN** the set is saved with the numbers the notification showed, and the card keeps PREVIOUS of 2024 and its Target
+
+#### Scenario: The history cannot be read
+- **WHEN** the reading of the history does not end
+- **THEN** the workout opens after 3 seconds, as it was saved
+
 ### Requirement: The setting says the rule
 The line under "Same routine" SHALL say when the numbers and the note come from another workout, in the words of design D7.
 
 #### Scenario: The member opens "Previous numbers"
 - **WHEN** the member reads the choice "Same routine"
-- **THEN** the line says "The first time in a routine, Previous and Target come from your latest other workout. When you have not done it in this routine for 8 weeks, all three come from your latest other workout."
+- **THEN** the line says "The first time in a routine, Previous and Target come from your latest other workout. If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout."
 
 ### Requirement: Neighbours of PREVIOUS stay as they are
 The change SHALL NOT alter the numbers of "Any workout" and empty workouts, records, charts or reports.

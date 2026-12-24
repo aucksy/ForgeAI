@@ -16,6 +16,7 @@
   "file_boundary": [
     "apps/mobile/src/tracker/db/historyScope.ts",
     "apps/mobile/src/tracker/db/exercisePrefs.ts",
+    "apps/mobile/src/tracker/db/progressionHistory.ts",
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
     "apps/mobile/src/tracker/store/targetStore.ts",
     "apps/mobile/src/tracker/services/coachTargets.ts",
@@ -61,7 +62,7 @@
     },
     "G1_design": {
       "done": true,
-      "evidence": "no new design: the same screen and card, only which workout the numbers come from; design.md D1 to D10"
+      "evidence": "no new design: the same screen and card, only which workout the numbers come from; design.md D1 to D11"
     },
     "G2_goldfish": {
       "done": true,
@@ -69,7 +70,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "test/db/f350PreviousReal.test.ts on the code of 810fed144, 24 Dec 2026, 22:03 IST: 18 of 30 green, 12 red with his picture's own numbers; r951ActiveWorkout 21 of 24. Small runner on the laptop, not vitest"
+      "evidence": "test/db/f350PreviousReal.test.ts on the code of 810fed144, 24 Dec 2026, 22:03 IST: 18 of 30 green, 12 red with his picture's own numbers; r951ActiveWorkout 21 of 24. The finds of the code review of the same evening: 34 of 42 before the repair, 42 of 42 after it. Small runner on the laptop, not vitest"
     },
     "G4_build": {
       "done": false,

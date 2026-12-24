@@ -84,7 +84,7 @@ appId: com.mettleup.app
     timeout: 30000
 - tapOn: "^Same routine$"
 - scrollUntilVisible:
-    element: ".*in this routine[.] The first time in a routine, Previous and Target come from your latest other workout[.] When you have not done it in this routine for 8 weeks, all three come from your latest other workout[.].*"
+    element: ".*in this routine[.] The first time in a routine, Previous and Target come from your latest other workout[.] If you have not done it in this routine for 8 weeks but did it somewhere else since then, all three come from that workout[.].*"
     timeout: 30000
 - takeScreenshot: rel-r951-01-same-routine-setting
 - runFlow:
