@@ -1,0 +1,778 @@
+[
+ {
+  "part": "B",
+  "rank": 1,
+  "picture": "own picture from wt-tbar-clip; the row waits for it",
+  "row": {
+   "key": "plate_loaded_t_bar_row",
+   "name": "Plate-Loaded T-Bar Row",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "upper_back"
+   ],
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear_delts"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "plate loaded",
+    "t bar row machine",
+    "t bar machine",
+    "plate loaded t bar row",
+    "standing t bar row machine"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Load the plates, stand on the foot plate and bend your knees a little.",
+    "Lean forward with a flat back and hold the handles with straight arms.",
+    "Pull the handles to your lower chest, then lower them slowly."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 2,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "plate_loaded_shoulder_press",
+   "name": "Plate-Loaded Shoulder Press",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "front_delts"
+   ],
+   "secondary": [
+    "side_delts",
+    "triceps"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "plate loaded overhead press",
+    "hammer strength shoulder press",
+    "iso lateral shoulder press"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Load both sides and set the seat so the handles are at shoulder height.",
+    "Keep your back on the pad and press the handles up.",
+    "Lower them slowly until your hands are level with your shoulders."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 3,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "plate_loaded_incline_chest_press",
+   "name": "Plate-Loaded Incline Chest Press",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "front_delts",
+    "triceps"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "plate loaded incline press",
+    "hammer strength incline press",
+    "iso lateral incline press"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Load both sides and set the seat so the handles are at your upper chest.",
+    "Keep your back on the pad and press the handles up and away.",
+    "Bend your elbows slowly to bring the handles back to your chest."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 4,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "v_squat_machine",
+   "name": "V-Squat Machine",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "adductors"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "v squat",
+    "plate loaded v squat",
+    "plate loaded squat machine"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand on the foot plate with your back and shoulders against the pads.",
+    "Release the safety handles and bend your knees to go down slowly.",
+    "Push through your whole foot to stand up, and lock the safety when you finish."
+   ]
+  }
+ },
+ {
+  "part": "B",
+  "rank": 5,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "single_arm_machine_row",
+   "name": "Single-Arm Machine Row",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "upper_back"
+   ],
+   "secondary": [
+    "lats",
+    "biceps",
+    "rear_delts"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "one arm machine row",
+    "single arm row machine",
+    "one arm plate loaded row"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Sit with your chest on the pad and hold one handle with a straight arm.",
+    "Pull the handle to your side and keep your chest on the pad.",
+    "Return slowly. Finish all the reps, then change arms."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 6,
+  "picture": "RepDB smith-machine-rdl, swap",
+  "row": {
+   "key": "smith_machine_romanian_deadlift",
+   "name": "Smith Machine Romanian Deadlift",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "hamstrings"
+   ],
+   "secondary": [
+    "glutes",
+    "lower_back"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "smith rdl",
+    "smith machine rdl",
+    "smith romanian deadlift"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand tall with the bar at your thighs and your knees a little bent.",
+    "Push your hips back and lower the bar close to your legs, with a flat back.",
+    "Stop when you feel a stretch behind your thighs, then stand up."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 7,
+  "picture": "RepDB smith-machine-reverse-lunge",
+  "row": {
+   "key": "smith_machine_reverse_lunge",
+   "name": "Smith Machine Reverse Lunge",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "smith reverse lunge",
+    "smith machine rear lunge",
+    "smith rear lunge"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand with the bar on your upper back and your feet under your hips.",
+    "Step one foot back and bend both knees until the back knee is near the floor.",
+    "Push through the front foot to stand up. Finish the reps, then change legs."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 8,
+  "picture": "RepDB smith-machine-bulgarian-split",
+  "row": {
+   "key": "smith_machine_bulgarian_split_squat",
+   "name": "Smith Machine Bulgarian Split Squat",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "smith bulgarian",
+    "smith bulgarian split squat",
+    "smith rear foot elevated split squat"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand with the bar on your upper back and put one foot on a bench behind you.",
+    "Bend the front knee and go down slowly.",
+    "Push through the front foot to stand up. Finish the reps, then change legs."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 9,
+  "picture": "RepDB single-leg-lying-leg-curl",
+  "row": {
+   "key": "single_leg_lying_leg_curl",
+   "name": "Single-Leg Lying Leg Curl",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "hamstrings"
+   ],
+   "secondary": [
+    "calves"
+   ],
+   "compound": false,
+   "incrementKg": 5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "one leg lying leg curl",
+    "single leg hamstring curl",
+    "one leg hamstring curl"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Lie face down with the pad just above one heel.",
+    "Bend that knee to bring the pad toward your hips.",
+    "Lower it slowly. Finish all the reps, then change legs."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 10,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "single_leg_seated_leg_curl",
+   "name": "Single-Leg Seated Leg Curl",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "hamstrings"
+   ],
+   "secondary": [
+    "calves"
+   ],
+   "compound": false,
+   "incrementKg": 5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "one leg seated leg curl",
+    "single leg seated hamstring curl"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Sit with your back on the pad and one lower leg on top of the roller.",
+    "Bend that knee to pull the roller down and back.",
+    "Straighten the leg slowly. Finish all the reps, then change legs."
+   ]
+  }
+ },
+ {
+  "part": "B",
+  "rank": 11,
+  "picture": "RepDB behind-the-neck-lat-pulldown",
+  "row": {
+   "key": "behind_the_neck_lat_pulldown",
+   "name": "Behind-the-Neck Lat Pulldown",
+   "ek": null,
+   "equipment": "cable",
+   "type": "weight_reps",
+   "primary": [
+    "lats"
+   ],
+   "secondary": [
+    "upper_back",
+    "biceps",
+    "rear_delts"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "behind neck pulldown",
+    "behind the neck pulldown",
+    "rear lat pulldown",
+    "back lat pulldown"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Sit with your thighs under the pads and hold the bar with a wide grip.",
+    "Bend your head a little forward and pull the bar down behind your head.",
+    "Stop near the level of your ears, then let the bar up slowly.",
+    "Use a light weight. Stop if your shoulders or neck hurt."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 12,
+  "picture": "share RepDB cable-fly",
+  "row": {
+   "key": "high_to_low_cable_fly",
+   "name": "High-to-Low Cable Fly",
+   "ek": null,
+   "equipment": "cable",
+   "type": "weight_reps",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "front_delts"
+   ],
+   "compound": false,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "high to low fly",
+    "high to low cable crossover",
+    "decline cable fly",
+    "lower chest cable fly"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Set both pulleys high and stand between them with a handle in each hand.",
+    "Bend your elbows a little and bring your hands down until they meet at your hips.",
+    "Open your arms slowly until you feel a stretch in your chest."
+   ]
+  }
+ },
+ {
+  "part": "C",
+  "rank": 13,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "single_arm_rope_pushdown",
+   "name": "Single-Arm Rope Pushdown",
+   "ek": null,
+   "equipment": "cable",
+   "type": "weight_reps",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [],
+   "compound": false,
+   "incrementKg": 2.5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "one arm rope pushdown",
+    "single arm tricep rope pushdown",
+    "single rope pushdown"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand at a high pulley and hold one end of the rope with one hand.",
+    "Keep your elbow at your side and push the rope down until your arm is straight.",
+    "Let it up slowly. Finish all the reps, then change arms."
+   ]
+  }
+ },
+ {
+  "part": "C",
+  "rank": 14,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "smith_machine_close_grip_bench_press",
+   "name": "Smith Machine Close-Grip Bench Press",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [
+    "chest",
+    "front_delts"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "smith close grip bench",
+    "smith close grip press"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Lie on a flat bench and hold the bar with your hands shoulder-width apart.",
+    "Turn the bar to unlock it and lower it slowly to your lower chest.",
+    "Keep your elbows close to your body and press the bar up."
+   ]
+  }
+ },
+ {
+  "part": "E",
+  "rank": 15,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "cable_side_bend",
+   "name": "Cable Side Bend",
+   "ek": null,
+   "equipment": "cable",
+   "type": "weight_reps",
+   "primary": [
+    "obliques"
+   ],
+   "secondary": [
+    "lower_back"
+   ],
+   "compound": false,
+   "incrementKg": 2.5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "cable oblique bend",
+    "standing cable side bend"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand sideways to a low pulley and hold the handle in the near hand.",
+    "Bend slowly toward the pulley, without turning your body.",
+    "Pull yourself back up with your waist. Finish the reps, then change sides."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 16,
+  "picture": "RepDB single-arm-machine-shoulder-press",
+  "row": {
+   "key": "single_arm_machine_shoulder_press",
+   "name": "Single-Arm Machine Shoulder Press",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "front_delts"
+   ],
+   "secondary": [
+    "side_delts",
+    "triceps"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "side",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "one arm machine shoulder press",
+    "one arm shoulder press machine"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Sit with your back on the pad and hold one handle at shoulder height.",
+    "Press the handle up without leaning to the side.",
+    "Lower it slowly. Finish all the reps, then change arms."
+   ]
+  }
+ },
+ {
+  "part": "D",
+  "rank": 17,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "pendulum_squat",
+   "name": "Pendulum Squat",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "adductors"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "pendulum squat machine",
+    "plate loaded pendulum squat"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand on the foot plate with your back and shoulders against the pads.",
+    "Release the safety and bend your knees to swing down slowly.",
+    "Push through your whole foot to come up, and lock the safety when you finish."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 18,
+  "picture": "RepDB ez-bar-upright-row",
+  "row": {
+   "key": "ez_bar_upright_row",
+   "name": "EZ-Bar Upright Row",
+   "ek": null,
+   "equipment": "barbell",
+   "type": "weight_reps",
+   "primary": [
+    "side_delts"
+   ],
+   "secondary": [
+    "traps",
+    "biceps"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "ez upright row",
+    "ez bar upright rows",
+    "curl bar upright row"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Stand and hold the EZ-bar in front of your thighs with your palms facing you.",
+    "Pull the bar up close to your body, with your elbows leading.",
+    "Stop when your elbows reach shoulder height, then lower it slowly."
+   ]
+  }
+ },
+ {
+  "part": "B",
+  "rank": 19,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "neutral_grip_lat_pulldown",
+   "name": "Neutral-Grip Lat Pulldown",
+   "ek": null,
+   "equipment": "cable",
+   "type": "weight_reps",
+   "primary": [
+    "lats"
+   ],
+   "secondary": [
+    "biceps",
+    "upper_back"
+   ],
+   "compound": true,
+   "incrementKg": 2.5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "neutral grip pulldown",
+    "parallel grip pulldown",
+    "palms facing pulldown"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Sit with your thighs under the pads and hold the handles with your palms facing.",
+    "Pull the handles down to your upper chest and keep your chest up.",
+    "Let them up slowly until your arms are straight."
+   ]
+  }
+ },
+ {
+  "part": "A",
+  "rank": 20,
+  "picture": "none in part 1: steps only",
+  "row": {
+   "key": "plate_loaded_decline_chest_press",
+   "name": "Plate-Loaded Decline Chest Press",
+   "ek": null,
+   "equipment": "machine",
+   "type": "weight_reps",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "triceps",
+    "front_delts"
+   ],
+   "compound": true,
+   "incrementKg": 5,
+   "loadMode": "one",
+   "bwShare": 0,
+   "easier": null,
+   "harder": null,
+   "repCap": null,
+   "holdCapSec": null,
+   "distUnit": null,
+   "aliases": [
+    "plate loaded decline press",
+    "hammer strength decline press",
+    "iso lateral decline press"
+   ],
+   "linkNames": [],
+   "steps": [
+    "Load both sides and set the seat so the handles are at your lower chest.",
+    "Keep your back on the pad and press the handles forward and down.",
+    "Bend your elbows slowly to bring the handles back."
+   ]
+  }
+ }
+]
