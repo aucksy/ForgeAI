@@ -11,7 +11,8 @@
  * Owner and Staff may both import: adding members is front-desk work (auth/permissions.ts).
  */
 
-import { countOf } from '../../logic/plural';
+import { countOf, oneOrMany } from '../../logic/plural';
+import { t } from '../../lang/lang';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 import { csvFilename } from '../../logic/csv';
@@ -32,6 +33,7 @@ import {
   SKIP_BRANCH,
   templateCsv,
   termsPreview,
+  under18InFile,
   MAX_EXTRAS,
   usableExtras,
   type BranchRouting,
@@ -700,6 +702,7 @@ export function ImportMembersScreen() {
             dupMode={dupMode}
             setDupMode={setDupMode}
             branchOf={multi ? branchName : null}
+            today={today}
           />
 
           <RowsToCheck
@@ -800,6 +803,7 @@ function Review({
   dupMode,
   setDupMode,
   branchOf,
+  today,
 }: {
   rows: ImportRow[];
   counts: { add: number; duplicate: number; problem: number };
@@ -811,7 +815,9 @@ function Review({
   setDupMode: (m: 'skip' | 'fill') => void;
   /** #41: a gym with several branches: each row says where it goes. */
   branchOf: ((gymId: string) => string) | null;
+  today: string;
 }) {
+  const children = under18InFile(rows, dupMode, today);
   const totals = notMembers.filter((r) => r.why === 'total').map((r) => r.rowNumber);
   const strays = notMembers.filter((r) => r.why === 'stray').map((r) => r.rowNumber);
   const inGym = rows.filter((r) => r.existing !== null).length;
@@ -874,6 +880,18 @@ function Review({
           ]}
         />
       </div>
+
+      {/* R-1244: said, never refused: the desk asks after the import. */}
+      {children > 0 && (
+        <p data-testid="import-under-18" style={{ ...muted, color: color.ink, marginBottom: space.md }}>
+          {/* member-words */}
+          {oneOrMany(
+            children,
+            t('1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.'),
+            t('{n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member’s page.', { n: children }),
+          )}
+        </p>
+      )}
 
       {shown.length === 0 ? (
         <p style={muted}>No rows here.</p>

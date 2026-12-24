@@ -2085,4 +2085,19 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // R-1244: a member under 18 (logic/guardian.ts).
+  'Parent or guardian who agreed': 'Maata-pita ya guardian, jinhone haan kaha',
+  'This member is under 18. Ask a parent or guardian, then type their name.':
+    'Yeh member 18 saal se kam hai. Maata-pita ya guardian se poochhein, phir unka naam likhein.',
+  'This member is under 18. Type the name when a parent or guardian agrees.':
+    'Yeh member 18 saal se kam hai. Jab maata-pita ya guardian haan kahein, tab unka naam likhein.',
+  'Type the name of the parent or guardian who agreed. No parent here? Add this member when a parent or guardian agrees.':
+    'Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Unki haan ke baad is member ko jodein.',
+  '1 member in this file is under 18. Ask their parent or guardian, then add the name on the member’s page.':
+    'Is file mein 1 member 18 saal se kam hai. Unke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  '{n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member’s page.':
+    'Is file mein {n} members 18 saal se kam hain. Har ek ke maata-pita ya guardian se poochhein, phir member ke page par naam likhein.',
+  'Parent or guardian': 'Maata-pita ya guardian',
+  '{name} agreed on {day}': '{name} ne {day} ko haan kaha',
+  'Not asked yet. Add the name with "Edit".': 'Abhi poocha nahi. "Edit" se naam likhein.',
 };
