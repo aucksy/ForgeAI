@@ -28,9 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, deleteMail, setFeedbackStatus, webNeeds, webTotals, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
 import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
-import { aiCostRows, callRequest, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
+import { aiCostRows, callRequest, cleanupLines, mailOf, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -710,6 +710,196 @@ test('an owner who cannot sign in: counted on its own, listed on its own, closed
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM feedback').get().n, 1, 'feedback stays');
 });
 
+// ------------------------------------------------------------------ R-1196: emails to contact@mettleup.fit (deploy/mail saves them)
+const DAY = 86400000;
+const daysAgo = (n) => new Date(Date.now() - n * DAY).toISOString();
+let mailNo = 0;
+/** One saved email, as deploy/mail/worker.js writes it. -> its id */
+function putMail(db, { kind = 'person', status = 'mail', at = daysAgo(0.1), sortedAt = '', subject = 'Refund' } = {}) {
+  mailNo += 1;
+  const text = `From: Asha\nAddress: asha@example.com\nAnswer to: asha@example.com\nSubject: ${subject}\nProven: yes\n\nHello`;
+  return Number(db.raw.prepare("INSERT INTO feedback (at, source, text, app, device, screen, status, ip_hash, input, sorted_at) VALUES (?, 'email', ?, 'copy sent', 'asha@example.com', 'mail/contact', ?, ?, ?, ?)")
+    .run(at, text, status, `mail:${mailNo}`, kind, sortedAt).lastInsertRowid);
+}
+/** Each look is 11 minutes after the one before: "is HQ full" is counted one time in 10 minutes. */
+let lookAt = Date.now();
+const mailCounts = async (db) => {
+  const n = await webNeeds(db, lookAt += 11 * 60000);
+  return [n.mailsWaiting, n.mailsQuiet, n.mailFull];
+};
+const idsOf = async (db, status) => (await listFeedback(db, { status })).map((r) => r.id);
+
+test('R-1196: an email that the mail Worker saved is counted in HQ, and its card has sender, subject and text', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  const mailWorker = (await import('../mail/worker.js')).default;
+  const headers = { From: 'Asha <asha@example.com>', Subject: 'Refund', 'Message-ID': '<1@example.com>', 'Content-Type': 'text/plain' };
+  const raw = `${Object.entries(headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\nPlease call me.`;
+  await quiet(() => mailWorker.email({ from: 'asha@example.com', to: 'contact@mettleup.fit', headers: new Headers(headers), raw: new Response(raw).body, forward: async () => {} }, { WEB: db }));
+  assert.deepEqual(await mailCounts(db), [1, 0, false]);
+  const [row] = await listFeedback(db, { status: 'mail' });
+  assert.deepEqual([row.source, row.status, row.input, row.app], ['email', 'mail', 'person', 'copy sent']);
+  assert.deepEqual(mailOf(row.text), { from: 'Asha', address: 'asha@example.com', answerTo: 'asha@example.com', subject: 'Refund', proven: false, text: 'Please call me.' });
+});
+
+test('HQ is full: 200 emails of persons in 24 hours, 400 that wait, or 3,000 kept; one less is not full', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const day = d1(ALL_PANEL_MIGRATIONS);
+  for (let i = 0; i < 199; i += 1) putMail(day);
+  for (let i = 0; i < 200; i += 1) putMail(day, { kind: i % 2 ? 'robot' : 'doubt' });
+  putMail(day, { at: daysAgo(2) });
+  assert.deepEqual(await mailCounts(day), [200, 200, false], '199 in 24 hours');
+  putMail(day, { status: 'done' });
+  assert.deepEqual(await mailCounts(day), [200, 200, true], '200 in 24 hours, a closed one too');
+  const kept = d1(ALL_PANEL_MIGRATIONS);
+  for (let i = 0; i < 399; i += 1) putMail(kept, { at: daysAgo(5) });
+  for (let i = 0; i < 2600; i += 1) putMail(kept, { at: daysAgo(5), status: 'done', kind: i % 2 ? 'person' : 'doubt' });
+  assert.deepEqual(await mailCounts(kept), [399, 0, false], 'closed ones take no place of the waiting ones');
+  const last = putMail(kept, { at: daysAgo(5), status: 'spam' });
+  assert.deepEqual(await mailCounts(kept), [399, 0, true], '3,000 kept');
+  assert.equal(await deleteMail(kept, last), true);
+  assert.equal((await webNeeds(kept, lookAt)).mailFull, false, 'after "Delete" it is counted at once');
+  putMail(kept, { at: daysAgo(5) });
+  assert.equal((await webNeeds(kept, lookAt)).mailFull, true, '400 wait: seen at once');
+  const big = d1(ALL_PANEL_MIGRATIONS);
+  putMail(big, { at: daysAgo(5), status: 'done' });
+  big.raw.prepare('UPDATE feedback SET text = ?').run('x'.repeat(4000000));
+  assert.deepEqual(await mailCounts(big), [0, 0, true], '4 million letters');
+});
+
+test('HQ open the whole day: one look reads the waiting emails only; all of them are read one time in 10 minutes', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  for (let i = 0; i < 600; i += 1) putMail(db, { kind: i < 400 ? 'person' : 'robot' });
+  const asked = [];
+  const seen = { prepare: (sql) => {
+    asked.push(sql);
+    return db.prepare(sql);
+  } };
+  const all = () => asked.filter((sql) => /'mail:'/.test(sql)).length;
+  const t = Date.now();
+  for (let i = 0; i < 10; i += 1) await webNeeds(seen, t + i * 60000);
+  assert.equal(all(), 1);
+  asked.length = 0;
+  await webNeeds(seen, t + 10 * 60000);
+  assert.equal(all(), 1);
+  const plans = asked.filter((sql) => /FROM feedback/.test(sql)).map((sql) => db.raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail).join(' | '));
+  assert.ok(plans.length >= 4);
+  assert.deepEqual(plans.filter((p) => !/^SEARCH feedback USING (COVERING )?INDEX feedback_status \(status=\?\)$/.test(p)), ['SEARCH feedback USING INDEX feedback_ip (ip_hash>? AND ip_hash<?)']);
+  assert.equal(asked.filter((sql) => /'mail'/.test(sql)).length, 1, 'the others never ask for the status of an email');
+});
+
+test('the list of emails: the first 500, and it says when some are missing', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(ALL_PANEL_MIGRATIONS);
+  const e = env({ WEB: web });
+  const list = async (status) => (await api('GET', `/api/feedback?status=${status}`, null, e, fakeNet({ db: { hq_log: null } }))).json();
+  for (let i = 0; i < 500; i += 1) putMail(web, { kind: i < 400 ? 'person' : 'robot' });
+  let got = await list('mail');
+  assert.deepEqual([got.rows.length, got.more], [500, false]);
+  putMail(web, { status: 'done' });
+  got = await list('mail');
+  assert.deepEqual([got.rows.length, got.more, got.rows.filter((r) => r.status === 'mail').length], [500, true, 500]);
+  const add = web.raw.prepare("INSERT INTO feedback (at, source, text) VALUES (?, 'member', 'x')");
+  for (let i = 0; i < 201; i += 1) add.run(daysAgo(1));
+  assert.equal((await list('new')).rows.length, 200, 'the other lists as before');
+});
+
+test('a person asks us to delete their email: the row is gone, and only an email can be deleted this way', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(ALL_PANEL_MIGRATIONS);
+  const net = fakeNet({ db: { hq_log: null } });
+  const e = env({ WEB: web });
+  const id = putMail(web);
+  const other = putMail(web);
+  web.raw.prepare("INSERT INTO feedback (at, source, text) VALUES (?, 'member', 'Love the app')").run(daysAgo(1));
+  const fb = web.raw.prepare("SELECT id FROM feedback WHERE source = 'member'").get().id;
+  assert.equal((await api('POST', '/api/mail/delete', { id }, e, net)).status, 200);
+  const logged = JSON.parse(net.rpcCalls('hq_log').at(-1).init.body);
+  assert.equal(logged.p_action, 'mail_delete');
+  assert.ok(!/asha|Refund|Hello/i.test(JSON.stringify(logged)), 'the log holds the id only');
+  assert.ok(JSON.stringify(logged).includes(`"id":${id}`));
+  for (const bad of [fb, id, 0, 1.5, '1', null]) {
+    const res = await api('POST', '/api/mail/delete', { id: bad }, e, net);
+    assert.equal(res.status, 400, `${bad}`);
+  }
+  assert.deepEqual(web.raw.prepare('SELECT id FROM feedback ORDER BY id').all().map((r) => r.id), [other, fb], 'feedback and the other email stay');
+});
+
+test('an old email marked "Not real": there for 30 more days, and can be put back', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  const id = putMail(db, { at: daysAgo(60) });
+  const tap = new Date();
+  const later = (n) => new Date(tap.getTime() + n * DAY);
+  assert.equal(await setFeedbackStatus(db, id, 'spam', '', tap), true);
+  await nightlyWeb(db, later(29));
+  assert.deepEqual(await idsOf(db, 'mail'), [id], 'day 29: still there');
+  assert.equal(await setFeedbackStatus(db, id, 'mail', '', later(29)), true);
+  assert.deepEqual(await mailCounts(db), [1, 0, false]);
+  await nightlyWeb(db, later(31));
+  assert.deepEqual(await idsOf(db, 'mail'), [id], 'put back: it stays');
+  await setFeedbackStatus(db, id, 'spam', '', later(31));
+  await nightlyWeb(db, later(62));
+  assert.deepEqual(await idsOf(db, 'mail'), []);
+});
+
+test('nobody looked: on day 31 robots are gone; a person and a failed sender stay until 1 year', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  putMail(db, { kind: 'robot', at: daysAgo(31) });
+  putMail(db, { kind: 'robot', at: daysAgo(31), status: 'done' });
+  const young = putMail(db, { kind: 'robot', at: daysAgo(29) });
+  const person = putMail(db, { at: daysAgo(364) });
+  const doubt = putMail(db, { kind: 'doubt', at: daysAgo(364) });
+  putMail(db, { at: daysAgo(366) });
+  putMail(db, { kind: 'doubt', at: daysAgo(366) });
+  await nightlyWeb(db, new Date());
+  assert.deepEqual((await idsOf(db, 'mail')).sort((a, b) => a - b), [young, person, doubt]);
+});
+
+test('a count cannot be read: the three numbers of the emails are null, and the others still come', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(); // without 0005 the query about the emails fails
+  web.raw.exec("INSERT INTO leads (at, phone, gym, city, status) VALUES ('2026-11-04T08:00:00Z', '9800000001', 'A', '', 'new')");
+  const needs = await quiet(async () => (await api('GET', '/api/needs', null, env({ WEB: web }), fakeNet({ db: { hq_gyms: [] } }))).json());
+  assert.deepEqual([needs.mailsWaiting, needs.mailsQuiet, needs.mailFull, needs.leadsNew, needs.callsWaiting], [null, null, null, 1, 0]);
+});
+
+test('still works: the other lines and lists: no email stands under "Everything", "New" or another status', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  db.raw.exec(`INSERT INTO feedback (at, source, text, status, covered, screen) VALUES
+    ('2026-12-01T10:00:00Z', 'member', 'Love the app', 'new', '', ''), ('2026-12-01T09:00:00Z', 'admin', 'How?', 'question', 'no', ''),
+    ('2026-12-01T08:00:00Z', 'member', 'x', 'spam', '', ''), ('2026-12-01T07:00:00Z', 'member', 'y', 'done', '', ''),
+    ('2026-12-01T06:00:00Z', 'admin', 'Gym: Iron House', 'new', '', 'sign-in/call-me');`);
+  const before = [];
+  const look = async () => {
+    const lists = {};
+    for (const s of [null, 'new', 'question', 'spam', 'done', 'needs-reply', 'call-me']) lists[s ?? 'all'] = await idsOf(db, s);
+    const { mailsWaiting, mailsQuiet, mailFull, ...rest } = await webNeeds(db);
+    return JSON.stringify([lists, rest, (await webTotals(db, new Date())).feedback]);
+  };
+  before.push(await look());
+  const closed = putMail(db, { status: 'done', at: daysAgo(0.1) });
+  const spam = putMail(db, { status: 'spam', at: daysAgo(0.2) });
+  const robot = putMail(db, { kind: 'robot', at: daysAgo(0.3) });
+  const older = putMail(db, { at: daysAgo(3) });
+  const newer = putMail(db, { at: daysAgo(2) });
+  const doubt = putMail(db, { kind: 'doubt', at: daysAgo(1) });
+  assert.equal(await look(), before[0], 'words, counts and order as before');
+  assert.deepEqual(await idsOf(db, 'mail'), [newer, older, robot, doubt, closed, spam], 'waiting persons first, then other waiting ones, then closed; newest first');
+  const fb = db.raw.prepare("SELECT id FROM feedback WHERE text = 'Love the app'").get().id;
+  assert.equal(await setFeedbackStatus(db, fb, 'mail', '', new Date()), false, 'only an email can wait as an email');
+  assert.equal(await look(), before[0]);
+});
+
+test('still works: the nightly clean-up: feedback after 1 year, a call after 30 days, a demo request without a deal after 12 months', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const db = d1(ALL_PANEL_MIGRATIONS);
+  const add = db.raw.prepare("INSERT INTO feedback (at, source, text, status, sorted_at, screen) VALUES (?, 'member', ?, ?, ?, ?)");
+  add.run(daysAgo(366), 'over a year', 'new', '', '');
+  add.run(daysAgo(60), 'spam feedback', 'spam', daysAgo(59), '');
+  add.run(daysAgo(31), 'call', 'done', daysAgo(31), 'sign-in/call-me');
+  const lead = db.raw.prepare("INSERT INTO leads (at, phone, gym, city, status) VALUES (?, '9800000001', ?, '', ?)");
+  lead.run(daysAgo(366), 'A', 'lost');
+  lead.run(daysAgo(366), 'B', 'won');
+  putMail(db, { kind: 'robot', at: daysAgo(40) });
+  assert.deepEqual(await nightlyWeb(db, new Date()), { feedback: 1, leads: 1, aiUsage: 0 });
+  assert.deepEqual(db.raw.prepare('SELECT text FROM feedback').all().map((r) => r.text), ['spam feedback']);
+  assert.deepEqual(db.raw.prepare('SELECT gym FROM leads').all().map((r) => r.gym), ['B']);
+});
+
 test('HQ messages (R-243): checked words and links', () => {
   assert.equal(checkMessage({ title: 'Hi', body: 'Some words' }).error, 'BAD_TITLE');
   assert.equal(checkMessage({ title: 'New: gym timings', body: '' }).error, 'BAD_BODY');
@@ -747,7 +937,7 @@ test('HQ messages: send, list, take back; each step written in the log first', {
 });
 
 test('D1 nightly clean-up: old feedback, old leads without a deal, old AI use', { skip: !sqlite && 'no node:sqlite here' }, async () => {
-  const db = d1();
+  const db = d1(ALL_PANEL_MIGRATIONS);
   const now = new Date('2026-10-23T00:00:00Z');
   db.raw.exec(`INSERT INTO feedback (at, source, text) VALUES ('2025-10-01T00:00:00Z', 'member', 'old'), ('2026-10-01T00:00:00Z', 'member', 'new');
     INSERT INTO leads (at, phone, gym, city, status) VALUES ('2025-09-01T00:00:00Z', '9800000001', 'A', '', 'lost'),
@@ -1016,7 +1206,7 @@ test('Feedback shows the AI answer, the tap and "Needs reply"; a reply is saved,
 
   const needs = await (await api('GET', '/api/needs', null, e, n2)).json();
   // 2 help questions waiting; the answered one is the only other new feedback; 1 real new gym (not QA, not old).
-  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: 0, mailsQuiet: 0, mailFull: false, leadsNew: 1, feedbackNew: 1, helpNeedsReply: 2, gymsNew: 1, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 
   assert.equal((await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: ' ' }, e, n2)).status, 400);
   const sent = await api('POST', '/api/feedback/reply', { id: rows[0].id, reply: 'Yes, up to 30 days. Ask at the desk.' }, e, n2);
@@ -1099,7 +1289,7 @@ test('before panel migration 0009: Feedback still lists, a reply says it needs t
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: 'REPLY_NOT_READY' });
   const needs = await (await api('GET', '/api/needs', null, e, net)).json();
-  assert.deepEqual(needs, { callsWaiting: 0, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
+  assert.deepEqual(needs, { callsWaiting: 0, mailsWaiting: null, mailsQuiet: null, mailFull: null, leadsNew: 0, feedbackNew: 1, helpNeedsReply: null, gymsNew: 0, paymentsWaiting: null, paymentsToCheck: null, readLog: { on: false } });
 });
 
 // ------------------------------------------------------------------ F201 AI assistant credits (0071)
