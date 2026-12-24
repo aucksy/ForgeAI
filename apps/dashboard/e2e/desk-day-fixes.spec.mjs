@@ -873,10 +873,12 @@ async function whatsAppWay(page, on) {
 
 /** A gym on a server with PINs, the owner on Staff & sign-in. */
 async function pinGym(page, { whatsApp }) {
-  const way = await whatsAppWay(page, whatsApp);
+  // Off while the gym is made: with WhatsApp on, "Create my gym" asks for a code from WhatsApp first.
+  const way = await whatsAppWay(page, false);
   const server = await openApp(page);
   server.pinServer = true;
   await startOnlineGym(page);
+  way.on = whatsApp;
   return { server, way };
 }
 

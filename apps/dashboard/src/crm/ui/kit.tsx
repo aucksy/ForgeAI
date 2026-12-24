@@ -333,7 +333,8 @@ const TONE_TEXT: Record<Tone, string> = {
   accent: color.accentBright,
 };
 
-export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?: Tone }) {
+/** `wrap`: a name that people type can be longer than a phone is wide; it then takes a second line. */
+export function Pill({ children, tone = 'muted', wrap = false }: { children: ReactNode; tone?: Tone; wrap?: boolean }) {
   return (
     <span
       style={{
@@ -346,7 +347,8 @@ export function Pill({ children, tone = 'muted' }: { children: ReactNode; tone?:
         border: `1px solid ${color.border}`,
         borderRadius: radius.pill,
         padding: '3px 9px',
-        whiteSpace: 'nowrap',
+        whiteSpace: wrap ? 'normal' : 'nowrap',
+        overflowWrap: wrap ? 'anywhere' : undefined,
       }}
     >
       {children}

@@ -197,7 +197,8 @@ async function stopFor(env, ipHash, isDelete, now) {
  * running copy of this Worker has its own memory. -> D1's answer (no row changed = stopped).
  */
 function saveMessage(db, { at, v, ipHash, since, isDelete }) {
-  const day = `FROM feedback WHERE ${NEWEST_ROWS} AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'`;
+  // Emails to contact@ (R-1196) have their own limits, as in dayCounts.
+  const day = `FROM feedback WHERE ${NEWEST_ROWS} AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}' AND source <> 'email'`;
   const byDay = `(SELECT CASE WHEN n < ${BUSY_FROM} THEN ${PER_ADDRESS} WHEN n < ${ALL_PER_DAY} THEN ${FIRST_WHEN_BUSY} ELSE 0 END FROM (SELECT COUNT(*) AS n ${day} AND NOT (${IS_DELETE})))`;
   const most = isDelete
     ? `${DELETE_PER_ADDRESS} AND (SELECT COUNT(*) ${day} AND ${IS_DELETE}) < ${DELETE_PER_DAY}`

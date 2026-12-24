@@ -181,7 +181,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Freeze / extra days" to add days for a break or a gift. Pick the reason, then tap "Add days". Only the owner can do this. ' +
       '3. Tap "Member card" for an ID card with a QR code. ' +
       '4. Tap "Share app link" to send the app link on WhatsApp. ' +
-      '5. Under "Body measurements", tap "Add measurements" to save their weight and tape measurements. ' +
+      '5. Under "Body measurements", tap "Add measurements" (weight and tape). ' +
       '6. If they use the app, under "Full workout history" tap "Request workout report", then "Download full history" once their phone sends it. ' +
       '7. Tap "Archive member" when they leave. "Restore member" brings them back.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberDetail.tsx', 'apps/dashboard/src/crm/ui/screens/MemberMeasurements.tsx'],
@@ -192,7 +192,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See payments, dues and receipts (Money)',
     text:
       'Open Money. ' +
-      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
+      '"Collections" lists every payment. Pick the period, or search by receipt number, name or mobile. Tap "View receipt" on a payment, then "Send on WhatsApp" or "Print". The receipt shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
       '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
       '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',
@@ -218,7 +218,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Check a member in',
     text:
       'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
-      'You can also open the member\'s page and tap "Check in". ' +
+      'Or open the member\'s page and tap "Check in". ' +
       'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
       'A member scans it. A phone without the app sees how to get it. The app finds them by the mobile number in your Members list. ' +
       'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
@@ -285,7 +285,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See who already messaged a member on WhatsApp',
     text:
-      'A line like "Meena opened WhatsApp: Plan ending, 10:40 am" shows who already opened WhatsApp for that member. ' +
+      'A line like "Meena opened WhatsApp: Plan ending, 10:40 am" shows who opened WhatsApp for that member. ' +
       'It does not prove that the message was sent. ' +
       'From the 3rd message of a day phones stay silent, but "Gym closed" always shows a pop-up.',
     unreleased: 'db 0196: R-1199, true only after that database step is live',
@@ -357,7 +357,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Let new people pay online when they join',
     text:
       'Open Settings, then Payments. With your UPI ID added or a payment company connected, two switches show: "Take payments in the member app" and "Take payments when people join online". Both start on. ' +
-      'People who join online with your join link can then pay for their plan there, straight to your account. ' +
+      'People who join with your link can then pay for their plan there, straight to your account. ' +
       'On Today, "Joined online" says "Paid online". Check the filled-in details, then tap "Approve and make member". ' +
       'A payment straight to your UPI ID says "Check your bank before approving". ' +
       'A failed or unfinished payment says "Not paid": they pay at the desk and you tap "Make member". ' +
@@ -476,11 +476,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Read and reply to member messages, feedback and complaints (Member messages)',
     text:
       'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab of the MettleUp app. ' +
-      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many messages wait for a reply. ' +
+      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
       '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
       'The member reads your reply in the app, with a notification if they turned notifications on, and can write back. ' +
-      'Feedback sent without a name shows as "A member (name hidden)", but you can still reply to it.',
+      'Feedback sent without a name shows as "A member (name hidden)". You can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
   {
@@ -494,7 +494,7 @@ export const ALL_HELP_ARTICLES = [
       'If a member\'s app asks "Who should read it?", a question goes to "Gym owner" or one trainer by name (only that trainer is alerted). ' +
       'Feedback and complaints go to "Gym owner" or "Gym admin" (owner and front desk). Trainers never see feedback or complaints. ' +
       'Each such message says who it went to, like "To: Gym owner". ' +
-      'With no "To:" line, the older rule applies. The front desk reads questions and feedback. Trainers read only questions. Only the owner reads complaints. ' +
+      'With no "To:" line: The front desk reads questions and feedback. Trainers read only questions. Only the owner reads complaints. ' +
       'Workout questions sent to "A trainer" go to "Member questions". ' +
       'Messages are deleted 180 days after the last one, or when the member leaves.',
   },

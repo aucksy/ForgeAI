@@ -625,7 +625,11 @@ function RegisterRowView({
         )}
       </span>
       {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
-      {pass && <Pill tone="good">{t('{company} visit', { company: pass })}</Pill>}
+      {pass && (
+        <Pill tone="good" wrap>
+          {t('{company} visit', { company: pass })}
+        </Pill>
+      )}
       {view !== null && view.dueNowP > 0 && (
         <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
       )}

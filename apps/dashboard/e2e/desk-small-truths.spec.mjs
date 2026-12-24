@@ -46,6 +46,12 @@ async function go(page, path) {
   await see(page.getByRole('heading', { level: 1 }).first(), { timeout: 15_000 });
 }
 
+/** The panel's own look every 15 seconds finds no internet: from now on a payment is kept on this device. */
+async function knowsOffline(page) {
+  await wait(page, 16_000);
+  await see(page.getByRole('status').filter({ hasText: 'Offline: ' }), { timeout: 15_000 });
+}
+
 /** The page at `path`, loaded new, in this size and these colours. The gym was made on the phone size. */
 async function fresh(page, look, path, { lang = 'en' } = {}) {
   await page.setViewportSize({ width: look.width, height: look.height });
@@ -243,6 +249,7 @@ for (const look of LOOKS) {
       await expect.poll(() => server.records.has('enquiry:deskseries-1'), { timeout: 20_000 }).toBe(true);
       await page.context().setOffline(true);
       server.disconnect();
+      await knowsOffline(page);
       await page.getByRole('button', { name: 'Collect payment' }).first().tap();
       const pay = sheet(page, 'Collect payment');
       await pay.getByLabel('Amount received').fill('1000');
@@ -339,6 +346,31 @@ for (const look of LOOKS) {
       await expect(reloadButton(page)).toHaveCount(0);
     });
 
+    test('the internet drops while the last due is saved: the sheet says so, not "no dues"', async ({ page }) => {
+      const server = await openApp(page);
+      await startOnlineGym(page);
+      await addPlan(page, { name: 'Monthly', price: '1500' });
+      await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+      await sell(page, { received: '500' });
+      await expect.poll(() => server.records.has('enquiry:deskseries-1'), { timeout: 20_000 }).toBe(true);
+      await page.setViewportSize({ width: look.width, height: look.height });
+      await page.getByRole('button', { name: 'Collect payment' }).first().tap();
+      const pay = sheet(page, 'Collect payment');
+      await pay.getByLabel('Amount received').fill('1000');
+      server.disconnect();
+      await pay.getByRole('button', { name: 'Save payment' }).tap();
+      const said = pay.getByText('The internet dropped while saving', { exact: false });
+      await see(said, { timeout: 25_000 });
+      await expect(said).toContainText('Don\'t take this payment again');
+      await expect(pay.getByText('has no dues', { exact: false })).toHaveCount(0);
+      await shot(page, look, 'payment-dropped', said);
+      // It is sent once, by itself, when the internet is back.
+      await pay.getByRole('button', { name: 'Close' }).tap();
+      server.reconnect();
+      await wait(page, 16_000);
+      await expect.poll(() => server.rows('payment').filter((p) => p.amountP === 100_000).length, { timeout: 25_000 }).toBe(1);
+    });
+
     test('another branch opens only when all is sent; a search with many finds says so', async ({ page }) => {
       const net = new BranchNetwork();
       await net.attach(page.context());
@@ -370,6 +402,7 @@ for (const look of LOOKS) {
       await openMember(page, 'Asha Verma');
       offline = true;
       await page.context().setOffline(true);
+      await knowsOffline(page);
       await page.getByRole('button', { name: 'Collect payment' }).first().tap();
       const pay = sheet(page, 'Collect payment');
       await pay.getByLabel('Amount received').fill('1000');
