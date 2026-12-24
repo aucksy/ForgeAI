@@ -11,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -39,14 +38,19 @@ class RestSkipTest {
     RestCard.listener = null
   }
 
-  private fun shown(id: Int) = shadowOf(nm).getNotification(id)
+  /** By its number alone, as in ClosedAppDoneTest: "Rest is over" is posted with a tag. */
+  private fun shown(id: Int) = nm.activeNotifications.firstOrNull { it.id == id }?.notification
 
-  /** With the app closed ([app] false) and open, the rest and its card end, and the end that was planned rings nothing. */
+  /**
+   * With the app closed ([app] false) and open, the rest and its card end, and the end that was planned rings nothing.
+   * The rest ends 1 second from now: [RestCard.fireEnd] takes an end up to 1.5 seconds early, so with a Skip that does
+   * nothing it posts "Rest is over", and this test is red.
+   */
   private fun endedOnTheWatch(app: Boolean) {
     val told = mutableListOf<String>()
     if (app) RestCard.listener = { kind, _, _ -> told.add(kind) }
     val now = System.currentTimeMillis()
-    val ends = now + 60_000L
+    val ends = now + 1_000L
     RestCard.show(ctx, now - 1_000L, ends, "Bench Press, set 3")
     assertNotNull("the rest runs", RestCard.load(ctx))
     assertNotNull("its card shows", shown(RestCard.CARD_ID))
