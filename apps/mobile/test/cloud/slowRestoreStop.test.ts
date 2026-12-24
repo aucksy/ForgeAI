@@ -17,6 +17,9 @@ const h = vi.hoisted(() => ({
   store: new Map<string, string>(),
   docs: new Map<string, string>(),
   drive: null as Uint8Array | null,
+  uploads: 0,
+  /** Called right after a backup file is made. */
+  onSaved: null as null | (() => Promise<void>),
   /** Called before each write / read of a text file: a test holds the write (or the read) there. */
   onWrite: null as null | (() => Promise<void>),
   onRead: null as null | (() => Promise<void>),
@@ -37,6 +40,17 @@ vi.mock('@/backup/backupIo', () => ({
     },
   ),
 }));
+vi.mock('@/backup/backupSave', async (orig) => {
+  const real = (await orig()) as typeof import('@/backup/backupSave');
+  return {
+    ...real,
+    saveBackupZip: async (...a: Parameters<typeof real.saveBackupZip>) => {
+      const r = await real.saveBackupZip(...a);
+      await h.onSaved?.();
+      return r;
+    },
+  };
+});
 vi.mock('@/cloud/drive', () => ({
   DriveError: class extends Error {},
   isDriveConfigured: () => true,
@@ -46,6 +60,7 @@ vi.mock('@/cloud/drive', () => ({
   refuseEmptyOverwrite: () => null,
   newestDriveBackup: async () => null,
   uploadBackupFile: async (uri: string) => {
+    h.uploads += 1;
     h.drive = h.io.files.get(uri)!.slice();
     return new Date().toISOString();
   },
@@ -147,6 +162,8 @@ beforeEach(() => {
   h.onRead = null;
   h.onDownload = null;
   h.drive = null;
+  h.uploads = 0;
+  h.onSaved = null;
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
@@ -233,6 +250,26 @@ describe('"Restore from Drive" and an erase', () => {
     await erase();
     expect(h.io.files.has('file:///cache/drive-1.zip')).toBe(false);
   });
+});
+
+describe('"Back up now" and an erase', () => {
+  const upload = (): string[] => [...h.io.files.keys()].filter((k) => k.includes('drive-upload/'));
+
+  for (const erased of [false, true]) {
+    it(erased ? 'erased while the file is made: it does not go up, and it does not stay' : 'no erase: the file goes up one time, and does not stay', async () => {
+      await phone('Drive Owner');
+      workout('w-a');
+      const g = gate();
+      h.onSaved = g.hold;
+      const running = ended((await store()).getState().backupNow());
+      await g.reached;
+      if (erased) await erase();
+      g.open();
+      expect(await running).toBe(erased ? 'stopped' : 'done');
+      expect([h.uploads, h.drive !== null, upload()]).toEqual(erased ? [0, false, []] : [1, true, []]);
+      expect((await store()).getState().busy).toBe(false);
+    });
+  }
 });
 
 describe('a backup file put on the phone and an erase', () => {

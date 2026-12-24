@@ -328,6 +328,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       if (saved.kind === 'no-space') throw new PlainError(noSpaceText(saved.needBytes, saved.freeBytes));
       if (saved.kind === 'too-big') throw new PlainError(noSpaceText(saved.needBytes, 0));
       try {
+        stopIfErased(mark); // R-1132: erased while the file was made: it does not go up
         const at = await uploadBackupFile(saved.uri, saved.bytes, workouts);
         // R-1132: erased meanwhile: the time is not the empty phone's.
         if (mark === eraseMark()) {
