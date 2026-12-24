@@ -51,6 +51,14 @@ begin
   checks := checks + 1;
   fails := fails || pg_temp.t192_is('3desk', pg_temp.t192_bell(kd, 'open') || pg_temp.t192_bell(kd, 'history'), '');
 
+  -- 3b. It waits for 30 days at most (the bell keeps 30 days): on day 29 it is there, on day 31 it is gone.
+  update public.gym_alerts set created_at = now() - interval '29 days' where gym_id = g and kind = 'plan_payment_refused';
+  checks := checks + 2;
+  fails := fails || pg_temp.t192_is('3day29', pg_temp.t192_bell(ko, 'open'), 'plan_payment_refused:action');
+  update public.gym_alerts set created_at = now() - interval '31 days' where gym_id = g and kind = 'plan_payment_refused';
+  fails := fails || pg_temp.t192_is('3day31', pg_temp.t192_bell(ko, 'open') || pg_temp.t192_bell(ko, 'history'), '');
+  update public.gym_alerts set created_at = now() where gym_id = g and kind = 'plan_payment_refused';
+
   -- 4. The owner sends it again: the job is over.
   r := public.owner_report_mettleup_payment(ko, 'pro', 'monthly', 149900, 'T192PAY0002', 'upi');
   select payment_id into p2 from public.mettleup_payments where gym_id = g and reference = 'T192PAY0002';
