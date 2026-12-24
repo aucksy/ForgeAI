@@ -172,7 +172,7 @@ The panel's own receipt SHALL look, print and behave as before.
 
 #### Scenario: still works: the desk's paper and a GST invoice look the same
 - WHEN the desk opens a receipt and a tax invoice of a gym with a logo
-- THEN the pictures equal those before this change, with the logo, and each prints on one page
+- THEN the pictures equal those before this change, with the logo, and each prints on one page; only a cancelled plan now says "This plan was cancelled." in red above its dates, and its dates are grey
 
 #### Scenario: still works: the logo in the panel's header and in Branding
 - WHEN the owner saves or removes a logo in Branding
