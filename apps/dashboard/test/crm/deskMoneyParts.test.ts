@@ -3,7 +3,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { answerAsk, type AnswerData } from '../../src/crm/assistant/answer';
 import { emptySnapshot } from '../../src/crm/data/local';
@@ -16,6 +16,15 @@ import type { Member, Membership } from '../../src/crm/types';
 import { makeMember, makeMembership } from './fixtures';
 
 const TODAY = '2026-12-23';
+
+// The day of the code is the day of this test, whatever the real date is.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00+05:30`));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const gym = (members: Member[], memberships: Membership[]): AnswerData => {
   const snapshot = { ...emptySnapshot(0), members, memberships };
