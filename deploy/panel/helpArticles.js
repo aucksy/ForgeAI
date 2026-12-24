@@ -1000,7 +1000,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account backs up your data. When you sign in, MettleUp saves your workouts, routines and body weight automatically. ' +
+      'When you sign in, MettleUp backs up your workouts, routines and body weight automatically. ' +
       'On a new phone, sign in with the same account, and your workouts come back. ' +
       'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
       '"Download my data" saves one file with everything. ' +
@@ -1038,7 +1038,7 @@ export const ALL_HELP_ARTICLES = [
     unreleased: 'R-372: switched off 5 Nov 2026',
     title: 'See which muscles are ready for your next workout, and build a quick workout',
     text:
-      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting from the workouts you logged. Tap it to open "Ready for your next workout": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
+      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting. Tap it: the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
       'It uses only the workouts you logged; sleep and soreness are not counted. ' +
       'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from your previous workouts. Tap "Start this workout".',
     screens: ['apps/mobile/src/app/ready.tsx', 'apps/mobile/src/app/quick.tsx'],

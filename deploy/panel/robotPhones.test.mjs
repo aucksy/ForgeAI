@@ -20,6 +20,19 @@ test('the Android test that starts a real try (part u1023, flow uat1a) uses the 
   assert.deepEqual([...new Set(places)], [`${ROBOT_PREFIX}%02d`]);
 });
 
+// TF-306: the two phone settings run at the same time; the live server takes one ask a minute for a number.
+test('the two numbers of part u1131 never meet: not each other, and not those of the other phone setting', () => {
+  const part = android.slice(android.indexOf('part_u1131() {'), android.indexOf('uat_flow uatr1131p'));
+  assert.ok(part.includes('local own=0; [ "$QA_PROFILE" = owner ] && own=25'));
+  const add = (name) => {
+    const m = part.match(new RegExp(`${name}=\\$\\(printf '98765001%02d' \\$\\(\\( \\$\\(date \\+%s\\) % 25 \\+ own( \\+ 50)? \\)\\)\\)`));
+    assert.ok(m, name);
+    return m[1] ? 50 : 0;
+  };
+  const starts = [0, 25].flatMap((own) => [own + add('ps'), own + add('pk')]);
+  assert.deepEqual([...starts].sort((x, y) => x - y), [0, 25, 50, 75]);
+});
+
 test('markRobot: a number of the list gets the mark in front of its key, everybody else keeps the plain key', () => {
   assert.equal(markRobot('9876500100', 'abc'), 'robot-abc');
   assert.equal(markRobot('9876500199', 'abc'), 'robot-abc');
