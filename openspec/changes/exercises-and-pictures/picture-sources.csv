@@ -1,0 +1,162 @@
+batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared exercise,note
+1,in library,air_bike,Air Bike,machine,steps only,a RepDB,air-bike,
+1,in library,battle_ropes,Battle Ropes,other,steps only,a RepDB,battle-ropes,
+1,in library,copenhagen_plank,Copenhagen Plank,bodyweight,steps only,a RepDB,copenhagen-plank,"doubt: forearm points at the viewer, so it is hard to see"
+1,in library,dead_hang,Dead Hang,bodyweight,steps only,a RepDB,dead-hang,
+1,in library,elliptical,Elliptical,machine,steps only,a RepDB,elliptical-trainer,
+1,in library,high_knees,High Knees,bodyweight,steps only,a RepDB,high-knees,
+1,in library,hindu_push_up,Hindu Push-Up,bodyweight,steps only,a RepDB,downward-dog-to-upward-dog,"doubt: shows the V start and the chest-up end, not the swoop between"
+1,in library,jump_rope,Jump Rope,other,steps only,a RepDB,jump-rope,
+1,in library,neutral_grip_dumbbell_press,Neutral-Grip Dumbbell Press,dumbbell,steps only,a RepDB,close-grip-db-bench-press,"swap (RepDB draws arms-up first); side view, palms facing; same picture as Dumbbell Squeeze Press"
+1,in library,outdoor_cycling,Outdoor Cycling,other,steps only,a RepDB,cycling,
+1,in library,outdoor_run,Outdoor Run,bodyweight,steps only,a RepDB,running,
+1,in library,seated_barbell_overhead_extension,Seated Barbell Overhead Extension,barbell,steps + old line drawing,a RepDB,barbell-overhead-extension,
+1,in library,seated_knee_tuck,Seated Knee Tuck,bodyweight,steps only,a RepDB,bench-leg-pull-in,
+1,in library,treadmill_run,Treadmill Run,machine,steps only,a RepDB,treadmill-running,
+1,in library,walking,Walking,bodyweight,steps only,a RepDB,walking,
+1,in library,weighted_russian_twist,Weighted Russian Twist,dumbbell,steps only,a RepDB,kettlebell-russian-twist,"picture holds a kettlebell: add ""kettlebell"" to the first weight step"
+1,in library,barbell_21s,Barbell 21s,barbell,steps only,b share,barbell_curl (barbell-curl),full curl shown; the half reps are in the steps
+1,in library,hiking,Hiking,bodyweight,steps only,b share,walking (walking),same movement; no hill drawn
+1,in library,rkc_plank,RKC Plank,bodyweight,steps only,b share,plank (plank),same position; the hard squeeze cannot be drawn
+1,in library,weighted_back_extension,Weighted Back Extension,other,steps only,b share,back_extension (back-extension),"same movement, arms crossed on the chest; the plate is not drawn"
+1,in library,weighted_push_up,Weighted Push-Up,bodyweight,steps only,b share,push_up (push-up),same movement; the vest or plate is not drawn
+1,in library,burpee,Burpee,bodyweight,steps only,c own render,,RepDB draws only the push-up part: reads as a push-up
+1,in library,chest_supported_t_bar_row,Chest-Supported T-Bar Row,machine,steps only,c own render,,
+1,in library,decline_machine_chest_press,Decline Machine Chest Press,machine,steps + old line drawing,c own render,,
+1,in library,glute_kickback_machine,Glute Kickback Machine,machine,steps only,c own render,,
+1,in library,incline_machine_chest_press,Incline Machine Chest Press,machine,steps only,c own render,,
+1,in library,iso_lateral_chest_press,Iso-Lateral Chest Press,machine,steps only,c own render,,
+1,in library,iso_lateral_high_row,Iso-Lateral High Row,machine,steps only,c own render,,
+1,in library,leg_press_calf_raise,Leg Press Calf Raise,machine,steps + old line drawing,c own render,,
+1,in library,single_arm_overhead_cable_extension,Single-Arm Overhead Cable Extension,cable,steps + old line drawing,c own render,,
+1,in library,smith_machine_incline_press,Smith Machine Incline Press,machine,steps + old line drawing,c own render,,RepDB seat is upright: a shoulder press
+1,in library,standing_barbell_overhead_extension,Standing Barbell Overhead Extension,barbell,steps + old line drawing,c own render,,RepDB is seated
+1,in library,standing_leg_curl,Standing Leg Curl,machine,steps + old line drawing,c own render,,
+1,in library,straight_bar_cable_row,Straight-Bar Cable Row,cable,steps + old line drawing,c own render,,
+1,missing,behind_the_neck_lat_pulldown,Behind-the-Neck Lat Pulldown,cable,nothing (not in the app),a RepDB,behind-the-neck-lat-pulldown,rank 11. 
+1,missing,ez_bar_upright_row,EZ-Bar Upright Row,barbell (EZ),nothing (not in the app),a RepDB,ez-bar-upright-row,rank 18. 
+1,missing,single_arm_machine_shoulder_press,Single-Arm Machine Shoulder Press,machine,nothing (not in the app),a RepDB,single-arm-machine-shoulder-press,rank 16. 
+1,missing,single_leg_lying_leg_curl,Single-Leg Lying Leg Curl,machine,nothing (not in the app),a RepDB,single-leg-lying-leg-curl,rank 9. 
+1,missing,smith_machine_bulgarian_split_squat,Smith Machine Bulgarian Split Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-bulgarian-split,rank 8. 
+1,missing,smith_machine_reverse_lunge,Smith Machine Reverse Lunge,Smith machine,nothing (not in the app),a RepDB,smith-machine-reverse-lunge,rank 7. 
+1,missing,smith_machine_romanian_deadlift,Smith Machine Romanian Deadlift,Smith machine,nothing (not in the app),a RepDB,smith-machine-rdl,rank 6. swap (RepDB draws the bent position first)
+1,missing,high_to_low_cable_fly,High-to-Low Cable Fly,cable,nothing (not in the app),b share,cable_fly (cable-fly),"rank 12. pulleys high, hands meet low: exactly this"
+1,missing,cable_side_bend,Cable Side Bend,cable,nothing (not in the app),c own render,,rank 15. cable column and handle are ready
+1,missing,neutral_grip_lat_pulldown,Neutral-Grip Lat Pulldown,cable,nothing (not in the app),c own render,,rank 19. nearest picture has a narrow V handle
+1,missing,pendulum_squat,Pendulum Squat,plate-loaded machine,nothing (not in the app),c own render,,rank 17. 
+1,missing,plate_loaded_decline_chest_press,Plate-Loaded Decline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 20. 
+1,missing,plate_loaded_incline_chest_press,Plate-Loaded Incline Chest Press,plate-loaded machine,nothing (not in the app),c own render,,rank 3. 
+1,missing,plate_loaded_shoulder_press,Plate-Loaded Shoulder Press,plate-loaded machine,nothing (not in the app),c own render,,rank 2. nearest picture is a weight-stack machine
+1,missing,plate_loaded_t_bar_row,Plate-Loaded T-Bar Row,plate-loaded machine,nothing (not in the app),c own render,,rank 1. the other helper makes it (wt-tbar-clip)
+1,missing,single_arm_machine_row,Single-Arm Machine Row,machine,nothing (not in the app),c own render,,rank 5. nearest picture pulls both arms; start from the iso_lateral_row recipe
+1,missing,single_arm_rope_pushdown,Single-Arm Rope Pushdown,cable,nothing (not in the app),c own render,,"rank 13. nearest picture has a handle, not a rope; start from the rope_triceps_pushdown recipe"
+1,missing,single_leg_seated_leg_curl,Single-Leg Seated Leg Curl,machine,nothing (not in the app),c own render,,rank 10. nearest picture moves both legs
+1,missing,smith_machine_close_grip_bench_press,Smith Machine Close-Grip Bench Press,Smith machine,nothing (not in the app),c own render,,rank 14. nearest picture has a wide grip
+1,missing,v_squat_machine,V-Squat Machine,plate-loaded machine,nothing (not in the app),c own render,,rank 4. 
+2,in library,assisted_chin_up,Assisted Chin-Up,machine,steps only,c own render,,
+2,in library,barbell_spider_curl,Barbell Spider Curl,barbell,steps + old line drawing,c own render,,
+2,in library,behind_the_head_skull_crusher,Behind-the-Head Skull Crusher,barbell,steps + old line drawing,c own render,,
+2,in library,belt_squat,Belt Squat,machine,steps only,c own render,,
+2,in library,cable_hip_adduction,Cable Hip Adduction,cable,steps + old line drawing,c own render,,
+2,in library,cable_preacher_curl,Cable Preacher Curl,cable,steps + old line drawing,c own render,,
+2,in library,cable_shrug,Cable Shrug,cable,steps + old line drawing,c own render,,
+2,in library,cable_skull_crusher,Cable Skull Crusher,cable,steps + old line drawing,c own render,,
+2,in library,cable_woodchop,Cable Woodchop,cable,steps only,c own render,,
+2,in library,chest_supported_reverse_fly,Chest-Supported Reverse Fly,dumbbell,steps + old line drawing,c own render,,"RepDB stands bent over, no bench"
+2,in library,curtsy_lunge,Curtsy Lunge,dumbbell,steps only,c own render,,
+2,in library,decline_dumbbell_skull_crusher,Decline Dumbbell Skull Crusher,dumbbell,steps + old line drawing,c own render,,
+2,in library,decline_oblique_crunch,Decline Oblique Crunch,bodyweight,steps + old line drawing,c own render,,
+2,in library,dumbbell_leg_curl,Dumbbell Leg Curl,dumbbell,steps only,c own render,,
+2,in library,hand_gripper,Hand Gripper,other,steps only,c own render,,
+2,in library,handstand_push_up,Handstand Push-Up,bodyweight,steps only,c own render,,"RepDB uses parallettes, no wall"
+2,in library,incline_bench_preacher_curl,Incline Bench Preacher Curl,dumbbell,steps + old line drawing,c own render,,
+2,in library,incline_y_raise,Incline Y-Raise,dumbbell,steps only,c own render,,
+2,in library,jm_press,JM Press,barbell,steps + old line drawing,c own render,,
+2,in library,kneeling_cable_pulldown,Kneeling Cable Pulldown,cable,steps only,c own render,,
+2,in library,kneeling_cable_triceps_extension,Kneeling Cable Triceps Extension,cable,steps only,c own render,,
+2,in library,lying_cable_curl,Lying Cable Curl,cable,steps + old line drawing,c own render,,
+2,in library,machine_pullover,Machine Pullover,machine,steps only,c own render,,
+2,in library,meadows_row,Meadows Row,barbell,steps only,c own render,,
+2,in library,plank_shoulder_tap,Plank Shoulder Tap,bodyweight,steps only,c own render,,
+2,in library,reverse_grip_bench_press,Reverse-Grip Bench Press,barbell,steps + old line drawing,c own render,,
+2,in library,reverse_hack_squat,Reverse Hack Squat,machine,steps only,c own render,,
+2,in library,reverse_preacher_curl,Reverse Preacher Curl,barbell,steps only,c own render,,
+2,in library,rotary_torso_machine,Rotary Torso Machine,machine,steps only,c own render,,
+2,in library,seated_dumbbell_calf_raise,Seated Dumbbell Calf Raise,dumbbell,steps + old line drawing,c own render,,
+2,in library,single_arm_cable_preacher_curl,Single-Arm Cable Preacher Curl,cable,steps only,c own render,,
+2,in library,sled_pull,Sled Pull,other,steps only,c own render,,RepDB draws a sled row
+2,in library,smith_machine_deadlift,Smith Machine Deadlift,machine,steps + old line drawing,c own render,,RepDB Smith picture starts at the knees (a Romanian deadlift)
+2,in library,smith_machine_good_morning,Smith Machine Good Morning,machine,steps + old line drawing,c own render,,RepDB end is a squat
+2,in library,stomach_vacuum,Stomach Vacuum,bodyweight,steps + old line drawing,c own render,,
+2,in library,swimming,Swimming,bodyweight,steps only,c own render,,no honest picture possible (no water): keep steps only
+2,in library,toes_to_bar,Toes to Bar,bodyweight,steps only,c own render,,RepDB end has bent knees
+2,in library,trap_bar_shrug,Trap Bar Shrug,barbell,steps only,c own render,,
+2,in library,waiter_curl,Waiter Curl,dumbbell,steps only,c own render,,
+2,in library,zottman_curl,Zottman Curl,dumbbell,steps + old line drawing,c own render,,RepDB never shows the curl
+3,missing,b_stance_romanian_deadlift,B-Stance Romanian Deadlift,dumbbell,nothing (not in the app),a RepDB,double-db-kickstand-deadlift,swap
+3,missing,band_row,Band Row,band,nothing (not in the app),a RepDB,banded-standing-row,
+3,missing,bodyweight_reverse_lunge,Bodyweight Reverse Lunge,bodyweight,nothing (not in the app),a RepDB,bodyweight-reverse-lunge,
+3,missing,close_stance_leg_press,Close-Stance Leg Press,plate-loaded machine,nothing (not in the app),a RepDB,close-stance-leg-press,
+3,missing,hack_squat_calf_raise,Hack Squat Calf Raise,plate-loaded machine,nothing (not in the app),a RepDB,hack-squat-calf-raise,
+3,missing,high_foot_leg_press,High-Foot Leg Press,plate-loaded machine,nothing (not in the app),a RepDB,high-foot-leg-press,
+3,missing,kettlebell_deadlift,Kettlebell Deadlift,kettlebell,nothing (not in the app),a RepDB,kettlebell-deadlift,
+3,missing,kettlebell_front_squat,Kettlebell Front Squat,kettlebell,nothing (not in the app),a RepDB,one-arm-kettlebell-front-squat,"one kettlebell, one hand"
+3,missing,kettlebell_overhead_press,Kettlebell Overhead Press,kettlebell,nothing (not in the app),a RepDB,double-kettlebell-overhead-press,two kettlebells
+3,missing,kettlebell_row,Kettlebell Row,kettlebell,nothing (not in the app),a RepDB,one-arm-kettlebell-row,
+3,missing,power_clean,Power Clean,barbell,nothing (not in the app),a RepDB,clean,"standing catch, so it is a power clean"
+3,missing,renegade_row,Renegade Row,dumbbell,nothing (not in the app),a RepDB,renegade-row,
+3,missing,seal_row,Seal Row,barbell,nothing (not in the app),a RepDB,bench-pull,
+3,missing,seated_overhead_ez_bar_extension,Seated Overhead EZ-Bar Extension,barbell (EZ),nothing (not in the app),a RepDB,ez-bar-overhead-extension,
+3,missing,smith_machine_front_squat,Smith Machine Front Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-front-squat,
+3,missing,wide_stance_leg_press,Wide-Stance Leg Press,plate-loaded machine,nothing (not in the app),a RepDB,wide-stance-leg-press,
+3,missing,zercher_squat,Zercher Squat,barbell,nothing (not in the app),a RepDB,zercher-squat,
+3,missing,plate_loaded_lateral_raise,Plate-Loaded Lateral Raise,plate-loaded machine,nothing (not in the app),b share,machine_lateral_raise (plate-loaded-lateral-raise),that picture is already a plate-loaded machine
+3,missing,weighted_plank,Weighted Plank,other,nothing (not in the app),b share,plank (plank),the plate is not drawn
+3,missing,band_curl,Band Curl,band,nothing (not in the app),c own render,,"RepDB ""standing curl"" is a leg curl"
+3,missing,band_lat_pulldown,Band Lat Pulldown,band,nothing (not in the app),c own render,,
+3,missing,band_pull_apart,Band Pull-Apart,band,nothing (not in the app),c own render,,RepDB start and end look the same
+3,missing,band_pushdown,Band Pushdown,band,nothing (not in the app),c own render,,
+3,missing,cable_external_rotation,Cable External Rotation,cable,nothing (not in the app),c own render,,RepDB is WRONG: it draws the inward turn
+3,missing,cable_romanian_deadlift,Cable Romanian Deadlift,cable,nothing (not in the app),c own render,,
+3,missing,dumbbell_external_rotation,Dumbbell External Rotation,dumbbell,nothing (not in the app),c own render,,
+3,missing,dumbbell_thruster,Dumbbell Thruster,dumbbell,nothing (not in the app),c own render,,"RepDB is a push press, no squat"
+3,missing,ez_bar_cable_curl,EZ-Bar Cable Curl,cable,nothing (not in the app),c own render,,
+3,missing,frog_pump,Frog Pump,bodyweight,nothing (not in the app),c own render,,
+3,missing,hanging_oblique_raise,Hanging Oblique Raise,bodyweight,nothing (not in the app),c own render,,
+3,missing,kneeling_high_cable_row,Kneeling High Cable Row,cable,nothing (not in the app),c own render,,"RepDB cable is level, not high"
+3,missing,kneeling_leg_curl,Kneeling Leg Curl,machine,nothing (not in the app),c own render,,
+3,missing,plate_loaded_single_arm_pulldown,Plate-Loaded Single-Arm Pulldown,plate-loaded machine,nothing (not in the app),c own render,,
+3,missing,recumbent_bike,Recumbent Bike,machine,nothing (not in the app),c own render,,
+3,missing,reverse_grip_smith_machine_row,Reverse-Grip Smith Machine Row,Smith machine,nothing (not in the app),c own render,,RepDB grip looks overhand
+3,missing,rope_cable_row,Rope Cable Row,cable,nothing (not in the app),c own render,,
+3,missing,single_arm_machine_preacher_curl,Single-Arm Machine Preacher Curl,machine,nothing (not in the app),c own render,,
+3,missing,single_leg_standing_calf_raise_machine,Single-Leg Standing Calf Raise (Machine),machine,nothing (not in the app),c own render,,
+3,missing,smith_machine_seated_calf_raise,Smith Machine Seated Calf Raise,Smith machine,nothing (not in the app),c own render,,
+3,missing,smith_machine_sumo_squat,Smith Machine Sumo Squat,Smith machine,nothing (not in the app),c own render,,
+3,missing,tibialis_raise,Tibialis Raise,bodyweight,nothing (not in the app),c own render,,RepDB is seated with a kettlebell
+3,missing,vertical_leg_press,Vertical Leg Press,plate-loaded machine,nothing (not in the app),c own render,,
+4,missing,band_hip_thrust,Band Hip Thrust,band,nothing (not in the app),a RepDB,banded-hip-thrust,band above the knees
+4,missing,barbell_thruster,Barbell Thruster,barbell,nothing (not in the app),a RepDB,thruster,
+4,missing,behind_the_neck_press,Behind-the-Neck Press,barbell,nothing (not in the app),a RepDB,behind-the-neck-press,
+4,missing,chest_supported_smith_machine_row,Chest-Supported Smith Machine Row,Smith machine,nothing (not in the app),a RepDB,chest-supported-smith-machine-row,
+4,missing,clean_and_jerk,Clean and Jerk,barbell,nothing (not in the app),a RepDB,clean-and-jerk,
+4,missing,cossack_squat,Cossack Squat,bodyweight,nothing (not in the app),a RepDB,cossack-squat,
+4,missing,deficit_deadlift,Deficit Deadlift,barbell,nothing (not in the app),a RepDB,deficit-deadlift,
+4,missing,dragon_flag,Dragon Flag,bodyweight,nothing (not in the app),a RepDB,dragon-flag,
+4,missing,hang_clean,Hang Clean,barbell,nothing (not in the app),a RepDB,hang-clean,
+4,missing,kettlebell_curl,Kettlebell Curl,kettlebell,nothing (not in the app),a RepDB,double-kettlebell-bicep-curl,two kettlebells
+4,missing,lying_side_lateral_raise,Lying Side Lateral Raise,dumbbell,nothing (not in the app),a RepDB,side-lying-lateral-raise,
+4,missing,reverse_plank,Reverse Plank,bodyweight,nothing (not in the app),a RepDB,reverse-plank,a hold
+4,missing,ski_machine,Ski Machine,machine,nothing (not in the app),a RepDB,ski-erg,
+4,missing,snatch,Snatch,barbell,nothing (not in the app),a RepDB,snatch,
+4,missing,band_chest_press,Band Chest Press,band,nothing (not in the app),c own render,,
+4,missing,band_face_pull,Band Face Pull,band,nothing (not in the app),c own render,,
+4,missing,band_lateral_raise,Band Lateral Raise,band,nothing (not in the app),c own render,,
+4,missing,bear_crawl,Bear Crawl,bodyweight,nothing (not in the app),c own render,,RepDB hand waves in the air
+4,missing,cable_shoulder_press,Cable Shoulder Press,cable,nothing (not in the app),c own render,,
+4,missing,glute_ham_raise,Glute-Ham Raise,bodyweight machine,nothing (not in the app),c own render,,
+4,missing,kettlebell_snatch,Kettlebell Snatch,kettlebell,nothing (not in the app),c own render,,
+4,missing,landmine_rotation,Landmine Rotation,barbell,nothing (not in the app),c own render,,
+4,missing,single_arm_pec_deck_fly,Single-Arm Pec Deck Fly,machine,nothing (not in the app),c own render,,
+4,missing,snatch_grip_deadlift,Snatch-Grip Deadlift,barbell,nothing (not in the app),c own render,,
+4,missing,standing_hip_abduction_machine,Standing Hip Abduction Machine,machine,nothing (not in the app),c own render,,RepDB has no machine
