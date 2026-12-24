@@ -459,7 +459,7 @@ describe('F462 the rest', () => {
     expect(plan.useMemberPlan.getState().bought?.by).toBe('u1');
   });
 
-  it('every sign-in, the sign-out and the account delete call it', () => {
+  it('every sign-in, the sign-out, the account delete and a dead account that the phone forgets call it', () => {
     const read = (f: string): string => readFileSync(resolve(__dirname, '../../src', f), 'utf8').replace(/\r\n/g, '\n');
     const adopt = read('cloud/account.ts');
     const body = adopt.slice(adopt.indexOf('export async function adoptSignIn'));
@@ -468,5 +468,7 @@ describe('F462 the rest', () => {
     expect(acc).toMatch(/function plusAfterSignOut\(\): void \{\n {2}void import\('@\/plan\/planSync'\)\n {4}\.then\(\(m\) => m\.followOwnedAfterAccountChange\(\)\)/);
     expect(acc).toMatch(/await signOutAccount\(\);\n\s+plusAfterSignOut\(\);/);
     expect(acc).toMatch(/const what = await deleteAccount\(\);\n\s+stopWatchingCloudCopy\(\);\n\s+plusAfterSignOut\(\);/);
+    const gone = acc.slice(acc.indexOf('  accountForgotten: () => {'));
+    expect(gone.slice(0, gone.indexOf('\n  },\n'))).toContain('plusAfterSignOut();');
   });
 });

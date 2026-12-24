@@ -66,7 +66,20 @@ describe('E9 on the Gym tab: what "Try again" does with each answer', () => {
   });
 
   it("'offline' -> the offline line; NEGATIVE: never a reload that would drop the card", () => {
-    expect(deskTryAgainStep('offline')).toEqual({ reload: false, line: COME_BACK_WORDS.offline });
+    expect(deskTryAgainStep('offline')).toEqual({ reload: false, line: 'You are offline. Tap “Refresh” when you are back online.' });
+  });
+
+  it('join-one-journey F475: a gym error has its own line, never "You are offline"', () => {
+    expect(deskTryAgainStep('noAnswer')).toEqual({ reload: false, line: 'The gym did not answer. Wait a moment, then tap “Refresh”.' });
+  });
+
+  it('join-one-journey F475: the gym removed the join: the card lets the gym go (its join screen shows), no line and no second read', () => {
+    expect(deskTryAgainStep('gone')).toEqual({ reload: false, line: null, gone: true });
+    expect(deskAskStep({ ok: false, problem: 'GONE' }, 'Crispy Curves', 5)).toEqual({ answer: null, reload: false, line: null, blocked: false, gone: true });
+  });
+
+  it('join-one-journey F475: a slow gym on "Ask the desk to add me": the ask stays, with its words', () => {
+    expect(deskAskStep({ ok: false, problem: 'NO_ANSWER' }, 'Crispy Curves', 5)).toEqual({ answer: null, reload: false, line: FRONT_DESK_WORDS.askFailed, blocked: false });
   });
 
   it("'in' (W9: the plan shows here), 'declined' (E11) and 'notSent' -> the card reads again", () => {

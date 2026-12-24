@@ -49,8 +49,8 @@ export default function QaPlan() {
       if (p.find) setQaFind(p);
       // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|notlisted|off) for the decline phone tests.
       if (p.mship) setQaMembership(p, true);
-      // R-1103 lab proof: a made-up "Request sent" for "Ask the desk to add me" (desk=sent|off).
-      if (p.desk) setQaDesk(p, true);
+      // R-1103, F475, F477: the gym's made-up answer to "Ask the desk to add me" (desk= now, deskNext= from the next start).
+      if (p.desk || p.deskNext) setQaDesk(p, true);
     } else if (p.find && isQaJoinProofBuild()) {
       // R-1059: the 'joinProof' stand-in: only the made-up WhatsApp answer, no plan pages.
       setQaFind(p);

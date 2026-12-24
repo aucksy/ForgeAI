@@ -156,3 +156,33 @@ export async function apiAppLimits(): Promise<CopyAnswer<unknown>> {
   // Short: it is read in the background, and a slow answer only means the kept one is used.
   return rpc('app_limits', undefined, 8000);
 }
+
+/** What the server says about an account (0175 member_account_state). `at` = when its test gym reset it (milliseconds). */
+export type AccountState = { state: 'here' } | { state: 'gone' } | { state: 'reset'; at: number };
+
+/** Short: a button waits for it, and no answer only means that nothing changes. */
+export const ACCOUNT_STATE_MS = 3000;
+
+/**
+ * join-one-journey F474, F475: is this stored account still on the server? Also for a phone whose sign-in is lost.
+ * Only the exact answers count: a server without 0175 is 'not-ready', and anything odd is 'refused'. The limit also
+ * holds while the client renews an old sign-in. Never throws.
+ */
+export async function apiAccountState(userId: string, limitMs: number = ACCOUNT_STATE_MS): Promise<CopyAnswer<AccountState>> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const late = new Promise<CopyAnswer<unknown>>((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false, failure: 'offline' }), limitMs);
+  });
+  try {
+    const r = await Promise.race([rpc('member_account_state', { p_user: userId }, limitMs), late]);
+    if (!r.ok) return { ok: false, failure: r.failure };
+    const d = r.data as { state?: unknown; at?: unknown } | null | undefined;
+    if (d?.state === 'here') return { ok: true, data: { state: 'here' } };
+    if (d?.state === 'gone') return { ok: true, data: { state: 'gone' } };
+    if (d?.state === 'reset' && typeof d.at === 'number' && Number.isFinite(d.at)) return { ok: true, data: { state: 'reset', at: d.at } };
+    console.warn('[ForgeErr] account: the answer about the stored account could not be read');
+    return { ok: false, failure: 'refused' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

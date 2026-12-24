@@ -135,13 +135,22 @@ export function isJoinDeclined(a: MembershipAnswer | null | undefined): boolean 
 }
 
 /** 1b (design E7): what a fresh read says about her desk request. 'in' = she is a member now. PURE. */
-export type DeskRead = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline';
+export type DeskRead = 'in' | 'waiting' | 'declined' | 'notSent' | FailedRead;
+
+/**
+ * join-one-journey F475: a read with no answer. 'offline' = the call never reached a server; 'noAnswer' = a slow or
+ * failing server; 'gone' = the gym no longer knows this phone (it removed the join).
+ */
+export type FailedRead = 'offline' | 'noAnswer' | 'gone';
+
+/** The relink alone (gymApi.apiRelinkRead), with the true reason when it did not link her. */
+export type RelinkRead = 'linked' | 'notLinked' | FailedRead;
 
 /**
  * 1b (design E7, E8): a membership answer as a desk-request read. A waiting "Joined online" request also counts as
  * 'waiting' (review P7: never a second request while one waits). Any other answer that is not in: 'notSent'. PURE.
  */
-export function deskReadOf(a: MembershipAnswer): Exclude<DeskRead, 'offline'> {
+export function deskReadOf(a: MembershipAnswer): Exclude<DeskRead, FailedRead> {
   if (a.ok) return 'in';
   if (a.problem !== 'NOT_ON_ROSTER') return 'notSent';
   if (a.deskAsk || a.joinWaiting) return 'waiting';

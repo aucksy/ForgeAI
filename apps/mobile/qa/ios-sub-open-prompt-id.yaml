@@ -1,0 +1,26 @@
+# Sub-flow (called with runFlow; not a part of its own). ios-sub-open-prompt.yaml for a page that is known by a testID: call
+# this right after openLink with WAIT = the testID on the page that the link opens. It taps Open whenever iOS asks "Open in
+# MettleUp?", until that page shows (about 60 s), and then the page must be there. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: "${WAIT}"
+    times: 7
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      # in-view: a 2 s pause of the loop only; the strict wait follows the loop
+      - extendedWaitUntil:
+          visible:
+            id: "${WAIT}"
+          timeout: 2000
+          optional: true
+# in-view: the page opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "${WAIT}"
+    timeout: 30000
