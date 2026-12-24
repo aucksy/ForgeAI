@@ -86,6 +86,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Stay at ${TGYM}$"
+# in-view: the button was brought into view by the two looks above
 - tapOn:
     id: "join-stay"
 # in-view: the row at the top of the Gym tab

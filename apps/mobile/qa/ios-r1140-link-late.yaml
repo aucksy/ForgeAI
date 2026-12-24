@@ -5,7 +5,7 @@
 # After the tap on "Join and verify with WhatsApp" nothing is touched: no second tap may do the work of the later try.
 # NEGATIVE: WhatsApp never opens, and "We could not verify your number" never shows.
 # The form steps are copied from ios-sub-join-quiet-form.yaml up to its first tap on the button: that file then waits until the form
-# goes and taps again, and here the form stays. Keep the two the same.
+# goes and taps again, and here the form stays. Keep the steps the same.
 # The number is made up, and no server is asked about it. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -58,8 +58,10 @@ appId: com.mettleup.app
       notVisible:
         id: "join-quiet-first"
     commands:
+      # in-view: the name row is the first row of the form, and the form is at its top
       - tapOn:
           id: "join-quiet-name-row"
+# in-view: the first box of the form, which is at its top
 - tapOn:
     id: "join-quiet-first"
 - eraseText: 45
@@ -87,6 +89,7 @@ appId: com.mettleup.app
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml): JoinQuiet puts a
 # "Done" bar over it (testID join-quiet-done, iPhone only). Android closes its keyboard as before (it is open here, so
 # this is not Android's Back).
+# in-view: the bar over the iPhone's open number pad, in front of the page; Android has none
 - runFlow:
     when:
       visible:
@@ -105,6 +108,7 @@ appId: com.mettleup.app
     env:
       FIND: "join-quiet-privacy"
 # Later flows expect the gym features on (trainers, crowd, news), as the old form's switches were.
+# in-view: the row right under the line just looked for; this flow does not need the switch
 - runFlow:
     when:
       visible:
@@ -114,6 +118,12 @@ appId: com.mettleup.app
       - tapOn:
           id: "join-quiet-benefits-all"
 # D3: the 18+ box shows here only when this phone has no tick yet (the sign-in screen normally took it).
+# It may be absent on purpose: the sign-in took the tick.
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - runFlow:
     when:
       visible:
@@ -132,6 +142,7 @@ appId: com.mettleup.app
       FIND: "join-quiet-go"
 # in-view: the button just brought into view by the look right above
 - assertVisible: "^Join and verify with WhatsApp$"
+# in-view: the button was brought into view by the look above
 - tapOn:
     id: "join-quiet-go"
 # ================================================================ 3. No answer from the gym: the form stays with the line
