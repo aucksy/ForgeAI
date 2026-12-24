@@ -116,7 +116,7 @@ test('R-1180: "Needs you", the bell and the join alert say what opens, and that 
   assert.ok(text('bell-to-do-list').includes(desk));
   assert.ok(text('needs-you-alerts').includes("A tap on a line opens that person's request. If several people wait, it shows their list."));
   const join = text('alerts-when-someone-joins');
-  for (const w of ['you get one alert, also if you chose "Once a day"', 'on your member list, it comes within about 2 minutes', 'waits about 5 minutes', 'only the alert for that request', 'every 10 minutes']) {
+  for (const w of ['you get one alert, even if you chose "Once a day"', 'on your member list, it comes within about 2 minutes', 'waits about 5 minutes', 'only the alert for that request', 'every 10 minutes']) {
     assert.ok(join.includes(w), `the join alert article misses ${w}`);
   }
   assert.equal(matchPages('alert when someone joins my gym', 'admin')[0].id, 'alerts-when-someone-joins');

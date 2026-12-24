@@ -98,7 +98,7 @@ describe('the list itself', () => {
 
   it('R-1189: "one alert, not two" waits for 0189 and its deploy, in the words of the plan', () => {
     expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-one-alert')?.lines).toEqual([
-      { text: 'For a new person in the app you now get one alert, not two. If they ask you to add them, you get only that alert.' },
+      { text: 'When a person joins in the app and also asks you to add them, you now get one alert, not two: the alert for their request.' },
     ]);
   });
 
