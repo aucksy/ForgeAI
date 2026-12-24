@@ -292,8 +292,8 @@ jobs:
     needs: [kit, watch]
     if: ${{ !cancelled() && needs.kit.result == 'success' && (needs.watch.result == 'success' || needs.watch.result == 'skipped') }}
     runs-on: macos-26
-    # The probe needed 7 minutes only to start the two devices. The script stops itself after 80 minutes.
-    timeout-minutes: 100
+    # The probe needed 7 minutes only to start the two devices. The script stops itself after 115 minutes.
+    timeout-minutes: 135
     env:
       # R-956: Maestro's iPhone driver can take minutes to start on a slow Mac.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 420000

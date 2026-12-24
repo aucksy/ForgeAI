@@ -187,6 +187,7 @@ class Database(unittest.TestCase):
         self.assertIn('"inbox.json"', (link / "Inbox.swift").read_text(encoding="utf-8"))
         self.assertIn('"outbox.json"', (link / "Outbox.swift").read_text(encoding="utf-8"))
         self.assertIn('"phone-state.json"', (link / "LinkEngine.swift").read_text(encoding="utf-8"))
+        self.assertIn('"notices.json"', "".join(f.read_text(encoding="utf-8") for f in link.glob("*.swift")))
         self.assertIn('"install-id.json"', (link / "InstallId.swift").read_text(encoding="utf-8"))
         self.assertIn('"sent-counter.json"', (link / "LinkSeq.swift").read_text(encoding="utf-8"))
 
@@ -211,13 +212,15 @@ class FakeFlow:
 class FakeMac(P.Mac):
     """The steps of the four parts with pretend devices: a slip in them would else cost a cloud run on a Mac."""
 
-    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False):
+    def __init__(self, folder, lose=None, talks=True, link=True, sleeps=False, quiet=None, plus=15_000):
         super().__init__(folder / "MettleUp.app", folder / "out")
+        self.quiet = quiet or [0]  # how many looks went by since something happened
         self.phone, self.watch, self.lose, self.talks = "P", "W", lose, talks
         self.open = self.watch_open = self.slow = False
         self.told: list = []
         self.sleeps, self.asleep = sleeps, False  # no answers are written after the 20 sets, until the app is opened again
         self.queue, self.finished, self.at = [], [], 5000
+        self.last, self.not_saved, self.plus, self.asks = None, [], plus, 0
         for app_id, name in ((P.PHONE_ID, "phone"), (P.WATCH_ID, "watch")):
             self.data[app_id] = folder / name
             (folder / name / "Documents" / "SQLite").mkdir(parents=True)
@@ -231,7 +234,10 @@ class FakeMac(P.Mac):
         db.close()
 
     def write(self, draft, sets):
+        self.last, self.quiet[0] = draft, 0
         db = sqlite3.connect(self.database())
+        db.execute("PRAGMA synchronous = OFF")
+        db.execute("PRAGMA journal_mode = MEMORY")
         db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (P.DRAFT_KEY, json.dumps(draft)))
         for h in sets:
             db.execute("INSERT INTO watch_sets VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -248,6 +254,7 @@ class FakeMac(P.Mac):
         self.write(draft, sets)
 
     def line(self, text):
+        self.quiet[0] = 0
         with open(self.data[P.WATCH_ID] / "Documents" / "link-test.log", "a", encoding="utf-8") as f:
             f.write(f"LINKTEST {text}\n")
 
@@ -260,13 +267,18 @@ class FakeMac(P.Mac):
     def saved(self, keep=None):
         if self.slow:
             self.deliver(1)
-        return super().saved(keep)
+        # No copy at each look: nothing else writes here. The copy itself has its own test (the files of each part).
+        return super().saved(keep) if keep else P.read_saved(self.database())
 
     def deliver(self, most=99):
         self.slow, slow = False, self.slow
         while self.open and self.talks and self.queue and most:
             most -= 1
             key = self.queue.pop(0)
+            if not self.saved()[0]:
+                self.not_saved.append(key)
+                self.told.append(key)
+                continue
             if key != self.lose:
                 weight = next(s["weightKg"] for _, s in P.rows_of(self.saved()[0]) if s["key"] == key)
                 self.tick(key, [handled(key, w=weight, at=self.at)])
@@ -274,10 +286,12 @@ class FakeMac(P.Mac):
                     self.tick("aw_a_1")
             self.told.append(key)
         while self.watch_open and self.told and not self.asleep:
-            self.line(f"answer saved {self.told.pop(0)}")
+            key = self.told.pop(0)
+            self.line(f"answer {'noWorkout' if key in self.not_saved else 'saved'} {key}")
         self.slow = slow
 
     def sim(self, *args, **_):
+        self.quiet[0] = 0
         if args[0] == "shutdown" or args[:2] == ("terminate", "P"):
             self.open = False
         if args[:2] == ("terminate", "W"):
@@ -289,6 +303,8 @@ class FakeMac(P.Mac):
             self.open = True
             return self.deliver()
         self.watch_open = True
+        if args[1] in ("restPlus", "restEnd", "look"):
+            return self.real_pages(args[1])
         self.asleep = self.sleeps and args[1] == "logTwenty"
         self.slow = args[1] == "logTwenty"  # one set at each look, so that the two sides meet
         if args[1] in ("ping", "sizes"):
@@ -296,7 +312,7 @@ class FakeMac(P.Mac):
             self.line("ping fast 0 " + ("reply" if self.talks else "error 7007"))
             self.line("ping end")
         elif args[1] != "listen":
-            draft = self.saved()[0]
+            draft = self.saved()[0] or self.last  # the watch still has the rows of a workout that is gone
             free = [s["key"] for _, s in P.rows_of(draft) if not s["done"] and s["key"] != "aw_a_1"] if self.talks else []
             for key in free[:{"logNext": 1, "logThree": 3, "logTwenty": 20}[args[1]]]:
                 self.queue.append(key)
@@ -306,6 +322,21 @@ class FakeMac(P.Mac):
                 self.line("no next set")
         if not self.slow:
             self.deliver()
+
+    def real_pages(self, name):
+        """The commands of parts 5 and 6: the watch runs its real pages."""
+        link = self.data[P.WATCH_ID] / "Library" / "Application Support" / "apple-watch-link"
+        if name == "look":
+            if self.not_saved:
+                (link / "notices.json").write_text(json.dumps(self.not_saved))
+                self.line("page message Not saved")
+            return
+        was = self.watch_file("phone-state.json").get("rest") or {"endsAt": 1_798_000_000_000}
+        self.line(f"page rest {was['endsAt']}")
+        self.line(f"pressed {name}")
+        rest = None if name == "restEnd" else {"endsAt": was["endsAt"] + self.plus}
+        self.asks += 1
+        (link / "phone-state.json").write_text(json.dumps({"rest": rest, "restHeard": f"ask-{self.asks}"}))
 
     def flow(self, name, env):
         self.flow_now = FakeFlow(self, name)
@@ -318,7 +349,8 @@ class FakeMac(P.Mac):
         return "(active, disconnected)"
 
     def run_all(self):
-        work = {"1 near": self.near, "2 closed": self.closed, "3 away": self.away, "4 both": self.both}
+        work = {"1 near": self.near, "2 closed": self.closed, "3 away": self.away, "4 both": self.both,
+                "5 rest": self.rest, "6 gone": self.gone}
         self.hello()
         for name in P.PARTS:
             self.part(name, work[name])
@@ -330,15 +362,17 @@ class Parts(unittest.TestCase):
         import contextlib
         import io
         from unittest import mock
-        clock = [1e9]
+        clock, quiet = [1e9], [0]
 
         def sleep(s):
-            clock[0] += 10 * s  # fewer looks in a wait that must run out: the test stays short
+            # Fewer looks in a wait that must run out: after 40 looks in which nothing happened, the clock runs fast.
+            quiet[0] += 1
+            clock[0] += (10 if quiet[0] <= 40 else 200) * s
 
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
                 mock.patch.object(P.time, "sleep", sleep), mock.patch.object(P.time, "time", lambda: clock[0]), \
                 mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
-            mac = FakeMac(Path(folder), **how)
+            mac = FakeMac(Path(folder), quiet=quiet, **how)
             code = mac.run_all()
             return mac, code, (mac.out / "result.txt").read_text(encoding="utf-8")
 
@@ -346,6 +380,16 @@ class Parts(unittest.TestCase):
         mac, code, text = self.go()
         self.assertEqual(code, 0, text)
         self.assertEqual(mac.finished, ["ios-aw-link", "ios-aw-rows", "ios-aw-rows", "ios-aw-both"])
+
+    def test_the_workout_is_back_after_part_6(self):
+        mac, code, text = self.go()
+        self.assertIn("PART 6 gone: PASS - the answer is 'noWorkout'", text)
+        self.assertEqual(mac.last["exercises"][0]["name"], P.ROW_A)
+
+    def test_a_rest_that_moves_by_another_time_is_red(self):
+        _, code, text = self.go(plus=30_000)
+        self.assertEqual(code, 1)
+        self.assertRegex(text, r"PART 5 rest: FAIL.*15000|PART 5 rest: FAIL.*was to end at")
 
     def test_a_lost_set_is_red_and_the_other_parts_still_run(self):
         _, code, text = self.go(lose="d")
