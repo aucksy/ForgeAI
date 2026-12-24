@@ -14,7 +14,7 @@ import { COUNT_FROM, SILENT_PEOPLE, handleWhatsAppStatus } from './whatsappStatu
 const SECRET = 'test-secret-0123456789abcdef0123456789abcdef';
 const APP_SECRET = 'meta-app-secret-fake';
 const TOKEN = 'fake-whatsapp-token';
-const T0 = Date.UTC(2026, 11, 25, 6, 0, 0); // after COUNT_FROM
+const T0 = Date.UTC(2027, 0, 2, 6, 0, 0); // after COUNT_FROM
 mock.timers.enable({ apis: ['Date'], now: T0 }); // the code under test sees the same day as the tests (TF-097)
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -219,7 +219,7 @@ test('a real person who owns a number of the reserved list still verifies, and t
 });
 
 test('tries before COUNT_FROM (robots with random numbers) are never counted', async () => {
-  assert.equal(new Date(COUNT_FROM).toISOString(), '2026-12-24T00:30:00.000Z');
+  assert.equal(new Date(COUNT_FROM).toISOString(), '2027-01-01T00:30:00.000Z');
   const s = setup();
   for (let i = 1; i <= 8; i++) await start(s, person(i), COUNT_FROM - i * MIN);
   for (let i = 11; i <= 14; i++) await start(s, person(i), COUNT_FROM + (i - 11) * MIN);

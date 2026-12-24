@@ -24,7 +24,7 @@ verified and for a keyed hash). The daily clean-up may delete it after 2 days; t
 Before the first "heard" row exists, `heardAt` is the newest `verified_at`. The number is a constant, `SILENT_PEOPLE = 5`, in whatsappStatus.js.
 Measured live on 23 Dec 2026, 19:14 (counts only): in 2 days 79 tries by 60 numbers, 16 with a message; rows of 10, 12, 19, 14 and 5 tries with no message between two messages. Our own
 phone tests make most of them (each run uses new made-up numbers), so without A4 this alarm would be false several times a day. How often real people start and never send is read again when the robots use their own list (task 2.5).
-Tries before `COUNT_FROM` (24 Dec 2026, 06:00 IST) are never counted: until then our robots used random numbers, and their rows stay up to 2 days.
+Tries before `COUNT_FROM` (1 Jan 2027, 06:00 IST; the commit of task 1.6b brings it forward) are never counted: until then our robots use random numbers, and their rows stay up to 2 days. (It was 24 Dec, and a switch in HQ held the whole alarm back. A fresh verifier found on 24 Dec, 05:10 that GitHub's watch did not know that switch, so the panel deploy would have made a false alarm. Now one day holds only `silent`, for HQ and the watch together; the other causes work from the first deploy.)
 Nobody tried since `heardAt`: `down: null, sure: false` when an alarm could be open; HQ then changes nothing (B).
 
 **A4. Test robots.** The iPhone tests (ios.yml:1768, 2512) and one Android test (run-device-qa.sh, part u1023, flow uat1a) start real tries and never send. A number may start only a few times a day (TF-244), so one fixed number is too few. They use the list 9876500100 to
@@ -91,11 +91,11 @@ alone is `members: false`. 404 or no JSON = not deployed yet, never an alarm (as
 
 ## Known limits
 
-At night nobody tries, so "silent" sees nothing until 5 people tried. A stranger who starts 5 false tries can cause one false pair of emails a day, not more.
+At night nobody tries, so "silent" sees nothing until 5 people tried. A stranger who starts 5 false tries can cause one false pair of emails a day, not more. From 10 pm to 8 am such an alarm is an email only, it rings no phone (R-1238).
 **Writes that D1 refuses are not seen.** Over the free daily write limit (100,000 rows for the account, new at 05:30 IST) D1 still answers reads, so `database` stays quiet; no try and no message is written, so `silent` stays
 quiet too; GitHub's watch asks the same address, so it does not see it either. Members then read "not available" when they start. What does see it: Cloudflare's own email when the daily limit is reached
 (developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement), the D1 page of the account, and the Worker log line "[phone-inbound] D1 could not be used".
-**An old branch** whose phone tests still make random numbers counts as people after `COUNT_FROM`, until it holds task 1.6. Task 2.5 reads the count before HQ may send.
+**An old branch** whose phone tests still make random numbers counts as people after `COUNT_FROM`, until it holds task 1.6. Task 2.5 reads the count before `COUNT_FROM`.
 
 ## Impact map
 

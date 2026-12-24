@@ -7,13 +7,14 @@
 //  2. Switch it off (asks first, with a note): the card says Off and what that means; the log line says it.
 //  3. Switch it back on.
 //  4. Pages open for every gym: no "switched off for every gym" line.
+//  6. R-1236: the AI Assistant's daily limit: an empty box is the normal number, 0 is off. Pictures: r1236-ai-limit-*.png.
 //  5. Before 0090: the card says the database update waits for his yes, and offers no button.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { fixClock } from './support.mjs';
+import { fixClock, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -41,6 +42,8 @@ class FakeHq {
     this.pagesLive = pagesLive;
     this.page = { pageOn: true, slug: 'test-fitness-sector-12', published: true, hiddenByHq: false };
     this.sets = [];
+    this.assist = { perDay: null, voiceMinutes: null };
+    this.limits = [];
     this.gym = {
       gymId: GYM_ID, name: 'Test Fitness', joinCode: 'TEST01', status: 'active', createdAt: '2026-10-10T05:00:00Z',
       trialStartsAt: '2026-10-10T05:00:00Z', trialEndsAt: '2027-01-10T18:29:59Z', plan: null, billing: null, paidUntil: null,
@@ -55,7 +58,8 @@ class FakeHq {
     if (path === '/api/me') return [200, { email: 'hq@test.example' }];
     if (path === '/api/needs') return [200, { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null }];
     if (path === '/api/gym') {
-      return [200, { gym: { ...this.gym }, aiLimit: null, aiDays: [], normalAiLimit: 50, plansReady: true, webPage: this.has0090 ? { ...this.page } : null, pagesLive: this.pagesLive }];
+      return [200, { gym: { ...this.gym }, aiLimit: null, aiDays: [], normalAiLimit: 50, plansReady: true, webPage: this.has0090 ? { ...this.page } : null, pagesLive: this.pagesLive,
+        assistOwn: { ...this.assist }, assistNormal: { perDay: 20, voiceMinutes: 10, paid: false } }];
     }
     if (path === '/api/gym/web-page' && method === 'POST') {
       if (!this.has0090) return [503, { error: 'PAGE_NOT_READY' }];
@@ -63,6 +67,11 @@ class FakeHq {
       this.page.pageOn = body.on;
       this.gym.recentHq = [{ at: NOW.toISOString(), action: body.on ? 'gym_page_on' : 'gym_page_off', reason: body.reason || null }, ...this.gym.recentHq];
       return [200, { ok: true, pageOn: body.on }];
+    }
+    if (path === '/api/gym/assist-limit' && method === 'POST') {
+      this.limits.push(body);
+      this.assist = { perDay: body.perDay, voiceMinutes: body.voiceMinutes };
+      return [200, { ok: true, assistOwn: { ...this.assist } }];
     }
     if (path === '/api/gyms') return [200, { gyms: [{ ...this.gym }], groups: [] }];
     return [404, { error: 'NOT_FOUND' }];
@@ -164,4 +173,41 @@ test('R-563 HQ web page switch: once pages are open for every gym the line goes;
   await expect(card.getByRole('button')).toHaveCount(0);
   await card.scrollIntoViewIfNeeded();
   await shot(page, '5-before-0090', false);
+});
+
+test('R-1236 HQ AI Assistant limit: an empty box is the normal number of this gym, and 0 switches it off', async ({ page }) => {
+  const hq = new FakeHq();
+  await hq.attach(page);
+  await fixClock(page, NOW);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`${HQ}/#gym/${GYM_ID}`);
+  const card = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'AI Assistant credits' }) });
+  const asks = card.getByLabel('AI requests a day');
+  const mins = card.getByLabel('Spoken minutes a day');
+  const save = card.getByRole('button', { name: 'Save the limit' });
+  await see(asks);
+  await expect(asks).toHaveValue('');
+  await expect(asks).toHaveAttribute('placeholder', 'Normal: 20');
+  await expect(card).toContainText('20 now, because this gym has no paid plan (50 with a paid plan, 20 without)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(360);
+  await page.screenshot({ path: `${DIR}/r1236-ai-limit-phone.png`, fullPage: true });
+
+  // Only the minutes: the requests stay normal, never 0 and never 50.
+  await mins.fill('30');
+  await save.click();
+  await expect(card).toContainText('Saved: 20 AI requests and 30 spoken minutes a day.');
+  expect(hq.limits.at(-1)).toEqual({ gymId: GYM_ID, perDay: null, voiceMinutes: 30 });
+  await expect(asks).toHaveValue('');
+  await expect(card).toContainText('Set by MettleUp for this gym.');
+
+  // 0 is a real number: off.
+  await asks.fill('0');
+  await save.click();
+  await expect(card).toContainText('Saved: 0 AI requests and 30 spoken minutes a day.');
+  expect(hq.limits.at(-1)).toEqual({ gymId: GYM_ID, perDay: 0, voiceMinutes: 30 });
+
+  await card.getByRole('button', { name: 'Back to normal' }).click();
+  await expect(asks).toHaveValue('');
+  await expect(mins).toHaveValue('');
+  expect(hq.limits.at(-1)).toEqual({ gymId: GYM_ID, perDay: null, voiceMinutes: null });
 });

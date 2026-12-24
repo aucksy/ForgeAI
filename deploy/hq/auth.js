@@ -292,7 +292,7 @@ export async function signOutEverywhere(env, nowSec = Math.floor(Date.now() / 10
 
 // ------------------------------------------------------------------ who is asking
 /**
- * The verified person on this request: { email, authAt } or null. Google mode reads the sealed
+ * The verified person on this request: { email, authAt, madeAt } or null (madeAt: the second this sign-in was made). Google mode reads the sealed
  * session cookie; Access mode verifies Access's token. Either way the email is checked against the
  * allow-list again (a removed address stops working at once).
  */
@@ -313,7 +313,7 @@ export async function whoIsIt(request, env, { fetchImpl = fetch, nowSec = Math.f
         console.warn('[hq-auth] access token for an address not on the list', maskEmail(claims.email));
         return null;
       }
-      return { email: String(claims.email).toLowerCase(), authAt: Number(claims.iat) || 0 };
+      return { email: String(claims.email).toLowerCase(), authAt: Number(claims.iat) || 0, madeAt: Number(claims.iat) || 0 };
     } catch (e) {
       console.warn('[hq-auth] access token refused', e instanceof Error ? e.message : 'error');
       return null;
@@ -324,7 +324,7 @@ export async function whoIsIt(request, env, { fetchImpl = fetch, nowSec = Math.f
   // A cookie from before R-1231 has no `at`: it was made SESSION_SECONDS before its end.
   const made = typeof s.at === 'number' ? s.at : s.exp - SESSION_SECONDS;
   if (made <= (await signedOutAt(env))) return null;
-  return { email: s.email, authAt: Number(s.auth) || 0 };
+  return { email: s.email, authAt: Number(s.auth) || 0, madeAt: made };
 }
 
 export function isFresh(who, nowSec = Math.floor(Date.now() / 1000)) {

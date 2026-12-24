@@ -1,0 +1,108 @@
+{
+  "id": "R-1238",
+  "title": "HQ rings the owner's phone, also when HQ is closed",
+  "lane": "standard",
+  "family": "an alarm that depends on email alone",
+  "findings": [
+    "openspec/changes/hq-rings-the-phone",
+    "F596",
+    "FN-L14-hq-app-08"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "apps/dashboard/test/crm/pricesOneSource.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/sw.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/hq/alarmPhoneFixture.mjs",
+    "deploy/hq/alarmPhones.js",
+    "deploy/hq/alarmPhones.test.mjs",
+    "deploy/hq/api.js",
+    "deploy/hq/auth.js",
+    "deploy/hq/db.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/needsMail.js",
+    "deploy/hq/needsMail.test.mjs",
+    "deploy/hq/outageAlarm.js",
+    "deploy/hq/outageAlarm.test.mjs",
+    "deploy/hq/signOutAll.test.mjs",
+    "deploy/hq/whatsappAlarm.js",
+    "deploy/hq/whatsappAlarm.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    "deploy/panel/aiMatch.js",
+    "deploy/panel/assist.js",
+    "deploy/panel/brokenBody.test.mjs",
+    "deploy/panel/whatsappStatus.js",
+    "deploy/panel/whatsappStatus.test.mjs",
+    "docs/changes/R-1238.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "openspec/changes/hq-rings-the-phone",
+    "openspec/changes/outage-check-on-time",
+    "openspec/changes/whatsapp-stop-is-told",
+    "scripts/ci/behind_main.py",
+    "scripts/ci/test_behind_main_folder.py",
+    "supabase/tests/0191_failed_alerts.sql",
+    "supabase/tests/0192_payment_answer_told.sql"
+  ],
+  "screens": [
+    "HQ > Needs you > Alerts",
+    "HQ > System"
+  ],
+  "neighbour_screens": [
+    "HQ > menu count"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/hq-rings-the-phone/proposal.md, root cause; all three callers of the alarm email changed"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/hq-rings-the-phone/design.md; no new screen, the same Alerts card"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/hq-rings-the-phone/review.md: 19 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/alarmPhones.test.mjs 16 pass, outageAlarm 30, whatsappAlarm 31, needsMail 18, signOutAll 10 on the laptop; the page in the cloud"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

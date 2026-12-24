@@ -7,12 +7,13 @@
 //  3. The website database could not be read: no totals, one warning.
 //  4. R-1231 F561: "Sign out of all devices": the Google step first, a question, cancel, a failure, and then the signed-out page.
 //  7. R-1234: failed jobs and pop-ups that do not leave.
+//  8. R-1238: alerts also when HQ is closed: turned on now, on before, the browser refuses, blocked.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { fixClock, see } from './support.mjs';
+import { fixClock, runClock, see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -22,19 +23,25 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const NOW = new Date('2026-12-10T05:00:00Z');
 const SYSTEM = { dbBytes: 19 * 1024 * 1024, dbLimitBytes: 500 * 1024 * 1024, gyms: 6, gymsNew7: 1, membersRegister: 412, membersApp: 37, liveDevices: 9 };
 const WEB = { aiThisMonth: { calls: 120, failed: 2, rupees: 18.4 }, feedback: { new: 2, all: 40 }, leads: { new: 1, all: 9 } };
+const AI_COST = { columns: WEB.aiThisMonth, assist: { calls: 640, rupees: 41.2 }, help: { calls: 12, rupees: 3.05 }, english: { calls: 4, rupees: 0.6 } };
 const NEEDS = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null };
 
-async function serve(page, web, signOut = () => [200, { ok: true }]) {
+async function serve(page, web, signOut = () => [200, { ok: true }], alarmPhone = () => [404, { error: 'NOT_FOUND' }]) {
   await page.route(`${HQ}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith('/api/')) {
       const answer = url.pathname === '/api/me' ? [200, { email: 'hq@test.example' }]
         : url.pathname === '/api/needs' ? [200, NEEDS]
-          : url.pathname === '/api/system' ? [200, { system: SYSTEM, web, releases: [], usage: null }]
+          : url.pathname === '/api/system' ? [200, { system: SYSTEM, web, releases: [], usage: null, aiCost: web ? AI_COST : { english: AI_COST.english } }]
             : url.pathname === '/api/gyms' ? [200, { gyms: [], groups: [] }]
               : url.pathname === '/api/sign-out-all' && route.request().method() === 'POST' ? signOut()
-                : [404, { error: 'NOT_FOUND' }];
+                : url.pathname === '/api/alarm-phone' && route.request().method() === 'POST' ? alarmPhone(route.request().postDataJSON())
+                  : [404, { error: 'NOT_FOUND' }];
       await route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify(answer[1]) });
+      return;
+    }
+    if (url.pathname === '/push/web-key') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ key: 'B'.repeat(87) }) });
       return;
     }
     if (url.pathname === '/signed-out') {
@@ -73,6 +80,15 @@ for (const scheme of ['light', 'dark']) {
     await expect(stat(page, 'Feedback')).toContainText('2 new');
     await expect(stat(page, 'Feedback').locator('.stat-hint')).toHaveText('40 in the last 12 months');
     await expect(stat(page, 'Leads')).toContainText('1 new');
+    // R-1236: every AI cost, not only the column matching.
+    await expect(stat(page, 'AI cost this month')).toContainText('about ₹63.25');
+    const ai = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'AI cost this month' }) });
+    await expect(ai.getByRole('listitem')).toHaveText([
+      'AI Assistant: about ₹41.20, 640 requests',
+      'Matching the columns of member lists: about ₹18.40, 120 reads, 2 failed',
+      'Answers to help questions: about ₹3.05, 12 answers',
+      'English helper in HQ: about ₹0.60, 4 uses',
+    ]);
     await expect(stat(page, 'Leads').locator('.stat-hint')).toHaveText('9 in all (won leads stay; others are deleted after 12 months)');
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
@@ -97,6 +113,8 @@ test('R-945 HQ System totals: none yet, and a website database that could not be
   await page.reload();
   await expect(page.locator('#main')).toContainText('Feedback, leads and AI use could not be read right now.');
   await expect(stat(page, 'Feedback')).toHaveCount(0);
+  await expect(stat(page, 'AI cost this month')).toContainText('at least ₹0.60');
+  await expect(page.locator('#main')).toContainText('AI Assistant: could not be read right now');
   await shot(page, '3-web-unread-light');
 });
 
@@ -154,7 +172,7 @@ test('R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is c
   await fixClock(page, NOW);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${HQ}/#needs`);
-  const words = page.getByText('When HQ is closed, you get an email when something new comes in: at most one an hour, and none from 10 pm to 8 am.');
+  const words = page.getByText('When HQ is closed, you get an email, and the 3 devices that you used last show an alert, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.');
   await words.scrollIntoViewIfNeeded();
   await see(words);
   await shot(page, '6-needs-alerts');
@@ -188,4 +206,152 @@ test('R-1234 HQ: failed jobs and pop-ups that do not leave: two lines in Needs y
   await shot(page, '7-needs-phone');
   await page.setViewportSize({ width: 1280, height: 900 });
   await shot(page, '7-needs-computer');
+});
+
+// ------------------------------------------------------------------ R-1238: alerts also when HQ is closed
+
+const ADDRESS = 'https://fcm.googleapis.com/fcm/send/e2e-hq-phone';
+
+/** A browser whose permission is `permission`; after "Allow" it is granted. `refuse`: the push company says no. */
+async function alertsBrowser(page, permission, { refuse = false } = {}) {
+  await page.addInitScript(([start, address, no]) => {
+    window.__shownByPage = [];
+    window.__ended = () => sessionStorage.getItem('e2e.ended');
+    class FakeNotification {
+      constructor(title) { window.__shownByPage.push(title); }
+      close() {}
+      static get permission() { return localStorage.getItem('e2e.permission') ?? start; }
+      static async requestPermission() { localStorage.setItem('e2e.permission', 'granted'); return 'granted'; }
+    }
+    window.Notification = FakeNotification;
+    const sub = { endpoint: address, toJSON: () => ({ endpoint: address, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }), unsubscribe: async () => sessionStorage.setItem('e2e.ended', 'yes') };
+    const pushManager = {
+      getSubscription: async () => sub,
+      subscribe: async (o) => {
+        if (no && !window.__allowNow) throw new Error('refused');
+        window.__keyLength = o.applicationServerKey.length;
+        return sub;
+      },
+    };
+    // A new service worker is still on its way at the first moment: the page must wait for it.
+    const fresh = Object.assign(new EventTarget(), { state: 'installing' });
+    const reg = { pushManager, active: {}, installing: fresh, update: async () => setTimeout(() => { fresh.state = 'activated'; reg.installing = null; fresh.dispatchEvent(new Event('statechange')); }, 50),
+      showNotification: async (title, o) => window.__shownByWorker.push([title, o.body, o.tag, o.renotify, o.data.href]) };
+    window.__shownByWorker = [];
+    const box = Object.assign(new EventTarget(), { ready: Promise.resolve(reg), register: async () => reg, getRegistration: async () => reg });
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: box });
+  }, [permission, ADDRESS, refuse]);
+  await page.setViewportSize({ width: 360, height: 800 });
+}
+const alertsCard = (page) => page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Alerts', exact: true }) });
+
+test('R-1238: one tap turns alerts on, also for a closed HQ; HQ opened again adds the device by itself', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'default');
+  const saved = [];
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await page.goto(`${HQ}/#needs`);
+  const card = alertsCard(page);
+  await expect(card).toContainText('HQ can alert you on this device when something new needs you, even when HQ is closed.');
+  expect(saved, 'nothing is asked before the tap').toEqual([]);
+  await shot(page, 'r1238-1-offer');
+  await card.getByRole('button', { name: 'Turn on alerts' }).click();
+  await expect(card).toContainText('Alerts are on for this device, even when HQ is closed. HQ is sending the first alert now.');
+  expect(saved).toEqual([{ endpoint: ADDRESS, p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) }]);
+  expect(await page.evaluate(() => window.__keyLength)).toBe(65);
+  await shot(page, 'r1238-2-on');
+
+  // HQ opens on another page: the device is added with no tap, and the card knows it.
+  await page.goto(`${HQ}/#system`);
+  await page.reload();
+  await expect.poll(() => saved.length).toBe(2);
+  await expect(page.locator('.card').filter({ hasText: 'Errors and outages' })).toContainText('Every 10 minutes, HQ tries our website');
+  await page.goto(`${HQ}/#needs`);
+  await expect(alertsCard(page)).toContainText('Alerts are on for this device, even when HQ is closed.');
+  await expect(alertsCard(page)).not.toContainText('the first alert');
+  await expect(alertsCard(page).getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
+  await shot(page, 'r1238-3-on-before');
+});
+
+for (const [what, setup, answer] of [
+  ['the push company refuses', { refuse: true }, [200, { ok: true, isNew: true, rang: true }]],
+  ['the first alert did not go', {}, [200, { ok: true, isNew: true, rang: false }]],
+  ['our server does not answer', {}, [503, { error: 'NOT_SET_UP' }]],
+]) {
+  test(`R-1238: ${what}: the card says that alerts work only while HQ is open`, async ({ page }) => {
+    await fixClock(page, NOW);
+    await alertsBrowser(page, 'granted', setup);
+    await serve(page, WEB, undefined, () => answer);
+    await page.goto(`${HQ}/#needs`);
+    await expect(alertsCard(page)).toContainText('Alerts work on this device only while HQ is open.');
+    if (!setup.refuse) return;
+    await shot(page, 'r1238-4-only-open');
+    await page.evaluate(() => { window.__allowNow = true; });
+    await alertsCard(page).getByRole('button', { name: 'Try again' }).click();
+    await expect(alertsCard(page)).toContainText('Alerts are on for this device, even when HQ is closed.');
+    await expect(alertsCard(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  });
+}
+
+test('R-1238: alerts blocked in the browser: how to allow them, and nothing is sent', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'denied');
+  const saved = [];
+  await serve(page, WEB, undefined, (b) => [200, { ok: true, isNew: saved.push(b) === 1, rang: true }]);
+  await page.goto(`${HQ}/#needs`);
+  await expect(alertsCard(page)).toContainText('Alerts are blocked in this browser.');
+  expect(saved).toEqual([]);
+  await shot(page, 'r1238-5-blocked');
+});
+
+test('R-1238: our website is down: a red line on every page and in Needs you, and an open HQ shows the alert', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'granted');
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  let outage;
+  await page.route(`${HQ}/api/needs`, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...NEEDS, outage }) }));
+  await page.goto(`${HQ}/#system`);
+  await see(page.getByRole('heading', { name: 'System', exact: true }));
+  outage = { keys: ['site', 'panel'], names: 'the website and the gym panel', since: '2026-12-10T04:10:00.000Z' };
+  await runClock(page, 61_000);
+  const words = /MettleUp is down since .*: the website and the gym panel\. Members or gyms may not be able to use it now\./;
+  await see(page.getByText(words));
+  await expect.poll(() => page.evaluate(() => window.__shownByWorker.map(([title, , ...rest]) => [title, ...rest]))).toEqual([['MettleUp HQ: needs you', 'hq-needs', true, '#needs']]);
+  expect(await page.evaluate(() => window.__shownByPage)).toEqual([]);
+  await page.goto(`${HQ}/#needs`);
+  await expect(page.locator('.needs-line.outage')).toHaveText(words);
+  await expect(page.getByText('All clear')).toHaveCount(0);
+  await shot(page, 'r1238-6-down');
+});
+
+test('R-1238: a tap on an alert opens Needs you in the open HQ, but words that are half typed stay', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'granted');
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  await page.goto(`${HQ}/#system`);
+  await see(page.getByRole('heading', { name: 'System', exact: true }));
+  const tap = () => page.evaluate(() => navigator.serviceWorker.dispatchEvent(Object.assign(new Event('message'), { data: { open: '#needs' } })));
+  await page.evaluate(() => {
+    const box = document.createElement('textarea');
+    box.value = 'Hello, your plan';
+    document.querySelector('main').append(box);
+  });
+  await tap();
+  await expect(page).toHaveURL(`${HQ}/#system`);
+  await page.evaluate(() => document.querySelector('main textarea').remove());
+  await tap();
+  await expect(page).toHaveURL(`${HQ}/#needs`);
+});
+
+test('R-1238: the normal "Sign out" ends the alerts of this device', async ({ page }) => {
+  await fixClock(page, NOW);
+  await alertsBrowser(page, 'granted');
+  await serve(page, WEB, undefined, () => [200, { ok: true, isNew: false, rang: true }]);
+  await page.route(`${HQ}/auth/logout`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>signed out</p>' }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${HQ}/#system`);
+  await see(page.getByRole('heading', { name: 'System', exact: true }));
+  await page.getByRole('link', { name: 'Sign out', exact: true }).click();
+  await page.waitForURL(`${HQ}/auth/logout`);
+  expect(await page.evaluate(() => window.__ended())).toBe('yes');
 });

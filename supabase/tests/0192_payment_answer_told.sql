@@ -65,6 +65,11 @@ begin
     'MettleUp confirmed your payment of ₹1,499 for Pro. Your plan is paid until '
       || (select to_char(paid_until at time zone 'Asia/Kolkata', 'FMDD Mon YYYY') from public.gyms where gym_id = g) || '.');
 
+  -- 5b. The desk sees nothing of the good answer either, and the line is for the owner only (so no trainer and no pop-up of theirs).
+  checks := checks + 2;
+  fails := fails || pg_temp.t192_is('5desk', pg_temp.t192_bell(kd, 'open') || pg_temp.t192_bell(kd, 'history'), '');
+  fails := fails || pg_temp.t192_is('5audience', (select audience from public.gym_alerts where gym_id = g and kind = 'plan_paid'), 'owner');
+
   -- 6. A yearly amount with paise is written the Indian way, and the same answer never comes two times.
   insert into public.mettleup_payments(gym_id, plan, billing, price_paise, amount_paise, reference, method)
     values (g, 'starter', 'yearly', 999000, 9990050, 'T192PAY0003', 'bank') returning payment_id into p3;

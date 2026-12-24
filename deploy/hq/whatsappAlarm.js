@@ -20,7 +20,9 @@
 //     the key (`keyOk`).
 // Never throws. No person, no number, no key anywhere in here.
 
-import { howLong, mailTime, sendAlarmMail } from './alarmMail.js';
+import { howLong, mailTime } from './alarmMail.js';
+import { tellOwner } from './alarmPhones.js';
+import { night } from './needsMail.js';
 
 export const DOWN_KEY = 'alarm/whatsapp-down';
 export const REPLIES_KEY = 'alarm/whatsapp-replies';
@@ -159,7 +161,7 @@ async function repliesStillBroken(kv, a) {
   }
 }
 
-async function oneAlarm(env, key, a, now, wait) {
+async function oneAlarm(env, key, a, now, wait, fetchImpl) {
   const kv = env.BACKUP;
   const entry = await kv.get(key, 'json');
   if (!a) return;
@@ -172,7 +174,7 @@ async function oneAlarm(env, key, a, now, wait) {
     // Deleted first, so it can go out once only.
     const mail = stoppedMail(entry.why, a.heardAt);
     await kv.delete(key);
-    if (mail) await sendAlarmMail(env, { ...mail, subject: `TEST: ${mail.subject}` });
+    if (mail) await tellOwner(env, { ...mail, subject: `TEST: ${mail.subject}` }, { fetchImpl, now });
     return;
   }
   const before = entry?.off ? null : entry;
@@ -188,8 +190,10 @@ async function oneAlarm(env, key, a, now, wait) {
     ? backMail(now - brokenSince(before), key === DOWN_KEY && (await repliesStillBroken(kv, a)))
     : stoppedMail(next.why, next.heardAt);
   if (mail === 'reminder') words.subject = `Still: ${words.subject}`;
-  if (await sendAlarmMail(env, words)) {
-    console.log('[whatsapp-alarm] email sent:', mail, next.why || before.why);
+  // "No message came" is a guess from people's tries, and anybody can make tries: by night it is an email only (R-1238).
+  const quiet = (next.why || before.why) === 'silent' && night(now);
+  if (await tellOwner(env, words, { fetchImpl, now, quiet })) {
+    console.log('[whatsapp-alarm] told:', mail, next.why || before.why);
     return;
   }
   // Not sent: back to what it was before the email, so the next check tries again. KV takes one write a second for one key.
@@ -205,7 +209,7 @@ export async function runWhatsappAlarm(env, { fetchImpl = fetch, now = Date.now(
   // Each alarm in its own try: one that fails never hides the other.
   for (const key of [DOWN_KEY, REPLIES_KEY]) {
     try {
-      await oneAlarm(env, key, a, now, wait);
+      await oneAlarm(env, key, a, now, wait, fetchImpl);
     } catch (e) {
       console.error(`[whatsapp-alarm] ${key} failed`, e instanceof Error ? e.message : 'error');
     }
