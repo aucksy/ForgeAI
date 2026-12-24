@@ -17,7 +17,7 @@ import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
 import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
-import { forgetOwed, oweWithProof, tryLink } from './gymLinkOwed';
+import { forgetOwed, oweWithProof, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
@@ -253,8 +253,10 @@ let qaFoundDone = false;
 /**
  * QA builds only (mettleup://qa-plan?find=found&findGym=QA%20UAT%20Gym&findCode=QAGYM1, or find=none): the next
  * "Verify with WhatsApp" answers at once with this made-up result (the screen says so); find=off clears it.
+ * R-1140: find=none&claim=late = the link after that join gets no clear answer at first, and a later try links her.
  */
 export function setQaFind(p: Record<string, string | undefined>): void {
+  setQaLateClaim(p.claim === 'late');
   const before = JSON.stringify(qaFind);
   if (p.find === 'off') qaFind = null;
   else if (p.find === 'none') qaFind = { gyms: [] };

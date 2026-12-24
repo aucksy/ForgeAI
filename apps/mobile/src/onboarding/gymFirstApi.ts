@@ -46,7 +46,7 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticket
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelinkRead } from '@/shop/gymApi';
 import { failedRead } from '@/shop/gym';
 import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
-import { forgetOwed, oweWithProof, proofSignedIn, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
+import { forgetOwed, oweWithProof, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
 import { keepMembership, readKeptMembership } from '@/shop/membershipKept';
@@ -914,6 +914,9 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
       await onFound();
     }
     else {
+      // R-1140 (claim=late): the join above was real; the made-up link gets no clear answer, and a later try links her.
+      const link = useGymShop.getState().link;
+      if (link && qaLateClaim()) return stillOwed(link, QA_PROOF, Date.now(), mine, personNow());
       // The made-up answer stands in for a fresh proof, like the real path: "Become a member" for an adult (R-1055
       // shows "Verify your number again" only when the proof is missing or older than 15 minutes).
       await qaNotOnList(Date.now());
@@ -1121,6 +1124,8 @@ async function onProof(proof: string): Promise<void> {
   await keepProvenPhone(s.triedNumber, s.attempt, deviceProvenDeps());
   if (isQaProof(proof)) {
     // The join above was real; from here on the made-up proof stands in for the claim (said on screen).
+    const owedTo = useGymShop.getState().link;
+    if (owedTo && qaLateClaim()) return stillOwed(owedTo, proof, at, mine, personNow());
     heldProof = null;
     useGymFirst.setState({ qa: true });
     return qaNotOnList(at);

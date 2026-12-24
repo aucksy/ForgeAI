@@ -10,7 +10,9 @@
  * findGymApi.ts and onboarding/gymFirstApi.ts import this file, so it must not import them. Never throws.
  */
 import { keepOutbox, type OutboxSendResult } from '@/lib/outbox';
+import { isQaJoinProofBuild } from '@/plan/memberPlanStore';
 
+import { QA_PROOF } from './findGym';
 import { failedRead } from './gym';
 import { apiClaimPhone, apiMembership, apiPhoneAccountClaim } from './gymApi';
 import type { GymLink } from './types';
@@ -156,6 +158,29 @@ export function oweWithAccount(link: GymLink, person: string): void {
   keep({ route: 'account', memberId: link.memberId, gymId: link.gymId, person }, false);
 }
 
+// ------------------------------------------------------------------ QA builds only
+
+let qaLate = false;
+
+/**
+ * QA builds only (mettleup://qa-plan?find=none&claim=late): the first try of the made-up proof gets no clear answer, and
+ * a later one links her. No cloud phone can send a WhatsApp message. Does nothing in a store build.
+ */
+export function setQaLateClaim(on: boolean): void {
+  qaLate = on && isQaJoinProofBuild();
+}
+export function qaLateClaim(): boolean {
+  return qaLate && isQaJoinProofBuild();
+}
+const isQaProof = (proof: string): boolean => proof === QA_PROOF && isQaJoinProofBuild();
+
+/** The later try of the made-up proof: it links her one time. No server is asked. */
+function qaStep(): LinkStep {
+  const late = qaLateClaim();
+  qaLate = false;
+  return late ? 'linked' : 'stop';
+}
+
 // ------------------------------------------------------------------ the outbox's sender
 
 function owedData(d: unknown): OwedData | null {
@@ -196,7 +221,7 @@ async function sendWithProof(memberId: string, link: GymLink | null): Promise<Ou
     return 'drop';
   }
   const key = link.memberKey;
-  const step = await tryLink(key, () => apiClaimPhone(key, mine.proof), true);
+  const step = isQaProof(mine.proof) ? qaStep() : await tryLink(key, () => apiClaimPhone(key, mine.proof), true);
   // Her own tap took over, or it was forgotten, while the gym answered: this answer shows nothing.
   if (owed !== mine) return 'drop';
   const now = await gymNow();
