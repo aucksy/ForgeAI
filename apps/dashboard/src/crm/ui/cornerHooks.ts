@@ -5,9 +5,12 @@
  */
 import { useEffect, useState, type RefObject } from 'react';
 
-/** Something on top of the page that a corner button must not cover or sit over: a sheet, a dialog, a toast. */
+/**
+ * Something that a corner button must not cover or sit over: a sheet, a dialog, a toast, and a payment QR on the page (24 Dec
+ * 2026, a picture: "Invite poster" stood on the QR of a Shop order, so a phone could not scan it).
+ */
 function overlayShowing(): boolean {
-  return document.querySelector('[aria-modal="true"], [data-floating]') !== null;
+  return document.querySelector('[aria-modal="true"], [data-floating], [data-pay-qr]') !== null;
 }
 
 export function useOverlayShowing(active: boolean): boolean {

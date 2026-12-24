@@ -361,8 +361,12 @@ for (const size of SIZES) {
     await see(main(page).getByRole('img', { name: 'UPI QR code to pay ₹900' }));
     await expect(main(page)).toContainText(`Pay ₹900 to ${OWNER.gym}`);
     await expect(main(page).getByRole('button', { name: 'Make a payment link' })).toHaveCount(0);
+    // F596: no round button stands on a payment QR; it is back when the QR is closed.
+    await expect(page.getByTestId('invite-fab')).toHaveCount(0);
     await expectFitsPhone(page, 'on a Shop order with the UPI QR');
     await shot(page, `${size.name}-12-shop-upi-qr`);
+    await main(page).getByRole('button', { name: 'Hide QR' }).click();
+    await expect(page.getByTestId('invite-fab')).toHaveCount(1);
 
     // With a payment company: the link, asked for this order and this amount.
     pay.connected = true;
