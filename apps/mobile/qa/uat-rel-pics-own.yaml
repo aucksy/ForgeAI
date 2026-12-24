@@ -235,7 +235,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Clear the search'
-- tapOn: "Clear the search"
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
 - inputText: " wide-grip bench press"
 - hideKeyboard
