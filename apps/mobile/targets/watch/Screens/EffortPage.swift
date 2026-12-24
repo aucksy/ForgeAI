@@ -19,12 +19,14 @@ struct EffortPage: View {
 
   /// Real points between two buttons: a wet finger must not hit the next number.
   private static let gap: CGFloat = 5.6
+  /// Five buttons in a line are narrow on a small watch, so each one is high: 38 real points on every watch.
+  private static let height: CGFloat = 38
 
-  /// The set it is about with the question, the eight answers with their scale, and Skip.
+  /// The set it is about with the question, the nine answers (4 and 5, as on the Android watch) with their scale, and
+  /// Skip.
   private func page(_ screen: Screen, _ paint: Paint) -> some View {
     let room = screen.width - 2 * screen.pick(14, 12)
-    let height = screen.pick(36, 29)
-    return InkColumn(screen, edgeLine: 2, lift: screen.pick(1.7, 1)) {
+    return InkColumn(screen, edgeLine: 2, lift: screen.pick(1.7, 1.4)) {
       Words.previous(
         "setNumbers", face.line, size: screen.pick(14, 12), weight: paint.weight(.semibold), color: paint.grey,
         room: room
@@ -34,38 +36,39 @@ struct EffortPage: View {
         "question", WatchWords.howHard, size: screen.pick(18, 14.5), weight: paint.weight(.extrabold), color: paint.ink,
         room: room
       )
-      .inkRow(gap: screen.pick(7, 5), tail: false)
+      .inkRow(gap: screen.pick(7, 4), tail: false)
       VStack(spacing: Self.gap) {
-        buttons(LogRules.efforts.prefix(4), height, screen, paint)
-        buttons(LogRules.efforts.dropFirst(4), height, screen, paint)
+        buttons(LogRules.efforts.prefix(4), screen, paint)
+        buttons(LogRules.efforts.dropFirst(4), screen, paint)
       }
-      .inkRow(high: 2 * height + Self.gap, gap: screen.pick(12, 9.5))
+      .inkRow(high: 2 * Self.height + Self.gap, gap: screen.pick(12, 7))
       Words(
         "scale", WatchWords.effortScale, size: screen.pick(13, 12), weight: paint.weight(.semibold), color: paint.grey,
         room: room
       )
-      .inkRow(gap: screen.pick(6, 4.5))
+      .inkRow(gap: screen.pick(6, 4))
       skip(screen, paint)
-        .inkRow(high: screen.pick(32, 28), gap: screen.pick(12, 10.5))
+        .inkRow(high: Self.skipHeight(screen), gap: screen.pick(12, 7))
     }
   }
 
-  private func buttons(
-    _ efforts: ArraySlice<Double>, _ height: CGFloat, _ screen: Screen, _ paint: Paint
-  ) -> some View {
-    let width = (screen.width - 2 * screen.pick(13.2, 11.8) - 3 * Self.gap) / 4
+  /// One line of buttons. Both lines are equally wide: they end 6 points before the edge line on each watch.
+  private func buttons(_ efforts: ArraySlice<Double>, _ screen: Screen, _ paint: Paint) -> some View {
+    let side = screen.c(EdgeShape.inset + 2.5) + 6.2
+    let count = CGFloat(efforts.count)
+    let width = (screen.width - 2 * side - (count - 1) * Self.gap) / count
     return HStack(spacing: Self.gap) {
       ForEach(Array(efforts), id: \.self) { effort in
-        button(effort, width: width, height: height, screen, paint)
+        button(effort, width: width, screen, paint)
       }
     }
   }
 
   /// One grey for all: a coloured button would look already chosen. What the first and the last number mean stands in
   /// the line under the buttons.
-  private func button(
-    _ effort: Double, width: CGFloat, height: CGFloat, _ screen: Screen, _ paint: Paint
-  ) -> some View {
+  private func button(_ effort: Double, width: CGFloat, _ screen: Screen, _ paint: Paint) -> some View {
+    // One size for all nine: "9.5" fits with it in the narrowest button, so no number gets smaller than the others.
+    let size = screen.pick(17, 12.5)
     let text = WatchWords.num(effort)
     let tag = "effort\(text)"
     let word = Self.word(effort)
@@ -74,9 +77,9 @@ struct EffortPage: View {
       word.isEmpty ? text : "\(text), \(word)", reach: Self.gap / 2, action: { onEffort(effort) }
     ) {
       ZStack {
-        Plate(tag: tag + "Box", width: width, height: height, corner: screen.pick(14, 11), fill: paint.buttonFill)
+        Plate(tag: tag + "Box", width: width, height: Self.height, corner: screen.pick(12, 9), fill: paint.buttonFill)
         Words(
-          tag, text, size: screen.pick(17, 14), weight: paint.weight(.bold), color: paint.ink, room: width - 4,
+          tag, text, size: size, weight: paint.weight(.bold), color: paint.ink, room: width - 4, least: size,
           line: Look.tight, inside: tag + "Box")
       }
     }
@@ -87,10 +90,13 @@ struct EffortPage: View {
     return effort == LogRules.efforts.last ? WatchWords.effortMax : ""
   }
 
+  private static func skipHeight(_ screen: Screen) -> CGFloat { screen.pick(32, 24) }
+
   private func skip(_ screen: Screen, _ paint: Paint) -> some View {
     let width = screen.pick(84, 66)
-    let height = screen.pick(32, 28)
-    return Tap(WatchWords.skip, reach: 6, action: onSkip) {
+    let height = Self.skipHeight(screen)
+    // For the finger it is at least 38 high, as the numbers are.
+    return Tap(WatchWords.skip, reach: screen.pick(6, 7), action: onSkip) {
       ZStack {
         Plate(tag: "skipBox", width: width, height: height, corner: height / 2, fill: paint.buttonFill)
         Words(

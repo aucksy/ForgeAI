@@ -235,11 +235,11 @@ final class LinkEngineTests: XCTestCase {
     let frozen = try pair.done()
     pair.open([Make.row("s3")])
     XCTAssertEqual(pair.phone.waitingSets.count, 0, "the set waits for the effort")
-    XCTAssertTrue(pair.watch.setEffort(id: frozen.id, rpe: 9))
+    XCTAssertTrue(pair.watch.setEffort(id: frozen.id, rpe: 9.5))
     pair.exchange()
     XCTAssertEqual(pair.phone.waitingSets.map { $0.id }, [frozen.id])
     XCTAssertEqual(pair.phone.waitingSets.first?.setKey, "s2")
-    XCTAssertEqual(pair.phone.waitingSets.first?.rpe, 9)
+    XCTAssertEqual(pair.phone.waitingSets.first?.rpe, 9.5)
   }
 
   // Red when: the page's row is looked up again at Done.

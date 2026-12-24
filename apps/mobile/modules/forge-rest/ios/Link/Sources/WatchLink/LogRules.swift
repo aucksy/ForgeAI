@@ -4,8 +4,8 @@ import Foundation
 // design.md sections 4 and 7 of the plan apple-watch-screens. Nothing here holds a state or reads a clock.
 
 enum LogRules {
-  /// The numbers of the effort question, in the order of the page.
-  static let efforts: [Double] = [6, 6.5, 7, 7.5, 8, 8.5, 9, 10]
+  /// The numbers of the effort question, in the order of the page: the phone's list (RPE_CHOICES in rpe.ts).
+  static let efforts: [Double] = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 
   /// A hold with no time or a distance with no number: it has no box, and only the phone can log it.
   static func onPhone(_ row: LinkRow) -> Bool { !row.wOn && !row.rOn && row.open }

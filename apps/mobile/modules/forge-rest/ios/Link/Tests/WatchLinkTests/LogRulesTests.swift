@@ -254,6 +254,12 @@ final class LogRulesTests: XCTestCase {
     XCTAssertEqual(LogRules.thirdLine(face).text, "Log this set on your phone")
   }
 
+  // Red when: a number of the phone is missing, or a button shows it in another way.
+  func testTheEffortQuestionHasTheNineNumbersOfThePhone() {
+    XCTAssertEqual(
+      LogRules.efforts.map { WatchWords.num($0) }, ["6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10"])
+  }
+
   func testTheEffortIsAskedOnlyWhereItCanTravel() {
     let asks = bench.with { $0.askEffort = true }
     XCTAssertTrue(LogRules.asksEffort(asks))

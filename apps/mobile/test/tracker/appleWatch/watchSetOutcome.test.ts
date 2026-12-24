@@ -271,8 +271,9 @@ describe('no workout, no answer, or no sense', () => {
     expect(kind(run(set({ w: null, r: null, values: '0|0|400000|' }), hold))).toBe('unreadable');
     // Good numbers of its own: odd ones behind them do not matter.
     expect(kind(run(set({ values: '5000|8||' }), w))).toBe('saved');
-    // An odd effort is dropped, and the set is saved.
+    // An odd effort is dropped, and the set is saved. 9.5 is a good one and stays 9.5.
     expect(run(set({ rpe: 55 }), w)).toMatchObject({ do: 'tick', log: { rpe: null } });
+    expect(run(set({ rpe: 9.5 }), w)).toMatchObject({ do: 'tick', log: { rpe: 9.5 } });
   });
 
   it('the member unticks a watch set', () => {
