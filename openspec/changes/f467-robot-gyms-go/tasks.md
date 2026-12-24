@@ -17,7 +17,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   gym; (6) the hq_gyms text holds `(select public._robot_gym_ids(` once; (7) one active mettleup-robot-gyms job with
   schedule `20 3,9,15,21 * * *`, and mettleup-copy-trash-purge still `10 * * * *`, mettleup-fee-due-alerts still
   `0 4 * * *`; (8) grants: anon and authenticated refused on both functions, service_role allowed on the tool, one version of
-  each in pg_proc; (9) nine neighbours, each 2 days old, named "QA UAT Gym" with owner 9876500001 unless said, each breaking one new
+  each in pg_proc; (9) ten neighbours, each 2 days old, named "QA UAT Gym" with owner 9876500001 unless said, each breaking one new
   rule, none matched by `_robot_gym_ids()`: plan 'pro' with billing and paid_until null; a crm_records member with phone 9000174002;
   a crm_records enquiry with 9000174003; rows with a 90001740xx phone in member_pending_phones, join_tickets, gym_self_joins,
   gym_phone_links and gym_page_asks; no staff row and no owner key; plus one positive: a robot gym whose register member has
@@ -63,7 +63,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   `remove_robot_gyms: 'Deleted fake gyms made by our test robots'`. It goes live with the next HQ deploy he asks for, not with this
   change. Proof: apps/hq/test/logic.test.mjs passes in CI, with one added line for these words.
 - [x] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
-  above it says why. Proof: 2.1 passes; the script passes `bash -n` in CI.
+  above it says why. Proof: 2.1 passes, which also reads the script with `bash -n` in CI.
 - [x] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
   are deleted by the database 4 times a day (0174), with his standing yes of 23 Dec 2026." Proof: test by reading it back on main.
 

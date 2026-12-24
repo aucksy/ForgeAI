@@ -94,6 +94,16 @@ def state_path(slot):
     return state_dir() / f"{slot}.json"
 
 
+def made_list():
+    return state_dir() / "made-gyms.jsonl"
+
+
+def remember(slot, code, name, kind):
+    """The run's list of the gyms it made (qa_gyms.py cleanup writes it out). A slot's state file holds its newest gym only."""
+    with open(made_list(), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"slot": slot, "joinCode": code, "name": name, "kind": kind}) + "\n")
+
+
 def load(slot):
     return json.loads(state_path(slot).read_text(encoding="utf-8"))
 
@@ -311,6 +321,7 @@ def main(argv):
         mark_test_gym(g["joinCode"])
         save(slot, {"slot": slot, "gymId": g["gymId"], "name": g.get("name") or name, "joinCode": g["joinCode"],
                     "key": key, "person": g.get("person"), "orders": {}})
+        remember(slot, g["joinCode"], g.get("name") or name, "online")
         print(f"NEW GYM {slot}: '{g.get('name') or name}' code {g['joinCode']} (online, owner session kept in the state file only)")
         return 0
     st = load(slot)
