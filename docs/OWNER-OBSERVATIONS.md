@@ -10,7 +10,7 @@ Every row is also a Feature backlog row (F243 to F279, 28 Nov 2026). Each row jo
 | O-01 | Watch | Warm-up set data (weight and reps) must sync reliably between the phone and the watch. | Open |
 | O-02 | Watch | The completion tick on the watch must stay active for warm-up sets entered by hand. | Open |
 | O-03 | Watch | Watch workout display: a step counter on the left and the heart rate on the right. | Open |
-| O-04 | Watch | After the RPE (effort) of a main set, ask for the drop set values at once. | Open |
+| O-04 | Watch | After the RPE (effort) of a main set, ask for the drop set values at once. | Done (F248, card R-638, in 0.81.0: a drop set has no rest before it, so its weight and reps come right after the effort; test r638DropSet, picture L47) |
 | O-05 | Watch | The active workout screen on the watch goes to the background by itself. | Open |
 | O-06 | Workout | When replacing an exercise with a similar one, a simple option to carry over the old exercise's past data. | Open |
 | O-07 | Workout | Active workout screen: show target body parts, timers and the date of the previous session under the exercise name. | Built; its row is redesigned in O-36 |

@@ -5,7 +5,8 @@
  "family": "The watch keeps a rest as a saved fact but only its alarm acts on the end: when the watch app starts again just after the end, the alarm is gone and nothing finishes the rest",
  "findings": [
   "openspec/changes/watch-and-phone-agree",
-  "OWNER-INBOX item 220"
+  "OWNER-INBOX item 220",
+  "C-100 (FIX-QUEUE item 220)"
  ],
  "touches": [
   "watch",
