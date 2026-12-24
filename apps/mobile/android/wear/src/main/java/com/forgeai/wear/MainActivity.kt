@@ -383,6 +383,8 @@ class MainActivity : ComponentActivity() {
         if (!calm || !heldRead) return@LaunchedEffect
         delay(WatchAsks.wait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
         // Back from the watch's settings with no workout open: that question is answered ([WatchAsks.sent]).
+        // The first drawing after a start can still show the old state: the saved one decides ([WatchAsks.stillCalm]).
+        if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect
         if (WatchAsks.settle(prefs())) {
           refreshAsks()
           Bridging.sync(this@MainActivity) // the alerts question may be the one ([WatchAsks.alertsLeft])
