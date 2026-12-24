@@ -248,6 +248,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Edit profile'
+# below: the workouts sit under "Edit profile" on Profile
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
