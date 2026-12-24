@@ -1,0 +1,485 @@
+# UAT uatnewex (part upic), F597 exercises-and-pictures, 25 Dec 2026: the 19 new exercises, the new search words, the new
+# pictures and the words under a picture. Runs after uat-rel-pics-own.yaml on the same demo data.
+#   1.  "plate loaded" and "plate loaded t bar row": the first exercise is Chest-Supported T-Bar Row, the machine at the
+#       owner's gym. Its picture is late (design D9 a): its page shows steps and no picture frame.
+#   2.  "smith rdl": Smith Machine Romanian Deadlift, new, with Start and End.
+#   3.  Treadmill Run: one picture with "During the exercise" under it, never "Hold".
+#   4.  Dead Hang: "Hold", never "During the exercise".
+#   5.  V-Squat Machine: new, its steps, no picture frame (negative).
+#   6.  Weighted Russian Twist: the step names every weight that you can use.
+#   7.  Barbell Bench Press: Start and End as before (regression).
+#   8.  A workout with an old and a new exercise, saved as a routine on the Finish sheet: both names on the finish page
+#       and on the routine's card.
+#   9.  The same workout in the history: both names, sets and weights; its share picture (the picture is the proof).
+#   10. The swap list of Close-Grip Lat Pulldown never offers Behind-the-Neck Lat Pulldown by itself (safety).
+# "First" is proven by a tap: the top-most "View ..." row is opened, and the page must be the right one.
+# Pictures rel-newex-*.png.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+# ---------------------------------------------------------------- 1. the machine at the owner's gym is first
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " plate loaded"
+# in-view: the results start right under the pinned search box
+- extendedWaitUntil:
+    visible: "^View Chest-Supported T-Bar Row$"
+    timeout: 15000
+- takeScreenshot: rel-newex-01-list-plate-loaded
+- tapOn:
+    text: "^View .+"
+    index: 0
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+- takeScreenshot: rel-newex-02-tbar-page
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Lie face down on the angled pad with your feet on the platform\.'
+- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+- takeScreenshot: rel-newex-03-tbar-steps
+- back
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " plate loaded t bar row"
+# in-view: the results start right under the pinned search box
+- extendedWaitUntil:
+    visible: "^View Chest-Supported T-Bar Row$"
+    timeout: 15000
+- takeScreenshot: rel-newex-04-list-plate-loaded-t-bar-row
+- tapOn:
+    text: "^View .+"
+    index: 0
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Lie face down on the angled pad with your feet on the platform\.'
+- back
+# ---------------------------------------------------------------- 2. a new exercise with Start and End
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " smith rdl"
+- tapOn:
+    text: "^View Smith Machine Romanian Deadlift$"
+    index: 0
+# in-view: the pictures are the top of the exercise page just opened
+- extendedWaitUntil:
+    visible: "Start position of Smith Machine Romanian Deadlift"
+    timeout: 20000
+# in-view: the End picture stands beside the Start picture, at the top of the page
+- assertVisible: "End position of Smith Machine Romanian Deadlift"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-newex-05-smith-rdl
+- back
+# ---------------------------------------------------------------- 3. a moving exercise: "During the exercise"
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " treadmill run"
+- tapOn:
+    text: "^View Treadmill Run$"
+    index: 0
+# in-view: the picture is the top of the exercise page just opened
+- extendedWaitUntil:
+    visible: "^Treadmill Run, during the exercise$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^During the exercise$'
+- assertNotVisible: "^Hold$"
+- assertNotVisible: "Start position of Treadmill Run"
+- takeScreenshot: rel-newex-06-treadmill
+- back
+# ---------------------------------------------------------------- 4. a hold stays "Hold"
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " dead hang"
+- tapOn:
+    text: "^View Dead Hang$"
+    index: 0
+# in-view: the picture is the top of the exercise page just opened
+- extendedWaitUntil:
+    visible: "Hold position of Dead Hang"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Hold$'
+- assertNotVisible: "^During the exercise$"
+- takeScreenshot: rel-newex-07-dead-hang
+- back
+# ---------------------------------------------------------------- 5. negative: a new exercise with steps only
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " v-squat machine"
+- tapOn:
+    text: "^View V-Squat Machine$"
+    index: 0
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- assertNotVisible: "Start position of V-Squat Machine"
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Stand on the platform with your back and shoulders against the pads\.'
+- assertNotVisible: "Start position of V-Squat Machine"
+- takeScreenshot: rel-newex-08-v-squat-steps
+- back
+# ---------------------------------------------------------------- 6. the changed step of Weighted Russian Twist
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " weighted russian twist"
+- tapOn:
+    text: "^View Weighted Russian Twist$"
+    index: 0
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Hold a plate, dumbbell, kettlebell or medicine ball in front of your chest\.'
+- takeScreenshot: rel-newex-09-russian-twist-steps
+- back
+# ---------------------------------------------------------------- 7. regression: an older exercise keeps its pictures
+- runFlow:
+    file: sub-newex-search.yaml
+    env:
+      FIND: " barbell bench press"
+- tapOn:
+    text: "^View Barbell Bench Press$"
+    index: 0
+# in-view: the pictures are the top of the exercise page just opened
+- extendedWaitUntil:
+    visible: "Start position of Barbell Bench Press"
+    timeout: 20000
+# in-view: the End picture stands beside the Start picture, at the top of the page
+- assertVisible: "End position of Barbell Bench Press"
+- takeScreenshot: rel-newex-10-bench
+- back
+- runFlow: xc-sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- 8. a workout with an old and a new exercise
+- runFlow:
+    file: xc-sub-bench.yaml
+    env:
+      WEIGHT: " 60"
+      REPS: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+# in-view: a question that floats over the workout; it does not scroll
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add exercise$'
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " pendulum squat"
+- tapOn:
+    text: "Select Pendulum Squat"
+    index: 0
+- takeScreenshot: rel-newex-11-picker-pendulum
+- tapOn:
+    id: "add-exercise-add"
+- extendedWaitUntil:
+    visible: "Pendulum Squat set 1 weight, .*"
+    timeout: 20000
+    optional: true  # then the centring scroll of xc-sub-type
+- runFlow:
+    file: xc-sub-type.yaml
+    env:
+      FIELD: "Pendulum Squat set 1 weight, .*"
+      VALUE: " 80"
+- runFlow:
+    file: xc-sub-type.yaml
+    env:
+      FIELD: "Pendulum Squat set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Pendulum Squat set 1"
+# in-view: a question that floats over the workout; it does not scroll
+- tapOn:
+    text: "Keep [0-9].*"
+    optional: true
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: rel-newex-12-both-sets-done
+- runFlow: sub-uat-r439-clear.yaml
+- runFlow: sub-finish.yaml
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout; its title is at its top
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+# On purpose the app waits only 300 ms for the routine choice (finishSaveChoice.ts) and else opens the sheet without it.
+# A slow cloud phone with the demo's many workouts can miss that once: close the sheet and tap Finish again, the reads
+# are then warm. Missing twice is red.
+# in-view: the button is in the sheet's footer, which stays on screen at this size
+- runFlow:
+    when:
+      notVisible:
+        id: "finish-save-routine"
+    commands:
+      # in-view: the same footer
+      - tapOn:
+          text: "Keep going"
+          index: 0
+      - runFlow: sub-finish.yaml
+      - tapOn:
+          text: "Finish workout"
+          index: 0
+      # in-view: the finish sheet opens over the workout; its title is at its top
+      - extendedWaitUntil:
+          visible: 'Finish workout\?'
+          timeout: 10000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "finish-save-routine"
+- takeScreenshot: rel-newex-13-finish-sheet
+- tapOn:
+    id: "finish-save-routine"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Saved as a routine$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Barbell Bench Press$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Pendulum Squat$'
+- takeScreenshot: rel-newex-14-finish-both-names
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn: "^Done$"
+- runFlow: xc-sub-back-to-tabs.yaml
+# The routine on the Workout tab: its spoken name is "<name>, <every exercise>".
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Chest & Legs, .*|^My routines folder, 1 routine, shut.*"
+    centerElement: true
+    timeout: 30000
+    optional: true
+# in-view: the scroll above ends with the shut folder on the screen, when it is shut
+- runFlow:
+    when:
+      visible: "^My routines folder, 1 routine, shut.*"
+    commands:
+      - tapOn: "^My routines folder, 1 routine, shut.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Chest & Legs, .*Barbell Bench Press.*Pendulum Squat.*'
+- takeScreenshot: rel-newex-15-routine-both-names
+# ---------------------------------------------------------------- 9. the workout in the history, and its share picture
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+# The workout cards sit under the header and the charts
+- scrollUntilVisible:
+    element: ".*1 set Barbell Bench Press.*1 set Pendulum Squat.*Open"
+    centerElement: true
+    speed: 60
+    timeout: 90000
+- takeScreenshot: rel-newex-16-history-card
+- tapOn:
+    text: ".*1 set Barbell Bench Press.*1 set Pendulum Squat.*Open"
+    index: 0
+- extendedWaitUntil:
+    visible: '^Barbell Bench Press\. Open the exercise$'
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Barbell Bench Press\. Open the exercise$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Set 1: 60 kg . 8.*'
+- takeScreenshot: rel-newex-17-history-bench
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Pendulum Squat\. Open the exercise$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Set 1: 80 kg . 10.*'
+- takeScreenshot: rel-newex-18-history-pendulum
+- back
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "More for .*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "More for .*"
+    index: 0
+# TF-031: no scroll here, a swipe on the sheet's backdrop closes it.
+# in-view: the menu sheet opens over the Profile and holds every row on screen
+- extendedWaitUntil:
+    visible: "^Share as a picture$"
+    timeout: 15000
+- tapOn: "^Share as a picture$"
+- extendedWaitUntil:
+    visible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Send it to WhatsApp, Instagram or any app.'
+- extendedWaitUntil:
+    visible: "^Share picture$"
+    timeout: 15000
+    optional: true
+- takeScreenshot: rel-newex-19-share-picture
+- back
+- extendedWaitUntil:
+    notVisible: "Send it to WhatsApp, Instagram or any app."
+    timeout: 10000
+- runFlow: xc-sub-back-to-tabs.yaml
+# ---------------------------------------------------------------- 10. safety: never offered by itself
+- runFlow: xc-sub-workout-fresh.yaml
+- tapOn: "Start empty workout"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- runFlow: sub-start-blank.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Add exercise$'
+- tapOn: "^Add exercise$"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " close grip pulldown"
+- tapOn:
+    text: "Select Close-Grip Lat Pulldown"
+    index: 0
+- tapOn:
+    id: "add-exercise-add"
+- extendedWaitUntil:
+    visible: "More for Close-Grip Lat Pulldown"
+    timeout: 20000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "More for Close-Grip Lat Pulldown"
+- tapOn: "More for Close-Grip Lat Pulldown"
+# in-view: the card's menu opens over the page
+- extendedWaitUntil:
+    visible: "Swap exercise, This workout"
+    timeout: 10000
+- tapOn: "Swap exercise, This workout"
+# in-view: the swap sheet opens over the page
+- extendedWaitUntil:
+    visible: "For this workout only. Your routine stays."
+    timeout: 10000
+# in-view: the first choice is the top row of the sheet just opened
+- assertVisible: "Swap to .*"
+- assertNotVisible: "Swap to Behind-the-Neck Lat Pulldown.*"
+- takeScreenshot: rel-newex-20-swap-list
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Choose any exercise"
+- assertNotVisible: "Swap to Behind-the-Neck Lat Pulldown.*"
+- takeScreenshot: rel-newex-21-swap-list-end
+- back
+- extendedWaitUntil:
+    notVisible: "For this workout only. Your routine stays."
+    timeout: 10000
+- runFlow: sub-uat-r576-discard.yaml

@@ -2659,8 +2659,12 @@ part_upic() {
   local rc=0
   gate_flow upic_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatpics uat-rel-pics-own.yaml || rc=1
+  # F597 (25 Dec 2026): the new exercises, search words and captions; then the update proof's library look, tried out here
+  # before a release needs it (task 9.3 takes the second one out again).
+  uat_flow uatnewex uat-rel-new-exercises.yaml || rc=1
+  uat_flow uatnewexlib update-proof-library.yaml || rc=1
   mkdir -p "$OUT/uat-release"
-  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-pics-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-pics-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  { find "$OUT" -path "$OUT/uat-release" -prune -o \( -name "rel-pics-*.png" -o -name "rel-newex-*.png" -o -name "update-05-*.png" \) -print 2>/dev/null; find "$PWD" -maxdepth 1 \( -name "rel-pics-*.png" -o -name "rel-newex-*.png" -o -name "update-05-*.png" \) 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   return $rc
 }

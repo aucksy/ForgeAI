@@ -120,6 +120,11 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   - `one frame is "Picture of the exercise", two frames "Moving demo of the exercise"` (source check, as the screen tests in this file do)
   Do 1.5 and 1.6 first, then push to lab and run ci.yml. Proof: every new behaviour test is red for the missing feature; every guard is red only at its line for version 3 or
   `v_squat_machine`; `unchanged first results` prints today's names. Label this run "expected red: tests before the build". Note the id.
+  **Prepared 25 Dec 2026, not run. Push commit `3a48403cb` (B: only the tests) to `lab/exercises-and-pictures-red-1`, then ci.yml on that branch. Must be red: the new tests of
+  `catalogUpdateV3.test.ts` and `newExercises.test.ts` (the feature is not there), the new `describe` of `cloudCopy.test.ts` (no library "Pendulum Squat", 402 rows), of
+  `auditC3Coach.test.ts` and of `r729ExerciseLimit.test.ts`, and in `exercisePictures.test.ts` the count of 357 of 421, the 10 moving ones and "Picture of the exercise". The guards are red only at
+  version 3 or `v_squat_machine`; "an error in the middle" also at "threw". Must stay green: `unchanged first results` (a red there: take the name that this run prints) and every older
+  test. A red in an older test, or a test file that does not load, is a fault: read it first.**
   **Written 25 Dec 2026, not run on the laptop (pushes ran). Proof still to come: the lab runs of 3.3.**
 - [x] 1.5 `test/cloud/cloudCopy.test.ts`: a new `describe('library version 3')` at the end, with the helpers of that file (`phone`, `workout`, `signIn`, `FakeServer`). The first
   phone is set to version 2 with the same steps as `phoneAtV2`; then `scanCopy` and `drainCopy`; then a new phone and `bringBackCopy`. Tests, exact names:
@@ -191,6 +196,10 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 3.3 Two lab runs of ci.yml. First run: the simple repair (only `entry.name`) and without 2.7. Proof: `test/tracker/catalogUpdateV3.test.ts` has these reds and no other: "name
   taken" and "beside a raw row" with a UNIQUE error, "repairs a raw name" on the facts, and the six swap tests. All guards are green. Label it "expected red: simple repair". Second run: the full repair, 2.7
   and 3.5: all green. The second run may be the run of 4.5. Note both run ids.
+  **Prepared 25 Dec 2026, not run. First run: push commit `1e292d1d1` (C: everything with the simple repair, without 2.7 and 3.5) to `lab/exercises-and-pictures-red-2`, then ci.yml. Must be red in
+  `catalogUpdateV3.test.ts`: "name taken" and "beside a raw row" (UNIQUE), "repairs a raw name" (facts) and the six swap tests ("swap in a workout", "swap in a routine", "the plan
+  builder saves", each in two spellings). Also red, from task 3.5 in commit D: the test of 1.3 that reads the log line in `onboardingStore.ts`. Every other test and the type check are green.
+  Second run: the newest commit of `build/exercises-and-pictures` to `lab/exercises-and-pictures`: all green, with the four "library" tests of 6.4.**
 - [x] 3.4 Update any test in `test/onboarding/catalog.test.ts`, `test/tracker/phase4Exercises.test.ts` and other files that fixes version 2 or 402 as the library
   size. Change only that number. Any other red test is a question under "Open from build".
   **25 Dec 2026: nothing to change. Read in `test/onboarding`, `test/tracker`, `test/plan`, `test/ai`, `test/cloud`: only `fillEmptyLibrary.test.ts` has 402, and that is a made-up row count (2.5).**
@@ -248,7 +257,7 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 6. Phone tests written and tried out (apps/mobile/qa, scripts/ci)
 
-- [ ] 6.1 New flow `qa/uat-rel-new-exercises.yaml`; start it like `uat-rel-pics-own.yaml` (demo data, Profile, "Exercises"). Steps, with a picture `rel-newex-NN-<word>.png` at each:
+- [x] 6.1 New flow `qa/uat-rel-new-exercises.yaml`; start it like `uat-rel-pics-own.yaml` (demo data, Profile, "Exercises"). Steps, with a picture `rel-newex-NN-<word>.png` at each:
   (1) Search "plate loaded": "View Chest-Supported T-Bar Row" is first. Open it: "Start position of Chest-Supported T-Bar Row" and "End position of Chest-Supported T-Bar Row" visible.
   Go back and search "plate loaded t bar row": "View Chest-Supported T-Bar Row" is first.
   (1b) Search "standing t bar row": "View Standing T-Bar Row Machine" is first. Open it: "Start position of Standing T-Bar Row Machine" and "End position of Standing T-Bar Row Machine" visible.
@@ -262,12 +271,18 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
      `uat-rel-r788-search.yaml`. The finish screen names both. "Save as routine and finish" is tapped, and the routine names both.
   (9) Profile, the workout in history: both names, sets and weights. Tap share: the share picture names Pendulum Squat.
   (10) Swap list of Close-Grip Lat Pulldown: "Behind-the-Neck Lat Pulldown" not visible.
-- [ ] 6.2 `qa/run-device-qa.sh`, `part_upic`: a second line `uat_flow uatnewex uat-rel-new-exercises.yaml || rc=1`, a third line
+  **Written 25 Dec 2026, not run; with both pictures late (D9 a and b): step 1 checks the step "Lie face down on the angled pad with your feet on the platform." and no picture frame,
+  step 1b is out. "First" is proven by a tap on the top-most "View ..." row. The typing is in the small helper flow `qa/sub-newex-search.yaml`. The share picture (step 9) is a drawing:
+  its picture is the proof. The app waits only 300 ms for the "Save as routine" choice, so the flow opens the Finish sheet a second time when the choice is missing; twice = red.**
+- [x] 6.2 `qa/run-device-qa.sh`, `part_upic`: a second line `uat_flow uatnewex uat-rel-new-exercises.yaml || rc=1`, a third line
   `uat_flow uatnewexlib update-proof-library.yaml || rc=1` (so the flow of 6.4 is tried out before a release needs it), and `rel-newex-*.png` in its picture copy.
   `scripts/ci/qa_shards.py`: `upic` 4.4 -> 9.5 (9.0 for the two UAT flows, 0.5 for the third; an estimate). Its shard is then about 138.5, under the 145 limit.
-- [ ] 6.3 iPhone, `qa/ios-r985-whole-words.yaml`: after its present steps, search "plate loaded", open Chest-Supported T-Bar Row, see Start and End, picture
+  **Written 25 Dec 2026. The copy line also takes `update-05-*.png`, the picture of the third flow.**
+- [x] 6.3 iPhone, `qa/ios-r985-whole-words.yaml`: after its present steps, search "plate loaded", open Chest-Supported T-Bar Row, see Start and End, picture
   `ios-r985-newex-tbar`; open Treadmill Run, see "During the exercise", picture `ios-r985-newex-moving`.
-- [ ] 6.4 (`scripts/ci/update_proof.py`; proof: four tests) Update over the previous version, Android. This check is for ONE release: the first one with library version 3.
+  **Written 25 Dec 2026, not run; T-bar picture late (D9 a): its step and no picture frame. The flow runs on more than one phone, so the pictures are named
+  `ios-r985-<phone>-10-newex-tbar` and `ios-r985-<phone>-11-newex-moving` (one name would be overwritten).**
+- [x] 6.4 (`scripts/ci/update_proof.py`; proof: four tests) Update over the previous version, Android. This check is for ONE release: the first one with library version 3.
   - New flow `qa/update-proof-library.yaml`: `launchApp` without clearing the app, then Profile, "Exercises", search "pendulum squat", see "View Pendulum Squat". Its head comment
     says "remove after the first release with library version 3 (task 9.3)".
   - `.github/actions/update-proof/action.yml`: the `git archive` line also takes `apps/mobile/src/tracker/catalog/exerciseCatalog.ts`.
@@ -278,7 +293,9 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
   - `cmd_device`: after the READ_FLOW passed and only for old 2 and new 3, run the flow with the label "library"; then report `judge_library`. A FAIL stops the release: this
     is what the release ships, so it is fixed first (owner's rule of 23 Dec 2026).
   - Proof: four new tests in `scripts/ci/test_release_checks.py` (shown, not shown, unreadable, same version), green in the run of 4.5 or a later lab run.
-- [ ] 6.5 Update over the previous version, iPhone, `qa/ios-update-b-read.yaml`: after the last picture, the same steps as 6.4 and the picture `ios-update-04-new-exercise`.
+  **Written 25 Dec 2026. One more answer in `judge_library`: 2 -> 3 while the saved workout was not shown = "INFO", not looked at (that release is red already).**
+- [x] 6.5 Update over the previous version, iPhone, `qa/ios-update-b-read.yaml`: after the last picture, the same steps as 6.4 and the picture `ios-update-04-new-exercise`.
+  **Written 25 Dec 2026, not run.**
 - [ ] 6.6 Try-out on lab only, all faults in one run, at most 2 rounds: `python scripts/ci/qa_dispatch.py --ref lab/exercises-and-pictures --only upic --profile default --no-affected
   "try-out of a new flow"` (about 9.5 minutes of test), and the iPhone trial with `ios-r985,ios-update` in `ios.yml`. Keep the new Android flow in the fence until 2 clean runs
   in a row. Read every picture. Note the ids.

@@ -32,7 +32,7 @@ runs:
         set -euo pipefail
         for i in 1 2 3; do git fetch --quiet --depth=1 origin "refs/tags/$OLD_TAG" && break; echo "fetch failed (try $i)"; sleep 10; done
         rm -rf "$RUNNER_TEMP/old-release" && mkdir -p "$RUNNER_TEMP/old-release"
-        git archive FETCH_HEAD apps/mobile/qa | tar -x -C "$RUNNER_TEMP/old-release"
+        git archive FETCH_HEAD apps/mobile/qa apps/mobile/src/tracker/catalog/exerciseCatalog.ts | tar -x -C "$RUNNER_TEMP/old-release"
 
     - name: Enable KVM
       shell: bash

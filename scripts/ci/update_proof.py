@@ -49,6 +49,9 @@ V2_ID, V3_ID, V31_ID = 0x7109871A, 0xF05368C0, 0x1B93AD61
 ISA = {"arm64-v8a": "arm64", "armeabi-v7a": "arm", "x86_64": "x86_64", "x86": "x86"}
 QA_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "mobile", "qa"))
 SAVE_FLOW, READ_FLOW = "update-proof-save.yaml", "update-proof-read.yaml"
+# F597: the exercise library's look, for ONE release: the first one with library version 3 (task 9.3 removes it all).
+LIBRARY_FLOW = "update-proof-library.yaml"
+CATALOG = os.path.join("..", "src", "tracker", "catalog", "exerciseCatalog.ts")  # seen from a qa folder
 FLOW_LIMIT_S = 900  # one Maestro flow; ARM code is translated here, so the app is slower than on a phone
 
 results = []
@@ -221,6 +224,30 @@ def judge_new(running, crash, shown):
         out.append(("workout", "FAIL", "the workout saved in the previous release is NOT SHOWN after the update "
                                        "(see read-*.log and the pictures)"))
     return out
+
+
+def library_version(path):
+    """The number of CATALOG_VERSION in an exerciseCatalog.ts; None when it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r"^export const CATALOG_VERSION\s*(?::\s*number\s*)?=\s*(\d+)\s*;", f.read(), re.M)
+    except (OSError, UnicodeDecodeError):
+        return None
+    return int(m.group(1)) if m else None
+
+
+def judge_library(old, new, shown):
+    """F597: did the update put the new exercises into the member's list? old, new = library versions; shown = what
+    LIBRARY_FLOW saw, None when it did not run because the saved workout was not shown (red already). PURE."""
+    if old is None or new is None:
+        return ("library", "FAIL", "the library version could not be read")
+    if (old, new) != (2, 3):
+        return ("library", "INFO", "no library update in this release")
+    if shown is None:
+        return ("library", "INFO", "not looked at: the check of the saved workout did not pass")
+    if shown:
+        return ("library", "PASS", "the new exercises are there after the update")
+    return ("library", "FAIL", "the new exercises are NOT THERE after the update (see library-*.log and the pictures)")
 
 
 def old_flow_dir(old_qa, new_qa, dest):
@@ -537,8 +564,15 @@ def cmd_device(a):
     if saved and ran and not why:
         shown = flow(READ_FLOW, QA_DIR, a.out, "read")
         ran, why = alive(), crashed()
+    old_lib = library_version(os.path.join(a.old_flows, CATALOG)) if a.old_flows else None
+    new_lib = library_version(os.path.join(QA_DIR, CATALOG))
+    has_new = None
+    if shown and (old_lib, new_lib) == (2, 3):
+        has_new = flow(LIBRARY_FLOW, QA_DIR, a.out, "library")
+        ran, why = alive(), crashed()
     for r in judge_new(ran, why, shown):
         report(*r)
+    report(*judge_library(old_lib, new_lib, has_new))
     return finish(a.out)
 
 

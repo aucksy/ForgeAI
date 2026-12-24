@@ -161,3 +161,65 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-r985-${TAG}-09-title-after-home
+# ---------------------------------------------------------------- F597 (task 6.3): the new search words and the new caption
+# The page is the Exercises list again, with "barbell bench press" still in the search box.
+# in-view: the X sits in the search box, which is pinned above the list
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
+- tapOn: "Search .*exercises"
+- inputText: "plate loaded"
+- pressKey: Enter
+# in-view: the results list starts right under the search box. Its label is "View ..." on the big iPhone, the bare name on the small one.
+- extendedWaitUntil:
+    visible: "^(View )?Chest-Supported T-Bar Row$"
+    timeout: 15000
+- tapOn:
+    text: "^(View )?Chest-Supported T-Bar Row$"
+    index: 0
+    retryTapIfNoChange: false
+# in-view: the exercise page opens at its top with its three tabs under the name.
+- extendedWaitUntil:
+    visible: "^How to$"
+    timeout: 20000
+# Its picture is late (design D9 a): steps only, no picture frame.
+- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+- tapOn: "^How to$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Lie face down on the angled pad with your feet on the platform\.'
+- assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+- takeScreenshot: ios-r985-${TAG}-10-newex-tbar
+- tapOn: "^Go back$"
+# in-view: the X sits in the search box, which is pinned above the list
+- extendedWaitUntil:
+    visible:
+      id: "exercise-picker-list-clear-the-search"
+    timeout: 15000
+# in-view: the same X
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
+- tapOn: "Search .*exercises"
+# Another name of it, so that the words in the box are never mistaken for the row.
+- inputText: "running machine"
+- pressKey: Enter
+# in-view: the results list starts right under the search box.
+- extendedWaitUntil:
+    visible: "^(View )?Treadmill Run$"
+    timeout: 15000
+- tapOn:
+    text: "^(View )?Treadmill Run$"
+    index: 0
+    retryTapIfNoChange: false
+# in-view: the picture is the top of the exercise page just opened.
+- extendedWaitUntil:
+    visible: "^Treadmill Run, during the exercise$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^During the exercise$'
+- assertNotVisible: "^Hold$"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r985-${TAG}-11-newex-moving

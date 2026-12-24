@@ -1,0 +1,20 @@
+# Sub-flow (called with runFlow; not a part of its own), for uat-rel-new-exercises.yaml (F597): types FIND into the search
+# box of the Exercises page. The search keeps its text after Back, so the box is emptied with its X first (eraseText left
+# letters behind on 12 Nov). FIND starts with a space: the first letter can get lost. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the search box is pinned above the list; it never scrolls upright
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# in-view: the X sits in the same pinned box, only when the box holds text
+- runFlow:
+    when:
+      visible:
+        id: "exercise-picker-list-clear-the-search"
+    commands:
+      - tapOn:
+          id: "exercise-picker-list-clear-the-search"
+- tapOn: "Search exercises"
+- inputText: "${FIND}"
+- hideKeyboard

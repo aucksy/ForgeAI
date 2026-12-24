@@ -565,6 +565,36 @@ class UpdateKeepsTheWorkoutTests(unittest.TestCase):
         for first in (OSError("HTTP 503"), None):
             self.assertEqual(self.fetch([first, self.PREV])[:2], (0, "found=true\ntag=v0.87.0\n"))
 
+    # F597 (task 6.4), for one release: the first one with library version 3. Task 9.3 removes these four tests.
+    def test_library_the_new_exercises_are_shown(self):
+        self.assertEqual(up.judge_library(2, 3, True), ("library", "PASS", "the new exercises are there after the update"))
+
+    def test_library_the_new_exercises_are_missing_is_red(self):
+        check, level, text = up.judge_library(2, 3, False)
+        self.assertEqual((check, level), ("library", "FAIL"))
+        self.assertIn("NOT THERE after the update", text)
+
+    def test_library_a_version_that_cannot_be_read_is_red(self):
+        import tempfile
+        unread = ("library", "FAIL", "the library version could not be read")
+        self.assertEqual(up.judge_library(None, 3, None), unread)
+        self.assertEqual(up.judge_library(2, None, None), unread)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "exerciseCatalog.ts")
+            self.assertIsNone(up.library_version(path))
+            for text, version in (("// no version here\n", None), ("export const CATALOG_VERSION = 2;\n", 2)):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                self.assertEqual(up.library_version(path), version)
+        # This checkout's own file, read the way cmd_device reads it, and the old one unpacked by the action.
+        self.assertIsInstance(up.library_version(os.path.join(up.QA_DIR, up.CATALOG)), int)
+        self.assertIn("git archive FETCH_HEAD apps/mobile/qa apps/mobile/src/tracker/catalog/exerciseCatalog.ts",
+                      _read(".github", "actions", "update-proof", "action.yml"))
+
+    def test_library_the_same_version_says_nothing(self):
+        for old, new in ((3, 3), (2, 2), (3, 4)):
+            self.assertEqual(up.judge_library(old, new, None), ("library", "INFO", "no library update in this release"))
+
     def test_the_release_run_does_it_and_cannot_soft_fail(self):
         wf = _read(".github", "workflows", "release-apk.yml")
         action = _read(".github", "actions", "update-proof", "action.yml")

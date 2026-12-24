@@ -1,0 +1,46 @@
+# F597 (exercises-and-pictures, task 6.4): the release run's update proof (scripts/ci/update_proof.py), one extra look for
+# ONE release, the first one with library version 3. The previous release (library version 2) was updated in place; the new
+# app must have put its new exercises into the member's list. Nothing is cleared here: that would test a new install.
+# Part upic runs it too (demo data), so it is tried out before a release needs it.
+# remove after the first release with library version 3 (task 9.3)
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# A phone used with no account may meet the sign-in screen once after an update (as in update-proof-read.yaml).
+# in-view: the tab bar, or the sign-in screen just opened at its top
+- extendedWaitUntil:
+    visible: "^Profile$|^You.re offline$"
+    timeout: 180000
+# in-view: the card's title, on the screen just opened
+- runFlow:
+    when:
+      visible: "^You.re offline$"
+      notVisible: "^Profile$"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-offline-go"
+      - tapOn:
+          id: "sign-first-offline-go"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " pendulum squat"
+- hideKeyboard
+# in-view: the results start right under the pinned search box
+- extendedWaitUntil:
+    visible: "^View Pendulum Squat$"
+    timeout: 30000
+- takeScreenshot: update-05-new-exercise
