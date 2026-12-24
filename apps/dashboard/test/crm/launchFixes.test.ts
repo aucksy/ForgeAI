@@ -79,9 +79,9 @@ describe('messages with the UPI ID', () => {
     ]);
   });
 
-  it('without a UPI ID the fee reminder is exactly as before', () => {
+  it('without a UPI ID the fee reminder names the front desk only', () => {
     expect(buildMessage('fees', view({ outstandingP: 150000 }), { name: 'Iron Temple' }, TODAY)).toBe(
-      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.\n– Iron Temple',
+      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.\n– Iron Temple',
     );
   });
 

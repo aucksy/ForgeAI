@@ -205,7 +205,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
-      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. ' +
+      '4. Under "Check the list", see which rows will be added, which are already members, and which have problems. This step also shows each new plan with its length. ' +
       '5. Tap the "Add ... members" button. ' +
       'Aadhaar and PAN numbers are never imported, and they are not in the skipped-rows file. A wrong file can be taken back with "Undo this import" on the same page.',
     screens: ['apps/dashboard/src/crm/ui/screens/ImportMembers.tsx'],
@@ -257,8 +257,8 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Open Enquiries (on a phone, under More). ' +
       '2. Tap "+ Add enquiry", type the name and mobile number, then tap "Save enquiry". ' +
-      'The list shows who to call today; "Follow-up date" moves a call. ' +
-      'When they join, tap "Add as member": the person, plan and payment in one form. Not joining? Tap "Not interested". ' +
+      'The list shows who to call today. After you tap Call or WhatsApp, pick a day to call again. ' +
+      'When they join, tap "Add as member". Not joining? Tap "Not interested". ' +
       'Requests from your join link or the member app have "Decline": pick a reason, add a note only your team sees, then send the kind WhatsApp message. Paid online? Give the money back first. "Reopen" undoes it. ' +
       '"Where enquiries came from" counts where people heard about your gym. ' +
       '"Number not confirmed" means the number was typed in, so check it when you call.',

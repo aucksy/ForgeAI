@@ -14,7 +14,7 @@
  * Anything the form decides now lives here.
  */
 
-import type { DateISO, Membership, Paise, Payment, Plan } from '../types';
+import type { DateISO, Member, Membership, Paise, Payment, Plan } from '../types';
 import { addDays, diffDays, formatDay } from './dates';
 import { coverageEndsOn, endDateForPlan, nextTermStart } from './membership';
 import { formatINR } from './money';
@@ -314,4 +314,39 @@ export function validateSale(
   }
 
   return null;
+}
+
+/** What a sale did with the member's place on the Members list. */
+export type BackOnList = 'not-needed' | 'back' | 'still-archived';
+
+/**
+ * desk-day-fixes (24 Dec 2026): an archived member who buys a plan comes back to the Members list. Called after the sale
+ * is saved, so it never throws: the money is saved already, and the page says that he must be restored by hand.
+ */
+export async function bringBackAfterSale(
+  member: Pick<Member, 'id' | 'archived'>,
+  restore: (id: string, archived: boolean) => Promise<unknown>,
+): Promise<BackOnList> {
+  if (!member.archived) return 'not-needed';
+  try {
+    await restore(member.id, false);
+    return 'back';
+  } catch (e) {
+    console.warn('[ForgeErr] sale: member stays archived', e);
+    return 'still-archived';
+  }
+}
+
+/**
+ * Is this member archived with a plan that was sold AFTER he was archived? Archiving writes `updatedAt` and a sale does
+ * not touch it. Somebody archived on purpose while a plan runs (a duplicate) gives false. Known limit: a later change of
+ * his details hides it; a wrong "restore him" is worse. PURE.
+ */
+export function boughtAfterArchive(
+  member: Pick<Member, 'id' | 'archived' | 'updatedAt'>,
+  memberships: readonly Membership[],
+  today: DateISO,
+): boolean {
+  if (!member.archived) return false;
+  return memberships.some((m) => m.memberId === member.id && !m.cancelled && m.endsOn >= today && m.createdAt > member.updatedAt);
 }

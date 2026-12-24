@@ -59,16 +59,19 @@ import {
 import { branchesToOpen, branchNamesInFile, rowsPerBranch, type BranchNameInFile } from '../../logic/importBranches';
 import { guessMapAt, sheetExtras, sheetWidth, type ExtraChoice } from '../../logic/importGuess';
 import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver, type ImportSaveResult, type SkippedRow } from '../../logic/importSave';
+import { IMPORTED_PLAN_NAME } from '../../logic/importTerms';
 import { formatPhone } from '../../logic/members';
+import { durationLabel } from '../../logic/planLength';
 import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { matchBranchName, useBranches } from '../../branches/context';
 import type { CrmData, CrmSnapshot } from '../../data/adapter';
-import type { Member } from '../../types';
+import type { DurationUnit, Member } from '../../types';
 import { previewImportMoney } from '../../data/importPreview';
 import { pastImports, planUndo } from '../../logic/undoImport';
 import { bestSheet, readSheets, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
+import { t } from '../../lang/lang';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
@@ -77,6 +80,17 @@ import { navigate } from '../router';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 /** Rows drawn at once; the counts above always cover the whole file. */
 const SHOW_ROWS = 200;
+
+/** New plans listed in the preview; the rest is "and {n} more". */
+const SHOW_PLANS = 8;
+
+/** desk-day-fixes: a plan this file will make. `gymId` only when the file goes to several branches. */
+export interface PreviewPlan {
+  gymId: string | null;
+  name: string;
+  unit: DurationUnit;
+  count: number;
+}
 
 type Stage = 'pick' | 'reading' | 'review' | 'running' | 'done';
 type Filter = 'all' | RowStatus;
@@ -246,8 +260,13 @@ export function ImportMembersScreen() {
   const [previewPaidP, setPreviewPaidP] = useState<number | null>(null);
   // #36 review: the money preview could not be worked out (the import itself still works).
   const [previewFailed, setPreviewFailed] = useState(false);
+  // desk-day-fixes: the plans the import will make, with their lengths (null while they are worked out).
+  const [previewPlans, setPreviewPlans] = useState<PreviewPlan[] | null>(null);
+  const [previewPlansFailed, setPreviewPlansFailed] = useState(false);
   useEffect(() => {
     setPreviewPaidP(null);
+    setPreviewPlans(null);
+    setPreviewPlansFailed(false);
     if (!plan || role !== 'owner') return;
     let cancelled = false;
     const groups = new Map<string, ImportRow[]>();
@@ -255,10 +274,11 @@ export function ImportMembersScreen() {
       const g = r.gymId === undefined || r.gymId === currentGymId ? '' : r.gymId;
       groups.set(g, [...(groups.get(g) ?? []), r]);
     }
+    const gymIds = [...groups.keys()];
     const runs = [...groups.entries()].map(([g, rows]) => {
       const o = g === '' ? null : others[g];
       const snap = g === '' ? snapshot : o?.state === 'open' ? o.snapshot : null;
-      if (!snap) return Promise.resolve({ receipts: 0, paidP: 0 });
+      if (!snap) return Promise.resolve({ receipts: 0, paidP: 0, plans: [] });
       const adds = rows.filter((r) => r.status === 'add' && r.draft !== null).map((r) => r.draft!);
       // The same rows, in the same order, as the import hands to importTerms.
       const terms = rows
@@ -272,12 +292,23 @@ export function ImportMembersScreen() {
         if (cancelled) return;
         setPreviewFailed(false);
         setPreviewPaidP(all.some((r) => r === null) ? null : all.reduce((t, r) => t + (r?.paidP ?? 0), 0));
+        if (all.some((r) => r === null)) {
+          setPreviewPlansFailed(true);
+          return;
+        }
+        setPreviewPlans(
+          all.flatMap((r, i) => {
+            const gymId = gymIds.length > 1 ? gymIds[i] || currentGymId : null;
+            return (r?.plans ?? []).map((p) => ({ gymId, ...p }));
+          }),
+        );
       })
       .catch((e: unknown) => {
         console.warn('[ForgeErr] import: money preview', e);
         if (cancelled) return;
         setPreviewPaidP(null);
         setPreviewFailed(true);
+        setPreviewPlansFailed(true);
       });
     return () => {
       cancelled = true;
@@ -713,7 +744,7 @@ export function ImportMembersScreen() {
             onUnskip={() => setSkippedByOwner(new Set())}
           />
 
-          <TermsLine rows={plan.rows} owner={role === 'owner'} paidP={previewPaidP} />
+          <TermsLine rows={plan.rows} owner={role === 'owner'} paidP={previewPaidP} plans={previewPlans} failed={previewPlansFailed} branchOf={branchName} />
           {previewFailed && (
             <p role="status" style={muted}>
               We couldn’t add up the money in this file before the import. Each receipt is still checked when it is added.
@@ -1499,7 +1530,21 @@ const list: CSSProperties = {
  * Data migration (15 Oct 2026): before importing, what the plans in the sheet become — so the owner
  * sees their members will arrive WITH their plans, end dates and payments, not as bare names.
  */
-function TermsLine({ rows, owner, paidP }: { rows: readonly ImportRow[]; owner: boolean; paidP: number | null }) {
+function TermsLine({
+  rows,
+  owner,
+  paidP,
+  plans,
+  failed,
+  branchOf,
+}: {
+  rows: readonly ImportRow[];
+  owner: boolean;
+  paidP: number | null;
+  plans: readonly PreviewPlan[] | null;
+  failed: boolean;
+  branchOf: (gymId: string) => string;
+}) {
   // C7-37: every payment row counts, repeats of a member included. U-A10: the money is what the
   // import will really save (a running "paid so far" is not added up twice); null while it is worked out.
   const { members: count, names } = termsPreview(rows);
@@ -1513,8 +1558,60 @@ function TermsLine({ rows, owner, paidP }: { rows: readonly ImportRow[]; owner: 
           ? `${count === 1 ? '1 member comes' : `${count} members come`} with their plan and its dates (${countOf(names, 'plan name')})${paid > 0 ? `, and ${formatINR(paid)} already paid as receipts` : ''}. Expiry reminders work for them from day one.`
           : `${count === 1 ? '1 member has' : `${count} members have`} a plan in this file. Only the owner can add plans and payments. Members are added now. Plans are added when the owner imports the same file.`}
       </p>
+      {owner && <NewPlans plans={plans} failed={failed} branchOf={branchOf} />}
     </Card>
   );
+}
+
+/**
+ * desk-day-fixes (R-842, his pick 2 Dec 2026: "show each plan name with the length read in the preview"): each plan the
+ * file will make, with its length, before the owner adds the list. Nothing while it is worked out, or with no new plan.
+ */
+export function NewPlans({
+  plans,
+  failed,
+  branchOf,
+}: {
+  plans: readonly PreviewPlan[] | null;
+  failed: boolean;
+  branchOf: (gymId: string) => string;
+}) {
+  const line: CSSProperties = { margin: `${space.sm}px 0 0`, fontSize: 14, color: color.ink };
+  const quiet: CSSProperties = { ...line, color: color.inkSecondary };
+  if (failed) {
+    return (
+      <p role="status" data-testid="import-new-plans-failed" style={quiet}>
+        {t('We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.')}
+      </p>
+    );
+  }
+  if (!plans || plans.length === 0) return null;
+  const more = plans.length - SHOW_PLANS;
+  return (
+    <div data-testid="import-new-plans" style={{ marginTop: space.md }}>
+      <p style={line}>{t('New plans from this file:')}</p>
+      {plans.slice(0, SHOW_PLANS).map((p, i) => (
+        <p key={i} data-testid="import-new-plan" style={{ ...line, overflowWrap: 'anywhere' }}>
+          {newPlanLine(p, p.gymId === null ? null : branchOf(p.gymId))}
+        </p>
+      ))}
+      {more > 0 && <p style={line}>{t('and {n} more', { n: more })}</p>}
+      {/* "Imported plan" does not stand in the file, so its name cannot be corrected there. */}
+      {plans.some((p) => p.name !== IMPORTED_PLAN_NAME) && (
+        <p style={quiet}>{t('If a length is wrong, correct the plan name in your file and choose the file again.')}</p>
+      )}
+    </div>
+  );
+}
+
+function newPlanLine(p: PreviewPlan, branch: string | null): string {
+  const length = durationLabel(p.unit, p.count);
+  if (p.name === IMPORTED_PLAN_NAME) {
+    return branch === null
+      ? t('Rows with no plan name get the plan “Imported plan”: {length}', { length })
+      : t('{branch}, rows with no plan name get the plan “Imported plan”: {length}', { branch, length });
+  }
+  return branch === null ? `${p.name}: ${length}` : `${branch}, ${p.name}: ${length}`;
 }
 
 /**
