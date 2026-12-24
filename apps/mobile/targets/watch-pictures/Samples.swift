@@ -41,6 +41,11 @@ enum Samples {
     case "W61-first-time":
       return set(row("Squat", "Set 1 of 3", w: 20, r: 10), isNew: true, heart: nil)
 
+    case "W37-set-saved":
+      return .set(benchPress(saved: .phone))
+    case "W38-set-saved-on-watch":
+      return .set(benchPress(saved: .watch))
+
     // MARK: How hard was it?
     case "W12-effort", "D12-effort":
       return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart))
@@ -118,6 +123,19 @@ enum Samples {
       return message(.check, WatchWords.workoutSaved, [WatchWords.workoutSavedReason])
     case "W31-locked":
       return message(.lock, WatchWords.lockTitle, WatchWords.lockBlocks(lockText))
+    // The words and symbols of `NoticePage` in Notices.swift, which this small app does not hold.
+    case "W34-three-sets-not-saved":
+      return message(
+        .phoneOff, WatchWords.setsNotSaved(3), [WatchWords.workoutGoneMany],
+        list: [
+          WatchWords.listLine(label: "Bench Press, set 2", numbers: "62.5 kg × 8"),
+          WatchWords.listLine(label: "Bench Press, set 3", numbers: "62.5 kg × 7"),
+          WatchWords.listLine(label: "Incline Dumbbell Press, set 1", numbers: "22.5 kg × 11"),
+        ], ok: true)
+    case "W35-removed-on-phone":
+      return message(.phone, WatchWords.setWaiting, [WatchWords.deletedOnPhone], ok: true)
+    case "W36-weight-missing":
+      return message(.phone, WatchWords.weightNeeded, [WatchWords.addTheWeight], ok: true)
 
     // MARK: The question, the tip and the news (R-1168)
     case "W41-question":
@@ -173,10 +191,12 @@ enum Samples {
         workout: 1, row: row, unit: unit, w: row.w, r: row.r, picked: picked, isNew: isNew, heart: heart))
   }
 
-  private static func benchPress(w: Double = 20, picked: Box = .none, tip: Bool = false) -> SetFace {
+  private static func benchPress(
+    w: Double = 20, picked: Box = .none, tip: Bool = false, saved: SavedLine? = nil
+  ) -> SetFace {
     SetFace(
       workout: 1, row: row("Bench Press", "Set 2 of 4", last: "20 kg × 15", w: 20, r: 15), unit: "kg", w: w, r: 15,
-      picked: picked, isNew: false, heart: heart, tip: tip)
+      picked: picked, isNew: false, heart: heart, tip: tip, saved: saved)
   }
 
   private static let nextSet = row("Bench Press", "Set 3 of 4", last: "60 kg × 8", goal: "62.5 kg × 8", w: 62.5, r: 8)
@@ -208,9 +228,9 @@ enum Samples {
   }
 
   private static func message(
-    _ symbol: Symbol, _ title: String, _ blocks: [String], ok: Bool = false, heart: Heart? = nil,
-    link: String = ""
+    _ symbol: Symbol, _ title: String, _ blocks: [String], list: [String] = [], ok: Bool = false,
+    heart: Heart? = nil, link: String = ""
   ) -> WatchFace {
-    .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: [], ok: ok, heart: heart, link: link))
+    .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: list, ok: ok, heart: heart, link: link))
   }
 }

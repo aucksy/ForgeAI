@@ -104,7 +104,7 @@ class Facts(unittest.TestCase):
         self.assertEqual(wp.small(page(line, fact("minusBox", [11, 80, 40, 40]))), [], "a button over it is another matter")
 
     def test_each_name_stands_one_time_and_the_picture_app_knows_the_same_names(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (53, 53, ("W01-next-set", "W13-rest")))
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (58, 58, ("W01-next-set", "W13-rest")))
         samples = Path(__file__).resolve().parents[2] / "apps/mobile/targets/watch-pictures/Samples.swift"
         known = set(re.findall(r'"([WD][0-9]{2}-[a-z-]+)"', samples.read_text(encoding="utf-8")))
         self.assertEqual(known, set(wp.NAMES))

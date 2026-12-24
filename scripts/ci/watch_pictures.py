@@ -36,6 +36,7 @@ NAMES = FIRST + (
     "D01-next-set", "D06-new-exercise-warm-up", "D12-effort", "D13-rest", "D21-rest-over",
     "W22-not-saved", "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done",
     "W27-nothing-open", "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
+    "W34-three-sets-not-saved", "W35-removed-on-phone", "W36-weight-missing", "W37-set-saved", "W38-set-saved-on-watch",
     "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link")   # these four for R-1168
 NO_HEART = ("W16", "W61", "W63")         # these samples have no heart rate on purpose: its place stays empty
 BROKEN = "X01-broken"
