@@ -32,6 +32,7 @@ import {
   checkInCodeFromUrl,
   checkInErrorText,
   checkInFromRow,
+  checkInIsOld,
   checkInStanding,
   checkInTime,
   checkInTitle,
@@ -193,6 +194,28 @@ describe('the words', () => {
     expect(isRealFailure({ kind: 'offline' })).toBe(false);
     expect(isRealFailure({ kind: 'timeout' })).toBe(false);
     expect(isRealFailure({ kind: 'other' })).toBe(true);
+  });
+});
+
+describe("the page shows only today's check-in at the gym of this poster (R-1142)", () => {
+  it('a check-in of another day is old', () => {
+    expect(checkInIsOld(true, '2026-12-24', '2026-12-25')).toBe(true);
+    expect(checkInIsOld(true, '2026-12-31', '2027-01-01')).toBe(true);
+    // The phone's clock went back over midnight: still not today's.
+    expect(checkInIsOld(true, '2026-12-25', '2026-12-24')).toBe(true);
+  });
+
+  it('the same day stays, and a page that shows no check-in is never old', () => {
+    expect(checkInIsOld(true, '2026-12-24', '2026-12-24')).toBe(false);
+    expect(checkInIsOld(false, '2026-12-24', '2026-12-25')).toBe(false);
+    expect(checkInIsOld(false, '', '2026-12-25')).toBe(false);
+  });
+
+  it("another poster makes a new page, and the day is the one of the tap, not of the answer", () => {
+    const screen = readFileSync(join(__dirname, '../../src/shop/CheckInScreen.tsx'), 'utf8');
+    expect(screen).toContain("<CheckInPage key={code ?? 'none'} code={code} go={params.go} />");
+    expect(screen).toMatch(/dayOfRun\.current = todayISO\(\);\s*setView\(\{ state: 'working' \}\);\s*const out = await checkInAtGym/);
+    expect(screen).toContain('checkInIsOld(checkedIn, dayOfRun.current, todayISO())');
   });
 });
 
