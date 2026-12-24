@@ -19,3 +19,18 @@
 # and TaskService.executeTask threw a NullPointerException. Keep the loader's name and members.
 -keep class expo.modules.adapters.react.apploader.** { *; }
 -keepnames class * implements expo.modules.apploader.HeadlessAppLoader
+
+# R-1139: readable places in a crash of the phone part. The release build gives library classes new names in every
+# build; without these lines each release would open new crash alerts. The true line number comes from mapping.txt,
+# which release-apk.yml keeps beside each release. The last three keep method names but still let the build shorten
+# the code: if the app grows by 1 MB or more, remove those three first (design D10).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepnames class com.forgeai.** { *; }
+-keepnames class * extends java.lang.Throwable
+-keepnames class com.facebook.react.**
+-keepnames class expo.modules.**
+-keepnames class com.swmansion.**
+-keepclassmembers,allowshrinking,allowoptimization class com.facebook.react.** { <methods>; }
+-keepclassmembers,allowshrinking,allowoptimization class expo.modules.** { <methods>; }
+-keepclassmembers,allowshrinking,allowoptimization class com.swmansion.** { <methods>; }

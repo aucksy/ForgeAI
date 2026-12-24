@@ -227,6 +227,10 @@ jobs:
           echo "Found source map: $MAP"
           if [ -n "$MAP" ]; then cp "$MAP" "mettleup-${GITHUB_REF_NAME}.js.map"
           else echo "::warning::No JS source map was found: release crash stacks will not be readable."; fi
+          # R-1139: the names behind the shortened Kotlin and Java names, for a crash of the phone part.
+          NAMES="apps/mobile/android/app/build/outputs/mapping/release/mapping.txt"
+          if [ -f "$NAMES" ]; then cp "$NAMES" "mettleup-${GITHUB_REF_NAME}.mapping.txt"
+          else echo "::warning::No mapping.txt was found: a phone-part crash will not show its true line."; fi
           # R-336: this version's What's new lines (whatsNew.ts, read as the Play upload reads them) for the
           # app's full-screen "A new MettleUp is here"; phones read releases/latest/download/whats-new.json.
           python3 scripts/ci/whats_new_json.py "$VERSION_NAME" apps/mobile/src/lib/whatsNew.ts whats-new.json
@@ -361,6 +365,7 @@ jobs:
             mettleup-*.apk
             mettleup-*.aab
             mettleup-*.js.map
+            mettleup-*.mapping.txt
             whats-new.json
           # Signed before the gate is green, so kept one day only: long enough for "Re-run failed jobs" to publish it.
           retention-days: 1
@@ -454,6 +459,7 @@ jobs:
             mettleup-*.apk
             mettleup-*.aab
             mettleup-*.js.map
+            mettleup-*.mapping.txt
             whats-new.json
           generate_release_notes: true
 
