@@ -64,7 +64,7 @@ describe('"Switch to <gym>" with a number that she verified a moment ago (join-o
   const invite = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
   const door = readFileSync(resolve(__dirname, '../../src/app/verify-gym.tsx'), 'utf8');
   it('only the join page asks for the kept number; /verify-gym never does', () => {
-    expect(invite).toContain('<VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />');
+    expect(invite).toContain('<VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} title={heldTitle} />');
     expect(door).toContain('<VerifyMembership ');
     expect(door).not.toContain('joinCode=');
     expect(page).toContain('const noWhatsApp = keptNumberTyped(number, joinCode ? (keptProof(joinCode)?.mobile ?? null) : null);');
@@ -74,5 +74,17 @@ describe('"Switch to <gym>" with a number that she verified a moment ago (join-o
     expect(form).toMatch(/\{noWhatsApp \? \(\s*<Text style=\{small\} testID="verify-membership-proof-kept">\s*\{JOIN_QUIET_WORDS\.proofKept\}/);
     expect(form).toContain('label={noWhatsApp ? JOIN_QUIET_WORDS.title(gymName) : GYM_FIRST_WORDS.verifyButton}');
     expect(form).toContain('{noWhatsApp ? null : <Text style={small}>{FIND_GYM.how}</Text>}');
+  });
+});
+
+describe('one wait, one title: the invite page says "Join <gym>" as the welcome page does (design check, P2)', () => {
+  const invite = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  const welcome = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  it('a held join has the title "Join <gym>"; a switch keeps its own page', () => {
+    expect(welcome).toContain('title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined}');
+    expect(invite).toContain("const heldTitle = shownProgress && !switching && look.state === 'found' ? JOIN_QUIET_WORDS.title(look.gym.gymName) : undefined;");
+  });
+  it('the header "Join your gym" goes when the page below has the title "Join <gym>"', () => {
+    expect(invite).toContain("<Screen title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>");
   });
 });
