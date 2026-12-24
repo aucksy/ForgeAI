@@ -168,7 +168,10 @@ describe('3. the sign-in key never travels in a device backup', () => {
 
   it('the server sign-in uses it, and the iPhone key never leaves this phone', () => {
     const client = read('cloud/client.ts');
-    expect(client).toMatch(/storage: sessionStorage/);
+    // R-1132: through a door that shuts at a sign-out; behind it is the same store.
+    expect(client).toMatch(/const own = closableStorage\(\);/);
+    expect(client).toMatch(/storage: own\.storage/);
+    expect(read('cloud/sessionStore.ts')).toMatch(/getItem: async \(k\) => \(open \? sessionStorage\.getItem\(k\) : null\)/);
     expect(client).not.toMatch(/storage: AsyncStorage/);
     expect(read('cloud/sessionStore.ts')).toMatch(/AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY/);
   });
