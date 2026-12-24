@@ -173,7 +173,8 @@ export function routedFetch(proxies: string | readonly string[], direct: string,
       if (proxyFailed(res)) fail(active, `answer ${res.status} without the gym server's stamp`);
       return res;
     } catch (e) {
-      const aborted = !!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError';
+      // Expo's fetch gives a stopped call another name than AbortError (R-1142), so the signal counts too.
+      const aborted = init?.signal?.aborted === true || (!!e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError');
       if (!aborted || now() - started >= HANG_MS) fail(active, aborted ? 'no answer in 10 s' : 'no answer', e);
       throw e;
     }

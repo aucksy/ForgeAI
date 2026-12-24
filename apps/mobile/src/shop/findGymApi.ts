@@ -13,6 +13,7 @@
  * found: `keepLooseProof` keeps it for the gym whose QR or code comes next. The join takes it with `takeProofFor`, also
  * the proof of a found gym, so `claimIfJoined` is left with the joins that do not go through onboarding/gymFirstApi.ts.
  */
+import { fetchWithTimeout } from '@/lib/fetchTimeout';
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
@@ -23,10 +24,8 @@ export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
 const TIMEOUT_MS = 15000;
 
 async function fetchJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown } | null> {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
-    const r = await fetch(url, { ...init, signal: ac.signal, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
+    const r = await fetchWithTimeout(url, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } }, TIMEOUT_MS);
     let body: unknown = null;
     try {
       body = await r.json();
@@ -37,8 +36,6 @@ async function fetchJson(url: string, init?: RequestInit): Promise<{ status: num
   } catch (e) {
     console.warn('[find-gym] no answer from', url.replace(/\?.*$/, ''), e instanceof Error ? e.message : e);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

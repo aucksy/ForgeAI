@@ -6,6 +6,27 @@ import { AppState } from 'react-native';
 import { routedFetch, sessionKey } from '@/cloud/address';
 import { closableStorage } from '@/cloud/sessionStore';
 import { SUPABASE_KEY, SUPABASE_PROXY_URLS, SUPABASE_URL, isCloudConfigured } from '@/cloud/config';
+import { fetchWithTimeout, stoppedError } from '@/lib/fetchTimeout';
+
+/** R-1142: how long one try to renew the sign-in may take. Every other call waits for it, and the library tries twice. */
+export const RENEW_MS = 15_000;
+/** R-1142: the limit of any other call that brings no stop signal (a sign-in on a slow line that still moves finishes). */
+export const NO_SIGNAL_MS = 30_000;
+const RENEW_ADDRESS = '/auth/v1/token?grant_type=refresh_token';
+
+/**
+ * R-1142: the one way out of the phone for the server client, so no call can wait for ever on a line that is silent.
+ * A call that was stopped while it waited for the renewal is refused here: it never leaves the phone later.
+ */
+async function limited(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const signal = init?.signal;
+  if (signal?.aborted) throw stoppedError();
+  if (signal) return fetch(input as string, init);
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  return fetchWithTimeout(url, init, url.includes(RENEW_ADDRESS) ? RENEW_MS : NO_SIGNAL_MS);
+}
+// React Native's and the browser's `fetch` types differ (a URL or not), as in address.ts.
+const limitedFetch = limited as unknown as typeof fetch;
 
 /**
  * Lazily-constructed Supabase client. Nothing here runs until the app is linked
@@ -37,7 +58,7 @@ export function getSupabase(): SupabaseClient {
         detectSessionInUrl: false,
         storageKey: sessionKey(SUPABASE_URL), // what was kept before the switch stays readable
       },
-      global: SUPABASE_PROXY_URLS.length === 0 ? undefined : { fetch: routedFetch(SUPABASE_PROXY_URLS, SUPABASE_URL, (...a) => fetch(...a)) },
+      global: { fetch: SUPABASE_PROXY_URLS.length === 0 ? limitedFetch : routedFetch(SUPABASE_PROXY_URLS, SUPABASE_URL, limitedFetch) },
     });
     if (!appStateWired) {
       appStateWired = true;

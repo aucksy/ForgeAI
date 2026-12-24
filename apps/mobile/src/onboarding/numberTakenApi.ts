@@ -8,6 +8,7 @@
 // The sign-in store and the server client load only when asked (dynamic import): this file sits on the join path
 // (gymFirstApi), and loading them eagerly pulled native modules into every join test and the join screen's start.
 import { lookForDeadAccount } from '@/cloud/deadAccountLook';
+import { orStopped } from '@/lib/fetchTimeout';
 import { numberCheckFrom, numberCheckWithRetry, type NumberCheck, type NumberCheckTry } from './numberTaken';
 
 const TIMEOUT_MS = 8000;
@@ -18,7 +19,7 @@ async function askOnce(proof: string): Promise<NumberCheckTry> {
     const { getSupabase } = await import('@/cloud/client');
     const ac = new AbortController();
     timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
-    const res = await getSupabase().rpc('member_number_taken', { p_proof: proof }).abortSignal(ac.signal);
+    const res = await orStopped(getSupabase().rpc('member_number_taken', { p_proof: proof }).abortSignal(ac.signal), ac.signal);
     const err = res.error ? { code: (res.error as { code?: string }).code } : null;
     const check = numberCheckFrom(res.data, err);
     if (check === 'no-answer') console.warn('[number-taken] no answer', err?.code ?? (res.data as { error?: string } | null)?.error ?? '');
