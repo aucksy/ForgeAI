@@ -63,6 +63,9 @@ test.describe('R1194 the sign-in page', () => {
 
     await expect(ways(page).getByTestId('call-me-open')).toHaveText('Ask MettleUp to call me');
     await ways(page).getByTestId('call-me-open').click();
+    // The page is long: the boxes come on the screen by themselves, up to "Send".
+    await expect(box(page).getByLabel('Your gym’s name')).toBeInViewport(); // in-view: it scrolls there by itself
+    await expect(box(page).getByTestId('call-me-send')).toBeInViewport(); // in-view: it scrolls there by itself
     // The number typed before is there; the gym's name is empty, so nothing is sent.
     const typed = await box(page).getByLabel('Mobile number you sign in with').inputValue();
     expect(typed.replace(/\D/g, '')).toBe(OWNER_TEN);
@@ -94,6 +97,7 @@ test.describe('R1194 the sign-in page', () => {
     await expect(page.getByTestId('call-me-sent')).toContainText('We got your request. We will call you.');
     await expect(page.getByTestId('call-me-sent')).toContainText('You chose: Morning, 8 am to 12 noon.');
     await expect(page.getByTestId('call-me-sent')).toContainText('We first call the mobile number that is saved for your gym.');
+    await expect(page.getByTestId('call-me-sent')).toBeInViewport({ ratio: 1 }); // in-view: it scrolls there by itself
     await expect(box(page)).toHaveCount(0);
     expect(w.starts).toBe(0);
     expect(w.asks).toHaveLength(2);

@@ -3,7 +3,7 @@
  * Not a <form>: it stands inside the form of "Forgot your PIN?", so Enter in a box is caught here (else that form would
  * start a WhatsApp message).
  */
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { mobileInput } from '@forgeai/theme';
 
 import { t } from '../lang/lang';
@@ -22,6 +22,11 @@ export function CallMe({ startPhone }: { startPhone: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const top = useRef<HTMLDivElement>(null);
+  // The page is long on a phone: the boxes, and then the answer, come on the screen by themselves.
+  useEffect(() => {
+    if (step !== 'closed') top.current?.scrollIntoView({ block: 'center' });
+  }, [step]);
 
   const send = async () => {
     if (sending.current) return;
@@ -46,7 +51,7 @@ export function CallMe({ startPhone }: { startPhone: string }) {
 
   if (step === 'sent') {
     return (
-      <div role="status" data-testid="call-me-sent" style={{ display: 'grid', gap: space.xs, padding: space.md, borderRadius: radius.md, border: `1px solid ${color.good}`, background: color.surface }}>
+      <div ref={top} role="status" data-testid="call-me-sent" style={{ display: 'grid', gap: space.xs, padding: space.md, borderRadius: radius.md, border: `1px solid ${color.good}`, background: color.surface }}>
         <p style={{ ...line, fontWeight: 700 }}>
           <span aria-hidden style={{ color: color.goodText }}>
             ✓{' '}
@@ -77,7 +82,7 @@ export function CallMe({ startPhone }: { startPhone: string }) {
     );
   }
   return (
-    <div role="group" aria-label={t(W.open)} data-testid="call-me" onKeyDown={onEnter}>
+    <div ref={top} role="group" aria-label={t(W.open)} data-testid="call-me" onKeyDown={onEnter}>
       <TextField label={t(W.gym)} value={gym} onChange={setGym} error={errors.gym ? t(errors.gym) : null} autoFocus />
       <TextField label={t(W.phone)} prefix="+91" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(v) => setPhone(mobileInput(phone, v))} placeholder="98290 12345" error={errors.phone ? t(errors.phone) : null} />
       <SelectField label={t(W.when)} value={when} onChange={(v) => setWhen(v as CallTime)} options={CALL_TIMES.map((o) => ({ value: o.value, label: t(o.label) }))} />

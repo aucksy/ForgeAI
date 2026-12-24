@@ -30,6 +30,10 @@ The panel SHALL show a button at the bottom right of every page for the owner an
 - **WHEN** the page scrolls down
 - **THEN** the button shrinks to a 48 by 48 px QR square with the spoken name "Invite poster"; the words come back on the way up
 
+#### Scenario: a button of the page is under it on a phone (F596)
+- **WHEN** the page rests and a button of the page stands under the words of the invite button
+- **THEN** the invite button is the 48 by 48 px QR square, the button of the page can be tapped, and the words come back over free space
+
 #### Scenario: hidden when it would be in the way
 - **WHEN** a sheet, a toast or the AI side panel is open, a phone's text box has the focus, or the page is Invite members, the check-in poster or the AI Assistant
 - **THEN** the button is not shown, and it comes back when that ends

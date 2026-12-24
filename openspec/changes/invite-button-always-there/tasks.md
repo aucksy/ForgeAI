@@ -5,6 +5,8 @@
 - [x] 1.2 `src/crm/ui/InviteFab.tsx`, mounted in `CrmApp.tsx`; room in `AppShell.tsx`. Proof: invite-button-uat.spec.mjs
 - [x] 1.3 What's new line `pending-invite-button`; help step 1 of "invite-poster-and-gym-code". Proof: whatsNew.test.ts, helpArticles.test.mjs
 
+- [ ] 1.4 F596: `useStandsOnButton` in `src/crm/ui/cornerHooks.ts`, used by `InviteFab.tsx` on a phone. Proof: `test/crm/inviteFab.test.ts`, the F596 case of `e2e/invite-button-uat.spec.mjs`
+
 ## 2. Tests
 - [x] 2.1 `test/crm/inviteFab.test.ts`: place and hidden pages
 - [x] 2.2 `e2e/invite-button-uat.spec.mjs`: every scenario above, pictures r1190-*.png
