@@ -41,7 +41,7 @@ export function nextRequest(enquiries: readonly Enquiry[] | null | undefined, to
 /** The button's words (English; drawn through t()). */
 export const NEXT_REQUEST_WORDS = {
   one: 'Next request: {first}', // member-words
-  more: 'Next request: {first} ({n} from today)', // member-words
+  more: 'Next request: {first} ({n} asked today)', // member-words
   noName: 'Next request', // member-words
 } as const;
 

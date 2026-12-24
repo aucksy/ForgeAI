@@ -133,7 +133,7 @@ For a request to join or to be added, the panel SHALL wait up to 8 seconds for f
 
 #### Scenario: No fresh records
 - **WHEN** no fresh records come in 8 seconds
-- **THEN** the person's row shows with the ring and no form opens, and when the row is not known, "We could not load your requests." shows with "Try again"
+- **THEN** the person's row shows with the ring and no form opens, and when the row is not known, "We could not load your requests." shows with "Try again" after 10 seconds, as before
 
 #### Scenario: A check-in number on a slow phone
 - **WHEN** the desk taps the alert of a check-in number or of a pause or renew request, and no fresh records come in 3 seconds
@@ -144,7 +144,7 @@ After a member is saved, and while another request to join from this day waits, 
 
 #### Scenario: Several asked today
 - **WHEN** the desk saves a member, Asha and two others asked today and still wait, and Asha asked last
-- **THEN** the "Saved" screen shows "Next request: Asha (3 from today)", and a tap opens Asha's request
+- **THEN** the "Saved" screen shows "Next request: Asha (3 asked today)", and a tap opens Asha's request
 
 #### Scenario: Only older requests wait
 - **WHEN** no request to join from this day waits, also when older ones wait
@@ -152,7 +152,7 @@ After a member is saved, and while another request to join from this day waits, 
 
 #### Scenario: The next one was finished by another desk
 - **WHEN** another desk finished Asha's request a moment before the tap
-- **THEN** the panel says "This request is already finished." and offers the next page
+- **THEN** the panel says "Ravi's request is already finished." (with no name: "This request is already finished.") and offers the next page
 
 ### Requirement: The desk sees the result of an answer
 After "Change number" and after "Close request" the panel SHALL say what happened, also when no other request is left. (Slice 1b)

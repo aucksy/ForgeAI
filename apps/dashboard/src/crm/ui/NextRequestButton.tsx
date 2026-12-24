@@ -1,5 +1,5 @@
 /**
- * R-1189 (design D5): "Next request: Asha (3 from today)", under the receipt button of the Saved screen and in the note of a
+ * R-1189 (design D5): "Next request: Asha (3 asked today)", under the receipt button of the Saved screen and in the note of a
  * member who was saved with no plan (JoinedNote.tsx). Not drawn when nobody else asked today. The tap opens Today at that
  * person: RequestLander reads fresh records first, so somebody whom another desk finished shows "already finished".
  */
