@@ -21,10 +21,25 @@ Frozen and untouched: `src/engine/*`, `src/db/schema.ts`. No schema change, no m
 - One UPDATE for each repair, after `links` and before `insertCatalogEntries`, values made as in `catalogRow`:
   `UPDATE exercises SET name = ?, aliases = ?, muscle_group = ?, secondary_muscles = ?, equipment = ?, is_compound = ?,
   increment_kg = ?, log_type = COALESCE(log_type, ?) WHERE id = ? AND muscles IS NULL`. `logType` = `linkLogType(entry, r.sets)`.
+- **Counting is not frozen.** 8 of the 20 rows count per side, which doubles the total weight. The repair leaves `load_mode` empty, so the
+  library's counting applies to all sets of the row. Sets that came from the newer phone need this: they were made to count for both
+  sides. A set that the old phone logged under the raw name counted once there and counts twice after the repair. The row does not say
+  which phone made a set, so the two cannot be told apart. This is a known limit (D8), with one test on `single_arm_machine_row`.
 - Rejected: the simple repair (write `entry.name` only). `exercises.name` is UNIQUE, so a member with an own exercise of that
   name gets an error, the whole step rolls back at every start, and the phone never gets the new exercises.
+- A failure is logged: in `src/onboarding/store/onboardingStore.ts` the empty `catch` of `syncExerciseCatalog()` becomes
+  `console.warn('[ForgeErr] library update failed (tries again next launch)', e)`, like the exercise list fill beside it.
 - Rejected: change `resolve` to write "Plate Loaded T Bar Row" and repair that form too. A Hevy import can hold exactly such a
   name ("Pull Up"), and the repair would then overwrite a name the member knows. `copyLocal.ts` is not changed.
+
+## D2b. A swap to a name the member already has
+- Cause: when the member has an own "Pendulum Squat", the update adds no library row. The swap lists still offer the library one.
+  `exerciseIdsForKeys` (`src/tracker/db/folderRepo.ts`) then inserts nothing and gives no id: "Could not swap" in a workout and a
+  routine, and the plan builder drops the exercise. With "pendulum squat" in small letters it adds a second one.
+- Repair, in `exerciseIdsForKeys` before the insert: read `id, name` of all rows, oldest first. A missing key takes the row whose `name` is
+  exactly `entry.name`, else the first row with `normName(name) === normName(entry.name)`. Only keys without such a row are inserted.
+  The found row is not changed: it gets no `catalog_key` and stays the member's own.
+- All callers get it: swap in a workout, swap in a routine, plan builder, ready programs, quick workout, gym plans and routine files.
 
 ## D3. Sore areas and "never suggested" in `src/tracker/plans/fit.ts`
 | Sore area | Keys added to `SORE` |
@@ -119,22 +134,53 @@ That is 21 older and 8 new = 29. Number 30 is our own picture of `plate_loaded_t
 
 ## D7. Words outside the library
 - `apps/dashboard/public/member-site/index.html` line 391: 402 -> 422, in the visible English and in `data-hi`. Live only after the release.
-- Help article `exercises-and-your-own`: one sentence replaced (tasks 5.2). It stays under the 120-word cap (106 words today).
-- What's new draft: "20 new exercises, like the Plate-Loaded T-Bar Row, and pictures for 21 older ones." No button: a line can open only
+- Help article `exercises-and-your-own`: one sentence replaced (tasks 5.2). It stays under the 120-word cap (106 words today, 115 after).
+- What's new draft: "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones now have pictures." No button: a line can open only
   a tab or a settings page, and the exercise list is neither.
 
 ## D8. Known limits kept on purpose
 - Trainers' list (`apps/dashboard/src/crm/logic/exerciseCatalog.ts`) and busy machines (`packages/theme/src/busyMachines.ts` and its copy on
   the gym server) do not get the 20. An older app that opens a gym plan with an unknown exercise makes an own exercise, and the update
-  cannot tell it from one the member made. Both follow in one small change when at least 80% of active phones have the new
+  cannot tell it from one the member made. A trainer can cause this today: for a typed name the gym panel offers "+ Add “Pendulum Squat”
+  as your own exercise" (`WorkoutPlans.tsx`). Both lists follow in one small change when at least 80% of active phones have the new
   version; the main manager decides from the version count.
-- Pictures after this part: 64 without = 53 older + 11 new. Part 2 draws 13 older + 11 new. Part 3 = the other 40 older.
+- The counting of a repaired per-side row (D2). Rare: one account on two phones.
+- One account on two phones, after the own "Pendulum Squat" joined the library one on the new phone: the old phone can move its 12 sets to
+  the raw name, and after its update show "Pendulum Squat" with 0 sets and "Pendulum Squat 2" with 12. Suspected, not run. No set is lost.
+- An exercise the chat coach made (`src/ai/tools.ts`) stores no muscles, so the sync treats it like an imported one and links it.
+- An old-style backup file (`src/cloud/snapshot.ts`) replaces the whole exercise table, so an own exercise stays own after it. The cloud
+  copy and the new backup file (`src/cloud/copyLocal.ts`) join an exact name.
+- Pictures after this part: 64 without = 53 older + 11 new. 25 of the older ones show the old grey line drawing; the other 28 older and
+  the 11 new show steps only (39). Part 2 draws 13 older + 11 new. Part 3 = the other 40 older.
 
 ## D9. When the T-bar picture is not ready
-Checked once, in task 1.1. If the three files are not on origin/main: leave `plate_loaded_t_bar_row` out of the part files and out of `SORE`;
-keep "t bar row machine" on `chest_supported_t_bar_row`; use 421, 19 and 29 for 422, 20 and 30; use `pendulum_squat` in place of
-`plate_loaded_t_bar_row` in the repair test and "Pendulum Squat" in the words of D7; leave out the first row of the D4 search table.
-Without pictures stays 64, with pictures becomes 357.
+**Ready** (checked once, in task 1.1) = both are true:
+- The start and the end picture exist, on the branch `lab/tbar-machine` or in the folder
+  `D:/Brain/Projects/mettleup-exercise-clips/tbar-machine/`. That work uses the key `standing_t_bar_row_machine`, so a file name may start
+  with it or with `plate_loaded_t_bar_row`. `.png` stills and `.webp` pictures both count.
+- They are approved: a line that starts with "Approved pictures:" stands in `README.md` in that folder, or in
+  `openspec/changes/tbar-machine-picture/tasks.md` on that branch.
+
+Never look for them on origin/main: `exercisePictures.test.ts` allows a picture there only for an exercise that is in the library, so the
+pictures and the library row must land in one commit (task 2.8).
+
+**Not ready** = the T-bar row waits for the next part. Pictures: 357 with, 64 without. Then each task changes like this:
+
+| Task or file | With the T-bar | Without the T-bar |
+|---|---|---|
+| specs, proposal | 422, 20, 30, 358; "the other 19"; 421 after an old-style backup file | 421, 19, 29, 357; "the other 18"; 420. The scenario "the owner's case" goes out. The two raw name scenarios use Pendulum Squat |
+| 1.2, 1.5 | key `plate_loaded_t_bar_row`; "the other 19 added"; 422; 421 | key `pendulum_squat`, name "Pendulum Squat 2"; "the other 18 added"; 421; 420 |
+| 1.3 | 422 and 20 keys; T-bar steps test; nine sore areas; whole D4 table; T-bar in the In use test | 421 and 19 keys; no T-bar steps test; eight sore areas; D4 table without its first row; Pendulum Squat = "Machine" in the In use test |
+| 1.4 | 358 of 422, 64 none | 357 of 421, 64 none |
+| 2.1, 2.2, 2.6 | all rows of `new-rows.json`, D4 and D3 | leave out the row and its `SORE` key; keep "t bar row machine" on `chest_supported_t_bar_row` |
+| 2.4, 2.5, 5.1, 5.4 | 422 | 421 |
+| 2.8, 4.3 | done | skipped; write "T-bar waits" |
+| 5.3 | "There are 20 new exercises, like the Plate-Loaded T-Bar Row, and 21 older ones now have pictures." | "There are 19 new exercises, like the Pendulum Squat, and 21 older ones now have pictures." |
+| 5.5 | rows as written | also a new tracker row: "Add the Plate-Loaded T-Bar Row with its picture" |
+| 6.1 step 1 | search "plate loaded", T-bar row first, Start and End visible | search "pendulum squat": "View Pendulum Squat" is first. Open it: "Start position of Pendulum Squat" not visible |
+| 6.3 | Plate-Loaded T-Bar Row, picture `ios-r985-newex-tbar` | search "smith rdl", open Smith Machine Romanian Deadlift, see Start and End, picture `ios-r985-newex-smith-rdl` |
+| 7.2 items 1 and 2 | T-bar row first; pictures like the machine at his gym | 1. Search "smith rdl". Smith Machine Romanian Deadlift is first. 2. Open it. Do the two pictures show the exercise correctly? |
+| 9.2, 9.4 | 422, 358, 64, part 2 next | 421, 357, 64, the T-bar row and part 2 next |
 
 ## Impact map
 
@@ -144,9 +190,14 @@ Without pictures stays 64, with pictures becomes 357.
 | Exercise names | workout, history, share | still works: workout; still works: workout history; still works: workout share | `uat-rel-new-exercises.yaml` |
 | Exercise names | routines, Android watch | still works: routines; still works: Android watch | `uat-rel-new-exercises.yaml`; `wear-build.yml` run |
 | Search words | exercise search, body area search | still works: search | `test/tracker/newExercises.test.ts`, `exerciseSearchEveryday.test.ts`, `exerciseSearchBodyAreas.test.ts`, `uat-rel-r788-search.yaml` |
-| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts) | update with 500 workouts, favourites, routines and own exercises; new install has all 422 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, `update_proof.py` |
-| catalogSync.ts after a restore (copySync.ts, backupStore.ts) | cloud copy restore, backup file restore, folder backup | restore from an old cloud copy on a new phone; backup file and folder restore tests | `test/tracker/catalogUpdateV3.test.ts`, `test/cloud/backupSafety.test.ts` |
+| catalogSync.ts (F-phone-1101) | app update, first set-up (onboarding/db/catalog.ts), demo data (dataActions.ts) | update with 500 workouts, routines, own exercises and exercise settings; the library update fails; new install has all 422 (first set-up); demo data tests | `test/tracker/catalogUpdateV3.test.ts` (new), `test/onboarding/catalog.test.ts`, the "library" check in `update_proof.py` |
+| catalogSync.ts after a restore (copySync.ts, backupStore.ts) | cloud copy restore, backup file restore, folder backup | restore from an old cloud copy on a new phone; restore from the cloud copy or a new backup file joins an own exercise; restore from an old-style backup file keeps an own exercise; folder restore tests | `test/cloud/cloudCopy.test.ts`, `test/tracker/catalogUpdateV3.test.ts`, `test/cloud/backupSafety.test.ts` |
 | fit.ts, builder.ts (F-phone-924, 925, 929, 903) | plan builder, quick workout, swaps | still works: plan builder, quick workout and focus block; negative: five swap lists without it | `test/tracker/newExercises.test.ts` and the present plan tests |
+| folderRepo.ts `exerciseIdsForKeys` | swap in a workout, swap in a routine, plan builder, ready programs, quick workout, gym plans | swap to a name the member already has (workout, routine, plan builder); still works: plan builder, quick workout and focus block; an older app gets a gym plan with a new exercise | `test/tracker/catalogUpdateV3.test.ts` and the present tests of programs and plans |
+| pictures.ts read by liveCardImage.ts | live workout card picture | still works: live workout card picture | `test/tracker/newExercises.test.ts`, `onePictureLook.test.ts` |
+| Exercise names read by inUse.ts | In use screen | still works: In use screen | `test/tracker/newExercises.test.ts`, `machineInUse.test.ts` |
+| Exercise names read by importMatch.ts | Hevy import, Strong import, "Same as?" step | still works: import with "Same as?" (Hevy and Strong file) | `test/tracker/newExercises.test.ts`, `phase4ImportsC.test.ts`, `strongImport.test.ts` |
+| Search words read by exerciseGuess.ts | New exercise form | still works: guess on the New exercise form | `test/tracker/newExercises.test.ts`, `phase4Exercises.test.ts` |
 | balanceBlock.ts (F-phone-539) | focus block | still works: plan builder, quick workout and focus block | `test/tracker/balanceBlock.test.ts` |
 | ExercisePictures.tsx, pictures.ts (F-phone-711) | exercise detail, holds | still works: exercise detail page; still works: a real hold | `exercisePictures.test.ts`, `uat-rel-pics-own.yaml` |
 | ExerciseDemoSheet.tsx (F-phone-711, 900) | exercise pop-up in the workout, exercise pop-up in the picker, exercise clips | a still picture is not called a moving demo (pop-up from the workout and the picker); still works: workout; still works: exercise picker; the clips test | `exercisePictures.test.ts`, `exerciseClips.test.ts`, `onePictureLook.test.ts`, `phase0RestLateCredits.test.ts` |
@@ -159,13 +210,13 @@ Without pictures stays 64, with pictures becomes 357.
 
 | Who | What they see | What they can do |
 |---|---|---|
-| New member | 422 exercises, 358 with pictures | Log, plan and favourite any of them |
+| New member | 422 exercises: 358 with the current pictures, 25 with the old grey line drawing, 39 with steps only | Log and plan any of them |
 | Member who updates | The same, with all their own data | The same |
-| Member with an own exercise of the same name | Their own exercise as before, without our picture | Keep using it |
+| Member with an own exercise of the same name | Their own exercise as before, without our picture, also after a swap to that name | Keep using it |
 | Member on an older version | The app as before; a new exercise from a plan shows by name | Update from the store |
 | Member with a sore area | The nine exercises are not suggested for that area | Still find them by search |
 | Signed-out or offline member | The same as others; the library is in the app | The same |
-| Trainer, owner, staff | The same list as today, without the 20 | Type the name in a note to the member |
+| Trainer, owner, staff | The same list as today, without the 20 | Type a new name and add it to a plan as an own exercise, as today. A member on an old version then gets an own exercise without our picture |
 | HQ | No change | No change |
 
 ## Other side
@@ -179,7 +230,7 @@ Without pictures stays 64, with pictures becomes 357.
 
 ## Source of truth and refresh
 - Library: the part files in the repo, bundled in the app; the phone's `exercises` table is a copy, renewed at the first start of a new version.
-- History, favourites, routines: the phone's database. The cloud copy is a backup of it.
+- History, routines, rest times, hidden exercises: the phone's database. The cloud copy is a backup of it.
 - Pictures: bundled in the app, so there is no loading state and no internet need.
 
 ## Android and iPhone
