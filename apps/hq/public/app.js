@@ -39,8 +39,10 @@ import {
   CALL_CHECK,
   spacedNumber,
   CALL_ME_SCREEN,
+  answerLink,
   callMatches,
   callRequest,
+  mailOf,
   logRows,
   needsRose,
   needsTotal,
@@ -798,6 +800,8 @@ async function systemPage() {
 // ------------------------------------------------------------------ Feedback
 // R-1194: asks for a call from the sign-in page are closed here, after the call.
 const CALL_STATUS = { new: 'Waiting', done: 'Done', spam: 'Not real' };
+// R-1196: emails to contact@mettleup.fit (deploy/mail saves them) are answered in his mail program and closed here.
+const MAIL_STATUS = { mail: 'Waiting', done: 'Done', spam: 'Not real' };
 const FB_STATUS = [['new', 'New'], ['bug', 'Bug'], ['idea', 'Idea'], ['question', 'Question'], ['praise', 'Praise'], ['spam', 'Spam'], ['done', 'Done']];
 
 /** R-319 item 10: what the AI said, and whether it helped, in words. */
@@ -824,15 +828,17 @@ async function feedbackPage(filter = '') {
     console.warn('[hq] gyms not read for the asks for a call', e);
     return null;
   }) : null;
-  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
+  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['mail', 'Emails'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
   pick.addEventListener('change', () => {
     location.hash = pick.value ? `feedback/${pick.value}` : 'feedback';
   });
   show(
     h('div', { class: 'page-head' }, h('h1', {}, 'Feedback'), field('Show', pick)),
-    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
-    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
-      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : 'Nothing here.'),
+    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.'
+      : filter === 'mail' ? 'Emails to contact@mettleup.fit. “Answer” opens your mail program. Then tap “Done”.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
+    d.more ? h('p', { class: 'muted' }, 'Showing the first 500 emails.') : null,
+    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.source === 'email' ? mailCard(r) : r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
+      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : filter === 'mail' ? 'No emails here.' : 'Nothing here.'),
   );
 }
 
@@ -861,6 +867,42 @@ function callCard(r, gyms) {
         : h('div', {}, note('No gym has this number as its first owner’s number. Do not call it. Find the gym, look at all its owners, and call a number that is saved there.', 'warn'), h('a', { class: 'button', href: '#gyms' }, 'Find the gym')),
     c.other ? note(`They also gave another number: ${spacedNumber(c.other)}. Anybody can type a number here. Call it only after an owner on a saved number says that it is right.`, 'warn') : null,
     open ? h('div', { class: 'row wrap' }, close('done', 'Done', 'primary'), close('spam', 'Not real')) : h('div', { class: 'row wrap' }, close('new', 'Put it back')),
+    out);
+}
+
+/** R-1196: one email to contact@. A stranger wrote it, so everything of it is plain text, and only "Answer" is a link. */
+function mailCard(r) {
+  const m = mailOf(r.text);
+  const link = answerLink(m);
+  const robot = r.input === 'robot';
+  const open = r.status === 'mail';
+  const canAnswer = open && !robot && Boolean(link);
+  const out = h('div');
+  const then = async () => {
+    await refreshNeeds();
+    await feedbackPage('mail');
+  };
+  const close = (status, words) => action(words, async () => {
+    await api('/api/feedback/status', { id: r.id, status, note: '' });
+    await then();
+  }, { out });
+  return h('div', { class: `card mail${open ? ' warn' : ''}` },
+    h('p', { class: 'muted' }, h('span', { class: `flag${open ? ' bad' : ''}` }, MAIL_STATUS[r.status] || r.status), ` ${when(r.at)} · Email to contact@mettleup.fit${robot ? ' · From a robot' : ''}`),
+    m.proven ? null : h('p', {}, h('span', { class: 'flag warn' }, 'Sender not proven')),
+    h('p', {}, h('strong', {}, m.subject || 'No subject')),
+    h('p', {}, `From: ${[m.from, m.address].filter(Boolean).join(', ')}`),
+    m.text ? h('p', { class: 'quote' }, m.text) : h('p', {}, `HQ has no text of this email.${r.app === 'copy sent' ? ' It is in the copy in Gmail.' : ''}`),
+    h('p', { class: 'muted' }, r.app === 'copy sent' ? 'Files and the rest of a long text are in the copy in Gmail.' : 'Gmail has not taken the copy yet. Files are only in that copy.'),
+    canAnswer && m.answerTo.toLowerCase() !== m.address.toLowerCase() ? note(`Your answer goes to another address: ${m.answerTo}.`, 'warn') : null,
+    link ? null : h('p', {}, 'This email has no address to answer to.'),
+    note('Anybody can write a name in an email. Before you give a code, or change or delete something, call the number that is saved for the gym.', 'warn'),
+    h('div', { class: 'row wrap' },
+      canAnswer ? h('a', { class: 'button primary', href: link }, 'Answer') : null,
+      open ? [close('done', 'Done'), close('spam', 'Not real')] : close('mail', 'Put it back'),
+      action('Delete', async () => {
+        await api('/api/mail/delete', { id: r.id });
+        await then();
+      }, { out, tone: 'danger', sure: 'Delete this email from HQ? The copy in Gmail stays. Delete it there too if the person asked for it.' })),
     out);
 }
 
@@ -1267,7 +1309,7 @@ function drawTest() {
   else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
-const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1293,18 +1335,18 @@ async function needsPage(withLoading = true) {
       h('h1', {}, 'Needs you'),
       h('p', { class: 'lead' }, total
         ? `${count(total, 'thing')} to do.${tapWords(lines)}`
-        : lines.length ? 'Nothing to do. Only new feedback to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
+        : lines.length ? 'Nothing to do. Only messages to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
     lines.length
       ? h('div', { class: 'stack' }, lines.map((l) => h(...needsBox(l),
           h('span', { class: 'needs-ic' }, icon(NEEDS_ICONS[l.key] || 'needs')),
           h('span', { class: 'needs-words' }, l.words),
           l.href === '#needs' ? null : h('span', { class: 'needs-go' }, icon('next')))))
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
-    needsData && [needsData.callsWaiting, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
+    needsData && [needsData.callsWaiting, needsData.mailsWaiting, needsData.mailsQuiet, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
     h('div', { class: 'card' }, h('h2', {}, 'Alerts'),
       h('h3', {}, 'This browser'), alertsControl(), appBox, testBox,
-      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
   );
 }
 
