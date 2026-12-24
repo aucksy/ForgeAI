@@ -1,0 +1,132 @@
+# exercises-and-pictures: 20 new exercises and 29 more pictures (tracker F597, F603; part 1 of 3)
+
+## Owner summary
+
+**What you asked.** "6A 7A 8A 9A" (24 Dec 2026, 09:52), where 8A = add the 20 most important missing exercises after the
+Saturday repairs, and 9A = your T-bar row machine has no chest pad. And: "lets first add the exercise and ensure all
+exercises have the current graphics image that is there for all".
+
+**What a member gets**
+- 20 new exercises, so 422 in place of 402. Number 1 is your machine: **Plate-Loaded T-Bar Row** (you stand, no chest pad).
+- 30 exercises get start and end pictures: 21 that are in the app today without them, and 9 of the new ones.
+- Search finds machines by the words people use: "plate loaded", "t bar row machine", "smith rdl".
+- Ten exercises that you do while moving (running, rope, bike and so on) say "During the exercise" under the picture.
+  Three real holds (Dead Hang, Copenhagen Plank, RKC Plank) say "Hold", like Plank today.
+- A member who updates keeps every workout, favourite, routine and own exercise.
+
+**What this part does not finish.** You asked for a picture on every exercise. After this part, 358 of 422 have one and
+64 do not. Those 64 still show written steps. Part 2 draws 24 of them. Part 3 covers the other 40, which are older
+exercises. Swimming is one of the 40, and the tracker says it stays with steps only.
+
+| | Today | After part 1 |
+|---|---|---|
+| Exercises | 402 | 422 |
+| With start and end pictures | 328 | 358 |
+| Without pictures (steps only) | 74 | 64 |
+
+**If the T-bar picture is not ready in time:** 19 exercises and 29 pictures ship, the total is 421, and the T-bar row comes
+with its picture in the next part. 64 are still without a picture.
+
+**The 20 new exercises, most important first:** Plate-Loaded T-Bar Row, Plate-Loaded Shoulder Press, Plate-Loaded Incline
+Chest Press, V-Squat Machine, Single-Arm Machine Row, Smith Machine Romanian Deadlift, Smith Machine Reverse Lunge, Smith
+Machine Bulgarian Split Squat, Single-Leg Lying Leg Curl, Single-Leg Seated Leg Curl, Behind-the-Neck Lat Pulldown,
+High-to-Low Cable Fly, Single-Arm Rope Pushdown, Smith Machine Close-Grip Bench Press, Cable Side Bend, Single-Arm Machine
+Shoulder Press, Pendulum Squat, EZ-Bar Upright Row, Neutral-Grip Lat Pulldown, Plate-Loaded Decline Chest Press.
+
+**Cost.** No money. The app grows by about 0.4 MB (an estimate). You try one test app before it goes further.
+
+**What can go wrong**
+- The update changes the exercise list saved on the phone. If that step failed, the phone would keep the old list. We test
+  it with 500 workouts, on Android and iPhone.
+- A member may already have made an exercise with the same name. On an update it stays theirs, with its history, and the
+  library one is not added beside it. So they do not get our picture for it.
+- Behind-the-neck pulldowns are hard on the shoulder. Members can find the exercise by search, but the app never suggests it.
+- Trainers do not see the 20 in the gym panel yet. A phone on an old version would turn a trainer's new exercise into the
+  member's own exercise. They are added when at least 80% of active phones have the new version.
+
+**When.** In the third release train or later, after the Saturday 26 December release.
+
+**My view:** build it. The gap is real: you met it at your own gym. The 20 are useful even before every picture is drawn.
+
+### Who sees what (short)
+
+| Who | What they see |
+|---|---|
+| Member, new or updated | 422 exercises, 30 more with pictures, better search |
+| Member on an older version | The same app as before, until they update |
+| Trainer, owner, staff | The same exercise list in the gym panel as today |
+| Website visitor | "422" in place of "402", after the release |
+
+### Other side (short)
+
+| When this happens | The other side sees |
+|---|---|
+| A member logs a new exercise | Their gym and gym mates see its name, as with any exercise |
+| A trainer writes a new exercise name in a plan | A member on an old version gets it as their own exercise, by name |
+
+No question is open for you. There is no new screen, so there is no new design to approve.
+
+## Mentor view
+
+- **Right problem?** Yes. The owner stood at a common gym machine and could not log it. Plate-loaded and Smith machine
+  exercises make up most of the 20.
+- **A simpler way?** A member can make an own exercise today, but it has no steps, picture or place in swaps and muscle
+  totals. Adding only the T-bar row would be quicker, but every library change needs the same update tests, so 20 cost
+  nearly the same as 1.
+- **What not to build now?** The other 67 missing exercises; 24 own drawings; pictures for the 40 older exercises; the
+  trainers' list. They must not hold back these 20.
+- **Risk.** The update of the saved list on each phone. One known fault must be fixed with it: a phone on an old version
+  can save a new exercise under a raw code name, and the simple repair can block the whole update when names collide.
+- **Where the ask is not met.** "All exercises have the graphics image" is true only after parts 2 and 3. The summary says so.
+- **Recommendation:** build part 1 in the third train or later.
+
+## Agreed-behaviour lock
+
+| The owner's words | Where | Requirement |
+|---|---|---|
+| 8A of "6A 7A 8A 9A": add the 20 most important missing exercises after the Saturday repairs | chat, 24 Dec 2026 09:52 | The library has the 20 new exercises |
+| 9A: the owner's machine has no chest pad | chat, 24 Dec 2026 09:52 | The T-bar row machine is first and has no chest pad |
+| "lets first add the exercise and ensure all exercises have the current graphics image that is there for all" | brief for this change | Exercises get start and end pictures; parts 2 and 3 for the rest |
+| "The T-bar row machine without a chest pad is number 1" | tracker F597 | The T-bar row machine is first and has no chest pad |
+| "swimming stays with steps only" | tracker F603 | Named in part 3 |
+
+Decided by the main manager, not by the owner: the lane, the train, the trainers' list rule (80%), Behind-the-Neck by search
+only, and the T-bar fallback.
+
+## Roles and surfaces
+
+- Member: Android and iPhone app (same batch, shared code). Watches: no change; no exercise key lives in the watch code.
+- Trainer, owner, staff: gym panel, no change in this part. Website: one number. HQ and database: no change.
+
+## Out of scope
+
+- Part 2: 24 own drawings (13 older exercises and 11 of the new ones).
+- Part 3: the 40 older exercises that still have no picture.
+- The other 67 exercises of F597.
+- The trainers' list and the "busy machines" count for the 20. One small later change, when at least 80% of active phones
+  have the new version. The main manager decides from the version count.
+- Nothing users see is removed or hidden.
+
+## Known limits
+
+- An own exercise with the same name stays separate on an update; on a restore to a new phone it joins the library exercise
+  and keeps its history. Both are how the app works today.
+- An old app that opens a plan or routine file with a new exercise makes an own exercise with that name. After the update it
+  stays the member's own, without our picture. Old versions cannot be repaired.
+- The four new Smith machine exercises do not count in "busy machines" yet.
+
+## Impact map (short; the full table is in design.md)
+
+Exercise list and picker, exercise page, workout, history, share, routines, swaps, plan builder, quick workout, focus block,
+"Go easy on", first set-up, app update, cloud copy and restore, gym plans, Android watch, gym panel plan view, website number.
+Found by the scan of catalogSync, fit, copyLocal and ExercisePictures (24 Dec 2026). Three files are scanned in task 7.3.
+
+## Gate
+
+- Lane: Full (changes the saved exercise list at an app update, and touches restore)
+- Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
+- Source: new work
+- Critic review: not done yet
+- Preview: yes: members see new exercises, pictures and captions in the Android app
+- Owner yes: "6A 7A 8A 9A" (24 Dec 2026 09:52, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- No new design: the exercise page, lists and search keep their layout; only rows, pictures and two captions change
