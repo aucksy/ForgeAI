@@ -159,6 +159,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
          "ios-r1131c",  # R-1131: every answer of the desk to a member who waits (trial only, alone)
          "ios-r1140",  # R-1140: a later try links a found member; the terms page comes first (trial only)
+         "ios-r1142",  # R-1142: a check-in and a how-to on a stalled line (trial only)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
          "ios-r1136-gym-change"]  # R-1136: the gym changes a workout plan, the own change is kept (trial only)

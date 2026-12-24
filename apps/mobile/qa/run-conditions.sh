@@ -13,7 +13,10 @@
 #   C2 no internet  a shop order offline (bag kept, plain words) -> online: ONE order on the server;
 #                   QR check-in offline -> online: ONE visit (and a second scan: still one); Leave
 #                   offline with open orders (refused, nothing half-done), then with none (left, told to
-#                   the gym on the next start: the server forgets the member); the workout loop offline
+#                   the gym on the next start: the server forgets the member); the workout loop offline.
+#                   R-1142: a STALLED line (HTTPS dropped, not airplane mode): the QR check-in gives up in 45 s and
+#                   works again with one tap (C2e); the how-to shows its drawings in 90 s (C2f). The check-in page left
+#                   open: another gym's poster, a code of no gym, and the next day each make a fresh page (C2g)
 #   C3 flaky        GPRS delay + EDGE speed: an order still placed once; airplane mode switched on
 #                   straight after "Place order": ONE order after the retry
 #   C4 process      killed (Home, then `am kill`, never force-stop) mid-rest, with the finish sheet
@@ -82,11 +85,12 @@ runs() { [ -z "$ONLY" ] && return 0; case " $ONLY " in *" $1 "*) return 0 ;; esa
 now_ms() { adb shell date +%s%3N | tr -d '\r'; }
 
 # ---------------------------------------------------------------- parts and their steps
-PARTS="C1 C2s C2a C2b C2c C2d C3a C3b C3c C4a C4b C4c C4e C5 C6a C6b"
+PARTS="C1 C2s C2a C2b C2e C2g C2c C2d C2f C3a C3b C3c C4a C4b C4c C4e C5 C6a C6b"
 declare -A PNAME=(
   [C1]="upgrade the previous MettleUp release -> this build over real data" [C2s]="no internet: join the gym (setup)"
   [C2a]="no internet: shop order" [C2b]="no internet: QR check-in" [C2c]="no internet: Leave"
-  [C2d]="no internet: the workout loop" [C3a]="flaky network: order on GPRS/EDGE"
+  [C2d]="no internet: the workout loop" [C2e]="stalled line: QR check-in" [C2f]="stalled line: how-to"
+  [C2g]="check-in page: another poster, another day" [C3a]="flaky network: order on GPRS/EDGE"
   [C3b]="flaky network: airplane mode in the middle of the order request"
   [C3c]="flaky network: the order's answer lost on the way back" [C4a]="process death mid-rest"
   [C4b]="process death with the finish sheet open" [C4c]="process death mid-Hevy-import" [C4e]="a Done tap kept while the app was closed, read 15 min late (R-764)"
@@ -223,6 +227,22 @@ shape() {  # shape <delay> <speed>: gprs/edge, or none/full
   adb emu network delay "$1" > /dev/null 2>&1 || true
   adb emu network speed "$2" > /dev/null 2>&1 || true
   log "emulator link: delay $1, speed $2"
+}
+# The phone's own firewall (root iptables): HTTPS dropped without a word, so the line is there and gives no data.
+fw() {  # fw add|del OUTPUT|INPUT
+  local op=-I port=--dport
+  [ "$1" = del ] && op=-D
+  [ "$2" = INPUT ] && port=--sport
+  adb shell "su 0 iptables $op $2 -p tcp $port 443 -j DROP" >/dev/null 2>&1
+  adb shell "su 0 ip6tables $op $2 -p tcp $port 443 -j DROP" >/dev/null 2>&1
+  log "firewall: $1 drop of HTTPS on $2 ($(adb shell "su 0 iptables -S $2" 2>/dev/null | tr -d '\r' | grep -c 'dport 443\|sport 443') rule(s) now)"
+}
+clock_on() {  # clock_on <minutes>: the phone's clock that many minutes later (root), automatic time off
+  local now
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  now=$(adb shell date +%s | tr -d '\r')
+  adb shell "su 0 toybox date @$(( now + $1 * 60 ))" >/dev/null 2>&1 || adb shell "su 0 date @$(( now + $1 * 60 ))" >/dev/null 2>&1
+  log "phone clock moved $1 min: was $now, now $(adb shell date +%s | tr -d '\r') ($(adb shell date | tr -d '\r'))"
 }
 
 # Process death as Android does it to a background app: Home, then `am kill` (never force-stop, which
@@ -452,14 +472,14 @@ if runs 2 || runs 3; then
     [ -n "$CODE" ] && GYM_OK=1
   fi
   if [ $GYM_OK != 1 ]; then
-    for p in C2s C2a C2b C2c C2d C3a C3b C3c; do blocked "$p" "the run's gym could not be made"; done
+    for p in C2s C2a C2b C2e C2g C2c C2d C3a C3b C3c; do blocked "$p" "the run's gym could not be made"; done
   else
     step C2s 1 owner "adds QA Bottle, QA Band, QA Rope, QA Mat (stock 5 each)" -- bash -c "python3 '$QA_DIR/xc_server.py' add-product C 'QA Bottle' 200 5 && python3 '$QA_DIR/xc_server.py' add-product C 'QA Band' 150 5 && python3 '$QA_DIR/xc_server.py' add-product C 'QA Rope' 300 5 && python3 '$QA_DIR/xc_server.py' add-product C 'QA Mat' 500 5"
     step C2s 2 owner "adds $ROSTER (mobile $ROSTER_MOBILE) with a plan from today" -- owner add-roster "$ROSTER" "$ROSTER_MOBILE"
     step C2s 3 member "joins with the gym code" -- member xc-2-join CODE="$CODE" GYM="$GYM"
     step C2s 4 server "1 app member" -- server app-members 1
     if ! ok_so_far C2s; then
-      for p in C2a C2b C2c C3a C3b C3c; do blocked "$p" "the phone did not join the gym (C2s)"; done
+      for p in C2a C2b C2e C2g C2c C3a C3b C3c; do blocked "$p" "the phone did not join the gym (C2s)"; done
     fi
   fi
 
@@ -482,11 +502,61 @@ if runs 2 || runs 3; then
     step C2b 3 member "online: Check in again -> the mobile once, Check in" -- member xc-2b-checkin-online GYM="$GYM"
     # 0048: a typed number waits for the desk's yes (none waiting before 0048 is live: passes as it is).
     step C2b 3 owner "the desk's yes to the typed mobile (if asked)" -- owner confirm-numbers "+91$ROSTER_MOBILE"
+    # ---- C2e (R-1142): the same check-in on a stalled line. Here, because only now the gym would let her in and she has
+    # no visit yet.
+    if ok_so_far C2b; then
+      fw add OUTPUT
+      step C2e 1 member "stalled line: Check in -> gives up within 45 s, in true words" -- member xc-2e-checkin-stalled GYM="$GYM"
+      fw del OUTPUT
+      ok_so_far C2e && sleep 35
+      # Not a check: a connection that was already open can still hand over the stopped call when the line is back, so the
+      # gym can have 0 or 1 visit here. Both are right. What must hold is ONE visit after her next tap.
+      log "C2e: when the line came back the gym had: $(python3 "$QA_DIR/xc_server.py" check C visits-today 0 2>&1 | tail -1)"
+      step C2e 2 member "the line is back: one tap checks her in" -- member xc-2e-checkin-back GYM="$GYM"
+      step C2e 3 server "ONE visit" -- server visits-today 1
+      if ! ok_so_far C2e; then
+        # C2e has its own red. C2b goes on from "You're checked in", so bring the phone there once.
+        adb shell am force-stop "$PKG"
+        open_link "$CODE"
+        member xc-2e-checkin-back GYM="$GYM" >> "$C_OUT/C2e.log" 2>&1 || log "C2e: the phone could not be brought to You're checked in for C2b"
+      fi
+    else
+      blocked C2e "C2b did not reach the desk's yes"
+    fi
     step C2b 3 member "in as Asha" -- member xc-2b-checkin-online-done GYM="$GYM"
     step C2b 4 server "ONE visit, from the app" -- server visit "$ROSTER" app ";" visits-today 1
     open_link "$CODE"
     step C2b 5 member "the poster scanned again -> already checked in" -- member xc-2b-checkin-again GYM="$GYM"
     step C2b 6 server "still ONE visit" -- server visits-today 1
+  fi
+  # ---- C2g (R-1142): the check-in page left open, then another gym's poster, a code of no gym, and the next day
+  if runs 2 && ok_so_far C2s && [ $GYM_OK = 1 ]; then
+    CODE_D=""
+    if ! ok_so_far C2b; then
+      blocked C2g "C2b did not check the member in"
+    elif python3 "$QA_DIR/xc_server.py" new-gym D "QA Second Gym" 2>&1 | tee -a "$C_OUT/C2g.log" "$OUT/timeline.txt" | grep -q '^NEW GYM D'; then
+      CODE_D=$(python3 "$QA_DIR/xc_server.py" code D 2>/dev/null | tail -1 | grep -E '^[0-9A-Z]{6}$')
+    fi
+    if [ -n "$CODE_D" ]; then
+      open_link "$CODE"
+      step C2g 1 member "her gym's poster: checked in, the page left open" -- member xc-2g-open GYM="$GYM" SHOT=1
+      open_link "$CODE_D"
+      step C2g 2 member "another gym's poster: the page is for that gym" -- member xc-2g-other-gym GYM2="QA Second Gym"
+      open_link "ZZZZZ9"
+      step C2g 3 member "a code of no gym: the page says so" -- member xc-2g-no-gym GYM2="QA Second Gym"
+      open_link "$CODE"
+      step C2g 4 member "her gym's poster again, the page left open" -- member xc-2g-open GYM="$GYM" SHOT=4
+      adb shell input keyevent KEYCODE_HOME
+      clock_on 1440
+      open_link "$CODE"
+      step C2g 5 member "the next day: the page is back at Check in" -- member xc-2g-next-day GYM="$GYM"
+      step C2g 6 server "still ONE visit" -- server visits-today 1
+      # Always, also after a failed step: the clock moved on above whatever the steps said.
+      clock_on -1440
+      adb shell settings put global auto_time 1 >/dev/null 2>&1 || true
+    else
+      ok_so_far C2g && blocked C2g "the second gym could not be made"
+    fi
   fi
   # ---- C3: a flaky network
   if runs 3 && ok_so_far C2s && [ $GYM_OK = 1 ]; then
@@ -503,14 +573,6 @@ if runs 2 || runs 3; then
     #      writes the order, the phone never hears back.
     # Then online again, the member taps Place order once more (the same bag), and the server must
     # hold exactly ONE order. What the server held at the cut is printed.
-    fw() {  # fw add|del OUTPUT|INPUT
-      local op=-I port=--dport
-      [ "$1" = del ] && op=-D
-      [ "$2" = INPUT ] && port=--sport
-      adb shell "su 0 iptables $op $2 -p tcp $port 443 -j DROP" >/dev/null 2>&1
-      adb shell "su 0 ip6tables $op $2 -p tcp $port 443 -j DROP" >/dev/null 2>&1
-      log "firewall: $1 drop of HTTPS on $2 ($(adb shell "su 0 iptables -S $2" 2>/dev/null | tr -d '\r' | grep -c 'dport 443\|sport 443') rule(s) now)"
-    }
     held_at_cut() {
       log "$1: at the cut the server held: $(python3 "$QA_DIR/xc_server.py" check C orders-count "$2" 1 | sed 's/^CHECK [A-Z]* C orders-count: //')"
     }
@@ -571,6 +633,10 @@ if runs 2 || runs 3; then
       online
       step C2d 2 phone "the database: one more workout" -- phone db-check c2d-after workouts=$(( W0 + 1 )) open=0
     fi
+    # ---- C2f (R-1142): the how-to of an exercise whose clip is not on the phone, on a stalled line
+    fw add OUTPUT
+    step C2f 1 member "stalled line: the how-to of Lateral Raise shows its drawings within 90 s" -- member xc-2f-howto-stalled
+    fw del OUTPUT
   fi
   airplane disable >/dev/null 2>&1
   shape none full
@@ -654,14 +720,7 @@ if runs 4; then
   # The app is killed mid-rest; the phone's clock moves on 62 minutes (root), so the live card is over an hour
   # old and the phone no longer ticks the set by itself: Done is kept for the app. The clock moves 15 more
   # minutes and the app is opened: set 2 shows the late note (LATE_DONE_TEXT)
-  # and stays unticked. The clock goes back to network time afterwards, whatever happened.
-  clock_on() {  # clock_on <minutes>: the phone's clock that many minutes later (root), automatic time off
-    local now
-    adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
-    now=$(adb shell date +%s | tr -d '\r')
-    adb shell "su 0 toybox date @$(( now + $1 * 60 ))" >/dev/null 2>&1 || adb shell "su 0 date @$(( now + $1 * 60 ))" >/dev/null 2>&1
-    log "C4e: phone clock moved $1 min: was $now, now $(adb shell date +%s | tr -d '\r') ($(adb shell date | tr -d '\r'))"
-  }
+  # and stays unticked. The clock goes back to network time afterwards, whatever happened. (clock_on: beside shape.)
   # Owner decision (5 Dec 2026): the phone's notifications have no "Complete set" / Done any more, so a late
   # tap can only come from the Wear OS watch, which the cloud phone cannot pair. C4e no longer runs here;
   # the late note (LATE_DONE_TEXT) and the 10-minute rule stay held by unit tests (restDone.test.ts).
@@ -767,6 +826,7 @@ fi
 
 # ---------------------------------------------------------------- clean-up and the verdict
 [ -f "$XJ_STATE_DIR/C.json" ] && python3 "$QA_DIR/xc_server.py" sign-out C 2>&1 | tee -a "$OUT/timeline.txt"
+[ -f "$XJ_STATE_DIR/D.json" ] && python3 "$QA_DIR/xc_server.py" sign-out D 2>&1 | tee -a "$OUT/timeline.txt"
 rm -rf "$XJ_STATE_DIR"
 adb shell rm -f /sdcard/Download/qa-hevy-xc.csv >/dev/null 2>&1 || true
 rm -f "$C_OUT/qa-hevy-xc.csv"

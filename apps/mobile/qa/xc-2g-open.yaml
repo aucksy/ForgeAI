@@ -1,0 +1,19 @@
+# Phone conditions (UAT WP7), condition 2g (R-1142), steps 1 and 4: her own gym's poster was just opened. One tap on
+# "Check in" -> "You're checked in" (she has today's visit already), and the page is LEFT OPEN for the next step.
+# SHOT = the step, for the picture's name.
+appId: com.mettleup.app
+---
+# in-view: the title of the page's first card, at the top
+- extendedWaitUntil:
+    visible: "^Check in at ${GYM}$"
+    timeout: 45000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Check in$'
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: "You're checked in.*"
+    timeout: 60000
+- takeScreenshot: xc2g-${SHOT}-checked-in-left-open

@@ -1,0 +1,177 @@
+# iPhone only. R-1142 (openspec slow-line-never-hangs, task 5.3): a STALLED line on an iPhone. Run by ios.yml, trial name
+# ios-r1142, with a fresh online test gym (CODE, "QA Check-in Gym", one member on its list: +91 98765 00002).
+# The simulator uses the network of the Mac, so the workflow holds a small helper on the Mac (LINE_URL): js/slow-line.js
+# asks it to stall the line to our two addresses and to the clips, or to open it again. The helper also opens the line by
+# itself after 3 minutes, so the line stalls two times, once for each check, and neither check runs out of time.
+#  1. A new iPhone, set up with no account, joins the gym. The poster's link, her number, and the desk's yes to it.
+#  2. The line stalls. "Check in": within 45 seconds the app gives up and says so. NEGATIVE: never "Your phone is offline".
+#  3. The line is back: one tap on "Check in" checks her in.
+#  4. The line stalls again. The how-to of Lateral Raise, whose clip is not on this phone: within 90 seconds the drawings
+#     show in the place of the empty box. NEGATIVE: neither the clip nor its still picture shows.
+# Pictures ios-r1142-*.png. The Android twins are xc-2e-*.yaml and xc-2f-howto-stalled.yaml. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. a member of the test gym, her number confirmed
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- runFlow: ios-sub-welcome.yaml
+- runFlow:
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+# After the join the app can ask her to verify; she does it later (as ios-gate-qr.yaml).
+# in-view: the verify step opens at its top
+- extendedWaitUntil:
+    visible: "^Verify your gym membership$"
+    timeout: 15000
+    optional: true
+# in-view: the verify step opens at its top, with this title
+- runFlow:
+    when:
+      visible: "^Verify your gym membership$"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "verify-membership-later"
+      - tapOn:
+          id: "verify-membership-later"
+- openLink: "mettleup://c/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Check in at QA Check-in Gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in$"
+- tapOn: "^Check in$"
+# in-view: the number question is the top of the check-in page as it opens
+- extendedWaitUntil:
+    visible: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+    timeout: 45000
+# iPhone lists the label "Your mobile number" AND the box: index 1 = the box (ios-gate-qr.yaml).
+# in-view: the box sits right under the question seen above
+- tapOn:
+    text: "Your mobile number"
+    index: 1
+- inputText: "9876500002"
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "Type the mobile number your gym has for you[.] The app asks only once[.]"
+      NEXT: "^Check in$"
+# in-view: step-ios-numpad-close.yaml ends with this button in the middle of the screen
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: "First check-in: go to the front desk and ask them to confirm your mobile number[.].*"
+    timeout: 45000
+- runScript:
+    file: js/desk-approve.js
+    env:
+      DESK_URL: ${CI_URL}
+      DESK_APIKEY: ${CI_APIKEY}
+      DESK_KEY: ${CI_OWNER_KEY}
+      DESK_PHONE: "+919876500002"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Check in$"
+- takeScreenshot: ios-r1142-1-before-the-stall
+# ================================================================ 2. the check-in on a stalled line
+- runScript:
+    file: js/slow-line.js
+    env:
+      LINE: ${LINE_URL}
+      DO: "stall"
+# in-view: sub-find.yaml centred this button before the picture; the script does not touch the phone
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: "We could not reach the gym[.] Wait a moment, then tap Check in[.]"
+    timeout: 45000
+- assertNotVisible: "Your phone is offline.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in$"
+- takeScreenshot: ios-r1142-2-checkin-stalled
+# ================================================================ 3. the line is back
+- runScript:
+    file: js/slow-line.js
+    env:
+      LINE: ${LINE_URL}
+      DO: "open"
+# in-view: sub-see.yaml checked this button before the picture; the script does not touch the phone
+- tapOn: "^Check in$"
+# in-view: the answer takes the place of the page's only card, at the top
+- extendedWaitUntil:
+    visible: "You're checked in at [0-9]{1,2}:[0-9]{2} [ap]m"
+    timeout: 60000
+- takeScreenshot: ios-r1142-3-checked-in
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Done$"
+- tapOn: "^Done$"
+# ================================================================ 4. the how-to on a stalled line
+- runFlow:
+    file: sub-progress-row.yaml
+    env:
+      ROW: "Exercises"
+# in-view: the search box is at the top of the Exercises page as it opens
+- extendedWaitUntil:
+    visible: "Search .*exercises"
+    timeout: 30000
+# in-view: the search box, seen right above
+- tapOn: "Search .*exercises"
+- inputText: "lateral raise"
+# Return, not hideKeyboard: on an iPhone its own swipe can open a row (ios-r985-whole-words.yaml).
+- pressKey: Enter
+# in-view: the results start right under the search box
+- extendedWaitUntil:
+    visible: "^View Lateral Raise$"
+    timeout: 20000
+# The clip starts to download as soon as the exercise page opens, so the line stalls before the tap.
+- runScript:
+    file: js/slow-line.js
+    env:
+      LINE: ${LINE_URL}
+      DO: "stall"
+# in-view: the row, seen right above
+- tapOn:
+    text: "^View Lateral Raise$"
+    index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^How to$"
+- tapOn: "^How to$"
+# in-view: the picture is the first thing on the How to page
+- extendedWaitUntil:
+    visible: "^Start position of Lateral Raise$"
+    timeout: 90000
+- assertNotVisible: "^Moving demo of Lateral Raise$"
+- assertNotVisible: "^Picture of Lateral Raise$"
+- takeScreenshot: ios-r1142-4-howto-drawings
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Watch how to do Lateral Raise$"
+- tapOn:
+    text: "^Watch how to do Lateral Raise$"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: "^Moving demo of Lateral Raise$"
+- takeScreenshot: ios-r1142-5-sheet-drawings
+- runScript:
+    file: js/slow-line.js
+    env:
+      LINE: ${LINE_URL}
+      DO: "open"

@@ -24,6 +24,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'You''re checked in.*'
-- assertVisible: 'Checked in at ${GYM} as Asha\. Have a good workout\.'
+# in-view: right under the answer seen above. The second line shows when the gym got her stopped call of condition 2e late.
+- assertVisible: '(Checked in at ${GYM} as Asha\. Have a good workout\.|You were already checked in at ${GYM} today\. Nothing more to do\.)'
 - takeScreenshot: xc2b-02-checkin-online
 - tapOn: "^Done$"
