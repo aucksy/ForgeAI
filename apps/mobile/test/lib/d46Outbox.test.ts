@@ -544,7 +544,7 @@ describe('family guard: background work goes through the outbox and is never dro
 
   it('every kind has its sender, the app drains at start, and the catch-up job is defined at load', () => {
     const senders = read('lib/outboxSenders.ts');
-    for (const kind of ['health-delete', 'help-rating', 'records-rebuild']) expect(senders).toContain(`'${kind}'`);
+    for (const kind of ['health-delete', 'help-rating', 'records-rebuild', 'gym-link']) expect(senders).toContain(`'${kind}'`);
     expect(read('app/_layout.tsx')).toMatch(/startOutbox\(/);
     expect(readFileSync(resolve(SRC, '../index.js'), 'utf8')).toMatch(/catchUpTask/);
   });
