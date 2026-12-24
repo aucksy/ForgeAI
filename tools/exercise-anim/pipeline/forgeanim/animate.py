@@ -1285,6 +1285,15 @@ class Clip:
                 return self.blend(a, b, u) if p0 != p1 else a
         return cache.setdefault(keys[-1][1], self.full_pose(keys[-1][1]))
 
+    def effort_at(self, sec, keys):
+        """0..1 at this moment, from the recipe's "effort" per pose, with the same easing as the movement"""
+        lv = self.spec["effort"]
+        for (t0, p0, *_), (t1, p1, *kd) in zip(keys, keys[1:]):
+            if t0 <= sec <= t1:
+                u = ease((sec - t0) / (t1 - t0), kd[0] if kd else "smooth") if t1 > t0 else 0.0
+                return lv[p0] + (lv[p1] - lv[p0]) * u
+        return lv[keys[-1][1]]
+
     def bake(self):
         scene = bpy.context.scene
         fps, keys, n = self.timeline()
@@ -1316,6 +1325,8 @@ class Clip:
         for f in range(n):
             scene.frame_set(f)
             self.apply(self.pose_at(f / fps, keys, cache))
+            if look.MUSCLE and self.spec.get("effort"):
+                look.key_effort(self.effort_at(f / fps, keys), f)
             # MPFB sets every bone to XYZ euler, so keying only rotation_quaternion dropped the root's turn: every frame
             # rendered with the LAST pose's lean (sissy squat end stood upright, 12 Nov 2026). Key the channel in use.
             pb["root"].keyframe_insert("location", frame=f)

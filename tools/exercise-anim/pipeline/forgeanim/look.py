@@ -341,6 +341,19 @@ def map_image(name):
     return im
 
 
+REST_TINT = float(os.environ.get("FA_REST", 0.5))   # how much of the colour a muscle keeps at rest (24 Dec 2026)
+
+
+def _between(a, b, u):
+    return "#" + "".join("%02X" % round(int(a[i:i + 2], 16) * (1 - u) + int(b[i:i + 2], 16) * u) for i in (1, 3, 5))
+
+
+def key_effort(value, frame):
+    """The muscles' colour follows the effort: key it on one frame."""
+    ef = bpy.data.materials["FA_Skin"].node_tree.nodes["FA_EFFORT"].outputs[0]
+    ef.default_value = value; ef.keyframe_insert("default_value", frame=frame)
+
+
 def muscle_skin(name="FA_Skin"):
     """Skin of the look "muscle": the toon skin, over it the trunk chart, over that the arm chart (R main, G helping, B line)."""
     mat = bpy.data.materials.get(name)
@@ -349,6 +362,7 @@ def muscle_skin(name="FA_Skin"):
     mat = toon_material(name, *TOON["skin"], over=("fa_scalp", float(os.environ.get("FA_SCALP_AT", 0.78)), TOON["hair"]), flat_attr="fa_face")
     N = mat.node_tree.nodes; L = mat.node_tree.links
     g = next(n for n in N if n.type == "GROUP")
+    ef = N.new("ShaderNodeValue"); ef.name = "FA_EFFORT"; ef.outputs[0].default_value = 1.0   # 0 = muscle at rest (paler), 1 = full colour; keyed per frame by key_effort()
     ch = []
     for uv, img in (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")):
         u = N.new("ShaderNodeUVMap"); u.uv_map = uv
@@ -358,7 +372,9 @@ def muscle_skin(name="FA_Skin"):
         cur = [l for l in L if l.to_socket == g.inputs[sock]][0].from_socket
         for sp in ch:
             for k, col in ((0, TINT[0][i]), (1, TINT[1][i])):
-                mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = srgb(col)
+                tone = N.new("ShaderNodeMix"); tone.data_type = "RGBA"; tone.inputs[6].default_value = srgb(_between(TOON["skin"][i], col, REST_TINT)); tone.inputs[7].default_value = srgb(col)
+                L.new(ef.outputs[0], tone.inputs["Factor"])
+                mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(tone.outputs[2], mx.inputs[7])
                 L.new(sp.outputs[k], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
         for sp in ch:   # a border (1) is a full line, a fibre (0.5) only a soft darker stroke
             pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 1.4; L.new(sp.outputs[2], pw.inputs[0])
