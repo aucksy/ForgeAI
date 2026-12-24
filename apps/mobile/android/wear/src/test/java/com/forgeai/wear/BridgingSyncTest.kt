@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowAlarmManager
  * R-1171 (openspec watch-questions-wait): what MettleUp asks the watch to keep away of the phone's alerts, at the moment
  * in which a rest starts or a workout gets its lock. The real [Bridging.sync] runs, called by the app's own code; the
  * watch's service is [Watch]. BridgingTest has the rule alone. What Wear OS then does with the phone's copy needs a real
- * phone beside a real watch (design.md of that change, last section). The tests run on Android 14 (robolectric.properties).
+ * phone beside a real watch (design.md of that change, section 7). The tests run on Android 14 (robolectric.properties).
  */
 @RunWith(AndroidJUnit4::class)
 class BridgingSyncTest {
