@@ -30,6 +30,8 @@ export interface DeskAskStep {
   line: string | null;
   /** Another ask cannot help now: the ask goes, the verify button stays. */
   blocked: boolean;
+  /** join-one-journey F475: the gym removed this join: the card lets the gym go (gymActions.gymLetGo). */
+  gone?: true;
 }
 
 /** The same answers and words as the verify screen (gymFirstApi.askDesk): every one shows what happened. PURE. */
@@ -46,6 +48,7 @@ export function deskAskStep(r: AskDeskAnswer, gymName: string, nowMs: number): D
   }
   if (r.problem === 'DECLINED') return card({ deskAskDeclined: true });
   const says = (line: string, blocked: boolean): DeskAskStep => ({ answer: null, reload: false, line, blocked });
+  if (r.problem === 'GONE') return { answer: null, reload: false, line: null, blocked: false, gone: true };
   if (r.problem === 'NO_PROOF') return says(FRONT_DESK_WORDS.askNoProof, true);
   if (r.problem === 'GYM_CLOSED') return says(FRONT_DESK_WORDS.askGymClosed(gymName), true);
   if (r.problem === 'TOO_MANY') return says(FRONT_DESK_WORDS.askTooMany, true);
@@ -58,12 +61,19 @@ export interface DeskTryStep {
   reload: boolean;
   /** Shown in place of the card's line until the next read. */
   line: string | null;
+  /** join-one-journey F475: the gym removed this join: the card lets the gym go, and the tab shows its join screen. */
+  gone?: true;
 }
 
-/** E9 on the Gym tab: 'waiting' -> the not-yet line; 'offline' -> the offline line; anything else -> read again. PURE. */
+/**
+ * E9 on the Gym tab: 'waiting' -> the not-yet line; no answer -> its true reason (F475); 'gone' -> let the gym go;
+ * anything else -> read again. PURE.
+ */
 export function deskTryAgainStep(read: DeskRead): DeskTryStep {
   if (read === 'waiting') return { reload: false, line: COME_BACK_WORDS.deskNotYet };
-  if (read === 'offline') return { reload: false, line: COME_BACK_WORDS.offline };
+  if (read === 'offline') return { reload: false, line: COME_BACK_WORDS.cardOffline };
+  if (read === 'noAnswer') return { reload: false, line: COME_BACK_WORDS.cardNoAnswer };
+  if (read === 'gone') return { reload: false, line: null, gone: true };
   // 'in' (the plan, no Workout tab card: W9), 'declined' (E11), 'notSent' (closed or expired: the server's answer).
   return { reload: true, line: null };
 }

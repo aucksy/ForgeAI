@@ -130,6 +130,10 @@ export async function checkAppleSignInAtStart(): Promise<boolean> {
     if (!appleSignOutNeeded(state)) return false;
     const { signOutAccount } = await import('./account');
     await signOutAccount();
+    // R-1132 (F462, D7b): nobody is signed in now: the account's Plus record goes at once, as after a sign-out in Settings.
+    void import('@/plan/planSync')
+      .then((m) => m.followOwnedAfterAccountChange())
+      .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-out', e));
     await SecureStore.deleteItemAsync(APPLE_USER_KEY);
     console.log('[account] Apple says this sign-in was taken back: signed out, workouts kept on this phone');
     return true;

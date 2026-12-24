@@ -124,6 +124,9 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
 # The number is filled in, and the page says that WhatsApp is not needed again.
 - runFlow:
     file: sub-see.yaml
@@ -202,6 +205,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -216,6 +221,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -443,6 +450,9 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
 # The number is filled in, and the page says that WhatsApp is not needed again.
 - runFlow:
     file: sub-see.yaml

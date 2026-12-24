@@ -117,10 +117,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^DAY TYPE$"
     timeout: 20000
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "routines-start-routine"
+# This routine has 6 exercises: the look down of sub-see-id (15 s) ends before the foot of the page.
+- scrollUntilVisible:
+    element:
+      id: "routines-start-routine"
+    direction: DOWN
+    speed: 70
+    timeout: 90000
+    visibilityPercentage: 60
 - assertNotVisible:
     id: "routines-save-routine"
 - takeScreenshot: f420-04-existing-routine-start-only

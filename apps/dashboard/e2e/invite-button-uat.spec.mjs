@@ -110,6 +110,28 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await page.goBack();
   await see(heading(page, 'Today'));
   await expect(invite).toBeVisible(); // in-view: it floats
+  // F596: with a tile of Today under its words, it is the small square; the tile can be tapped. Over free space the words are back.
+  const tile = page.getByRole('navigation', { name: 'Quick actions' }).getByRole('link').last();
+  const under = await tile.evaluate((el) => el.getBoundingClientRect().top + window.scrollY + el.getBoundingClientRect().height / 2);
+  // The page is made long enough, so the tile can stand at the button's height (686 px from the top). Down first, then up
+  // to the tile: on the way up the words come back, so the square is there for the tile and not for the scroll.
+  await page.evaluate((y) => {
+    document.querySelector('main').style.paddingBottom = '900px';
+    document.querySelector('main').style.paddingTop = '900px';
+    window.scrollTo(0, y + 500);
+  }, under);
+  await page.waitForTimeout(400);
+  await page.evaluate((y) => window.scrollTo(0, y + 900 - 686), under);
+  await page.waitForTimeout(400);
+  await expect(invite, 'on a tile: the small square').toHaveText('');
+  await expect(invite).toHaveAccessibleName('Invite poster');
+  await shot(page, 'phone-today-on-a-tile');
+  await page.evaluate(() => {
+    document.querySelector('main').style.paddingTop = '';
+    document.querySelector('main').style.paddingBottom = '';
+    window.scrollTo(0, 0);
+  });
+  await expect(invite, 'over free space: the words').toHaveText('Invite poster');
   // The quick button on Today still opens the same page: put it on Today, then tap it.
   await page.getByRole('button', { name: 'Change buttons' }).click();
   const quick = page.getByRole('dialog', { name: 'Quick buttons' });
@@ -170,6 +192,24 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await search.focus();
   await expect(invite).toHaveCount(0);
   await search.blur();
+  await expect(invite).toBeVisible(); // in-view: it floats over the page
+  // TF-258: a tap on a button of the page takes the focus out of the box. The floating button must not come back under
+  // the finger in the middle of that tap: the page's own button gets it.
+  const place = await invite.boundingBox();
+  await search.focus();
+  await expect(invite).toHaveCount(0);
+  await page.evaluate((b) => {
+    const under = document.createElement('button');
+    under.id = 'under-the-corner';
+    under.textContent = 'Page button';
+    under.style.cssText = `position:fixed;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px;z-index:1`;
+    under.onclick = () => under.setAttribute('data-hit', '1');
+    document.body.append(under);
+  }, place);
+  await page.locator('#under-the-corner').tap();
+  await expect(page.locator('#under-the-corner')).toHaveAttribute('data-hit', '1');
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members');
+  await page.evaluate(() => document.getElementById('under-the-corner').remove());
   await expect(invite).toBeVisible(); // in-view: it floats over the page
   await go(page, '/settings/people');
   await page.getByRole('button', { name: 'Add a person' }).click();

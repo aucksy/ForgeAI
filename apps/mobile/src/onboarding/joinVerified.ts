@@ -8,6 +8,8 @@ import type { HeldJoin } from './joinQuiet';
 
 export const JOIN_VERIFIED_WORDS = {
   later: 'Verify later',
+  /** The same link while her number is verified already (she needs no WhatsApp again). */
+  joinLater: 'Join later',
   laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
   phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
   /** Welcome-back mode (SPEC d2): the footer button and the note after "Verify later". */

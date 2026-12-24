@@ -25,6 +25,7 @@ import {
   trackSave,
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
+import { RoutineGoneError, goneWords } from '@/tracker/lib/routineGone';
 import { cleanOpenMap, isFolderOpen } from '@/tracker/lib/workoutTab';
 
 // For the one test that starts a workout in the real store: a phone with nothing saved.
@@ -514,7 +515,7 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
   it('"Try again" saves what the page shows, and is off while it runs, in both places of the line', () => {
     const retry = part('const retrySaves = ', '\n  };');
     inOrder(retry, ['retrying.current) return;', 'setRetryBusy(true);', 'retryWrites(failedKeys.current, shown)', 'await Promise.all(', 'finally', 'setRetryBusy(false);']);
-    expect(part('const saveErrorLine = ', ') : null;')).toMatch(/label="Try again" disabled=\{retryBusy\} onPress=\{\(\) => void retrySaves\(\)\}/);
+    expect(part('const saveErrorLine = ', ') : null;')).toMatch(/label="Try again" disabled=\{retryBusy\} onPress=\{\(\) => void retrySaves\(\)\} testID="routines-save-try-again"/);
   });
 
   it('Start, Add exercise and Back save the typed notes and the name; Start waits for the saves', () => {
@@ -534,6 +535,7 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
     expect(part("addListener('beforeRemove'", '[navigation]')).toContain('onPage.current = false;');
     inOrder(part('useFocusEffect(\n    useCallback(', '}, []),'), ['onPage.current = true;', 'return () => {', 'onPage.current = false;']);
     expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(1);
+    expect(part('label="Add exercise"', '/>')).toContain('testID="routines-add-exercise"');
     expect(part('label="Add exercise"', '/>')).toMatch(/onPage\.current = false;\n\s*router\.push\(/);
     expect(part('onBack={() => {', '}}')).toMatch(/onPage\.current = false;\n\s*goBack\(/);
   });
@@ -564,6 +566,38 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
 
   it('a removed exercise drops its failed change and the line is read again', () => {
     inOrder(part('const onRemove = ', '\n  };'), ['removeRoutineExercise(peId)', 'forgetRow(failedKeys.current, peId);', 'showUnsaved();', '.catch(']);
+  });
+});
+
+describe('R-1136: a new version of the gym plan took the exercise away while the routine is open', () => {
+  it('its change leaves nothing to try again, and the member is told', async () => {
+    const failed = new Set(['a:targetSets', 'b:note']);
+    const told: RoutineGoneError[] = [];
+    await trackSave(failed, ['a:targetSets'], () => Promise.reject(new RoutineGoneError('exercise', 'a')), (e) => told.push(e));
+    expect([[...failed], told.map((e) => [e.what, e.id])]).toEqual([['b:note'], [['exercise', 'a']]]);
+  });
+  it('negative: a save that failed for another reason stays to try again, and nobody is told that it is gone', async () => {
+    const failed = new Set<string>();
+    let told = 0;
+    await trackSave(failed, ['a:targetSets'], () => Promise.reject(new Error('database is locked')), () => (told += 1));
+    expect([[...failed], told]).toEqual([['a:targetSets'], 0]);
+  });
+  it('the words: with the name, without it, after leaving the page, and for a whole routine', () => {
+    const why = 'This routine changed while you had it open, and';
+    const next = 'You now see the newest version. To put the exercise back, tap "Add exercise".';
+    expect(goneWords('exercise', 'Barbell Squat', true)).toEqual({ title: 'Your last change was not saved', body: `${why} Barbell Squat is no longer in it. ${next}` });
+    expect(goneWords('exercise', null, true).body).toBe(`${why} that exercise is no longer in it. ${next}`);
+    expect(goneWords('exercise', 'Barbell Squat', false).body).toBe(`${why} Barbell Squat is no longer in it.`);
+    expect(goneWords('routine', null, true).body).toBe('This routine was removed while you had it open.');
+  });
+  it('the page: every save, the open note, the open name and a swap tell it; a routine that the member deleted does not', () => {
+    const src = readFileSync(join(__dirname, '..', '..', 'src', 'app', 'routines', '[id].tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(src).toContain('trackSave(failedKeys.current, keys, job, onGone)');
+    expect(src).toContain('updateRoutine(id, { name: trimmed }).catch(tellGone);');
+    expect(src).toContain('if (!tellGone(e)) console.warn(');
+    expect(src).toContain('if (e instanceof RoutineGoneError) return onGone(e);');
+    expect(src).toContain('if (deletedHere.current) return;');
+    expect(src).toMatch(/deletedHere\.current = true;\n\s+void deleteRoutine\(id\)/);
   });
 });
 

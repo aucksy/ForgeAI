@@ -1,18 +1,18 @@
-// F565 (R-1233, 24 Dec 2026): when somebody waits for MettleUp and HQ is closed, one short email tells the owner: a help
-// question, a lead, a gym that says it paid, a new gym. Plan: openspec/changes/hq-mails-what-waits/design.md.
+// F565 (R-1233, 24 Dec 2026): when somebody waits for MettleUp and HQ is closed, one short email tells the owner: an owner
+// who cannot sign in (R-1194), a help question, a lead, a gym that says it paid, a new gym. Plan: openspec/changes/hq-mails-what-waits/design.md.
 // HQ's own sound and pop-up work only while HQ is open in a tab.
 // Every 10 minutes (worker.js everyMinute) it counts the same things as "Needs you". More of a kind than told before = new;
 // a gym is new when it is younger than the newest one he was told of (robot gyms come and go, so their number says nothing).
 // New feedback starts no email of its own (it is "to read", and the AI answers most of it); it stands in the next one.
 // Two faults of our own go the same way (R-1234): a job that failed on the gym server (at most one email a day about them) and
 // pop-ups that do not reach phones (one email each time it starts).
-// One small KV entry (binding BACKUP), `alarm/needs`: { told: { help, leads, payments }, gymAt, faultLast (the last failed
+// One small KV entry (binding BACKUP), `alarm/needs`: { told: { calls, help, leads, payments }, gymAt, faultLast (the last failed
 // job he was told of), faultAt (when), pushAt, mailedAt }. Written only when
 // it changes, and before the email: when KV refuses there is no email, else it would go out every 10 minutes. Never throws.
 // The email holds counts only: no name, no number, no question.
 
 import { faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
-import { sendAlarmMail } from './alarmMail.js';
+import { NEEDS_TAG, tellOwner } from './alarmPhones.js';
 import { rpc } from './db.js';
 import { pushDown } from './pushHealth.js';
 import { roomRecord } from './room.js';
@@ -40,7 +40,7 @@ export function needsMailOn(env) {
 }
 
 /** Is it night in India? PURE. */
-function night(nowMs) {
+export function night(nowMs) {
   const hour = new Date(nowMs + 330 * 60 * 1000).getUTCHours();
   return hour >= NIGHT.from || hour < NIGHT.to;
 }
@@ -85,7 +85,7 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
     const mayMail = !night(now) && now - before.mailedAt >= EVERY_MS;
 
     const web = await webNeeds(env.WEB);
-    const read = { help: await helpWaits(env.WEB), leads: web.leadsNew, payments: await ask(env, 'hq_mettleup_payments_waiting', fetchImpl) };
+    const read = { calls: web.callsWaiting, help: await helpWaits(env.WEB), leads: web.leadsNew, payments: await ask(env, 'hq_mettleup_payments_waiting', fetchImpl) };
     const counts = Object.fromEntries(Object.entries(read).filter(([, n]) => Number.isInteger(n)));
     // The list of all gyms is the big one: only when an email may go, two times an hour.
     const gyms = mayMail && new Date(now).getUTCMinutes() % 30 === 7 ? newGymsToCheck(await ask(env, 'hq_gyms', fetchImpl), now) : [];
@@ -104,7 +104,7 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
       if (JSON.stringify(lower) !== JSON.stringify(before)) await save(lower);
       return;
     }
-    const lines = needsLines({ helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, faults, pushDown: down }, now);
+    const lines = needsLines({ callsWaiting: counts.calls, helpNeedsReply: counts.help, leadsNew: counts.leads, gymsNew: gyms.length, feedbackNew: web.feedbackNew, paymentsWaiting: counts.payments, faults, pushDown: down }, now);
     await save({
       told: { ...lower.told, ...counts },
       gymAt: Math.max(before.gymAt, youngest),
@@ -112,8 +112,8 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
       pushAt: down ? down.since : before.pushAt,
       mailedAt: now,
     });
-    if (await sendAlarmMail(env, needsMail(lines, rose))) {
-      console.log('[needs-mail] email sent:', rose.join(', '));
+    if (await tellOwner(env, needsMail(lines, rose), { fetchImpl, now, tag: NEEDS_TAG })) {
+      console.log('[needs-mail] told:', rose.join(', '));
       return;
     }
     await wait(1100); // KV takes one write a second for one key

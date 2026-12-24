@@ -47,6 +47,11 @@ export function needsReply(r) {
   return r.covered === 'no' || r.covered === 'none' || r.helped === 'no' || (r.covered === '' && r.status === 'question');
 }
 
+/** R-1194: an owner who cannot sign in asks for a call (deploy/panel/callMe.js writes these rows). Not feedback. */
+export const CALL_ME_SCREEN = 'sign-in/call-me';
+/** They hold a mobile number: kept 30 days (privacy page). */
+const CALL_ME_DAYS = 30;
+
 /**
  * The same rule in SQL, for counting (keep it beside needsReply). F554 (R-1231): the open statuses by name, so the index
  * feedback_status finds them. "Needs you" asks every minute; with NOT IN it read every message, the finished ones too.
@@ -61,16 +66,18 @@ export function missingColumn(e) {
 }
 
 /**
- * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply. Before
+ * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call, the open ones first
+ * (so a flood never hides one). Before
  * migrations 0008/0009 the rows come without the help columns (every row answer '' and so on).
  */
 export async function listFeedback(db, { status = null, limit = 200 } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 200, 1), 500);
-  const read = async (cols, where = '', args = []) =>
-    (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
+  const read = async (cols, where = '', args = [], first = '') =>
+    (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY ${first}at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
   const where = status && FEEDBACK_STATUS.includes(status) ? ['WHERE status = ?', [status]] : ['', []];
   const help = async (cols) =>
-    status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
+    status === 'call-me' ? await read(cols, 'WHERE screen = ?', [CALL_ME_SCREEN], "status = 'new' DESC, ")
+    : status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
   try {
     // R-452 (migration 0014): every reply the team sent, oldest first.
     return await help(`${FEEDBACK_COLS}, ${HELP_COLS}, replies`);
@@ -202,12 +209,14 @@ export async function webNeeds(db) {
       return null;
     }
   };
+  const notCall = `screen <> '${CALL_ME_SCREEN}'`;
   return {
+    callsWaiting: await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND screen = '${CALL_ME_SCREEN}'`),
     leadsNew: await count("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'"),
     // New feedback that is not already counted as a help question waiting for a reply.
     feedbackNew:
-      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND NOT (${NEEDS_REPLY_SQL})`)) ??
-      (await count("SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin')")),
+      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND ${notCall} AND NOT (${NEEDS_REPLY_SQL})`)) ??
+      (await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND source IN ('member', 'admin') AND ${notCall}`)),
     helpNeedsReply: await count(`SELECT COUNT(*) AS n FROM feedback WHERE ${NEEDS_REPLY_SQL}`),
   };
 }
@@ -271,7 +280,7 @@ export async function setLeadStatus(db, id, status, note) {
 /** AI use per gym since a day: { gymId: { calls, failed, tokensIn, tokensOut, rupees } }. */
 export async function aiUsageByGym(db, fromDay) {
   const rows = (await db
-    .prepare("SELECT gym_id, provider, SUM(calls) AS calls, SUM(failed) AS failed, SUM(tokens_in) AS tin, SUM(tokens_out) AS tout FROM ai_usage WHERE day >= ? AND kind NOT LIKE 'assist%' GROUP BY gym_id, provider")
+    .prepare("SELECT gym_id, provider, SUM(calls) AS calls, SUM(failed) AS failed, SUM(tokens_in) AS tin, SUM(tokens_out) AS tout FROM ai_usage WHERE day >= ? AND kind NOT LIKE 'assist%' AND kind NOT LIKE 'voice%' GROUP BY gym_id, provider")
     .bind(fromDay)
     .all()).results ?? [];
   const out = {};
@@ -318,20 +327,30 @@ export async function assistUsage(db, gymId, fromDay) {
   return out;
 }
 
-/** F201 (R-467): the AI Assistant's normal fair use a paid gym a day (deploy/panel/assist.js ASSIST_PER_DAY, VOICE_MINUTES_PER_DAY; a trial gym gets TRIAL_PER_DAY, 20). */
+/** F201 (R-467): the AI Assistant's normal fair use of a gym a day (deploy/panel/assist.js ASSIST_PER_DAY, TRIAL_PER_DAY, VOICE_MINUTES_PER_DAY). */
 export const ASSIST_NORMAL = Object.freeze({ perDay: 50, voiceMinutes: 10 });
+export const ASSIST_UNPAID_PER_DAY = 20;
+/** In assist_limits: no own number here, so the panel takes the gym's normal one (gymAllowance in assist.js skips a number under 0). */
+const NORMAL_HERE = -1;
 export const ASSIST_LIMIT_MAX = Object.freeze({ perDay: 500, voiceMinutes: 120 });
 
 /**
- * One gym's AI Assistant allowance a day (D1 assist_limits, panel migrations/0015): { perDay, voiceMinutes, own }
- * (own = HQ set it). Throws before 0015 is applied (the caller shows "not ready").
+ * One gym's own AI Assistant numbers a day (D1 assist_limits, panel migrations/0015): { perDay, voiceMinutes }, null =
+ * the normal number (assistNormal). Throws before 0015 is applied (the caller shows "not ready").
  */
 export async function assistLimit(db, gymId) {
   const row = await db.prepare('SELECT per_day, voice_minutes FROM assist_limits WHERE gym_id = ?').bind(gymId).first();
-  return row ? { perDay: Number(row.per_day), voiceMinutes: Number(row.voice_minutes), own: true } : { ...ASSIST_NORMAL, own: false };
+  const own = (v) => (row && Number(v) >= 0 ? Number(v) : null);
+  return { perDay: own(row?.per_day), voiceMinutes: own(row?.voice_minutes) };
 }
 
-/** Set one gym's AI Assistant allowance; null for both puts it back to normal. */
+/** The normal numbers of this gym: { perDay, voiceMinutes, paid }. Paid as the gym server says it (_ai_paid, supabase 0071). PURE. */
+export function assistNormal(gym, now) {
+  const paid = Boolean(gym) && (gym.billing === 'lifetime' || Date.parse(gym.paidUntil) > now.getTime());
+  return { perDay: paid ? ASSIST_NORMAL.perDay : ASSIST_UNPAID_PER_DAY, voiceMinutes: ASSIST_NORMAL.voiceMinutes, paid };
+}
+
+/** Set one gym's AI Assistant allowance; null = the normal number, null for both removes the gym's row. */
 export async function setAssistLimit(db, gymId, perDay, voiceMinutes, now) {
   if (perDay === null && voiceMinutes === null) {
     await db.prepare('DELETE FROM assist_limits WHERE gym_id = ?').bind(gymId).run();
@@ -342,7 +361,7 @@ export async function setAssistLimit(db, gymId, perDay, voiceMinutes, now) {
       'INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES (?, ?, ?, ?) ' +
         'ON CONFLICT (gym_id) DO UPDATE SET per_day = excluded.per_day, voice_minutes = excluded.voice_minutes, set_at = excluded.set_at',
     )
-    .bind(gymId, perDay ?? ASSIST_NORMAL.perDay, voiceMinutes ?? ASSIST_NORMAL.voiceMinutes, now.toISOString())
+    .bind(gymId, perDay ?? NORMAL_HERE, voiceMinutes ?? NORMAL_HERE, now.toISOString())
     .run();
 }
 
@@ -369,6 +388,18 @@ export async function setAiLimit(db, gymId, perDay, now) {
     .run();
 }
 
+const claudeUse = (r) => ({ calls: Number(r?.calls) || 0, rupees: costRupees('claude', r?.tin, r?.tout) });
+
+/** R-1236 (audit D-60): the AI Assistant's use since a day, all gyms together: { calls, rupees }. Throws when it cannot be read. */
+export async function assistTotal(db, fromDay) {
+  return claudeUse(await db.prepare("SELECT SUM(calls) AS calls, SUM(tokens_in) AS tin, SUM(tokens_out) AS tout FROM ai_usage WHERE day >= ? AND kind = 'assist'").bind(fromDay).first());
+}
+
+/** The help answers' use of one India month (YYYY-MM; deploy/panel/help.js writes it): { calls, rupees }. Throws when it cannot be read. */
+export async function helpTotal(db, month) {
+  return claudeUse(await db.prepare('SELECT calls, tokens_in AS tin, tokens_out AS tout FROM help_usage WHERE month = ?').bind(month).first());
+}
+
 /** Counts for the System page. */
 export async function webTotals(db, now) {
   const from = monthStart(now);
@@ -377,7 +408,7 @@ export async function webTotals(db, now) {
     (a, g) => ({ calls: a.calls + g.calls, failed: a.failed + g.failed, rupees: a.rupees + g.rupees }),
     { calls: 0, failed: 0, rupees: 0 },
   );
-  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback").first();
+  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback WHERE screen <> ?").bind(CALL_ME_SCREEN).first();
   const ld = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM leads").first();
   return {
     aiThisMonth: totals,
@@ -387,12 +418,14 @@ export async function webTotals(db, now) {
 }
 
 /**
- * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), leads
+ * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), asks for a call older than 30 days, leads
  * older than 12 months without a deal (the lead form says so), AI usage older than 1 year.
  */
 export async function nightlyWeb(db, now) {
   const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
   const f = await db.prepare('DELETE FROM feedback WHERE at < ?').bind(yearAgo).run();
+  const callsBefore = new Date(now.getTime() - CALL_ME_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db.prepare('DELETE FROM feedback WHERE screen = ? AND at < ?').bind(CALL_ME_SCREEN, callsBefore).run();
   const l = await db.prepare("DELETE FROM leads WHERE at < ? AND status <> 'won'").bind(yearAgo).run();
   const a = await db.prepare('DELETE FROM ai_usage WHERE day < ?').bind(yearAgo.slice(0, 10)).run();
   return { feedback: f?.meta?.changes ?? 0, leads: l?.meta?.changes ?? 0, aiUsage: a?.meta?.changes ?? 0 };

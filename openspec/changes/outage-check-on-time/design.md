@@ -86,7 +86,7 @@ that hangs cannot hold back the check that watches it. `everyMinute` waits for b
   every 10 minutes" becomes "I check a few times a day" (2 places in `reportBody`, and the comment on top). A test in `scripts/watch/watch.test.mjs` reads
   watch.yml and fails when the timer text and the `if` text differ.
 - **D2. The WhatsApp alarm gets its own switch**, so this alarm need not wait for its phone tests: `whatsappAlarmOn(env)` is false when
-  `env.WHATSAPP_ALARM === 'off'`; `deploy/hq/wrangler.jsonc` has `"WHATSAPP_ALARM": "off"` until task 2.5 of whatsapp-stop-is-told is done.
+  `env.WHATSAPP_ALARM === 'off'`; since 24 Dec 2026, 05:20 `deploy/hq/wrangler.jsonc` does not set it: only the cause `silent` waits, by the day in `COUNT_FROM` (whatsapp-stop-is-told, A3), and that holds for GitHub's watch too.
 
 ## Who sees what
 

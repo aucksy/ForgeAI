@@ -130,8 +130,8 @@ import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } fro
 import { firstScreen, isOffline } from '../signFirst';
 import { ACCOUNT_WAIT_MS, accountWaitStuck } from '../accountWait';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
-import { backPressAction, type BackStep } from '@/shop/comeBack';
+import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, letGoIfGone, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
+import { backPressAction, backStepOf, type BackStep } from '@/shop/comeBack';
 import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
 import { shownNumber } from '@/shop/verifyMembership';
@@ -557,6 +557,8 @@ export function WelcomeScreen() {
     if (next === 'skipAsk') return setSkipAsk(true);
     const j = useGymFirst.getState().joined;
     const first = j?.firstName.trim() || quietStartName({ google: googleName, draft: draft.name }).first.trim();
+    // F475: "no longer joined": the phone lets that gym go first, and the profile keeps no gym name.
+    if (letGoIfGone()) return void finishOnGymTab(first, '');
     void finishOnGymTab(first, j?.gymName ?? '');
   };
 
@@ -586,7 +588,8 @@ export function WelcomeScreen() {
     const kept = names ?? (h ? { first: h.first, last: h.last } : null);
     const first = (h?.first ?? quietStartName({ google: googleName, draft: draft.name }).first).trim();
     // "Skip for now" after the proof joined (not on the list, B1): she is in the gym; the Gym tab says the join waits.
-    if (h?.joined) return void finishOnGymTab(first, h.gymName);
+    // F475: not when the gym removed the join: the phone lets that gym go first, and the profile keeps no gym name.
+    if (h?.joined) return void finishOnGymTab(first, letGoIfGone() ? '' : h.gymName);
     const code = h?.code ?? gymCodeWaiting ?? back?.gymCode ?? '';
     const plan = laterPlan({ held: h, code, gymName, first: kept?.first, last: kept?.last });
     if (plan.dropHeld) dropHeldJoin();
@@ -713,6 +716,9 @@ export function WelcomeScreen() {
     try {
       await complete(result.value);
       // R-917: the welcome is done; a "joined, verify next" waits no more (the Gym tab's card offers it).
+      // F475: a gym that is gone goes only here after "Skip backup?": its colours draw this page again, and an open
+      // question or step would be lost.
+      letGoIfGone();
       clearJoined();
       void saveWelcomeResume(null);
       success();
@@ -853,7 +859,7 @@ export function WelcomeScreen() {
     started || otherView
       ? null
       : joined && joinView !== 'quiet'
-        ? () => backMovesOn(useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep, held ? () => joinLater(joined.gymName) : verifyLater)
+        ? () => backMovesOn(backStepOf({ step: joinStep, comeBack: useGymFirst.getState().comeBack, joiningAgain: useGymFirst.getState().joiningAgain }), held ? () => joinLater(joined.gymName) : verifyLater)
         : joinView === 'quiet' && quietCode
           ? () => backMovesOn('form', () => joinLater(quietGym.current, quietNames.current))
           : back && !quietCode && !joined && pastSignIn

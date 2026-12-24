@@ -57,8 +57,11 @@ vi.mock('@/onboarding/db/dataActions', () => ({
 // The caches reset() touches — each records that it ran, and the workout draft can
 // be made to fail so we can prove a committed wipe is not reported as a failure.
 const failing = { discard: false };
+/** R-1132 (D7b): what the store was told of the saved workout ("Your earlier workout is saved"). */
+const savedWorkout: (string | undefined)[] = [];
 vi.mock('@/tracker/store/activeWorkoutStore', () => ({
   useActiveWorkout: {
+    setState: (s: { savedWorkout?: string }) => void savedWorkout.push(s.savedWorkout),
     getState: () => ({
       discard: async () => {
         h.state.resets += 1;
@@ -218,6 +221,15 @@ describe('erase / loadDemo', () => {
     prefs.figure = 'female';
     await useOnboarding.getState().loadDemo();
     expect(prefs.figure).toBe('female');
+  });
+
+  it('R-1132: an erase and the demo load clear the saved workout, so its card goes; the end of the welcome does not say so', async () => {
+    useOnboarding.setState({ status: 'ready' });
+    savedWorkout.length = 0;
+    await useOnboarding.getState().erase();
+    expect(savedWorkout).toEqual(['none']);
+    await useOnboarding.getState().loadDemo();
+    expect(savedWorkout).toEqual(['none', 'none']);
   });
 
   it('a cache-reset failure does NOT report the committed erase as failed', async () => {

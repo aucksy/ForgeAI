@@ -153,8 +153,29 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
-    '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
+  '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    '3. Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can also email contact@mettleup.fit with your gym name and mobile number.': 'Aap apne gym ka naam aur mobile number contact@mettleup.fit par email bhi kar sakte hain.',
+  // R-1194: "Ask MettleUp to call me" (auth/callAsk.ts).
+  'Ask MettleUp to call me': 'MettleUp se call maango',
+  'Your gym’s name': 'Aapke gym ka naam',
+  'When can we call you?': 'Hum aapko kab call karein?',
+  'Mobile number you sign in with': 'Jis mobile number se aap sign in karte hain',
+  'Any time, 8 am to 10 pm': 'Kabhi bhi, 8 am se 10 pm',
+  'Morning, 8 am to 12 noon': 'Subah, 8 se 12 baje tak',
+  'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
+  'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
+  'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
+  Send: 'Bhejo',
+  'We got your request. We will call you.': 'Aapki request mil gayi. Hum aapko call karenge.',
+  'You chose: {when}. If that time is over for today, we call tomorrow.': 'Aapne chuna: {when}. Agar aaj ka woh time nikal gaya hai, toh hum kal call karenge.',
+  'We first call the mobile number that is saved for your gym.': 'Hum pehle us mobile number par call karenge jo aapke gym ke liye save hai.',
+  'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.':
+    'Hum aapke gym ke baare mein kuch sawaal poochhenge. Hum PIN, OTP ya paise kabhi nahi maangte.',
+  'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
+    'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj humein bahut saari request mili hain. contact@mettleup.fit par email karo.',
+  'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
   'We send a 6-digit code to your mobile number on WhatsApp. Then you choose a new PIN.':
@@ -396,6 +417,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Fees due': 'Baaki fees',
   '1 member': '1 member',
   '{n} members': '{n} members',
+  '1 member. Booked, not started: {amount}': '1 member. Book hua, shuru nahi hua: {amount}',
+  '{n} members. Booked, not started: {amount}': '{n} members. Book hua, shuru nahi hua: {amount}',
   'Birthdays today': 'Aaj ke birthday',
   'Send a wish': 'Wish bhejo',
   'Came in today': 'Aaj ke check-in',
@@ -426,14 +449,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Pichhle hafte ka paisa, bike plan aur check-in WhatsApp par khud ko ya partner ko bhejo.',
   'Share on WhatsApp': 'WhatsApp par bhejo',
   'Everyone has paid': 'Sabne paise de diye',
+  'Nothing to collect now': 'Abhi kuch lena baaki nahi',
   'No member has dues.': 'Kisi member ki fees baaki nahi hai.',
   '{amount} due': '{amount} baaki',
   'Messages to send': 'Bhejne wale messages',
   '1 birthday today': 'Aaj 1 birthday hai',
   '{n} birthdays today': 'Aaj {n} birthday hain',
   'Send wishes': 'Wish bhejo',
-  '1 plan ends this week': 'Is hafte 1 plan khatam ho raha hai',
-  '{n} plans end this week': 'Is hafte {n} plan khatam ho rahe hain',
+  '1 plan ends in the next 7 days': 'Agle 7 din mein 1 plan khatam ho raha hai',
+  '{n} plans end in the next 7 days': 'Agle 7 din mein {n} plan khatam ho rahe hain',
+  'Renewed, starts {day}': 'Renew ho gaya, {day} se shuru',
   'Remind them': 'Yaad dilao',
   Message: 'Message karo',
 
@@ -888,6 +913,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
+  '{first} can now use the app as your member. We changed the number on the record.':
+    '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
+  "You closed {first}'s request. They see it in their MettleUp app.":
+    'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'Next request: {first}': 'Agli request: {first}',
+  'Next request: {first} ({n} from today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.
@@ -896,6 +930,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member with their plan. Nothing is saved as paid.': 'Approve karne par yeh plan ke saath member ban jaate hain. Kuch bhi paid save nahi hota.',
   'Can you see {amount} from {name} in your bank or UPI app? Approve saves it as paid.':
     'Kya aapke bank ya UPI app mein {name} ke {amount} dikh rahe hain? Approve karne par yeh paid save hoga.',
+  '{name} already has a plan that was sold at the desk: {plan}, until {day}. If you approve, they get one more plan. Do you want one more plan?':
+    '{name} ke paas pehle se desk par becha hua plan hai: {plan}, {day} tak. Approve karne par unhe ek aur plan milega. Kya aap ek aur plan dena chahenge?',
   '{name} paid {paid}, but the plan is {total}. Approve saves {paid} as paid; the rest stays due.':
     '{name} ne {paid} pay kiya, par plan {total} ka hai. Approve karne par {paid} paid save hoga; baaki due rahega.',
   '{total} paid by UPI, they say · Check your bank before approving': 'Inke hisaab se {total} UPI se pay kiya · Approve se pehle apna bank check karo',
@@ -1048,6 +1084,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send to their app': 'Unke app mein bhejo',
   'Sent. They see it under My membership in the MettleUp app. Tap Save payment when the money shows.':
     'Bhej diya. Unhe MettleUp app mein My membership mein dikhega. Paisa dikhe tab Save payment dabao.',
+  'Sent. If {name} has the MettleUp app, they see it under My membership. Tap Save payment when the money shows.':
+    'Bhej diya. Agar {name} ke paas MettleUp app hai, to unhe yeh My membership mein dikhega. Paisa dikhe tab Save payment dabayein.',
+  'This cannot reach {name} in the MettleUp app. Show the UPI QR, or take the payment here.':
+    'Yeh {name} tak MettleUp app mein nahi pahunch sakta. UPI QR dikhayein, ya payment yahin lein.',
   'Add your gym’s UPI ID in Settings to show a UPI QR here.': 'Yahan UPI QR dikhane ke liye Settings mein apne gym ka UPI ID daalo.',
   'Open payments': 'Payments kholo',
   'UPI QR code to pay {amount}': '{amount} pay karne ka UPI QR code',
@@ -1311,6 +1351,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Message sent, or member, renewal, extension, payment, enquiry or expense saved': 'Message bheja, ya member, renewal, extension, payment, enquiry ya expense save kiya',
   'Write to MettleUp in Help and feedback and say how many credits you want. MettleUp adds them to your gym.': 'Help aur feedback mein MettleUp ko likho ki aapko kitne credits chahiye. MettleUp unhe aapke gym mein jod dega.',
   'Recently used': 'Haal mein',
+  'Work that you do yourself, without the AI, is free. One message uses 1 credit, for any number of members.':
+    'Jo kaam aap AI ke bina khud karte hain, woh free hai. Ek message mein 1 credit lagta hai, chahe kitne bhi members hon.',
   'Starter credits': 'Shuruaati credits',
   'Free credits for this month': 'Is mahine ke free credits',
   'Unused free credits ended': 'Bache free credits khatam hue',
@@ -1355,10 +1397,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wale {wa} members WhatsApp par ready hain.',
   'Sent to {app} in the app.': 'App mein {app} ko bheja.',
   'Goes out {when} to {app} in the app.': 'App mein {app} ko {when} ko jayega.',
-  'Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.':
-    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
-  'Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.':
-    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
+  'Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
+  'Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
@@ -1388,7 +1430,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{festival} is expected tomorrow (the moon decides the day)': '{festival} kal hone ki ummeed hai (din chaand se tay hota hai)',
   '{festival} is around {days} days away': '{festival} lagbhag {days} din mein hai',
   '{festival} is in {days} days': '{festival} {days} din mein hai',
-  'Plans ending this week: {n}': 'Is hafte khatam hone wale plans: {n}',
+  'Plans ending in the next 7 days: {n}': 'Agle 7 din mein khatam hone wale plans: {n}',
   'Fees due: {n} members, {amount}': 'Fees baaki: {n} members, {amount}',
   'Fees due: 1 member, {amount}': 'Fees baaki: 1 member, {amount}',
   'Not seen for {days}+ days: {n}': '{days}+ din se nahi aaye: {n}',
@@ -2010,6 +2052,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '+ {fee} joining fee': '+ {fee} joining fee',
   'Paid in full': 'Poora pay ho gaya',
   'Nothing due': 'Kuch baaki nahi',
+  'This plan is paid in full': 'Is plan ka poora pay ho gaya',
+  'Still due on this plan': 'Is plan par abhi baaki',
+  'Still due on their other plans': 'Unke doosre plans par abhi baaki',
+  'Booked, not started': 'Book hua, shuru nahi hua',
+  'To take this money, save this plan first. Then tap "Collect payment" on their page.':
+    'Yeh paisa lene ke liye pehle yeh plan save karein. Phir unke page par "Collect payment" dabayein.',
   'Goes to {upi}. Saved with this payment for the desk.': '{upi} par jayega. Desk ke liye is payment ke saath save hota hai.',
   'Nothing was saved.': 'Kuch save nahi hua.',
   'Checking…': 'Check ho raha hai…',

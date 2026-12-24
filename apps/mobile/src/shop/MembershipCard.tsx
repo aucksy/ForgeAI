@@ -16,7 +16,7 @@ import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
-import { adultHere, askDeskFromTab, tryAnotherNumber } from '@/onboarding/gymFirstApi';
+import { adultHere, askDeskFromTab, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
@@ -25,7 +25,9 @@ import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
 import { deskPhotoLine } from './deskPhoto';
 import { afterDeskAsk } from './deskPhotoOpen';
+import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
@@ -124,6 +126,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       // R-966 G5: not on a pull or a come-back (the card would blink off, and stay off with no signal).
       if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
       const mine = latest.current.next();
+      const stillMine = beginGymJob(link.memberKey); // R-1132: the answer is kept only for this phone, account and gym
       void (async () => {
         const kept = await readKeptMembership(link.memberId);
         const keptOk = kept && !staleAfterVerify(kept.answer) ? kept : null;
@@ -142,7 +145,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
-          void keepMembership(link.memberId, qaAnswer, { quiet: true });
+          void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine });
           return;
         }
         if (r.ok) {
@@ -151,11 +154,19 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           // TF-121: the same rule as every other writer of the kept copy (membershipShown.ts).
           const answer = membershipShown(r.data, link);
           setShown({ answer, keptAt: null });
+          // F477: the tab shows her plan, so a later scan of the QR is a check-in.
+          if (answer.ok) void forgetJoinedHeld(link.joinCode);
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
-          void keepMembership(link.memberId, answer, { quiet: true }).then(() => refreshGymReminders());
+          void keepMembership(link.memberId, answer, { quiet: true, stillMine }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           setShown(null);
+        } else if (r.error.kind === 'BAD_KEY') {
+          // join-one-journey F475: the gym removed this join: the phone lets it go, and the tab shows its join screen
+          // with the reason.
+          console.log('[gym] membership: the gym no longer knows this phone');
+          setShown(null);
+          gymLetGo(link.memberKey);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
           // TF-121: one line a no-signal read, so a phone test's log says which branch ran (no member data).
           console.log(`[gym] membership offline: kept line shown (kept ${answerKind(keptOk.answer)})`);
@@ -166,7 +177,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           return;
         } else {
           if (r.error.kind === 'offline' || r.error.kind === 'timeout') console.log('[gym] membership offline: nothing (none kept)');
-          // Not a network problem (a key the gym no longer knows, an answer it can't read): a kept
+          // Not a network problem (an answer it can't read): a kept
           // plan would be wrong under "No internet", so nothing shows.
           if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] membership', r.error);
           setShown(null);
@@ -207,6 +218,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
     setDeskLine(null);
     try {
       const step = deskTryAgainStep(await apiDeskRead(link.memberKey));
+      // F475: the gym removed this join: the tab shows its join screen with the reason.
+      if (step.gone) return gymLetGo(link.memberKey);
       if (step.reload) setTries((n) => n + 1);
       else setDeskLine(step.line);
     } finally {
@@ -228,6 +241,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       const r = await askDeskFromTab();
       if (!r) return;
       const step = deskAskStep(r, link.gymName, Date.now());
+      if (step.gone) return gymLetGo(link.memberKey);
       if (step.line) setAskNote({ line: step.line, blocked: step.blocked });
       if (step.answer) {
         // A read that started before the request never puts the old card back.

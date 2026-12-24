@@ -24,6 +24,9 @@ import {
   flags,
   gymByCode,
   needsLook,
+  CALL_CHECK,
+  callMatches,
+  callRequest,
   needsLines,
   needsRose,
   needsTotal,
@@ -330,6 +333,33 @@ test('the landing page carries the prices the owner picked on 30 Oct 2026 (#30 A
   }
 });
 
+// R-1194: "Ask MettleUp to call me".
+test('an ask for a call is the first line, red, counted, and it rings', () => {
+  const d = { callsWaiting: 1, helpNeedsReply: 2 };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
+    ['calls', 'Call 1 person who cannot sign in', '#feedback/call-me', 'bad'],
+    ['help', '2 help questions waiting for your reply', '#feedback/needs-reply', undefined],
+  ]);
+  assert.equal(needsLines({ callsWaiting: 2 })[0].words, 'Call 2 people who cannot sign in');
+  assert.match(CALL_CHECK[0], /ask the owner to call you back from the saved number/);
+  assert.match(CALL_CHECK[1], /Give no code on a call to the Google Maps number/, 'strangers can change that number');
+  assert.equal(needsTotal(d), 3);
+  assert.deepEqual(needsRose({ callsWaiting: 0 }, { callsWaiting: 1 }).map((l) => l.key), ['calls']);
+  assert.deepEqual(needsRose({ callsWaiting: 1 }, { callsWaiting: 1 }), []);
+});
+
+test('what the person typed, and every gym with that saved number', () => {
+  assert.deepEqual(callRequest('Gym: Iron: House\nNumber: 9829012345\nOther number: 9876543210\nBest time: Any time, 8 am to 10 pm'), {
+    gym: 'Iron: House', number: '9829012345', other: '9876543210', time: 'Any time, 8 am to 10 pm',
+  });
+  assert.deepEqual(callRequest('Gym: Number: 9999999999\nNumber: 9829012345\nBest time: x').number, '9829012345');
+  assert.deepEqual(callRequest(null), { gym: '', number: '', other: '', time: '' });
+  const gyms = [{ name: 'A', ownerPhone: '9829012345' }, { name: 'B', ownerPhone: '9829012345' }, { name: 'C', ownerPhone: null }];
+  assert.deepEqual(callMatches(gyms, '9829012345').map((g) => g.name), ['A', 'B']);
+  assert.deepEqual(callMatches(gyms, ''), []);
+  assert.deepEqual(callMatches(null, '9829012345'), []);
+});
+
 // R-319 item 8: HQ's Needs you.
 test('Needs you: lines in order of urgency, one number, the tab title, and what rose', () => {
   const d = { helpNeedsReply: 2, leadsNew: 1, gymsNew: 0, feedbackNew: null };
@@ -535,7 +565,7 @@ test('the read log line stays as before beside the WhatsApp line; both are on to
   assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
   assert.equal(needsTotal(d), 2);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const lines = \[\.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
+  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
 });
 
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.

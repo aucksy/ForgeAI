@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mock, test } from 'node:test';
 
 import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { withPhone } from './alarmPhoneFixture.mjs';
 import { ROOM_KEY } from './room.js';
 import { everyMinute } from './worker.js';
 
@@ -59,6 +60,7 @@ function hq() {
     return new Response(JSON.stringify(answer), { status: 200 });
   };
   w.ask = (text = 'How do I add a plan?') => sql.prepare("INSERT INTO feedback (at, source, text, status, covered) VALUES ('2026-12-24', 'admin', ?, 'question', 'no')").run(text);
+  w.call = () => sql.prepare("INSERT INTO feedback (at, source, text, screen) VALUES ('2026-12-24', 'admin', 'Gym: Iron Den\nNumber: 9876500003', 'sign-in/call-me')").run();
   w.idea = () => sql.prepare("INSERT INTO feedback (at, source, text, status) VALUES ('2026-12-24', 'member', 'More plans', 'new')").run();
   w.lead = () => sql.prepare("INSERT INTO leads (at, phone, gym, city) VALUES ('2026-12-24', '9876500001', 'Iron Den', 'Pune')").run();
   w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
@@ -88,6 +90,18 @@ test('a gym asks for help: one email with the words of HQ, and no name, number o
   }]);
   await w.run(T0 + 10 * MIN);
   assert.equal(w.mails.length, 1, 'the same questions again: no second email');
+});
+
+test('R-1194: an owner who cannot sign in stands first in the email, without the gym or the number; closed, it is told no more', async () => {
+  const w = hq();
+  w.ask();
+  w.call();
+  await w.run(T0);
+  assert.equal(w.mails[0].subject, 'MettleUp HQ: Call 1 person who cannot sign in, 1 help question waiting for your reply');
+  assert.ok(!/Iron Den|98765/.test(JSON.stringify(w.mails[0])));
+  w.answerAll();
+  await w.run(T0 + HOUR);
+  assert.equal(w.mails.length, 1);
 });
 
 test('at most one email an hour; what came in meanwhile is in the next one', async () => {
@@ -286,4 +300,21 @@ test('the pop-ups of that minute go first, with the calls of this job taken off 
     assert.deepEqual(order, now === T0 ? ['pop-up', 'look', 'look'] : ['pop-up']);
   }
   assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS);
+});
+
+test('R-1238: the phone rings beside the email, by the same rules: not again for the same questions, not by night', async () => {
+  const w = hq();
+  const rings = await withPhone(w);
+  w.ask();
+  await w.run(T0);
+  await w.run(T0 + 10 * MIN);
+  assert.deepEqual([w.mails.length, rings.length], [1, 1]);
+  w.lead();
+  await w.run(NIGHT);
+  assert.equal(rings.length, 1);
+  w.mailFails = true; // the email is refused, the phone takes it: told once, and the email is kept
+  await w.run(MORNING);
+  await w.run(MORNING + 10 * MIN);
+  assert.equal(rings.length, 2);
+  assert.match(JSON.parse(w.data.get('alarm/mail-waits'))[0].subject, /1 new lead/);
 });

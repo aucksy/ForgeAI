@@ -126,7 +126,7 @@ export function todaySuggestions(d: AnswerData): Suggestion[] {
   add(30, {
     id: 'ending',
     count: ending.length,
-    words: line('Plans ending this week: {n}', { n: ending.length }),
+    words: line('Plans ending in the next 7 days: {n}', { n: ending.length }),
     action: line('Write a renewal reminder'),
     request: 'Send a renewal reminder to members whose plan ends this week',
     who: whoLines(ending),

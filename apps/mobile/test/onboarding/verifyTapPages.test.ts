@@ -92,7 +92,10 @@ describe('(a) every page that starts the WhatsApp step', () => {
 
   it('the shared button: the words above it, the spinner with "Opening WhatsApp…", and one voice for the reader', () => {
     const b = read('onboarding/components/VerifyTapButton.tsx');
-    expect(b).toMatch(/<InlineError message=\{error\} \/>\s*<PrimaryButton/);
+    expect(b).toMatch(/<InlineError message=\{error\} \/>\s*<View[^]*?<PrimaryButton/);
+    // The page does not move under her finger: while it waits, the button keeps the height from before the tap.
+    expect(b).toMatch(/if \(!busy\) restHeight\.current = e\.nativeEvent\.layout\.height;/);
+    expect(b).toMatch(/minHeight=\{busy && restHeight\.current > 0 \? restHeight\.current : undefined\}/);
     expect(b).toContain('const opening = busy && opensWhatsApp;');
     expect(b).toContain('label={opening ? WA_CHECK_WORDS.opening : label}');
     expect(b).toContain('loading={busy}');
@@ -303,7 +306,8 @@ describe('InviteScreen: the join page stays until the app has left', () => {
   it('only what is drawn follows the shown step; Back and the effects keep the step of the store', () => {
     expect(i).toContain("const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });");
     expect(i).toMatch(/\) : shownProgress && look\.state === 'found' \? \(\s*<VerifyMembership/);
-    expect(i.split('shownProgress')).toHaveLength(3);
+    // Drawn: the page, and its title.
+    expect(i.split('shownProgress')).toHaveLength(4);
     expect(i).toContain("if (!progress) return leave(router, '/shop');");
     expect(i).toContain("const backWaits = progress && (step === 'saving'");
   });

@@ -203,7 +203,7 @@ export const FIND_GYM = {
   // (she is new there, or it has another number), so the card asks for the gym and never says that it is not here.
   noneTitle: 'Which gym do you train at?',
   noneBody: (phone: string): string =>
-    `No gym on MettleUp has ${phone} on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.`,
+    `No gym on MettleUp has ${phone.replace(/ /g, '\u00A0')} on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.`,
   tryAnother: 'Try another number',
   notNow: 'Not now',
   noneSmall: 'Everything else works without a gym. Your workouts are saved to your account.',

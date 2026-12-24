@@ -105,7 +105,7 @@ Every new or changed button: run `python scripts/ci/button_names.py` (R-874 lint
   walk test of design I22 step 3 (fails before on the 7 files). Scenario "A new phone box without a Done bar is caught".
 - [ ] 5.6 [file: src/onboarding/components/WelcomeScreen.tsx] G27: design G27 steps 1-3 (pure `skipForNowAction` test first; then `verifyLater` uses `finishOnGymTab`;
   the source-text negative test "Skip for now shows no wrong note"). Write the result on this line.
-- [ ] 5.6b [proof: the phoneInbound.test.mjs join 61st case] F465 web words: `apps/dashboard/public/join-online.html`: add `BUSY_HERE` EN + HI (exact words in design
+- [x] 5.6b (24 Dec 2026, with the limit 200; the words are the app's words) [proof: phoneInbound.test.mjs 201st case; selfjoin-uat "F465 page"] F465 web words: `apps/dashboard/public/join-online.html`: add `BUSY_HERE` EN + HI (exact words in design
   F465 step 2) next to `V_TOO_MANY`, mapped where V_TOO_MANY is; then `deploy/panel/phoneInbound.js` sets `busyCode`
   for 'join' too, and its test's 'join' 61st case expects BUSY_HERE.
 - [ ] 5.7 [proof: the help_coverage CI check] Help: `git grep -n "Skip for now" deploy/panel/helpArticles.js`; if an article says Skip for now opens the

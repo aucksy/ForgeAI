@@ -31,7 +31,7 @@ import { startCloudCopy } from '@/cloud/copySync';
 import { WorkoutPresenceHost } from '@/tracker/components/WorkoutPresenceHost';
 import { phoneAfterLookChange } from '@/tracker/phone/phoneSync';
 import { photoBackupAtStart } from '@/tracker/services/photoBackup';
-import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { setDraftReadStandIn, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { BootErrorScreen } from '@/onboarding/components/BootErrorScreen';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { RestoreSignIn } from '@/onboarding/components/RestoreSignIn';
@@ -43,6 +43,7 @@ import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
+import { hasDraftStandIn, qaDraftRead } from '@/tracker/services/qaDraft';
 import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
@@ -295,6 +296,8 @@ import { useAppFonts } from '@/theme/fonts';
 import { useIdlePause } from '@/tracker/services/idlePause';
 
 SplashScreen.preventAutoHideAsync().catch(() => {}); // quiet: the logo screen may already be gone; the app starts either way
+// R-1132: only a QA build can make the reads of the running workout fail (mettleup://qa-draft). Set before the first read.
+if (hasDraftStandIn(Constants.expoConfig?.extra)) setDraftReadStandIn(qaDraftRead);
 // v0.27.0: kg / lb and km / miles — the pure formatters follow Profile → Units.
 startUnitSync();
 // Gym branding: the joined gym's look (already in the tokens since index.js) follows the gym

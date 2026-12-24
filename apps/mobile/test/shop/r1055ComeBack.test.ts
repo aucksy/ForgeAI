@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  backPressAction,
+  backPressAction, backStepOf,
   becomeButton,
   COME_BACK_WORDS,
   comeBackView,
@@ -59,7 +59,11 @@ describe('comeBackView', () => {
   });
   itBuilt('offline: never "Request sent" on a guess', () => {
     expect(comeBackView('offline')).toBe('offline');
-    expect(comeBackView(null)).toBe('offline');
+  });
+  itBuilt('join-one-journey F475: a gym error is "noAnswer", a removed join is "gone"; neither is "offline"', () => {
+    expect(comeBackView('noAnswer')).toBe('noAnswer');
+    expect(comeBackView(null)).toBe('noAnswer');
+    expect(comeBackView('gone')).toBe('gone');
   });
   itBuilt('negative: a declined request is never "sent"', () => {
     expect(comeBackView(DECLINED)).toBe('same');
@@ -78,6 +82,9 @@ describe('the front desk come-back (B7)', () => {
   });
   itBuilt('under 18: verify the number again', () => {
     expect(deskComeBack({ linked: false, under18: true })).toBe('verifyAgain');
+  });
+  itBuilt('join-one-journey F475, under 18: offline, a gym error and a removed join each say their own reason, never "verify again"', () => {
+    for (const linked of ['offline', 'noAnswer', 'gone'] as const) expect(deskComeBack({ linked, under18: true })).toBe(linked);
   });
 });
 
@@ -247,7 +254,7 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     const g = src('onboarding/gymFirstApi.ts');
     const fn = g.slice(g.indexOf('export async function readComeBack'), g.indexOf('async function onFound'));
     expect(fn).toContain('if (comeBackReading ||');
-    expect(fn).toContain('apiRelink(link.memberKey)');
+    expect(fn).toContain('apiRelinkRead(link.memberKey)');
     expect(fn).toContain('apiMembership(link.memberKey)');
     // NEGATIVE: a come-back never starts a WhatsApp check.
     expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);
@@ -272,6 +279,7 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
   });
   it('Android Back on the Request sent card is Continue (D8)', () => {
-    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep");
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain('backMovesOn(backStepOf({ step: joinStep, comeBack: useGymFirst.getState().comeBack,');
+    expect(backPressAction({ where: 'joinW', step: backStepOf({ step: 'notOnList', comeBack: 'sent', joiningAgain: false }) })).toBe('continue');
   });
 });

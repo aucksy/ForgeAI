@@ -22,6 +22,8 @@ function view(over: Partial<MemberView> & { dob?: string | null } = {}): MemberV
     state: 'expiring',
     daysRemaining: 5,
     outstandingP: 0,
+    dueNowP: 0,
+    renewsOn: null,
     lastVisitOn: null,
     daysSinceVisit: null,
     ...rest,

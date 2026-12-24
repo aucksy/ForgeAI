@@ -174,23 +174,12 @@ His yes to the Preview build gets its own line here, in his words, with date and
 
 ## Open from build
 
-- C3: the unit test proves that no place, time or phone model is in our bytes (`src/shop/jpegClean.ts` drops every note, whatever the
-  phone writes) and that the square is cut from the upright picture of the phone's own reader. That a sideways photo is upright on a real
-  phone is seen in D3 only. Pick: keep it like this.
-- C3: when Android closes the app behind the camera, the picker's own first file can stay in the app's cache; we delete the one that the
-  picker gives back. Pick: accept it (the cache is private to the app, and "Erase all data" empties it).
-- C4: "We could not send your photo ... continue without a photo" also shows when she changes a photo that is already with her request; then
-  the older photo stays with the desk. Pick: keep the final words. Answer: no, "without a photo" is not true there. With a photo already with
-  the request, the state says "We could not send your new photo. Please try again, or keep the photo that is with your request." and its
-  buttons are "Try again" and "Keep my photo" (closes the page, sends nothing). Built.
+- C3: the unit test proves that no place, time or phone model is in our bytes (`src/shop/jpegClean.ts` drops every note, whatever the phone writes) and that the square is cut from the upright picture of the phone's own reader. That a sideways photo is upright on a real phone is seen in D3 only. Pick: keep it like this. Answer: yes; D3 reads that picture.
+- C3: when Android closes the app behind the camera, the picker's own first file can stay in the app's cache; we delete the one that the picker gives back. Pick: accept it (the cache is private to the app, and "Erase all data" empties it). Answer: yes, accepted.
+- C4: "We could not send your photo ... continue without a photo" also shows when she changes a photo that is already with her request; then the older photo stays with the desk. Pick: keep the final words. Answer: no, "without a photo" is not true there. With a photo already with the request, the state says "We could not send your new photo. Please try again, or keep the photo that is with your request." and its buttons are "Try again" and "Keep my photo" (closes the page, sends nothing). Built.
 - C4: the page closes by itself for a member under 18 or with no gym (also from a link). Pick: keep it, as the card has the same rule. Answer: yes.
-- D1: "ask -> page" and the third run (the welcome) need C5. Pick: the first flow opens the page from the Gym tab card; the two steps are
-  added with C5. Answer: yes.
-- D2: the crop page of the iPhone is Apple's own ("Move and Scale"); its button "Choose" is known from Apple's picker, not seen in our
-  build. The flow takes that step only when the button is there. Pick: read the picture `ios-r1135-03-crop` of the first try-out round (D3).
-- D1: part u1135 is in shard 2 with a guess of 15 minutes. Pick: put the real time in `qa_shards.py` after D3.
-- C5: when she leaves the Gym tab before the desk's answer (up to 15 seconds on a slow network), the page does not open over the page that
-  she is on, for example a workout; the question about notifications comes as before, and the card on the Gym tab offers "Add your photo".
-  Built like this. Pick: keep it. Answer: yes, keep it.
-- C5: after an ask on the welcome that has a photo page to open, no other page opens by itself at that start (a WhatsApp check or a join
-  that waits), also when the photo page itself does not open, for example for an age under 18. Pick: keep it, as task C5 says. Answer: yes, keep it.
+- D1: "ask -> page" and the third run (the welcome) need C5. Pick: the first flow opens the page from the Gym tab card; the two steps are added with C5. Answer: yes.
+- D2: the crop page of the iPhone is Apple's own ("Move and Scale"); its button "Choose" is known from Apple's picker, not seen in our build. The flow takes that step only when the button is there. Pick: read the picture `ios-r1135-03-crop` of the first try-out round (D3). Answer: yes.
+- D1: part u1135 is in shard 2 with a guess of 15 minutes. Pick: put the real time in `qa_shards.py` after D3. Answer: yes; it is in shard 3 since the Saturday batch came in.
+- C5: when she leaves the Gym tab before the desk's answer (up to 15 seconds on a slow network), the page does not open over the page that she is on, for example a workout; the question about notifications comes as before, and the card on the Gym tab offers "Add your photo". Built like this. Pick: keep it. Answer: yes, keep it.
+- C5: after an ask on the welcome that has a photo page to open, no other page opens by itself at that start (a WhatsApp check or a join that waits), also when the photo page itself does not open, for example for an age under 18. Pick: keep it, as task C5 says. Answer: yes, keep it.

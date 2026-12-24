@@ -16,3 +16,27 @@
   - The Gym tab remembers a gym only for an account, and the made-up sign-in stores none, so step 7 first opens `mettleup://qa-backup?lost=1`, which stores the stand-in account. Step 7 also taps the remembered gym's card and comes back, so S14 is walked. S12 and S13 (typed code) name the flows too; S15 stays "group B", because no flow taps Verify on the card.
   - iPhone: the keyboard can cover "Join with this code", so the flow presses the keyboard's Go key, which does the same.
   - A trial that runs alone is also named in land.py (IOS_ALONE) and tryout_plan.py (RUN_ALONE), else ios.yml refuses the list.
+- Group C, state on 24 Dec 2026: 6.1 to 6.6 are built. For 6.7:
+  - Test names on the pages: `verify-membership-gone`, `verify-membership-join-again`, `verify-membership-skip`, `invite-screen-button` ("Check in now"), `gym-desk-ask-card`.
+  - Where a join ends is in shop/inviteLanding.ts (`openInvite`, `verifiedMeanwhile`). A saved finished join goes only when she is told that she is in (`forgetJoinedHeld`), leaves the page, or the gym removed the join; never on offline or no answer.
+  - `verifiedShown(gym)` is memory only: a flow that wants the verified card twice for one gym needs a new app start.
+- Group C, repairs after the review (24 Dec 2026), what they add to 6.4 to 6.6:
+  - "Request sent to {gym}" on a failed read needs a request that was really sent, or one that the gym said is waiting (`requestSent`). A call to the desk is not a request. It lives in memory, as the card itself; after a restart the gym's own answer shows the waiting card on the Gym tab.
+  - The gym removed the join while the app was closed on the welcome: the next tap on the join button joins again. Removed later, while the number form is open: the "no longer joined" card, after the number is verified.
+  - "Skip for now" on that card always opens the Workout tab, also from the Gym tab's card and after a check-in poster.
+  - The invite page keeps its spinner until the dead account is forgotten, and only then lets the gym go.
+- Task 6.7, built (24 Dec 2026), no phone run yet:
+  - `deskNext=` is an addition to the plan: the answer from the NEXT start of the app. With only `desk=`, the answer is in memory, so it is lost when the app closes, or the open card shows it before the app closes.
+  - With a made-up desk answer, the Gym tab shows the card that belongs to it: her waiting request (also for `gone`, until she taps "Refresh"), or a test plan for `in`. So `desk=sent` alone now shows the waiting card there too; uat-lab-1b-desk.yaml does not open that tab.
+  - The flows: phone 1 = the welcome and the check-in poster, phone 2 = the set-up app. 9 real joins at the test gym, 29 pictures each (`rel-r1131c-01..29`, `ios-r1131c-01..29`). The names are the same on both phones.
+  - Alone: Android `only=u1131c` (qa-device.yml), iPhone `only=ios-r1131c` (ios.yml; it needs the `memberPlan` test build, so it runs with no other name).
+  - Not walked, because no made-up answer can make them: a deleted account, a late answer of an old gym, a switch between two gyms, a tapped note, under 18. Their proof is in inviteLanding.test.ts, deskAskFront.test.ts, gymApi.test.ts, deadAccount.test.ts and keptProof.test.ts.
+  - The first try-out answers these guesses: 17 minutes on Android and up to 55 on the iPhone; that the iPhone asks about notifications only once ("Allow"); that the cold QR link opens the page after the once-only "Not now" (one restart at the start of phone 2 takes that question away first).
+  - Part 11 of the flows, when it is red on "You're already in": the read at the front found the add while the test link's own page was on top of the join page, and the join page moves only when it is the one on the screen. Look at the time between the start of the app and the link `desk=in` first (over 60 seconds makes it possible).
+  - Laptop checks on 24 Dec 2026: changed_words_guard.py names gymPaused.test.ts only; it was read, still holds (gym.ts got a new function, classifyRpcError did not change) and passes. flows_to_check.py --gate passes.
+- Repairs after the second review (24 Dec 2026):
+  - Stopping a running copy never takes longer than its limit (5 seconds for a dead account, 60 for "Delete my account"), also on a very slow network. When it could not stop, nothing is deleted or forgotten, and the copy goes on.
+  - Every call that lets a removed gym go now also looks if the member's account was deleted (cloud/deadAccountLook, called in gymActions.lostKey): the welcome, "Skip for now", the Gym tab card, "Find my gym", the read at the front, and the older calls of the Gym tab. Only the join that needs the answer waits; a member who lost only the gym stays signed in. The number that she typed stays in its box. When that look got no answer, the number check of the next join asks once more.
+  - Phone flows, part 9 (desk=gone on the Gym tab): the tap on "Refresh" is optional now, because the app may have read that answer by itself when the link opened it. The card must still go, and "no longer joined" and "Join your gym" must still show.
+  - The "no longer joined" card after the sign-in step reads the held join at that moment, so it never opens for a join that she left meanwhile.
+  - Laptop checks: changed_words_guard.py named heldAppResume.test.ts and keptProof.test.ts; both were read, still hold and pass (keptProof has the new cases). The other four checks pass.

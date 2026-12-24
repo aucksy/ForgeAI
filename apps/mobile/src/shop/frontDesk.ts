@@ -119,7 +119,8 @@ export type AskDeskAnswer =
    * that takes no photo. `askedAt` = the time of the first ask of this request (epoch ms).
    */
   | { ok: true; linked: boolean; joinWaiting?: boolean; photo?: boolean; askedAt?: number }
-  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
+  /** join-one-journey F475: OFFLINE = never reached a server; NO_ANSWER = too slow; GONE = the gym removed this join. */
+  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'NO_ANSWER' | 'GONE' | 'OTHER' };
 
 const ASK_ERRORS = ['NO_PROOF', 'GYM_CLOSED', 'TOO_MANY', 'DECLINED'] as const;
 

@@ -11,7 +11,8 @@
 // Each part is counted alone, so a small fault never hides a big one. Written first, then sent: when KV refuses there is
 // no email, else it would go out every 10 minutes. Never throws. No person and no secret anywhere in here.
 
-import { howLong, mailTime, sendAlarmMail } from './alarmMail.js';
+import { howLong, mailTime } from './alarmMail.js';
+import { sendWaitingMail, tellOwner } from './alarmPhones.js';
 
 export const OUTAGE_KEY = 'alarm/outage';
 /** 5 parts, each asked at most twice: worker.js takes them off the pop-ups' budget. */
@@ -82,6 +83,20 @@ export function outageMail({ down, still, back, bad = [], open = [] }) {
   return mails.length > 0 ? { subject: mails[0].subject, text: mails.map((m) => m.text).join('\n') } : null;
 }
 
+/** For GET /api/needs (R-1238): what is down now, as in the email: { keys, names, since }, or undefined. Never throws. */
+export async function outageState(env) {
+  if (!env || !env.BACKUP) return undefined;
+  try {
+    const parts = (await env.BACKUP.get(OUTAGE_KEY, 'json'))?.parts ?? {};
+    const told = Object.fromEntries(Object.keys(PARTS).filter((k) => isRow(parts[k]) && parts[k].told).map((k) => [k, parts[k]]));
+    const keys = Object.keys(told);
+    return keys.length > 0 ? { keys, names: list(keys), since: new Date(first(told)).toISOString() } : undefined;
+  } catch (e) {
+    console.error('[outage-alarm] state not readable', e instanceof Error ? e.message : 'error');
+    return undefined;
+  }
+}
+
 // ------------------------------------------------------------------ one check
 
 /** What one result does to the row of one part: { row (null = none), mail: 'down' | 'still' | 'back' | null }. PURE. */
@@ -149,13 +164,14 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
     if (Object.values(good).every(Boolean)) console.log(line);
     else console.warn(line);
 
+    await sendWaitingMail(env, now); // emails of any alarm that were refused before (R-1238)
     const kv = env.BACKUP;
     const entry = await kv.get(OUTAGE_KEY, 'json');
     if (entry?.test === true) {
       await kv.delete(OUTAGE_KEY); // first, so it can go out once only
       const none = { down: {}, still: {}, back: {} };
       for (const m of [outageMail({ ...none, down: { site: { badSince: now } } }), outageMail({ ...none, back: { site: { badSince: now - 12 * MIN, goodSince: now } } })]) {
-        await sendAlarmMail(env, { ...m, subject: `TEST: ${m.subject}` });
+        await tellOwner(env, { ...m, subject: `TEST: ${m.subject}` }, { fetchImpl, now });
       }
       return;
     }
@@ -178,8 +194,8 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
     const words = outageMail(mail); // before the write, so nothing slow stands between the write and the email
     await save(kv, next, now);
     if (!words) return;
-    if (await sendAlarmMail(env, words)) {
-      console.log('[outage-alarm] email sent:', words.subject);
+    if (await tellOwner(env, words, { fetchImpl, now })) {
+      console.log('[outage-alarm] told:', words.subject);
       return;
     }
     await wait(1100); // KV takes one write a second for one key

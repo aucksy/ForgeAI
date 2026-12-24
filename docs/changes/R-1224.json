@@ -82,15 +82,16 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "fd02d94f8, 6636d8ced, cf0d8b1b9, 8225c87e4 (tasks 1.1 to 1.4) and the commit of 1.5 to 1.7; CI on land/look-is-told is the proof"
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/records-stay-guarded/review.md, \"Code review 23 Dec, 20:15\" (fresh reviewer, 7 finds, all taken); no screen",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/records-stay-guarded/verify.md and docs/qa/second-look-2026-12-24.md: 20 pass, database test 0179 with 41 checks; 3 rows are looked at after the live step (live-db.json, the bell of Crispy Curves, the nightly copy). Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

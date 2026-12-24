@@ -34,9 +34,9 @@ export function isTileFilter(v: string | undefined): v is TileFilter {
   return v !== undefined && (TILE_FILTERS as readonly string[]).includes(v);
 }
 
-/** Their plan ends between `from` and `to` days from today (0 = today is the last day). */
+/** Their plan ends between `from` and `to` days from today (0 = today is the last day) and no next plan is booked. */
 function endsWithin(v: MemberView, from: number, to: number): boolean {
-  if (v.coversUntil === null || v.daysRemaining === null) return false;
+  if (v.renewsOn !== null || v.coversUntil === null || v.daysRemaining === null) return false;
   return v.daysRemaining >= from && v.daysRemaining <= to;
 }
 

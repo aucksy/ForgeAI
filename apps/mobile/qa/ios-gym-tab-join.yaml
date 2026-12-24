@@ -94,6 +94,8 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
+# The bar "Done" over the number pad.
+- takeScreenshot: ios-r1131g-1a-number-pad-done
 # The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
 - runFlow:
     file: step-ios-numpad-close.yaml
@@ -154,6 +156,9 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
 # The number is filled in, and the page says that WhatsApp is not needed again.
 - runFlow:
     file: sub-see.yaml
@@ -232,6 +237,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -250,6 +257,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -535,6 +544,9 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
+# in-view: the title, where the page opens: a verified number is not asked to verify again
+- assertVisible: "^Join ${TGYM}$"
+- assertNotVisible: "^Verify your gym membership.*"
 # The number is filled in, and the page says that WhatsApp is not needed again.
 - runFlow:
     file: sub-see.yaml

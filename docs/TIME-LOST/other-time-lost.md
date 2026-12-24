@@ -4,11 +4,17 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 24 Dec 2026 - the slow words check stopped three good pushes (Watch chat, R-1174)
+- About 35 minutes: pushes of Watch (04:27) and Mobile (04:53, 05:11) were refused, because "Phone-test words still in the app (TF-031)" did not end in 600 seconds. No run went red; nothing was wrong in the pushes.
+- Cause: the step had grown from 3 lines to 27. One of its self-tests (test_tryout_results.py) needs 2 seconds in the cloud and 166 on this laptop: it started git about 230 times to make small repos. The lines ran one after another, beside 3 other checks. Gap type STEP-GROWS-UNMEASURED.
+- Fix: the repos are made once and copied, the check does the same work once, the step is two steps that run side by side, and a step that uses over half of its limit now says so in the push log.
+
 ## 24 Dec 2026 (night of 23-24 Dec, IST): gym panel, HQ and server landings, main manager chat
 - PROCESS, about 60 min of the panel line: land/night-all went red two times (51438653287, 7 reds; 51448660265, 3 reds). Causes: test rules only (a news line too long, a web address without a row in the data list, help texts over the word limit, a type in a new test). No app bug. The invite batch went first, so only this batch and the desk money batch behind it waited.
 - PROCESS, small: lab/desk-money-true red at the type check (51424964696). No landing waited.
 - REAL BUGS, caught before main: 51419730508 (gym panel, 3 app faults; 2 wrong tests came after them in 51427925281), 51415576417 and 51421512078 (two faults in the restore of the new night copy). All repaired.
-- PROCESS, Store screens on main, started by hand: 51448405677 red because the test app file was missing on the machine; 51450325085 red too, its cause is not read yet. No landing waited.
+- PROCESS, Store screens on main, started by hand: 51448405677 red because the test app file was missing on the machine; 51450325085 red too: the 4 picture tests are older than the new first screen (tracker row F572). No landing waited.
+- PROCESS, the push line of the laptop, 05:39 to 06:04: three pushes of one HQ batch did not go up. Two stopped at a local test (a fixed date; an old sentence in a test), one ran beside another chat's push. Each try of this batch took 4 to 6 minutes, and 330 seconds of the last one were ONE step, "Phone-test words still in the app": this laptop needs 13 thousandths of a second to open one file, and the step opens thousands. It runs only when a push touches scripts/ci. Stops next time: run fixed_dates_guard.py and changed_words_guard.py alone (4 seconds) before the push.
 - PROCESS, code commits stopped at 00:00 to 00:15: the plan check became stricter by a date in its own code, and no chat knew it.
 - Slow, not red: Android part 8 on both phones ran 4 h 15 min, and three test branches started phone rounds that nobody needed. All were stopped.
 - Phone app and watch: their own entries of this day come with the notes of those chats.

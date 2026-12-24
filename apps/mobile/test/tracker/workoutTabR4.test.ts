@@ -55,6 +55,8 @@ describe('words', () => {
   it('screen reader names the folder, its count, open or shut, and its tag', () => {
     expect(folderA11y({ name: 'Push Pull Legs', routines: new Array(6).fill(routine('x')) }, true, null)).toBe('Push Pull Legs folder, 6 routines, open');
     expect(folderA11y({ name: 'Solo', routines: [routine('a')] }, false, 'Following')).toBe('Solo folder, 1 routine, shut, Following');
+    // R-1136: the line about the member's own changes is part of the folder's label.
+    expect(folderA11y({ name: 'QA Plan', routines: [routine('a')] }, true, null, 'Your own changes in Push 1 are kept.')).toBe('QA Plan folder, 1 routine, open, Your own changes in Push 1 are kept.');
     expect(routineA11y(ppl.routines[1], 'Next')).toBe('PULL, next, Lat Pulldown');
     expect(routineA11y(ppl.routines[2], null)).toBe('LEGS, No exercises yet');
   });

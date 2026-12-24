@@ -33,13 +33,12 @@ import { Card, GhostButton, askConfirm } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Badge } from '@/components/LookBadge';
 import { LAST_USER_KEY } from '@/cloud/accountMeta';
-import { copyNow, copyStatus } from '@/cloud/copySync';
 import { getMeta } from '@/db';
 import { FEATURES } from '@/lib/features';
 import { success, thud, warn } from '@/lib/haptics';
 import { countOwnWorkouts } from '@/onboarding/db/dataActions';
 import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
-import { eraseGymNote, healthConnectWasUsed, phoneHasMediaNotInCopy } from '@/onboarding/eraseDevice';
+import { eraseGymNote, healthConnectWasUsed } from '@/onboarding/eraseDevice';
 import { closeReferrer } from '@/shop/installReferrer';
 import {
   ERASE_WORDS,
@@ -55,6 +54,7 @@ import { driveUsedOnThisPhone } from '@/store/backupStore';
 import { useGymShop } from '@/shop/gymStore';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { sendFirst } from '@/components/settings/sendFirst';
 import { useHoldLeave } from '@/components/settings/SettingsPage';
 
 // Read when drawn: gym branding repaints the tokens.
@@ -71,9 +71,6 @@ export const DEMO_SWITCH_HOLD_MS = 2000;
 
 /** R-680: how long the short done line stays before the welcome screen. */
 export const DONE_LINE_MS = 1200;
-
-/** R-680: how long Start over waits for the latest changes to reach the account before it asks. */
-export const SEND_FIRST_MS = 15_000;
 
 /**
  * The erase confirm's body: what goes, in one line, plus the Drive file when Drive was used, plus
@@ -123,19 +120,6 @@ export function loadDemoBody(ownWorkouts: number): string {
       ? `Your ${ownWorkouts} workout${ownWorkouts === 1 ? '' : 's'}, profile, routines, body weight, measurements and photos are deleted`
       : 'Your profile, routines, body weight, measurements and photos are deleted';
   return `Fills the app with a sample member and 13 weeks of made-up training. ${yours} and cannot be brought back.`;
-}
-
-/** R-680: Start over first sends what is not in the account yet (at most SEND_FIRST_MS), then reads what is left. */
-async function sendFirst(): Promise<{ unsent: boolean; hasMedia: boolean }> {
-  try {
-    await Promise.race([copyNow('before start over', { force: true }), new Promise((r) => setTimeout(r, SEND_FIRST_MS))]);
-    const unsent = (await copyStatus()).waiting > 0;
-    return { unsent, hasMedia: await phoneHasMediaNotInCopy() };
-  } catch (e) {
-    // In doubt, the member is told: both lines show.
-    console.warn('[ForgeErr] start over: could not check what is saved in the account', e);
-    return { unsent: true, hasMedia: true };
-  }
 }
 
 export function DataCard() {

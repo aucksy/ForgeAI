@@ -17,6 +17,7 @@ import contextlib
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,7 @@ FLOWS = ROOT / ".github" / "workflows"
 MIGRATIONS = ROOT / "supabase" / "migrations"
 sys.path.insert(0, str(QA))
 import qa_gyms  # noqa: E402
+import uat_gym  # noqa: E402
 import xj_server as xj  # noqa: E402
 
 MAKER = re.compile(r"\b(demo_start_gym|gym_create_online)\b")
@@ -151,14 +153,19 @@ class TestRobotGyms(unittest.TestCase):
             return faults(name, text, self.names, self.numbers)
         ok = """g=$(rpc gym_create_online '{"p_gym_name":"QA Help Gym","p_name":"QA Owner","p_phone":"9876500021"}')"""
         self.assertEqual(bad("x.sh", ok), [])
-        self.assertTrue(bad("x.sh", ok.replace("QA Help Gym", "QA Brand New Gym")))
-        self.assertTrue(bad("x.sh", ok.replace("QA Help Gym", "Power House")))
-        self.assertTrue(bad("x.sh", ok.replace("9876500021", "9876599999")))
+        # Each fault names the file, the line and the name or number.
+        line3 = "# one\n\n" + ok
+        self.assertEqual(bad("x.sh", line3.replace("QA Help Gym", "Power House")), ["x.sh:3 makes a gym called 'Power House'"])
+        self.assertEqual(bad("x.sh", line3.replace("9876500021", "9876599999")),
+                         ["x.sh:3 makes a gym with the owner number 9876599999"])
+        self.assertIn("x.yml:3 makes a gym called 'QA Brand New Gym'", bad("x.yml", line3.replace("QA Help Gym", "QA Brand New Gym")))
+        self.assertEqual(bad("xj_server.py", 'A = 1\nOWNER_PHONE = "+919876599999"'), ["xj_server.py:2 OWNER_PHONE holds 919876599999"])
+        self.assertEqual(bad("uat_gym.py", 'A = 1\nTRAINERS = [("Tara Singh", "+919876599999")]'),
+                         ["uat_gym.py:2 TRAINERS holds 919876599999"])
         self.assertTrue(bad("x.sh", """g=$(rpc gym_create_online "$body")"""))
         self.assertTrue(bad("x.yml", 'curl "$url/rest/v1/rpc/demo_start_gym" \\\n  -d \'{"p_name":"QA Brand New Gym"}\''))
         self.assertTrue(bad("x.sh", 'fn=gym_create_online'))
         self.assertTrue(bad("other.py", 'g = xj.rpc("demo_start_gym", {"p_name": name})'))
-        self.assertTrue(bad("uat_gym.py", 'TRAINERS = [("Tara Singh", "+919876599999")]'))
         self.assertTrue(bad("x.sh", 'python3 qa_gyms.py make A shop "QA Brand New Gym"'))
 
     def test_the_gym_makers_refuse_an_unknown_name(self):
@@ -180,6 +187,31 @@ class TestRobotGyms(unittest.TestCase):
                      lambda: xj.main(["new-gym", "A", "QA Journey Gym B"]),
                      lambda: qa_gyms.main(["make", "A", "shop", "QA Test Gym"])):
             self.assertTrue(run(call)[1], "a known name must reach the server")
+
+    def test_every_gym_a_run_makes_is_on_its_list(self):
+        # One slot used twice (UAT7, then U763) and a shop gym: all three are listed, with when they go.
+        codes = iter(["AAAA01", "AAAA02", "AAAA03"])
+
+        def server(fn, args):
+            if fn in ("gym_create_online", "demo_start_gym"):
+                return {"gymId": "g", "joinCode": next(codes), "sessionKey": "s" * 20, "ownerKey": "o" * 20}
+            return {}
+
+        said = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XJ_STATE_DIR": d}), \
+                mock.patch.object(xj, "rpc", side_effect=server), contextlib.redirect_stdout(said):
+            for _ in range(2):
+                self.assertEqual(uat_gym.main(["setup", "U", "2026-12-24", "4", "Uma Desk", "9876500031"]), 0)
+            self.assertEqual(qa_gyms.main(["make", "shop", "shop", "QA Test Gym"]), 0)
+            self.assertEqual(qa_gyms.main(["cleanup", d]), 0)
+            left = (Path(d) / "qa-gyms-left.txt").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^AAAA\d\d", left, re.M), ["AAAA01", "AAAA02", "AAAA03"])
+        self.assertIn("once 7 hours old", left)
+        self.assertIn("3 gym(s) made by this run (the server deletes them once 7 hours old): AAAA01, AAAA02, AAAA03", said.getvalue())
+
+    @unittest.skipIf(sys.platform == "win32", "bash")
+    def test_the_store_script_reads_as_bash(self):
+        self.assertEqual(subprocess.run(["bash", "-n", str(QA / STORE_FILE)], capture_output=True, text=True).stderr, "")
 
     def test_the_store_picture_gym_is_renamed(self):
         text = (QA / STORE_FILE).read_text(encoding="utf-8")

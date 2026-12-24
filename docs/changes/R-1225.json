@@ -59,15 +59,16 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "b28cb25ee, 55adf7580 (tasks 1.1 and 1.2) and the commit of 1.3; CI is the proof"
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "docs/qa/second-look-2026-12-24.md, \"Code review: help-saves-every-message\" (fresh reviewer): no bug that a person would see; no screen",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/help-saves-every-message/verify.md and docs/qa/second-look-2026-12-24.md: 15 of 15 pass; 6 short questions on the live panel after the deploy. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

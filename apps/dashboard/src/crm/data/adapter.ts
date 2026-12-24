@@ -127,6 +127,14 @@ export interface SellMembershipInput {
    * R-978: the UPI ID the money went to (logic/oneForm.ts upiToFor). Kept only on UPI money; never printed.
    */
   upiTo?: string | null;
+  /**
+   * R-1182: this sale is the Approve of a renewal request from the app (its id, and when the member asked, epoch ms).
+   * The store then refuses it with AlreadyRenewedError when the desk already sold a plan for it by hand. Only a
+   * question to the store: never saved.
+   */
+  forRequest?: { id: string; createdAt: number } | null;
+  /** R-1182: the desk answered "No, sell one more plan": sell it all the same. Never saved. */
+  sellAnyway?: boolean;
 }
 
 export interface SellMembershipResult {
@@ -184,6 +192,17 @@ export class DuplicatePhoneError extends Error {
   constructor(public readonly existing: Member) {
     super('A member with this mobile number already exists.');
     this.name = 'DuplicatePhoneError';
+  }
+}
+
+/**
+ * R-1182: Approve of a renewal request, but the desk already sold this member a newer plan (`membership`). Nothing was
+ * sold. The screen asks whether that plan answered the request.
+ */
+export class AlreadyRenewedError extends Error {
+  constructor(public readonly membership: Membership) {
+    super('This member already has a newer plan.');
+    this.name = 'AlreadyRenewedError';
   }
 }
 
@@ -377,6 +396,11 @@ export interface CrmData {
    * its notes. Days only move forward here; a mistake is fixed by cancelling and selling again.
    */
   extendMembership(id: string, days: number, reason: string): Promise<Membership>;
+  /**
+   * R-1182: the desk says the days it gave by hand were this pause request: one line in the plan's notes with the
+   * request's mark (the server and a retry find it). The days do not change. Given twice: one line.
+   */
+  markPauseByHand(membershipId: string, requestId: string): Promise<Membership>;
   /** R-250: a plan that has not started yet starts on [newStart]; it keeps its length. */
   moveMembershipStart(id: string, newStart: DateISO): Promise<Membership>;
   /**

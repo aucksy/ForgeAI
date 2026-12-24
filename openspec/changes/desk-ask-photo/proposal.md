@@ -111,4 +111,4 @@ N = 0190 (main manager, 24 Dec 2026).
 - Critic review: two fresh critics, 24 Dec 2026, both NOT READY; the plan was repaired after each the same day (review.md, last table)
 - Preview: yes: a new page that members see in the Android app
 - Design board: not yet: real cloud pictures from lab/r1135-design (design.md, "Screen states")
-- Owner yes: not yet
+- Pictures only: "1A 2wait 3A 4A 5A" (24 Dec 2026 09:19, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

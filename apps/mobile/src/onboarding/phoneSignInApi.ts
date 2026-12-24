@@ -86,7 +86,7 @@ export function qaSignInAnswer(): SignInMatch[] | null {
 }
 
 /** Which gyms know the proven number, and as whom (0093; 0068 when 0093 is not on the server). */
-export const findMe = apiPhoneSignIn;
+export const findMe: typeof apiPhoneSignIn = (...a) => apiPhoneSignIn(...a);
 
 /**
  * The member picked a found gym. A member hands the same proof in after the join (0068 member_claim_phone, through

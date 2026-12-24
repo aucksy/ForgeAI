@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
 
-import { OUTAGE_CALLS, OUTAGE_KEY, outageAlarmDue, outageAlarmOn, outageMail, partStep, runOutageAlarm } from './outageAlarm.js';
+import { OUTAGE_CALLS, OUTAGE_KEY, outageAlarmDue, outageAlarmOn, outageMail, outageState, partStep, runOutageAlarm } from './outageAlarm.js';
+import { withPhone } from './alarmPhoneFixture.mjs';
+import { needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import { everyMinute } from './worker.js';
 
 const MIN = 60_000;
@@ -38,11 +40,11 @@ const ROOM = ['room/last', JSON.stringify({ firstTryAt: '2026-12-23T00:05:00.000
 
 /** HQ with a KV store that takes one write a second for a key, five parts, and a mail box. */
 function hq() {
-  const w = { data: new Map([ROOM]), writes: 0, mails: [], down: new Set(), kvRefuses: false, mailFails: false, asked: [], waits: [], lastWrite: -Infinity, clock: 0 };
+  const w = { data: new Map([ROOM]), writes: 0, mails: [], down: new Set(), kvRefuses: false, mailFails: false, asked: [], waits: [], lastWrite: new Map(), clock: 0 }; // lastWrite: for each key, as the real store
   const change = (fn) => async (...a) => {
     if (w.kvRefuses) throw new Error('KV put failed');
-    if (w.clock - w.lastWrite < 1000) throw new Error('KV PUT failed: 429 Too Many Requests');
-    w.lastWrite = w.clock;
+    if (w.clock - (w.lastWrite.get(a[0]) ?? -Infinity) < 1000) throw new Error('KV PUT failed: 429 Too Many Requests');
+    w.lastWrite.set(a[0], w.clock);
     w.writes += 1;
     fn(...a);
   };
@@ -417,4 +419,39 @@ for (const [name, first] of [['', 'hq_panel_push_instant'], [', also in the firs
     assert.equal(askedWhileHanging, 5);
   });
   assert.equal(w.asked.length, 5); // once, not again after the pop-ups
+});
+
+test('R-1238: an outage rings the phone, also when the email is refused; that email goes out when it can', async () => {
+  const w = hq();
+  const rings = await withPhone(w);
+  w.mailFails = true;
+  await w.check(at(0), 'site');
+  await w.check(at(1), 'site');
+  await w.check(at(2), 'site');
+  assert.deepEqual([w.mails.length, rings.length], [0, 1], 'rung once, not every 10 minutes');
+  w.mailFails = false;
+  assert.deepEqual(await w.check(at(3), 'site'), ['MettleUp is down: the website']);
+  await w.check(at(4));
+  assert.deepEqual(await w.check(at(5)), ['MettleUp is down: the website', 'MettleUp works again']);
+  assert.equal(rings.length, 2);
+});
+
+test('R-1238: HQ shows what is down, from the email until "works again"; one bad check shows nothing', async () => {
+  const w = hq();
+  await w.check(at(0), 'site', 'panel');
+  assert.equal(await outageState(w.env), undefined);
+  await w.check(at(1), 'site', 'panel');
+  const d = { outage: await outageState(w.env) };
+  assert.deepEqual(needsLines(d, at(1)), [{
+    key: 'outage', n: 1, tone: 'bad', href: '#needs',
+    words: 'MettleUp is down since 23 Dec 2026, 10:48: the website and the gym panel. Members or gyms may not be able to use it now. Tell Claude: outage, site, panel.',
+  }]);
+  assert.equal(needsTotal(d, at(1)), 1);
+  assert.deepEqual([needsRose({}, d).length, needsRose(d, d).length], [1, 0]);
+  await w.check(at(2));
+  await w.check(at(3));
+  assert.equal(await outageState(w.env), undefined);
+  w.kvRefuses = true;
+  assert.equal((await logged(() => outageState(w.env))).result, undefined);
+  for (const odd of [null, {}, { keys: [], names: '', since: 'x' }, { keys: ['site'], names: 'the website', since: 'x' }]) assert.deepEqual(needsLines({ outage: odd }), []);
 });

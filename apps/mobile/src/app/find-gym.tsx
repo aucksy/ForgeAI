@@ -52,6 +52,7 @@ import { adultHere } from '@/onboarding/gymFirstApi';
 import { askDeskAfterFind } from '@/shop/askDeskAfterFind';
 import { deskAskStep } from '@/shop/deskAskCard';
 import { afterDeskAsk } from '@/shop/deskPhotoOpen';
+import { gymLetGo } from '@/shop/gymActions';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
@@ -357,12 +358,15 @@ export default function FindGymScreen() {
   const askTheDesk = (): Promise<void> =>
     askTap.go(async (stillHere) => {
       if (!link) return;
+      const key = link.memberKey;
       setAskSending(true);
       setAskNote(null);
       try {
         const r = await askDeskAfterFind();
         if (!r) return;
         const s = deskAskStep(r, link.gymName, Date.now());
+        // F475: the gym removed this join: the Gym tab then says so and shows how to join.
+        if (s.gone) gymLetGo(key);
         if (s.answer) await keepMembership(link.memberId, s.answer, { quiet: true });
         if (!stillHere()) return;
         if (s.line) return setAskNote({ line: s.line, blocked: s.blocked });

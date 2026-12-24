@@ -57,9 +57,12 @@ export interface AudienceData {
   today: DateISO;
 }
 
-/** Plan ends today or within the next 7 days (0 = today is the last day). */
+/**
+ * Plan ends today or within the next 7 days (0 = today is the last day). R-1186: the one rule for "in the next 7 days"
+ * (Today, the Monday summary, All branches, Messages, the assistant). A member whose next plan is booked is not ending.
+ */
 export function endingSoon(v: MemberView, within = ENDING_WITHIN_DAYS): boolean {
-  return v.coversUntil !== null && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= within;
+  return v.renewsOn === null && v.coversUntil !== null && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= within;
 }
 
 /** Plan ended between yesterday and 30 days ago, and nothing covers today. */

@@ -154,7 +154,8 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     const w = m.FIND_GYM as Record<string, unknown>;
     expect(w.noneTitle).toBe('Which gym do you train at?');
     expect((w.noneBody as (p: string) => string)('98765 43210')).toBe(
-      'No gym on MettleUp has 98765 43210 on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.',
+      // The number stays on one line (a space that does not break).
+      'No gym on MettleUp has 98765\u00A043210 on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.',
     );
     expect(w.tryAnother).toBe('Try another number');
     expect(w.notNow).toBe('Not now');

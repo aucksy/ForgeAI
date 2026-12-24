@@ -27,6 +27,7 @@
 //  - /api/links  R-539: {join}: the address the admin app and the member app make those two links with (hosts.js
 //               joinOrigin: join.mettleup.fit once the var JOIN_HOST says so, else app.mettleup.fit).
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
+//  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
 //  - /api/feedback/voice  a spoken feedback clip -> text, via Groq Whisper (voice.js, R-206). Clip not kept.
 //  - /api/crash     both apps' uncaught errors, no personal data (crash.js, #34 alerts).
@@ -55,6 +56,7 @@
 
 import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
+import { handleCallMe } from './callMe.js';
 import { handleFeedback } from './feedback.js';
 import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
@@ -153,6 +155,7 @@ export default {
     const storeArt = /^\/dl\/(v[0-9]+\.[0-9]+\.[0-9]+)\/(store-[a-z0-9-]+\.png)$/.exec(url.pathname);
     if (storeArt) return playBundle(request, storeArt[1], storeArt[2], 'image/png');
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
+    if (url.pathname === '/api/call-me') return handleCallMe(request, env);
     if (url.pathname === '/api/help') return handleHelp(request, env);
     if (url.pathname === '/api/help/rate') return handleHelpRate(request, env);
     // R-319 item 10: the answer and the team's reply, for the app that asked (its install id + secret).
@@ -348,7 +351,7 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const gym = code ? await preview(code, ctx, kind.fn) : null;
   let rw = new HTMLRewriter();
   // R-579: the invite page shows each kind of phone its own way to the app (the visitor's kind and the stores).
-  // R-911: the check-in page too (its iPhone line follows the App Store).
+  // R-911: the check-in page too (R-1239: an iPhone sees where to get the app).
   const byDevice = kind === JOIN || kind === CHECKIN;
   const ua = request.headers.get('User-Agent');
   if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });
