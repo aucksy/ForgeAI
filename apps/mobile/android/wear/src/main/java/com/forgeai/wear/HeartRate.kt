@@ -119,7 +119,7 @@ class HeartRate(
 /** The sensor's own state as the screen knows it. PURE. */
 internal fun heartStatus(availability: DataTypeAvailability): HeartRate.Status = when (availability) {
   DataTypeAvailability.AVAILABLE -> HeartRate.Status.READING
-  DataTypeAvailability.ACQUIRING -> HeartRate.Status.WAITING
+  DataTypeAvailability.ACQUIRING, DataTypeAvailability.UNKNOWN -> HeartRate.Status.WAITING
   DataTypeAvailability.UNAVAILABLE_DEVICE_OFF_BODY -> HeartRate.Status.OFF_WRIST
   else -> HeartRate.Status.UNAVAILABLE
 }
@@ -127,11 +127,15 @@ internal fun heartStatus(availability: DataTypeAvailability): HeartRate.Status =
 /**
  * C-80: the readings of one delivery as the screen may use them, oldest first. [say] gets the word of the mark of a
  * number above 0, only when the word changes.
+ * Google: a value marked "no contact" or "unreliable" should be thrown away. It counts as the 0 of a slipped strap
+ * ([HeartHold.reading]), but only on a watch that gave a good mark before ([goodMark]): a watch that calls every number
+ * bad keeps its numbers. No mark, or an unknown one, is no bad mark.
  */
 internal class HeartMarks(private val say: (String) -> Unit) {
+  private var goodMark = false
   private var said = ""
 
-  fun values(data: DataPointContainer): List<Double> = data.getData(DataType.HEART_RATE_BPM).takeLast(1).map { point ->
+  fun values(data: DataPointContainer): List<Double> = data.getData(DataType.HEART_RATE_BPM).map { point ->
     val word = when ((point.accuracy as? HeartRateAccuracy)?.sensorStatus) {
       HeartRateAccuracy.SensorStatus.NO_CONTACT -> "no contact"
       HeartRateAccuracy.SensorStatus.UNRELIABLE -> "unreliable"
@@ -140,10 +144,12 @@ internal class HeartMarks(private val say: (String) -> Unit) {
       HeartRateAccuracy.SensorStatus.ACCURACY_HIGH -> "good"
       else -> "none"
     }
+    if (word == "good") goodMark = true
     if (point.value > 0.0 && word != said) {
       said = word
       say(word)
     }
-    point.value
+    val bad = word == "no contact" || word == "unreliable"
+    if (bad && goodMark) 0.0 else point.value
   }
 }

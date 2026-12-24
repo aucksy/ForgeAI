@@ -616,7 +616,8 @@ class WatchLayoutTest {
    */
   @Test
   fun aSensorThatIsOffDrawsNoDimHeartLine() {
-    for (s in HeartRate.Status.values()) assertEquals(s, WatchCopy.shownStatus(true, s))
+    for (s in HeartRate.Status.values()) if (s != HeartRate.Status.READING) assertEquals(s, WatchCopy.shownStatus(true, s))
+    assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, HeartRate.Status.READING))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.WAITING))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.OFF_WRIST))
     assertEquals(HeartRate.Status.UNAVAILABLE, WatchCopy.shownStatus(false, HeartRate.Status.READING))
@@ -792,7 +793,7 @@ class WatchLayoutTest {
    * reads while it sends only 0 (a slipped strap). Round 5 kept the number, but in the live colour for 10 s: the
    * member read "♥ 140" as live while no pulse came. Now the number after a 0 is drawn grey (held), as in a search,
    * and turns to "Reading…" 10 s after the last good reading; a good reading makes it live again. With no number
-   * before the 0s, nothing changes. A sensor that is off is unchanged.
+   * before the 0s: "Reading…" too (C-80). A sensor that is off is unchanged.
    */
   @Test
   fun aNumberFollowedByZerosIsGreyNotLive() {
@@ -807,8 +808,8 @@ class WatchLayoutTest {
       val back = h.reading(138.0, 7_000L)
       assertEquals("dim=$dim", WatchCopy.HeartLine("♥ 138", false), line(back, WatchCopy.shownStatus(true, r, back), 7_500L, dim))
     }
-    // No number before the 0s: as before.
-    assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(0.0, 1_000L)))
+    // No number before the 0s: "Reading…" too (C-80).
+    assertEquals(HeartRate.Status.WAITING, WatchCopy.shownStatus(true, r, HeartHold().reading(0.0, 1_000L)))
     // A live number: as before.
     assertEquals(r, WatchCopy.shownStatus(true, r, HeartHold().reading(140.0, 1_000L)))
     // The sensor off: as before.

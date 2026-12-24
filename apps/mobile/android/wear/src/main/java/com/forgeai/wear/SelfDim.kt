@@ -205,7 +205,7 @@ object SelfDim {
   /**
    * R-636 review fix (29 Nov 2026): a reading above 0 while the sensor still says it is searching means it reads
    * (Health Services can send data before AVAILABLE); without this the dim screen hid a number the bright one showed.
-   * G5 round 6 (30 Nov 2026, fresh code review): the same for unavailable (Health Services' "unknown" lands there) while
+   * G5 round 6 (30 Nov 2026, fresh code review): the same for unavailable while
    * numbers still arrive. Off the wrist and no sensor are left as they are. PURE.
    */
   fun statusOnReading(status: HeartRate.Status, bpm: Double): HeartRate.Status =
@@ -217,7 +217,7 @@ object SelfDim {
 
   /** R-636, C-80: does the last heart number go when the sensor's state goes from [old] to [new]? PURE. */
   fun forgetsHeart(old: HeartRate.Status, new: HeartRate.Status): Boolean =
-    new == HeartRate.Status.OFF_WRIST || new == HeartRate.Status.UNAVAILABLE
+    old == HeartRate.Status.OFF_WRIST || new == HeartRate.Status.OFF_WRIST || new == HeartRate.Status.UNAVAILABLE
 
   /**
    * R-636: is the heart sensor on? [onScreen]: MettleUp in front. [systemDim]: the watch's own dim state (Always-on

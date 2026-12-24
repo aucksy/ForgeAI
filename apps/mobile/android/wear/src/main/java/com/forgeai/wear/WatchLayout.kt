@@ -549,11 +549,11 @@ object WatchCopy {
    * G5 round 6 (30 Nov 2026, fresh code review, important): the sensor can keep saying it reads while it sends only 0
    * (a slipped strap). After a good number ([hold] has one and its last reading was a 0, [HeartHold.zero]) that is drawn
    * as searching (WAITING): the number grey for the hold, then "Reading…", never the live colour for a pulse that is
-   * not coming. With no number before the 0s nothing changes.
+   * not coming. C-80: with no good number yet: "Reading…" too.
    */
   fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status = when {
     !measuring && status != HeartRate.Status.NO_SENSOR -> HeartRate.Status.UNAVAILABLE
-    status == HeartRate.Status.READING && hold.zero && hold.bpm != null -> HeartRate.Status.WAITING
+    status == HeartRate.Status.READING && (hold.zero || hold.bpm == null) -> HeartRate.Status.WAITING
     else -> status
   }
 }

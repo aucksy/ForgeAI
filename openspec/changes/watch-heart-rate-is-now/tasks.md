@@ -3,17 +3,17 @@ Audit rows C-80 and D-88 (watch part); the card is R-1178. Read design.md first:
 **Built together with the next watch change, never as a round of its own:** on that change's branch, in its worktree, with its cloud runs. Commit 1 goes before that change's red run, commit 2 before its green run. No build and no test on the laptop. If a name of Google does not compile: design.md 2, last lines. No file of the phone app changes.
 
 ## 1. Commit 1: the red tests, with nothing changed for a member
-- [ ] 1.1 `WEAR/HeartRate.kt` (`heartStatus`, `HeartMarks`, the log line), `WEAR/SelfDim.kt` (`forgetsHeart`), `WEAR/MainActivity.kt` (`onHeartStatus`), as in design.md 3, commit 1 (H8). Proof: wear-build compiles; HeartRedrawTest and all old tests of SelfDimTest and WatchLayoutTest are green and unchanged
-- [ ] 1.2 `WEARTEST/HeartReadingTest.kt`, new, the whole text of design.md 5 (H1, H4, H7, H8, H10, H11). Proof: T1, T2, T5 and T7 red; T3, T4 and T6 green (negative)
-- [ ] 1.3 `WEARTEST/WatchLayoutTest.kt` T8 and `WEARTEST/SelfDimTest.kt` T9 (H2, H5, H9). Proof: T8 red at `HeartHold()`, T9 red at `OFF_WRIST` to `WAITING`; the negative lines stand before them and pass
-- [ ] 1.4 `scripts/ci/watch_feel.sh`, T10: `d_heart_now` and its call (H7; still works: heart rate and steps in the rest). Proof: `bash -n scripts/ci/watch_feel.sh` is clean
+- [ ] 1.1 `WEAR/HeartRate.kt` (`heartStatus`, `HeartMarks`, the log line), `WEAR/SelfDim.kt` (`forgetsHeart`), `WEAR/MainActivity.kt` (`onHeartStatus`), as in design.md 3, commit 1 (H8). Proof: wear-build compiles; HeartRedrawTest and all old tests of SelfDimTest and WatchLayoutTest are green and unchanged. Built 24 Dec 2026; the proof waits for wear-build
+- [ ] 1.2 `WEARTEST/HeartReadingTest.kt`, new, the whole text of design.md 5 (H1, H4, H7, H8, H10, H11). Proof: T1, T2, T5 and T7 red; T3, T4 and T6 green (negative). Built 24 Dec 2026; the proof waits for wear-build
+- [ ] 1.3 `WEARTEST/WatchLayoutTest.kt` T8 and `WEARTEST/SelfDimTest.kt` T9 (H2, H5, H9). Proof: T8 red at `HeartHold()`, T9 red at `OFF_WRIST` to `WAITING`; the negative lines stand before them and pass. Built 24 Dec 2026; the proof waits for wear-build
+- [x] 1.4 `scripts/ci/watch_feel.sh`, T10: `d_heart_now` and its call (H7; still works: heart rate and steps in the rest). Proof: `bash -n scripts/ci/watch_feel.sh` is clean
 - [ ] 1.5 Commit only the files of 1.1 to 1.4 and start wear-build.yml. Proof: of this plan only T1, T2, T5, T7, T8 and T9 are red; the run id stands in `verify.md`
 
 ## 2. Commit 2: the repairs
-- [ ] 2.1 `WEAR/HeartRate.kt`, `HeartMarks`: the five steps of design.md 3, commit 2 (H1, H3, H4, H7, H11; still works: a steady pulse). Proof: T1 to T6 green; HeartRedrawTest green and unchanged
-- [ ] 2.2 `WEAR/HeartRate.kt`, `heartStatus`, with the comment in `WEAR/SelfDim.kt` (H10). Proof: T7 green
-- [ ] 2.3 `WEAR/WatchLayout.kt`, `shownStatus` and its comment, with the changed old lines of `WEARTEST/WatchLayoutTest.kt` (H2, H9; still works: the set page, the effort question and "Not saved"; still works: the watch's own dimmed screen; still works: a screen reader). Proof: T8 green; all other tests of the file green and unchanged
-- [ ] 2.4 `WEAR/SelfDim.kt`, `forgetsHeart` (H5; still works: a phone change while the watch lies on a bench). Proof: T9 green; the old tests of SelfDimTest green and unchanged
+- [ ] 2.1 `WEAR/HeartRate.kt`, `HeartMarks`: the five steps of design.md 3, commit 2 (H1, H3, H4, H7, H11; still works: a steady pulse). Proof: T1 to T6 green; HeartRedrawTest green and unchanged. Built 24 Dec 2026; the proof waits for wear-build
+- [ ] 2.2 `WEAR/HeartRate.kt`, `heartStatus`, with the comment in `WEAR/SelfDim.kt` (H10). Proof: T7 green. Built 24 Dec 2026; the proof waits for wear-build
+- [ ] 2.3 `WEAR/WatchLayout.kt`, `shownStatus` and its comment, with the changed old lines of `WEARTEST/WatchLayoutTest.kt` (H2, H9; still works: the set page, the effort question and "Not saved"; still works: the watch's own dimmed screen; still works: a screen reader). Proof: T8 green; all other tests of the file green and unchanged. Built 24 Dec 2026; the proof waits for wear-build
+- [ ] 2.4 `WEAR/SelfDim.kt`, `forgetsHeart` (H5; still works: a phone change while the watch lies on a bench). Proof: T9 green; the old tests of SelfDimTest green and unchanged. Built 24 Dec 2026; the proof waits for wear-build
 - [ ] 2.5 Commit, start wear-build.yml, then `gh workflow run watch-feel.yml -f part=rest -f wear_run=<id of this wear-build run>` on the same branch. Proof: wear-build green; on both watches K-heart-now is PASS or INFO, K-rest-mix, K-rest-mix-dim, K-steps-listen and K-steps-gone are not worse than in run 51495969763, and nothing is FAIL; the pictures d-mix-bright and d-mix-dim of both watches were opened and read
 
 ## 3. Proof and papers
@@ -24,3 +24,6 @@ Audit rows C-80 and D-88 (watch part); the card is R-1178. Read design.md first:
 - [ ] 3.5 A fresh agent at high effort runs openspec-verify-change. Proof: `verify.md`, one row for each scenario with its exact title, built, the proof and PASS; H1 and H5 also say "real wrist: task 3.3, open"
 
 ## Open from build
+- The rule "a good mark came before" (`goodMark`) also counts a good mark on a 0, but the log and K-heart-now see a mark only on a number above 0. So a watch that sends 0 with a good mark and then only bad numbers would show "Reading…", and K-heart-now would say FAIL with no "mark good" in the log. Answer: built as planned; if it must not count, the line becomes `if (word == "good" && point.value > 0.0) goodMark = true`; the main chat decides.
+- All readings of one delivery now count, and each gets the time it arrived, not the time it was measured. A good number that was measured some seconds earlier and comes in one delivery with a later 0 or bad number shows in grey for 10 seconds from its arrival. Answer: this is H11 as planned; the main chat decides if the measured time must be used.
+- The comment above the old test `aReadingWhileUnavailableMeansTheSensorReads` (SelfDimTest) still says "or unknown, mapped to UNAVAILABLE", which is no longer true. Answer: left, because the plan keeps the old tests of that file unchanged; it is only a comment, no expectation.
