@@ -1334,6 +1334,17 @@
    "sha": "6045a7ddb069e5a76e48a373c720f560c3886129",
    "green_after": true,
    "why": "uat-rel-r638-a-drop: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '1,460 kg lifted \u00b7 3 sets', 'Hip Thrust Machine', 'Glutes', 'Rest', 'SET'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r858-c-after-life.yaml",
+   "part": "u858",
+   "date": "2026-12-24",
+   "run": 51478892565,
+   "red_run": 51478892565,
+   "sha": "6045a7ddb069e5a76e48a373c720f560c3886129",
+   "green_after": true,
+   "why": "uat-rel-r858-c-after-life: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows nothing readable"
   }
  ],
  "nights": [
