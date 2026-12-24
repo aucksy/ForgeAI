@@ -11,8 +11,8 @@
 
 ## 3. Proof
 - [x] 3.1 Critic; `openspec/changes/invite-button-always-there/review.md`. Proof: review.md
-- [ ] 3.2 Cloud run on lab/invite-button; read the pictures; fresh eyes
-- [ ] 3.3 land/ push; pictures and the yes line for the live deploy
+- [x] 3.2 Cloud run on lab/invite-button; read the pictures; fresh eyes. Done: run 51443093033 (landing run, green), pictures read
+- [x] 3.3 land/ push; pictures and the yes line for the live deploy. Done: on main 2c902beac, 24 Dec 2026, 03:18 IST; line in READY-FOR-MY-YES.md
 - [ ] 3.4 Live read after the deploy; verify.md
 
 ## Open from build

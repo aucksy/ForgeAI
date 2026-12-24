@@ -171,6 +171,24 @@ test('R-1190 the invite button: on every page, above the AI Assistant, one tap t
   await expect(invite).toHaveCount(0);
   await search.blur();
   await expect(invite).toBeVisible(); // in-view: it floats over the page
+  // TF-258: a tap on a button of the page takes the focus out of the box. The floating button must not come back under
+  // the finger in the middle of that tap: the page's own button gets it.
+  const place = await invite.boundingBox();
+  await search.focus();
+  await expect(invite).toHaveCount(0);
+  await page.evaluate((b) => {
+    const under = document.createElement('button');
+    under.id = 'under-the-corner';
+    under.textContent = 'Page button';
+    under.style.cssText = `position:fixed;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px;z-index:1`;
+    under.onclick = () => under.setAttribute('data-hit', '1');
+    document.body.append(under);
+  }, place);
+  await page.locator('#under-the-corner').tap();
+  await expect(page.locator('#under-the-corner')).toHaveAttribute('data-hit', '1');
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members');
+  await page.evaluate(() => document.getElementById('under-the-corner').remove());
+  await expect(invite).toBeVisible(); // in-view: it floats over the page
   await go(page, '/settings/people');
   await page.getByRole('button', { name: 'Add a person' }).click();
   await expect(page.getByRole('dialog', { name: 'Add a person' })).toBeVisible(); // in-view: it floats over the page

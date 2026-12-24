@@ -113,6 +113,8 @@ export function claudeKey(env) {
 
 /** An error as one line with every secret cut out. PURE. */
 export function scrub(e, env) {
+  // D-92: the reader's own message quotes the start of the text that it could not read (a member's name). Never log it.
+  if (e instanceof SyntaxError) return 'SyntaxError: the answer was not JSON';
   let s = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   for (const k of [env?.CLAUDE_ASSIST_KEY, env?.CLAUDE_HELP_KEY, env?.SARVAM_API_KEY, env?.GROQ_API_KEY]) {
     if (typeof k === 'string' && k.trim()) s = s.split(k.trim()).join('***');
@@ -513,10 +515,10 @@ export async function gymSpentUsd(db, gymId, month) {
   return row ? costUsd(Number(row.tin) || 0, Number(row.tout) || 0) : 0;
 }
 
-/** Did MettleUp HQ give this gym its own allowance (D1 assist_limits)? Unsure = no. */
+/** Did MettleUp HQ give this gym its own number of requests (D1 assist_limits; under 0 = only its spoken minutes, R-1236)? Unsure = no. */
 async function hqAllowance(db, gymId) {
   try {
-    return Boolean(await db.prepare('SELECT 1 AS x FROM assist_limits WHERE gym_id = ?').bind(gymId).first());
+    return Boolean(await db.prepare('SELECT 1 AS x FROM assist_limits WHERE gym_id = ? AND per_day >= 0').bind(gymId).first());
   } catch {
     return false; // quiet: gymAllowance logs the same unreadable table
   }

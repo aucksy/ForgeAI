@@ -78,7 +78,7 @@ describe('R-775 the shared receipt sweep', () => {
 
 describe('R-775 where the sweep lives, and the words', () => {
   it('the panel shell mounts the job; the Today card only reads the shared list', () => {
-    expect(read('CrmApp.tsx')).toMatch(/<PaidOnlineJob\s*\/>/);
+    expect(read('CrmApp.tsx')).toMatch(/<PaidOnlineJob\b[^>]*\/>/);
     const card = read('pay/PaidOnline.tsx');
     expect(card).not.toMatch(/startVisiblePoll\(/);
     expect(card).toMatch(/useStuckPaid\(/);

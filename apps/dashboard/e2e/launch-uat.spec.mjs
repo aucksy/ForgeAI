@@ -91,7 +91,7 @@ for (const size of ['phone', 'computer']) {
       const text = decodeURIComponent(opened[0].split('?text=')[1]);
       expect(text).toContain('last week (26 Oct to 1 Nov)');
       expect(text).toContain('Money collected: ₹');
-      expect(text).toContain('Plans ending this week:');
+      expect(text).toContain('Plans ending in the next 7 days:');
       await expectFitsPhone(page, 'on Today');
 
       // 5. The download is its own card, never under Danger zone.

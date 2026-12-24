@@ -7,7 +7,7 @@
  * the number they actually care about.
  */
 
-import type { PaymentMethod } from '../types';
+import type { Payment, PaymentMethod } from '../types';
 
 /**
  * Admin audit C7-28 (16 Oct 2026): the method every money sheet starts on. Selling started on UPI
@@ -39,6 +39,16 @@ const METHOD_LABEL = (): Record<PaymentMethod, string> => ({
  */
 export function methodLabel(method: PaymentMethod): string {
   return METHOD_LABEL()[method] ?? String(method);
+}
+
+/**
+ * R-1186: what the desk reads after a payment is saved, the same on every page: the receipt number, and that the
+ * payment is only on this device when there is no internet. PURE.
+ */
+export function savedPaymentWords(p: Pick<Payment, 'offline' | 'receiptNo'>): string {
+  return p.offline
+    ? `Payment saved on this device. Receipt ${p.receiptNo}. It goes online when the internet is back.`
+    : `Payment saved. Receipt ${p.receiptNo}.`;
 }
 
 /** Options for a `<select>`, in report order. */

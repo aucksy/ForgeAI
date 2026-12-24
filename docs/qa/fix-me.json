@@ -7,7 +7,7 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-18",
-   "last_seen": "2026-12-23",
+   "last_seen": "2026-12-24",
    "runs": [
     50290039536,
     50722335663,
@@ -50,13 +50,26 @@
     51463602358,
     51465778973,
     51465901289,
-    51467759416
+    51467759416,
+    51470129652,
+    51476121668,
+    51478769551,
+    51480017091,
+    51481575715,
+    51482600999,
+    51484799665,
+    51485305965,
+    51487223631,
+    51487327411,
+    51491343363,
+    51493449420,
+    51494304472
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [],
-   "last_flaky_at": "2026-12-23T23:53:40Z"
+   "last_flaky_at": "2026-12-24T02:45:36Z"
   },
   {
    "kind": "panel",
@@ -82,7 +95,8 @@
    "green_dates": [
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-21T14:02:50Z"
   },
@@ -102,7 +116,8 @@
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
    "green_dates": [
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-23T07:32:35Z"
   },
@@ -141,7 +156,8 @@
    "green_dates": [
     "2026-12-21",
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-21T07:58:14Z"
   },
@@ -160,7 +176,8 @@
    "group": null,
    "green_dates": [
     "2026-12-22",
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-22T06:39:05Z"
   },
@@ -178,7 +195,8 @@
    "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
    "group": null,
    "green_dates": [
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-23T21:04:09Z"
   },
@@ -197,7 +215,9 @@
    "sha": "3832e50e46bcb55a714b74508f36c20b9d31193e",
    "why": "FLAKY bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
    "group": null,
-   "green_dates": [],
+   "green_dates": [
+    "2026-12-24"
+   ],
    "last_flaky_at": "2026-12-23T23:53:40Z"
   },
   {
@@ -215,7 +235,8 @@
    "why": "FLAKY bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
    "group": null,
    "green_dates": [
-    "2026-12-23"
+    "2026-12-23",
+    "2026-12-24"
    ],
    "last_flaky_at": "2026-12-23T23:42:07Z"
   },
@@ -225,17 +246,18 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-23",
-   "last_seen": "2026-12-23",
+   "last_seen": "2026-12-24",
    "runs": [
-    51463602358
+    51463602358,
+    51478769551
    ],
    "sha": "b54803f41e76c4c49bac0b6de2fa0a3357d9fa27",
    "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
    "group": null,
    "green_dates": [
-    "2026-12-23"
+    "2026-12-24"
    ],
-   "last_flaky_at": "2026-12-23T23:28:06Z"
+   "last_flaky_at": "2026-12-24T01:03:27Z"
   },
   {
    "kind": "panel",
@@ -250,7 +272,9 @@
    "sha": "6a4dc4d40cc4fcd49c2aa9c87e86a77138bc62fa",
    "why": "FLAKY invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
    "group": null,
-   "green_dates": [],
+   "green_dates": [
+    "2026-12-24"
+   ],
    "last_flaky_at": "2026-12-23T23:53:40Z"
   }
  ],
@@ -1288,6 +1312,17 @@
    "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
    "green_after": true,
    "why": "[qa] PART UATR795 FAILED (uat-rel-r795-coach-delete-card.yaml: part-uatr795.log, uatr795-failed.png, uatr795-hierarchy.json)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r791-ranges.yaml",
+   "part": "ios-r791",
+   "date": "2026-12-24",
+   "run": 51478896939,
+   "red_run": 51478896939,
+   "sha": "6045a7ddb069e5a76e48a373c720f560c3886129",
+   "green_after": true,
+   "why": "FLAKY ios-r791-ranges (group workout)"
   }
  ],
  "nights": [
@@ -1411,29 +1446,18 @@
    "51303562844.1",
    "51437837853.1",
    "51437841480.1",
-   "51437834032.1"
+   "51437834032.1",
+   "51470712665.1",
+   "51470714934.1",
+   "51470717264.1",
+   "51478899952.1",
+   "51478902798.1",
+   "51493655653.1",
+   "51478896939.1",
+   "51493658236.1",
+   "51493661087.1"
   ],
   "panel": [
-   "50038254916.1",
-   "50039437217.1",
-   "50042666698.1",
-   "50042785890.1",
-   "50042974526.1",
-   "50045088480.1",
-   "50048124274.1",
-   "50056314598.1",
-   "50056714070.1",
-   "50057001007.1",
-   "50058268032.1",
-   "50059850602.1",
-   "50062160760.1",
-   "50072120123.1",
-   "50073194514.1",
-   "50073693667.1",
-   "50074312852.1",
-   "50078171431.1",
-   "50079835639.1",
-   "50080575593.1",
    "50081518276.1",
    "50081756210.1",
    "50084892223.1",
@@ -2413,7 +2437,27 @@
    "51465901289.1",
    "51467759416.1",
    "51467763712.1",
-   "51468361133.1"
+   "51468361133.1",
+   "51470129652.1",
+   "51476121668.2",
+   "51478769551.1",
+   "51480017091.1",
+   "51481575715.1",
+   "51482600999.1",
+   "51483257907.1",
+   "51484799665.1",
+   "51485305965.1",
+   "51487223631.1",
+   "51487327411.1",
+   "51491343363.1",
+   "51493160115.1",
+   "51493449420.1",
+   "51494304472.1",
+   "51495200569.1",
+   "51497537245.1",
+   "51497843314.1",
+   "51498620030.1",
+   "51498627278.1"
   ]
  }
 }

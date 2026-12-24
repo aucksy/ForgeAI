@@ -246,8 +246,8 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
           queue.length === 0
             ? line('Goes out {when} to {app} in the app.', { when: goes, app: inApp })
             : queue.length === 1
-              ? line('Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.', { when: goes, app: inApp })
-              : line('Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.', { when: goes, app: inApp, wa: queue.length });
+              ? line('Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.', { when: goes, app: inApp })
+              : line('Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.', { when: goes, app: inApp, wa: queue.length });
         return { tool: dr.tool, ok: true, words, path: '/messages' };
       }
       const words =

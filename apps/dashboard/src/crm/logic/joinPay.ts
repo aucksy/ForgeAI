@@ -17,8 +17,9 @@
 
 import type { SellMembershipInput } from '../data/adapter';
 import type { JoinPay } from '../pay/payApi';
-import type { DateISO, EnquirySelfJoin, PaymentMethod, Plan } from '../types';
+import type { DateISO, EnquirySelfJoin, Membership, PaymentMethod, Plan } from '../types';
 import { dateISOFromEpoch } from './dates';
+import { answersRequest } from './planRequests';
 import { sellPlanFor, sellStartFor } from './selfJoin';
 import { upiToFor } from './oneForm';
 
@@ -154,6 +155,32 @@ export function approveSale(o: {
     ...(upiTo ? { upiTo } : {}),
   };
 }
+
+/** R-1182 (D8): when the person joined: the payment's text date, else (none, or not a date) the enquiry's time. PURE. */
+export function joinSince(payCreatedAt: string | null | undefined, enquiryCreatedAt: number): number {
+  const at = payCreatedAt ? Date.parse(payCreatedAt) : NaN;
+  return Number.isFinite(at) ? at : enquiryCreatedAt;
+}
+
+/**
+ * R-1182 (D8): the plan the desk sold this person by hand after they joined online (`since`, joinSince), so that Approve
+ * and "Make member" ask before one more plan is sold. The same rule as a renewal request (answersRequest); of several,
+ * the one that ends last. `ownRequestId` = the requestId of approveSale: the sale of this very Approve is no hand
+ * sale. PURE.
+ */
+export function soldSinceJoin(memberId: string, since: number, memberships: readonly Membership[], today: DateISO, ownRequestId: string | null = null): Membership | null {
+  let best: Membership | null = null;
+  for (const m of memberships) {
+    if (ownRequestId && m.requestId === ownRequestId) continue;
+    if (!answersRequest(m, { rosterId: memberId, createdAt: since }, today)) continue;
+    if (!best || m.endsOn > best.endsOn) best = m;
+  }
+  return best;
+}
+
+/** That question. The screen fills it with t(): {name}, {plan} = planName, {day} = formatDay(endsOn). */
+export const SOLD_SINCE_JOIN_ASK =
+  '{name} already has a plan that was sold at the desk: {plan}, until {day}. If you approve, they get one more plan. Do you want one more plan?'; // member-words
 
 /**
  * R-950 piece D (owner's yes on the prototype, 9 Dec 2026): the Enquiries row of a "Joined online" request says how

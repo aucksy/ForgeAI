@@ -10,7 +10,7 @@
 
 ## 2. Proof
 - [x] 2.1 Critic; review.md. Proof: review.md
-- [ ] 2.2 Run `.github/workflows/ci.yml` on lab/news-line-close; read the pictures f588-*.png of `e2e/bell-inbox-uat.spec.mjs`. Proof: the run id in `docs/changes/R-1191.json`
-- [ ] 2.3 land/ push; the yes line for the live deploy. Proof: the line in READY-FOR-MY-YES.md
+- [x] 2.2 (done in the landing run 51443093033, green; pictures read) Run `.github/workflows/ci.yml` on lab/news-line-close; read the pictures f588-*.png of `e2e/bell-inbox-uat.spec.mjs`. Proof: the run id in `docs/changes/R-1191.json`
+- [x] 2.3 (done: on main 2c902beac, 24 Dec 2026) land/ push; the yes line for the live deploy. Proof: the line in READY-FOR-MY-YES.md
 
 ## Open from build

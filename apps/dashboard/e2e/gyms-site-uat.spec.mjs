@@ -10,6 +10,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { see } from './support.mjs';
+
 const PUB = new URL('../public/', import.meta.url);
 const CSP = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL('_headers', PUB), 'utf8'))[1];
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', css: 'text/css' };
@@ -240,4 +242,55 @@ test('G4 policy pages (refunds, shipping and delivery, contact, about), phone', 
     await page.screenshot({ path: `${DIR}/policy-${path}-phone.png`, fullPage: true });
   }
   expect(errors).toEqual([]);
+});
+
+for (const [name, path, sel, en, hi] of [
+  ['owner-data', '/', 'section.safe', 'We keep the main copy of your data in Mumbai.', 'हम आपके डेटा की मेन कॉपी मुंबई में रखते हैं।'],
+  ['member-tick', '/member-site/index.html', 'p.trust', 'Saved in your MettleUp account', 'आपके MettleUp अकाउंट में सेव'],
+  ['member-saved', '/member-site/index.html', 'ul.also', 'Sign in again on a new phone, and they come back.', 'नए फ़ोन पर फिर से साइन इन कीजिए, और वे वापस आ जाते हैं।'],
+]) {
+  test(`G5 R-1237: where the data is kept and saved, ${name}, English and Hindi, 360 wide`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const errors = await serve(page);
+    await page.goto(`https://gyms.mettleup.fit${path}`);
+    await page.addStyleTag({ content: '#dock { display: none !important; }' }); // the fixed bar would cover the words in the picture
+    const part = page.locator(sel).first();
+    await expect(part).toContainText(en);
+    await part.scrollIntoViewIfNeeded();
+    await noSideways(page);
+    await part.screenshot({ path: `${DIR}/r1237-${name}-en.png` });
+    await page.locator('#lang').click();
+    await expect(part).toContainText(hi);
+    await part.scrollIntoViewIfNeeded();
+    await noSideways(page);
+    await part.screenshot({ path: `${DIR}/r1237-${name}-hi.png` });
+    expect(errors).toEqual([]);
+  });
+}
+
+test('G6 R-1237: the member website says "coming soon" on an iPhone only (until the App Store version is out)', async ({ browser }) => {
+  const UA = {
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36',
+  };
+  for (const [phone, userAgent] of Object.entries(UA)) {
+    const context = await browser.newContext({ userAgent, viewport: { width: 360, height: 800 } });
+    const page = await context.newPage();
+    const errors = await serve(page);
+    await page.goto('https://gyms.mettleup.fit/member-site/index.html');
+    const notes = page.locator('.note.ios');
+    await expect(notes).toHaveCount(2);
+    if (phone === 'android') await expect(notes.first()).toBeHidden();
+    else {
+      for (const [lang, words] of [['en', 'You are on an iPhone. The MettleUp iPhone app is coming soon.'], ['hi', 'आप iPhone पर हैं।']]) {
+        if (lang === 'hi') await page.locator('#lang').click();
+        for (const n of await notes.all()) await expect(n).toContainText(words);
+        await see(notes.first());
+        await noSideways(page);
+        await page.screenshot({ path: `${DIR}/r1237-member-iphone-${lang}.png` });
+      }
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });

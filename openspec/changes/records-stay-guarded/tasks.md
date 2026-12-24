@@ -41,3 +41,5 @@ Start only when 0175 and 0178 are on main; merge main first.
 2. The gym's name in the alert is cut at 80 letters: a line may hold 220 letters, and a longer one would stop the opening (A3). Answer: yes.
 3. If the job for urgent alerts misses the minutes before the gym's daily summary, the summary takes the line under its own title. Answer: keep it; rare, and the line itself is right.
 4. The Settings screen of task 1.5 is `apps/dashboard/src/crm/ui/screens/Settings.tsx` (line 394). Answer: yes.
+
+Every "not run yet" above ran green in cloud run 51485305965 (24 Dec 2026): the database job (0179, 41 checks), the restore drill, the unit tests and the browser test with its pictures.

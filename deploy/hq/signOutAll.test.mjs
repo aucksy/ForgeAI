@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 
+import { browserPhone, listOf, withPhone } from './alarmPhoneFixture.mjs';
 import { forgetSignedOutAt, makeSession, seal, SESSION_COOKIE, SESSION_SECONDS, SIGNED_OUT_KEY } from './auth.js';
 import { handle } from './worker.js';
 
@@ -13,7 +14,7 @@ const T0 = 1_800_000_000;
 const kv = (over = {}) => {
   const kept = {};
   const gets = [];
-  return { kept, gets, get: async (k) => { gets.push(k); return kept[k] ?? null; }, put: async (k, v) => { kept[k] = v; }, ...over };
+  return { kept, gets, get: async (k) => { gets.push(k); return kept[k] ?? null; }, put: async (k, v) => { kept[k] = v; }, delete: async (k) => { delete kept[k]; }, list: listOf(() => Object.keys(kept)), ...over };
 };
 const env = (BACKUP, extra = {}) => ({
   AUTH_MODE: 'google', SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'k', HQ_ALLOWED_EMAIL: OWNER, HQ_SESSION_SECRET: 'x'.repeat(64),
@@ -31,8 +32,8 @@ afterEach(() => { [console.warn, console.error, console.log] = real; });
 
 /** A signed-in device: its cookie as the browser sends it back. */
 const device = async (e, at) => (await makeSession(e, OWNER, at, at)).split(';')[0];
-const ask = (e, cookie, at, { path = '/api/me', method = 'GET', origin = ORIGIN, db = async () => new Response('null') } = {}) =>
-  handle(new Request(ORIGIN + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(method === 'POST' ? { Origin: origin, 'Content-Type': 'application/json' } : {}) }, ...(method === 'POST' ? { body: '{}' } : {}) }), e, { now: new Date(at * 1000), fetchImpl: db });
+const ask = (e, cookie, at, { path = '/api/me', method = 'GET', origin = ORIGIN, body = '{}', db = async () => new Response('null') } = {}) =>
+  handle(new Request(ORIGIN + path, { method, headers: { ...(cookie ? { Cookie: cookie } : {}), ...(method === 'POST' ? { Origin: origin, 'Content-Type': 'application/json' } : {}) }, ...(method === 'POST' ? { body } : {}) }), e, { now: new Date(at * 1000), fetchImpl: db });
 const tap = (e, cookie, at, more) => ask(e, cookie, at, { path: '/api/sign-out-all', method: 'POST', ...more });
 
 test('a lost phone: after the tap on the computer both are out, and a new sign-in in the same minute works', async () => {
@@ -123,4 +124,25 @@ test('the signed-out page says what happened', async () => {
   const words = async (path) => (await ask(env(kv()), null, T0, { path })).text();
   assert.match(await words('/signed-out?all=1'), /This device is signed out of HQ\. Your other devices are out in a minute or two\./);
   assert.match(await words('/signed-out'), /You are signed out of MettleUp HQ\./);
+});
+
+test('R-1238: a device joins the alarms only with a sign-in and a real browser address, and the tap forgets it', async () => {
+  const store = kv();
+  const e = env({ ...store, get: async (k, type) => { const v = store.kept[k] ?? null; return v && type === 'json' ? JSON.parse(v) : v; } });
+  const w = { env: e, data: new Map(), fetchImpl: async () => new Response('null') };
+  const rings = await withPhone(w); // the key and a push company; its own device is not in this store
+  e.BACKUP.list = store.list;
+  const cookie = await device(e, T0);
+  const join = (c, body) => ask(e, c, T0 + 10, { path: '/api/alarm-phone', method: 'POST', body: JSON.stringify(body), db: w.fetchImpl });
+  const phones = () => Object.keys(store.kept).filter((k) => k.startsWith('alarm/phone/'));
+  const mine = await browserPhone();
+  assert.equal((await join(null, mine)).status, 401);
+  assert.equal((await join(cookie, { ...mine, endpoint: 'https://evil.example/x' })).status, 400);
+  assert.deepEqual([phones().length, rings.length], [0, 0]);
+  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: true, rang: true });
+  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: false, rang: true });
+  assert.deepEqual([phones().length, rings.length], [1, 1]);
+  assert.equal(JSON.parse(store.kept[phones()[0]]).signedAt, T0);
+  assert.equal((await tap(e, cookie, T0 + 100)).status, 200);
+  assert.equal(phones().length, 0);
 });

@@ -240,11 +240,12 @@ describe('coverageEndsOn — the renewal chain', () => {
     expect(withRenewal.current?.endsOn).toBe('2026-07-30');
   });
 
-  it('still reports expiring when the renewal leaves a gap', () => {
+  it('a booked renewal after a gap counts as renewed (owner, R-852 Q3, 2 Dec 2026)', () => {
     const expiringNow = makeMembership({ startsOn: '2026-07-01', endsOn: '2026-07-30' });
     const laterTerm = makeMembership({ startsOn: '2026-09-01', endsOn: '2027-08-31' });
     const view = buildMemberView(makeMember(), [expiringNow, laterTerm], [], [], TODAY);
-    expect(view.state).toBe('expiring');
+    expect(view.state).toBe('active');
+    expect(view.renewsOn).toBe('2026-09-01');
     expect(view.coversUntil).toBe('2026-07-30');
   });
 });
@@ -351,6 +352,8 @@ describe('attention ordering', () => {
     state,
     daysRemaining: days,
     outstandingP: 0,
+    dueNowP: 0,
+    renewsOn: null,
     lastVisitOn: null,
     daysSinceVisit: null,
   });
@@ -404,6 +407,8 @@ describe('needsAttentionToday', () => {
     state,
     daysRemaining: days,
     outstandingP: 0,
+    dueNowP: 0,
+    renewsOn: null,
     lastVisitOn: null,
     daysSinceVisit: null,
   });

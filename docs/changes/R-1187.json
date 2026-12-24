@@ -10,7 +10,9 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "46d0f2c23"
+  ],
   "file_boundary": [
     ".github/workflows/watch.yml",
     "apps/hq/public/app.js",
@@ -60,8 +62,8 @@
       "evidence": "red on the old code first (the red line is under each task in tasks.md): deploy/hq/room.test.mjs, deploy/hq/hq.test.mjs (3 new tests), apps/hq/test/logic.test.mjs, scripts/watch/watch.test.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main as 46d0f2c23 (the night safety package of the HQ branch, 24 Dec 2026)"
     },
     "G5_review": {
       "done": true,
@@ -100,8 +102,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-storage-line/verify.md: 22 of 22 scenarios PASS. CI 51482600999 on 6d5ab1c87, all jobs green; private run 51498521187 opened the HQ pages (Needs you at 60%, 80%, no check, not readable; System; Log), 12 pictures read. The live look and one real email come after the deploy (G7)"
     },
     "G7_delivered": {
       "done": false,
