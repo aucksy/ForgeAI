@@ -19,9 +19,10 @@ const BANNED = ['volume', 'PR', 'session'];
 const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
-// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars).
-test('12 to 80 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 80, `${ALL_HELP_ARTICLES.length} articles`);
+// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars)
+// and 80 -> 85 for R-1244 (24 Dec 2026: the 81st article, a member under 18; all text stays under MAX_TOTAL_CHARS).
+test('12 to 85 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 85, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);

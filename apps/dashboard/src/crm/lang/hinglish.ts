@@ -2100,4 +2100,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Parent or guardian': 'Maata-pita ya guardian',
   '{name} agreed on {day}': '{name} ne {day} ko haan kaha',
   'Not asked yet. Add the name with "Edit".': 'Abhi poocha nahi. "Edit" se naam likhein.',
+  'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.':
+    'Add member: agar janam taarikh 18 saal se kam ki hai, to haan kehne wale maata-pita ya guardian ka naam likhein. Member ke page par naam aur din dikhta hai.',
 };

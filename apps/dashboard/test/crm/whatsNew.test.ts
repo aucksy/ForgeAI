@@ -170,6 +170,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-simpler-link-page',
       // R-1241: ID numbers and the member import; waits only for its own panel deploy.
       'pending-import-id-numbers',
+      // R-1244: a member under 18 at the desk; waits for 0194 and its own panel deploy.
+      'pending-member-under-eighteen',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel

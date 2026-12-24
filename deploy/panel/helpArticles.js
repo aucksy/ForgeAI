@@ -105,6 +105,15 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
   },
   {
+    // R-1244: words of openspec/changes/child-at-the-desk-and-join-record/design.md, part D.
+    id: 'add-a-member-under-18',
+    who: 'owner',
+    title: 'How to add a member under 18',
+    text:
+      'In "Add member", open "More details" and type the date of birth. If the member is under 18, ask a parent or guardian and type their name in "Parent or guardian who agreed". ' +
+      'For a member who is on your list already, open their page and tap "Edit".',
+  },
+  {
     id: 'renew-or-take-payment',
     who: 'owner',
     title: 'Renew a membership or collect a payment',

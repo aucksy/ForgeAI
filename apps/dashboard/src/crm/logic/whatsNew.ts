@@ -1142,4 +1142,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-1244 (child-at-the-desk-and-join-record): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
+    // 0194 is live. Words: design D (member-words).
+    id: 'pending-member-under-eighteen',
+    lines: [
+      {
+        text: 'Add member: for a birth date under 18, type the name of the parent or guardian who agreed. The member’s page shows the name and the day.',
+      },
+    ],
+  },
 ];
