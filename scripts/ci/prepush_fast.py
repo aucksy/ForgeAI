@@ -74,6 +74,7 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
             "Phone-test words still in the app (TF-031)": 600,
             # R-1174: these self-tests were lines of the step above until 24 Dec 2026; they keep its rule and its limit.
             "Phone-run tools self-tests (R-1174)": 600,
+            "Phone-run tools self-tests, part 2 (R-1174)": 600,
             "Phone-test tap lint (R-874)": 600,
             # 22 Dec 2026 (framework closing, fix 4): tests that still expect words or code this push removed.
             "Stale-test guards (R-1050)": 600}
