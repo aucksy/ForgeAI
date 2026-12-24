@@ -38,3 +38,8 @@ Short names for the proof:
 ## Counts
 
 12 scenarios: 10 PASS, 2 NOT PROVEN (2, 3), 0 LIVE LATER.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- Database 0191, 12:02 IST: the two texts match, 45 functions write a fault down (46 after 0192), none hides one, 0 rows in server_faults.
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff. HQ System opened at 12:01; no line about failed alerts, as it must be with 0 faults.

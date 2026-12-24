@@ -11,7 +11,7 @@
 
 ## Live (after his yes)
 
-- [ ] 2.1 The panel deploy (one line of `deploy/panel/assist.js`), then the HQ deploy. No database step. Proof: a picture of System live.
+- [x] 2.1 The panel deploy (one line of `deploy/panel/assist.js`), then the HQ deploy. No database step. Proof: a picture of System live.
 
 ## Open from build
 

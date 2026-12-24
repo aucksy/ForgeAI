@@ -44,8 +44,8 @@
       "evidence": "openspec/changes/website-free-words/proposal.md, root cause; every line with \"free\" beside \"watch\" in apps/dashboard/public and deploy/panel read"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/website-free-words/design.md; no new design, the same tiles and notes; before and after pictures read by me and by the main chat (24 Dec 2026 15:08)"
     },
     "G2_goldfish": {
       "done": true,
@@ -56,8 +56,8 @@
       "evidence": "apps/dashboard/test/crm/accessWords.test.ts, block R-1246: the old words are named as never again; deploy/panel/paperVisits.test.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51563104266 (e0d8e6ed2, 24 Dec 2026 15:59) green: unit tests, panel tests, journeys 3 of 3"
     },
     "G5_review": {
       "done": true,
@@ -65,12 +65,12 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51563104266 (e0d8e6ed2, 24 Dec 2026 15:59) green; test G7 pictures r1246-* (watch, no-gym, get, hero, pro; English and Hindi, 360 wide) read by me: true words, Pro marks on two items, no cut text"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "live since 24 Dec 2026 16:31 IST, panel version c4df49c2-c5b8-49b6-b38c-ac550b1e1b85, commit 47379f978; both live pages read, equal to the repo; pamphlet total 0, one test visit, total 1"
     }
   },
   "escapes": []

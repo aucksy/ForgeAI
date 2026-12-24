@@ -18,7 +18,7 @@ Commit subjects: `R-1226 F555: <what>`. Tests first; write the red and the green
 
 ## Live (after his yes, one step in each call)
 
-- [ ] 2.1 Gym panel deploy. Proof: the version page, in `verify.md`.
+- [x] 2.1 Gym panel deploy. Proof: the version page, in `verify.md`.
 - 2.2 is out: nothing deletes an old copy any more (code review, find 1).
 
 ## Open from build

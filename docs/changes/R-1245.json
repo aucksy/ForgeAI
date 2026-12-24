@@ -70,12 +70,13 @@
       "evidence": "on the laptop, one file at a time: appPhone 11 pass, alarmPhones 20, outageAlarm 32, needsMail 20, whatsappAlarm 33, push 22, signOutAll 10, page words 42; the page itself in the cloud"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51563104266 (e0d8e6ed2, 24 Dec 2026 15:59) green: HQ and panel tests, journeys 3 of 3"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/hq-rings-the-app/review.md: 11 finds; pictures r1245-1 to 9, light and dark, read by me: no cut text, each state says the next step",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,

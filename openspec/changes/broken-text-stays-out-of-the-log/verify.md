@@ -25,3 +25,8 @@ Short names for the proof:
 3. deploy/hq/db.js:61: when the gym server answers an error that is not JSON, up to 300 letters of it go into the log.
 4. **The test that should stop a tenth place cannot see these.** broken, last test, looks only at lines that hold the words "not JSON". A line that logs the reader's message without these words passes. "All 9 are repaired, and a test stops a tenth" (proposal.md) is not true.
 5. The same kind, with less private text (read, not run): deploy/hq/api.js:174, deploy/hq/outside.js:39, deploy/panel/gymPageServe.js:141, deploy/panel/whatsNewFeed.js:47.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff
