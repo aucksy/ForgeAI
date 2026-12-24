@@ -99,6 +99,25 @@ final class LinkTypesTests: XCTestCase {
     XCTAssertEqual(state.sets.map { $0.id }, ["a"])
   }
 
+  // Red when: `restHeard` or `restOver` is read into another place or cut to 32 bits, is required, or a broken one spoils
+  // the message.
+  func testWhatThePhoneHeardIsOptional() throws {
+    let contract = try LinkWire.read(Contract.self, text: contractText())
+    XCTAssertEqual(contract.phone.restHeard, "ask-1")
+    XCTAssertEqual(contract.phone.restOver, 1_766_499_900_000)
+    XCTAssertNil(contract.phoneLocked.restHeard)
+    XCTAssertNil(contract.phoneLocked.restOver)
+    let without = try LinkWire.text(Make.state([Make.row("s1")]))
+    XCTAssertFalse(without.contains("restHeard"))
+    XCTAssertFalse(without.contains("restOver"))
+
+    let broken = #"{"v":1,"link":"p","seq":5,"workout":{"id":7,"rows":[]},"restHeard":4,"restOver":"x"}"#
+    let state = try LinkWire.read(PhoneState.self, text: broken)
+    XCTAssertEqual(state.workout?.id, 7)
+    XCTAssertNil(state.restHeard)
+    XCTAssertNil(state.restOver)
+  }
+
   // Red when: a workout that cannot be read turns into "no workout is open".
   func testABrokenWorkoutIsNotNoWorkout() {
     XCTAssertThrowsError(

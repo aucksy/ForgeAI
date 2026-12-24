@@ -88,7 +88,15 @@ describe('the contract with the Swift side', () => {
       }),
     );
     const want = contract.phone;
-    expect(keys(s)).toEqual(keys(want));
+    // The file holds every field in one message; `rest` and `restOver` never come together.
+    const over = phoneState(
+      input({
+        workout: { startedAt: START, exercises: [] },
+        rest: { endsAt: null, startedAt: START, durationSec: 90, nextLabel: null },
+        restHeard: 'ask-1',
+      }),
+    );
+    expect(keys({ ...s, ...over })).toEqual(keys(want));
     expect(keys(s.settings)).toEqual(keys(want.settings));
     expect(keys(s.workout ?? {})).toEqual(keys(want.workout ?? {}));
     expect(keys(s.rest ?? {})).toEqual(keys(want.rest ?? {}));
@@ -141,6 +149,23 @@ describe('settings, lock and end', () => {
     expect(s.rest).toBeUndefined();
     const closed = phoneState(input({ lock, ended: { id: START, how: 'saved' } }));
     expect(keys(closed)).toEqual(keys(contract.phoneLocked));
+  });
+
+  it('what the phone heard and which rest is over: only with an open workout and no lock', () => {
+    const workout = { startedAt: START, exercises: [card('a', 'Bench Press', [row('a1')])] };
+    const running = { endsAt: START + 90_000, startedAt: START, durationSec: 90, nextLabel: null };
+    const over = { ...running, endsAt: null };
+    const said = (p: Partial<PhoneStateInput>): unknown[] => {
+      const s = phoneState(input({ restHeard: 'x', ...p }));
+      return [s.restHeard, s.restOver, s.rest?.endsAt];
+    };
+    expect(said({ workout, rest: running })).toEqual(['x', undefined, START + 90_000]);
+    expect(said({ workout, rest: over })).toEqual(['x', START, undefined]);
+    // After a new start of the app the timer knows nothing: "no rest", and no word about which one is over.
+    const fresh = phoneState(input({ workout }));
+    expect('restOver' in fresh || 'restHeard' in fresh || 'rest' in fresh).toBe(false);
+    expect(said({ rest: over })).toEqual([undefined, undefined, undefined]);
+    expect(said({ workout, rest: over, lock: { title: 'MettleUp Plus', text: '' } })).toEqual([undefined, undefined, undefined]);
   });
 
   it('the end of the last workout goes when a new one is open', () => {

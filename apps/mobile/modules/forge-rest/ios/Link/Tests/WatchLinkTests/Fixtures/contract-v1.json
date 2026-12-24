@@ -61,6 +61,8 @@
       "endsAt": 1766500090000,
       "next": "Bench Press"
     },
+    "restHeard": "ask-1",
+    "restOver": 1766499900000,
     "answers": [
       { "id": "id-1", "a": "saved", "label": "Bench Press, set 1" },
       { "id": "id-2", "a": "differs", "label": "Bench Press, set 2", "w": 60, "r": 8, "unit": "kg" }

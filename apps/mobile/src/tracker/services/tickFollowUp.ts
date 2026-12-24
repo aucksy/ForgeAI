@@ -13,7 +13,7 @@ import { deltaWords } from '@/components/ui/a11y';
 import { success } from '@/lib/haptics';
 import { displayUnits } from '@/lib/units';
 
-import { isCorrecting, prevForSet, useActiveWorkout } from '../store/activeWorkoutStore';
+import { isCorrecting, prevForSet, useActiveWorkout, type DraftExercise } from '../store/activeWorkoutStore';
 import { useRestTimer } from '../store/restTimerStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
 import { recordLabel, recordLines, toastHit } from './liveRecords';
@@ -23,6 +23,26 @@ import { afterSetCompleted, nextUpLabel } from './restRules';
 import { typoCheck, typoText } from './setTick';
 import { vsLastTimeText } from './vsLastTime';
 import { playWorkoutSound } from './workoutSounds';
+
+/** The rest after this set, and what its card says and ticks. */
+function restCardAfter(exercises: DraftExercise[], exKey: string, setKey: string, defaultSec: number) {
+  const d = afterSetCompleted(exercises, exKey, setKey, defaultSec);
+  // v0.26.1: "Bench Press, set 3" for the watch card and "Rest is over". Phase 6: the card's
+  // "Done" ticks exactly the row it names, so the name comes from that row.
+  const card = nextForCard(d.nextExKey ?? exKey);
+  return { d, card, nextName: card.label ?? nextUpLabel(exercises, d.nextExKey ?? exKey) };
+}
+
+/**
+ * R-1167: +15s of the Apple Watch for a rest that is over on the phone already. The rest of this ticked set runs again,
+ * from its own start to the wanted end, with the label and the card "Done" of its tick; unticking the set ends it.
+ */
+export function restartRest(exKey: string, setKey: string, startedAt: number, endsAt: number): void {
+  const timer = useRestTimer.getState();
+  const { card, nextName } = restCardAfter(useActiveWorkout.getState().exercises, exKey, setKey, timer.defaultSec);
+  timer.noteTick(exKey, setKey);
+  timer.start((endsAt - startedAt) / 1000, nextName, card.done, startedAt);
+}
 
 /**
  * After a tick lands in the store: record alert + rest timer + superset hand-off. R-674: [watchAt] = the watch's
@@ -86,11 +106,7 @@ export function afterTick(exKey: string, setKey: string, watchAt?: number, rest?
 
   if (rest === 'leave') return;
   const timer = useRestTimer.getState();
-  const d = afterSetCompleted(st.exercises, exKey, setKey, timer.defaultSec);
-  // v0.26.1: "Bench Press, set 3" for the watch card and "Rest is over". Phase 6: the card's
-  // "Done" ticks exactly the row it names, so the name comes from that row.
-  const card = nextForCard(d.nextExKey ?? exKey);
-  const nextName = card.label ?? nextUpLabel(st.exercises, d.nextExKey ?? exKey);
+  const { d, card, nextName } = restCardAfter(st.exercises, exKey, setKey, timer.defaultSec);
   // Ticked during an older rest, and this set means "no rest" (drop set next,
   // mid-superset, rest off) → the old bell must not ring mid-set; v0.37.1 (C2): and an old
   // "Rest is over" goes, the live workout card back on the next set.

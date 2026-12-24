@@ -55,6 +55,8 @@ import {
 export interface AppleWatchLinkDeps {
   /** What follows a tick (record alert, rest, superset hand-off): `tickFollowUp.afterTick`. */
   afterTick: (exKey: string, setKey: string, watchAt?: number, rest?: 'leave' | 'stop') => void;
+  /** The rest of a ticked set runs again until `endsAt`: `tickFollowUp.restartRest`. */
+  restartRest: (exKey: string, setKey: string, startedAt: number, endsAt: number) => void;
 }
 
 type TickStep = Extract<WatchSetStep, { do: 'tick' }>;
@@ -71,6 +73,8 @@ const ticked = new Map<string, SetAnswer>();
 const stuck = new Set<string>();
 /** The rest buttons that have counted. The watch repeats its newest one, also after the link is started again. */
 const usedAsks = new Set<string>();
+/** The newest of them: each message tells it to the watch, which then forgets the button. */
+let heardAsk: string | null = null;
 
 /** Our own write jobs that `onWriteDone` has not told yet: they never start a new look at the sets. */
 let ownDone = 0;
@@ -83,6 +87,12 @@ function ownWrite<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 const liveWorkout = (s: ActiveWorkoutState): boolean => s.active && s.startedAt != null && !isCorrecting(s);
+
+/** The ticked sets of the open workout with their Done times; null = no workout is open. */
+function tickedSets(s: ActiveWorkoutState): { exKey: string; setKey: string; at: number }[] | null {
+  if (!liveWorkout(s)) return null;
+  return s.exercises.flatMap((e) => e.sets.flatMap((x) => (x.done && x.doneAt != null ? [{ exKey: e.key, setKey: x.key, at: x.doneAt }] : [])));
+}
 
 /** Is this the workout that is open now, and not being finished? */
 const isOpen = (s: ActiveWorkoutState, workout: number): boolean => liveWorkout(s) && s.startedAt === workout && !s.committing;
@@ -154,6 +164,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
           text: ongoingText(w.exercises, null),
           ended,
           rest: { endsAt: r.endsAt, startedAt: r.startedAt, durationSec: r.durationSec, nextLabel: r.nextLabel },
+          restHeard: heardAsk,
           defaultRestSec: r.defaultSec,
           fillFor: rowFill,
         }),
@@ -162,7 +173,11 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       console.warn('[ForgeErr] the workout was not handed to the Apple Watch', e);
     }
   };
-  const publish = (): void => sendState(false);
+  /** A rest button is at work: its steps in the timer go out as one message, never "heard, and no rest" in between. */
+  let settling = false;
+  const publish = (): void => {
+    if (!settling) sendState(false);
+  };
 
   // ---------------------------------------------------------------- the note of the rows, for a set after Finish
 
@@ -417,20 +432,37 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     askWaits = false;
     if (!ask) return;
     const r = useRestTimer.getState();
+    const sets = tickedSets(useActiveWorkout.getState());
+    const doneTimes = sets ? sets.map((s) => s.at) : null;
     // While the set of that rest still waits, "no such rest" is not known to be true.
-    const step = notTicked.some((s) => isSameRest(s.at, ask.startedAt)) ? 'wait' : restFromWatch(ask, r, usedAsks, Date.now());
+    const step = notTicked.some((s) => isSameRest(s.at, ask.startedAt)) ? 'wait' : restFromWatch(ask, r, usedAsks, doneTimes, Date.now());
     if (step === 'wait') {
       askWaits = true;
       return;
     }
     usedAsks.add(ask.id);
-    if (step === 'nothing') return;
+    // Before the timer changes: no message may show the new rest without it.
+    heardAsk = ask.id;
+    settling = true;
     try {
-      if ('skip' in step) r.skip();
-      else r.addSec(step.addSec);
+      if (step === 'nothing') {
+        // Only the watch must hear that it was heard.
+      } else if ('skip' in step) r.skip();
+      else if ('addSec' in step) r.addSec(step.addSec);
+      else {
+        const off = (at: number): number => Math.abs(at - ask.startedAt);
+        const own = (sets ?? []).filter((s) => isSameRest(s.at, ask.startedAt)).sort((a, b) => off(a.at) - off(b.at))[0];
+        if (own) deps.restartRest(own.exKey, own.setKey, ask.startedAt, ask.endsAt);
+        // He started this rest by hand on the phone.
+        else r.start((ask.endsAt - ask.startedAt) / 1000, r.nextLabel, undefined, ask.startedAt);
+      }
     } catch (e) {
       console.warn('[ForgeErr] something failed after a rest button of the Apple Watch', e);
+    } finally {
+      settling = false;
     }
+    // Always: a button shows that there is a watch app. The native engine sends nothing when nothing changed.
+    sendState(true);
   };
 
   const round = async (): Promise<void> => {

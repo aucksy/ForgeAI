@@ -31,10 +31,15 @@ struct PhoneState: Codable, Equatable, Sendable {
   var ended: LinkEnded?
   /// Absent = no rest.
   var rest: RestState?
+  /// The id of the newest rest button that the phone has settled. Only with an open workout.
+  var restHeard: String?
+  /// No rest runs, and this is the start of the newest rest that the phone knows is over, ms. "No rest" without it is
+  /// no proof: the iPhone app may have just started.
+  var restOver: Int64?
   var answers: [SetAnswer]
 
   enum CodingKeys: String, CodingKey {
-    case v, link, seq, at, settings, lock, workout, ended, rest, answers
+    case v, link, seq, at, settings, lock, workout, ended, rest, restHeard, restOver, answers
   }
 }
 
@@ -51,6 +56,8 @@ extension PhoneState {
     workout = try box.decodeIfPresent(LinkWorkout.self, forKey: .workout)
     ended = try box.decodeIfPresent(LinkEnded.self, forKey: .ended)
     rest = try box.decodeIfPresent(RestState.self, forKey: .rest)
+    restHeard = box.maybe(.restHeard)
+    restOver = box.maybe(.restOver)
     answers = box.list(.answers)
   }
 

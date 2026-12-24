@@ -100,6 +100,10 @@ export interface PhoneState {
   workout?: LinkWorkout;
   ended?: LinkEnded;
   rest?: RestState;
+  /** R-1167: the id of the newest rest button of the watch that the phone has settled. Only with an open workout. */
+  restHeard?: string;
+  /** R-1167: no rest runs, and this is the start (ms) of the newest rest that the phone knows is over. */
+  restOver?: number;
   answers: SetAnswer[];
 }
 
@@ -122,19 +126,24 @@ export interface WatchSet {
   at: number;
 }
 
-/** R-1167: the newest rest button of the watch: which rest (its first start) and its wanted end, both in ms. */
+/**
+ * R-1167: the newest rest button of the watch: which rest (its first start), its wanted end and the tap, all in ms of
+ * the watch's clock. An end that is not after the tap = he wants no rest any more.
+ */
 export interface RestAsk {
   id: string;
   startedAt: number;
   endsAt: number;
+  at: number;
 }
 
 /** The rest button from its JSON; null = none, or one that cannot be read. */
 export function parseRestAsk(raw: unknown): RestAsk | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { id, startedAt, endsAt } = raw as Record<string, unknown>;
-  if (typeof id !== 'string' || !id || typeof startedAt !== 'number' || typeof endsAt !== 'number') return null;
-  return { id, startedAt, endsAt };
+  const { id, startedAt, endsAt, at } = raw as Record<string, unknown>;
+  if (typeof id !== 'string' || !id) return null;
+  if (typeof startedAt !== 'number' || typeof endsAt !== 'number' || typeof at !== 'number') return null;
+  return { id, startedAt, endsAt, at };
 }
 
 /**

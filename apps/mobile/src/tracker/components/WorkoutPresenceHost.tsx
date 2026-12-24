@@ -17,6 +17,7 @@ import { listenForShares } from '../phone/sharedImport';
 import { startAppleWatchLink } from '../services/appleWatch/appleWatchLink';
 import { onRestOpen, takeRestOpenRequest } from '../services/restCard';
 import { startRestDone } from '../services/restDoneRun';
+import { restartRest } from '../services/tickFollowUp';
 import { listenForAlertTaps, setupWorkoutAlerts, WORKOUT_ROUTE } from '../services/workoutAlerts';
 import { startWatchOpen } from '../services/watchOpen';
 import { startWorkoutPresence } from '../services/workoutPresence';
@@ -121,7 +122,7 @@ export function WorkoutPresenceHost() {
     });
     stop = startWorkoutPresence();
     // R-1166: the Apple Watch (nothing on Android, or on an iPhone build without the link).
-    const stopAppleWatch = startAppleWatchLink({ afterTick });
+    const stopAppleWatch = startAppleWatchLink({ afterTick, restartRest });
     // 29 Oct 2026: starting a workout opens MettleUp on the watch (Settings can turn it off).
     const stopWatchOpen = startWatchOpen();
     // v0.28.0: an export shared to ForgeAI opens the import with it (after the navigator mounts).

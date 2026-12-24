@@ -40,21 +40,31 @@ private final class Desk {
     pages.received(engine.receive(message, fresh: true), now: now)
   }
 
-  func state(_ rest: RestState? = nil, answers: [SetAnswer] = []) -> PhoneState {
+  /// `heard` = the button that the phone has settled, `over` = the start of the newest rest that is over there.
+  func state(
+    _ rest: RestState? = nil, answers: [SetAnswer] = [], heard: String? = nil, over: Int64? = nil
+  ) -> PhoneState {
     var state = Make.state(rows, answers: answers)
     state.rest = rest
+    state.restHeard = heard
+    state.restOver = over
     return state
   }
 
-  func tell(_ rest: RestState? = nil, answers: [SetAnswer] = []) {
-    send(state(rest, answers: answers))
+  func tell(_ rest: RestState? = nil, answers: [SetAnswer] = [], heard: String? = nil, over: Int64? = nil) {
+    send(state(rest, answers: answers, heard: heard, over: over))
   }
 
-  /// The phone ticked this set and answers "saved".
-  func save(_ set: WatchSet, rest: RestState? = nil) {
+  /// The phone ticked this set and answers "saved", or another answer when he had ticked it there.
+  func save(
+    _ set: WatchSet, _ kind: AnswerKind = .saved, rest: RestState? = nil, heard: String? = nil, over: Int64? = nil
+  ) {
     rows.removeAll { $0.setKey == set.setKey && $0.exKey == set.exKey }
-    tell(rest, answers: [Make.answer(set.id, .saved)])
+    tell(rest, answers: [Make.answer(set.id, kind)], heard: heard, over: over)
   }
+
+  /// The button that the watch asks for now.
+  func button() throws -> RestAsk { try XCTUnwrap(try said().restAsk) }
 
   /// What the watch says to the phone now.
   func said() throws -> WatchState {
@@ -541,16 +551,33 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertNotNil(desk.set)
     try desk.restart()
     XCTAssertNotNil(desk.set)
+    // Now it has.
+    desk.tell(heard: try desk.button().id, over: first.at)
+    XCTAssertNotNil(desk.set)
+    XCTAssertNil(try desk.said().restAsk)
   }
 
-  // Red when: the watch's own end is kept although the phone made the same rest longer.
+  // Red when: the watch's own end is kept although the phone made the same rest longer, or two clocks that differ by
+  // almost 2 seconds count two rests.
   func testSameStartThePhonesEndCounts() throws {
-    let desk = try Desk(four)
-    let set = try desk.log()
-    desk.save(set, rest: rest(set.at + 900, 120))
-    XCTAssertEqual(desk.rest?.endsAt, set.at + 900 + 120_000)
-    desk.tell(rest(set.at + 900, 135))
-    XCTAssertEqual(desk.rest?.endsAt, set.at + 900 + 135_000)
+    for off: Int64 in [-1899, 900, 1899] {
+      let desk = try Desk(four)
+      let set = try desk.log()
+      desk.save(set, rest: rest(set.at + off, 120))
+      XCTAssertEqual(desk.rest?.startedAt, set.at)
+      XCTAssertEqual(desk.rest?.endsAt, set.at + off + 120_000)
+      desk.tell(rest(set.at + off, 135))
+      XCTAssertEqual(desk.rest?.endsAt, set.at + off + 135_000)
+    }
+    // 1900 off is another rest: an older one does not count, a newer one does.
+    let older = try Desk(four)
+    let first = try older.log()
+    older.save(first, rest: rest(first.at - 1900, 120))
+    XCTAssertEqual(older.rest?.endsAt, first.at + 90_000)
+    let newer = try Desk(four)
+    let second = try newer.log()
+    newer.save(second, rest: rest(second.at + 1900, 120))
+    XCTAssertEqual(newer.rest?.startedAt, second.at + 1900)
   }
 
   func testAnOlderRestOfThePhoneNeverComesBack() throws {
@@ -569,20 +596,37 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.set?.row.setKey, "s2")
   }
 
-  // Red when: the phone's change is lost for good, or it takes his button away at once.
-  func testAChangeOnThePhoneRightAfterHisTapCountsAfterThreeSeconds() throws {
+  // Red when: the phone's rest counts before the phone has heard his button, after some time, or never.
+  func testThePhonesRestCountsWhenItHasHeardTheButton() throws {
     let desk = try Desk(four)
     let start = desk.now
     desk.tell(rest(start, 90))
-    XCTAssertNotNil(desk.rest)
-    desk.pages.plus15(now: desk.now)
-    XCTAssertEqual(desk.rest?.endsAt, start + 105_000)
+    _ = desk.page
     desk.clock.pass(1000)
+    desk.pages.plus15(now: desk.now)
+    let first = try desk.button()
+    desk.pages.plus15(now: desk.now)
+    XCTAssertEqual(desk.rest?.endsAt, start + 120_000)
     desk.tell(rest(start, 60))
-    XCTAssertEqual(desk.rest?.endsAt, start + 105_000)
-    XCTAssertEqual(desk.pages.nextChange(now: desk.now), start + 3000)
-    desk.clock.pass(2000)
+    // The phone has heard the first of the two taps.
+    desk.tell(rest(start, 105), heard: first.id)
+    desk.clock.pass(20_000)
+    XCTAssertEqual(desk.rest?.endsAt, start + 120_000)
+    // It has heard the second one too, and he made the rest shorter there.
+    desk.tell(rest(start, 60), heard: try desk.button().id)
     XCTAssertEqual(desk.rest?.endsAt, start + 60_000)
+    XCTAssertNil(try desk.said().restAsk)
+  }
+
+  // Red when: his button for an old rest hides a newer rest of the phone.
+  func testANewerRestOfThePhoneEndsTheButton() throws {
+    let desk = try Desk(four)
+    let start = desk.now
+    desk.tell(rest(start, 90))
+    desk.endRest()
+    desk.clock.pass(5000)
+    desk.tell(rest(desk.now, 60))
+    XCTAssertEqual(desk.rest?.endsAt, desk.now + 60_000)
     XCTAssertNil(try desk.said().restAsk)
   }
 
@@ -592,9 +636,109 @@ final class WatchPagesTests: XCTestCase {
     let set = try desk.log()
     desk.tell()
     XCTAssertNotNil(desk.rest)
-    // The phone has the set and has no rest: now it counts.
-    desk.save(set)
+    // The rest before this one is over: that says nothing about this one.
+    desk.tell(over: set.at - 60_000)
+    XCTAssertNotNil(desk.rest)
+    // The phone has the set and he ended its rest there: now it counts.
+    desk.save(set, over: set.at)
     XCTAssertEqual(desk.set?.row.setKey, "s2")
+  }
+
+  // Scenario: the iPhone app starts again during a rest. Red when: "no rest" of an app that knows of none ends the rest,
+  // or takes his button away.
+  func testTheIPhoneAppStartsAgainDuringARest() throws {
+    let desk = try Desk(four)
+    let set = try desk.log()
+    desk.save(set, rest: rest(set.at, 90))
+    XCTAssertNotNil(desk.rest)
+    desk.clock.pass(20_000)
+    desk.tell()
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 90_000)
+    desk.pages.plus15(now: desk.now)
+    desk.clock.pass(10_000)
+    desk.tell()
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    XCTAssertEqual(try desk.button().startedAt, set.at)
+    // The phone started that rest again.
+    desk.tell(rest(set.at, 105), heard: try desk.button().id)
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    XCTAssertNil(try desk.said().restAsk)
+    desk.clock.pass(75_000)
+    XCTAssertNotNil(desk.over)
+  }
+
+  // Scenario: +15s when the first end is already over on the phone. Red when: "this rest is over" from before the tap
+  // was heard ends the longer rest.
+  func testPlus15NearTheEndGoesOnWhenThePhonesRestIsOver() throws {
+    let desk = try Desk(four)
+    let set = try desk.log()
+    desk.save(set, rest: rest(set.at, 90))
+    _ = desk.page
+    desk.clock.pass(89_000)
+    desk.pages.plus15(now: desk.now)
+    desk.clock.pass(1000)
+    desk.tell(over: set.at)
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    desk.clock.pass(5000)
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    desk.tell(rest(set.at, 105), heard: try desk.button().id)
+    XCTAssertEqual(desk.rest?.endsAt, set.at + 105_000)
+    desk.clock.pass(10_000)
+    XCTAssertNotNil(desk.over)
+  }
+
+  // Scenario: the same set on both sides. Red when: watch and phone count two rests, so no button reaches the other side.
+  func testTheSameSetOnBothSidesHasOneRest() throws {
+    for kind: AnswerKind in [.already, .differs] {
+      // No button waits: the phone's rest counts, and a later button names it.
+      let desk = try Desk(four)
+      let set = try desk.log()
+      let there = set.at - 5000
+      desk.save(set, kind, rest: rest(there, 90))
+      if kind == .differs {
+        _ = desk.page
+        desk.clock.pass(1000)
+        desk.pages.ok()
+      }
+      XCTAssertEqual(desk.rest?.startedAt, there)
+      XCTAssertEqual(desk.rest?.endsAt, there + 90_000)
+      desk.clock.pass(1000)
+      desk.pages.plus15(now: desk.now)
+      XCTAssertEqual(try desk.button().startedAt, there)
+      XCTAssertEqual(try desk.button().endsAt, there + 105_000)
+      // +15s on the phone reaches the watch.
+      desk.tell(rest(there, 120), heard: try desk.button().id)
+      XCTAssertEqual(desk.rest?.endsAt, there + 120_000)
+    }
+  }
+
+  // The same, with +15s or the orange line before the answer.
+  func testAButtonBeforeTheAnswerNamesThePhonesRest() throws {
+    let plus = try Desk(four)
+    let set = try plus.log()
+    let there = set.at - 5000
+    _ = plus.page
+    plus.clock.pass(1000)
+    plus.pages.plus15(now: plus.now)
+    let old = try plus.button()
+    // The phone knows no rest with that start; it may even say that the old button is settled.
+    plus.save(set, .already, rest: rest(there, 90), heard: old.id)
+    let new = try plus.button()
+    XCTAssertNotEqual(new.id, old.id)
+    XCTAssertEqual(new.startedAt, there)
+    XCTAssertEqual(new.endsAt, set.at + 105_000)
+    XCTAssertEqual(plus.rest?.endsAt, set.at + 105_000)
+    plus.tell(rest(there, 110), heard: new.id)
+    XCTAssertEqual(plus.rest?.endsAt, there + 110_000)
+    XCTAssertNil(try plus.said().restAsk)
+
+    let end = try Desk(four)
+    let other = try end.log()
+    end.endRest()
+    end.save(other, .already, rest: rest(other.at - 5000, 90))
+    XCTAssertEqual(end.set?.row.setKey, "s2")
+    XCTAssertEqual(try end.button().startedAt, other.at - 5000)
+    XCTAssertEqual(try end.button().endsAt, try end.button().at)
   }
 
   // Scenario: the rest does not come back, "a phone that comes back ... ends its rest too". Red when: the ask is sent
@@ -611,8 +755,13 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(ask.endsAt, tap)
     try desk.restart()
     XCTAssertEqual(try desk.said().restAsk, ask, "the same button after a new start")
-    desk.save(set)
+    // The answer to the set says nothing about the button.
+    desk.save(set, rest: rest(set.at, 90))
+    XCTAssertNotNil(desk.set)
+    XCTAssertEqual(try desk.said().restAsk, ask)
+    desk.tell(heard: ask.id, over: set.at)
     XCTAssertNil(try desk.said().restAsk)
+    XCTAssertNotNil(desk.set)
   }
 
   // Scenario: -15s and +15s reach the phone. Red when: the phone's end from before the tap takes the 30 seconds away.
@@ -621,6 +770,7 @@ final class WatchPagesTests: XCTestCase {
     let set = try desk.log()
     desk.save(set, rest: rest(set.at, 90))
     _ = desk.page
+    desk.clock.pass(1000)
     desk.pages.plus15(now: desk.now)
     desk.pages.plus15(now: desk.now)
     XCTAssertEqual(desk.rest?.endsAt, set.at + 120_000)
@@ -629,7 +779,7 @@ final class WatchPagesTests: XCTestCase {
     desk.tell(rest(set.at, 90))
     desk.tell(rest(set.at, 105))
     XCTAssertEqual(desk.rest?.endsAt, set.at + 120_000)
-    desk.tell(rest(set.at, 120))
+    desk.tell(rest(set.at, 120), heard: try desk.button().id)
     XCTAssertEqual(desk.rest?.endsAt, set.at + 120_000)
     XCTAssertNil(try desk.said().restAsk)
   }
@@ -639,7 +789,9 @@ final class WatchPagesTests: XCTestCase {
     let desk = try Desk(four)
     let set = try desk.log()
     _ = desk.page
+    desk.clock.pass(1000)
     desk.pages.plus15(now: desk.now)
+    XCTAssertNotNil(try desk.said().restAsk)
     var closed = PhoneState.nothingOpen
     closed.ended = LinkEnded(id: Make.workout, how: "saved")
     closed.answers = [Make.answer(set.id, .saved)]
@@ -653,6 +805,7 @@ final class WatchPagesTests: XCTestCase {
     let desk = try Desk(four, near: false)
     let set = try desk.log()
     _ = desk.page
+    desk.clock.pass(1000)
     desk.pages.plus15(now: desk.now)
     desk.clock.pass(20_000)
     try desk.restart()
@@ -669,10 +822,11 @@ final class WatchPagesTests: XCTestCase {
     let start = desk.now
     desk.tell(rest(start, 5))
     _ = desk.page
+    desk.clock.pass(1000)
     desk.pages.minus15(now: desk.now)
     desk.pages.minus15(now: desk.now)
     let face = try XCTUnwrap(desk.rest)
-    XCTAssertEqual(face.endsAt, start + 1000)
+    XCTAssertEqual(face.endsAt, start + 2000)
     XCTAssertLessThan(face.startedAt, face.endsAt)
     desk.clock.pass(1000)
     XCTAssertNotNil(desk.over)
@@ -690,23 +844,26 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertNotNil(ran.set)
 
     let early = try Desk(four)
-    early.tell(rest(early.now, 90))
+    let begun = early.now
+    early.tell(rest(begun, 90))
     early.clock.pass(89_500)
-    early.tell()
+    early.tell(over: begun)
     XCTAssertNotNil(early.over, "the phone's clock is half a second ahead")
 
     let onThePhone = try Desk(four)
-    onThePhone.tell(rest(onThePhone.now, 90))
+    let start = onThePhone.now
+    onThePhone.tell(rest(start, 90))
     onThePhone.clock.pass(30_000)
-    onThePhone.tell()
+    onThePhone.tell(over: start)
     XCTAssertNotNil(onThePhone.set)
 
     let byHisTap = try Desk(four)
-    byHisTap.tell(rest(byHisTap.now, 90))
+    let tapped = byHisTap.now
+    byHisTap.tell(rest(tapped, 90))
     byHisTap.endRest()
     XCTAssertNotNil(byHisTap.set)
     byHisTap.clock.pass(3000)
-    byHisTap.tell()
+    byHisTap.tell(heard: try byHisTap.button().id, over: tapped)
     XCTAssertNotNil(byHisTap.set)
   }
 

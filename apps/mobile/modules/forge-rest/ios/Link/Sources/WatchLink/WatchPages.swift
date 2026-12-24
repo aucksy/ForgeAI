@@ -11,9 +11,9 @@ final class WatchPages {
   static let pillMs: Int64 = 2000
   /// A second tap this soon after a page came is the end of a double tap on the page before it.
   static let settleMs: Int64 = 1000
-  /// So long only his button counts: the phone needs up to 2 seconds to hear it.
-  static let buttonMs: Int64 = 3000
-  static let sameRestMs: Int64 = 1000
+  /// Two rests that began less than this apart are the same one. No two of the watch's own rests begin closer than 2
+  /// seconds, so the two clocks may differ by almost that. The twin of `SAME_REST_MS` in restFromWatch.ts.
+  static let sameRestMs: Int64 = 1900
   private static let buttonStep: Int64 = 15_000
   private static let file = "rest.json"
 
@@ -179,7 +179,6 @@ final class WatchPages {
     if let mark { moments.append(mark.at + Self.pillMs) }
     if let at = workoutSavedAt { moments.append(at + Self.savedPageMs) }
     if let rest = kept.rest, !rest.isCut { moments += [rest.endsAt, rest.endsAt + Self.overMs] }
-    if let button = kept.button { moments.append(button.at + Self.buttonMs) }
     if case .rest = front { moments.append(frontSince + Self.settleMs) }
     return moments.filter { $0 > now }.min()
   }
@@ -289,15 +288,12 @@ final class WatchPages {
   private func press(_ now: Int64, isEnd: Bool = false, _ newEnd: (Int64) -> Int64) {
     guard !LogRules.wakeTurn(wokeAt, now: now), case .rest = front else { return }
     sync(now)
-    guard var rest = runningRest(now), let state = engine.state else { return }
-    // The ends that the phone may still tell because it has not heard this button.
-    var before = (kept.button?.before ?? []) + [rest.endsAt]
-    if let phone = state.rest, isSame(phone.startedAt, rest.startedAt) { before.append(phone.endsAt) }
+    guard var rest = runningRest(now) else { return }
     rest.endsAt = newEnd(rest.endsAt)
     rest.isCut = isEnd
     let button = KeptRest.Button(
       id: UUID().uuidString, workout: rest.workout, setId: rest.setId, startedAt: rest.startedAt, endsAt: rest.endsAt,
-      at: now, seq: state.seq, link: state.link, before: before)
+      at: now)
     kept.rest = rest
     kept.button = button
     saveRest()
@@ -330,7 +326,34 @@ final class WatchPages {
     } else if answered.contains(where: { $0.set.id == newest?.id && $0.answer.a != .already }) {
       mark = nil
     }
+    for one in answered where one.answer.a == .already || one.answer.a == .differs { joinRest(of: one.set.id) }
     sync(now)
+  }
+
+  /// This set was ticked on the phone first, so the phone's rest is the rest of this set: the own rest takes its start.
+  /// A button that the phone has not heard names that start from now on, with a new id.
+  private func joinRest(of setId: String) {
+    guard let phone = engine.state?.rest else { return }
+    let isAsked = kept.button?.setId == setId
+    let isOwn = kept.rest?.setId == setId
+    guard let start = isOwn ? kept.rest?.startedAt : (isAsked ? kept.button?.startedAt : nil) else { return }
+    // The same start needs nothing. A later one is another, newer rest.
+    guard phone.startedAt < start, !isSame(phone.startedAt, start) else { return }
+    if isOwn, var rest = kept.rest {
+      // The page stays the same page: its first second does not begin again.
+      if case .rest(let drawn) = front, drawn == rest.startedAt { front = .rest(phone.startedAt) }
+      rest.startedAt = phone.startedAt
+      if !isAsked { rest.endsAt = phone.endsAt }
+      kept.rest = rest
+    }
+    kept.newestStart = phone.startedAt
+    if isAsked, var button = kept.button {
+      button.id = UUID().uuidString
+      button.startedAt = phone.startedAt
+      kept.button = button
+      engine.askRest(startedAt: button.startedAt, endsAt: button.endsAt, id: button.id, at: button.at)
+    }
+    saveRest()
   }
 
   /// The wrist went down, or another app came. The 4-second timer may stop with our app, so the set leaves now.
@@ -377,7 +400,8 @@ final class WatchPages {
     }
   }
 
-  /// The rest of design.md section 7: the later of the phone's rest and the watch's own, and his button over both.
+  /// The rest of design.md section 7: the later of the phone's rest and the watch's own, and over both his button, until
+  /// the phone says that it has heard it.
   private func followRest(_ state: PhoneState?, _ now: Int64) {
     let old = kept
     defer { if kept != old { saveRest() } }
@@ -390,14 +414,16 @@ final class WatchPages {
     if let button = kept.button, button.workout != open { dropButton() }
 
     if let button = kept.button {
-      let isNewer = (state.rest?.startedAt ?? 0) > button.startedAt + Self.sameRestMs
-      guard isNewer || hasHeard(button, state, now) else { return }
+      let isNewer = (state.rest?.startedAt ?? 0) >= button.startedAt + Self.sameRestMs
+      guard isNewer || state.restHeard == button.id else { return }
       dropButton()
     }
     if let phone = state.rest {
       followPhone(phone, workout: open, now)
-    } else if var rest = kept.rest, !rest.isCut, now < rest.endsAt, !isWaiting(rest.setId) {
-      // The phone's rest is over. Less than a second before the end, it ran out by itself.
+    } else if let over = state.restOver, var rest = kept.rest, !rest.isCut, now < rest.endsAt,
+      over > rest.startedAt - Self.sameRestMs
+    {
+      // This rest is over on the phone. Less than a second before the end, it ran out by itself.
       if rest.endsAt - now < 1000 { rest.endsAt = now } else { rest.isCut = true }
       kept.rest = rest
     }
@@ -406,7 +432,7 @@ final class WatchPages {
   private func followPhone(_ phone: RestState, workout: Int64, _ now: Int64) {
     // A start that is still to come was written before the clock was set back.
     let newest = kept.newestStart > now + Self.sameRestMs ? 0 : kept.newestStart
-    guard phone.startedAt >= newest - Self.sameRestMs else { return }
+    guard phone.startedAt > newest - Self.sameRestMs else { return }
     if var rest = kept.rest, isSame(phone.startedAt, rest.startedAt) {
       rest.endsAt = phone.endsAt
       if phone.endsAt > now { rest.isCut = false }
@@ -418,22 +444,7 @@ final class WatchPages {
     }
   }
 
-  /// Does the phone's newest message count more than his button? Not in the first 3 seconds, not when it is from before
-  /// the tap, and not when it only shows that the phone has not heard the button.
-  private func hasHeard(_ button: KeptRest.Button, _ state: PhoneState, _ now: Int64) -> Bool {
-    if within(now - button.at, Self.buttonMs) { return false }
-    if state.seq == button.seq && state.link == button.link { return false }
-    guard let phone = state.rest else { return !isWaiting(button.setId) }
-    guard isSame(phone.startedAt, button.startedAt) else { return false }
-    return phone.endsAt == button.endsAt || !button.before.contains(phone.endsAt)
-  }
-
-  private func isWaiting(_ setId: String?) -> Bool {
-    guard let setId else { return false }
-    return engine.waitingSets.contains { $0.id == setId }
-  }
-
-  private func isSame(_ start: Int64, _ other: Int64) -> Bool { abs(start - other) <= Self.sameRestMs }
+  private func isSame(_ start: Int64, _ other: Int64) -> Bool { abs(start - other) < Self.sameRestMs }
 
   private func dropButton() {
     if kept.button == nil { return }
@@ -588,12 +599,8 @@ private struct KeptRest: Codable, Equatable {
     var setId: String?
     var startedAt: Int64
     var endsAt: Int64
+    /// The time of the tap.
     var at: Int64
-    /// The phone's newest message at the tap.
-    var seq: Int64
-    var link: String
-    /// The ends from before this tap.
-    var before: [Int64]
   }
 
   var rest: Rest?

@@ -210,8 +210,8 @@ async function onboard(): Promise<void> {
 /** As WorkoutPresenceHost does it, with the real step after a tick. */
 async function startLink(): Promise<void> {
   const { startAppleWatchLink } = await import('@/tracker/services/appleWatch/appleWatchLink');
-  const { afterTick } = await import('@/tracker/services/tickFollowUp');
-  stop = startAppleWatchLink({ afterTick });
+  const { afterTick, restartRest } = await import('@/tracker/services/tickFollowUp');
+  stop = startAppleWatchLink({ afterTick, restartRest });
   await idle();
 }
 
@@ -334,7 +334,7 @@ describe('what the watch hears', () => {
     await startLink();
     native.inbox = [watchSet('a1')];
     const now = Date.now();
-    native.button = { id: 'b', startedAt: now, endsAt: now + 105_000 };
+    native.button = { id: 'b', startedAt: now, endsAt: now + 105_000, at: now };
     useTimer.setState({ endsAt: now + 90_000, startedAt: now, durationSec: 90 });
     await idle();
     expect(native.buttonReads).toBe(0);
@@ -826,7 +826,7 @@ describe('the rest buttons of the watch (R-1167)', () => {
     await openWorkout([card([row('a1'), row('a2')])]);
     await startLink();
     const at = Date.now() - 20_000;
-    native.button = { id: 'plus', startedAt: at + 300, endsAt: at + 105_000 };
+    native.button = { id: 'plus', startedAt: at + 300, endsAt: at + 105_000, at: at + 5000 };
     native.send(watchSet('a1', { at }));
     await idle();
     expect(rowNow('a1')?.done).toBe(true);
@@ -846,7 +846,7 @@ describe('the rest buttons of the watch (R-1167)', () => {
     await openWorkout([card([row('a1'), row('a2')])]);
     await startLink();
     const at = Date.now() - 20_000;
-    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000 };
+    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000, at: at + 10_000 };
     native.send(watchSet('a1', { at }));
     await idle();
     expect(savedRow('a1')?.done).toBe(true);
@@ -861,7 +861,7 @@ describe('the rest buttons of the watch (R-1167)', () => {
     await startLink();
     useWorkout.setState({ active: true, hydrated: true, committing: false, startedAt: START, exercises: [card([row('a1'), row('a2')])] });
     const at = Date.now() - 20_000;
-    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000 };
+    native.button = { id: 'end', startedAt: at, endsAt: at + 10_000, at: at + 10_000 };
     native.send(watchSet('a1', { at }));
     await idle();
     expect(rowNow('a1')?.done).toBe(false);
@@ -876,14 +876,138 @@ describe('the rest buttons of the watch (R-1167)', () => {
     await openWorkout([card([row('a1')])]);
     await startLink();
     const at = Date.now() - 5000;
-    native.button = { id: 'plus', startedAt: at, endsAt: at + 75_000 };
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 75_000, at: at + 4000 };
     native.tell();
     await idle();
     expect(useTimer.getState().endsAt).toBeNull();
+    expect(native.last()?.restHeard).toBeUndefined();
     useTimer.getState().start(60, null, null, at);
     await idle();
     expect(useTimer.getState().endsAt).toBe(at + 75_000);
     expect(h.scheduled).toEqual([at + 60_000, at + 75_000]);
+    expect(native.last()?.restHeard).toBe('plus');
+  });
+
+  it('the phone says which button it heard, also when nothing changed, and never "heard" with the old rest', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    const at = Date.now() - 20_000;
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(native.last()).toMatchObject({ rest: { startedAt: at, endsAt: at + 90_000 } });
+    expect(native.last()?.restHeard).toBeUndefined();
+    native.published = [];
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 105_000, at: at + 19_000 };
+    native.tell();
+    await idle();
+    const heard = native.published.filter((s) => s.restHeard === 'plus');
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard.map((s) => s.rest?.endsAt)).toEqual(heard.map(() => at + 105_000));
+    // A button for a rest that is long over changes nothing here; the watch must still hear that it was heard.
+    native.button = { id: 'old', startedAt: at - 200_000, endsAt: at - 100_000, at: at - 150_000 };
+    native.tell();
+    await idle();
+    expect(native.last()).toMatchObject({ restHeard: 'old', rest: { endsAt: at + 105_000 } });
+    // He ends the rest on the phone: the watch hears which one is over.
+    useTimer.getState().skip();
+    expect(native.last()?.rest).toBeUndefined();
+    expect(native.last()?.restOver).toBe(at);
+  });
+
+  it('+15s when the first end is already over on the phone: with its set in ONE message', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    // Done with 90 seconds, +15s after 80, and the phone is back after 95.
+    const at = Date.now() - 95_000;
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 105_000, at: at + 80_000 };
+    native.send(watchSet('a1', { at }));
+    await idle();
+    expect(kinds()).toEqual(['saved']);
+    expect(h.scheduled).toEqual([at + 105_000]);
+    expect(native.last()).toMatchObject({ restHeard: 'plus', rest: { startedAt: at, endsAt: at + 105_000, next: 'Bench Press, set 2' } });
+    // The rest belongs to that set: unticking it ends the rest.
+    expect(useTimer.getState().source).toEqual({ exKey: 'a', setKey: 'a1' });
+  });
+
+  it("+15s when the first end is already over on the phone: 1 second after the phone's rest ran out", async () => {
+    const at = Date.now() - 91_000;
+    await openWorkout([card([row('a1', { weightKg: 60, reps: 8, done: true, doneAt: at }), row('a2')])]);
+    await startLink();
+    useTimer.setState({ endsAt: null, startedAt: at, durationSec: 90, source: null, overFrom: at + 90_000 });
+    expect(native.last()?.restOver).toBe(at);
+    native.published = [];
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 105_000, at: at + 89_500 };
+    native.tell();
+    await idle();
+    expect(useTimer.getState()).toMatchObject({ startedAt: at, endsAt: at + 105_000, overFrom: null });
+    expect(h.scheduled).toEqual([at + 105_000]);
+    // Never "heard, and that rest is over": the watch would open the boxes for a moment.
+    expect(native.published.filter((s) => s.restHeard === 'plus' && !s.rest)).toEqual([]);
+    expect(native.last()).toMatchObject({ restHeard: 'plus', rest: { endsAt: at + 105_000 } });
+    // The watch repeats it, and he had ended the rest on the phone.
+    useTimer.getState().skip();
+    native.tell();
+    await idle();
+    expect(useTimer.getState().endsAt).toBeNull();
+  });
+
+  it('a rest that he started by hand and that ran out: +15s starts it again with its own label', async () => {
+    await openWorkout([card([row('a1'), row('a2')])]);
+    await startLink();
+    const at = Date.now() - 61_000;
+    useTimer.setState({ endsAt: null, startedAt: at, durationSec: 60, source: null, nextLabel: 'Squat', overFrom: at + 60_000 });
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 75_000, at: at + 59_000 };
+    native.tell();
+    await idle();
+    expect(useTimer.getState()).toMatchObject({ startedAt: at, endsAt: at + 75_000, nextLabel: 'Squat', source: null });
+  });
+
+  it('the iPhone app starts again during a rest: it knows of no rest, and +15s starts the rest of that set again', async () => {
+    const at = Date.now() - 30_000;
+    await openWorkout([card([row('a1', { weightKg: 60, reps: 8, done: true, doneAt: at }), row('a2')])]);
+    await startLink();
+    await restart();
+    const state = native.last();
+    expect(state?.workout?.id).toBe(START);
+    expect([state?.rest, state?.restOver]).toEqual([undefined, undefined]);
+    h.scheduled.length = 0;
+    native.button = { id: 'again', startedAt: at, endsAt: at + 105_000, at: at + 29_000 };
+    native.tell();
+    await idle();
+    expect(h.scheduled).toEqual([at + 105_000]);
+    expect(native.last()).toMatchObject({ restHeard: 'again', rest: { startedAt: at, endsAt: at + 105_000 } });
+  });
+
+  it('the same set on both sides: the button with the start of the watch waits, the one with the start of the phone counts', async () => {
+    const at = Date.now() - 20_000;
+    await openWorkout([card([row('a1', { weightKg: 62.5, reps: 8, done: true, doneAt: at }), row('a2')])]);
+    await startLink();
+    useTimer.getState().start(90, null, null, at);
+    native.button = { id: 'own', startedAt: at + 5000, endsAt: at + 110_000, at: at + 15_000 };
+    native.send(watchSet('a1', { at: at + 5000 }));
+    await idle();
+    expect(kinds()).toEqual(['already']);
+    expect(native.last()).toMatchObject({ rest: { startedAt: at, endsAt: at + 90_000 } });
+    expect(native.last()?.restHeard).toBeUndefined();
+    native.button = { id: 'theirs', startedAt: at, endsAt: at + 110_000, at: at + 15_000 };
+    native.tell();
+    await idle();
+    expect(native.last()).toMatchObject({ restHeard: 'theirs', rest: { startedAt: at, endsAt: at + 110_000 } });
+  });
+
+  it('a button after Finish starts no rest', async () => {
+    const at = Date.now() - 30_000;
+    await openWorkout([card([row('a1', { weightKg: 60, reps: 8, done: true, doneAt: at })])]);
+    await startLink();
+    useTimer.getState().start(90, null, null, at);
+    await useWorkout.getState().finish(null);
+    useTimer.getState().skip();
+    h.scheduled.length = 0;
+    native.button = { id: 'plus', startedAt: at, endsAt: at + 105_000, at: at + 29_000 };
+    native.tell();
+    await idle();
+    expect(useTimer.getState().endsAt).toBeNull();
+    expect(h.scheduled).toEqual([]);
   });
 
   it('a button that cannot be read does not stop the sets', async () => {

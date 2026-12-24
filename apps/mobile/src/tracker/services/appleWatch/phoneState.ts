@@ -22,7 +22,10 @@ export interface PhoneStateInput {
   text: string;
   /** The workout that closed last; sent only while none is open. */
   ended: LinkEnded | null;
+  /** `startedAt` stays after the end of a rest. */
   rest: { endsAt: number | null; startedAt: number | null; durationSec: number; nextLabel: string | null };
+  /** The id of the newest rest button of the watch that has counted. */
+  restHeard?: string | null;
   defaultRestSec: number;
   fillFor: RowFill;
 }
@@ -82,12 +85,17 @@ export function phoneState(p: PhoneStateInput): PhoneState {
     paused: w.pausedAt != null,
     rows: rows.map(linkRow).filter((r): r is LinkRow => r != null),
   };
-  if (!p.lock && p.rest.endsAt != null) {
+  if (p.lock) return state;
+  if (p.restHeard) state.restHeard = p.restHeard;
+  if (p.rest.endsAt != null) {
     state.rest = {
       startedAt: Math.round(p.rest.startedAt ?? p.rest.endsAt - p.rest.durationSec * 1000),
       endsAt: Math.round(p.rest.endsAt),
       next: p.rest.nextLabel ?? '',
     };
+  } else if (p.rest.startedAt != null) {
+    // "No rest" alone is no proof for the watch: after a new start of the app the phone knows of none.
+    state.restOver = Math.round(p.rest.startedAt);
   }
   return state;
 }
