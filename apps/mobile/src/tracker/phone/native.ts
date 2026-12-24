@@ -87,6 +87,19 @@ export interface ForgePhone {
     installBeginServerMs?: number | null;
     clickServerMs?: number | null;
   } | null>;
+  /**
+   * join-one-journey A1 (F483): the same with the kind of Play's answer and the phone's own first-install time (both
+   * for every kind), or null when the app has no context yet. Absent on builds before it (then installReferrerDetails).
+   */
+  installReferrerAnswer?(): Promise<{
+    answer: 'ok' | 'unavailable' | 'unsupported' | 'timeout' | 'error';
+    referrer: string | null;
+    installBeginMs: number | null;
+    clickMs: number | null;
+    installBeginServerMs: number | null;
+    clickServerMs: number | null;
+    firstInstallMs: number | null;
+  } | null>;
   /** R-260: Google's update box; the download then runs while the app is used. */
   playUpdateStart?(): Promise<'accepted' | 'declined' | 'unavailable' | 'failed'>;
   /** R-260: install the downloaded update (the app restarts into it). */

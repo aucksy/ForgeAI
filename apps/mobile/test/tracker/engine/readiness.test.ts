@@ -88,7 +88,7 @@ describe('words', () => {
   it('the Workout tab line names what is resting first, then what is almost ready', () => {
     const rows = muscleReadiness([row(10, bench, 6), row(40, squat, 6, 'legs')], NOW);
     const s = readySummary(rows, (m) => MUSCLE_LABEL[m]);
-    expect(s.title).toBe('Muscles ready today');
+    expect(s.title).toBe('Muscles ready for your next workout');
     expect(s.body).toBe('Still resting: Chest, Front shoulders and Triceps. Almost ready: Glutes, Quads and Hamstrings. Everything else is ready.');
     expect(readySummary(muscleReadiness([], NOW), (m) => MUSCLE_LABEL[m]).title).toBe('Every muscle is rested');
     for (const b of BANNED_MEMBER_WORDS) expect(`${s.title} ${s.body}`).not.toMatch(b.re);

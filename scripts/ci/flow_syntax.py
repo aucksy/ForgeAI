@@ -21,8 +21,9 @@ import yaml
 # Every command the flows on main used on 18 Dec 2026 (all of them run green): the output of the one-liner in
 # openspec/changes/new-flow-preflight/tasks.md task 5.2 (b). A real Maestro command a new flow needs is added here
 # with a link to its Maestro docs page (https://docs.maestro.dev/api-reference/commands).
+# addMedia (puts a picture on the test phone, F443): https://docs.maestro.dev/api-reference/commands/addmedia
 KNOWN_COMMANDS = (
-    "assertNotVisible", "assertTrue", "assertVisible", "back", "clearState", "copyTextFrom", "doubleTapOn",
+    "addMedia", "assertNotVisible", "assertTrue", "assertVisible", "back", "clearState", "copyTextFrom", "doubleTapOn",
     "eraseText", "evalScript", "extendedWaitUntil", "hideKeyboard", "inputText", "launchApp", "longPressOn",
     "openLink", "pressKey", "repeat", "runFlow", "runScript", "scroll", "scrollUntilVisible", "setOrientation",
     "stopApp", "swipe", "takeScreenshot", "tapOn", "waitForAnimationToEnd",

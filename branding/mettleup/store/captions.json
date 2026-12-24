@@ -8,9 +8,9 @@
   "shots": [
     {
       "id": 1,
-      "screen": "Workout: each set shows last time's weight and reps",
-      "headline": "Beat your\n*last workout*",
-      "sub": "Last time's weight and reps on every set."
+      "screen": "Workout: each set shows the previous workout's weight and reps",
+      "headline": "Beat your\n*previous workout*",
+      "sub": "Your previous weight and reps on every set."
     },
     {
       "id": 2,
@@ -20,9 +20,9 @@
     },
     {
       "id": 3,
-      "screen": "Workout complete: kg lifted vs last time",
-      "headline": "Today vs your\n*last workout*",
-      "sub": "Total kg lifted, next to last time."
+      "screen": "Workout complete: kg lifted vs the previous workout",
+      "headline": "This workout vs\nyour *previous one*",
+      "sub": "Total kg lifted, next to your previous workout."
     },
     {
       "id": 4,

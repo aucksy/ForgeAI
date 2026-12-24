@@ -109,7 +109,7 @@ export function buildSessionNote(
 
   // Kg lifted against the workout compared with (R-75: this routine's last time first).
   const kind = kindWord(data.session.dayType);
-  const than = against ?? (kind ? `your last ${kind}` : null);
+  const than = against ?? (kind ? `your previous ${kind}` : null);
   // R-792: the size and direction come from the one verdict module; the words are unchanged.
   const change = than && prevSameType ? totalChange(data.totalVolumeKg, prevSameType.totalVolumeKg) : null;
   if (than && prevSameType && change) {
@@ -364,7 +364,7 @@ function factSheet(data: SessionSummaryData, prevSameType: SessionDetail | null)
       ((data.totalVolumeKg - prevSameType.totalVolumeKg) / prevSameType.totalVolumeKg) * 100,
     );
     lines.push(
-      `Vs last ${dayTypeLabel(data.session.dayType)}: ${pct >= 0 ? '+' : ''}${pct}% ${liftedWords()} (last was ${fmtVol(prevSameType.totalVolumeKg)})`,
+      `Vs previous ${dayTypeLabel(data.session.dayType)}: ${pct >= 0 ? '+' : ''}${pct}% ${liftedWords()} (previous was ${fmtVol(prevSameType.totalVolumeKg)})`,
     );
   }
   return lines.join('\n');
@@ -376,7 +376,7 @@ export const cloudSystem = (): string =>
   'You are an experienced, encouraging personal trainer. In ONE sentence of at most 28 words, ' +
   'give the member a specific post-workout note grounded ONLY in the facts provided. Reference at ' +
   `least one real number from the facts. Use ${weightUnitOf()}. No emoji, no lists, no invented data. If the facts ` +
-  `are thin, keep it short. Say "record", never "PR"; say "${liftedWords()}", never "volume".` +
+  `are thin, keep it short. Say "record", never "PR"; say "${liftedWords()}", never "volume". Say "previous workout", never "last time" or "last workout"; never call the workout "today's".` +
   (FEATURES.nutrition ? '' : ' Never mention food, protein, eating, drinking or sleep.');
 
 /** The user turn: the fact sheet inside one fence (R-795). PURE. */

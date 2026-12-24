@@ -54,7 +54,7 @@ describe('the finish screen after the demo (audit #6)', () => {
     expect(note.againstId ?? null).toBeNull();
     expect(note.hero?.tone).toBe('first');
     expect(note.hero?.lastLine ?? null).toBeNull();
-    expect(note.text ?? '').not.toMatch(/last time|last push|last workout/i);
+    expect(note.text ?? '').not.toMatch(/last time|last push|last workout|previous push|previous workout/i);
   });
 
   it('the second own workout compares with the first, not with the demo', async () => {

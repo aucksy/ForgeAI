@@ -36,7 +36,8 @@
 # in step 5; whether "Loading your gym…" lasts long enough to be caught in step 6.
 # Ends on the restore screen's phone step with the stand-in sign-in marked lost; the next flow in part u1023
 # (uat-rel-r1023-c-offline.yaml STEP=sign) starts from a fresh install (clearState).
-# P1A = this try's own made-up number, 9000 + 6 digits from the clock (run-device-qa.sh, part u1023). The live
+# P1A = this try's made-up number, 98765001 + 2 digits from the clock (run-device-qa.sh, part u1023; F551: the robots'
+# list of deploy/panel/robotPhones.mjs, which the WhatsApp alarm leaves out). The live
 # server allows a number only a few tries a day; one fixed number (9000001081) shared by every run went red on
 # "This number was tried too many times today" (run 50473860743, 18 Dec 2026). Nothing is ever sent to it.
 # No `env:` default here (trap 22).

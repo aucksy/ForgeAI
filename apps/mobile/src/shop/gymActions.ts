@@ -42,6 +42,8 @@ import {
   type LeaveKind,
 } from './gym';
 import type { CheckInAnswer } from './checkIn';
+import { clearFindGymAsk } from '@/onboarding/findGymAsk';
+import { closeReferrer } from './installReferrer';
 import { useGymShop } from './gymStore';
 import { MEMBERSHIP_STORAGE_KEY } from './membership';
 import { OFFER_STORAGE_KEYS } from './offer';
@@ -150,6 +152,10 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   // The logo starts downloading now, while the opening is still being laid out (D13).
   prefetchGymLogo(r.data.brand?.logoUrl);
   useGymShop.getState().setLink(r.data);
+  // join-one-journey A2: in a gym now (every join and switch passes here): an old answer of Play brings no other gym.
+  void closeReferrer();
+  // join-one-journey A3: nor does the iPhone ask for her gym again.
+  void clearFindGymAsk();
   forgetBoardChoice();
   // R-77: the gym's tab is "Shop" only once its shop lists something: ask now, not on a visit.
   void refreshProducts().catch((e: unknown) => console.warn('[ForgeErr] join: the shop list', e));
@@ -531,6 +537,8 @@ export async function cancelOpenOrdersBeforeLeave(kind: LeaveKind): Promise<Sett
 export async function leaveGym(): Promise<void> {
   const link = useGymShop.getState().link;
   useGymShop.getState().unlink(null);
+  // join-one-journey A2: an old answer of Play never brings the gym back.
+  void closeReferrer();
   forgetBoardChoice();
   useGymInbox.getState().clear();
   // "My membership"'s kept plan goes with the gym (OWNER-INBOX #6).

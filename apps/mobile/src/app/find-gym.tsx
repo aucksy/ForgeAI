@@ -13,7 +13,7 @@
  * gym already uses MettleUp, so no match shows "Not on your gym's list yet" (as from the verify pop-up), and a match's
  * Join tells the Join screen to clear Connect your gym and this page once the join went through.
  */
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
 import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInput, View } from 'react-native';
@@ -46,6 +46,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
+import { clearFindGymAsk } from '@/onboarding/findGymAsk';
 import { askForCodeBox } from '@/shop/scanPoster';
 import { shownNumber } from '@/shop/verifyMembership';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
@@ -81,17 +82,26 @@ export default function FindGymScreen() {
   const router = useRouter();
   // R-782: opened from the verify pop-up after a join (the member already joined; the gym must have the number).
   // R-891: or from Connect your gym's phone button (from=connect).
-  // R-1060 (P, D15): from=iphonecode = an iPhone whose gym code the App Store lost after a QR scan (straight after
-  // sign-in): "Find your gym", "Scan the gym’s QR again", "Type a gym code" and "Skip" (to the Gym tab door).
+  // R-1060 (P, D15), join-one-journey A3: from=iphonecode = the iPhone's own ask after a sign-in with no gym (the App
+  // Store passes no gym on): "Find your gym", scan, "Type a gym code" and "Skip". Skip and Back open the Workout tab.
   // Final-merge item 5: pick=back = welcome-back mode found her number at several gyms: "Pick your gym" at once,
   // with the list and proof the back mode already has (no second WhatsApp). No list (expired, restart) = the form.
   const { from, pick } = useLocalSearchParams<{ from?: string; pick?: string }>();
   const iphoneCode = from === 'iphonecode';
-  // A Gym-tab page: back, or (opened alone, from a link, or after sign-in) the Gym tab itself.
+  // A Gym-tab page: back, or (opened alone or from a link) the Gym tab itself. The iPhone's own ask: the Workout tab.
   const leave = (): void => {
-    if (!iphoneCode && router.canGoBack()) router.back();
+    if (iphoneCode) router.replace('/workout');
+    else if (router.canGoBack()) router.back();
     else router.replace('/shop');
   };
+  // join-one-journey A3: she finished or left the iPhone's own ask (Skip, Back, swipe back, scan, code): it never opens
+  // by itself again. Only a closed app keeps it. WhatsApp in front is not leaving: the page keeps the focus.
+  useFocusEffect(
+    useCallback(() => {
+      if (!iphoneCode) return undefined;
+      return () => void clearFindGymAsk();
+    }, [iphoneCode]),
+  );
   const [step, setStep] = useState<Step>(() => {
     const l = pick === 'back' ? backPickList<FoundGym>() : null;
     return l && l.gyms.length > 1 ? { kind: 'found', gyms: l.gyms, proof: l.proof } : { kind: 'form' };
