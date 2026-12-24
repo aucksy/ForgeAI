@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
+    auth: { getSession: async () => ({ data: { session: null }, error: null }) },
     rpc: (...a: unknown[]) => {
       h.asked.push(a);
       return { abortSignal: () => h.answer() };
