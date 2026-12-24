@@ -81,6 +81,17 @@ object WatchAsks {
   }
 
   /**
+   * Is there no workout in the saved state either? A workout that brings MettleUp to the front is saved a moment before
+   * the screen draws it. Without this look, that drawing would count him as back from the settings ([settle]), and the
+   * question would be lost (cloud watch, 24 Dec 2026, K-ask-settings). false also drops what [sent] kept.
+   */
+  fun stillCalm(ctx: Context): Boolean {
+    if (!WatchState.workoutOpen(ctx) && !WatchState.lastLocked(ctx)) return true
+    dropSent(ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE))
+    return false
+  }
+
+  /**
    * Is the question about alerts still to come on this watch? Before Android 13 there is none, and nobody asks a member
    * whose newest workout was locked ([WatchState.lastLocked]): else the phone's countdown would stay off his watch for good.
    */

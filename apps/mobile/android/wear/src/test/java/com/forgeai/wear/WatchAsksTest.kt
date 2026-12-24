@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.wearable.DataMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -119,6 +121,35 @@ class WatchAsksTest {
     assertFalse(WatchAsks.settle(prefs()))
     assertFalse("the question comes back", prefs().getBoolean("askedExact", false))
     assertFalse(prefs().contains(WatchAsks.KEY_DONE))
+  }
+
+  /** K-ask-settings, 24 Dec 2026: the workout is saved, and the screen still draws the state from before it. */
+  @Test
+  fun theSavedWorkoutCountsBeforeTheScreenDrawsIt() {
+    WatchAsks.sent(prefs(), "askedExact")
+    assertTrue("no workout: he is back from the settings", WatchAsks.stillCalm(ctx))
+    assertEquals("and it is still to settle", "askedExact", WatchAsks.sentKey(prefs()))
+
+    // The main thread does not run here, so [WatchState.snapshot] is the old one, as in the first drawing.
+    val drawn = WatchState.snapshot
+    WatchSync.workout(ctx, workoutItem(locked = false), 1L)
+    assertSame("the screen still draws the old state", drawn, WatchState.snapshot)
+    assertFalse("a workout is open", WatchAsks.stillCalm(ctx))
+    assertNull("what he did in the settings is no answer", WatchAsks.sentKey(prefs()))
+    assertFalse("the question comes back", prefs().getBoolean("askedExact", false))
+  }
+
+  @Test
+  fun aLockedWorkoutIsNoCalmMomentEither() {
+    WatchSync.workout(ctx, workoutItem(locked = true), 1L)
+    assertFalse(WatchAsks.stillCalm(ctx))
+  }
+
+  private fun workoutItem(locked: Boolean) = DataMap().apply {
+    putBoolean("active", true)
+    putString("title", "Bench Press")
+    putString("set", "Set 2 of 4")
+    if (locked) putBoolean("locked", true)
   }
 
   /** The tests run on Android 14 (robolectric.properties). */

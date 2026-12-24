@@ -401,6 +401,8 @@ class MainActivity : ComponentActivity() {
         Log.i("ForgeWear", "questions wait $wait ms") // the checks K-ask-wait and K-ask-allow read it
         delay(wait)
         // Back from the watch's settings with no workout open: that question is answered ([WatchAsks.sent]).
+        // The first drawing after a start can still show the old state: the saved one decides ([WatchAsks.stillCalm]).
+        if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect
         if (WatchAsks.settle(prefs())) {
           refreshAsks()
           Bridging.sync(this@MainActivity) // the alerts question may be the one ([WatchAsks.alertsLeft])
