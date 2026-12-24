@@ -414,13 +414,13 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 15000
-# below: the menu button belongs to the newest card, where the page was left
+# below: the menu button belongs to the newest card, where the page was left (its name ends with the title of the workout)
 - scrollUntilVisible:
-    element: "More for .*"
+    element: "More for (?!this routine).*"
     centerElement: true
     timeout: 30000
 - tapOn:
-    text: "More for .*"
+    text: "More for (?!this routine).*"
     index: 0
 # TF-031: no scroll here, a swipe on the sheet's backdrop closes it.
 # in-view: the menu sheet opens over the Profile and holds every row on screen

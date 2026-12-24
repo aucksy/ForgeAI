@@ -174,6 +174,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^(View )?Chest-Supported T-Bar Row$"
     timeout: 15000
+# in-view: the first result row, seen by the check just above; nothing scrolls between
 - tapOn:
     text: "^(View )?Chest-Supported T-Bar Row$"
     index: 0
@@ -211,6 +212,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^(View )?Treadmill Run$"
     timeout: 15000
+# in-view: the first result row, seen by the check just above; nothing scrolls between
 - tapOn:
     text: "^(View )?Treadmill Run$"
     index: 0

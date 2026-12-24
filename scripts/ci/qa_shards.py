@@ -59,12 +59,12 @@ UAT_SPLIT = {
     # ends near the A..R chain of shard 1 (the floor; shard 1 now carries only u701, which needs part D).
     # Was (R-884/R-932): 6 shards of ~183-196 min each, so a whole run waited ~3 h 20 min.
     "2-gym-backup": "u358 u782b u727 u1014 u728 u704 u1131c",               # 57 + gate 20 + 49 + 17 = ~143 min (u1131c: R-1131)
-    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484 u705",               # 71 + 64 = ~135 (u705 moved here from shard 8: F597)
     "4-workout": "uatc u763 u461 u630 u444 uf438a u401",                     # W 16 + uatc 72 + 35 + F438 ~20 (guess until its first run) = ~143
     "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501 u1131",       # ~141 (u1131: R-1131)
     "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u420 u198 u404 u1131g",  # ~137 (u420: R-1133, u1131g: R-1131)
     "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u76 u580",     # ~135 (u580: R-1134)
-    "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 u705 upic u239 u1136a",  # ~141 (u1136a: R-1136)
+    "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 upic u239 u1136a",       # ~141 (u1136a: R-1136; upic + 5 min: F597)
     "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942 u1132 u862",  # + clip 10 = ~141 (u1132: R-1132; u862 moved here for u1131c)
 }
 # R-932: parts every whole run adds that are NOT in the uat chain. u701 runs in shard 1 after the A..R chain (it
