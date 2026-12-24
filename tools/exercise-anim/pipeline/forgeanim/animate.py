@@ -402,8 +402,6 @@ class Clip:
             W = S + u * reach
             du = (E - S).normalized(); fo = W - E
             h["_fk"] = (S, E, W, (fo - du * fo.dot(du)).normalized())
-            for b in self.FK_BONES:   # six solves a frame: no rounding may pile up in the bones' own place
-                self.rig.pose.bones[f"{b}.{s}"].location = (0, 0, 0)
             self.pose_arm_fk(s, h, T)
             # where the fist REALLY is (skin and bones), not where the hand control was asked to put it
             real = self.rig.matrix_world @ self.rig.pose.bones[f"wrist.{s}"].matrix @ self.G[s]
@@ -848,6 +846,8 @@ class Clip:
 
         def rotate_about(p, pivot, q):
             p.matrix = Matrix.Translation(pivot) @ q.to_matrix().to_4x4() @ Matrix.Translation(-pivot) @ p.matrix
+            if hasattr(self, "lever"):   # only the turn counts: a shift or stretch left on the bone made the arm 5 cm longer
+                p.location = (0, 0, 0); p.scale = (1, 1, 1)   # and is not saved per frame (24 Dec 2026)
             R.update()
         # a) point the upper arm (shoulder -> elbow)
         sh = R.world_head(rig, f"upperarm01.{s}")
