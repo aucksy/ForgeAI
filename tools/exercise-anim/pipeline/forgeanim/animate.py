@@ -384,14 +384,14 @@ class Clip:
     def pose_arm_lever(self, s, h, T, pole):
         """Put the fist exactly on its grip: two-bone solve in closed form (elbow toward `pole`, torso frame, left side
         values), then the same direct arm posing as `arm`. The fist sits off the wrist by an amount that depends on the
-        forearm's direction, so the wrist goal is corrected from what was reached (converges in 3-4 passes)."""
+        forearm's direction, so the wrist goal is corrected from what was reached (stops under 0.2 mm; a well bent arm needs about 8 passes)."""
         L1, L2, hoff = self.arm_lengths()
         goal = self.lever_grip(s)
         S = R.world_head(self.rig, f"upperarm01.{s}")
         pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
         pv = T.to_3x3() @ pv
         off = (S - goal).normalized() * hoff
-        for _ in range(6):
+        for _ in range(14):
             W = goal + off
             d = W - S; dist = d.length; u = d.normalized()
             reach = min(dist, (L1 + L2) * 0.9995)
