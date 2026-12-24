@@ -161,6 +161,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <ul>
 <li>Your name, mobile number and role in the gym. Your PIN is kept only in a coded form that cannot be turned back into the PIN.</li>
 <li>Sign-in records: who signed in, on which device, from which internet address, and when. Wrong attempts are recorded too.</li>
+<li>Browsers you signed in with: we keep a coded mark of each browser where you signed in, so we know it when you ask for a new PIN there.</li>
+<li>Requests for a new PIN: if you ask for a new PIN in a browser we do not know, we keep the kind of device and the times. You and the owners of your gym see them, so you can answer.</li>
 <li>WhatsApp checks: to start a gym or reset a PIN, you may send a WhatsApp message with a code to MettleUp's WhatsApp number. WhatsApp (Meta) tells us which number sent it. We check that it is your number, and keep only a coded form of it. MettleUp's WhatsApp number may then write back to say whether the check worked.</li>
 <li>WhatsApp from the desk: ready-made messages (fee reminders and pay links, invites, sign-in codes, a message to a member) open in the staff member's own WhatsApp and go from that phone to the person's number. WhatsApp (Meta) carries them.</li>
 <li>Alerts on staff browsers: if a staff member allows notifications, the gym's alerts (for example, who paid online) reach that browser through the browser maker's push service. The alert is encrypted for that one browser, so the push service cannot read it. Alerts are kept for up to 30 days.</li>
@@ -249,6 +251,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>Demo form on our website</td><td>12 months, unless you become a customer</td></tr>
 <tr><td>WhatsApp number checks</td><td>2 days</td></tr>
 <tr><td>Admin app sign-in records</td><td>7 days until 12 May 2027. From 13 May 2027, 1 year.</td></tr>
+<tr><td>Browsers where gym owners and staff signed in to the admin app (a coded mark)</td><td>90 days after the last use</td></tr>
+<tr><td>Requests for a new PIN in the admin app</td><td>14 days</td></tr>
 <tr><td>Alerts in the admin app</td><td>Up to 30 days</td></tr>
 <tr><td>AI Assistant requests</td><td>400 days. Then only the number of credits used stays.</td></tr>
 <tr><td>The internet address a gym was created from</td><td>1 year</td></tr>
@@ -360,6 +364,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <li>Sections 2 and 6: If the gym adds you as a member, the photo you added when joining stays as your member photo until the gym removes it.</li>
 <li>Section 5: The Apple row now says that Apple's TestFlight app gives you the iPhone test version of MettleUp, and sends us any crash reports or feedback you choose to share.</li>
 </ul>
+<p>Added after that, for gym owners and staff only: sections 4E and 6 now list the browsers you signed in with and requests for a new PIN.</p>
 <p>What changed on 15 December 2026:</p>
 <ul>
 <li>Sections 1 and 4A: you now need a MettleUp account to start using the app. You sign in with Google on Android and iPhone, or with Apple on iPhone. Accounts made earlier with a phone number keep working. If you used the app before, the app asks you once, and you can tap "Not now".</li>
@@ -589,6 +594,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <ul>
 <li>जिम में आपका नाम, मोबाइल नंबर और आपकी भूमिका। आपका PIN सिर्फ़ कोड में बदले हुए रूप में रखा जाता है, जिससे PIN वापस नहीं निकाला जा सकता।</li>
 <li>साइन इन के रिकॉर्ड: किसने साइन इन किया, किस डिवाइस पर, किस इंटरनेट पते से, और कब। गलत कोशिशें भी दर्ज होती हैं।</li>
+<li>जिन ब्राउज़र में आपने साइन इन किया: ऐसे हर ब्राउज़र का कोड में बदला हुआ निशान हम रखते हैं, ताकि जब आप वहाँ नया PIN माँगें तो हम उसे पहचान सकें।</li>
+<li>नए PIN की रिक्वेस्ट: अगर आप ऐसे ब्राउज़र में नया PIN माँगते हैं जिसे हम नहीं पहचानते, तो हम डिवाइस की किस्म और समय रखते हैं। आप और आपके जिम के मालिक इन्हें देखते हैं, ताकि आप जवाब दे सकें।</li>
 <li>WhatsApp से जाँच: जिम शुरू करने या PIN रीसेट करने के लिए, आप MettleUp के WhatsApp नंबर पर कोड वाला एक WhatsApp संदेश भेज सकते हैं। WhatsApp (Meta) हमें बताता है कि वह किस नंबर से आया। हम जाँचते हैं कि वह आपका नंबर है, और उसका सिर्फ़ कोड में बदला हुआ रूप रखते हैं। फिर MettleUp का WhatsApp नंबर जवाब में बता सकता है कि जाँच हुई या नहीं।</li>
 <li>डेस्क से WhatsApp: तैयार संदेश (फ़ीस की याद और भुगतान के लिंक, इनवाइट, साइन इन कोड, किसी मेंबर को संदेश) स्टाफ़ मेंबर के अपने WhatsApp में खुलते हैं और उसी फोन से उस व्यक्ति के नंबर पर जाते हैं। इन्हें WhatsApp (Meta) पहुँचाता है।</li>
 <li>स्टाफ़ के ब्राउज़र पर अलर्ट: अगर कोई स्टाफ़ मेंबर नोटिफ़िकेशन की इजाज़त देता है, तो जिम के अलर्ट (जैसे, किसने ऑनलाइन भुगतान किया) ब्राउज़र बनाने वाली कंपनी की push सेवा के ज़रिए उस ब्राउज़र तक पहुँचते हैं। अलर्ट सिर्फ़ उसी एक ब्राउज़र के लिए एन्क्रिप्ट होता है, इसलिए push सेवा उसे पढ़ नहीं सकती। अलर्ट ज़्यादा से ज़्यादा 30 दिन तक रखे जाते हैं।</li>
@@ -677,6 +684,8 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <tr><td>हमारी वेबसाइट का डेमो फ़ॉर्म</td><td>12 महीने, सिवाय तब जब आप हमारे ग्राहक बन जाएँ</td></tr>
 <tr><td>WhatsApp से नंबर की जाँच</td><td>2 दिन</td></tr>
 <tr><td>एडमिन ऐप के साइन इन रिकॉर्ड</td><td>12 मई 2027 तक 7 दिन। 13 मई 2027 से 1 साल।</td></tr>
+<tr><td>वे ब्राउज़र जिनमें जिम के मालिक और स्टाफ़ ने एडमिन ऐप में साइन इन किया (कोड में बदला हुआ निशान)</td><td>आखिरी इस्तेमाल के 90 दिन बाद तक</td></tr>
+<tr><td>एडमिन ऐप में नए PIN की रिक्वेस्ट</td><td>14 दिन</td></tr>
 <tr><td>एडमिन ऐप के अलर्ट</td><td>ज़्यादा से ज़्यादा 30 दिन</td></tr>
 <tr><td>AI Assistant की रिक्वेस्ट</td><td>400 दिन। उसके बाद सिर्फ़ इस्तेमाल हुए क्रेडिट की गिनती रहती है।</td></tr>
 <tr><td>वह इंटरनेट पता जिससे जिम बनाया गया</td><td>1 साल</td></tr>
@@ -732,6 +741,7 @@ blockquote{border-left:4px solid var(--line);margin:0;padding:4px 14px}
 <li>सेक्शन 2 और 6: अगर जिम आपको मेंबर के तौर पर जोड़ता है, तो जॉइन करते समय जोड़ी गई आपकी फ़ोटो आपकी मेंबर फ़ोटो बनी रहती है, जब तक जिम उसे हटा न दे।</li>
 <li>सेक्शन 5: Apple वाली लाइन अब बताती है कि Apple का TestFlight ऐप आपको MettleUp का iPhone टेस्ट वर्ज़न देता है, और आप जो क्रैश रिपोर्ट या फीडबैक शेयर करना चुनें, वह हमें भेजता है।</li>
 </ul>
+<p>इसके बाद जोड़ा गया, सिर्फ़ जिम के मालिक और स्टाफ़ के लिए: सेक्शन 4E और 6 अब बताते हैं कि आपने किन ब्राउज़र में साइन इन किया, और नए PIN की रिक्वेस्ट।</p>
 <p>15 दिसंबर 2026 को क्या बदला:</p>
 <ul>
 <li>सेक्शन 1 और 4A: ऐप इस्तेमाल करना शुरू करने के लिए अब MettleUp खाता ज़रूरी है। आप Android और iPhone पर Google से, या iPhone पर Apple से साइन इन करते हैं। फोन नंबर से पहले बने खाते चलते रहते हैं। अगर आपने ऐप पहले इस्तेमाल किया है, तो ऐप एक बार पूछता है, और आप "Not now" दबा सकते हैं।</li>

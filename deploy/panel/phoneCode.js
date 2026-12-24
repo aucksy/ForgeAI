@@ -15,6 +15,8 @@
 // 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with WhatsApp and the Become a
 // member page, F465: a gym's Wi-Fi is one address); for everyone PHONE_CODE_DAILY_CAP (default 200) a
 // day (India day), which switches sending off and logs loudly. Only Indian mobiles (+91, 10 digits, 6-9).
+// These are the limits of the codes WE send. "Verify with WhatsApp" costs nothing and counts in its own way
+// (phoneInbound.js, LIMITS).
 // A hidden "website" box catches simple bots (the same trap as the demo and friend forms).
 //
 // NOBODY LEARNS WHO HAS AN ACCOUNT. For 'pin' the answer is the same whether the number has an account or
@@ -104,6 +106,36 @@ export function sameText(a, b) {
 export const codeHash = (secret, id, code) => hmacHex(secret, `code:${id}:${code}`);
 export const phoneKey = (secret, phone) => hmacHex(secret, `phone:${phone}`);
 export const ipKey = async (secret, ip) => (await hmacHex(secret, `ip:${ip}`)).slice(0, 32);
+
+/**
+ * One form for one network, as the gym server has it (supabase 0178 _ip_form): an IPv4 as it is, an IPv4 inside IPv6 as
+ * that IPv4, any other IPv6 as its first 64 bits ("2001:db8:0:1::/64"). Text that is no address stays as it is. PURE.
+ */
+export function callerNet(ip) {
+  const text = String(ip ?? '');
+  const t = text.trim().toLowerCase();
+  const v4 = (s) => {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+    const n = m ? m.slice(1).map(Number) : null;
+    return n && n.every((x) => x <= 255) ? n : null;
+  };
+  const plain = v4(t);
+  if (plain) return plain.join('.');
+  // An IPv4 at the end ("::ffff:1.2.3.4") becomes its two groups.
+  const cut = t.lastIndexOf(':') + 1;
+  const end = v4(t.slice(cut));
+  const six = end ? `${t.slice(0, cut)}${((end[0] << 8) | end[1]).toString(16)}:${((end[2] << 8) | end[3]).toString(16)}` : t;
+  const halves = six.split('::');
+  if (!six.includes(':') || halves.length > 2) return text;
+  const [head, rest] = halves.map((h) => (h ? h.split(':') : []));
+  const missing = 8 - head.length - (rest ? rest.length : 0);
+  if (rest ? missing < 1 : missing !== 0) return text;
+  const groups = [...head, ...Array(missing).fill('0'), ...(rest ?? [])];
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return text;
+  const n = groups.map((g) => parseInt(g, 16));
+  if (n.slice(0, 5).every((g) => g === 0) && n[5] === 0xffff) return [n[6] >> 8, n[6] & 255, n[7] >> 8, n[7] & 255].join('.');
+  return `${n.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64`;
+}
 
 /** The proof the gym server checks (0061 _phone_proof). */
 export async function makeProof(secret, purpose, phone, nowMs, nonce = hex(crypto.getRandomValues(new Uint8Array(16)))) {
