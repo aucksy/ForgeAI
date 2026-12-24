@@ -255,7 +255,7 @@ test('limits as asking for a code: 1 a minute, 3 an hour per number; 10 an hour 
 }));
 
 // F465 (21 Dec 2026): a gym's Wi-Fi is one network address. Members verifying with WhatsApp ('member', the app) and
-// the "Become a member" page ('join') get 60 starts an hour per address; owner PIN reset and gym sign-up keep 10.
+// the "Become a member" page ('join') share 200 starts an hour per address; owner PIN reset and gym sign-up keep 10.
 const nthNumber = (i) => `9${String(100000000 + i).slice(-9)}`; // 9100000000, 9100000001, ...
 async function startsFrom(s, purpose, n, ip = '10.7.7.7') {
   const out = [];
@@ -269,22 +269,34 @@ test('F465: the 11th member on gym Wi-Fi can verify with WhatsApp', quiet(async 
   assert.deepEqual(r.map((x) => x.status), Array(11).fill(200));
 }));
 
-test('F465: the 61st member start on one network is refused with BUSY_HERE', quiet(async () => {
+test('F465: member starts 1 to 200 on one network pass, the 201st is refused with BUSY_HERE', quiet(async () => {
   const s = setup();
-  const r = await startsFrom(s, 'member', 61);
-  assert.deepEqual(r.slice(0, 60).map((x) => x.status), Array(60).fill(200));
-  assert.equal(r[60].status, 429);
-  assert.deepEqual(r[60].body, { error: 'BUSY_HERE' });
+  const r = await startsFrom(s, 'member', 201);
+  assert.deepEqual(r.slice(0, 200).map((x) => x.status), Array(200).fill(200));
+  assert.equal(r[200].status, 429);
+  assert.deepEqual(r[200].body, { error: 'BUSY_HERE' });
   // Another network is not affected.
-  assert.equal((await startFor(s, nthNumber(99), 'member', { now: T0 + 70_000, ip: '10.1.1.1' })).status, 200);
+  assert.equal((await startFor(s, nthNumber(99), 'member', { now: T0 + 210_000, ip: '10.1.1.1' })).status, 200);
 }));
 
-test('F465: the "Become a member" page (join) gets 60 an hour and keeps its own TOO_MANY words', quiet(async () => {
+test('F465: the app and the "Become a member" page (join) are counted together: 100 and 100 pass, the next join is refused with BUSY_HERE', quiet(async () => {
   const s = setup();
-  const r = await startsFrom(s, 'join', 61);
-  assert.equal(r[10].status, 200);
-  assert.equal(r[60].status, 429);
-  assert.deepEqual(r[60].body, { error: 'TOO_MANY' });
+  const r = [];
+  for (let i = 0; i < 201; i++) r.push(await startFor(s, nthNumber(i), i % 2 ? 'member' : 'join', { now: T0 + i * 1000, ip: '10.7.7.7' }));
+  assert.deepEqual(r.slice(0, 200).map((x) => x.status), Array(200).fill(200));
+  assert.equal(r[200].status, 429);
+  assert.deepEqual(r[200].body, { error: 'BUSY_HERE' });
+}));
+
+test('F465 still works: on a busy network one number keeps 1 a minute and 3 an hour, with the words of the number', quiet(async () => {
+  const s = setup();
+  await startsFrom(s, 'member', 60);
+  const at = (min) => ({ now: T0 + min * 60_000, ip: '10.7.7.7' });
+  assert.equal((await startFor(s, nthNumber(900), 'join', at(2))).status, 200);
+  assert.equal((await startFor(s, nthNumber(900), 'join', at(2.5))).body.error, 'TOO_SOON');
+  assert.equal((await startFor(s, nthNumber(900), 'join', at(4))).status, 200);
+  assert.equal((await startFor(s, nthNumber(900), 'join', at(6))).status, 200);
+  assert.deepEqual((await startFor(s, nthNumber(900), 'join', at(8))).body, { error: 'TOO_MANY' });
 }));
 
 test('F465 still works: owner PIN reset and gym sign-up keep 10 an hour per address', quiet(async () => {
@@ -298,12 +310,12 @@ test('F465 still works: owner PIN reset and gym sign-up keep 10 an hour per addr
 }));
 
 test('F465: a busy gym Wi-Fi never stops the owner: members and owner are counted apart, both ways', quiet(async () => {
-  for (const [busy, busyN, other] of [['member', 60, 'pin'], ['join', 60, 'signup'], ['pin', 10, 'member']]) {
+  for (const [busy, busyN, other] of [['member', 200, 'pin'], ['join', 200, 'signup'], ['pin', 10, 'member']]) {
     const s = setup();
     const r = await startsFrom(s, busy, busyN);
     assert.equal(r[busyN - 1].status, 200, busy);
     // Another person on the same address.
-    assert.equal((await startFor(s, nthNumber(500), other, { now: T0 + 100_000, ip: '10.7.7.7' })).status, 200, `${other} after ${busyN} ${busy}`);
+    assert.equal((await startFor(s, nthNumber(500), other, { now: T0 + 210_000, ip: '10.7.7.7' })).status, 200, `${other} after ${busyN} ${busy}`);
   }
 }));
 
