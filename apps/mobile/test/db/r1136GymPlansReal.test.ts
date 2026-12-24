@@ -25,9 +25,10 @@ const store = vi.hoisted(() => ({
   removeItem: async (k: string) => void h.mem.delete(k),
   multiRemove: async (ks: string[]) => ks.forEach((k) => h.mem.delete(k)),
 }));
-vi.mock('@react-native-async-storage/async-storage', () => ({ default: store }));
-// vitest aliases react-native and async-storage to ONE stub file: this stand-in carries both.
-vi.mock('react-native', () => ({
+// vitest aliases react-native, async-storage and the file system to ONE stub file: this one stand-in carries them all.
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  documentDirectory: 'file:///docs/',
+  cacheDirectory: 'file:///cache/',
   default: store,
   Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },

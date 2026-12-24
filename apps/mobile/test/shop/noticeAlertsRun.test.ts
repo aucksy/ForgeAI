@@ -7,7 +7,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mem = new Map<string, string>();
+// vitest aliases react-native and async-storage to ONE stub file: this one stand-in carries both.
 vi.mock('@react-native-async-storage/async-storage', () => ({
+  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   default: {
     getItem: async (k: string) => mem.get(k) ?? null,
     setItem: async (k: string, v: string) => void mem.set(k, v),
@@ -35,6 +38,8 @@ vi.mock('@/shop/askReplySync', () => ({ checkReplyAlerts: async () => [], rememb
 const rem = vi.hoisted(() => ({ refreshes: 0 }));
 // A plain stand-in: the real module pulls in react-native, which this file's storage stand-in replaces.
 vi.mock('@/shop/gymReminders', () => ({ refreshGymRemindersIfOld: async () => void (rem.refreshes += 1) }));
+// The server's client brings a web address package that needs a real phone; no test here asks a server.
+vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no server in this test'); }, hasSupabase: () => false }));
 // The server's count of unread gym replies in "Message your gym"; null: no internet.
 const talk = vi.hoisted(() => ({ unread: null as number | null }));
 vi.mock('@/shop/gymApi', async (orig) => ({
