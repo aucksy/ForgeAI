@@ -1,8 +1,9 @@
 // R-595 (16 Nov 2026, supabase 0097): the direct-read record. pgaudit writes an "AUDIT:" line into Supabase's
 // Postgres log for every read or change made with the Supabase OWNER login (the role postgres: the dashboard's
 // SQL editor and table editor, psql, the MCP). Supabase keeps that log about 1 day on the free plan. Every 10
-// minutes (worker.js everyMinute) this asks Supabase's Management API for the AUDIT lines it has not seen yet,
-// makes one item per statement, and hands them to the gym server (hq_db_reads_ingest), which keeps them 2 years
+// minutes (worker.js everyMinute) this checks the cursor, and when the record is 30 minutes behind it asks
+// Supabase's Management API for the AUDIT lines it has not seen yet (R-1262: every log query counts against the
+// free allowance), makes one item per statement, and hands them to the gym server (hq_db_reads_ingest), which keeps them 2 years
 // and shows the gym owner the ones that touched the gym. This Worker reaches the gym server as service_role, which
 // pgaudit does not log, so its own calls never come back as looks.
 // Off, quietly: no SUPABASE_LOGS_TOKEN (a Supabase access token scoped to this one project with only the
@@ -20,6 +21,8 @@ export function readLogDue(nowMs) {
 export const LOG_REACH_MS = (23 * 60 + 50) * 60 * 1000;
 /** Lines can take a moment to reach the log store: a pull covers up to 2 minutes ago. */
 export const SETTLE_MS = 2 * 60 * 1000;
+// Every log query counts a whole day of log against Supabase's free allowance, so a fresh record is left alone.
+export const MIN_BEHIND_MS = 30 * 60 * 1000;
 export const LIMIT = 1000;
 const TEXT_MAX = 2000;
 /** The schemas that hold gym or member data. Reads of anything else (catalog, extensions) are not kept. */
@@ -242,6 +245,20 @@ export async function runReadLog(env, { fetchImpl = fetch, now = Date.now() } = 
     return { calls, skipped: 'error' };
   }
   const covered = Date.parse(String((cursor && cursor.coveredTo) || ''));
+  // A normal pull ends on a whole minute; a full answer ends 1 ms before its last line and is never skipped.
+  if (Number.isFinite(covered) && covered % 60000 === 0 && now - covered < MIN_BEHIND_MS) {
+    // No log query. The empty hand-over is where the server checks that the record is still switched on.
+    const at = new Date(covered).toISOString();
+    try {
+      calls += 1;
+      const r = await rpc(env, 'hq_db_reads_ingest', { p_items: [], p_from: at, p_covered_to: at, p_error: null }, { fetchImpl });
+      if (r && r.auditOn === false) console.log('[read-log] the record is switched off', JSON.stringify(r));
+    } catch (e) {
+      console.error('[read-log] switch check failed', e instanceof Error ? e.message : 'error');
+      return { calls, skipped: 'error' };
+    }
+    return { calls, skipped: 'nothing-new' };
+  }
   const until = Math.floor((now - SETTLE_MS) / 60000) * 60000;
   const since = Math.max(Number.isFinite(covered) ? covered : now - LOG_REACH_MS, now - LOG_REACH_MS);
   if (until <= since) return { calls, skipped: 'nothing-new' };

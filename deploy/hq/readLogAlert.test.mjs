@@ -255,7 +255,7 @@ test('the every-minute run notes a failed pull at :03 (and only then)', async ()
   const fetchImpl = async (url) => {
     const u = new URL(String(url));
     if (u.hostname === 'api.supabase.com') return new Response('{"message":"Unauthorized"}', { status: 401 });
-    if (u.pathname === '/rest/v1/rpc/hq_db_reads_cursor') return new Response(JSON.stringify({ coveredTo: '2026-11-16T08:30:00.000Z' }), { status: 200 });
+    if (u.pathname === '/rest/v1/rpc/hq_db_reads_cursor') return new Response(JSON.stringify({ coveredTo: '2026-11-16T08:00:00.000Z' }), { status: 200 });
     if (u.pathname === '/rest/v1/rpc/hq_db_reads_ingest') return new Response('{"added":0,"dropped":0,"auditOn":true}', { status: 200 });
     return new Response('[]', { status: 200 });
   };

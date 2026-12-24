@@ -12,3 +12,13 @@
 | Tasks 1.1 unclear; no "no cursor" test | Tasks 1.1 rewritten |
 | Comments, map name | Tasks 1.4, 2.1 |
 | Lane | Full |
+
+# Code review of the built diff, fresh helper, 24 Dec 2026
+No real bug: no lost lines on the 1-day log, the alarm is later but not silenced, no test fails or passes by clock luck.
+| Finding | Answer |
+|---|---|
+| Failure email up to 20 minutes later | Accepted in design.md |
+| The retry test would pass even if a failure moved the cursor | Assertion added |
+| The new error branch had no test | Test added |
+| "Switched off" no longer logged on a skipped run | Logged again |
+| A full answer ending 1 ms after a whole minute is skipped once | Accepted: a later read, nothing lost |

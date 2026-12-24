@@ -1,0 +1,70 @@
+{
+  "id": "R-1262",
+  "title": "The server reads Supabase's log every 30 minutes",
+  "lane": "full",
+  "family": "a scheduled job spends a free-plan allowance by asking too often, and nothing watches that allowance",
+  "findings": [
+    "openspec/changes/log-reader-reads-less"
+  ],
+  "approved_by": "\"Build it, but just double check with the MetalUp Agents Manager chat once that is managing all these build decisions. I do prefer that you can build it in the chat. I don't mind, but do double check and get that permission from the manager.\" (owner, 24 Dec 2026); MettleUp Agents Manager: yes, build in this chat, 24 Dec 2026",
+  "status": "active",
+  "session_id": "d1d0a19b-ae97-402a-89df-c697924edeb1",
+  "dark": false,
+  "plan": "openspec/changes/log-reader-reads-less/design.md",
+  "file_boundary": [
+    "deploy/hq/readLog.js",
+    "deploy/hq/readLog.test.mjs",
+    "deploy/hq/readLogAlert.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    "docs/system-map/features.json",
+    "docs/changes/R-1262.json",
+    "docs/CLAUDE-NOTES.md",
+    "openspec/changes/log-reader-reads-less"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a server job; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/log-reader-reads-less/proposal.md: the only scheduled log reader in the code"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/log-reader-reads-less/design.md; no screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/log-reader-reads-less/review.md; critic and promise check, 24 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

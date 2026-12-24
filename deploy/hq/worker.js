@@ -335,7 +335,7 @@ async function minuteJobs(env, deps, firstSpent) {
       console.error(`[hq-cron] ${name} feed failed`, e instanceof Error ? e.message : 'error');
     }
   }
-  // R-595 (0097): every 10 minutes, the owner login's direct reads from Supabase's log into the gym server (readLog.js;
+  // R-595 (0097): checked every 10 minutes, the log read every 30 (R-1262): the owner login's direct reads from Supabase's log into the gym server (readLog.js;
   // off until the SUPABASE_LOGS_TOKEN secret is set; at most 4 calls, never throws).
   // R-601: then when the pulls started failing (or that they work again) is noted in KV (readLogAlert.js, never throws).
   if (readLogDue(feedDeps.now)) {
