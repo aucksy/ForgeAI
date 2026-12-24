@@ -198,6 +198,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-simpler-link-page',
       // member-edit-own-fields (R-829, part A): waits only for its own panel deploy.
       'pending-member-edit-own-fields',
+      // R-829 (part B): waits only for its own panel deploy.
+      'pending-pass-visits',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
