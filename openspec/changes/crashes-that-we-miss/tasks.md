@@ -8,7 +8,7 @@ Read design.md first (D1 to D11). "Red first" = the test is seen red before the 
 - [x] 1.3 (cloud proof open) `apps/mobile/android/app/proguard-rules.pro` and `.github/workflows/release-apk.yml` as D10; the published files list gets `mettleup-*.mapping.txt` in both places that list `mettleup-*.js.map`. Update scripts/ci/test_release_run.py for the new file. Proof: that test in CI.
 
 ## 2. iPhone part (apps/mobile)
-- [ ] 2.1 New `apps/mobile/modules/forge-crash/ios/ForgeCrash.podspec` and `ForgeCrashModule.swift` as D4, with the separate class `CrashSubscriber: NSObject`. `testCrash` does nothing on iPhone. Proof: the cloud build of 3.1.
+- [x] 2.1 (cloud proof open) New `apps/mobile/modules/forge-crash/ios/ForgeCrash.podspec` and `ForgeCrashModule.swift` as D4, with the separate class `CrashSubscriber: NSObject`. `testCrash` does nothing on iPhone. Proof: the cloud build of 3.1.
 - [ ] 2.2 `.github/workflows/ios-release.yml`: after the archive step, keep `MettleUp.xcarchive/dSYMs` as artifact `iphone-dsyms`, retention-days 90. Proof: scripts/ci tests of the workflows in CI; the artifact is read after the next iPhone upload.
 - [ ] 2.3 `docs/ios/PARITY.yaml`: new entry `crash-reports-phone-part`, android done, ios done, covers `forge-crash.collect`, `forge-crash.done`, `forge-crash.testCrash`, reason: "iPhone reads Apple's own crash reports. Not seen on iPhone: the app closed because memory is full." Proof: scripts/ci/ios_parity.py in CI.
 
@@ -50,3 +50,5 @@ Read design.md first (D1 to D11). "Red first" = the test is seen red before the 
 - 1.1: exits count from the stamp up to now, and the stamp is always set to now, so a wrong clock cannot silence the reports for ever or tell one twice. The stamp is set even when nothing new is found.
 - 1.1, for 4.5: `app` can be empty (a start that failed before our provider ran; an exit with no version). JS must still send it. `name` can be empty too for kind `native` when Android gives no signal.
 - 1.2: `ci.yml` job "watch-tests" does not run the new tests; only wear-build.yml does, as the plan says. So a land/ push does not run them.
+- 2.1, for 4.5: when Apple's tree of code places is too deep to write (an endless call of itself), the line comes without `tree`. JS must take a line with no `tree`.
+- 2.1: Apple marks this MetricKit interface as old from iPhone system 27.3 (new name `MetricManager`). It still works; the build may show a warning.
