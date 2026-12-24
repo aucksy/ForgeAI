@@ -172,6 +172,14 @@ Change:
    spamming, the loud log shows it, and 0 live users today. Re-check at 100 active users.
 6. Real ceiling (C2): one member may use 2-3 starts (phone sign-in, gym verify, "Start again"), so 60 starts is about
    20-30 new members an hour from one Wi-Fi.
+7. 24 Dec 2026: 200 instead of 60, because the app and the join page share the count and 60 people in one hour can use
+   120 to 180 starts. 200 is about 70-100 members an hour. Risk B7 grows with it: from one address a stranger can use up
+   the 3 an hour of about 66 numbers (20 before). Accepted: it costs no money, each number keeps its own limits, the
+   loud log starts at 30, and those people can still join at the desk. 'join' sends BUSY_HERE from now on (step 2,
+   Wave 2), because its old words ("Too many tries for this number today") blamed the number and sent the person away
+   for a day. A join page that was open before the deploy, and an app without the new words (step 3 is not in any app
+   yet), show their general words for it ("That did not work. Try again." in the app). The next step has its own limits, not changed here: 100 sends of
+   the join page a day for one address and for one gym (0173).
 
 ## R-850 slice 1: help questions per gym and person
 
