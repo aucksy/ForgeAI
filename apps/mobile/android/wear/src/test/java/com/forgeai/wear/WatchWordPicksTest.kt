@@ -26,16 +26,18 @@ class WatchWordPicksTest {
   }
 
   @Test fun theRestScreenSaysWhichSetIsNext() {
-    assertEquals("Next: set 3 of 4, 62.5 kg × 8", WatchCopy.restNext(card("Set 3 of 4"), warm = false))
-    assertEquals("Next: final set, 62.5 kg × 8", WatchCopy.restNext(card("Set 4 of 4"), warm = false))
+    // R-1177 (F604): never which set it is, only what kind it is.
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card("Set 3 of 4"), warm = false))
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card("Set 4 of 4"), warm = false))
+    assertEquals("Next: drop set, 40 kg × 10", WatchCopy.restNext(card("Set 4 of 4 · drop", "40 kg × 10"), warm = false))
     assertEquals("Next: warm-up, 20 kg × 10", WatchCopy.restNext(card("Warm-up 1 of 2", "20 kg × 10"), warm = true))
     // No set count from the phone: the numbers alone.
     assertEquals("Next: 62.5 kg × 8", WatchCopy.restNext(card(""), warm = false))
     assertNull(WatchCopy.restNext(card("Set 3 of 4", ""), warm = false))
   }
 
-  @Test fun theSetScreenKeepsItsSetCount() {
-    // "Final set" is only for the rest screen; the set screen still reads "Set 4 of 4".
+  @Test fun theCardKeepsThePhonesLabel() {
+    // R-1177: the label stays for the rules of the watch; no logging page draws it.
     assertEquals("Set 4 of 4", card("Set 4 of 4").setLabel)
   }
 

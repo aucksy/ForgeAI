@@ -153,7 +153,7 @@ class WatchLayoutTest {
   @Test
   fun theOrangeLineNamesTheNextSetWithItsNumbers() {
     val goal = "62.5 kg × 8"
-    assertEquals("Next: set 3 of 4, 62.5 kg × 8", WatchCopy.restLine(nextCard("Set 3 of 4", goal), warm = false, nextKnown = true, waitedMs = 0L))
+    assertEquals("Next: 62.5 kg × 8", WatchCopy.restLine(nextCard("Set 3 of 4", goal), warm = false, nextKnown = true, waitedMs = 0L))
     // Every form is the line of the older screen, word for word.
     for (set in listOf("Set 3 of 4", "Set 4 of 4", "Warm-up 1 of 2", "")) for (warm in listOf(false, true)) {
       val c = nextCard(set, goal)
@@ -165,13 +165,16 @@ class WatchLayoutTest {
   fun theOrangeLineNamesTheNextSetWithoutNumbers() {
     fun line(set: String, warm: Boolean = false) = WatchCopy.restLine(nextCard(set), warm, nextKnown = true, waitedMs = 0L)
     assertEquals("Next: warm-up", line("Warm-up 1 of 2", warm = true))
-    assertEquals("Next: final set", line("Set 3 of 3"))
-    assertEquals("Next: set 1 of 3", line("Set 1 of 3"))
-    // The warm-up first, then the final set, then "set x of y".
+    // R-1177: never which set it is, also not "final set".
+    assertEquals("Next set", line("Set 3 of 3"))
+    assertEquals("Next set", line("Set 1 of 3"))
+    // The kind of the set: a warm-up first, then a drop set.
     assertEquals("Next: warm-up", line("Set 3 of 3", warm = true))
     assertEquals("Next: warm-up", line("Set 1 of 3", warm = true))
-    // The next set is known, but the phone's words have no "Set x of y".
-    assertEquals("End rest", line("Drop set"))
+    assertEquals("Next: drop set", line("Set 2 of 2 · drop"))
+    assertEquals("Next: drop set", line("Drop set"))
+    // The phone named no set.
+    assertEquals("End rest", line(""))
   }
 
   @Test
