@@ -37,6 +37,11 @@ Exit 0 = push, 1 = a check failed (each printed), 2 = refused direct push to mai
 2026: on a full laptop it crashed and said "push allowed", also for main) stops a push to main with exit 1, "run it
 again"; a push to another branch goes on with a loud line, because land CI runs every check before main moves.
 
+  5. F614 (24 Dec 2026): the same checks can run in the cloud first (scripts/ci/quick_check.py <topic>). A push to
+     check/<topic> starts none of them here; `--cloud <topic>` runs check_push() there, strict (a crash, a time-out or an
+     unknown range is red). A push to land/, try/, build/ or lab/ then skips 3 and 4 when GitHub shows a green quick
+     check of this exact commit and base; the fault-log holds always run here. Main and releases never skip.
+
 Run by hand: python scripts/ci/prepush_fast.py --sha HEAD --ref refs/heads/land/x   (or --plan to list the steps)
 The try-out's checks job: python3 scripts/ci/prepush_fast.py --ci-steps --base <sha>   (every step whose READS the
 diff <sha>..HEAD touches, no time limit; one line per step: passed|failed; exit 1 when any failed)
@@ -55,6 +60,8 @@ import tempfile
 import time
 from fnmatch import fnmatch
 
+import quick_check
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
@@ -63,6 +70,8 @@ ZERO = "0" * 40
 # left to the try-out (lab/ pushes) or land CI, with one line saying so.
 STEP_TIMEOUT = 60
 TEST_TIMEOUT = 120
+CLOUD_TIMEOUT = 240  # F614: one step on the cloud machine (the slowest took 39 s on 24 Dec 2026)
+CLOUD_VITEST = 6  # F614: changed vitest files run alone there (here: one)
 COPY_TIMEOUT = 300  # R-1222: making the clean copy of the pushed commit took over 60 s on a full laptop
 # R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): steps NEVER left to CI for being
 # slow. The check that compares tests with the changed code gets this many seconds; if it still does not finish, the
@@ -260,7 +269,7 @@ NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
 
 
-def alone_plan(files, has_node, has_modules):
+def alone_plan(files, has_node, has_modules, most_vitest=1):
     """Which new or changed test files run alone here: {"run": [{kind, file}], "left": [files land CI runs]}. PURE."""
     run, left, vitest = [], [], 0
     for f in files:
@@ -269,12 +278,17 @@ def alone_plan(files, has_node, has_modules):
         elif NODE_TEST.match(f):
             (run.append({"kind": "node", "file": f}) if has_node and has_modules else left.append(f))
         elif VITEST.match(f):
-            if has_node and has_modules and vitest == 0:
+            if has_node and has_modules and vitest < most_vitest:
                 run.append({"kind": "vitest", "file": f})
                 vitest += 1
             else:
                 left.append(f)
     return {"run": run, "left": left}
+
+
+def needs_js(files):
+    """PURE. True when a check of these changed files needs node_modules (F614: only then the cloud installs them)."""
+    return any(NODE_TEST.match(f) or VITEST.match(f) or f in HELP_FILES for f in files)
 
 
 # ---------------------------------------------------------------- doing it
@@ -439,8 +453,9 @@ def must_run_name(cmd):
     return R1050 if "changed_words_guard.py" in cmd or "fixed_dates_guard.py" in cmd else None
 
 
-def run_extra(work, files, python, node, base, sha, quick_names=None):
-    """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed)."""
+def run_extra(work, files, python, node, base, sha, quick_names=None, strict=False):
+    """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed). strict (the cloud): a line
+    that did not finish is a problem."""
     import shlex
     ci = os.path.join(work, ".github", "workflows", "ci.yml")
     if quick_names is None:
@@ -464,6 +479,9 @@ def run_extra(work, files, python, node, base, sha, quick_names=None):
         rc, out = run_capture(argv, work, env, MUST_RUN[name] if name else TEST_TIMEOUT)
         if rc is None and name:
             problems.append(on_timeout(name, "")[1])
+            continue
+        if rc is None and strict:
+            problems.append(f"{c}: did not finish in {TEST_TIMEOUT} s")
             continue
         if rc is None:
             print(f"  {c}: over {TEST_TIMEOUT} s here; land CI runs it", flush=True)
@@ -528,8 +546,9 @@ def paper_only(files):
 
 def clean_env(node=""):
     """The environment for the checks: git sets GIT_DIR, GIT_INDEX_FILE and more for its hooks, and a check that makes
-    its own little repo (test_release_speed, test_land) would then write into THIS repo's index. Drop them all."""
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    its own little repo (test_release_speed, test_land) would then write into THIS repo's index. Drop them all. The hook's
+    own MU_ names too (F614): a self-test must not write a line in the upload log."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("GIT_", "MU_"))}
     env["PYTHONIOENCODING"] = "utf-8"
     if node:
         env["PATH"] = os.path.dirname(node) + os.pathsep + env.get("PATH", "")
@@ -656,15 +675,15 @@ def syntax_plan(flows, engine, maestro_version, pin):
     return ("run", engine)
 
 
-def run_syntax(work, files, python):
+def run_syntax(work, files, python, engine=None):
     """The flow syntax check on the push's changed flows: problem lines (printed notes otherwise)."""
     sys.path.insert(0, HERE)
     import flow_syntax
     flows = [f for f in files if FLOW_FILE.match(f)]
-    version = ""
-    if flow_syntax.DEFAULT_ENGINE == "maestro" and shutil.which("maestro"):
+    engine, version = engine or flow_syntax.DEFAULT_ENGINE, ""
+    if engine == "maestro" and shutil.which("maestro"):
         rc, version = run_capture(["maestro", "--version"], work, clean_env(), 30)
-    plan = syntax_plan(flows, flow_syntax.DEFAULT_ENGINE, version, flow_syntax.MAESTRO_PIN)
+    plan = syntax_plan(flows, engine, version, flow_syntax.MAESTRO_PIN)
     if plan is None:
         return []
     if plan[0] == "note":
@@ -696,9 +715,9 @@ def ci_steps(base, python, node="", work=ROOT):
     return worst
 
 
-def run_alone(work, files, python, node):
+def run_alone(work, files, python, node, most_vitest=1):
     has_modules = os.path.isdir(os.path.join(work, "node_modules"))
-    plan = alone_plan(files, bool(node), has_modules)
+    plan = alone_plan(files, bool(node), has_modules, most_vitest)
     problems = []
     env = clean_env(node)
     for t in plan["run"]:
@@ -804,16 +823,24 @@ def ci_before(ref, remote_sha, merge_base, parent, forced=False):
     return parent
 
 
-def check_push(p, python, node, fetch=True):
+def check_push(p, python, node, fetch=True, cloud=False):
+    """0 = push, 1 = a check failed, 2 = refused push to main. cloud=True (F614, --cloud): the same checks on the cloud
+    machine, where nothing is skipped or guessed. p["where"] says where the checks ran (the upload log reads it)."""
     sha, ref = p["sha"], p["ref"]
+    p["where"] = "laptop"
     print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
-    if fetch:
+    if ref.startswith(quick_check.HEADS + quick_check.CHECK) and not cloud:
+        p["where"] = "cloud"
+        print("  the quick checks run in the cloud (F614); nothing lands from check/", flush=True)
+        return 0
+    if fetch and not os.environ.get("MU_MAIN_FETCHED"):  # F614: the shared hook fetched main seconds ago
         try:
             subprocess.run(["git", "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main"],
                            cwd=ROOT, capture_output=True, timeout=20)
         except subprocess.TimeoutExpired:
             print("  (could not fetch main in 20 s: using the local copy of origin/main)")
-    ask = must_git if to_main(ref) else git  # main: an error stops the push, it never makes the range smaller
+    # main and the cloud: an error stops the push, it never makes the range smaller
+    ask = must_git if to_main(ref) or cloud else git
     base = ask("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
     if not base:
         raise RuntimeError("git cannot say where this push starts")
@@ -830,7 +857,7 @@ def check_push(p, python, node, fetch=True):
             return 2
     files = [f for f in must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
     before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base,
-                       forced=p["remote_sha"] != ZERO and git("merge-base", p["remote_sha"], sha) != p["remote_sha"])
+                       forced=cloud or p["remote_sha"] != ZERO and git("merge-base", p["remote_sha"], sha) != p["remote_sha"])
     if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
         before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
     import test_faults as tf
@@ -854,6 +881,13 @@ def check_push(p, python, node, fetch=True):
     if hold:
         print(hold)
         return 1
+    if not cloud and quick_check.may_use_proof(ref):
+        why, run = quick_check.missing_proof(sha, base, quick_check.kind_of(ref[len(quick_check.HEADS):]))
+        if run:
+            p["where"] = "cloud"
+            print(f"prepush_fast (F614): clean in the cloud (run {run}): this commit, this base", flush=True)
+            return 0
+        print(f"  not from the cloud ({why}): the checks run here", flush=True)
     head = must_git("rev-parse", "HEAD")
     dirty = must_git("status", "--porcelain", "--untracked-files=no")
     work, tmp = ROOT, None
@@ -868,10 +902,13 @@ def check_push(p, python, node, fetch=True):
         if cached(key):
             print("  quick checks: already clean for this exact tree and range")
         else:
-            problems, skipped = run_steps(work, sha, before, ref, python, node, files)
-            problems += run_syntax(work, files, python)
-            problems += run_extra(work, files, python, node, before, sha)
-        aprob, left = run_alone(work, files, python, node)
+            problems, skipped = run_steps(work, sha, before, ref, python, node, files,
+                                          timeout=CLOUD_TIMEOUT if cloud else None)
+            if cloud:
+                problems += [f"{s}: did not run to its end" for s in skipped]
+            problems += run_syntax(work, files, python, engine="python" if cloud else None)
+            problems += run_extra(work, files, python, node, before, sha, strict=cloud)
+        aprob, left = run_alone(work, files, python, node, most_vitest=CLOUD_VITEST if cloud else 1)
         problems += aprob
         if left:
             print("  new or changed tests not run alone here (land CI runs them before main moves): " + ", ".join(left))
@@ -905,6 +942,22 @@ def guarded_push(p, python, fetch=True):
         else:
             print(f"prepush_fast (R-993) CRASHED, push allowed: {why}. Land CI runs the checks before main moves.")
         return crash_code(p["ref"])
+
+
+def cloud_push(topic, python, node):
+    """--cloud <topic> (quick-check.yml on check/<topic>): check_push() of HEAD as a push to the branch it stands for
+    (land/<topic>, or try/, build/, lab/), over all its commits since main, then the proof note. An error is not caught
+    here: it ends the job red, and red is never a proof."""
+    target = quick_check.pushed_as(quick_check.CHECK + topic)
+    if not quick_check.TOPIC.match(topic) or not target:
+        print(f"prepush_fast --cloud: not a branch topic, or a release: {topic!r}")
+        return 1
+    sha = must_git("rev-parse", "HEAD")
+    p = {"sha": sha, "ref": quick_check.HEADS + target, "remote_sha": ZERO}
+    code = check_push(p, python, node, fetch=False, cloud=True)
+    if code == 0:
+        print(quick_check.proof_note(sha, must_git("merge-base", "refs/remotes/origin/main", sha)), flush=True)
+    return code
 
 
 def python_with_yaml():
@@ -942,15 +995,27 @@ def main(argv=None):
     if not python:
         print("prepush_fast (R-993): this Python has no pyyaml; run: python -m pip install pyyaml (the push is stopped)")
         return 1
+    if "--cloud-js" in argv:
+        base = must_git("merge-base", "refs/remotes/origin/main", "HEAD")
+        files = must_git("diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD").splitlines()
+        print("true" if needs_js(files) else "false")
+        return 0
+    if "--cloud" in argv:
+        return cloud_push(argv[argv.index("--cloud") + 1], python, find_node())
     if "--sha" in argv:
         sha = git("rev-parse", argv[argv.index("--sha") + 1])
         ref = argv[argv.index("--ref") + 1] if "--ref" in argv else "refs/heads/land/manual"
         pushes = [{"sha": sha, "ref": ref, "remote_sha": ZERO}]
     else:
         pushes = parse_pushes(sys.stdin.read())
-    worst = 0
+    # MU_PUSH_START (seconds) comes from the git hook only, so a run by hand or a test writes no line in the upload log.
+    began, worst = os.environ.get("MU_PUSH_START", ""), 0
     for p in pushes:
-        worst = max(worst, guarded_push(p, python, fetch="--no-fetch" not in argv))
+        code = guarded_push(p, python, fetch="--no-fetch" not in argv)
+        worst = max(worst, code)
+        if began.isdigit():
+            quick_check.log_row(start=int(began), end=round(time.time()), branch=p["ref"][len("refs/heads/"):],
+                                sha=p["sha"], where=p.get("where", "laptop"), result="refused" if code else "clean")
     return worst
 
 
