@@ -64,7 +64,7 @@
       "path": "/forge/act/done", "from": "watch", "writer": "WatchActions.logSet, WatchActions.complete", "type": "text (JSON)",
       "row": ["endsAt", "exKey", "label", "open", "setKey", "values", "workout"],
       "log": ["at", "r", "rpe", "unit", "w"],
-      "data": "the row exactly as the phone sent it in 'done'; a set logged on the watch also has 'log' with its numbers",
+      "data": "the row exactly as the phone sent it in 'done'; a set logged on the watch also has 'log' with its numbers; the phone writes 'log' in the row itself when the numbers changed with the app closed (R-1172)",
       "absentMeans": "no 'log' = the phone saves its own numbers; no 'rpe' = no effort; no 'at' = the rest starts when the message comes", "since": "0.81.0"
     },
     { "path": "/forge/act/add", "from": "watch", "writer": "WatchActions.send", "type": "empty", "data": "15 seconds more rest", "absentMeans": "the rest stays as it is", "since": "0.81.0" },

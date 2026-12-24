@@ -18,7 +18,7 @@ import org.json.JSONObject
  *    rest after that row (rest off, mid-superset), the live card moves straight on;
  *  - the live card's words move on to the next row, so its next "Complete set" ticks that row (a
  *    whole workout can be logged from the shade or a watch with ForgeAI closed);
- *  - the tick waits here, in order, for the app ([take]); the app saves each one exactly once
+ *  - the tick waits here, in order, for the app ([peek], [forget]); the app saves each one exactly once
  *    with the numbers the card showed, and never starts its rest again (restDoneRun.ts).
  *
  * Why not start the app's JS in the background (a headless task)? It needs the whole app bundle
@@ -84,15 +84,17 @@ object OfflineTick {
     }
     val nextEx = str(s.next, "exKey")
     val nextSet = str(s.next, "setKey")
-    val nextOpen = s.next.optBoolean("open", false)
-    val nextValues = if (nextOpen) null else str(s.next, "values")
     val nextLabel = str(s.next, "label")
-    val target = if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, nextOpen, nextValues) else null
-    val allDone = target == null
     // The live card's words move on to the next row (shown now, or when the rest is over). R-1164: this Done waits
-    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it.
+    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it. R-1172: so can a next
+    // set with planned numbers, when this one was done with other numbers than planned.
     val next = OfflinePlan.nextRow(s, waiting(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
+    val target =
+      if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, next.open, next.values, next.log) else null
+    val allDone = target == null
     if (queued == Queued.FIXED) {
+      // R-1172: the rest that runs leads to the same next set: its "Complete set" gets the corrected numbers.
+      RestCard.load(ctx)?.takeIf { it.endsAt > now }?.let { r -> RestCard.setDoneTarget(ctx, target); WearSync.rest(ctx, r) }
       // The first Done started the rest and moved the clock already: only the numbers change, and the watch hears the
       // next set again.
       WearSync.sendNextAgain()
@@ -169,7 +171,8 @@ object OfflineTick {
   /** Keeps the tick for the app, in order, once per row. Written at once (commit). */
   private fun enqueue(ctx: Context, s: OfflinePlan.Step, at: Long): Queued {
     val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val arr = waiting(p)
+    // R-1175: the open app's own Done for this set gives way to this new one ([OfflinePlan.withoutApps]).
+    val arr = OfflinePlan.withoutApps(waiting(p), s)
     // R-1164: a second Done for the newest set, soon after the first, with other numbers: he corrected them.
     val fixed = OfflinePlan.corrected(arr, s, at)
     if (fixed != null) {
@@ -190,28 +193,38 @@ object OfflineTick {
     }
   }
 
-  /** The waiting ticks (a JSON array, oldest first), taken ONCE by the app; null = none. */
+  /** R-1175: the ticks that wait (a JSON array, oldest first), only looked at; null = none. They go with [forget]. */
   @Synchronized
-  fun take(ctx: Context): String? {
+  fun peek(ctx: Context): String? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("ticks", null)
+
+  /** R-1175: a Done that the open app ticks now stands in the list first, so it outlives an app that ends before its save. */
+  @Synchronized
+  fun keep(ctx: Context, tick: String): Boolean = try {
     val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val raw = p.getString("ticks", null)
-    if (raw != null) {
-      // Remember what was taken (the last [MAX_TAKEN] rows), so a late duplicate tap is ignored.
-      val taken = takenKeys(p).toMutableList()
-      try {
-        val arr = JSONArray(raw)
-        for (k in 0 until arr.length()) {
-          val o = arr.optJSONObject(k) ?: continue
-          val ex = str(o, "exKey") ?: continue
-          val set = str(o, "setKey") ?: continue
-          taken.add(keyOf(o.optLong("workout", 0L), ex, set))
-        }
-      } catch (_: Exception) {
-        // A queue that does not read back: nothing to remember.
-      }
-      p.edit().remove("ticks").putString("taken", JSONArray(taken.takeLast(MAX_TAKEN)).toString()).commit()
-    }
-    return raw
+    val list = OfflinePlan.kept(waiting(p), JSONObject(tick), MAX_QUEUED)
+    list != null && p.edit().putString("ticks", list.toString()).commit()
+  } catch (e: Exception) {
+    android.util.Log.w(LOG_TAG, "a set was not kept until its save", e)
+    false
+  }
+
+  /**
+   * R-1175: the app has saved these [ticks], or will not save them. The rows that it ticked are remembered ("taken", the
+   * last [MAX_TAKEN]), so a late second tap is ignored.
+   */
+  @Synchronized
+  fun forget(ctx: Context, ticks: String): Boolean = try {
+    val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val (left, ticked) = OfflinePlan.forget(waiting(p), JSONArray(ticks))
+    val edit = p.edit()
+    if (left.length() == 0) edit.remove("ticks") else edit.putString("ticks", left.toString())
+    if (ticked.isNotEmpty()) edit.putString("taken", JSONArray((takenKeys(p) + ticked).takeLast(MAX_TAKEN)).toString())
+    // The phone test reads this line (uf510_quick_starts).
+    android.util.Log.i(LOG_TAG, "waiting sets: ${ticked.size} saved by the app, ${left.length()} left")
+    edit.commit()
+  } catch (e: Exception) {
+    android.util.Log.w(LOG_TAG, "waiting sets not let go", e)
+    false
   }
 
   /**

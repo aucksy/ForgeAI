@@ -39,6 +39,14 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   (The release task runs these words through the member-words skill before a member reads them.)
   Also in it, with no line for members: MettleUp stays in front in a workout while alerts are not allowed; a late rest alarm
   still buzzes up to 5 minutes after the end.
+- R-1172 watch-numbers-carry (openspec/changes/watch-numbers-carry; Android phone and Wear OS watch, NOT on main yet):
+  "On the watch, the next set now starts with the weight you really used."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: the newer message always wins on the watch; a rest that was ended on the watch stays
+  ended.
+- R-1175 watch-kept-sets (openspec/changes/watch-kept-sets; Android phone and Wear OS watch, NOT on main yet):
+  "A set logged on the watch is no longer lost when the phone app closes in the middle of saving it."
+  (The release task runs these words through the member-words skill before a member reads them.)
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

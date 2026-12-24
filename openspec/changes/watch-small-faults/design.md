@@ -25,6 +25,9 @@ fun effortPill(i: Int): Triple<Float, Int, Float> =
    | 480 px (226 dp), the most pixels | 88 x 67 px | 80 x 67 px (38 x 32 dp) | 8.4 px | 9.3 px |
 
    The ring is worked out from its inner edge: radius 218 less half its line of 4 = 216, the middle at 228. The end of the second line is a half circle of 32 around (54, 248): 175.1 + 32 = 207.1, so 8.9 of 456 stay free (8.3 at the largest text of the watch, 7.0 px on 384 px). "9.5" needs about 43 of the 76. A third line does not fit: Skip would end at 466 of 456.
+   **The title (24 Dec 2026).** With the watch's text one step larger (1.1) "How hard was it?" touched the buttons. The 2 px between the set line and the title are gone, and the
+   grid starts 12.5 px under the letters of the title: 146 at the normal text size, as before; 154 at 1.1; at most 157.5, where 6.0 px stay free to the ring on 384 px.
+   At least 4 dp stay free over the buttons at 1.0 and 1.1 on each watch.
 3. **One buzz.** `WatchState.restOver` also writes `overStart` = `r.startedAt`; `clearOver` also removes it. In `onRest`, first thing inside `if (endsAt > 0L)`, before `val r`: when `RestText.sameEnd(startedAt, endsAt, p.getLong("overStart", 0L), p.getLong("overAt", 0L))`, write the log line "rest item for a rest that ended here already: no second buzz" and `return`. In WEAR/RestText.kt:
 ```kotlin
 /** R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 7.5 s after ours). "+15 s" gives a later end. PURE. */

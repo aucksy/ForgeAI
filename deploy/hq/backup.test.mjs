@@ -190,6 +190,18 @@ test('/backup/status: public, only fresh or not and when; no good night on recor
   assert.equal(typeof (await res.json()).fresh, 'boolean');
 });
 
+test('/backup/status says the same with and without the entry of the outage alarm in the same store (R-1228)', async () => {
+  const kv = fakeKv();
+  await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  const ask = async () => (await backupStatus(env({ BACKUP: kv }), NIGHT)).json();
+  const before = await ask();
+  assert.equal(before.fresh, true);
+  const entry = JSON.stringify({ parts: { app: { since: NIGHT.toISOString(), bad: 2 } } });
+  await kv.put('alarm/outage', entry);
+  assert.deepEqual(await ask(), before);
+  assert.equal(await kv.get('alarm/outage'), entry, 'the look leaves the entry alone');
+});
+
 test('F566: a public look never writes the note: when it cannot be read for a moment, the last good night stays on record', async () => {
   const kv = fakeKv();
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));

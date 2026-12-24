@@ -40,7 +40,7 @@ export const CAMERA_WORDS = {
   starting: 'Starting the camera… If the browser asks, tap Allow.', // member-words
   checkShot: 'Check that the face is clear. Tap Use photo to keep it.', // member-words
   howTo: 'Ask the member to look at the camera, with their face inside the oval.', // member-words
-  privacy: 'Only your gym’s staff can see this photo. It shows on the member’s page, their member card and at check-in.', // member-words
+  privacy: 'Your gym’s staff see this photo on the member’s page, on their member card and at check-in. Other members do not see it. The member sees it if you send them their card. MettleUp keeps it with your gym’s records.', // member-words
   remove: 'Remove photo', // member-words
   captureFailed: 'The photo was not taken. Try again.', // member-words
   pickFailed: 'That photo couldn’t be used. Pick a JPG or PNG picture.', // member-words

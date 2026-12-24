@@ -62,16 +62,16 @@
    "evidence": "openspec/changes/watch-and-phone-agree/review.md (goldfish-critic, 23 Dec 2026: 11 finds, all answered)"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Run 51345858460 on the old code (branch lab/watch-old-fault): SetSenderTest.oldCodeSendsTheNextSet shows that the old watch app sent set 3 when set 2 was done. New code: run 51345867298, green."
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "On lab/watch-and-phone-agree, tested commit 8c60fade3: cloud runs 51363127736 (app tests, parity, card check) and 51363116098 (watch build, unit tests, 3 cloud watches), both green. In the merge for the night landing (4e63f1bca) these files are byte for byte the same."
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
+   "done": true,
+   "evidence": "Fresh code review by a new reviewer, 23 Dec 2026: nothing serious, 6 points; 5 fixed in d0a5059f8, the sixth (-15 near the end of a rest can buzz twice) is old and goes to the next batch. All 2,186 drawn watch screens are byte for byte the same as before this change.",
    "feel_findings": []
   },
   "G6_proven": {

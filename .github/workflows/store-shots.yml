@@ -43,7 +43,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
           find app/build/outputs/apk/release -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/qa.apk" \;
       - uses: actions/upload-artifact@v4
         with:

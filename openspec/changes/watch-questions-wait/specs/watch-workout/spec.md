@@ -140,12 +140,12 @@ Without any permission the member MUST feel the end of his rest while his phone 
 
 #### Scenario: MettleUp in front
 - **WHEN** no permission is given, a rest ends, and MettleUp is on the watch's screen, bright or dim
-- **THEN** the watch buzzes one time within 2 seconds after the end, and the phone's alert is not copied
+- **THEN** the watch buzzes one time within 2 seconds after the end, and MettleUp has asked the watch to keep the phone's "Rest is over" away
 
 #### Scenario: MettleUp closed, phone near
 - **WHEN** no permission is given, a rest ends, and MettleUp is closed on a watch with Wear OS 5 or newer
 - **THEN** the watch buzzes when the phone's message about the end comes
-- **AND** the phone's "Rest is over" is copied too, so two buzzes are normal here
+- **AND** MettleUp does not ask the watch to keep the phone's "Rest is over" away, so two buzzes are normal here
 
 #### Scenario: MettleUp closed, phone away
 - **WHEN** no permission is given, a rest ends, MettleUp is closed on a watch with Wear OS 5 or newer, and the phone is out of reach
@@ -154,16 +154,16 @@ Without any permission the member MUST feel the end of his rest while his phone 
 
 #### Scenario: The alerts question is still left
 - **WHEN** a rest starts and the member has not answered the alerts question
-- **THEN** the phone's rest countdown is not copied to the watch, so nothing buzzes at the start of a rest
+- **THEN** MettleUp asks the watch to keep the phone's rest countdown away, so nothing buzzes at the start of a rest
 
 #### Scenario: A member without MettleUp Plus rests
 - **WHEN** his workout is locked on the watch (MettleUp Plus is needed), he never allowed alerts for the watch app, and a rest starts on the phone
-- **THEN** the phone's countdown is copied to the watch, as before this change, because the question about alerts cannot come to him
-- **AND** when a workout opens without the lock and the question is still left, the countdown is not copied until he answers
+- **THEN** MettleUp does not ask the watch to keep the phone's countdown away, as before this change, because the question about alerts cannot come to him
+- **AND** when a workout opens without the lock and the question is still left, MettleUp asks the watch to keep the countdown away until he answers
 
 #### Scenario: Not now to alerts, a rest starts
 - **WHEN** a member said "Not now" to alerts and a rest starts
-- **THEN** the phone's rest countdown is copied to the watch, as today
+- **THEN** MettleUp does not ask the watch to keep the phone's rest countdown away, as today
 
 #### Scenario: No heart rate
 - **WHEN** heart rate was not asked yet and a rest runs
@@ -230,7 +230,7 @@ Everything that shares a page, a message or a check with the questions MUST work
 
 #### Scenario: still works: one buzz with permissions
 - **WHEN** rest alerts and "Alarms & reminders" are allowed and a rest ends
-- **THEN** the watch buzzes one time, on time, and the phone's alert is not copied
+- **THEN** the watch buzzes one time, on time, and MettleUp has asked the watch to keep the phone's countdown and "Rest is over" away
 
 #### Scenario: still works: the watch's own dim state with alerts allowed
 - **WHEN** alerts are allowed, "Always-on screen" is on, and the arm goes down in a workout

@@ -50,6 +50,7 @@ import {
 import { authErrorCode, authErrorWords, PLAN_REFUSALS, RECEIPT_REFUSALS, SUSPENDED_WORDS } from '../auth/signin';
 import type { Role } from '../logic/receiptRules';
 import { todayISO, type DateISO } from '../logic/dates';
+import { LATE_SAVE_WORDS } from '../logic/deskAsk';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
 import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
@@ -1259,10 +1260,16 @@ export class CloudCrmData implements CrmData {
    * `lateSaveIsSafe`: the action can never save the same thing twice by itself (adding members: a
    * mobile already in the gym is refused), so a late save going through first does not stop it.
    * `moneyFor`: a payment or sale for this member (refused while one is still unconfirmed).
+   * `sameAnswer`: the change that waits IS this action (the same button, tapped again after it failed): when it lands,
+   * the action is done and gives this back.
    */
   private run<T>(
     op: (d: LocalCrmData) => Promise<T>,
-    { lateSaveIsSafe = false, moneyFor }: { lateSaveIsSafe?: boolean; moneyFor?: string } = {},
+    {
+      lateSaveIsSafe = false,
+      moneyFor,
+      sameAnswer,
+    }: { lateSaveIsSafe?: boolean; moneyFor?: string; sameAnswer?: { waits: (p: PendingPush) => boolean; done: (now: CrmSnapshot) => T | undefined } } = {},
   ): Promise<T> {
     return this.serial(async () => {
       if (!this.gym) await this.pullNow();
@@ -1282,7 +1289,7 @@ export class CloudCrmData implements CrmData {
         if (this.offlineSince !== null) throw new Error(OFFLINE_SAVE_WORDS);
         // Same rule as the in-memory push below: a save that got no answer just landed. Stop.
         if (hadPush && !this.items.some((i) => i.kind === 'push' && !i.held) && !lateSaveIsSafe) {
-          throw new Error('Your last change was saved just now (the internet came back). Check the screen before doing it again.');
+          throw new Error(LATE_SAVE_WORDS);
         }
       }
       if (moneyFor && this.unconfirmedFor(moneyFor)) throw new Error(STILL_SENDING_WORDS);
@@ -1292,8 +1299,12 @@ export class CloudCrmData implements CrmData {
       // UAT U-A11 (17 Oct 2026): an import run again after "no internet" sent the stuck batch, then
       // stopped with "No new members were saved" although every member was in. Adding members
       // carries on instead: the members the late save brought in now read as "already a member".
-      if (this.pending && (await this.flushPending()) && !lateSaveIsSafe) {
-        throw new Error('Your last change was saved just now (the internet came back). Check the screen before doing it again.');
+      const same = this.pending !== null && sameAnswer !== undefined && sameAnswer.waits(this.pending);
+      const landed = this.pending !== null && (await this.flushPending());
+      const done = landed && same ? sameAnswer?.done(this.current(false)) : undefined;
+      if (done !== undefined) return clone(done);
+      if (landed && !lateSaveIsSafe) {
+        throw new Error(LATE_SAVE_WORDS);
       }
       for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
         // The server's rows only: what is still waiting here (a refused receipt) is never sent along.
@@ -1567,7 +1578,16 @@ export class CloudCrmData implements CrmData {
   updateEnquiry(id: string, patch: Parameters<CrmData['updateEnquiry']>[1]) {
     // A request marked joined saves nothing twice, so a plan that waited on this device may go first (R-1191 review). The
     // check before a sale (`onlyIfOpen` alone) still stops there: that stop guards against a second sale.
-    return this.run((d) => d.updateEnquiry(id, patch), { lateSaveIsSafe: patch.status === 'joined' });
+    // R-1189: the same answer to the same request that failed before (closed, or joined) and lands now: it is done. Without
+    // this the row went away with no word, because the card of a last request leaves with it.
+    const answer = patch.status === 'lost' || patch.status === 'joined' ? patch.status : null;
+    return this.run((d) => d.updateEnquiry(id, patch), {
+      lateSaveIsSafe: patch.status === 'joined',
+      sameAnswer: {
+        waits: (p) => answer !== null && p.changes.some((c) => c.k === 'enquiry' && c.id === id && (c.d as { status?: unknown } | null)?.status === answer),
+        done: (now) => now.enquiries.find((e) => e.id === id && e.status === answer),
+      },
+    });
   }
   addExpense(draft: Parameters<CrmData['addExpense']>[0]) {
     return this.run((d) => d.addExpense(draft));

@@ -23,7 +23,9 @@ press "Write it down" (the 30 days count from the day it was sent). A request by
    the Supabase dashboard → Storage.
 4. Tell the gym it is done. Every step is in HQ → Log; the request's own row stays 2 years.
 A member's erase request: write it down as "Erase one member", call, then open support access on
-the gym, erase the member's details by hand, and press "Done: the member is erased".
+the gym, erase the member's details by hand, empty the mobile number, delete the rows of `receipt_links`
+of this member's payments, and open one of their links to see that it is closed. Then press "Done: the
+member is erased".
 The steps below stay as the fallback when HQ is not reachable.
 
 ## Steps (fallback: SQL editor)

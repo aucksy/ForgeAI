@@ -541,6 +541,21 @@ describe('skippedRowsCsv', () => {
     // The formula guard still applies to cells copied back out.
     expect(lines[1]).toContain(`"'=cmd"`);
   });
+
+  it('R-1241 never copies an ID number: not from a cell, not from a text, not from the header row, and an ID column not at all', () => {
+    const p = plan([['', '2345 6789 0124', 'PAN ABCDE1234F, locker 12']]);
+    const line = skippedRowsCsv(HEAD, p.rows.map((row) => ({ row, reason: skipReason(row) }))).slice(1).split('\r\n')[1]!;
+    expect(line).not.toMatch(/6789|ABCDE1234F/);
+    expect(line).toContain('PAN [ID number removed], locker 12');
+    // 2345 6789 0125 is a typing error (wrong check digit), but it stands in a column of ID numbers.
+    const wrong = plan([['', '98290', '2345 6789 0125']]);
+    const csv = skippedRowsCsv(['2345 6789 0124', ...HEAD.slice(1)], wrong.rows.map((row) => ({ row, reason: 'x' })), [2]);
+    expect(csv).not.toMatch(/6789/);
+    // The reason can quote a cell too.
+    const why = skippedRowsCsv(HEAD, wrong.rows.map((row) => ({ row, reason: 'Skipped: the branch “2345 6789 0124”.' })), [2]);
+    expect(why).not.toMatch(/6789/);
+    expect(why).toContain('the branch “[ID number removed]”');
+  });
 });
 
 describe('who may import', () => {

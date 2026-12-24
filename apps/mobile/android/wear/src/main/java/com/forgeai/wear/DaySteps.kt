@@ -44,6 +44,20 @@ object StepsRule {
   fun askWait(sinceLink: Long?): Long =
     if (sinceLink == null) ASK_AFTER_MS else maxOf(ASK_AFTER_MS, ASK_AFTER_LINK_MS - sinceLink)
 
+  /**
+   * How long until the question about steps shows ([askWait]), or null = no question at all: no calm moment, steps
+   * allowed already ([allowed]), asked before ([asked]), or the watch did not say that it can count steps ([can]: false =
+   * it cannot, null = no answer).
+   */
+  fun askAfter(calm: Boolean, allowed: Boolean, can: Boolean?, asked: Boolean, sinceLink: Long?): Long? =
+    if (!calm || allowed || can != true || asked) null else askWait(sinceLink)
+
+  /** Does the number stay in the screen's memory? While a workout is open and not locked, also when the screen goes off. */
+  fun keeps(snap: WatchState.Snapshot): Boolean = snap.workoutActive && !snap.locked
+
+  /** The number after a moment that can forget it: [keep] = it stays ([keeps], or at a start: steps are still allowed). */
+  fun kept(s: DaySteps?, keep: Boolean): DaySteps? = if (keep) s else null
+
   const val ASK_AFTER_MS = 3_000L
   const val ASK_AFTER_LINK_MS = 15_000L
 }

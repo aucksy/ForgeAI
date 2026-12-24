@@ -17,10 +17,12 @@ appId: com.mettleup.app
     file: sub-uat-r358-start.yaml
     env:
       COUNTING: "keep"
-# A new exercise starts with 3 sets. The row is added only when set 4 is not there.
-- runFlow:
-    when:
+# An exercise with no history starts with 1 set (activeWorkoutStore.ts addExercise), so "Add set" is tapped 3 times.
+# The wait after each tap lets the new row be drawn, so the look for set 4 never comes too early (a fifth set).
+- repeat:
+    while:
       notVisible: "Dumbbell Preacher Curl set 4 weight, .*"
+    times: 4
     commands:
       - runFlow:
           file: sub-find.yaml
@@ -29,8 +31,11 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Add set$"
           index: 0
+      - waitForAnimationToEnd:
+          timeout: 3000
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: "Dumbbell Preacher Curl set 4 weight, .*"
+- assertNotVisible: "Dumbbell Preacher Curl set 5 weight, .*"
 - takeScreenshot: rel-f510-0-four-empty-sets

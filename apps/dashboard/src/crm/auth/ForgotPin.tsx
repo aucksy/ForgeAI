@@ -20,6 +20,7 @@ import { Button, ErrorBanner, TextField, color, font, space, useIsCompact } from
 import { homeAfterSignIn } from '../ui/openRequest';
 import * as authApi from './api';
 import { useAuth } from './AuthProvider';
+import { CallMe } from './CallMe';
 import { PinFields } from './PinForms';
 import { GymPicker } from './GymPicker';
 import { PickGymError, type GymChoice } from './gymPick';
@@ -72,7 +73,7 @@ const note = { margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 13,
  * or MettleUp after a call (signin.ts OTHER_WAYS). Shown under "Can’t use WhatsApp?", and as the whole card when
  * the WhatsApp way is off.
  */
-export function OtherWaysIn() {
+export function OtherWaysIn({ startPhone = '' }: { startPhone?: string }) {
   const line = { margin: 0, fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink } as const;
   const [before, after] = t(OTHER_WAYS.email).split(SUPPORT_EMAIL);
   return (
@@ -80,6 +81,8 @@ export function OtherWaysIn() {
       <h4 style={{ margin: 0, fontFamily: font.display, fontSize: 15, fontWeight: 700, color: color.ink }}>{t(OTHER_WAYS.title)}</h4>
       <p style={line}>{t(OTHER_WAYS.device)}</p>
       <p style={line}>{t(OTHER_WAYS.owner)}</p>
+      <p style={line}>{t(OTHER_WAYS.call)}</p>
+      <CallMe startPhone={startPhone} />
       <p style={line}>
         {before}
         {after !== undefined ? (
@@ -97,24 +100,24 @@ export function OtherWaysIn() {
 }
 
 /** "Can’t use WhatsApp? Other ways back in": opens the box above inside a WhatsApp card. */
-function OtherWaysToggle({ disabled }: { disabled?: boolean }) {
+function OtherWaysToggle({ disabled, startPhone }: { disabled?: boolean; startPhone: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ marginTop: space.sm }}>
       <Button variant="quiet" full wrap disabled={disabled} onClick={() => setOpen((v) => !v)}>
         {t('Can’t use WhatsApp? Other ways back in')}
       </Button>
-      {open && <OtherWaysIn />}
+      {open && <OtherWaysIn startPhone={startPhone} />}
     </div>
   );
 }
 
 /** "Forgot your PIN?" while the WhatsApp way is off: the other ways, and back to Sign in. */
-export function ForgotPinOther({ onBack }: { onBack: () => void }) {
+export function ForgotPinOther({ startPhone, onBack }: { startPhone: string; onBack: () => void }) {
   return (
     <section aria-label={t('Forgot your PIN?')}>
       <h3 style={{ margin: `${space.md}px 0 0`, fontFamily: font.display, fontSize: 16, fontWeight: 600, color: color.ink }}>{t('Forgot your PIN?')}</h3>
-      <OtherWaysIn />
+      <OtherWaysIn startPhone={startPhone} />
       <div style={{ marginTop: space.lg }}>
         <Button variant="ghost" full onClick={onBack}>
           {t('Back to sign in')}
@@ -301,7 +304,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
           </Button>
         </div>
       )}
-      {!checked && <OtherWaysToggle disabled={busy} />}
+      {!checked && <OtherWaysToggle disabled={busy} startPhone={phone} />}
     </form>
   );
 }
@@ -486,7 +489,7 @@ function ForgotPinByCode({ startPhone, onBack }: { startPhone: string; onBack: (
           {t('Back to sign in')}
         </Button>
       </div>
-      {!proof && <OtherWaysToggle disabled={busy} />}
+      {!proof && <OtherWaysToggle disabled={busy} startPhone={phone} />}
     </form>
   );
 }

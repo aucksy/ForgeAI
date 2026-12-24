@@ -67,6 +67,9 @@ CAUSES = {
                                     "fallback); lock: the exact allow line and its test",
     "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
                             "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
+    "test-guesses-the-app": "a new phone test was written on a guess about the app (how many rows, which process runs), not "
+                            "read in the app's code; lock: the flow makes its own start state and checks it (row 4 is there, "
+                            "row 5 is not) before the first step that needs it",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",

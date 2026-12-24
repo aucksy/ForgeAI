@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
@@ -274,7 +275,14 @@ internal object LogLayout {
   /** Effort: the line over "How hard was it?" + the title; then the grid of 4 and 5, the scale line and Skip. */
   fun effortTop(k: Float): Float = topBarBottom(k) + 2f
 
-  fun effortGridTop(k: Float): Float = maxOf(146f, effortTop(k) + grown(20f, 18f, k) * 1.15f + 2f + 26f * k * 1.15f + 4f)
+  /**
+   * R-1173 (cloud watch, text 1.1: the title touched the buttons): the grid starts 12.5 px under the title's letters, at
+   * least 4 dp on the smallest watch. The two lines really take the font's own height (1.366 of the size, 1.066 of it
+   * down to the foot of the letters), not the 1.15 that is asked for. At the normal text size the grid stays at 146; at
+   * the largest it stops at 157.5, where its second line keeps clear of the ring.
+   */
+  fun effortGridTop(k: Float): Float =
+    (effortTop(k) + grown(20f, 18f, k) * 1.366f + 26f * k * 1.066f + 12.5f).coerceIn(146f, 157.5f)
 
   fun effortScaleTop(k: Float): Float = effortGridTop(k) + 134f + 6f
 
@@ -745,7 +753,8 @@ private fun EffortScreen(
   val k = px.labelScale
   val setSize = LogLayout.grown(20f, 18f, k)
   Centered(px, LogLayout.effortTop(k)) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(px.dp(2f))) {
+    // No extra space between the two lines (it was 2 px): the title keeps 4 dp to the buttons on the smallest watch.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
       if (e != null) {
         val w = if (held != null) held.weight else LogMath.weight(ui, e, rowKey)
         val r = if (held != null) held.reps else LogMath.repsNow(ui, e, rowKey)
@@ -866,6 +875,12 @@ private fun RestScreen(
   val line = said?.takeIf { !ambient || it != WatchCopy.END_REST }
   val finger = remember { MutableInteractionSource() }
   val pressed by finger.collectIsPressedAsState()
+  // When the line first showed in this rest (0 = not yet); a plain holder, so writing it draws nothing again.
+  val lineAt = remember(rest.startedAt) { longArrayOf(0L) }
+  // Gone while the phone names no set: when it comes back in the same rest, it waits its second again.
+  if (said == null) lineAt[0] = 0L
+  if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
+  val taps = !ambient && line != null && LogLayout.lineTaps(lineAt[0], wallClock())
   if (line != null) {
     Centered(px, (if (words) 260f else 246f) + LogLayout.REST_SHIFT) {
       Line(
@@ -875,6 +890,8 @@ private fun RestScreen(
         if (ambient) FontWeight.Medium else FontWeight.Bold,
         // The press look: no grey box, the line is white while the finger is down.
         if (pressed && !ambient) ink.ink else ink.acc,
+        // R-1173: the tap area lies over the line and says it ([EndRestArea]), so a screen reader never reads it twice.
+        modifier = if (taps) Modifier.clearAndSetSemantics {} else Modifier,
         lineHeight = 1.2f,
         tabular = true,
         maxWidth = 330f,
@@ -883,22 +900,18 @@ private fun RestScreen(
       )
     }
   }
-  // When the line first showed in this rest (0 = not yet); a plain holder, so writing it draws nothing again.
-  val lineAt = remember(rest.startedAt) { longArrayOf(0L) }
-  // Gone while the phone names no set: when it comes back in the same rest, it waits its second again.
-  if (said == null) lineAt[0] = 0L
-  if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
-  if (!ambient && line != null && LogLayout.lineTaps(lineAt[0], wallClock())) EndRestArea(px, finger, actions.onSkipRest)
+  if (taps && line != null) EndRestArea(px, finger, WatchCopy.restLineSpoken(line), actions.onSkipRest)
   RestVitals(px, heart, steps, LogLayout.vitalPlaces(heartCan, stepsCan), ambient, ink)
 }
 
 /**
  * F378: the tap area of the orange line, wider and higher than its words. It has no look of its own (the line turns
  * white, [finger]). Compose makes a small tap area larger by itself, and then it would lie over the countdown and the
- * numbers: here it is exactly its box.
+ * numbers: here it is exactly its box. It covers the whole line, and a screen reader skips what is covered (cloud watch,
+ * 454 px, 24 Dec 2026), so [spoken] says the line too.
  */
 @Composable
-private fun EndRestArea(px: Px, finger: MutableInteractionSource, onEnd: () -> Unit) {
+private fun EndRestArea(px: Px, finger: MutableInteractionSource, spoken: String, onEnd: () -> Unit) {
   val current = LocalViewConfiguration.current
   val exact = remember(current) {
     object : ViewConfiguration by current {
@@ -910,7 +923,7 @@ private fun EndRestArea(px: Px, finger: MutableInteractionSource, onEnd: () -> U
       Modifier
         .at(px, LogLayout.END_REST_LEFT, LogLayout.END_REST_TOP, LogLayout.END_REST_W, LogLayout.END_REST_H)
         .clickable(interactionSource = finger, indication = null, onClick = onEnd)
-        .semantics { contentDescription = WatchCopy.END_REST_SPOKEN }
+        .semantics { contentDescription = spoken }
         .testTag("endRest"),
     )
   }

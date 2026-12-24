@@ -167,6 +167,16 @@ describe('R-76: the join screen’s legal links open real pages, never the admin
     expect(readFileSync(pub('about.html'), 'utf8')).not.toMatch(/phone number and address/);
   });
 
+  // R-1241: three lines that were not true for the backup copies, the app's own data, or the member's card.
+  it('R-1241: the desk photo, the delete page and the short notice say where records are kept and who sees a photo', () => {
+    const desk = readFileSync(resolve(__dirname, '../../src/crm/ui/DeskCameraSheet.tsx'), 'utf8');
+    for (const part of ['Your gym’s staff see this photo', 'Other members do not see it.', 'The member sees it if you send them their card.', 'MettleUp keeps it with your gym’s records.']) expect(desk, part).toContain(part);
+    const del = readFileSync(pub('delete-account.html'), 'utf8').replace(/<[^>]+>/g, '');
+    expect(del).toContain('If you also joined a gym in that version, our server also has what the app sent for your gym');
+    expect(del).toMatch(/leaderboard numbers are kept for 62 days, machine use for 63 days, and each shared workout for 60 days/);
+    expect(src('data-agreement.body.html')).toContain('Its main database is in Mumbai, India, and its nightly backup copies are kept in many countries.');
+  });
+
   it('the panel’s offline worker never keeps them as its own page', () => {
     const sw = readFileSync(pub('sw.js'), 'utf8');
     const src = /const SKIP = (\/.+\/);/.exec(sw)?.[1];

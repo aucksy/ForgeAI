@@ -1,31 +1,35 @@
 # Verify: watch-weight-reps-always (R-873, rows F309 and F585)
 
-By a fresh helper that did not build it, 24 Dec 2026. Build checked: 053378ab9 (the folder's tip changes no app code after it). Nothing was run for this check; every proof below was read.
+**Result: 19 scenarios. PASS 19, NOT PROVEN 0, FAIL 0.**
+No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
 
-**Result: 19 scenarios. PASS 18, NOT PROVEN 1, WAITS 0, FAIL 0.** No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
+By fresh helpers that did not build it, 24 Dec 2026. Final build: aa0e2a9ed (app 0.86.0; the newer commits hold one repaired test and papers). Nothing was run for this check; every proof was read.
 
 Proofs, with their short names:
-- **T** = watch unit tests of wear-build 51430108458 (1,100 tests, 0 failures). `Class.test`. SetSenderTest runs the real sender, sync and state with a pretend phone.
-- **P** = pictures of the same run, 7 watch sizes, bright and `-ambient` (dim). Each is measured: words whole, nothing overlaps, Done at its place. I looked at L09, L10, L11, L22, L48, L49, L61, x6 and x7 myself, on 1 to 3 sizes; the tests cover the other sizes.
-- **W** = cloud watch, small round, watch-feel 51435896022 (`feel/small`): the real app; the phone's items are given by the script.
-- **Red** = wear-build 51406654018 on the old code (log read): 857 tests, exactly 2 failed: `theNextExerciseOpensAtItsWeightAndReps` and `setsTickedOnThePhoneLeadToTheNextBoxes`. Both are green in T.
-- **C** = the picture comparison that the other helper made, in `f378-watch-rest-screen/verify.md`: only pictures of the rest screen differ from the build before.
+- **T** = watch unit tests of wear-build 51519629837, job `build` (1,176 tests, 0 failures). `Class.test`; each name below was found in that report.
+- **P** = pictures of the same run, 7 watch sizes, bright and `-ambient` (dim).
+- **U** = the three cloud watches of the same run (api34, api35, small): the real app, no phone beside it. 0 FAIL lines.
+- **W** = watch-feel 51522465338, the whole round on a large and a small round watch: the real app, no phone. 0 FAIL lines. INFO is no proof.
+- **N** = the phone's native unit tests of wear-build 51519629837 (module forge-rest, 136 tests, 0 failures).
+- **J** = the phone's tests of ci 51519636382 (`apps/mobile/test`; 9,291 green, 1 red: the faulty watchContract test "Done carries the row of the phone", TF-349, repaired in 4940f1663; no row leans on it).
+- **C** = my comparison of all watch pictures of run 51430108458 (053378ab9) with run 51519629837: 2,879 with the same name, 2,711 the same pixel for pixel. The other 168 are only the effort page (L06, L43, L44: 9.5 is new, R-1170) and the first questions (08, 09, 09b: R-1171).
+- **Red** = wear-build 51406654018 on the old code: exactly 2 tests failed, `theNextExerciseOpensAtItsWeightAndReps` and `setsTickedOnThePhoneLeadToTheNextBoxes`. Both are green in T.
 
 Files: `WatchLog.kt`, `SetSender.kt`, `LogScreens.kt`, `MainActivity.kt`, `WatchLayout.kt` in apps/mobile/android/wear/src/main/java/com/forgeai/wear. The old "Exercise done" screen, its arrow and its fields are gone: a search of the whole watch source finds only two comments that say so.
 
 | # | Scenario | Built | Proof | Result |
 |---|---|---|---|---|
-| 1 | W1 the first set of the next exercise | WatchLog `LogFlow.screen`, `named`, `newExercise`; LogScreens `NextSetScreen` | Red, then T SetSenderTest.theNextExerciseOpensAtItsWeightAndReps; T WatchLogTest.screensFollowTheFlow (5 s "Rest over", then the boxes); W K-new-exercise, d-new-exercise: "Incline Press", "New exercise · Set 1 of 3", 60 kg, 8, Done, no tap; crown: T crownWithNothingSelectedChangesTheReps, tapThenCrownThenSecondTapKeepsThePick; P L10 on 7 sizes | PASS |
+| 1 | W1 the first set of the next exercise | WatchLog `LogFlow.screen`, `named`, `newExercise`; LogScreens `NextSetScreen` | Red (51406654018), then T SetSenderTest.theNextExerciseOpensAtItsWeightAndReps; T WatchLogTest.screensFollowTheFlow; W K-new-exercise on both watches, picture d-new-exercise: "Incline Press", "New exercise · Set 1 of 3", two boxes, Done, no tap; crown: T WatchLogTest.crownWithNothingSelectedChangesTheReps, tapThenCrownThenSecondTapKeepsThePick; P L10 on 7 sizes | PASS |
 | 2 | W2 the suggested weight is raised | `LogFlow.screen` reads no weight; `SetSender.send` | T SetSenderTest.aRaisedWeightCanBeTurnedBack (25 kg in the box, turned to 22.5, the message has 22.5); theNextExerciseOpensAtItsWeightAndReps with a higher, equal, lower and empty weight; WatchLogTest.aNamedSetIsAlwaysAtItsBoxes (48 cases) | PASS |
 | 3 | W3 he logs the next sets on the phone | the same | Red, then T SetSenderTest.setsTickedOnThePhoneLeadToTheNextBoxes; the words only on set 1: WatchLogTest.newExerciseIsSaidOnItsFirstSetOnly | PASS |
 | 4 | W4 the end of a rest with a tap | MainActivity `onSkipRest`, `WatchState.skipRest` | T SetSenderTest.aRestEndedByATapLeadsToTheBoxes (Incline Press after Bench Press), RestTapTest.aTapOnTheLineEndsTheRestOneTime; W K-end-rest (a tap opens the next set, there of the same exercise) | PASS |
-| 5 | W5 no rest after the final set | `SetSender.doneTapped` (1 s after "Saved"), `NextSetScreen` (`canLog && !sending`) | The tap: T SetSenderTest.aSecondTapOnDoneNeverLogsTheNextSet (on its way; 999 ms after "Saved" nothing; 1,000 ms works), aSecondTapOnSkipNeverLogsTheNextSet. The boxes after it: the same test | NOT PROVEN for one look: that Done is grey while the set is on its way is only in the code; no picture or test draws the set screen in that moment. No set can go twice: that part is proven |
+| 5 | W5 no rest after the final set | `SetSender.doneTapped` (1 s after "Saved"), `NextSetScreen` (`canLog && !sending`) | The tap: T SetSenderTest.aSecondTapOnDoneNeverLogsTheNextSet, aSecondTapOnSkipNeverLogsTheNextSet. The look: T WatchLogSmallRoundTest.doneIsGreyWhileASetIsOnItsWay (and on the 6 other sizes); P small-L67-before-sending (orange Done) and small-L67-sending (grey Done) read | PASS |
 | 6 | W6 a superset | `named` keeps the names seen | T WatchLogTest.newExerciseIsSaidOnItsFirstSetOnly (A1, B1, A2, B2: only B1; the test has 2 sets for each, not 3), aNamedSetIsAlwaysAtItsBoxes | PASS |
 | 7 | W7 the exercise starts with a warm-up | `newExercise` compares with the first set named; the pill in `NextSetScreen` | T WatchLogTest.aWarmUpIsTheFirstSetOfANewExercise (warm-up 1 yes, warm-up 2 and set 1 no); P L48 on 7 sizes: "New exercise" beside the pill "Warm-up 1 of 2", 40 kg × 10; the test measures that they do not touch | PASS |
 | 8 | W8 the first exercise of a workout | `named` starts again with each workout's start time | T WatchLogTest.theFirstExerciseOfAWorkoutIsNotNew (with and without a closed item between two workouts); P L01, L23 have no such words | PASS |
 | 9 | W9 the watch app starts in the middle of a workout | the same | T WatchLogTest.aFreshStartOfTheAppSaysNothing, aNamedSetIsAlwaysAtItsBoxes | PASS |
-| 10 | W10 the dim screen | `NextSetScreen` (`ambient`), MainActivity `dispatchTouchEvent` | P L10-ambient: the same line and 22.5 × 11 in grey, Done as a thin ring, 7 sizes. The tap: by code Done and the boxes take no tap in the dim look, and the first touch is eaten for every screen | PASS: UAT run 51430108458 (24 Dec 2026, 053378ab9), all 3 cloud watches: D-touch and D-tap-safe, a tap on the dim screen only wakes it |
-| 11 | W11 "Not saved", and he logs the set on the phone | `LogFlow.movedOn`, MainActivity `onSnapshot` | T SetSenderTest.notSavedGoesWhenHeLogsTheSetOnThePhone (stays with the same set, goes with set 3 and its 62.5 kg × 6), notSavedDoesNotReachTheNextWorkout; W K-not-saved: d-not-saved, then d-not-saved-gone shows the rest with "Next: set 2 of 3, 22.5 kg × 10" | PASS |
+| 10 | W10 the dim screen | `NextSetScreen` (`ambient`), MainActivity `dispatchTouchEvent` | P L10-ambient on 7 sizes, the same in C; U D-touch and D-tap-safe on 3 watches: a tap on the dim screen only wakes it | PASS |
+| 11 | W11 "Not saved", and he logs the set on the phone | `LogFlow.movedOn`, MainActivity `onSnapshot` | T SetSenderTest.notSavedGoesWhenHeLogsTheSetOnThePhone, notSavedDoesNotReachTheNextWorkout; W K-not-saved on both watches, d-not-saved-gone: the rest with "Next: set 2 of 3, 22.5 kg × 10" | PASS |
 | 12 | still works: a late answer after "Not saved" | `movedOn` leaves it to `confirmed` while a set may still arrive | T SetSenderTest.aLateAnswerStillSaysSaved, WatchLogTest.sentThenConfirmedShowsSavedForTwoSeconds | PASS |
 | 13 | still works: the rest after the final set | `WatchCopy.restLine`, `RestScreen` | T WatchNextExerciseTest.restAfterTheLastSetOfANamesExerciseBSetOne, theLoggingFlowFollowsTheNextExercise (rest first, then the boxes); WatchLayoutTest.theOrangeLineNamesTheNextSetWithItsNumbers; W d-not-saved-gone (name of the exercise and "Next: ..." with numbers); P L60 "Next: set 1 of 3" | PASS |
 | 14 | still works: "Rest over" | `LogFlow.screen` (5 s) | T WatchLogTest.screensFollowTheFlow (3 s still orange, after 5 s the set); P L09; C: L09 is the same | PASS |
@@ -39,7 +43,7 @@ Files: `WatchLog.kt`, `SetSender.kt`, `LogScreens.kt`, `MainActivity.kt`, `Watch
 
 | Neighbour | Proof | Result |
 |---|---|---|
-| The Done button of the set screen (its arrow form went) | C: L01 to L06, L11 to L18, L36, L39, L43 to L47 are the same, bright and dim, 7 sizes | PASS |
+| The Done button of the set screen (its arrow form went) | C: L01 to L05, L11 to L18, L36, L39, L45 to L47 are the same, bright and dim, 7 sizes | PASS |
 | A very long name with "New exercise" | P L22 on 7 sizes, read on small and 198dp: two lines of name, the set line whole | PASS |
 | He adds a set, or unticks one of the exercise before | T WatchLogTest.anAddedSetAndATakenBackSet | PASS |
 | Another change that names the old screen (`watch-and-phone-agree` D4, `apple-watch-foundation` slice 2) | Both texts now say: the boxes of the next exercise | PASS |

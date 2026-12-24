@@ -15,7 +15,6 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
-import org.json.JSONObject
 
 /**
  * v0.46: tells the ForgeAI watch app (apps/mobile/android/wear) about the rest and the open
@@ -119,18 +118,8 @@ object WearSync {
 
   /** The rest's Done row for the watch ("" = none): the rest card's own Done ([RestCard.doneTarget]). */
   private fun restDone(ctx: Context, r: RestCard.Rest): String {
-    val t = RestCard.doneTarget(ctx) ?: return ""
-    if (t.open) return ""
     return try {
-      JSONObject()
-        .put("workout", t.workout)
-        .put("exKey", t.exKey)
-        .put("setKey", t.setKey)
-        .put("open", false)
-        .put("values", t.values ?: JSONObject.NULL)
-        .put("label", r.next ?: JSONObject.NULL)
-        .put("endsAt", r.endsAt)
-        .toString()
+      WearWire.restRow(RestCard.doneTarget(ctx), r.next, r.endsAt)
     } catch (e: Exception) {
       Log.w(TAG, "rest row not written for the watch", e)
       ""
@@ -833,7 +822,8 @@ object WearSync {
       if (!outbox.isEmpty()) scheduleRetry(app, unavailableUntil - System.currentTimeMillis() + 1_000L)
       return
     }
-    for (item in outbox.takeDue()) {
+    // R-1172: one step, so a newer state never gets the lower `seq` (the watch would drop it).
+    outbox.sendDue { item ->
       try {
         val req = PutDataMapRequest.create(item.path)
         fill(req.dataMap, item.values)

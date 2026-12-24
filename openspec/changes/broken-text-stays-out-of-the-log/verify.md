@@ -13,7 +13,7 @@ Short names for the proof:
 | # | Scenario | Proof | Result |
 |---|---|---|---|
 | 1 | A visitor's broken form | broken: the demo form, friend form, gym page question and page chat get a broken text; each answers 400, the log says "not JSON (29 characters)", no letter of the text is in the log or the answer | PASS |
-| 2 | A broken answer of another server | Not true in three places, run here. (a) Gym server: `[hq-db] hq_gyms answered 502 Asha 9876500001 <broken`. (b) Voice of the AI Assistant: `[assist] groq speech to text failed SyntaxError: Unexpected token 'A', "Asha 9876500001 paid" is not valid JSON`. (c) AI column match: `[ai-match] gemini failed, trying the next: SyntaxError: ... "Asha 98765"... is not valid JSON`. The nine repaired lines are right (read); no test gives a broken answer of the gym server or the voice service | NOT PROVEN (it fails) |
+| 2 | A broken answer of another server | Better, not whole. The voice service and the column match now log "SyntaxError: the answer was not JSON" (deploy/panel/brokenBody.test.mjs, "the log words of the AI helpers"). Gym server, run here: a broken good answer gives "not JSON (23 characters)"; a broken 502 gives "answered 502, code none", with no letter of it, but also without "not JSON". Missing: a voice answer with an error status still puts its first 200 letters into the log (assist.js:849; voice.js:144 and :149 too), and no test gives a broken answer to the gym server call or to the voice call | NOT PROVEN |
 | 3 | Still works: a good form | leads.test "source: saved into the real leads table", friend.test "a good send reaches the gym server once", gymPage.test "the question form: sent once checked", pageChat.test "a question the page can answer"; all green | PASS |
 
 2 PASS, 1 NOT PROVEN, 0 LIVE LATER.
@@ -25,3 +25,12 @@ Short names for the proof:
 3. deploy/hq/db.js:61: when the gym server answers an error that is not JSON, up to 300 letters of it go into the log.
 4. **The test that should stop a tenth place cannot see these.** broken, last test, looks only at lines that hold the words "not JSON". A line that logs the reader's message without these words passes. "All 9 are repaired, and a test stops a tenth" (proposal.md) is not true.
 5. The same kind, with less private text (read, not run): deploy/hq/api.js:174, deploy/hq/outside.js:39, deploy/panel/gymPageServe.js:141, deploy/panel/whatsNewFeed.js:47.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), the live files are the same as the tested build of 3358059ff
+- HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff
+
+## Third look (24 Dec 2026, a fresh verifier, on commit 0bdc680be)
+
+- Row 2 stays NOT PROVEN. Finds 1, 2 and 3 are repaired in the code for an answer that is not JSON. To close the row: log only the status in the three voice lines, add "not JSON" to the 502 line of deploy/hq/db.js, and add two tests (rpc and handleAssistVoice, each with a broken 200 and a broken 502).

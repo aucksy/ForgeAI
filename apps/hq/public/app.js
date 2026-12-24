@@ -36,6 +36,11 @@ import {
   indiaDayOf,
   matchesSearch,
   needsLines,
+  CALL_CHECK,
+  spacedNumber,
+  CALL_ME_SCREEN,
+  callMatches,
+  callRequest,
   logRows,
   needsRose,
   needsTotal,
@@ -58,6 +63,9 @@ import {
   recordCells,
   rupees,
   rupeesExact,
+  ringWords,
+  testWords,
+  leadFrom,
   sortGyms,
   summary,
   testKind,
@@ -788,6 +796,8 @@ async function systemPage() {
 }
 
 // ------------------------------------------------------------------ Feedback
+// R-1194: asks for a call from the sign-in page are closed here, after the call.
+const CALL_STATUS = { new: 'Waiting', done: 'Done', spam: 'Not real' };
 const FB_STATUS = [['new', 'New'], ['bug', 'Bug'], ['idea', 'Idea'], ['question', 'Question'], ['praise', 'Praise'], ['spam', 'Spam'], ['done', 'Done']];
 
 /** R-319 item 10: what the AI said, and whether it helped, in words. */
@@ -809,15 +819,49 @@ async function feedbackPage(filter = '') {
     console.warn('[hq] English helper state not read', e);
     return null;
   }) : null;
-  const pick = select([['', 'Everything'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
+  // The saved numbers, for the asks for a call; null = the list could not be read, and the card says so.
+  const gyms = d.rows.some((r) => r.screen === CALL_ME_SCREEN) ? await api('/api/gyms').then((g) => g.gyms, (e) => {
+    console.warn('[hq] gyms not read for the asks for a call', e);
+    return null;
+  }) : null;
+  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
   pick.addEventListener('change', () => {
     location.hash = pick.value ? `feedback/${pick.value}` : 'feedback';
   });
   show(
     h('div', { class: 'page-head' }, h('h1', {}, 'Feedback'), field('Show', pick)),
-    h('p', { class: 'lead' }, 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
-    d.rows.length ? h('div', { class: 'stack' }, d.rows.map(feedbackCard)) : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : 'Nothing here.'),
+    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
+    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
+      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : 'Nothing here.'),
   );
+}
+
+/** R-1194: an owner who cannot sign in asks for a call. Only a saved number is a link: anybody can type a number. */
+function callCard(r, gyms) {
+  const c = callRequest(r.text);
+  const out = h('div');
+  const found = callMatches(gyms, c.number);
+  const open = r.status === 'new';
+  const close = (status, words, tone) => action(words, async () => {
+    await api('/api/feedback/status', { id: r.id, status, note: '' });
+    await refreshNeeds();
+    await feedbackPage('call-me');
+  }, { out, tone });
+  return h('div', { class: `card call-me${open ? ' warn' : ''}` },
+    h('p', { class: 'muted' }, h('span', { class: `flag${open ? ' bad' : ''}` }, CALL_STATUS[r.status] || r.status), ` ${when(r.at)} · Cannot sign in, asks for a call`),
+    h('p', {}, h('strong', {}, c.gym)),
+    h('p', {}, `When to call: ${c.time}`),
+    h('p', {}, `The number they typed: ${spacedNumber(c.number)}`),
+    h('p', {}, h('strong', {}, 'How to help safely')),
+    h('ol', { class: 'muted' }, CALL_CHECK.map((x) => h('li', {}, x))),
+    gyms === null ? note('The saved numbers could not be read. Open the gym before you call.', 'warn')
+      : found.length ? h('div', { class: 'stack' }, found.map((g) => h('div', {},
+          h('p', {}, `This is the saved number of ${g.ownerName ? `${g.ownerName}, ` : ''}the first owner of ${g.name}.`),
+          h('div', { class: 'row wrap' }, h('a', { class: 'button primary', href: `tel:+91${g.ownerPhone}` }, `Call ${spacedNumber(g.ownerPhone)}`), h('a', { class: 'button', href: `#gym/${g.gymId}` }, 'Open this gym')))))
+        : h('div', {}, note('No gym has this number as its first owner’s number. Do not call it. Find the gym, look at all its owners, and call a number that is saved there.', 'warn'), h('a', { class: 'button', href: '#gyms' }, 'Find the gym')),
+    c.other ? note(`They also gave another number: ${spacedNumber(c.other)}. Anybody can type a number here. Call it only after an owner on a saved number says that it is right.`, 'warn') : null,
+    open ? h('div', { class: 'row wrap' }, close('done', 'Done', 'primary'), close('spam', 'Not real')) : h('div', { class: 'row wrap' }, close('new', 'Put it back')),
+    out);
 }
 
 function feedbackCard(r) {
@@ -979,7 +1023,7 @@ function keyBytes(b64u) {
 }
 
 // R-1238: this device gets the alarms also when HQ is closed. One try each time HQ opens, so a device that the browser or
-// "Sign out of all devices" took off the list comes back by itself. -> 'on' | 'new' (just added) | 'no'. Never throws.
+// "Sign out of all devices" took off the list comes back by itself. -> { state: 'on' | 'no' | 'cannot', lastAt }. Never throws.
 /** The normal "Sign out" (index.html): no more alerts on this device, for example a shared computer. Never throws. */
 async function ringNoMore() {
   try {
@@ -991,14 +1035,15 @@ async function ringNoMore() {
 }
 
 let ringTry = null;
+let ringAddress = null; // the address that HQ has for this browser
 const ringHere = () => (ringTry ??= (async () => {
   try {
-    if (!('serviceWorker' in navigator)) return 'cannot';
+    if (!('serviceWorker' in navigator)) return { state: 'cannot' };
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 10_000))]);
-    if (!reg) return 'no';
-    if (!reg.pushManager) return 'cannot';
+    if (!reg) return { state: 'no' };
+    if (!reg.pushManager) return { state: 'cannot' };
     const res = await fetch('/push/web-key', { credentials: 'same-origin' });
-    if (!res.ok) return 'no';
+    if (!res.ok) return { state: 'no' };
     // The first visit after a deploy: wait until the new service worker works, the old one may not know alerts.
     await reg.update?.().catch((e) => console.warn('[hq] no newer service worker', e));
     const fresh = reg.installing || reg.waiting;
@@ -1011,38 +1056,39 @@ const ringHere = () => (ringTry ??= (async () => {
     }
     const options = { userVisibleOnly: true, applicationServerKey: keyBytes((await res.json()).key) };
     let sub;
+    let was = null; // R-1245: the address before this one: HQ takes it off its list
     try {
       sub = await reg.pushManager.subscribe(options);
     } catch (e) {
       // An old subscription with another key stands in the way: take it away and try once more.
       const old = e.name === 'InvalidStateError' ? await reg.pushManager.getSubscription() : null;
       if (!old) throw e;
+      was = old.endpoint;
       await old.unsubscribe();
       sub = await reg.pushManager.subscribe(options);
     }
     const { endpoint, keys } = sub.toJSON();
-    const saved = await api('/api/alarm-phone', { endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
-    return saved.rang ? (saved.isNew ? 'new' : 'on') : 'no';
+    const saved = await api('/api/alarm-phone', { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, ...(was ? { was } : {}) });
+    if (!saved.took) return { state: 'no' };
+    ringAddress = endpoint;
+    return { state: 'on', lastAt: saved.lastAt };
   } catch (e) {
     console.warn('[hq] this device could not be added for alerts', e);
-    return 'no';
+    return { state: 'no' };
   }
 })());
 
-/** What the Alerts card says once we know if this device rings with HQ closed. */
-const RING_WORDS = {
-  on: ['Alerts are on for this device, even when HQ is closed.', 'good'],
-  new: ['Alerts are on for this device, even when HQ is closed. HQ is sending the first alert now.', 'good'],
-  no: ['Alerts work on this device only while HQ is open. The set-up did not finish: the browser or our server did not answer. Tap "Try again".', 'warn'],
-  cannot: ['Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.', 'warn'],
-};
 let ringKnown = null;
 function drawRing(out) {
-  out.replaceChildren(note(...RING_WORDS[ringKnown]), ...(ringKnown === 'no' ? [action('Try again', async () => {
+  const again = ringKnown.state === 'no' && action('Try again', async () => {
     ringTry = null;
     out.replaceChildren(ringWait());
     await showRing(out);
-  }, { out })] : []));
+  }, { out });
+  // Google shows this warning to people on Android only.
+  const covered = ringKnown.state === 'on' && /Android/i.test(navigator.userAgent) && h('p', { class: 'muted' }, 'If Chrome covers an alert with a spam warning, open it and always allow this site.');
+  out.replaceChildren(...[note(...ringWords(ringKnown)), again, covered].filter(Boolean));
+  drawTest();
 }
 const ringWait = () => h('p', { class: 'muted' }, 'HQ is getting alerts ready on this device.');
 async function showRing(out) {
@@ -1067,7 +1113,7 @@ function alertsControl() {
     action('Turn on alerts', async () => {
       const p = await Notification.requestPermission();
       if (p !== 'granted') {
-        out.replaceChildren(note('Alerts stay off. You can still see the number on the menu.', 'warn'));
+        out.replaceChildren(note('Alerts stay off, because this browser does not allow them. Tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer.', 'warn'));
         return;
       }
       beep();
@@ -1078,7 +1124,150 @@ function alertsControl() {
   return box;
 }
 
-const NEEDS_ICONS = { outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+// R-1245: the owner's phone, through the MettleUp app (deploy/hq/appPhone.js). He sends any message in the app, picks it here,
+// and says if the test showed. The box stays the same one, so the look for news each minute never closes a question.
+const appBox = h('div', {});
+let appKnown = null; // { state: 'none' | 'on' | 'dead', lastAt }
+let appOpen = false; // he is adding a phone
+let appSaidAt = 0; // our store can give the old answer for a minute after a change
+
+let appFocus = false; // a tap in this box: the button is switched off while it works, and the browser drops the focus
+appBox.addEventListener('click', () => { appFocus = true; }, true);
+function drawApp(...kids) {
+  const had = appFocus || appBox.contains(document.activeElement);
+  appFocus = false;
+  const title = h('h3', { tabindex: '-1' }, 'Your phone, through the MettleUp app');
+  appBox.replaceChildren(title, ...kids.filter(Boolean));
+  if (had) title.focus({ preventScroll: true }); // the button that he tapped is gone
+}
+const drawButtons = (...kids) => h('div', { class: 'row wrap' }, kids.filter(Boolean));
+const closeApp = () => h('button', { class: 'button', type: 'button', onclick: () => { appOpen = false; drawAppState(); } }, 'Cancel');
+
+function drawAppState() {
+  const out = h('div');
+  const add = h('button', { class: 'button', type: 'button', onclick: askForMessage }, 'Add my phone');
+  if (appKnown.state === 'on') {
+    drawApp(
+      note(`This phone gets the alerts of HQ. The last one went out on ${when(new Date(appKnown.lastAt).toISOString())}.`, 'good'),
+      h('p', { class: 'muted' }, 'If Chrome shows alerts on the same phone too, both can ring.'),
+      drawButtons(action('Take this phone off', async () => {
+        appKnown = await api('/api/app-phone', { what: 'off' });
+        appSaidAt = Date.now();
+        drawAppState();
+      }, { out, sure: 'Take this phone off? The MettleUp app on it then shows no alerts of HQ.' })), out);
+  } else if (appKnown.state === 'dead') {
+    drawApp(note('This phone is not reached any more. MettleUp was deleted there, or the phone is new.', 'warn'), drawButtons(add));
+  } else {
+    drawApp(h('p', { class: 'muted' }, 'HQ can alert your phone through the MettleUp app. This way does not need Chrome.'), drawButtons(add));
+  }
+  drawTest();
+}
+
+let appReading = false;
+async function readApp() {
+  if (appReading || appOpen || Date.now() - appSaidAt < 2 * 60_000) return;
+  appReading = true;
+  if (!appKnown) drawApp(h('p', { class: 'muted' }, 'HQ is looking for your phone.'));
+  try {
+    const d = await api('/api/app-phone');
+    if (appOpen) return;
+    appKnown = d;
+    drawAppState();
+  } catch (e) {
+    console.warn('[hq] the phone app could not be read', e);
+    if (appOpen) return; // he began to add his phone: his step stays
+    drawApp(note('HQ cannot read this right now. Try again in a minute.', 'warn'), drawButtons(action('Try again', readApp)));
+  } finally {
+    appReading = false;
+  }
+}
+
+const HOW_TO_SEND = 'On your phone, open MettleUp. Go to Profile > Settings > Help and feedback. Send any message, for example: HQ.';
+function askForMessage() {
+  appOpen = true;
+  const out = h('div');
+  drawApp(h('p', {}, HOW_TO_SEND), drawButtons(action('I sent it', pickMessage, { out }), closeApp()), out);
+}
+
+async function pickMessage() {
+  const { rows } = await api('/api/app-phone', { what: 'list' });
+  const out = h('div');
+  if (rows.length === 0) {
+    drawApp(note('No message came in the last 10 minutes. Wait a few seconds, then look again.', 'warn'), h('p', { class: 'muted' }, HOW_TO_SEND), drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+    return;
+  }
+  drawApp(
+    h('p', {}, 'Which message is yours?'),
+    ...rows.map((r) => h('div', {},
+      h('p', { class: 'quote' }, r.words, h('br'), h('span', { class: 'muted' }, ago(r.at))),
+      drawButtons(action('This is my phone', () => testPhone(r), { out, sure: r.canPush ? 'Send a test alert to the phone of this message?' : null })))),
+    drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+}
+
+const NOT_SENT = {
+  'no-address': 'This phone sent no address for alerts. It must be an Android phone that is in a gym, with "Messages from your gym" on. Open the Gym tab there one time, then send a new message.',
+  dead: 'This phone cannot be reached. Open MettleUp on it, then send a new message.',
+  gone: 'This message is too old, or it is not there any more. Send a new message.',
+};
+async function testPhone(row) {
+  const { sent } = row.canPush ? await api('/api/app-phone', { what: 'test', id: row.id }) : { sent: 'no-address' };
+  const out = h('div');
+  if (sent !== 'sent') {
+    const why = NOT_SENT[sent];
+    drawApp(note(why ?? 'The test did not go out. Try again in a minute.', 'warn'), drawButtons(why ? action('Look again', pickMessage, { out }) : action('Send the test again', () => testPhone(row), { out }), closeApp()), out);
+    return;
+  }
+  drawApp(
+    h('p', {}, 'The test alert went out. Did your phone show it?'),
+    drawButtons(
+      action('Yes, it showed', async () => {
+        try {
+          appKnown = await api('/api/app-phone', { what: 'yes', id: row.id });
+        } catch (e) {
+          if (!(e instanceof HqError) || e.code !== 'GONE') throw e;
+          // His first "Yes" was saved, but the answer was lost on the way: the phone is on.
+          const d = await api('/api/app-phone');
+          if (d.state === 'on') {
+            appKnown = d;
+            appOpen = false;
+            drawAppState();
+            return;
+          }
+          drawApp(note(NOT_SENT.gone, 'warn'), drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+          return;
+        }
+        appOpen = false;
+        appSaidAt = Date.now();
+        drawAppState();
+      }, { out }),
+      h('button', { class: 'button', type: 'button', onclick: () => {
+        drawApp(
+          note('Your phone is not added yet. On your phone, open Settings > Apps > MettleUp > Notifications, and turn on "Messages from your gym".', 'warn'),
+          drawButtons(action('Send the test again', () => testPhone(row), { out }), closeApp()), out);
+      } }, 'No, nothing came')), out);
+}
+
+/** One test for all ways. It stands there when there is a device that can get it. */
+const testBox = h('div', {});
+const testOut = h('div', {});
+const testButton = drawButtons(action('Send me a test', async () => {
+  const d = await api('/api/alarm-test', { endpoint: ringKnown?.state === 'on' ? ringAddress : null });
+  const now = Date.now();
+  // This browser was asked and did not take it: it is not "on" any more, and "Try again" adds it again.
+  if (ringKnown?.state === 'on') ringKnown = d.here ? { state: 'on', lastAt: now } : { state: 'no' };
+  if (d.app.outcome === 'dead') appKnown = { state: 'dead' };
+  else if (d.app.took > 0) appKnown = { state: 'on', lastAt: now };
+  if (ringKnown) for (const el of document.querySelectorAll('[data-ring]')) drawRing(el);
+  if (appKnown && !appOpen) drawAppState();
+  testOut.replaceChildren(note(...testWords(d)));
+}, { out: testOut }));
+function drawTest() {
+  const can = ringKnown?.state === 'on' || appKnown?.state === 'on';
+  if (!can) testBox.replaceChildren();
+  else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
+}
+
+const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1098,6 +1287,7 @@ async function needsPage(withLoading = true) {
   if (!needsData || withLoading) await refreshNeeds();
   const lines = needsLines(needsData);
   const total = needsTotal(needsData);
+  if (withLoading || !appKnown) void readApp();
   show(
     h('div', { class: 'hero' },
       h('h1', {}, 'Needs you'),
@@ -1110,10 +1300,11 @@ async function needsPage(withLoading = true) {
           h('span', { class: 'needs-words' }, l.words),
           l.href === '#needs' ? null : h('span', { class: 'needs-go' }, icon('next')))))
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
-    needsData && [needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
+    needsData && [needsData.callsWaiting, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
-    h('div', { class: 'card' }, h('h2', {}, 'Alerts'), alertsControl(),
-      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and the 3 devices that you used last show an alert, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
+    h('div', { class: 'card' }, h('h2', {}, 'Alerts'),
+      h('h3', {}, 'This browser'), alertsControl(), appBox, testBox,
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
   );
 }
 
@@ -1127,7 +1318,7 @@ async function leadsPage() {
     h('h1', {}, 'Leads'),
     h('p', { class: 'lead' }, 'Gyms that asked for a free demo on the website. Kept 12 months unless they become a customer.'),
     // F184: leads a member brought in (the "Recommend MettleUp to your gym" link on mettleup.fit).
-    d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}`) : null,
+    d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}. From pamphlets: ${d.rows.filter((r) => ['paper-en', 'paper-hi'].includes(r.source)).length} of ${d.rows.length}.`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => {
       const st = select(LEAD_STATUS, r.status);
       const nt = h('input', { value: r.note || '', maxlength: '500', placeholder: 'Note' });
@@ -1136,7 +1327,7 @@ async function leadsPage() {
       return h('div', { class: 'card' },
         // The website's top form can send a number without a gym name (deploy/panel/leads.js, 25 Oct).
         h('p', {}, h('strong', {}, r.gym || 'Gym name: not entered'), r.city ? ` · ${r.city}` : '', ' · ', h('a', { href: `tel:+91${r.phone}` }, r.phone)),
-        h('p', { class: 'muted' }, `${when(r.at)}${r.size ? ` · ${r.size} members` : ''}${r.today ? ` · uses ${r.today} today` : ''}${r.lang === 'hi' ? ' · Hindi' : ''}${r.source === 'member-referral' ? ' · from a member’s shared link' : ''}`),
+        h('p', { class: 'muted' }, `${when(r.at)}${r.size ? ` · ${r.size} members` : ''}${r.today ? ` · uses ${r.today} today` : ''}${r.lang === 'hi' ? ' · Hindi' : ''}${leadFrom(r.source)}`),
         h('div', { class: 'row wrap' }, st, nt, action('Save', async () => {
           await api('/api/leads/status', { id: r.id, status: st.value, note: nt.value });
           out.replaceChildren(note('Saved.', 'good'));

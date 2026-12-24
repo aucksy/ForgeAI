@@ -219,7 +219,9 @@ begin
        'plus_purchases.token',                 -- Google's name of a purchase; using it needs our own Play key
        'plus_purchases.token_hash',            -- only a hash of the same
        'push_jobs.after_token',                -- how far a push job has come; see member_push_tokens.token
-       'qa_gym_key.key_hash');                 -- only a hash; the key of our own test robot
+       'qa_gym_key.key_hash',                  -- only a hash; the key of our own test robot
+       'receipt_links.phone_hash',             -- only a hash of the number together with the link's random ticket
+       'receipt_links.ticket_hash');           -- only a hash of a random ticket; without it a sent link stops after a restore
   checks := checks + 1;
   if bad is not null then
     fails := fails || ' 12:may these be in the nightly copy? Write the reason in this list, or leave the table out: ' || bad;

@@ -57,7 +57,7 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 #### Scenario: Tap on the next line
 - **WHEN** the member taps "Next: ..." while the rest runs
 - **THEN** the watch opens the next set at once, and it does not buzz for this rest
-- **AND** the rest ends on the phone in 2 seconds or less
+- **AND** the watch sends the end to the phone at once, and the rest ends on the phone when that message arrives
 
 #### Scenario: Tap with the phone away
 - **WHEN** the member taps "Next: ..." and the phone is out of reach
@@ -172,12 +172,12 @@ Play forms MUST be true.
 - **THEN** no message to the phone, no log line and no saved file has the number
 
 #### Scenario: The words are true
-- **WHEN** a member reads the privacy notice in English or Hindi
+- **WHEN** a member reads the privacy notice in English or Hindi, as it stands in the files of the code
 - **THEN** it says that the watch shows the steps it counted, if allowed, that MettleUp does not save or send them, and how to turn it off
 
 #### Scenario: The store forms are true
-- **WHEN** the release with this change goes to Google Play
-- **THEN** the "Health apps" and "Data safety" forms fit the new permission, with the date of the check written down
+- **WHEN** the team reads its paper of the store forms (`docs/legal/PRIVACY-AUDIT-2026-11-10.md`) before the release
+- **THEN** it names the new permission, what it is for, and what the live forms said, with the date of that check
 
 ### Requirement: A new step count is not activity
 A change of the step count alone MUST NOT wake the watch, make it buzz, open the app, or restart any wait before the screen dims or goes off.

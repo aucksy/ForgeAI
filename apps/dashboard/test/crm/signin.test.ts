@@ -137,9 +137,10 @@ describe('UAT 1 Nov 2026: "Create my gym" with no answer', () => {
     // 2. another owner; desk staff ask the owner
     expect(OTHER_WAYS.owner).toMatch(/^2\. Another owner/);
     // 3. MettleUp, after a call (0034 hq_reset_owner_signin needs the call)
-    expect(OTHER_WAYS.email).toMatch(/^3\. /);
+    // R-1194: ask for a call in the page first; the email is the second way, for the same thing.
+    expect(OTHER_WAYS.call).toMatch(/^3\. .*Ask us to call you/);
     expect(OTHER_WAYS.email).toContain('contact@mettleup.fit');
-    expect(OTHER_WAYS.email).toMatch(/call you/);
+    expect(Object.keys(OTHER_WAYS)).toEqual(['title', 'device', 'owner', 'call', 'email', 'after']);
     expect(OTHER_WAYS.after).toMatch(/new PIN/);
   });
 });

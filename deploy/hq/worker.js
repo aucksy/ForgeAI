@@ -21,6 +21,7 @@
 // (connect-src 'self'), no framing, no referrer, HSTS.
 
 import { googleFinish, googleStart, isAllowed, makeSession, maskEmail, missingSettings, OAUTH_COOKIE, SESSION_COOKIE, whoIsIt } from './auth.js';
+import { RING_CALLS } from './alarmPhones.js';
 import { handleApi, json } from './api.js';
 import { rpc } from './db.js';
 import { nightlyWeb } from './web.js';
@@ -307,6 +308,13 @@ export function webKey(env) {
 }
 
 /**
+ * R-1245: what one alarm may use on top of the 5 calls that a run keeps free (push.js), with 2 of them left for a slow night:
+ * taken off the pop-ups' budget in the minutes of an alarm. What does not go out then goes a minute later.
+ */
+const ALARM_SPARE = 3;
+const ALARM_CALLS = RING_CALLS - ALARM_SPARE;
+
+/**
  * The every-minute run. R-507 (supabase 0073): first the desk's new fee requests become member notes
  * (payFeed.js), so the phone pop-ups below send them in the same run. R-506 (0075): then what members paid online
  * becomes a gym alert. Each feed uses at most one server call, taken off the pop-ups' call budget. R-506 (0076):
@@ -355,10 +363,11 @@ async function minuteJobs(env, deps, firstSpent) {
   // F551: every 10 minutes, does WhatsApp still work? (whatsappAlarm.js: it emails the owner). Its one call is taken off the
   // pop-ups' budget here, but it runs after them, so a slow or failed alarm never holds a pop-up back.
   const alarm = whatsappAlarmDue(feedDeps.now) && whatsappAlarmOn(env);
-  if (alarm) spent += 2; // one more: two WhatsApp alarms in one check ring 3 devices each (R-1238)
+  // Its own call, and two alarms in one check; the second one has the key of the first (push.js keeps it), so one call less.
+  if (alarm) spent += 1 + ALARM_CALLS + RING_CALLS - 1;
   // F565: every 10 minutes, does somebody wait for MettleUp? (needsMail.js: it emails the owner). After the pop-ups too.
   const needs = needsMailDue(feedDeps.now) && needsMailOn(env);
-  if (needs) spent += NEEDS_CALLS;
+  if (needs) spent += NEEDS_CALLS + ALARM_CALLS;
   try {
     const run = await runPush(env, { ...deps, spent });
     // F568: before the email below, so it knows of this run too.
@@ -390,7 +399,7 @@ export async function everyMinute(env, deps = {}) {
   const start = () => (check ??= runOutageAlarm(env, { ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}), now }));
   const timer = setTimeout(start, deps.outageWaitMs ?? OUTAGE_WAIT_MS);
   try {
-    return await minuteJobs(env, deps, OUTAGE_CALLS);
+    return await minuteJobs(env, deps, OUTAGE_CALLS + ALARM_CALLS);
   } finally {
     clearTimeout(timer);
     await start();

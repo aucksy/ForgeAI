@@ -106,6 +106,8 @@ declare
     'member_ask_desk',
     -- 0148 R-950: the join photo for the admin app's Enquiries (checks the owner or staff key first; answers only that gym's own enquiry's photo, or nothing).
     'owner_join_photo',
+    -- 0177: the receipt link (the first checks an owner or desk key; the second a 192-bit secret, and answers one receipt only).
+    'owner_receipt_link','receipt_link_open',
     -- 0155 R-1000: "Set up your gym" ticks kept with the gym (read: any key of the gym; save: the OWNER key only, a desk key gets OWNER_ONLY; step names and yes/no values only).
     'owner_setup_state','owner_save_setup_state',
     -- 0081: pay online on the join page (which gym a code is: the panel Worker's HMAC signature with 0061's secret only).
