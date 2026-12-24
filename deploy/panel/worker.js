@@ -61,6 +61,7 @@ import { handleFeedback } from './feedback.js';
 import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
 import { handleLead } from './leads.js';
+import { countPaperVisit } from './paperVisits.js';
 import { deleteOldFriendAsks, handleFriend } from './friend.js';
 import { handleSelfJoin } from './selfJoin.js';
 import { handleJoinPay, offerForCode } from './joinPay.js';
@@ -106,6 +107,8 @@ export default {
     // LANDING "off" hides both (the old kill switch).
     if (where.kind === 'landing' || where.kind === 'members') {
       if (env.LANDING !== 'live') return Response.redirect(`${APP_ORIGIN}/`, 302);
+      // R-1246: a printed pamphlet's QR code (?from=paper-en, ?from=paper-hi): one total a day, no person.
+      ctx.waitUntil(countPaperVisit(request, env, url));
       return env.ASSETS.fetch(new Request(new URL(where.kind === 'members' ? '/member-site/' : '/home/', url), request));
     }
     // The old address's admin app asks whether to move (src/crm/move); "off" keeps every desk where it is.

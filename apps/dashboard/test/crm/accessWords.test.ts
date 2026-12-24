@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FREE_CHART_MONTHS, FREE_OWN_ROUTINES, MEMBER_TRIAL_DAYS, PAID_FEATURES, PRO_FEATURES } from '@forgeai/theme';
 
 /** A file's text on one line, with straight quotes, so a wrapped line reads as the owner reads it. */
 const text = (path: string) => readFileSync(resolve(__dirname, '../../../..', path), 'utf8').replace(/\u2019/g, "'").replace(/\s+/g, ' ');
@@ -72,5 +73,44 @@ describe('R-1237: the two websites say what is true today', () => {
 
   it('the member page: an iPhone visitor reads "coming soon" until the App Store version is out (order of 24 Dec 2026)', () => {
     expect(memberSite.split('The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.').length).toBe(3);
+  });
+});
+
+describe('R-1246: the websites say what is free, and for whom', () => {
+  // The rules themselves: packages/theme/src/memberPlan.ts. A change there must change these words too.
+  it('the rules behind the words: 30 days of everything, and the watch and suggested weights are the extras', () => {
+    expect(MEMBER_TRIAL_DAYS).toBe(30);
+    expect([...PAID_FEATURES].sort()).toEqual(['calculators', 'olderCharts', 'ownExercises', 'ownRoutines', 'watch', 'weightSuggestions']);
+    expect([FREE_CHART_MONTHS, FREE_OWN_ROUTINES]).toEqual([3, 4]);
+  });
+
+  it('the member page never calls the watch app free without saying for whom', () => {
+    for (const old of [/Free on Wear OS watches/, /free MettleUp watch app/, /Everything else still works/, /Android phones and (?:Wear OS )?watches/, /free workout log for your Android phone and/, /Wear OS वॉच पर फ़्री/, /फ़्री MettleUp वॉच ऐप/, /बाकी सब फिर भी चलता है/]) expect(memberSite).not.toMatch(old);
+    const row = memberSite.slice(memberSite.indexOf('>Wear OS watch</b>'));
+    expect(row.slice(0, row.indexOf('</li>'))).not.toContain('tag free');
+  });
+
+  it('the member page says it in full, in English and Hindi', () => {
+    for (const line of [
+      'Free if your gym uses MettleUp',
+      'No MettleUp gym? The watch app is free for your first 30 days in the app.',
+      'Every feature is free for your first 30 days. No card needed. After that, your workout log, your history and your backup stay free. The watch app and some extras stay free only if your gym uses MettleUp.',
+      "You get every feature free for your first 30 days. After that, your workout log and last time's numbers stay free. The watch app, weight suggestions, the calculators, charts older than 3 months and more than 4 routines of your own need a gym that uses MettleUp.",
+      'आपका जिम MettleUp पर है तो फ़्री',
+      'जिम MettleUp पर नहीं है? MettleUp के पहले 30 दिन वॉच ऐप भी फ़्री है।',
+      'वॉच ऐप और कुछ एक्स्ट्रा फ़ीचर तभी फ़्री रहते हैं जब आपका जिम MettleUp पर हो।',
+      'अपने 4 से ज़्यादा रूटीन के लिए आपका जिम MettleUp पर होना चाहिए।',
+    ]) expect(memberSite).toContain(line);
+  });
+
+  it("the gym page: the trainer's plans and the shop wear the Pro mark in the list of the member app", () => {
+    const list = home.slice(home.indexOf('>Everything in the member app<'));
+    const items = list.slice(0, list.indexOf('</ul>')).split('<li>').slice(1);
+    expect(items).toHaveLength(13);
+    const pro = items.filter((i) => i.includes('<span class="tag pro">Pro</span>'));
+    expect(pro).toHaveLength(2);
+    expect(pro[0]).toContain("Your trainer's plans");
+    expect(pro[1]).toContain('Your shop');
+    expect(PRO_FEATURES).toEqual(expect.arrayContaining(['trainerPlans', 'shop']));
   });
 });
