@@ -1,7 +1,7 @@
 /**
  * F484 (openspec/changes/receipt-link-on-whatsapp, design D10 and D11): the desk's "Send on WhatsApp" sends a short message
  * with one private link. The real panel, a made-up gym on our server, at 360x800 and at 1280x800: the three places of the
- * button, every state of its table, and the member's number corrected here or at another desk.
+ * button, every state of its table, the member's number corrected here or at another desk, and the demo gym.
  * Pictures: e2e/.results/uat/f484-<size>-*.png. The messages as WhatsApp would open them: f484-<size>-*.txt.
  * The member's own page: f484-receipt-page.spec.mjs.
  */
@@ -208,7 +208,6 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
       await settle(page);
       const read = await hold(page, 'crm_pull');
       saveOnServer(server, 'payment', 'full', { voided: true, voidReason: 'Typed twice' });
-      saveOnServer(server, 'member', 'm1', { phone: '+919829022222' });
 
       await openReceipt(page, 'full');
       await expect.poll(() => linkCalls(server).filter((c) => c.args.p_payment === 'full').length).toBe(1);
@@ -219,6 +218,21 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
       await see(note(page));
       await shot(page, '5-receipt-cancelled-by-another-desk');
 
+      // The records are read again at once: the same screen turns into the red receipt, which can be printed.
+      read();
+      await expect(page.getByTestId('receipt-paper')).toContainText('Cancelled: this receipt does not count');
+      await expect(page.getByTestId('receipt-paper')).toContainText('Typed twice');
+      await expect(note(page)).toHaveCount(0);
+      await expect(sendOnReceipt(page)).toHaveCount(0);
+      await see(main(page).getByRole('button', { name: 'Print' }));
+      await expect(main(page).getByRole('button', { name: 'Print' })).toBeEnabled();
+      await shot(page, '12-cancelled-receipt-turned-red');
+
+      // Another receipt, whose member got a new number at the other desk; again this screen has not heard of it.
+      await settle(page);
+      const readAgain = await hold(page, 'crm_pull');
+      saveOnServer(server, 'member', 'm1', { phone: '+919829022222' });
+
       await openReceipt(page, 'part');
       await expect(note(page)).toHaveText('This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "Send on WhatsApp" comes back.', { timeout: 15_000 });
       await expect(sendOnReceipt(page)).toHaveCount(0);
@@ -226,7 +240,7 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
       await see(note(page));
       await shot(page, '6-receipt-number-changed');
 
-      read();
+      readAgain();
       await expect(note(page)).toHaveText(readyLine('Sita'), { timeout: 25_000 });
       const m = await message(sendOnReceipt(page));
       expect(m.to).toBe('https://wa.me/919829022222');
@@ -311,6 +325,83 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
       await shot(page, '9-approved-request');
     });
 
+    test(`${size}: a desk request ("Ask the desk to add me") approved with a plan sends the short message too`, async ({ page }) => {
+      const server = await gym(page);
+      // What member_ask_desk writes.
+      const id = 'ask-f484';
+      const at = NOW.getTime();
+      saveOnServer(server, 'enquiry', id, {
+        id, gymId: server.gym.gymId, name: 'Kavita Soni', phone: '+919000077032', interest: 'Says they are a member. Their number is not on your list.',
+        followUpOn: TODAY, status: 'open', memberId: null, source: null, createdAt: at, updatedAt: at,
+        deskAsk: { at, appMember: 'app-f484', name: 'Kavita Soni', oldRecord: null },
+      });
+      await page.reload();
+      const row = page.getByTestId('desk-ask-row').filter({ hasText: 'Kavita Soni' });
+      await see(row, { timeout: 15_000 });
+      await row.getByTestId('desk-ask-add').tap();
+      const s = sheet(page, 'Add member');
+      // R-1189: her number and name are known, so the form opens at the plan.
+      await requestOpensAt(s, 'plan');
+      await s.getByRole('radio', { name: 'Monthly' }).tap();
+      await formNext(s);
+      await s.getByLabel('Received now').fill('1200');
+      await toCheck(s);
+      await s.getByTestId('member-form-save').tap();
+      const saved = page.getByTestId('r995-saved');
+      await see(saved, { timeout: 15_000 });
+      await expect(note(page)).toHaveText(readyLine('Kavita'), { timeout: 15_000 });
+      const m = await message(saved.getByTestId('r978-joined-whatsapp'), `f484-${size}-message-desk-request`);
+      expect(m.to).toBe('https://wa.me/919000077032');
+      expect(m.text).toContain('Hi Kavita, we received your ₹1,200 on 17 Oct 2026 (');
+      expect(m.text).toContain('Your plan: Monthly, 17 Oct 2026 to 16 Nov 2026.');
+      expect(m.text).toContain('₹800 is still due on this plan. You can pay it by UPI when you open the receipt.');
+      expect(server.madeLinks).toHaveLength(1);
+      expect(m.text).toContain(`Open your full receipt here: ${linkOf(server.madeLinks[0])}`);
+      expect(m.text, 'not the plain message').not.toContain('Plan total');
+      // Her request is answered with this save.
+      await expect.poll(() => server.rows('enquiry').find((e) => e.id === id)?.status, { timeout: 15_000 }).toBe('joined');
+      await expectFitsPhone(page, 'on the Saved step of a desk request');
+      await shot(page, '13-desk-request');
+    });
+
+    test(`${size}: the demo gym: the message of before, no private link, and none is asked for`, async ({ page }) => {
+      const calls = [];
+      page.on('request', (r) => {
+        const u = new URL(r.url());
+        if (/^\/(sb|api)\//.test(u.pathname) || /supabase\.co$/.test(u.hostname)) calls.push(`${r.method()} ${r.url()}`);
+      });
+      await page.setViewportSize(viewport);
+      await page.goto('./demo');
+      await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
+      // The demo's server lives inside the page, so its calls never show as requests. A screen that asks for a link first
+      // draws the grey button: this remembers it, also when it is there for a moment only.
+      await page.evaluate(() => {
+        window.__askedForLink = false;
+        new MutationObserver(() => {
+          if (document.querySelector('[data-testid="f484-making"]')) window.__askedForLink = true;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      // Joined this morning in the made-up gym (src/crm/demo/showcase.ts): Quarterly, paid in full. The demo runs on today's real date.
+      await go(page, '/members');
+      await main(page).getByRole('link', { name: /Rohit Khandelwal/ }).first().tap();
+      const receipt = main(page).getByRole('link', { name: /\d{4}-\d{2}\/\d{4}/ }).first();
+      await see(receipt, { timeout: 15_000 });
+      await receipt.tap();
+      await expect(page.getByTestId('receipt-paper')).toContainText('Rohit Khandelwal', { timeout: 15_000 });
+      await see(sendOnReceipt(page));
+      const { text } = await message(sendOnReceipt(page), `f484-${size}-message-demo`);
+      const lines = text.split('\n');
+      expect(lines).toHaveLength(6);
+      expect(lines[0]).toMatch(/^Hi Rohit, we received your ₹3,500 on \d{1,2} \w+ \d{4} \(UPI\)\. Receipt no\. \d{4}-\d{2}\/\d{4}\. Received by Sunita Joshi\.$/);
+      expect(lines[1]).toMatch(/^Your plan: Quarterly, \d{1,2} \w+ \d{4} to \d{1,2} \w+ \d{4}\.$/);
+      expect(lines.slice(2)).toEqual(['Plan total: ₹3,500 (₹3,000 for the plan + ₹500 joining fee).', 'You have paid for this plan in full.', 'Thank you!', '– Iron Temple Fitness']);
+      await expect(note(page)).toHaveCount(0);
+      await expect(making(page)).toHaveCount(0);
+      expect(await page.evaluate(() => window.__askedForLink), 'the demo never asks for a link').toBe(false);
+      expect(calls, 'the demo never calls the gym server').toEqual([]);
+      await shot(page, '14-demo-receipt');
+    });
+
     test(`${size}: no internet: no button on the receipt, plain text on the Saved step, and the link once it is sent`, async ({ page }) => {
       const server = await gym(page);
       // This device's own receipt series, claimed when a form that takes money opens: without it no payment is kept offline.
@@ -357,7 +448,9 @@ for (const [size, viewport] of [['phone', { width: 360, height: 800 }], ['comput
       expect((await message(sendOnReceipt(page))).text).toBe(plain.text);
       expect(server.madeLinks).toEqual([]);
       busy = false;
-      await expect(note(page)).toHaveText(readyLine('Tara'), { timeout: 25_000 });
+      // The desk's next look sends it. From the moment her payment is on the gym server: 5 seconds, not more.
+      await expect.poll(() => server.rows('payment').some((p) => /\/D\d+-0001$/.test(p.receiptNo)), { timeout: 25_000, intervals: [50] }).toBe(true);
+      await expect(note(page), 'the short message within 5 seconds after the payment is sent').toHaveText(readyLine('Tara'), { timeout: 5_000 });
       const sent = await message(sendOnReceipt(page), `f484-${size}-message-sent-after-no-internet`);
       expect(server.madeLinks).toHaveLength(1);
       expect(sent.text).toContain(linkOf(server.madeLinks[0]));
