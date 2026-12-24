@@ -294,3 +294,49 @@ test('G6 R-1237: the member website says "coming soon" on an iPhone only (until 
     await context.close();
   }
 });
+
+// R-1246 (24 Dec 2026): what is free, and for whom. The pictures are read by a person; the words are in accessWords.test.ts.
+for (const [name, path, sel, en, hi] of [
+  ['watch', '/member-site/index.html', '#watch', 'No MettleUp gym? The watch app is free for your first 30 days in the app.', 'जिम MettleUp पर नहीं है? MettleUp के पहले 30 दिन वॉच ऐप भी फ़्री है।'],
+  ['get', '/member-site/index.html', '#get', 'The watch app and some extras stay free only if your gym uses MettleUp.', 'वॉच ऐप और कुछ एक्स्ट्रा फ़ीचर तभी फ़्री रहते हैं जब आपका जिम MettleUp पर हो।'],
+  ['no-gym', '/member-site/index.html', 'section[aria-labelledby="gym-h"] .txt', 'more than 4 routines of your own need a gym that uses MettleUp.', 'अपने 4 से ज़्यादा रूटीन के लिए आपका जिम MettleUp पर होना चाहिए।'],
+  ['hero', '/member-site/index.html', 'section.hero', 'For Android phones', 'Android फ़ोन के लिए'],
+]) {
+  test(`G7 R-1246: what is free on the member page, ${name}, English and Hindi, 360 wide`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const errors = await serve(page);
+    await page.goto(`https://gyms.mettleup.fit${path}`);
+    await page.addStyleTag({ content: '#dock { display: none !important; }' });
+    const part = page.locator(sel).first();
+    for (const [lang, words] of [['en', en], ['hi', hi]]) {
+      if (lang === 'hi') await page.locator('#lang').click();
+      await expect(part).toContainText(words);
+      await part.scrollIntoViewIfNeeded();
+      await noSideways(page);
+      if (name === 'watch') {
+        // On a phone the parts of this block get their order from the style: the note stands under the pills.
+        const [chips, note] = [await page.locator('#watch .chips').boundingBox(), await page.locator('#watch-free').boundingBox()];
+        expect(note.y).toBeGreaterThanOrEqual(chips.y + chips.height);
+      }
+      await part.screenshot({ path: `${DIR}/r1246-${name}-${lang}.png` });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('G7 R-1246: the Pro mark in the list of the member app, English and Hindi, 360 wide', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const errors = await serve(page);
+  await page.goto('https://gyms.mettleup.fit/');
+  await page.addStyleTag({ content: '#dock, .dock { display: none !important; }' });
+  const list = page.locator('section[aria-labelledby="own-h"] details');
+  await list.locator('summary').click();
+  for (const lang of ['en', 'hi']) {
+    if (lang === 'hi') await page.locator('#lang').click();
+    await expect(list.locator('.tag.pro')).toHaveCount(2);
+    await expect(list.locator('.tag.pro').first()).toBeVisible();
+    await noSideways(page);
+    await list.screenshot({ path: `${DIR}/r1246-pro-${lang}.png` });
+  }
+  expect(errors).toEqual([]);
+});
