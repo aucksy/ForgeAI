@@ -2941,8 +2941,13 @@ jobs:
           sizes "$NEW" > "$KEEP/sizes-after.txt"
           diff "$KEEP/sizes-before.txt" "$KEEP/sizes-after.txt" || { echo "::error::files: a photo is gone or has another size"; bad=1; }
           if [ "$OLD_ADDRESSES" = 1 ]; then
+            # An app that never opened leaves the old addresses too: it proves nothing.
+            old=0
+            for k in workout progress exercise profile; do [ "$(grep -c "^$k file://$OLD/" "$KEEP/after.txt")" = 1 ] && old=$((old + 1)); done
             if [ $bad -eq 0 ]; then echo "::error::PROOF FAILED: the test passed with the old addresses"
-            else echo "::error::PROOF: red with the old addresses, as it must be (the errors above name the addresses)"; fi
+            elif [ ! -f "$OUT/shots/ios-r1152-01-profile.png" ]; then echo "::error::NO PROOF: the app did not open its Profile page"
+            elif [ $old -ne 4 ]; then echo "::error::NO PROOF: $old of 4 photos kept the old address"
+            else echo "::error::PROOF: the app opened, and all four photos kept the old address, as it must be"; fi
             exit 1
           fi
           # 9. each picture shows its photo. The iPhone's pictures may use the wide colour range, so its value counts too.

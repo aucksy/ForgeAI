@@ -63,7 +63,7 @@ A simulator gives an app a new folder when it is uninstalled and installed again
 3. With `sqlite3` on `forgeai.db`: a row in `workout_photos` for the newest workout, a row in `progress_photos` with the date of that day, `media_uri` and `media_type = 'image'` on the exercise of its sets, `photo_uri` in `user_profile`. Each address is `file://$OLD/<folder>/<name>`.
 4. Copy `Documents` and `Library` to a safe folder. Uninstall, install `$APP` again, and copy both back.
 5. `NEW` = the present container. Print both. `OLD` = `NEW`: red with "the folder did not move: nothing was tested".
-6. Input `photos_old_addresses` (true or false, false as the normal value), the proof that the test can fail: add a trigger in the phone's own store that refuses each new photo address. The step MUST end red then, and the run counts as no result.
+6. Input `photos_old_addresses` (true or false, false as the normal value), the proof that the test can fail: add a trigger in the phone's own store that refuses each new photo address. The step MUST end red then, and the run counts as no result. It is a proof only when the picture of the Profile page is there (the app opened) and all four addresses are still in `OLD`; else the step says "NO PROOF".
 7. Run `ios-r1152-photos.yaml`. Stop the app.
 8. Read the four addresses with `sqlite3`: each starts with `file://$NEW/`, and each file is there with the size of step 2. Else red with "addresses: <the wrong one>".
 9. Each of the four pictures holds at least 2,000 points within 40 of its colour, or of the same colour in the wide colour range of an iPhone. Else red with "picture: <name>".
