@@ -192,6 +192,11 @@ async function openAndUpgrade(): Promise<void> {
         return false;
       },
     );
+  // R-1153: photos of a restore that was closed half way, and old pictures after "Replace" that no undo needs. Waited
+  // for, so it never runs beside a restore; no file is looked at when no restore left anything.
+  await import('@/backup/restoreLeftovers')
+    .then(({ sweepAtStart }) => sweepAtStart())
+    .catch((e: unknown) => repairFailed('restore leftovers', e));
   // Photos whose workout is gone (an import's Replace, Remove demo data, an older restore): rows
   // and files go. Never blocks start-up; it logs and tries again next launch. Not over old addresses
   // (R-1152): the row would go and its file would stay on the phone for ever.

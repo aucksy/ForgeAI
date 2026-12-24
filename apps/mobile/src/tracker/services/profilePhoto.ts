@@ -14,6 +14,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 
+import { eraseMark } from '@/db/eraseMark';
 import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 import { uuid } from '@/lib/uuid';
@@ -205,6 +206,23 @@ export function profilePhotoAtStart(): Promise<ProfileStartResult> {
     save: turnProfilePhoto,
     newId: uuid,
   });
+}
+
+/**
+ * R-1153: after a restore or its undo changed the photo, its backup copy follows. No photo: the copy goes. A photo that
+ * cannot be read: nothing is touched. The phone was erased meanwhile: no copy stays. Never throws.
+ */
+export async function renewProfileCopy(): Promise<void> {
+  const mark = eraseMark();
+  try {
+    const fs = backupFs();
+    const photo = (await getProfileExtras()).photoUri;
+    const here = photo ? rebasePath(photo, fs.docDir) : null;
+    if (here === null || (await fs.size(here)) != null) await backupProfilePhotoWith(here, fs);
+    if (mark !== eraseMark()) await backupProfilePhotoWith(null, fs);
+  } catch (e) {
+    console.warn('[ForgeErr] profile photo: its backup copy did not follow (the next change tries again)', e);
+  }
 }
 
 /** Keep a picked photo, then its backup copy (a failed copy never fails the pick). */

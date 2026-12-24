@@ -9,6 +9,7 @@
  * Why the rows keep full addresses: every screen, the backup file and older app versions read them.
  */
 import * as FileSystem from 'expo-file-system/legacy';
+import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb } from '@/db';
 import { inOneStep } from '@/db/oneStep';
@@ -49,6 +50,25 @@ export function rebasePath(uri: string, docDir: string): string {
 export function presentDocDir(): string {
   const dir: unknown = FileSystem.documentDirectory;
   return typeof dir === 'string' ? dir : '';
+}
+
+/** Every photo address in the database, as the rows hold it. Throws when the rows cannot be read. */
+export async function photoAddresses(db: Pick<SQLiteDatabase, 'getAllAsync'> = getDb()): Promise<string[]> {
+  const out: string[] = [];
+  for (const [table, col] of ADDRESSES) {
+    const rows = await db.getAllAsync<{ uri: string }>(`SELECT DISTINCT ${col} AS uri FROM ${table} WHERE ${col} IS NOT NULL`);
+    for (const { uri } of rows) out.push(uri);
+  }
+  return out;
+}
+
+/**
+ * R-1153: "<folder>/<name>" of a photo in one of our own folders, or null. The same photo has the same short name after
+ * the phone moved the app's folder. PURE.
+ */
+export function photoFileName(uri: string): string | null {
+  const at = rebasePath(uri, 'rel:');
+  return at !== uri && at.startsWith('rel:') ? at.slice(4) : null;
 }
 
 interface Moved {

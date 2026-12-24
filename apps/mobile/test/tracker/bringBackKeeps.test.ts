@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { SettingsIo } from '@/backup/backupSettings';
 import type { OnboardingInput } from '@/onboarding/form';
 import { fakePicture, MemIo } from '../backup/memIo';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
@@ -165,6 +166,86 @@ describe('still works: small copies come back at the start', () => {
     expect(profile()).toBe(`${D}profile-photo/back.jpg`);
     expect(same(profile(), SMALL)).toBe(true);
   });
+});
+
+/** The member's own file with the full progress photo p1. */
+async function ownFile(): Promise<Uint8Array> {
+  rowFor(`${D}progress-photos/p1.jpg`);
+  h.io.put(`${D}progress-photos/p1.jpg`, FULL);
+  const { saveBackupZip } = await import('@/backup/backupSave');
+  const r = await saveBackupZip(h.io, { app: 'MettleUp', appVersion: '0.57.0', units: 'metric', settings: {} });
+  if (r.kind !== 'saved') throw new Error(r.kind);
+  return h.io.files.get(r.uri)!;
+}
+
+async function restore(zip: Uint8Array, whileItRuns: () => Promise<void> = async () => undefined): Promise<void> {
+  const settings = {
+    // Asked after the restore looked at the photos and before it writes one.
+    read: async () => {
+      await whileItRuns();
+      return {};
+    },
+    apply: async () => ({ healthConnectWasOn: false }),
+  } as unknown as SettingsIo;
+  h.io.put('file:///cache/picked.zip', zip);
+  const { openBackup } = await import('@/backup/backupOpen');
+  const { restoreBackup } = await import('@/backup/backupRestore');
+  const opened = await openBackup(h.io, 'file:///cache/picked.zip');
+  if (!opened.ok) throw new Error(opened.why);
+  const r = await restoreBackup(h.io, opened.backup, 'replace', { settings });
+  if (r.kind !== 'restored') throw new Error(r.kind);
+  expect(r.photos).toBe(1);
+}
+
+describe('Restore beside the start-up bring-back (R-1153)', () => {
+  for (const [what, name] of [
+    ['the small copy has another name than the photo', 'p1.png'],
+    ['the row names the address of the small copy already', 'p1.jpg'],
+  ]) {
+    describe(what, () => {
+      let zip: Uint8Array;
+      beforeEach(async () => {
+        zip = await ownFile();
+        // A reinstall: the row and the small copy are here, the photo is not.
+        h.io.files.clear();
+        db.raw.run('UPDATE progress_photos SET uri = ?', [`${D}progress-photos/${name}`]);
+        h.io.put(`${D}photo-backup/p1.jpg`, SMALL);
+      });
+
+      const fullShowsAlone = (): void => {
+        expect(same(progress(), FULL)).toBe(true);
+        expect(inFolder('progress-photos')).toEqual([progress().slice(`${D}progress-photos/`.length)]);
+      };
+
+      it('the restore ends first: the full picture shows, no unused small copy stays', async () => {
+        let go = (): void => undefined;
+        const gate = new Promise<void>((r) => {
+          go = r;
+        });
+        let copying = (): void => undefined;
+        const started = new Promise<void>((r) => {
+          copying = r;
+        });
+        const back = bringBack(async () => {
+          copying();
+          await gate;
+        });
+        await started;
+        await restore(zip);
+        go();
+        expect(await back).toBe(0);
+        fullShowsAlone();
+      });
+
+      it('the bring-back ends first: the full picture shows, no unused small copy stays', async () => {
+        await restore(zip, async () => {
+          expect(await bringBack()).toBe(1);
+          expect(same(progress(), SMALL)).toBe(true);
+        });
+        fullShowsAlone();
+      });
+    });
+  }
 });
 
 describe('Profile photo changes during the bring-back (R-1153)', () => {

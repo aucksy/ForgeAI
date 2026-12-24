@@ -6,10 +6,11 @@ import { create } from 'zustand';
 import type { SettingsBlob } from '@/backup/backupFormat';
 import { deviceBackupIo } from '@/backup/backupIo';
 import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
-import { restoreBackup, restoreRoomShort } from '@/backup/backupRestore';
+import { putBackRefilled, restoreBackup, restoreRoomShort, type RefilledPhoto } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
 import { noSpaceText, SAVE_EMPTY } from '@/backup/backupText';
+import { UNDO_RESTORE_TTL_MS } from '@/backup/restoreLeftovers';
 import {
   downloadNewestBackup,
   DriveError,
@@ -74,8 +75,47 @@ function safetyUri(): string | null {
   return dir ? `${dir}${RESTORE_COPY_FILE}` : null;
 }
 
-/** How long "Undo the last restore" stays offered. */
-export const UNDO_RESTORE_TTL_MS = 24 * 60 * 60 * 1000;
+/** How long "Undo the last restore" stays offered (its home: the start-up check of leftovers asks for it too). */
+export { UNDO_RESTORE_TTL_MS };
+
+/** R-123: what a restore of a backup FILE added beside the database. */
+export interface AddedByRestore {
+  photoRows: { progress: string[]; workout: string[]; exercise: string[] };
+  /** The picture files it added; never one that filled a row of this phone. */
+  files: string[];
+  /** R-1153: rows of this phone that got their picture back; the undo keeps them. Absent in an older copy. */
+  refilled?: RefilledPhoto[];
+  settings: SettingsBlob | null;
+}
+
+/**
+ * R-1153: a restore that was tried again, seen as one: the undo goes back to before the FIRST try. A row that both tries
+ * filled counts from the address before the first; a row that the first try ADDED goes with the undo, so its newer file
+ * goes too. PURE.
+ */
+export function joinAdded(first: AddedByRestore, second: AddedByRestore): AddedByRestore {
+  const both = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
+  const files = both(first.files, second.files);
+  const refilled = new Map((first.refilled ?? []).map((x) => [`${x.kind} ${x.id}`, x]));
+  for (const x of second.refilled ?? []) {
+    const key = `${x.kind} ${x.id}`;
+    const old = refilled.get(key);
+    if (old) refilled.set(key, { ...x, before: old.before });
+    else if (first.files.includes(x.before)) files.push(x.uri);
+    else refilled.set(key, x);
+  }
+  const kept = new Set([...refilled.values()].map((x) => x.uri));
+  return {
+    photoRows: {
+      progress: both(first.photoRows.progress, second.photoRows.progress),
+      workout: both(first.photoRows.workout, second.photoRows.workout),
+      exercise: both(first.photoRows.exercise, second.photoRows.exercise),
+    },
+    files: files.filter((f) => !kept.has(f)),
+    refilled: [...refilled.values()],
+    settings: first.settings,
+  };
+}
 
 interface SafetyFile {
   kind: 'forgeai-before-restore';
@@ -91,7 +131,7 @@ interface SafetyFile {
    * files, the settings it replaced), so Undo takes those away again too. Absent for a database-only
    * restore.
    */
-  added?: { photoRows: { progress: string[]; workout: string[]; exercise: string[] }; files: string[]; settings: SettingsBlob | null };
+  added?: AddedByRestore;
 }
 
 /** Has the copy expired? PURE. */
@@ -250,6 +290,8 @@ async function undoAdded(added: NonNullable<SafetyFile['added']>, mark: number):
       for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
     });
   });
+  // R-1153: the rows of before are back; those whose picture was gone name the picture that the file brought.
+  await putBackRefilled(deviceBackupIo, added.refilled ?? [], mark);
   // R-1152: the app's folder may have moved since the restore; the files moved with it.
   for (const f of added.files) deviceBackupIo.remove(rebasePath(f, presentDocDir()));
   if (added.settings) await deviceSettingsIo.apply(added.settings, { mark }).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));
@@ -471,7 +513,9 @@ export const useBackup = create<BackupState>()((set, get) => ({
         if (r.kind === 'no-space') throw new PlainError(noSpaceText(r.needBytes, r.freeBytes));
         const kept = await readSafetyFile();
         if (kept) {
-          const withAdded: SafetyFile = { ...kept, added: { photoRows: r.undo.photoRows, files: r.undo.files, settings: r.undo.settings } };
+          const now: AddedByRestore = { photoRows: r.undo.photoRows, files: r.undo.files, refilled: r.undo.refilled, settings: r.undo.settings };
+          // The copy holds what a first try added only when this is its second try (a fresh copy has nothing yet).
+          const withAdded: SafetyFile = { ...kept, added: kept.added ? joinAdded(kept.added, now) : now };
           await writeSafetyFile(uri, withAdded, mark).catch((e: unknown) => {
             if (e instanceof PhoneErasedError) throw e;
             console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy', e);

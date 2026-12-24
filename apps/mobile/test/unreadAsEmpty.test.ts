@@ -16,7 +16,6 @@ const SRC = join(__dirname, '../src');
 
 /** How many are left in each file: never more; when there are fewer, write the lower number. */
 const LEFT: Readonly<Record<string, number>> = {
-  'backup/backupRestore.ts': 1,
   'cloud/account.ts': 1,
   'cloud/appleSignIn.ts': 1,
   'cloud/backupStopped.ts': 1,

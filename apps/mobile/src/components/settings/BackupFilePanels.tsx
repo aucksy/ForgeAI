@@ -20,6 +20,7 @@ import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
 import { backupStarts, phoneContents, restoreBackup, undoRestore, type RestoreMode, type RestoreProgress, type UndoToken } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
+import { renewPhotoCopies } from '@/backup/renewPhotoCopies';
 import {
   ADD_LABEL,
   choiceHelp,
@@ -75,6 +76,7 @@ const appVersion = (): string => Constants.expoConfig?.version ?? '';
 
 /** Refresh what the screens show after the data changed (best effort). Also the welcome's Google restore (R-131). */
 export async function refreshAfterRestore(): Promise<void> {
+  void renewPhotoCopies(); // R-1153: the small copies follow the restored photos; the result never waits for them
   const [{ useDashboard }, { useChat }, { useOnboarding }] = await Promise.all([
     import('@/store/dashboardStore'),
     import('@/store/chatStore'),
@@ -245,7 +247,7 @@ export function RestoreBackupPanel({
         const o = r.outcome;
         setNote({
           text:
-            restoredText({ mode, workouts: o.workouts, routines: o.routines, measurements: o.measurements, photos: r.photos, photosFailed: r.photosFailed, alreadyHere: o.alreadyHere }) +
+            restoredText({ mode, workouts: o.workouts, routines: o.routines, measurements: o.measurements, photos: r.photos, photosFailed: r.photosFailed, alreadyHere: o.alreadyHere, photosOtherWorkout: o.photosOtherWorkout }) +
             (r.healthConnectWasOn ? ` ${HEALTH_AGAIN}` : ''),
           tone: 'good',
         });
