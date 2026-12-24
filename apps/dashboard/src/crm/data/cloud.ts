@@ -1259,10 +1259,16 @@ export class CloudCrmData implements CrmData {
    * `lateSaveIsSafe`: the action can never save the same thing twice by itself (adding members: a
    * mobile already in the gym is refused), so a late save going through first does not stop it.
    * `moneyFor`: a payment or sale for this member (refused while one is still unconfirmed).
+   * `sameAnswer`: the change that waits IS this action (the same button, tapped again after it failed): when it lands,
+   * the action is done and gives this back.
    */
   private run<T>(
     op: (d: LocalCrmData) => Promise<T>,
-    { lateSaveIsSafe = false, moneyFor }: { lateSaveIsSafe?: boolean; moneyFor?: string } = {},
+    {
+      lateSaveIsSafe = false,
+      moneyFor,
+      sameAnswer,
+    }: { lateSaveIsSafe?: boolean; moneyFor?: string; sameAnswer?: { waits: (p: PendingPush) => boolean; done: (now: CrmSnapshot) => T | undefined } } = {},
   ): Promise<T> {
     return this.serial(async () => {
       if (!this.gym) await this.pullNow();
@@ -1292,7 +1298,11 @@ export class CloudCrmData implements CrmData {
       // UAT U-A11 (17 Oct 2026): an import run again after "no internet" sent the stuck batch, then
       // stopped with "No new members were saved" although every member was in. Adding members
       // carries on instead: the members the late save brought in now read as "already a member".
-      if (this.pending && (await this.flushPending()) && !lateSaveIsSafe) {
+      const same = this.pending !== null && sameAnswer !== undefined && sameAnswer.waits(this.pending);
+      const landed = this.pending !== null && (await this.flushPending());
+      const done = landed && same ? sameAnswer?.done(this.current(false)) : undefined;
+      if (done !== undefined) return clone(done);
+      if (landed && !lateSaveIsSafe) {
         throw new Error('Your last change was saved just now (the internet came back). Check the screen before doing it again.');
       }
       for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
@@ -1567,7 +1577,16 @@ export class CloudCrmData implements CrmData {
   updateEnquiry(id: string, patch: Parameters<CrmData['updateEnquiry']>[1]) {
     // A request marked joined saves nothing twice, so a plan that waited on this device may go first (R-1191 review). The
     // check before a sale (`onlyIfOpen` alone) still stops there: that stop guards against a second sale.
-    return this.run((d) => d.updateEnquiry(id, patch), { lateSaveIsSafe: patch.status === 'joined' });
+    // R-1189: the same answer to the same request that failed before (closed, or joined) and lands now: it is done. Without
+    // this the row went away with no word, because the card of a last request leaves with it.
+    const answer = patch.status === 'lost' || patch.status === 'joined' ? patch.status : null;
+    return this.run((d) => d.updateEnquiry(id, patch), {
+      lateSaveIsSafe: patch.status === 'joined',
+      sameAnswer: {
+        waits: (p) => answer !== null && p.changes.some((c) => c.k === 'enquiry' && c.id === id && (c.d as { status?: unknown } | null)?.status === answer),
+        done: (now) => now.enquiries.find((e) => e.id === id && e.status === answer),
+      },
+    });
   }
   addExpense(draft: Parameters<CrmData['addExpense']>[0]) {
     return this.run((d) => d.addExpense(draft));

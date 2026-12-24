@@ -63,8 +63,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
       'Alerts also come when the admin app is closed. ' +
-      'When someone joins your gym in the MettleUp app, an alert comes within about 2 minutes, also if you chose "Once a day". It says if their phone number is on your member list. ' +
-      'If many people join in one hour, the alerts come together every 10 minutes. Tap an alert to open the person in Members.',
+      'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
+      'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
+      'If many people join in one hour, the alerts come together every 10 minutes.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -575,8 +576,9 @@ export const ALL_HELP_ARTICLES = [
       'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
-      'If nobody has signed in with your number in the last 90 days, verifying with WhatsApp alone cannot reset your PIN. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
-      'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
+      'If nobody has signed in with your number for 90 days, WhatsApp alone cannot reset your PIN. Ask an owner of your gym for a sign-in code ("Staff & sign-in"), or contact MettleUp help. ' +
+      'No WhatsApp? Make yourself a code where you are still signed in. ' +
+      'Not signed in anywhere? Tap "Can’t use WhatsApp? Other ways back in", then "Ask MettleUp to call me".',
   },
   {
     id: 'your-growth-report',

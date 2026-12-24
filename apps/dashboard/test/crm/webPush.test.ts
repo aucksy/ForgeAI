@@ -86,9 +86,9 @@ describe('alerts with the admin app closed: the words and checks', () => {
       expect(w).toMatch(/anyone who joins in the/);
     }
     expect(PUSH_WORDS.rest).toBe('The rest (questions, messages, feedback, online payments, workout reports):');
-    expect(PUSH_WORDS.urgentOwner).toMatch(/^These always come at once: complaints,/);
-    expect(PUSH_WORDS.urgentStaff).not.toMatch(/come at once: complaints/i);
-    expect(PUSH_WORDS.urgentStaff).toMatch(/and complaints sent to "Gym admin"\.$/);
+    expect(PUSH_WORDS.urgentOwner).toBe('These never wait for the summary: complaints, new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, and a pause or renew request when the plan is about to end.');
+    expect(PUSH_WORDS.urgentStaff).not.toMatch(/summary: complaints/i);
+    expect(PUSH_WORDS.urgentStaff).toBe('These never wait for the summary: new shop orders, a member at the check-in poster, anyone who joins in the app, a friend who wants to join, a pause or renew request if the plan ends soon, and "Gym admin" complaints.');
     // Everything else is gathered once a day by default (R-506), not once a week.
     expect(DEFAULT_ALERT_SETTINGS.mode).toBe('daily');
   });
@@ -266,8 +266,8 @@ describe('the service worker shows an alert and opens its page', () => {
       return none.opened[0];
     };
 
-    it('each of the three lines, with a name in one or two words or with dots', async () => {
-      for (const end of ['Their phone number is on your member list.', 'Their phone number is not on your member list.', 'See them in Members using the app.']) {
+    it('each of the lines (0189: a new end for a number that is not on the list), with a name in one or two words or with dots', async () => {
+      for (const end of ['Their phone number is on your member list.', 'Their phone number is not on your member list.', 'Their phone number is not on your member list. Tap to add them.', 'See them in Members using the app.']) {
         expect(await push(`Vikram ${JOINED} ${end}`)).toBe('/members/app/find/Vikram');
       }
       for (const name of ['Sita Devi', 'J. P. Singh', "D'Souza (Ria)", 'José']) {

@@ -153,8 +153,29 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
-    '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
+  '3. Not signed in anywhere? Ask us to call you. We confirm that it is you, then give you a sign-in code.':
+    '3. Kahin bhi sign in nahi hain? Humse call maango. Hum pakka karenge ki aap hi hain, phir sign-in code denge.',
+  'You can also email contact@mettleup.fit with your gym name and mobile number.': 'Aap apne gym ka naam aur mobile number contact@mettleup.fit par email bhi kar sakte hain.',
+  // R-1194: "Ask MettleUp to call me" (auth/callAsk.ts).
+  'Ask MettleUp to call me': 'MettleUp se call maango',
+  'Your gym’s name': 'Aapke gym ka naam',
+  'When can we call you?': 'Hum aapko kab call karein?',
+  'Mobile number you sign in with': 'Jis mobile number se aap sign in karte hain',
+  'Any time, 8 am to 10 pm': 'Kabhi bhi, 8 am se 10 pm',
+  'Morning, 8 am to 12 noon': 'Subah, 8 se 12 baje tak',
+  'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
+  'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
+  'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
+  Send: 'Bhejo',
+  'We got your request. We will call you.': 'Aapki request mil gayi. Hum aapko call karenge.',
+  'You chose: {when}. If that time is over for today, we call tomorrow.': 'Aapne chuna: {when}. Agar aaj ka woh time nikal gaya hai, toh hum kal call karenge.',
+  'We first call the mobile number that is saved for your gym.': 'Hum pehle us mobile number par call karenge jo aapke gym ke liye save hai.',
+  'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.':
+    'Hum aapke gym ke baare mein kuch sawaal poochhenge. Hum PIN, OTP ya paise kabhi nahi maangte.',
+  'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
+    'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj humein bahut saari request mili hain. contact@mettleup.fit par email karo.',
+  'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
   'We send a 6-digit code to your mobile number on WhatsApp. Then you choose a new PIN.':
@@ -892,6 +913,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
+  '{first} can now use the app as your member. We changed the number on the record.':
+    '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
+  "You closed {first}'s request. They see it in their MettleUp app.":
+    'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'Next request: {first}': 'Agli request: {first}',
+  'Next request: {first} ({n} from today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.

@@ -169,6 +169,10 @@ After "Change number" and after "Close request" the panel SHALL say what happene
 - **WHEN** the save fails
 - **THEN** the request stays, and the card says "We could not save your change. Please try again."
 
+#### Scenario: The save failed and the desk taps again
+- **WHEN** closing Asha's request failed, the request is the only one, and the desk taps "Close request" again
+- **THEN** the answer that waited is saved one time, and the card says "You closed Asha's request. They see it in their MettleUp app."; when the change that waited was for another request, the desk is told to look at the screen first, as before
+
 ### Requirement: One pop-up for one alert on a computer
 On a computer, the pop-up of an open panel and the pop-up that comes from the server SHALL be one pop-up for one alert. On a phone nothing changes. (Slice 1b)
 
