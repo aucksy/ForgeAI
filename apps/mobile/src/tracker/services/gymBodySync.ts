@@ -19,6 +19,7 @@ import {
   type GymMeasuresStore,
   type GymProblem,
 } from '@/shop/gymBody';
+import { beginGymJob, GymJobStopped } from '@/shop/gymJob';
 import type { GymLink } from '@/shop/types';
 
 /** The gym's measurements, by gym (kept after leaving the gym). Erase all data removes it. */
@@ -47,6 +48,13 @@ function quietFail(what: string, slot: string, r: { ok: false } & ({ missing: tr
   else console.warn(`[ForgeErr] gym ${what}`, r.error);
 }
 
+/** R-1132: the phone, the account or the gym changed while the gym answered: nothing was kept, and the next look asks again. */
+function stopped(slot: string, e: unknown): boolean {
+  if (!(e instanceof GymJobStopped)) return false;
+  lastAsked.delete(slot);
+  return true;
+}
+
 // ------------------------------------------------------------------ measurements
 
 export async function readGymMeasures(): Promise<GymMeasuresStore> {
@@ -65,6 +73,7 @@ export async function syncGymMeasures(link: GymLink | null, opts: { force?: bool
   if (!hasFeature(link, 'trainerPlans')) return false;
   const now = opts.now ?? Date.now();
   if (!due('measures', link, now, opts.force)) return false;
+  const stillMine = beginGymJob(link.memberKey);
   try {
     const r = await apiGymMeasures(link.memberKey);
     if (!r.ok) {
@@ -76,9 +85,11 @@ export async function syncGymMeasures(link: GymLink | null, opts: { force?: bool
     const old = before[r.data.gymId];
     const next = withGymAnswer(before, r.data, now);
     const changed = !old || old.gymName !== r.data.gymName || JSON.stringify(old.days) !== JSON.stringify(r.data.days);
+    await stillMine();
     await AsyncStorage.setItem(GYM_MEASURES_KEY, JSON.stringify(next));
     return changed;
   } catch (e) {
+    if (stopped('measures', e)) return false;
     console.warn('[ForgeErr] gym measurements: saving', e);
     return false;
   }
@@ -113,6 +124,7 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
   if (!hasFeature(link, 'trainerPlans')) return { kind: 'kept' };
   const now = opts.now ?? Date.now();
   if (!due('diets', link, now, opts.force)) return { kind: 'kept' };
+  const stillMine = beginGymJob(link.memberKey);
   try {
     const r = await apiGymDiets(link.memberKey);
     if (!r.ok) {
@@ -121,9 +133,11 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
     }
     if (!r.data.ok) return { kind: 'problem', problem: r.data.problem };
     const copy: GymDietsCopy = { gymId: r.data.gymId, gymName: r.data.gymName, plans: r.data.plans, at: now };
+    await stillMine();
     await AsyncStorage.setItem(GYM_DIETS_KEY, JSON.stringify(copy));
     return { kind: 'fresh', copy };
   } catch (e) {
+    if (stopped('diets', e)) return { kind: 'kept' };
     console.warn('[ForgeErr] gym diet plans: saving', e);
     return { kind: 'kept' };
   }
