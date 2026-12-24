@@ -373,6 +373,7 @@ IOS_TRIAL = {
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
+    "ios-r1152-photos": ["ios-r1152-photos.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).

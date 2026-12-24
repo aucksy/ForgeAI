@@ -167,6 +167,11 @@ async function showFreshLook(): Promise<void> {
 /** One start-up at a time: a double tap on "Try again" joins the run already going. */
 let startRun: Promise<void> | null = null;
 
+/** A one-time repair that failed never stops the start; its "done" mark stays clear. */
+function repairFailed(name: string, e: unknown): void {
+  console.warn(`[ForgeErr] start-up repair: ${name} failed (tries again next start)`, e);
+}
+
 async function openAndUpgrade(): Promise<void> {
   await initDb(); // tags its own failures 'open' / 'upgrade'
   await startupStep('upgrade', async () => {
