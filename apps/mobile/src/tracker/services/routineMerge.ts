@@ -281,7 +281,7 @@ export async function saveImportedFolder(
     startISO?: string | null;
     /**
      * R-1136: a gym plan's new version: the folder's `fromGym.keptIn` says in which routines the member's own changes
-     * were kept, by the name the member sees; none kept takes the old names away.
+     * were kept (their ids: a routine can be renamed or deleted later); none kept takes the old ones away.
      */
     noteKept?: boolean;
   },
@@ -363,7 +363,7 @@ export async function saveImportedFolder(
           rows = merged.rows;
           if (merged.keptEdits) {
             keptEdits.push(r.name);
-            keptIn.push(finalName);
+            keptIn.push(dayId);
           }
           await db.runAsync('UPDATE plan_days SET plan_id = ?, day_type = ?, day_order = ?, name = ? WHERE id = ?', [folderId, r.dayType, order, finalName, dayId]);
           await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [dayId]);
@@ -386,7 +386,7 @@ export async function saveImportedFolder(
           const rows = await rowsOfDay(o.id);
           if (rows.some((r) => editedByMember(r, marks[o.id]))) {
             keptEdits.push(o.name);
-            keptIn.push(o.name);
+            keptIn.push(o.id);
             await db.runAsync('UPDATE plan_days SET day_order = ? WHERE id = ?', [end++, o.id]);
           } else {
             await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [o.id]);

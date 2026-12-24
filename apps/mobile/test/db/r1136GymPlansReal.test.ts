@@ -71,6 +71,11 @@ async function sync(version: number, ...routines: { name: string; exercises: obj
   return syncGymPlans(LINK, { force: true });
 }
 const gymFolder = async () => (await (await folders()).listFolders()).find((f) => f.settings.fromGym?.planId === 'p1')!;
+/** The line under the plan, as the Workout tab makes it from the folder it reads now. */
+const line = async (): Promise<string | null> => {
+  const f = await gymFolder();
+  return (await import('@/shop/gymPlans')).keptLine(f.settings.fromGym?.keptIn, f.routines);
+};
 /** The member changes the sets of the first exercise of this routine. */
 async function edit(routine: string, targetSets: number): Promise<void> {
   const r = (await gymFolder()).routines.find((x) => x.name === routine)!;
@@ -85,7 +90,8 @@ describe("a new version of a gym plan and the member's own changes", () => {
     expect(await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4), at(SQUAT, 3)] })).toBe(true);
     const f = await gymFolder();
     expect(f.routines[0].exercises.map((e) => [e.exercise.name, e.targetSets])).toEqual([['Barbell Bench Press', 5], ['Barbell Squat', 3]]);
-    expect(f.settings.fromGym).toEqual({ gymId: 'g1', planId: 'p1', version: 2, gymName: 'QA UAT Gym', byName: 'Ravi', keptIn: ['Push 1'] });
+    expect(f.settings.fromGym).toEqual({ gymId: 'g1', planId: 'p1', version: 2, gymName: 'QA UAT Gym', byName: 'Ravi', keptIn: [f.routines[0].id] });
+    expect(await line()).toBe('Your own changes in Push 1 are kept.');
     // No second folder of the same plan.
     expect((await (await folders()).listFolders()).filter((x) => x.settings.fromGym).length).toBe(1);
   });
@@ -93,7 +99,7 @@ describe("a new version of a gym plan and the member's own changes", () => {
     await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] });
     await edit('Push 1', 5);
     await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4)] });
-    expect((await gymFolder()).settings.fromGym?.keptIn).toEqual(['Push 1']);
+    expect(await line()).toBe('Your own changes in Push 1 are kept.');
     // The trainer's plan holds other exercises now; the member takes the changed exercise out.
     const own = (await gymFolder()).routines[0].exercises[0];
     await (await repo()).removeRoutineExercise(own.id);
@@ -101,6 +107,7 @@ describe("a new version of a gym plan and the member's own changes", () => {
     const f = await gymFolder();
     expect(f.settings.fromGym?.version).toBe(3);
     expect('keptIn' in f.settings.fromGym!).toBe(false);
+    expect(await line()).toBeNull();
   });
   it('a routine that the member renamed is named as the member sees it', async () => {
     await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] });
@@ -108,7 +115,22 @@ describe("a new version of a gym plan and the member's own changes", () => {
     await (await repo()).updateRoutine((await gymFolder()).routines[0].id, { name: 'Chest day' });
     await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4)] });
     const f = await gymFolder();
-    expect([f.routines.map((r) => r.name), f.settings.fromGym?.keptIn]).toEqual([['Chest day'], ['Chest day']]);
+    expect([f.routines.map((r) => r.name), await line()]).toEqual([['Chest day'], 'Your own changes in Chest day are kept.']);
+  });
+  it('a routine renamed or deleted after the line came: the line follows, and goes with the last one', async () => {
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] }, { name: 'Legs', exercises: [at(SQUAT, 3)] });
+    await edit('Push 1', 5);
+    await edit('Legs', 5);
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4)] }, { name: 'Legs', exercises: [at(SQUAT, 4)] });
+    expect(await line()).toBe('Your own changes in Push 1 and Legs are kept.');
+    const [push, legs] = (await gymFolder()).routines;
+    const { deleteRoutine, updateRoutine } = await repo();
+    await updateRoutine(push.id, { name: 'My push' });
+    expect(await line()).toBe('Your own changes in My push and Legs are kept.');
+    await deleteRoutine(legs.id);
+    expect(await line()).toBe('Your own changes in My push are kept.');
+    await deleteRoutine(push.id);
+    expect(await line()).toBeNull();
   });
   it('Follow during the read: the plan is followed from that day, and the line shows too', async () => {
     const f = await folders();
@@ -121,7 +143,7 @@ describe("a new version of a gym plan and the member's own changes", () => {
     h.duringRead = () => f.followFolder(id, '2026-12-24');
     await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4)] });
     const now = await gymFolder();
-    expect([now.following, now.settings.startISO, now.settings.fromGym?.version, now.settings.fromGym?.keptIn]).toEqual([true, '2026-12-24', 2, ['Push 1']]);
+    expect([now.following, now.settings.startISO, now.settings.fromGym?.version, await line()]).toEqual([true, '2026-12-24', 2, 'Your own changes in Push 1 are kept.']);
   });
 });
 

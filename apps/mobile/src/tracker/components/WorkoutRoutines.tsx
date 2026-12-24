@@ -733,7 +733,7 @@ export function WorkoutRoutines({
             const open = isFolderOpen(saved, f, up, folders.length);
             const from = f.settings.fromGym;
             // R-1136: the newest version of the gym's plan kept what the member changed.
-            const kept = from?.keptIn && !from.gone ? keptLine(from.keptIn) : null;
+            const kept = from && !from.gone ? keptLine(from.keptIn, f.routines) : null;
             return (
               <View key={f.id} style={{ gap: space.sm }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>

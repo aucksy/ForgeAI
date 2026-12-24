@@ -82,7 +82,7 @@ export interface FromGym {
   gymName: string;
   byName: string | null;
   gone?: boolean;
-  /** R-1136: the routines in which the newest version kept the member's own changes (up to 20 names); absent = none. */
+  /** R-1136: the routines in which the newest version kept the member's own changes (up to 20 routine ids); absent = none. */
   keptIn?: string[];
 }
 

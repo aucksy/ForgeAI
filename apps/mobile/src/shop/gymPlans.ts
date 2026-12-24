@@ -55,8 +55,13 @@ export function gymPlansFromRow(raw: unknown): GymPlansAnswer | null {
   return { ok: true, gymId: str(r.gymId), gymName, plans };
 }
 
-/** R-1136: under a folder from the gym, when its newest version kept what the member changed in these routines. PURE. */
-export function keptLine(names: readonly string[]): string {
+/**
+ * R-1136: under a folder from the gym, when its newest version kept what the member changed. `keptIn`: the ids of those
+ * routines; the names are the ones that the folder shows now. Null when none of them is left (or none was kept). PURE.
+ */
+export function keptLine(keptIn: readonly string[] | undefined, routines: readonly { id: string; name: string }[]): string | null {
+  const names = routines.filter((r) => keptIn?.includes(r.id)).map((r) => r.name);
+  if (names.length === 0) return null;
   if (names.length === 1) return `Your own changes in ${names[0]} are kept.`;
   if (names.length === 2) return `Your own changes in ${names[0]} and ${names[1]} are kept.`;
   return `Your own changes in ${names.length} routines are kept.`;
