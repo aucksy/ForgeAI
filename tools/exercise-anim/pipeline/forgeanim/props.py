@@ -496,6 +496,30 @@ def handle(name="FA_Handle", length=0.13, r=0.016):
     return root
 
 
+def row_lever(name, p):
+    """Plate-loaded T-bar row lever, one rigid piece (24 Dec 2026; our own design). Origin = the pivot; local Y runs along
+    the lever to the plates, local Z up, X across. Keys: grip [y, z] (the grip line's centre), grip_x (hand centre off
+    the middle), end (where the beam stops and the plate horn starts), plates [radius, ...], plate_t."""
+    M = _mats(); root = _empty(name)
+    gy, gz = p["grip"]; gx = p["grip_x"]; end = p["end"]; t = p.get("plate_t", 0.04); w = p.get("beam", 0.055)
+    _box(name + "_Beam", (w, end + 0.05, w * 1.2), loc=(0, (end - 0.05) / 2, 0), mat=M["frame"], bevel=0.006, parent=root)
+    _cyl(name + "_Hub", 0.05, 0.13, axis="X", mat=M["chrome"], bevel=0.004, parent=root)
+    # handle: a short post up from the beam, one straight cross bar, two rubber grips
+    _box(name + "_Post", (0.05, 0.05, gz), loc=(0, gy, gz / 2), mat=M["frame"], bevel=0.005, parent=root)
+    _cyl(name + "_Bar", 0.0155, 2 * gx + 0.17, axis="X", mat=M["chrome"], bevel=0.002, loc=(0, gy, gz), parent=root)
+    for s in (1, -1):
+        _cyl(name + f"_Grip{s}", 0.0195, 0.15, axis="X", mat=M["rubber"], bevel=0.003, loc=(s * gx, gy, gz), parent=root)
+    # plate horn: collar, plates, clip, end of the sleeve
+    _cyl(name + "_Collar", 0.055, 0.02, axis="Y", mat=M["chrome"], bevel=0.003, loc=(0, end + 0.01, 0), parent=root)
+    y = end + 0.02
+    for i, r in enumerate(p["plates"]):
+        _cyl(name + f"_Plate{i}", r, t, verts=72, axis="Y", mat=M["iron"], bevel=0.007, loc=(0, y + t / 2, 0), parent=root)
+        y += t + 0.004
+    _cyl(name + "_Hub2", 0.045, 0.012, axis="Y", mat=M["chrome"], bevel=0.002, loc=(0, y + 0.003, 0), parent=root)
+    _cyl(name + "_Horn", 0.025, y + 0.10 - end, axis="Y", mat=M["chrome"], bevel=0.003, loc=(0, (y + 0.10 + end) / 2, 0), parent=root)
+    return root
+
+
 def part(name, shape, size, mat="frame", bevel=None, parent=None):
     """One plain part centred on its origin. box: size (x, y, z). cyl: size (radius, length) along local Y.
     rod: a cylinder of radius size[0] and length 1 along local Y (stretched between two points by scale)."""

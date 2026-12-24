@@ -146,6 +146,9 @@ class Clip:
                 self._lm_tube, base = P.landmine_base("FA_" + name + "Pivot")
                 base.location = Vector(p["pivot"])
                 self.extras = getattr(self, "extras", []) + [self._lm_tube, base]
+            elif p["type"] == "lever":
+                # a rigid lever with a fixed pivot (24 Dec 2026): the LEVER leads and the hands follow it, see place_lever
+                self.props[name] = P.row_lever("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "handle":
                 # machine handle that follows the hand (13 Nov 2026); levers to the machine are "machine" parts
                 self.props[name] = P.handle("FA_" + name, p.get("length", 0.13))
@@ -260,6 +263,8 @@ class Clip:
             elif k == "root":
                 out[k] = {"loc": lerp(va.get("loc", vb.get("loc")), vb.get("loc", va.get("loc")), u),
                           "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), u)}
+            elif k == "lever":
+                out[k] = {"deg": va["deg"] + (vb["deg"] - va["deg"]) * u, "pole": lerp(va["pole"], vb["pole"], u)}
             elif k == "bones":
                 names = set(va) | set(vb)
                 out[k] = {n: lerp(va.get(n, [0, 0, 0]), vb.get(n, [0, 0, 0]), u) for n in names}
@@ -328,7 +333,12 @@ class Clip:
             if "rot" in f:
                 ft.rotation_quaternion = Euler([math.radians(a) for a in f["rot"]], "XYZ").to_quaternion() @ self.foot_rest[s]
         R.update()
+        if pose.get("lever"):
+            self.place_lever(pose["lever"]["deg"])
         for s, h in pose.get("hands", {}).items():
+            if h.get("lever"):
+                self.pose_arm_lever(s, h, T, pose["lever"]["pole"])
+                continue
             if "_fk" in h:
                 self.pose_arm_fk(s, h, T)
                 continue
@@ -355,6 +365,51 @@ class Clip:
         self.place_cables(pose, T)
         self.update_machine()
         self.place_fixtures(pose, T)
+
+    # ---------------- rigid lever (24 Dec 2026, T-bar row machine) ----------------
+    def place_lever(self, deg):
+        """The lever turns about its fixed pivot (world X axis) and never changes length: `deg` above level. Its own
+        frame: X = the athlete's right, Y = along the lever (pivot -> plates, toward -Y in the world), Z = up."""
+        a = math.radians(deg); c, s = math.cos(a), math.sin(a)
+        M = Matrix(((-1, 0, 0), (0, -c, s), (0, s, c))).to_4x4()
+        M.translation = Vector(self.lever["pivot"])
+        self.lever_ob.matrix_world = M
+        R.update()
+
+    def lever_grip(self, s):
+        """World centre of the grip for that hand: a fixed point of the lever."""
+        gx = self.lever["grip_x"]; y, z = self.lever["grip"]
+        return self.lever_ob.matrix_world @ Vector((-gx if s == "L" else gx, y, z))
+
+    def pose_arm_lever(self, s, h, T, pole):
+        """Put the fist exactly on its grip: two-bone solve in closed form (elbow toward `pole`, torso frame, left side
+        values), then the same direct arm posing as `arm`. The fist sits off the wrist by an amount that depends on the
+        forearm's direction, so the wrist goal is corrected from what was reached (converges in 3-4 passes)."""
+        L1, L2, hoff = self.arm_lengths()
+        goal = self.lever_grip(s)
+        S = R.world_head(self.rig, f"upperarm01.{s}")
+        pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
+        pv = T.to_3x3() @ pv
+        off = (S - goal).normalized() * hoff
+        for _ in range(6):
+            W = goal + off
+            d = W - S; dist = d.length; u = d.normalized()
+            reach = min(dist, (L1 + L2) * 0.9995)
+            a = (L1 * L1 + reach * reach - L2 * L2) / (2 * reach)
+            hgt = math.sqrt(max(0.0, L1 * L1 - a * a))
+            pp = (pv - u * pv.dot(u)).normalized()
+            E = S + u * a + pp * hgt
+            W = S + u * reach
+            du = (E - S).normalized(); fo = W - E
+            h["_fk"] = (S, E, W, (fo - du * fo.dot(du)).normalized())
+            self.pose_arm_fk(s, h, T)
+            err = goal - self._fist[s]
+            if err.length < 2e-4:
+                break
+            off = off + err
+        self.lever_err = getattr(self, "lever_err", {}); self.lever_err[s] = err.length
+        if err.length > 0.003:
+            print(f"[lever] {s}: hand misses the grip by {err.length:.4f} m (shoulder to wrist {dist:.3f}, arm {L1 + L2:.3f})")
 
     def palm_point(self, s):
         """Centre of the palm skin (world): the mean of the wrist and the four knuckle joints, pushed out of the palm
@@ -1237,7 +1292,7 @@ class Clip:
         for p in self.spec["poses"].values():
             bone_names |= set(p.get("bones", {}).keys())
         bone_names |= {b[:-2] + ".R" for b in bone_names if b.endswith(".L")}
-        fk = any("arm" in h for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
+        fk = any("arm" in h or h.get("lever") for p in self.spec["poses"].values() for h in p.get("hands", {}).values())
         fk_bones = [f"{b}.{s}" for b in self.FK_BONES for s in R.SIDES] if fk else []
         if self.spec.get("girdle"):
             girdle_bones = [f"{b}.{s}" for b in self.GIRDLE_BONES for s in R.SIDES if f"{b}.{s}" not in bone_names]

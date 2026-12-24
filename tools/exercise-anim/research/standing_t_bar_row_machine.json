@@ -1,0 +1,25 @@
+{
+ "format": "v1-stills",
+ "exercise": {
+  "key": "standing_t_bar_row_machine", "name": "Standing T-Bar Row Machine", "equipment": "machine",
+  "library_primary": ["upper_back"], "library_secondary": ["lats", "biceps", "rear_delts"],
+  "library_steps": ["Load the plates and stand on the foot plates, one foot on each side of the lever.", "Hinge at the hips with a flat back and soft knees, and hold the handles.", "Pull the handles to your lower chest, elbows back.", "Lower until your arms are straight."],
+  "status": "draft", "version": 1, "researched_on": "2026-12-24",
+  "one_line_summary": "Standing over a plate-loaded lever with a pivot behind him, trunk hinged about 45 deg and still; both hands pull the cross bar to the lower ribs. No chest pad.",
+  "evidence_grade": "C (no study measures this exact machine; read across from free bent-over rows)"
+ },
+ "setup": [{"item": "trunk", "target": "about 45 deg above level, flat, does not move", "tolerance": "35-55", "why": "Standing row without a pad.", "source_ids": ["FEN"], "grade": "C"}],
+ "movement": [
+  {"joint": "elbow", "measure": "bend, 0 = straight", "start": "~12 deg", "end": "~105 deg", "start_num": 12, "end_num": 105, "tolerance": "start 5-25, end 90-120", "source_ids": ["FEN"], "grade": "C"},
+  {"joint": "shoulder blade", "measure": "forward at the start, pulled back at the end", "source_ids": ["LEH"], "grade": "B"}],
+ "muscles": [
+  {"muscle": "Upper back", "anatomy": "Middle trapezius, rhomboids", "mask_key": "upper_back", "tier": "primary", "glow": 1.0, "emg": "Bent-over row among the highest for middle trapezius (EDE); seated row highest for middle trapezius / rhomboids (LEH).", "source_ids": ["EDE", "LEH"], "grade": "B"},
+  {"muscle": "Lats", "anatomy": "Latissimus dorsi", "mask_key": "lats", "tier": "primary", "glow": 1.0, "emg": "Active in free rows (FEN); pull-ups are higher (EDE). The library lists it as secondary; the owner's brief lights it with the upper back.", "source_ids": ["FEN", "EDE"], "grade": "C"},
+  {"muscle": "Rear delts", "anatomy": "Posterior deltoid", "mask_key": "rear_delts", "tier": "secondary", "glow": 0.35, "emg": "Library secondary.", "source_ids": [], "grade": "D"},
+  {"muscle": "Biceps", "anatomy": "Biceps brachii", "mask_key": "biceps", "tier": "secondary", "glow": 0.35, "emg": "Elbow flexor; library secondary.", "source_ids": ["LEH"], "grade": "C"},
+  {"muscle": "Lower back", "anatomy": "Erector spinae", "mask_key": "lower_back", "tier": "stabiliser", "glow": 0, "emg": "Holds the trunk still in a free row (FEN).", "source_ids": ["FEN"], "grade": "B"}],
+ "sources": [
+  {"id": "EDE", "citation": "Edelburg HR, Porcari JP et al. ACE-sponsored back exercise study, University of Wisconsin-La Crosse (19 men, 8 exercises; the T-bar row was not one of them).", "url": "https://minds.wisconsin.edu/handle/1793/76924", "type": "emg"},
+  {"id": "LEH", "citation": "Lehman GJ et al. Dyn Med. 2004;3(1):4.", "url": "https://pubmed.ncbi.nlm.nih.gov/15228624/", "type": "emg"},
+  {"id": "FEN", "citation": "Fenwick CM, Brown SH, McGill SM. J Strength Cond Res. 2009;23(5):1408-1417.", "url": "https://pubmed.ncbi.nlm.nih.gov/19620925/", "type": "emg"}]
+}

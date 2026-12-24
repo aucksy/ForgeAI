@@ -19,9 +19,9 @@ on:
         type: boolean
         default: true
       mode:
-        description: 'clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
+        description: 'lever = stills of a rigid-lever machine + numbers on every frame + close-ups + a muscle picture; clip = moving clip; stills = start/end exercise pictures (transparent PNG + QA views, artifact only, never published)'
         type: choice
-        options: [clip, stills]
+        options: [clip, stills, lever]
         default: clip
 
 permissions:
@@ -109,7 +109,7 @@ jobs:
           python3 tools/exercise-anim/pipeline/make_maps.py
 
       - name: Render ${{ matrix.key }}
-        if: ${{ inputs.mode != 'stills' }}
+        if: ${{ inputs.mode == 'clip' }}
         working-directory: tools/exercise-anim/pipeline
         run: BLENDER=~/blender/blender sh render_all.sh ../specs/${{ matrix.key }}.json
 
@@ -125,6 +125,31 @@ jobs:
             echo "== probe_feet"; $B $A probe_feet.py -- $S 2>&1 | grep -E "LOWEST|REST" || true; } > ../out/$K/$K.checks.txt
           ls ../out/$K/${K}__start.png
 
+      # Rigid-lever machines (24 Dec 2026): the pictures, every check number, close-ups and the muscle check, together
+      - name: Lever pack ${{ matrix.key }}
+        if: ${{ inputs.mode == 'lever' }}
+        working-directory: tools/exercise-anim/pipeline
+        run: |
+          set -o pipefail
+          K=${{ matrix.key }}; S=../specs/$K.json; B=~/blender/blender; A="-b --addons bl_ext.user_default.mpfb --python"; O=../out/$K
+          mkdir -p $O ../out/muscles
+          $B $A make_clip.py -- $S stills > $O/$K.stills.log 2>&1 &
+          FA_STYLE=anatomy $B $A lever_muscles.py -- $S ../out/muscles > $O/$K.muscles.log 2>&1 &
+          $B $A lever_check.py -- $S --probe --closeups=$O/cu 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$K.numbers.log || true
+          wait
+          grep -E "NUM|CHECK|PROBE|\[lever\]|rror" $O/$K.numbers.log | tail -60 | cut -c1-300 || true
+          grep -E "\[still\] (start|end) (pose|shoes)|rror|done in" $O/$K.stills.log || true
+          ls $O/${K}__start.png $O/cu
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.mode == 'lever' }}
+        with:
+          name: lever-${{ matrix.key }}
+          path: |
+            tools/exercise-anim/out/${{ matrix.key }}
+            tools/exercise-anim/out/muscles
+          retention-days: 14
+
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.mode == 'stills' }}
         with:
@@ -135,12 +160,12 @@ jobs:
           retention-days: 14
 
       - name: Encode ${{ matrix.key }}
-        if: ${{ inputs.mode != 'stills' }}
+        if: ${{ inputs.mode == 'clip' }}
         working-directory: tools/exercise-anim/pipeline
         run: python3 encode.py ${{ matrix.key }} ${{ inputs.version }}
 
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.mode != 'stills' }}
+        if: ${{ inputs.mode == 'clip' }}
         with:
           name: clip-${{ matrix.key }}
           path: tools/exercise-anim/out/${{ matrix.key }}/${{ matrix.key }}.v*
@@ -148,7 +173,7 @@ jobs:
 
   publish:
     needs: render
-    if: ${{ inputs.publish && inputs.mode != 'stills' && !cancelled() }}
+    if: ${{ inputs.publish && inputs.mode == 'clip' && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

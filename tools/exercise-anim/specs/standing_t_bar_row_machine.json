@@ -1,0 +1,291 @@
+{
+ "key": "standing_t_bar_row_machine",
+ "name": "Standing T-Bar Row Machine",
+ "primary": [
+  "upper_back",
+  "lats"
+ ],
+ "secondary": [
+  "rear_delts",
+  "biceps"
+ ],
+ "props": {
+  "lever": {
+   "type": "lever",
+   "pivot": [
+    0,
+    0.98,
+    0.2
+   ],
+   "grip": [
+    1.21,
+    0.22
+   ],
+   "grip_x": 0.27,
+   "end": 1.42,
+   "plates": [
+    0.18,
+    0.18,
+    0.18
+   ],
+   "plate_t": 0.04
+  }
+ },
+ "camera": {
+  "yaw": 125,
+  "pitch": 14,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 768,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    0.2,
+    "start"
+   ],
+   [
+    1.1,
+    "end"
+   ],
+   [
+    1.4,
+    "end"
+   ],
+   [
+    2.85,
+    "start"
+   ],
+   [
+    3.0,
+    "start"
+   ]
+  ]
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.25,
+    0.995
+   ],
+   "rot": [
+    45,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.22,
+     0.0,
+     0.154
+    ],
+    "rot": [
+     0,
+     0,
+     8
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.32,
+    -1.2,
+    0.6
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "deg": 13,
+    "pole": [
+     0.75,
+     -0.6,
+     0.0
+    ]
+   },
+   "bones": {
+    "neck01": [
+     -10,
+     0,
+     0
+    ],
+    "head": [
+     -8,
+     0,
+     0
+    ],
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "end": {
+   "lever": {
+    "deg": 26,
+    "pole": [
+     0.75,
+     -0.6,
+     0.0
+    ]
+   },
+   "bones": {
+    "neck01": [
+     -10,
+     0,
+     0
+    ],
+    "head": [
+     -8,
+     0,
+     0
+    ],
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "machine": {
+  "parts": [
+   {
+    "shape": "box",
+    "size": [
+     0.04,
+     0.09,
+     0.23
+    ],
+    "at": [
+     0.09,
+     0.98,
+     0.115
+    ],
+    "mat": "frame",
+    "mirror": true
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.56,
+     0.07,
+     0.05
+    ],
+    "at": [
+     0,
+     0.98,
+     0.025
+    ],
+    "mat": "frame"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.07,
+     1.3,
+     0.05
+    ],
+    "at": [
+     0,
+     0.34,
+     0.026
+    ],
+    "mat": "frame"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.62,
+     0.07,
+     0.05
+    ],
+    "at": [
+     0,
+     -0.27,
+     0.025
+    ],
+    "mat": "frame"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.7,
+     0.07,
+     0.048
+    ],
+    "at": [
+     0,
+     -0.02,
+     0.024
+    ],
+    "mat": "frame"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.24,
+     0.42,
+     0.03
+    ],
+    "at": [
+     0.235,
+     -0.04,
+     0.065
+    ],
+    "mat": "pad",
+    "mirror": true
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.055,
+     0.055,
+     0.37
+    ],
+    "at": [
+     0,
+     -0.27,
+     0.225
+    ],
+    "mat": "frame"
+   },
+   {
+    "shape": "box",
+    "size": [
+     0.1,
+     0.07,
+     0.025
+    ],
+    "at": [
+     0,
+     -0.27,
+     0.42
+    ],
+    "mat": "rubber"
+   }
+  ]
+ }
+}

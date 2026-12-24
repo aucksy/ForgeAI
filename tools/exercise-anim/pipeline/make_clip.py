@@ -133,7 +133,8 @@ pitch = cam_spec.get("pitch", 12)
 if look.DRAWN and pitch > 12:   # the main set looks from about chest height: steep recipe cameras are eased (look tests r1-r2)
     pitch = 12 + (pitch - 12) * 0.35
 lens = cam_spec.get("lens", 50)
-if look.DRAWN and mode == "stills":   # the main set is drawn almost flat: a long lens, little perspective (look test r4)
+drawn_clip = look.DRAWN and mode == "full"   # a drawn clip is framed, outlined and cut out exactly like the stills (24 Dec 2026)
+if look.DRAWN and mode in ("stills", "full"):   # the main set is drawn almost flat: a long lens, little perspective (look test r4)
     lens = max(lens, float(os.environ.get("FA_STILL_LENS", 90)))
 # frame the clothes too: the drawn look masks the feet inside the shoes away, so the body alone ends at the ankle
 frame_objs = objs + [ch[k] for k in ("shoes", "tank", "hair") if ch.get(k) is not None and ch[k].type == "MESH"]
@@ -241,6 +242,11 @@ elif mode == "preview":
             bpy.ops.render.render(write_still=True); paths.append(p)
     print("PREVIEW", ";".join(paths))
 else:
+    if drawn_clip:   # the same transparent, outlined picture as a still, for every frame; encode.py lays it on the card
+        look.setup_world_and_render(scene, res=cam_spec.get("still_res", 768), samples=cam_spec.get("still_samples", 32), transparent=True)
+        for o in objs[2:]:
+            if o.type == "MESH" and "CableLine" not in o.name and "StackCable" not in o.name:
+                look.add_outline(o)
     RD.render_frames(scene, os.path.join(out, "frames"), n)
     # poster = top of the rep: timing.poster (seconds) if given, else the first hold that is not the start pose
     # (keys[2] alone breaks once a recipe adds mid poses on the way up, e.g. curls)
