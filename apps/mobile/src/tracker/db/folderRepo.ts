@@ -719,14 +719,14 @@ export function routineRowValues(x: NewRoutine['exercises'][number]): {
   };
 }
 
-/** One routine row (inside the caller's transaction / queued job). */
-export async function insertRoutineRow(dayId: string, x: NewRoutine['exercises'][number], order: number): Promise<void> {
+/** One routine row (inside the caller's transaction / queued job). `id` (R-1136): the row it is a new version of. */
+export async function insertRoutineRow(dayId: string, x: NewRoutine['exercises'][number], order: number, id?: string): Promise<void> {
   const v = routineRowValues(x);
   await getDb().runAsync(
     `INSERT INTO plan_exercises(id, plan_day_id, exercise_id, ex_order, target_sets, rep_range_min, rep_range_max,
                                 sets_json, rest_sec, superset_group, note)
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [uuid(), dayId, x.exerciseId, order, v.targetSets, v.repMin, v.repMax, v.setsJson, v.restSec, v.supersetGroup, v.note],
+    [id ?? uuid(), dayId, x.exerciseId, order, v.targetSets, v.repMin, v.repMax, v.setsJson, v.restSec, v.supersetGroup, v.note],
   );
 }
 

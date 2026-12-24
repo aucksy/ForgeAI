@@ -11,6 +11,7 @@
  */
 import type { RoutineFull } from '../db/folderRepo';
 import type { RoutineExercisePatch } from '../db/routineRepo';
+import { RoutineGoneError } from './routineGone';
 
 const marked = new Set<string>();
 
@@ -115,11 +116,19 @@ export function inOrderOf<T extends { id: string }>(rows: readonly T[], ids: rea
   return [...rows].sort((a, b) => place(a) - place(b));
 }
 
-/** Runs one save: its keys leave `failed` when it works and join it when it does not. Never rejects. */
-export function trackSave(failed: Set<string>, keys: readonly string[], job: () => Promise<unknown>): Promise<void> {
+/**
+ * Runs one save: its keys leave `failed` when it works and join it when it does not. Never rejects. R-1136: what it
+ * changes is no longer in the routine: nothing is left to try again, so the keys leave `failed` and `onGone` tells it.
+ */
+export function trackSave(failed: Set<string>, keys: readonly string[], job: () => Promise<unknown>, onGone?: (e: RoutineGoneError) => void): Promise<void> {
   return job().then(
     () => settledKeys(keys).forEach((k) => failed.delete(k)),
-    () => keys.forEach((k) => failed.add(k)),
+    (e: unknown) => {
+      if (onGone && e instanceof RoutineGoneError) {
+        keys.forEach((k) => failed.delete(k));
+        onGone(e);
+      } else keys.forEach((k) => failed.add(k));
+    },
   );
 }
 

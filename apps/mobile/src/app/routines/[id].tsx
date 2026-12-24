@@ -74,6 +74,7 @@ import {
   trackSave,
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
+import { RoutineGoneError, goneWords } from '@/tracker/lib/routineGone';
 import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
 import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
 import {
@@ -281,6 +282,26 @@ export default function RoutineEditorScreen() {
     });
   };
 
+  /** R-1136: the "was not saved" sheet is on screen: a second lost change opens no second one. */
+  const goneTold = useRef(false);
+  /** R-1136: the member deleted this routine here, so a change that finds it gone is no news. */
+  const deletedHere = useRef(false);
+  /** R-1136: a new version took this exercise (or the routine) away while the page was open: say so, show it as it is. */
+  const onGone = (e: RoutineGoneError): void => {
+    if (deletedHere.current) return;
+    const lost = e.what === 'exercise' ? routineRef.current?.exercises.find((x) => x.id === e.id) : undefined;
+    // Behind another page it is read again when the member comes back.
+    if (onPage.current) reload();
+    if (goneTold.current) return;
+    goneTold.current = true;
+    const words = goneWords(e.what, lost?.exercise.name ?? null, onPage.current);
+    void tell(words.title, words.body).finally(() => {
+      goneTold.current = false;
+    });
+  };
+  const onGoneRef = useRef(onGone);
+  onGoneRef.current = onGone;
+
   /** The "Couldn't save" line shows while any change is not saved. */
   const showUnsaved = (): void => setSaveError(failedKeys.current.size > 0);
 
@@ -289,7 +310,7 @@ export default function RoutineEditorScreen() {
    * every failed change is saved, so a later save that works never hides an earlier one that did not.
    */
   const save = (keys: string[], job: () => Promise<void>): void => {
-    const run = trackSave(failedKeys.current, keys, job).then(showUnsaved);
+    const run = trackSave(failedKeys.current, keys, job, onGone).then(showUnsaved);
     pendingSaves.current.set(run, keys);
     void run.finally(() => pendingSaves.current.delete(run));
   };
@@ -324,11 +345,19 @@ export default function RoutineEditorScreen() {
   useEffect(
     () => () => {
       const { typed, saved } = pendingName.current;
+      const tellGone = (e: unknown): boolean => {
+        if (!(e instanceof RoutineGoneError)) return false;
+        onGoneRef.current(e);
+        return true;
+      };
       const trimmed = typed.trim();
-      if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(() => undefined);
+      if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(tellGone);
       for (const rowId of Object.keys(pendingNotes.current)) {
         const patch = openNote(pendingNotes.current, routineRef.current, rowId);
-        if (patch) void updateRoutineExercise(rowId, patch).catch((e: unknown) => console.warn('[ForgeErr] routine: an open note could not be saved', e));
+        if (patch)
+          void updateRoutineExercise(rowId, patch).catch((e: unknown) => {
+            if (!tellGone(e)) console.warn('[ForgeErr] routine: an open note could not be saved', e);
+          });
       }
       // F420: every way out (Back, swipe-back, Android Back, Start) forgets the "new" mark; each change is saved.
       if (id) forgetNewRoutine(id);
@@ -497,9 +526,13 @@ export default function RoutineEditorScreen() {
       destructive: true,
     }).then((ok) => {
       if (!ok) return;
+      deletedHere.current = true;
       void deleteRoutine(id)
         .then(() => router.back())
-        .catch(() => void tell('Delete failed', 'Could not delete this routine. Please try again.'));
+        .catch(() => {
+          deletedHere.current = false;
+          void tell('Delete failed', 'Could not delete this routine. Please try again.');
+        });
     });
   };
 
@@ -565,7 +598,8 @@ export default function RoutineEditorScreen() {
       if (!exerciseId) throw new Error('not in library');
       await replaceRoutineExercise(w.peId, exerciseId);
       reload();
-    } catch {
+    } catch (e) {
+      if (e instanceof RoutineGoneError) return onGone(e);
       void tell('Could not swap', 'Please try again.');
     }
   };

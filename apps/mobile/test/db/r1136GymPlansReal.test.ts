@@ -125,6 +125,74 @@ describe("a new version of a gym plan and the member's own changes", () => {
   });
 });
 
+describe('a routine is open in the editor while a new version of the gym plan is saved', () => {
+  const ROW = { name: 'Barbell Row', catalogKey: 'barbell_row', logType: 'weight_reps', primary: [] };
+  /** The ids and sets of the rows of the plan's first routine, as an editor that opens now reads them. */
+  const open = async () => (await (await repo()).getRoutine((await gymFolder()).routines[0].id))!;
+  const rowIds = async () => (await db.getAllAsync<{ id: string }>('SELECT id FROM plan_exercises')).map((r) => r.id);
+
+  it('a change made with the rows that the editor read is saved, and the next version keeps it', async () => {
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] });
+    const page = await open();
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4), at(SQUAT, 3)] });
+    await (await repo()).updateRoutineExercise(page.exercises[0].id, { targetSets: 5 });
+    const now = await open();
+    expect(now.id).toBe(page.id);
+    expect(now.exercises.map((e) => e.targetSets)).toEqual([5, 3]);
+    await sync(3, { name: 'Push 1', exercises: [at(BENCH, 2), at(SQUAT, 3)] });
+    expect((await open()).exercises.map((e) => e.targetSets)).toEqual([5, 3]);
+  });
+  it('a row that the member changed before keeps its id too, in the member\'s own order', async () => {
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3), at(SQUAT, 3)] });
+    const page = await open();
+    const { reorderRoutineExercises, updateRoutineExercise } = await repo();
+    await reorderRoutineExercises(page.id, [page.exercises[1].id, page.exercises[0].id]);
+    await updateRoutineExercise(page.exercises[0].id, { note: 'slow' });
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4), at(SQUAT, 4)] });
+    expect((await open()).exercises.map((e) => [e.id, e.targetSets, e.note ?? null])).toEqual([[page.exercises[1].id, 4, null], [page.exercises[0].id, 3, 'slow']]);
+  });
+  it('one exercise two times and a superset: each row keeps its own id, and no two rows share one', async () => {
+    const pair = (e: object, sets: number) => ({ ...at(e, sets), supersetGroup: 1 });
+    await sync(1, { name: 'Push 1', exercises: [pair(BENCH, 4), pair(SQUAT, 3), at(BENCH, 2)] });
+    const was = (await open()).exercises.map((e) => e.id);
+    await sync(2, { name: 'Push 1', exercises: [pair(BENCH, 5), pair(SQUAT, 3), at(BENCH, 1), at(BENCH, 6)] });
+    const now = await open();
+    expect(now.exercises.map((e) => e.targetSets)).toEqual([5, 3, 1, 6]);
+    expect(now.exercises.slice(0, 3).map((e) => e.id)).toEqual(was);
+    const all = await rowIds();
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it('the exercise is not in the new version: the change is refused as "gone", never saved in silence', async () => {
+    const { RoutineGoneError } = await import('@/tracker/lib/routineGone');
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3), at(SQUAT, 3)] });
+    const page = await open();
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 3), at(ROW, 3)] });
+    const { replaceRoutineExercise, updateRoutineExercise } = await repo();
+    const why = async (job: Promise<unknown>) => job.then(() => 'saved', (e: unknown) => (e instanceof RoutineGoneError ? [e.what, e.id] : e));
+    const squat = page.exercises[1];
+    expect(await why(updateRoutineExercise(squat.id, { targetSets: 5 }))).toEqual(['exercise', squat.id]);
+    expect(await why(replaceRoutineExercise(squat.id, page.exercises[0].exerciseId))).toEqual(['exercise', squat.id]);
+    // The same value again on a row that is there is a normal save.
+    expect(await why(updateRoutineExercise(page.exercises[0].id, { targetSets: 3 }))).toBe('saved');
+  });
+  it('the routine itself is not in the new version: a rename is refused as "gone"', async () => {
+    const { RoutineGoneError } = await import('@/tracker/lib/routineGone');
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] }, { name: 'Legs', exercises: [at(SQUAT, 3)] });
+    const legs = (await gymFolder()).routines[1];
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 3)] });
+    const e: unknown = await (await repo()).updateRoutine(legs.id, { name: 'Leg day' }).catch((x: unknown) => x);
+    expect(e instanceof RoutineGoneError ? e.what : e).toBe('routine');
+  });
+  it('"Update routine?" after a workout: the answer lands in the new version, on the same rows', async () => {
+    await sync(1, { name: 'Push 1', exercises: [at(BENCH, 3)] });
+    const page = await open();
+    const items = [{ exerciseId: page.exercises[0].exerciseId, workingSets: 5 }];
+    await sync(2, { name: 'Push 1', exercises: [at(BENCH, 4)] });
+    await (await repo()).syncRoutineToWorkout(page.id, items);
+    expect((await open()).exercises.map((e) => [e.id, e.targetSets])).toEqual([[page.exercises[0].id, 5]]);
+  });
+});
+
 describe('every other folder stays as it was', () => {
   it("the member's own folder, a shared link's and one copied from Hevy are the same before and after a gym sync", async () => {
     const f = await folders();
