@@ -157,6 +157,7 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.set?.isNew, false)
     let first = try desk.log()
     XCTAssertTrue(desk.asks)
+    desk.clock.pass(500)
     desk.pages.effort(8)
     XCTAssertEqual(try desk.said().sets.first?.rpe, 8)
     desk.save(first, rest: rest(first.at, 90))
@@ -334,6 +335,7 @@ final class WatchPagesTests: XCTestCase {
     let desk = try Desk(asking.map { $0.with { $0.rest = 0 } })
     try desk.log()
     XCTAssertTrue(desk.asks)
+    desk.clock.pass(500)
     desk.pages.effort(rpe)
     let next = try XCTUnwrap(desk.set)
     XCTAssertEqual(next.row.setKey, "s2")
@@ -456,7 +458,79 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertNotNil(desk.rest)
   }
 
+  // Scenario: a double tap on Done. Red when: the second tap answers "Skip", which stands where Done was.
+  func testTheSecondTapOnDoneDoesNotAnswerTheEffortQuestion() throws {
+    let desk = try Desk(asking)
+    let set = try desk.log()
+    XCTAssertTrue(desk.asks)
+    desk.clock.pass(300)
+    desk.pages.effort(nil)
+    XCTAssertTrue(desk.asks)
+    desk.clock.pass(199)
+    desk.pages.effort(nil)
+    XCTAssertTrue(desk.asks)
+    XCTAssertEqual(try desk.said().sets, [])
+    desk.clock.pass(1)
+    desk.pages.effort(8)
+    XCTAssertFalse(desk.asks)
+    XCTAssertEqual(try desk.said().sets.map { $0.id }, [set.id])
+    XCTAssertEqual(try desk.said().sets.first?.rpe, 8)
+  }
+
+  // Scenario: a double tap on an effort number. Red when: the second tap lands on −15s or +15s of the new rest page.
+  func testTheSecondTapOnAnEffortNumberDoesNotChangeTheRest() throws {
+    for isPlus in [false, true] {
+      let desk = try Desk(asking)
+      let set = try desk.log()
+      desk.clock.pass(500)
+      desk.pages.effort(8)
+      XCTAssertEqual(desk.rest?.endsAt, set.at + 90_000)
+      let tap = { isPlus ? desk.pages.plus15(now: desk.now) : desk.pages.minus15(now: desk.now) }
+      desk.clock.pass(300)
+      tap()
+      desk.clock.pass(699)
+      tap()
+      XCTAssertEqual(desk.rest?.endsAt, set.at + 90_000)
+      XCTAssertNil(try desk.said().restAsk)
+      desk.clock.pass(1)
+      tap()
+      tap()
+      XCTAssertEqual(desk.rest?.endsAt, set.at + (isPlus ? 120_000 : 60_000))
+    }
+  }
+
   // MARK: Numbers
+
+  // Scenario: a number changes under his finger. Red when: Done saves a number that stood there for a moment only, or
+  // his own turn of the crown makes him wait.
+  func testDoneWaitsASecondAfterTheNumbersChanged() throws {
+    var lb = Make.state([Make.row("s1")])
+    lb.settings.unit = "lb"
+    let changed = [Make.state([Make.row("s1", w: 70)]), Make.state([Make.row("s1", r: 5)]), lb]
+    for state in changed {
+      let desk = try Desk(four)
+      _ = desk.page
+      desk.clock.pass(5000)
+      desk.send(state)
+      let face = try XCTUnwrap(desk.set)
+      desk.clock.pass(999)
+      desk.press(face)
+      XCTAssertEqual(desk.engine.waitingSets, [])
+      desk.clock.pass(1)
+      desk.press(face)
+      let saved = try XCTUnwrap(desk.engine.waitingSets.first)
+      XCTAssertEqual(saved.w, face.w)
+      XCTAssertEqual(saved.r, face.r)
+      XCTAssertEqual(saved.unit, face.unit)
+    }
+
+    let desk = try Desk(four)
+    _ = desk.page
+    desk.clock.pass(1000)
+    XCTAssertTrue(desk.pages.crown(steps: 1, now: desk.now))
+    desk.press(try XCTUnwrap(desk.set))
+    XCTAssertEqual(desk.engine.waitingSets.first?.r, 9)
+  }
 
   // Scenario: his number stays when the phone comes back. The whole order of section 5, point 7.
   func testHisNumberStaysWhenThePhoneComesBack() throws {

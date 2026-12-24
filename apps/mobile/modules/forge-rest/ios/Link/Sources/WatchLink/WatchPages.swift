@@ -11,6 +11,8 @@ final class WatchPages {
   static let pillMs: Int64 = 2000
   /// A second tap this soon after a page came is the end of a double tap on the page before it.
   static let settleMs: Int64 = 1000
+  /// The same for the effort question. Shorter, because it is open for only 4 seconds.
+  static let effortSettleMs: Int64 = 500
   /// Two rests that began less than this apart are the same one. No two of the watch's own rests begin closer than 2
   /// seconds, so the two clocks may differ by almost that. The twin of `SAME_REST_MS` in restFromWatch.ts.
   static let sameRestMs: Int64 = 1900
@@ -104,7 +106,7 @@ final class WatchPages {
       return .restOver(restOverFace(rest, workout: workout, shown: shown, now: now))
     }
     if let shown {
-      show(.set(RowKey(shown)), now)
+      show(.set(RowKey(shown), opens: opensWith(shown)), now)
       let numbers = numbersNow(shown)
       return .set(
         SetFace(
@@ -224,14 +226,14 @@ final class WatchPages {
   private func setInFront(_ now: Int64) -> ShownSet? {
     guard !LogRules.wakeTurn(wokeAt, now: now) else { return nil }
     sync(now)
-    guard case .set(let key) = front, let shown = engine.shown, RowKey(shown) == key else { return nil }
+    guard case .set(let key, _) = front, let shown = engine.shown, RowKey(shown) == key else { return nil }
     return shown
   }
 
   /// Done. `shown`, `w` and `r` are what the page drew, so a message that came in between moves nothing.
   func done(shown: ShownSet, w: Double?, r: Int?, now: Int64) {
     guard !LogRules.wakeTurn(wokeAt, now: now) else { return }
-    guard case .set(let key) = front, key == RowKey(shown), !isYoung(now) else { return }
+    guard case .set(let key, _) = front, key == RowKey(shown), !isYoung(now) else { return }
     guard LogRules.canLog(shown.row, w: w, r: r) else { return }
     sync(now)
     front = .nothing
@@ -263,19 +265,23 @@ final class WatchPages {
     sync(now)
   }
 
-  /// nil = Skip.
+  /// nil = Skip. Not in the first half second: "Skip" stands where Done was.
   func effort(_ rpe: Double?) {
     let now = clock.now()
-    guard !LogRules.wakeTurn(wokeAt, now: now), asking != nil else { return }
+    guard !LogRules.wakeTurn(wokeAt, now: now), let open = asking else { return }
+    if abs(now - open.at) < Self.effortSettleMs { return }
     closeEffort(rpe, now)
     sync(now)
   }
 
+  /// Not in the first second of the rest page: "−15s" and "+15s" stand where the effort numbers were.
   func minus15(now: Int64) {
+    if isYoung(now) { return }
     press(now) { max($0 - Self.buttonStep, now + 1000) }
   }
 
   func plus15(now: Int64) {
+    if isYoung(now) { return }
     press(now) { max($0, now) + Self.buttonStep }
   }
 
@@ -495,6 +501,14 @@ final class WatchPages {
     return (place: place, goal: above.goal)
   }
 
+  /// The unit and the numbers that the boxes open with. His own turn of the crown is not in them, and it is no change
+  /// when the phone sends the same numbers that were taken from the set above.
+  private func opensWith(_ shown: ShownSet) -> SetPlace {
+    var place = opened(shown).place
+    place.taken = false
+    return place
+  }
+
   private func numbersNow(_ shown: ShownSet) -> (w: Double?, r: Int?, picked: Box) {
     let place = opened(shown).place
     if let mine = edit, mine.place.isSameSet(as: place) { return (w: mine.w, r: mine.r, picked: mine.picked) }
@@ -548,7 +562,8 @@ private struct RowKey: Equatable {
 /// The page that was drawn: a tap belongs to it, whatever came since.
 private enum Front: Equatable {
   case nothing
-  case set(RowKey)
+  /// Another number or unit in the boxes is another page: the first second begins again.
+  case set(RowKey, opens: SetPlace)
   case effort
   case rest(Int64)
   case notSaved
