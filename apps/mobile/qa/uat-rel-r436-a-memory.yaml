@@ -7,6 +7,7 @@
 #   edit: the line goes at the first tick (and "Start blank" with it);
 #   interruptions: the app sent to the background and back, then killed and opened again mid-workout: the
 #     pre-filled workout comes back with its line.
+#   R-1141: after that Repeat, the same menu on Profile still works: "Save as routine" saves one.
 # Offline is flow b (the part turns airplane mode on). An exercise deleted since: unit test
 # emptyWorkoutMemoryReal "an exercise that no longer exists is skipped" (the app has no delete for a
 # library exercise). New phone / reinstall via the cloud copy needs a signed-in account: unit test only.
@@ -236,4 +237,63 @@ appId: com.mettleup.app
 - assertNotVisible: "Goblet Squat set 1 weight, .*"
 - takeScreenshot: rel-r436-a8-after-repeat-curl-only
 - runFlow: xc-sub-back-to-tabs.yaml
+- runFlow: sub-workout-fresh.yaml
+# ---------------------------------------------------------------- 8. R-1141: after the Repeat of step 6 the menu on Profile still works
+- tapOn: "^Profile$"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- scrollUntilVisible:
+    element: "More for .*"
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: "More for .*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Save as routine"
+    timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save as routine'
+- tapOn: "Save as routine"
+- extendedWaitUntil:
+    visible: "Your plan only changes if you pick it."
+    timeout: 10000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Your plan only changes if you pick it.'
+- tapOn:
+    text: "^My routines.*"
+    index: 0
+# in-view: a confirm pop-up over the page; it does not scroll
+- extendedWaitUntil:
+    visible: "Saved as a routine"
+    timeout: 15000
+- takeScreenshot: rel-r436-a9-save-after-repeat
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Done$'
+- tapOn: "^Done$"
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^My routines folder, 1 routine, (open|shut)$"
 - runFlow: sub-workout-fresh.yaml

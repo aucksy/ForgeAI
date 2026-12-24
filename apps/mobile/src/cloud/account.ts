@@ -41,6 +41,7 @@ import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
+import { forgetSession } from './forgetSession';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
 import { UPGRADE_SEEN_KEY } from '@/onboarding/upgradeAsk';
@@ -168,7 +169,7 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   if (decision === 'refuse') {
     // Someone else's own data is on this phone: it stays theirs, the member chooses (sign in as them, or erase).
     try {
-      await getSupabase().auth.signOut({ scope: 'local' });
+      await forgetSession();
     } catch (e) {
       console.warn('[account] could not forget the refused sign-in', e);
     }
@@ -249,11 +250,8 @@ export async function hasLiveSignIn(): Promise<boolean> {
  * empties it first (signInWithGoogle).
  */
 export async function signOutAccount(): Promise<void> {
-  try {
-    if (isCloudConfigured()) await getSupabase().auth.signOut({ scope: 'local' });
-  } catch (e) {
-    console.warn('[account] server sign-out failed; the phone forgets the sign-in anyway', e);
-  }
+  // R-1132: with or without the internet. Fails only when the phone's own storage does: then nobody is told "signed out".
+  await forgetSession();
   await setStoredAccount(null);
   await setMeta(NEEDS_SIGN_IN_KEY, '');
   if ((await getMeta('drive_linked')) !== '1') {
