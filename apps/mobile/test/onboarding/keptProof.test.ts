@@ -778,6 +778,26 @@ describe('F475: the gym removed the join, and she verifies her number', () => {
     await startVerify();
     expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'gone', goneKey: 'k-old' });
   });
+  it('another reader lets the gym go during the sign-in step: the card says so; negative: not when she left that join meanwhile', async () => {
+    const signIn = useAccount.getState().signIn;
+    for (const left of [false, true]) {
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      signedInAs(null);
+      useAccount.setState({
+        configured: true,
+        signIn: async () => {
+          useGymShop.setState({ link: null });
+          if (left) clearJoined();
+          return { kind: 'cancelled' };
+        },
+      });
+      keepLooseProof('p1', NUMBER);
+      await join(NUMBER, {}, 'welcome');
+      expect(useGymFirst.getState()).toMatchObject(left ? { step: 'form', comeBack: null } : { step: 'notOnList', comeBack: 'gone' });
+    }
+    useAccount.setState({ configured: false, signIn });
+  });
   it('negative: no answer at all, and any other error, keep "Please try again" on the form', async () => {
     for (const problem of ['OFFLINE', 'OTHER', 'BAD_PROOF']) {
       forgetGymFirst();

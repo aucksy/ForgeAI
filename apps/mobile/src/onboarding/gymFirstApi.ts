@@ -1053,7 +1053,8 @@ async function onProof(proof: string): Promise<void> {
   const link = useGymShop.getState().link;
   if (!link) {
     // F475: she had joined, and another reader let the gym go meanwhile: the card says so.
-    if (s.held?.joined) return goneAfterProof(null);
+    // Read now: she may have left that join during the sign-in (up to 20 s).
+    if (useGymFirst.getState().held?.joined) return goneAfterProof(null);
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
