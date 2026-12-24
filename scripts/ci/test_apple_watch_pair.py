@@ -443,7 +443,7 @@ class Words(unittest.TestCase):
     def test_the_commands_of_the_watch_app(self):
         swift = (ROOT / "apps/mobile/targets/watch/LinkTestCommands.swift").read_text(encoding="utf-8")
         used = set(re.findall(r'(?:self\.command|self\.log_sets)\("(\w+)"', SCRIPT))
-        self.assertEqual(used, {"ping", "listen", "logNext", "logThree", "logTwenty", "sizes"})
+        self.assertEqual(used, {"ping", "listen", "logNext", "logThree", "logTwenty", "sizes", "look"})
         for name in used:
             self.assertIn(f'case "{name}"', swift)
 
