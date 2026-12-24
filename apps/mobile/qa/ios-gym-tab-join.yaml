@@ -232,6 +232,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -250,6 +252,8 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
 - runFlow:
     file: sub-see.yaml
     env:

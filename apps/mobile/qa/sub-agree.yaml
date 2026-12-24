@@ -18,10 +18,12 @@ appId: com.mettleup.app
     timeout: 20000
     optional: true
 - assertVisible: "I'm 18 or older.*"
+# TF-305: asked by the box's id. The words next to the box are an element of their own that is never "checked", so
+# the words alone matched also when the box was ticked, and the tap then took the tick away.
 - runFlow:
     when:
       visible:
-        text: "I'm 18 or older.*"
+        id: "join-agreement-change"
         checked: false
     commands:
       - tapOn: "I'm 18 or older.*"

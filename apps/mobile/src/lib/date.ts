@@ -119,6 +119,11 @@ export function relativeDay(iso: string, today: string = todayISO()): string {
   return dateWithYear(iso, today);
 }
 
+/** R-1112: the day of a previous workout: as relativeDay, but a workout of this day shows its date, never "Today". */
+export function workoutDay(iso: string, today: string = todayISO()): string {
+  return iso === today ? dateWithYear(iso, today) : relativeDay(iso, today);
+}
+
 /** "18:05" — a clock time on the phone's own clock. */
 export function clockTime(ms: number): string {
   const d = new Date(ms);

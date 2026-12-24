@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Muscle } from '@/tracker/catalog/muscles';
+import { workoutDay } from '@/lib/date';
 import { trainedText } from '@/tracker/engine/bodyMap';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', '..', p), 'utf8');
@@ -32,6 +33,21 @@ const SCREENS: [string, RegExp][] = [
   ['src/app/ready.tsx', /is ready\. Trained \$\{agoText\(last, todayISO\(\)\)\}\./],
   ['src/components/chat/cards/WorkoutPlanCard.tsx', /`Previous: \$\{cw\(t\.last\.weightKg, u\)\} × \$\{t\.last\.topReps\}`/],
 ];
+
+describe('R-1112: the exercise page never says "Previous · Today"', () => {
+  it('a workout of this day shows its date; other days read as before', () => {
+    expect(workoutDay('2026-12-24', '2026-12-24')).toBe('Thu, 24 Dec');
+    expect(workoutDay('2026-12-23', '2026-12-24')).toBe('Yesterday');
+    expect(workoutDay('2026-12-21', '2026-12-24')).toBe('3 days ago');
+    expect(workoutDay('2025-12-24', '2026-12-24')).toBe('Wed, 24 Dec 2025');
+  });
+
+  it('the page takes the day of the workout from there, on screen and for the screen reader', () => {
+    const src = read('src/app/exercise/[id].tsx');
+    expect(src.match(/Previous · \$?\{workoutDay\(last\.dateISO\)\}/g)).toHaveLength(2);
+    expect(src).not.toContain('relativeDay(');
+  });
+});
 
 describe('R-1111: member screens say "Previous", never "Last", for a workout', () => {
   it.each(SCREENS)('%s holds the new words and no "Last:" or "Last trained"', (file, want) => {
