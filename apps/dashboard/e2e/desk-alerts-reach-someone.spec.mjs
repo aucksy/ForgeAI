@@ -250,6 +250,13 @@ async function turnOffInSettings(page) {
   await expect(device(page)).not.toContainText(N10);
 }
 
+/** Alerts are off already and only the open page rings: the button then says what it stops. */
+async function stopSoundInSettings(page) {
+  await device(page).getByTestId('alerts-quiet-page').click();
+  await expect(device(page)).toContainText(OFF);
+  await expect(device(page)).not.toContainText(N10);
+}
+
 /** Staff & sign-in -> "Sign out of this device" -> "Sign out". Does not wait for the answer. */
 async function tapSignOut(page) {
   await goTo(page, '/settings/people');
@@ -303,7 +310,7 @@ test.describe('turn off on this device', () => {
     await goTo(page, '/settings');
     await expect(device(page)).toContainText(OFF, { timeout: 15_000 });
     await expect(device(page)).toContainText(N10);
-    await see(device(page).getByRole('button', { name: TURN_OFF }));
+    await see(device(page).getByTestId('alerts-quiet-page'));
   });
 
   test('the next person is of another gym: alerts are off for them', async ({ page }) => {
@@ -626,7 +633,7 @@ test.describe('two branches', () => {
       // On a light page this browser has no note of the other branch: its alerts stay all the same.
       const noted = look.endsWith('dark');
       if (!noted) await forget(page, 'mu.push.on');
-      await turnOffInSettings(page);
+      await stopSoundInSettings(page);
       await expect(device(page).getByRole('button')).toHaveCount(1);
       await see(device(page).getByRole('button', { name: TURN_ON }));
       await settle(page);
