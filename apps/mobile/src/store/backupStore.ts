@@ -37,6 +37,7 @@ import { RESTORE_COPY_FILE } from '@/onboarding/eraseList';
 import { readDemoMeta, writeDemoMeta } from '@/onboarding/db/importSafety';
 import { forgetCatalogSync, resyncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { clearMissingExerciseMedia } from '@/tracker/services/exerciseMedia';
+import { presentDocDir, rebasePath } from '@/tracker/services/photoPaths';
 import { useSettings } from '@/store/settingsStore';
 import { countWorkouts } from '@/tracker/services/historyExport';
 
@@ -200,6 +201,14 @@ async function rerunRepairs(): Promise<void> {
 }
 
 /**
+ * R-1152: the data that came back holds the photo addresses of its own day. They are put right, then exercise photos that
+ * are not on this phone are cleared. A failure is logged: nothing is cleared, and the next start puts the addresses right.
+ */
+async function tidyPhotoPaths(): Promise<void> {
+  await clearMissingExerciseMedia().catch((e: unknown) => console.warn('[ForgeErr] restore: the photo addresses were not put right', e));
+}
+
+/**
  * After a restore: take the demo badge off, run the repairs, re-link the library, clear media paths that aren't here.
  * R-1132: `mark` = the restore's; after an erase the steps left are not for this phone.
  */
@@ -219,7 +228,7 @@ async function afterReplace(mark: number): Promise<void> {
   stopIfErased(mark);
   await resyncExerciseCatalog(false).catch(() => undefined);
   stopIfErased(mark);
-  await clearMissingExerciseMedia().catch(() => undefined);
+  await tidyPhotoPaths();
 }
 
 /**
@@ -238,7 +247,8 @@ async function undoAdded(added: NonNullable<SafetyFile['added']>, mark: number):
     for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
     for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
   });
-  for (const f of added.files) deviceBackupIo.remove(f);
+  // R-1152: the app's folder may have moved since the restore; the files moved with it.
+  for (const f of added.files) deviceBackupIo.remove(rebasePath(f, presentDocDir()));
   if (added.settings) await deviceSettingsIo.apply(added.settings, { mark }).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));
 }
 
@@ -525,7 +535,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       stopIfErased(mark);
       const demo = (file.meta?.demo_data ?? null) === '1';
       await resyncExerciseCatalog(demo).catch(() => undefined);
-      await clearMissingExerciseMedia().catch(() => undefined);
+      await tidyPhotoPaths();
       await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
       untidyRestore = false;
       set({ canUndoRestore: false });

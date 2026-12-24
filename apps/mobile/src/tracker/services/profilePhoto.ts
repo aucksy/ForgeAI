@@ -20,6 +20,7 @@ import { uuid } from '@/lib/uuid';
 
 import { getProfileExtras, setProfileExtras } from '../db/profileExtras';
 import { PROFILE_BACKUP_FOLDER, PROFILE_BACKUP_LONG_SIDE, PROFILE_BACKUP_MAX_BYTES, PROFILE_BACKUP_NAME, shrinkPhoto } from './photoBackup';
+import { rebasePath } from './photoPaths';
 import { photoExtension } from './progressPhotos';
 
 export const PROFILE_PHOTO_FOLDER = 'profile-photo/';
@@ -150,6 +151,12 @@ export async function profilePhotoAtStartWith(d: ProfileStartDeps): Promise<Prof
     if ((await fs.size(photo)) != null) {
       if ((await fs.size(copy)) != null) return 'ok';
       return (await backupProfilePhotoWith(photo, fs)) ? 'copied' : 'ok';
+    }
+    // R-1152: the address step at the start failed: the photo itself, in the app's present folder, goes before its small copy.
+    const here = rebasePath(photo, fs.docDir);
+    if (here !== photo && (await fs.size(here)) != null) {
+      await d.save(here);
+      return 'relinked';
     }
     if ((await fs.size(copy)) == null) return 'missing';
     const dir = `${fs.docDir}${PROFILE_PHOTO_FOLDER}`;

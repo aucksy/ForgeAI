@@ -15,6 +15,8 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { photoCameraMissing } from '@/lib/cameraCheck';
 import { launchFor, takePendingPick } from '@/lib/pendingPick';
 
+import { rebasePhotoPaths } from './photoPaths';
+
 export interface PickedMedia {
   uri: string;
   type: 'image' | 'video';
@@ -116,8 +118,11 @@ export async function deleteKeptMedia(uri: string | null | undefined): Promise<v
  * After a Drive restore: the backup carries each exercise's photo/video PATH but not the
  * file. Clear paths whose file isn't on this phone, so the library drawing (or the plain
  * mark) shows instead of a blank square. Returns how many were cleared.
+ * R-1152: the addresses are put right first, so a photo that is here under the app's present folder keeps its
+ * place; when that step fails, this throws and clears nothing.
  */
 export async function clearMissingExerciseMedia(): Promise<number> {
+  await rebasePhotoPaths();
   const rows = await getDb().getAllAsync<{ id: string; media_uri: string }>(
     'SELECT id, media_uri FROM exercises WHERE media_uri IS NOT NULL',
   );

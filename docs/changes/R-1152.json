@@ -1,0 +1,85 @@
+{
+  "id": "R-1152",
+  "title": "Your photos stay in place when the iPhone moves the app",
+  "lane": "full",
+  "family": "a saved address is trusted after the phone moved the file",
+  "findings": [
+    "openspec/changes/photo-addresses",
+    "F327"
+  ],
+  "approved_by": "\"If most of the data issues and privacy issues and security issues, the serious ones are done, let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (24 Dec 2026, about 20:10 IST, main chat; F327 is row 3 of the mobile order)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/services/photoPaths.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/src/tracker/services/exerciseMedia.ts",
+    "apps/mobile/src/tracker/services/photoBackup.ts",
+    "apps/mobile/src/tracker/services/profilePhoto.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/test/db/r1152PhotoAddressesReal.test.ts",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-r1152-photos.yaml",
+    "docs/system-map/features.json",
+    "docs/OWNER-INBOX.md",
+    "PROGRESS.md",
+    "openspec/changes/photo-addresses/proposal.md",
+    "openspec/changes/photo-addresses/design.md",
+    "openspec/changes/photo-addresses/tasks.md",
+    "openspec/changes/photo-addresses/review.md",
+    "openspec/changes/photo-addresses/verify.md",
+    "openspec/changes/photo-addresses/specs/photo-addresses/spec.md"
+  ],
+  "screens": [
+    "Workout",
+    "Progress photos",
+    "Exercise page",
+    "Profile"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the fault itself shows on an iPhone, because Android normally keeps the app's folder",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/photo-addresses/proposal.md, Mentor view; openspec/changes/photo-addresses/design.md, Today"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/photo-addresses/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/photo-addresses/review.md (the critic read this part as D1 of photos-come-back)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "openspec/changes/photo-addresses/tasks.md, 1.1: 2 of 17 cases pass on the old code, 17 of 17 with the change"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
