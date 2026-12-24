@@ -10,7 +10,13 @@ Each outside call that a member, a queue or a busy flag waits for SHALL end by i
 
 #### Scenario: the line is back
 - **WHEN** the line works again and she taps "Check in"
-- **THEN** the sign-in is renewed and she is checked in, with one visit at the gym
+- **THEN** she is checked in at once, with one visit at the gym
+- **AND** the sign-in is renewed by the first call that comes a minute after the failed renewal
+
+#### Scenario: join in the minute after a failed renewal
+- **WHEN** a signed-in member taps "Join" while the app still holds the failed renewal
+- **THEN** nothing is sent, and she reads "The gym didn't answer. Try again in a moment."
+- **AND** after a minute at most her tap joins her, and the gym has one entry for her
 
 #### Scenario: member who is not signed in
 - **WHEN** a member with a gym and no sign-in taps "Check in" on a stalled line
@@ -24,16 +30,12 @@ Each outside call that a member, a queue or a busy flag waits for SHALL end by i
 - **WHEN** a new or returning member signs in with Google, Apple or her number, and no answer comes
 - **THEN** each step ends after 30 seconds with the words of a failed sign-in, and the button works again
 
-#### Scenario: sign-out on a stalled line
-- **WHEN** a member signs out in Settings and no answer comes
-- **THEN** the button stops turning, and Settings shows her as signed out
-
 #### Scenario: the answer stops half-way
 - **WHEN** the server starts its answer and the line stalls before the end
 - **THEN** the call ends at the same limit
 
 #### Scenario: restore from Google Drive (Android)
-- **WHEN** a member taps the Drive restore and Google gives no answer for 15 seconds
+- **WHEN** a member taps the Drive restore and Google gives no answer for 15 seconds, to the sign-in or to the search
 - **THEN** the row stops turning and shows the words for no internet
 
 #### Scenario: a slow line that moves
@@ -41,15 +43,15 @@ Each outside call that a member, a queue or a busy flag waits for SHALL end by i
 - **THEN** the call works as today
 
 #### Scenario: a new call without a limit
-- **WHEN** a developer adds an outside call with no limit
+- **WHEN** a developer adds an outside call with no limit, also in a file that has one already
 - **THEN** a test fails and names the file and the line
 
-#### Scenario: still works: sign in, sign out and renewal
+#### Scenario: still works: sign in and renewal
 - **WHEN** the line is normal
-- **THEN** sign in, sign out and the renewal work as before
+- **THEN** sign in and the renewal work as before
 
 #### Scenario: still works: join and shop order
-- **WHEN** the answer to a join or an order is lost and the member taps again
+- **WHEN** the answer to a join or an order is lost and the member taps again within 15 minutes
 - **THEN** the gym has one member and one order
 
 #### Scenario: still works: feedback, help replies, what's new and member pay
@@ -82,6 +84,10 @@ The clip download SHALL stop after 60 seconds without data on Android and iPhone
 - **WHEN** a member opens the how-to of an exercise whose clip is not on the phone, and no data comes
 - **THEN** in 60 to 90 seconds the drawings show
 
+#### Scenario: she leaves the app during the download (iPhone)
+- **WHEN** the download stops because she left the app, and she comes back
+- **THEN** the app downloads the clip one more time, and the clip shows
+
 #### Scenario: a big clip on a slow line
 - **WHEN** the download needs more than 60 seconds but data keeps coming
 - **THEN** it is not stopped
@@ -100,6 +106,11 @@ The page SHALL NOT show a check-in of another day or of another poster.
 #### Scenario: another gym's poster
 - **WHEN** "You're checked in" is open and she scans the poster of another gym
 - **THEN** the page is for the other gym, not the old result
+
+#### Scenario: posters of two gyms that are not hers
+- **WHEN** she scans the poster of gym A, and then the poster of gym B while the page is open
+- **THEN** the page names gym B, and "Join this gym" opens gym B
+- **AND** a late answer for gym A changes nothing on the page
 
 #### Scenario: scan twice, Done, Back (R-835)
 - **WHEN** she scans twice, taps "Done", then Back

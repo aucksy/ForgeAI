@@ -6,9 +6,9 @@ In a gym the phone often shows full Wi-Fi bars, but no data comes. Most calls of
 
 | Moment | Today | After |
 |---|---|---|
-| She opens the app and taps "Check in" on such a line. She is signed in with her number, Google or Apple. | The app first renews her sign-in, and this step has no time limit. "Checking you in..." can stay for ever. Every other gym page waits behind it. | After at most 30 seconds she reads "We could not reach the gym. Wait a moment, then tap Check in." When the line is back, one tap works. |
+| She opens the app and taps "Check in" on such a line. She is signed in with her number, Google or Apple. | The app first renews her sign-in, and this step has no time limit. "Checking you in..." can stay for ever. Every other gym page waits behind it. | After at most 30 seconds she reads "We could not reach the gym. Wait a moment, then tap Check in." When the line is back, one tap on "Check in" works at once. |
 | The same, not signed in | It stops after 30 seconds, but it can say "Your phone is offline" with full Wi-Fi bars. | It says the true words above. |
-| She signs in or signs out | The button can turn for ever. | It stops, says that it did not work, and she can tap again. |
+| She signs in | The button can turn for ever. | It stops, says that it did not work, and she can tap again. |
 | She opens the how-to of an exercise on an iPhone | The grey box can stay, and the drawings do not come. | After 60 seconds without data the drawings come. Android does this already. |
 | "Restore from Google Drive" (Android) | The search can turn for ever. | It stops after 15 seconds without an answer and says that there is no internet. |
 | She leaves "You're checked in" open and scans the poster on the next day | The app can still show yesterday's "You're checked in at 6:42 pm". The gym gets no visit. | The page asks again: "Check in". |
@@ -21,7 +21,7 @@ Cost: no money, no server change, no new screen, no new words on a screen.
 
 The row asks for a time limit on the exercise clips. That is the smallest part. On Android the clip download already stops after 60 seconds. The real fault is the renewal of the sign-in: all gym calls wait behind it, and their own limit does not help. So this plan repairs that first.
 
-What not to build: a new "slow line" screen, a "try again" that runs by itself, one limit for every call, or a limit on the whole time of a big download. A slow line that still moves must be allowed to finish.
+What not to build: a new "slow line" screen, a "try again" that runs by itself, one limit for every call, or a limit on the whole time of a big download. A slow line that still moves must be allowed to finish. Two small exceptions have a limit on the whole time: the renewal of the sign-in (15 seconds) and the small Drive calls (15 seconds). Each moves only a few hundred bytes, and a check-in or a button waits behind them.
 
 R-835 as written is not a fault (design D6). Reading that page showed a different one: it can show the check-in of another day. It is one small rule, so it comes along.
 
@@ -36,6 +36,7 @@ The time limits were added call by call, each time a screen was seen to wait. No
 - A save that may have reached the server is never sent again by the app itself. The member taps again, and the server keeps one.
 - A slow sign-in renewal never signs the member out and never shows "Sign in again".
 - Check-in still works for a member who is not signed in.
+- A join never goes out without the sign-in when the member has one: the gym would get her two times. For up to a minute after a failed renewal, "Join" says "The gym didn't answer. Try again in a moment."
 - All words on screens stay as they are today.
 - The database, the server and the watch apps stay as they are.
 
