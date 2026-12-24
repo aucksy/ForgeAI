@@ -55,17 +55,17 @@
       "evidence": "deploy/panel/appLink.test.mjs (R-1013, R-1193) and e2e/r866-uat.spec.mjs hold the new sentence and refuse \"coming soon\"; red on the old words"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main as 46d0f2c23, 24 Dec 2026; CI 51463602358 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Light lane. Pictures r866-r1013-hint-english.png and r866-r1013-hint-hinglish.png of CI 51482600999 read by the lane chat, 24 Dec 2026: the text says TestFlight and then the link again; no \"coming soon\"; nothing is cut",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 51482600999 green: deploy/panel/appLink.test.mjs and e2e/r866-uat.spec.mjs hold the new words in English and Hinglish and refuse \"coming soon\""
     },
     "G7_delivered": {
       "done": false,

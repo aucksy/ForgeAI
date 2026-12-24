@@ -58,8 +58,8 @@
       "evidence": "openspec/changes/failed-alerts-are-seen/proposal.md, root cause"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/failed-alerts-are-seen/design.md; no new screen"
     },
     "G2_goldfish": {
       "done": true,
@@ -70,8 +70,8 @@
       "evidence": "deploy/hq/failedAlerts.test.mjs: 12 of 12; twelve faults put in on purpose are caught"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -79,8 +79,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/failed-alerts-are-seen/verify.md and docs/qa/second-look-2026-12-24.md: 12 rows: 11 pass, database test 0191 with 19 checks. Known and small: no test makes two saves in one moment; by the code there is no lock. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

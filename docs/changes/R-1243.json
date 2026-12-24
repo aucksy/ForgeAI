@@ -1,0 +1,119 @@
+{
+  "id": "R-1243",
+  "title": "The new screens say the next step",
+  "lane": "standard",
+  "family": "a sentence on a new screen that leads nowhere",
+  "findings": [
+    "openspec/changes/new-screens-say-the-next-step"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/ai-questions-uat.spec.mjs",
+    "apps/dashboard/e2e/assistant-uat.spec.mjs",
+    "apps/dashboard/e2e/hq-backup-uat.spec.mjs",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/src/crm/assistant/execute.ts",
+    "apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/hq/public/app.js",
+    "apps/hq/public/style.css",
+    "deploy/panel/brokenBody.test.mjs",
+    "deploy/panel/help.js",
+    "deploy/panel/linkPages.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1243.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "docs/system-map/impact.json",
+    "openspec/changes/new-screens-say-the-next-step"
+  ],
+  "screens": [
+    "Check-in poster page (/c/<code>)",
+    "AI credits sheet",
+    "AI Assistant: a message for later",
+    "Website of MettleUp for gym owners",
+    "HQ Needs you"
+  ],
+  "neighbour_screens": [
+    "Get the app page (/app)"
+  ],
+  "touches": [
+    "join"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/proposal.md: all 12 finds of the fresh picture review of 24 Dec 2026, 07:56"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/brokenBody.test.mjs was red on the old log line; the other tests hold the new sentences"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Built: run 51493449420 had one red, one Hinglish verb form in the new text (the test was right), repaired; landing run 51498634255 green, on main as 3358059ff since 24 Dec 2026, 09:01 IST"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/review.md: fresh critic (9 finds, all repaired) and fresh verifier with the pictures of run 51493449420, 24 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "AI credits sheet",
+          "what": "\"Work that you do yourself is free\" does not say \"without the AI\"",
+          "status": "fixed",
+          "fix": "The sentence says \"Work that you do yourself, without the AI, is free.\""
+        },
+        {
+          "screen": "HQ Needs you",
+          "what": "\"Tap one to open it\" above a line that opens nothing",
+          "status": "fixed",
+          "fix": "\"Tap one with an arrow to open it.\" when only some lines open a page"
+        },
+        {
+          "screen": "HQ Needs you",
+          "what": "The outage text stands two times",
+          "status": "not_a_problem",
+          "why": "The red box stands at the top of every HQ page, so that an outage is seen from any page; the list holds all work."
+        },
+        {
+          "screen": "Check-in poster page (/c/<code>)",
+          "what": "The page on a computer does not say to scan with a phone",
+          "status": "not_a_problem",
+          "why": "It says that the front desk can check the person in. A poster is scanned with a phone; a computer sees this page only by a typed address."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/verify.md (fresh verifier, 24 Dec 2026, 08:29): 11 of 13 pass; the other 2 were repaired after it: the mixed list in HQ (hq-system-uat.spec.mjs, R-1234) and the scenario about a failed help answer (brokenBody.test.mjs). Run 51497537245"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

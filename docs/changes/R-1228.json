@@ -61,8 +61,8 @@
       "evidence": "deploy/hq/outageAlarm.test.mjs red before (module missing), 26 of 26 after; 6 faults put into the code on purpose are each caught"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -70,8 +70,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/outage-check-on-time/verify.md and docs/qa/second-look-2026-12-24.md: 21 of 21 pass. Known and small: no test in the repo for the store entry that goes away and for the number of calls in the worst minute (47 of 50 by count); both held in the first verifier's own run. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

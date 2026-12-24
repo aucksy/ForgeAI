@@ -9,11 +9,11 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,915 app code files: 1,489 in the map, 363 linked, 63 need a person; 4 map entries name a file that is gone.**
+**1,916 app code files: 1,489 in the map, 364 linked, 63 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
-| Member app | 1091 | 881 | 198 | 12 |
+| Member app | 1092 | 881 | 199 | 12 |
 | Member app build plugins | 2 | 0 | 0 | 2 |
 | Member app native modules | 30 | 23 | 0 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
@@ -29,7 +29,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1915 | 1489 | 363 | 63 |
+| All | 1916 | 1489 | 364 | 63 |
 
 ## Needs a person (63)
 
@@ -123,9 +123,9 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (363)
+## Linked: check, then add to the map (364)
 
-### Member app (198)
+### Member app (199)
 
 - `apps/mobile/src/ai/pendingDelete.ts`: F-phone-1503 Coach reads and changes your data by chat: log a workout…. Used by `apps/mobile/src/ai/tools.ts` (1 step away).
 - `apps/mobile/src/ai/qaCoach.ts`: F-phone-119 AI coach chat and its settings page (a coach link only…; F-phone-233 Switched-off screens: AI coach chat tab (with the…. Used by `apps/mobile/src/app/(tabs)/coach.tsx` (1 step away).
@@ -146,6 +146,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/src/cloud/appleSignIn.ts`: F-phone-1623 MettleUp account (sign in with Google to keep workouts on…; F-phone-welcome-account-stuck Welcome: when the read of the account does not end, a card…; F-phone-100 App start-up and frame: open the database, welcome or error…; F-phone-115 Join a gym from its invite link (kept through setup if the…; F-phone-116 Check in at the gym by QR (poster link or the app's own…; and 4 more. Used by `apps/mobile/src/store/accountStore.ts`, `apps/mobile/src/app/_layout.tsx` (1 step away).
 - `apps/mobile/src/cloud/backupStopped.ts`: F-phone-102 Workout tab: Up next card (resume, start, done today; F438…; F-phone-234 Workout tab and what opens from it: Up next card (F438: on…; F-phone-507 The Target line for each exercise of a plan day (live…; F-phone-534 Muscle tips ('Smart suggestion') on the Up next card: Add…; F-phone-927 Effort per plan week (reps to leave in the tank, shown to…. Used by `apps/mobile/src/app/(tabs)/workout.tsx` (2 steps away).
 - `apps/mobile/src/cloud/deadAccountLook.ts`: F-phone-310 Join a gym from its invite link or code, or switch to…; F-phone-join-comes-back A join comes back with its waiting card when the phone…; F-phone-303 Bag and place an order with the gym (change quantity…; F-phone-304 My orders (status of each order, refreshed every 10…; F-phone-308 Check in by QR (the gym's poster link opens 'Check in', one…; and 6 more. Used by `apps/mobile/src/shop/gymActions.ts`, `apps/mobile/src/store/accountStore.ts`, `apps/mobile/src/onboarding/gymFirstApi.ts` and 1 more (1 step away).
+- `apps/mobile/src/cloud/forgetSession.ts`: F-phone-1527 Old gym link: sign in with email and password, then join a…; F-phone-1529 Old gym link: delete my cloud data and disconnect from the…; F-phone-1520 MettleUp account: Continue with Google, and sign out…; F-phone-1523 Delete my MettleUp account and the saved copy of my…. Used by `apps/mobile/src/cloud/session.ts`, `apps/mobile/src/cloud/account.ts` (1 step away).
 - `apps/mobile/src/cloud/googleHere.ts`: F-phone-1600 First welcome screen: pick a way in (phone number, Google…; F-phone-1606 Continue with Google on the welcome (finds the newest…; F-phone-131 Your data: backup and restore, download my data, save as a…; F-phone-219 Backup and restore: MettleUp account backup, Download my…; F-phone-1602 Set up the app in 3 steps (name and optional mobile number…; and 2 more. Used by `apps/mobile/src/onboarding/welcomeStart.ts`, `apps/mobile/src/app/settings/backup.tsx`, `apps/mobile/src/onboarding/components/WelcomeScreen.tsx` (1 step away).
 - `apps/mobile/src/cloud/pack.ts`: F-phone-1521 Keep your workouts on MettleUp: every saved change is…; F-phone-1522 Bring back my workouts: after signing in on a new phone…. Named in their sources, not in their entry list.
 - `apps/mobile/src/cloud/phoneAccount.ts`: F-phone-1520 MettleUp account: Continue with Google, and sign out…; F-phone-1523 Delete my MettleUp account and the saved copy of my…; F-phone-1408 MettleUp account: sign in with Google, keep workouts safe…; F-phone-1623 MettleUp account (sign in with Google to keep workouts on…; F-phone-welcome-account-stuck Welcome: when the read of the account does not end, a card…; and 4 more. Used by `apps/mobile/src/cloud/account.ts`, `apps/mobile/src/components/settings/AccountCard.tsx`, `apps/mobile/src/store/accountStore.ts` and 2 more (1 step away).

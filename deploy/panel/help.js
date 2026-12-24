@@ -213,7 +213,9 @@ export async function answerFor(env, v, now, { fetchImpl = fetch, timeoutMs = TI
   try {
     r = await askClaude(env, v, fetchImpl, timeoutMs);
   } catch (e) {
-    const msg = String(e?.message ?? e).split(env.CLAUDE_HELP_KEY).join('***');
+    // R-1243 (D-92): the reader of a broken answer quotes its first letters, so its message never goes to the log.
+    let msg = 'SyntaxError: the answer was not JSON';
+    if (!(e instanceof SyntaxError)) msg = String(e?.message ?? e).split(env.CLAUDE_HELP_KEY).join('***');
     console.error('[help] Claude call failed', msg);
     r = { reply: null, tokensIn: 0, tokensOut: 0, why: 'call failed' };
   }
