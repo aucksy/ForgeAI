@@ -1244,3 +1244,9 @@ Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON
 - Audit part 1 stands at 16 of 42 rows; parts 2 and 3 are on hold. Results in admin-audit.
 - Top-up 19:10 IST: away mode is on until 04:32. Group A is split in 3 parts: database a35a4ee17abce43ae and reset pop-ups a43d3285fc917e90b run now, the bell part comes after. F484 plan passed its critic (042063038 on notes/f484-receipt-link); goldfish-promises is next, then the build on lab/f484-design only.
 - Next: review and land group A, F484, critic of R-829, plan of the money batch, critic of R-947, the audit, then the sign-in words and the HQ button (SIGNIN-CONTRACT-for-admin.md).
+
+## Admin Panel and HQ chat, 24 Dec 2026 23:33 IST (chat 11d67284)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Live tonight: 0189 (22:07), HQ (22:24, again 23:28), gym panel (22:45, again 23:26), 0193 (22:50). R-1188 is on main since 23:22 (751118ada), R-1195 since 23:25 (e2bd76001); its panel deploy is step 9.
+- Next: build/desk-small (R-1198 to R-1205, R-829), one cloud run, pictures, landing. Live steps of 25 Dec evening need the owner's yes.
+- 25 Dec 08:30: the live checks that can ring the owner's phone. Full state: D:/Brain/Projects/mettleup-admin-hq-chat-resume.md.
