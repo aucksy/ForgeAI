@@ -125,9 +125,10 @@ Signed in, "Skip for now" on the older verify view (a join that was not held) fi
 
 ### Requirement: Many members on one network can verify with WhatsApp (F465)
 The member "verify with WhatsApp" (purpose 'member', the app) and the "Become a member" web page (purpose 'join')
-allow 60 starts an hour from one network address (about 20-30 members, since one member may use 2-3 starts). Each
-number keeps 1 a minute, 3 an hour and 5 a day. Past 60, the app says "Many people verified on this network in the
-last hour. Wait a few minutes and try again, or switch to mobile data." Owner PIN reset and gym sign-up (purposes
+share 200 starts an hour from one network address (about 70-100 members, since one member may use 2-3 starts; 60
+until 24 Dec 2026). Each number keeps 1 a minute, 3 an hour and 5 a day. Past 200, the join page says (and the app, from the release that has design step 3) "Too
+many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few
+minutes." Owner PIN reset and gym sign-up (purposes
 'pin' and 'signup') keep 10 an hour per address and their words. Web "Become a member" sends allow 100 a day per
 address (today 10).
 
@@ -135,9 +136,13 @@ address (today 10).
 - WHEN 10 members have verified from one address in the last hour and an 11th new number starts
 - THEN the start is allowed
 
-#### Scenario: The 61st on one network
-- WHEN 60 starts came from one address in the last hour
-- THEN the next is refused with BUSY_HERE, and the app shows "Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes."
+#### Scenario: 60 people join in one hour on the gym's Wi-Fi
+- WHEN 120 starts came from one address in the last hour, some from the app and some from the join page
+- THEN the next new number starts as usual
+
+#### Scenario: The 201st on one network
+- WHEN 200 starts came from one address in the last hour, the app and the join page counted together
+- THEN the next is refused with BUSY_HERE, and the join page (English and Hindi), and the app from that release, show "Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes."
 
 #### Scenario: One number tries too often (negative)
 - WHEN one number starts a 4th time in an hour
@@ -148,7 +153,7 @@ address (today 10).
 - THEN the app shows "No internet. Connect and try again." as today
 
 #### Scenario: a busy gym Wi-Fi never stops the owner
-- GIVEN 60 members started to verify from one address in the last hour
+- GIVEN 200 members started to verify from one address in the last hour
 - WHEN the owner asks for a PIN reset or a new gym signs up from that address
 - THEN it starts as usual, because members and owners are counted apart
 

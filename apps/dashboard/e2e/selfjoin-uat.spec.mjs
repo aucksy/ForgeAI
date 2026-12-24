@@ -64,9 +64,10 @@ const SENT_OK = [201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', st
 
 /**
  * app.mettleup.fit/m/<code> (and /j/<code>) the way the Worker serves them. `checks`: the WhatsApp check's status
- * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order.
+ * answers in order (the last one repeats; a test may push more); `sends`: /api/self-join's answers in order;
+ * `refuse`: refusals of the start of the WhatsApp check, used up first.
  */
-async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true } = {}) {
+async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'], sends = [SENT_OK], has0077 = true, refuse = [] } = {}) {
   const sent = [];
   const started = [];
   let polls = 0;
@@ -84,6 +85,7 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
       const b = route.request().postDataJSON();
       started.push(b);
       polls = 0;
+      if (refuse.length > 0) return json(429, { error: refuse.shift() });
       return json(200, { ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/phone-code/inbound/status') {
@@ -268,6 +270,29 @@ test('R-513 page, phone: the WhatsApp check not done, a message from the wrong n
   await expect(page.locator('#send-err')).toContainText('ऑनलाइन जॉइन करने के लिए उम्र 18 साल');
   await shot(page, 'selfjoin-page-uat-under-18-phone-hi');
 });
+
+for (const { size, viewport } of [{ size: 'phone', viewport: { width: 360, height: 740 } }, { size: 'computer', viewport: { width: 1280, height: 800 } }]) {
+  test(`F465 page, ${size}: too many people on one network, the page says to use mobile data or wait; then it works`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const { started } = await servePage(page, GYM, { refuse: ['BUSY_HERE'], checks: ['verified'] });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await page.locator('#first').fill('Ravi');
+    await page.locator('#last').fill('Kumar');
+    await page.locator('#phone').fill('90000 77001');
+    await page.locator('#verify').click();
+    await expect(page.locator('#phone-err')).toHaveText('Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.');
+    await shot(page, `f465-page-uat-busy-network-${size}`);
+    await page.locator('#lang').click();
+    await expect(page.locator('#phone-err')).toHaveText('पिछले एक घंटे में इस नेटवर्क से बहुत लोगों ने नंबर वेरिफ़ाई करने की कोशिश की। मोबाइल डेटा चालू करके फिर कोशिश करें, या कुछ मिनट रुकें।');
+    await shot(page, `f465-page-uat-busy-network-${size}-hi`);
+    await page.locator('#lang').click();
+    // The same button works again, with no reload and nothing typed twice.
+    await page.locator('#verify').click();
+    await expect(page.locator('#checked')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#phone-err')).toBeHidden();
+    expect(started).toHaveLength(2);
+  });
+}
 
 test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry is linked', async ({ page }) => {
   const { sent } = await servePage(page, GYM, { sends: [[201, { ok: true, gymName: 'Shakti Gym', planName: 'Monthly', startsOn: '2026-11-14', totalP: 200000, linked: true }]] });
