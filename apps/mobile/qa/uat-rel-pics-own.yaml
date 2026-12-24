@@ -235,6 +235,7 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Clear the search'
+# in-view: the same X, brought into view right above
 - tapOn:
     id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
