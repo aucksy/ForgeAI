@@ -204,7 +204,7 @@ export function parseWorkoutPlan(payload: unknown): WorkoutPlanView | null {
   }
   if (targets.length === 0) return null;
   return {
-    dayName: str(payload.dayName) ? payload.dayName : "Today's workout",
+    dayName: str(payload.dayName) ? payload.dayName : 'Next workout',
     headline: typeof payload.headline === 'string' ? payload.headline : '',
     targets,
   };

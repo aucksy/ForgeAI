@@ -25,14 +25,14 @@ Gym Log & Weight Lifting Plan
 fitness,strength,training,exercise,routine,planner,bodybuilding,reps,progress,overload,rest,timer
 ```
 
-**Promotional text (141 of 170):**
+**Promotional text (159 of 170):**
 ```
-Log every set, see what you lifted last time, and get a suggested weight for today. The app works offline, so no internet in the gym is fine.
+Log every set, see what you lifted in your previous workout, and get a suggested weight for this one. The app works offline, so no internet in the gym is fine.
 ```
 
 **Description:**
 ```
-MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted last time right beside it.
+MettleUp is a gym workout tracker for weight lifting and strength training. Tap each set as you finish it, and see what you lifted in your previous workout right beside it.
 
 LOG EVERY SET
 • Log weight and reps, time or distance for more than 400 exercises with steps and drawings, or add your own.
@@ -41,10 +41,10 @@ LOG EVERY SET
 • A rest timer starts after every set. When rest is over, you get an alert, even with your phone locked.
 • The plate calculator shows which plates to load, using the plates and bars your gym really has.
 
-BEAT LAST TIME
-• Each exercise suggests today's weight and reps from your own history, so you add a little weight or one more rep at a time.
-• The start screen shows the kilos to beat today.
-• After your workout, see which exercises went up, stayed the same or went down since last time.
+BEAT YOUR PREVIOUS WORKOUT
+• Each exercise suggests the weight and reps for this workout from your own history, so you add a little weight or one more rep at a time.
+• Each exercise shows the weight to beat from the previous time you did it.
+• After your workout, see which exercises went up, stayed the same or went down since your previous workout.
 • A pop-up tells you the moment you set a new record: heaviest weight, most reps or best set.
 
 PLANS AND ROUTINES
@@ -74,7 +74,7 @@ BETTER WITH YOUR GYM
 • Ask the gym desk to pause or renew your plan from the app.
 • You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard, if your gym offers these.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 ```
 
 **Description, from the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899).**
@@ -87,7 +87,7 @@ METTLEUP PLUS (OPTIONAL)
 • MettleUp Plus adds the extra features. Buy it monthly or yearly, or once for life. The App Store shows the price in your local currency before you pay.
 • Payment is taken from your Apple ID. Monthly and yearly plans renew automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in your Apple ID settings.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 
 Terms of Use: https://mettleup.fit/terms.html
 Apple's standard licence (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/

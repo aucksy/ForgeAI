@@ -844,8 +844,8 @@
    "id": "D-11",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Screens poll on fixed short timers with no back-off or stop, and static files go through the worker, using up the shared free request limit.",
-   "guard": "A shared poll helper that backs off and stops when idle or hidden, and a request budget per screen measured in CI.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 12,
    "worst": "S2",
    "old_lane": "full",
@@ -1362,8 +1362,8 @@
    "id": "D-12",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Server data grows with no per-gym size budget and no scheduled cleanup, so one gym or old data can fill the free database or store.",
-   "guard": "A per-gym storage budget and a nightly cleanup job for each growing table, with a size check in CI.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 10,
    "worst": "S2",
    "old_lane": "full",
@@ -2063,8 +2063,8 @@
    "id": "D-22",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Public or anonymous paths have no per-caller or total cap, or their cap switches off quietly when its store fails.",
-   "guard": "Every public path has a rate and total cap that fails closed, with a test per path.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 5,
    "worst": "S2",
    "old_lane": "full",
@@ -2075,17 +2075,7 @@
     "FN-L8-server-database-3-01"
    ],
    "files": [
-    "apps/dashboard/src/crm/machines/handler.ts",
-    "deploy/hq/push.js",
-    "deploy/hq/worker.js",
-    "deploy/panel/gymPageServe.js",
-    "deploy/panel/pageChat.js",
-    "supabase/migrations/0002_shop.sql",
-    "supabase/migrations/0004_product_photos.sql",
-    "supabase/migrations/0018_staff_and_owner_rules.sql",
-    "supabase/migrations/0058_entry_machines.sql",
-    "supabase/migrations/0066_purge_qa_gyms.sql",
-    "supabase/migrations/0083_ai_members.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -5590,8 +5580,8 @@
    "id": "A-61",
    "master": "M05",
    "master_title": "Identity, sign-in and member photo",
-   "cause": "A gym's join code is the only thing needed to join its member app, yet it is shown on the public page and has no wrong-try limit.",
-   "guard": "Give the public page its own join-form code and count wrong codes per caller, with a test for guessing and page-code use.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 2,
    "worst": "S3",
    "old_lane": "standard",
@@ -5601,12 +5591,7 @@
     "FN-L3-web-pages-02"
    ],
    "files": [
-    "apps/dashboard/public/join.html",
-    "deploy/panel/gymPage.js",
-    "supabase/migrations/0007_invite_link.sql",
-    "supabase/migrations/0011_signin_fixes.sql",
-    "supabase/migrations/0020_gym_side_retries.sql",
-    "supabase/migrations/0080_gym_page.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -8120,8 +8105,8 @@
    "id": "A-48",
    "master": "M09",
    "master_title": "Server trusts the client; roles",
-   "cause": "The entry-machine link was built before a trust design: machines are identified by serial alone, punches can carry any date, and the link would be unencrypted.",
-   "guard": "An entry-machine launch checklist (gym-held pairing secret, bounded punch dates, encrypted link) that must pass before the machine service goes live.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 4,
    "worst": "S3",
    "old_lane": "full",
@@ -8131,15 +8116,7 @@
     "FN-L4-server-hq-gate-workers-01"
    ],
    "files": [
-    "apps/dashboard/public/privacy.html",
-    "apps/dashboard/src/crm/machines/adms.ts",
-    "apps/dashboard/src/crm/machines/entryMachine.ts",
-    "apps/dashboard/src/crm/machines/handler.ts",
-    "deploy/gate/worker.ts",
-    "deploy/gate/wrangler.jsonc",
-    "supabase/migrations/0058_entry_machines.sql",
-    "supabase/migrations/0059_entry_machines_owner.sql",
-    "supabase/tests/0058_entry_machines.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -8971,8 +8948,8 @@
    "id": "A-71",
    "master": "M03",
    "master_title": "Personal data leaving the system",
-   "cause": "Members can share the gym's own workout plans outside the gym with no gym check.",
-   "guard": "Owner decides the rule; share buttons on gym content follow it.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 1,
    "worst": "S4",
    "old_lane": "light",
@@ -8982,8 +8959,7 @@
     "FN-L19-phone-tracker-components-2-01"
    ],
    "files": [
-    "apps/mobile/src/tracker/components/ShareRoutineSheet.tsx",
-    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -17045,8 +17021,8 @@
    "id": "A-61",
    "master": "M05",
    "master_title": "Identity, sign-in and member photo",
-   "cause": "A gym's join code is the only thing needed to join its member app, yet it is shown on the public page and has no wrong-try limit.",
-   "guard": "Give the public page its own join-form code and count wrong codes per caller, with a test for guessing and page-code use.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 2,
    "worst": "S3",
    "old_lane": "standard",
@@ -17056,12 +17032,7 @@
     "FN-L3-web-pages-02"
    ],
    "files": [
-    "apps/dashboard/public/join.html",
-    "deploy/panel/gymPage.js",
-    "supabase/migrations/0007_invite_link.sql",
-    "supabase/migrations/0011_signin_fixes.sql",
-    "supabase/migrations/0020_gym_side_retries.sql",
-    "supabase/migrations/0080_gym_page.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -19492,8 +19463,8 @@
    "id": "D-11",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Screens poll on fixed short timers with no back-off or stop, and static files go through the worker, using up the shared free request limit.",
-   "guard": "A shared poll helper that backs off and stops when idle or hidden, and a request budget per screen measured in CI.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 12,
    "worst": "S2",
    "old_lane": "full",
@@ -19537,8 +19508,8 @@
    "id": "D-12",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Server data grows with no per-gym size budget and no scheduled cleanup, so one gym or old data can fill the free database or store.",
-   "guard": "A per-gym storage budget and a nightly cleanup job for each growing table, with a size check in CI.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 10,
    "worst": "S2",
    "old_lane": "full",
@@ -19610,8 +19581,8 @@
    "id": "D-22",
    "master": "M12",
    "master_title": "Jobs, services, storage and load unwatched",
-   "cause": "Public or anonymous paths have no per-caller or total cap, or their cap switches off quietly when its store fails.",
-   "guard": "Every public path has a rate and total cap that fails closed, with a test per path.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 5,
    "worst": "S2",
    "old_lane": "full",
@@ -19622,17 +19593,7 @@
     "FN-L8-server-database-3-01"
    ],
    "files": [
-    "apps/dashboard/src/crm/machines/handler.ts",
-    "deploy/hq/push.js",
-    "deploy/hq/worker.js",
-    "deploy/panel/gymPageServe.js",
-    "deploy/panel/pageChat.js",
-    "supabase/migrations/0002_shop.sql",
-    "supabase/migrations/0004_product_photos.sql",
-    "supabase/migrations/0018_staff_and_owner_rules.sql",
-    "supabase/migrations/0058_entry_machines.sql",
-    "supabase/migrations/0066_purge_qa_gyms.sql",
-    "supabase/migrations/0083_ai_members.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -24171,8 +24132,8 @@
    "id": "A-48",
    "master": "M09",
    "master_title": "Server trusts the client; roles",
-   "cause": "The entry-machine link was built before a trust design: machines are identified by serial alone, punches can carry any date, and the link would be unencrypted.",
-   "guard": "An entry-machine launch checklist (gym-held pairing secret, bounded punch dates, encrypted link) that must pass before the machine service goes live.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 4,
    "worst": "S3",
    "old_lane": "full",
@@ -24182,15 +24143,7 @@
     "FN-L4-server-hq-gate-workers-01"
    ],
    "files": [
-    "apps/dashboard/public/privacy.html",
-    "apps/dashboard/src/crm/machines/adms.ts",
-    "apps/dashboard/src/crm/machines/entryMachine.ts",
-    "apps/dashboard/src/crm/machines/handler.ts",
-    "deploy/gate/worker.ts",
-    "deploy/gate/wrangler.jsonc",
-    "supabase/migrations/0058_entry_machines.sql",
-    "supabase/migrations/0059_entry_machines_owner.sql",
-    "supabase/tests/0058_entry_machines.sql"
+    "Security find, details kept privately"
    ]
   },
   {
@@ -24981,8 +24934,8 @@
    "id": "A-71",
    "master": "M03",
    "master_title": "Personal data leaving the system",
-   "cause": "Members can share the gym's own workout plans outside the gym with no gym check.",
-   "guard": "Owner decides the rule; share buttons on gym content follow it.",
+   "cause": "Security find, details kept privately",
+   "guard": "Security find, details kept privately",
    "findings": 1,
    "worst": "S4",
    "old_lane": "light",
@@ -24992,8 +24945,7 @@
     "FN-L19-phone-tracker-components-2-01"
    ],
    "files": [
-    "apps/mobile/src/tracker/components/ShareRoutineSheet.tsx",
-    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx"
+    "Security find, details kept privately"
    ]
   },
   {

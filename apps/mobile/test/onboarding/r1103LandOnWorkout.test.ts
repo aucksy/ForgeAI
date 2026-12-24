@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { afterSetupPath } from '../../src/onboarding/connectGym';
+import { afterSetupPath, keepsLinkPage } from '../../src/onboarding/connectGym';
+import { notePageTook, setPendingInvite, takePageTook, takePendingInvite } from '../../src/shop/pendingInvite';
 
 /**
  * R-1103 #1 and #9 (owner, 19 Dec 2026, combined Preview 1a + 1b + F438): "After Sign in process or skipping the sign
@@ -16,17 +17,17 @@ const between = (s: string, a: string, b: string): string => s.slice(s.indexOf(a
 
 describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
   it('welcome skip / verify later (landOnGym): no jump to the Gym tab (old code: requestGymSection + /shop)', () => {
-    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = openWaitingInvite();');
     expect(branch).not.toContain("router.replace('/shop')");
   });
 
   it('welcome skip / verify later: the Gym tab, when she opens it, shows My gym with her request card (run 50473860743: it showed the Shop)', () => {
-    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = openWaitingInvite();');
     expect(branch).toMatch(/router\.replace\('\/workout'\);[\s\S]*?requestGymSection\('gym'\);/);
   });
 
   it('welcome skip / verify later (landOnGym) replaces to the Workout tab, so a join link that opened the app does not stay open (run 50458427235: "You\'re already in")', () => {
-    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = openWaitingInvite();');
     expect(branch).toMatch(/if \(landed\) \{[\s\S]*?router\.replace\('\/workout'\);[\s\S]*?if \(backPickWaiting\(\)\)/);
   });
 
@@ -65,8 +66,33 @@ describe('R-1103 lab round 2b: the whole "stuck on the join link" family lands o
     expect(l).toMatch(/if \(code \|\| checkIn\) linkOpened = true;/);
     const tail = between(l, 'const justWelcomed = takeWelcomeDone();', '.catch((e: unknown)');
     expect(tail).toMatch(/const onLink = linkOpened;[\s\S]*?linkOpened = false;/);
-    expect(tail).toMatch(/else if \(justWelcomed \|\| fromWelcome\) \{/);
-    expect(tail).toMatch(/\} else if \(onLink\) \{[\s\S]*?router\.replace\('\/workout'\);/);
+    // join-one-journey A3: the lost-code branch before it went (joinPathAtStart asks for the gym); the rule is the same.
+    expect(tail).toMatch(/if \(justWelcomed \|\| fromWelcome\) \{/);
+    // S05 (23 Dec 2026): the page of a join that is not done yet stays; the gym she is in already still moves.
+    expect(tail).toMatch(/\} else if \(onLink && !keepsLinkPage\([\s\S]*?router\.replace\('\/workout'\);/);
+  });
+
+  it('S05: a link of a gym she is not in, or a check-in poster, keeps its page (old code: the join was lost)', () => {
+    expect(keepsLinkPage('/j/rams01', null, '/j/RAMS01')).toBe(true);
+    expect(keepsLinkPage('/j/RAMS01', 'OTHER1', '/j/RAMS01')).toBe(true);
+    expect(keepsLinkPage('/c/RAMS01', 'RAMS01', '/c/RAMS01')).toBe(true);
+  });
+
+  it('negative: the gym she is in already, or any other page, moves to the Workout tab as before', () => {
+    expect(keepsLinkPage('/j/rams01', 'RAMS01', '/j/RAMS01')).toBe(false);
+    expect(keepsLinkPage('/', null, '/j/RAMS01')).toBe(false);
+    expect(keepsLinkPage('/workout', 'RAMS01', null)).toBe(false);
+  });
+
+  it('negative: she said "Not your gym? Other ways to start", so the page took no code: the Workout tab', () => {
+    takePageTook();
+    setPendingInvite(null);
+    notePageTook('j', takePendingInvite());
+    expect(keepsLinkPage('/j/RAMS01', null, takePageTook())).toBe(false);
+    setPendingInvite('RAMS01', 'link');
+    notePageTook('j', takePendingInvite());
+    expect(keepsLinkPage('/j/RAMS01', null, takePageTook())).toBe(true);
+    expect(takePageTook()).toBeNull();
   });
 
   it('phone sign-in straight-in uses up a join link for the same gym, so it never opens "You\'re already in" after setup', () => {

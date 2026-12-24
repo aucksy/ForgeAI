@@ -31,6 +31,7 @@ export const KEPT_STORAGE_KEYS: Readonly<Record<string, KeptPlace>> = {
   },
   'forgeai-widget-token': { why: "the home-screen widget's own key; nothing about the person", flow: 'phone-local-db' },
   [PUSH_FORGET_KEY]: { why: 'the date of an offline erase, until the pop-up address is dropped', flow: 'member-push-token' },
+  'mettleup-qa-play-stand-in': { why: "test builds only: the made-up answer of Google Play, which an erase cannot change either", flow: 'none (test builds only)' },
   [ERASE_LEFT_KEY]: { why: 'the erase steps still to finish, and the old file names they delete; nothing about the person', flow: 'phone-local-db' },
 };
 

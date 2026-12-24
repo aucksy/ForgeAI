@@ -108,7 +108,7 @@ The panel SHALL say the receipt number after each payment taken in "Collect paym
 
 #### Scenario: still works: collecting on the member's page, receipts and Excel
 - **WHEN** the desk saves a payment on the member's page, opens the receipt, or downloads the Excel file of the Dues page with no booked plan
-- **THEN** the words, the receipt and the Excel file are as before
+- **THEN** the words, the receipt and the rows and amounts of the Excel file are as before; only the name of its amount column is new: "Unpaid (INR)", not "Amount due (INR)"
 
 ### Requirement: A member who booked their next plan is renewed
 The panel SHALL treat a member with a running gym plan and a later gym plan that is not cancelled as renewed, for any length of gap. The last day of the running plan SHALL stay true on every page.

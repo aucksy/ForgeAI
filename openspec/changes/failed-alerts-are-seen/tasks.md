@@ -1,10 +1,10 @@
 # Tasks (supabase, deploy/hq, apps/hq)
 
 - [x] 1.1 `supabase/migrations/0191_failed_alerts.sql`, `supabase/tests/0191_failed_alerts.sql`: design A.
-- [ ] 1.2 Proof of 1.1 in the cloud (the "database" job of `.github/workflows/ci.yml`): RESULT PASS; red before the file.
+- [x] 1.2 Proof of 1.1 in the cloud (the "database" job of `.github/workflows/ci.yml`): RESULT PASS; red before the file. (cloud run 51485305965, 24 Dec 2026)
 - [x] 1.3 `deploy/hq/pushHealth.js`, `deploy/hq/push.js`, `deploy/hq/push.test.mjs`, `deploy/hq/worker.js`, `deploy/hq/room.js`, `deploy/hq/api.js`, `deploy/hq/needsMail.js`, `apps/hq/public/logic.js`, `apps/hq/public/app.js`: design A, B, C. Proof: `node --test deploy/hq/failedAlerts.test.mjs`.
   12 of 12. Twelve faults put in on purpose: each one is caught.
-- [ ] 1.4 `apps/dashboard/e2e/hq-system-uat.spec.mjs`: the two lines and the card at 360 wide and on a computer; no card without a failure. Proof: the browser test in the cloud, pictures read.
+- [x] 1.4 `apps/dashboard/e2e/hq-system-uat.spec.mjs`: the two lines and the card at 360 wide and on a computer; no card without a failure. Proof: the browser test in the cloud, pictures read. (cloud run 51485305965, 24 Dec 2026)
 - [x] 1.5 `docs/changes/R-1234.json`, `docs/system-map/features.json`. `apps/dashboard/src/crm/logic/whatsNew.ts`: none, owners see nothing.
 - [x] 1.6 A fresh review of the plan and the code; its finds answered in `review.md`.
 

@@ -277,6 +277,9 @@ function deviceSteps(): EraseStep[] {
         setPendingCheckIn(null);
         const { forgetGymFirst } = await import('./gymFirstApi');
         forgetGymFirst();
+        // join-one-journey A3: the iPhone's "Find your gym" ask and "a sign-in went through" were the last person's.
+        const { forgetFindGymAsk } = await import('./findGymAsk');
+        await forgetFindGymAsk();
         // R-966: a proven number still waiting for setup, and the "she removed her number" mark, go with the data.
         const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
         const { PHONE_REMOVED_KEY, PROVEN_PHONE_KEY } = await import('./provenPhone');

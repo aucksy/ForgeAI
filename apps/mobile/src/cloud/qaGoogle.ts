@@ -22,6 +22,11 @@ export interface QaGoogle {
   late?: boolean;
   /** answer=phone: the last 4 digits of the phone-number account on this phone (end=, default 4321). */
   end?: string;
+  /**
+   * join-one-journey A3 (F481): profile=nogym (with answer=ok) = the account already has a profile with no gym: the
+   * phone is set up with the given name and the app opens by itself, as for a saved profile. No server is asked.
+   */
+  profile?: 'nogym';
 }
 
 /** Does this build carry the stand-in? Pass Constants.expoConfig?.extra. PURE. */
@@ -39,7 +44,7 @@ export function qaGoogleFrom(p: Record<string, string | undefined>): QaGoogle | 
     return t ? t : null;
   };
   const end = /^\d{4}$/.test((p.end ?? '').trim()) ? (p.end ?? '').trim() : '4321';
-  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}) };
+  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}), ...(a === 'ok' && p.profile === 'nogym' ? { profile: 'nogym' as const } : {}) };
 }
 
 /** answer=phone: the refused answer SignFirst gets, exactly as a real refused sign-in (accountStore S4). PURE. */

@@ -55,8 +55,8 @@
       "evidence": "apps/dashboard/test/crm/signOutClean.test.ts and r950Join.test.ts: first build red 10 and 2, code review changes red 4 and 1, now green 14 and 8 (lines in tasks.md 1.1 and 1.2; run on plain node, no packages in this folder, so CI runs them on vitest)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": "built, not committed; the browser tests (online, selfjoin-uat, joinpay-uat, r950-join-uat) have not run yet"
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -64,8 +64,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/signed-out-browser-keeps-nothing/verify.md and docs/qa/second-look-2026-12-24.md: 15 of 15 pass (J20, J21 and the join page tests in the browser). Run 51485305965"
     },
     "G7_delivered": {
       "done": false,

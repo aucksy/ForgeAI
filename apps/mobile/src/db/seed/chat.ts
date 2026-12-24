@@ -237,7 +237,7 @@ export function generateChat(input: ChatInput): GeneratedChat {
       action = 'hold';
       const chase = Math.min(prevTop.topReps + 1, pe.repMax);
       targetRepsMin = Math.max(pe.repMin, chase);
-      reason = `Solid ${trimNum(prevTop.topW)} kg × ${prevTop.topReps} last time — same weight, push for ${chase} today.`;
+      reason = `You did a solid ${trimNum(prevTop.topW)} kg × ${prevTop.topReps} in your previous workout — keep the same weight and go for ${chase} reps this workout.`;
     }
     return {
       exerciseId: exerciseIds[pe.key],
@@ -262,7 +262,7 @@ export function generateChat(input: ChatInput): GeneratedChat {
     dayName: yDay.name,
     planDayId: planDayIds[yDayIdx] ?? null,
     targets,
-    headline: `${yDay.name} today — ${joinList(muscles.slice(0, 3))} on the menu. Let's move some iron.`,
+    headline: `${yDay.name} is next — ${joinList(muscles.slice(0, 3))} on the menu. Let's move some iron.`,
   };
   const leadTarget = targets[0];
   const askAt = fromISO(ySession.dateISO).getTime() + (8 * 60 + 4) * 60_000;
@@ -279,7 +279,7 @@ export function generateChat(input: ChatInput): GeneratedChat {
     role: 'coach',
     kind: 'workout_plan',
     text:
-      `${yDay.name} today. ${leadTarget.exerciseName} ${trimNum(leadTarget.targetWeightKg)} kg × ` +
+      `${yDay.name} is next. ${leadTarget.exerciseName} ${trimNum(leadTarget.targetWeightKg)} kg × ` +
       `${leadTarget.targetRepsMin}–${leadTarget.targetRepsMax} — ${leadTarget.reason} Full targets on the card.`,
     payload: planPayload,
     createdAt: askAt + 55_000,

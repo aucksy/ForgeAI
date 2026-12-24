@@ -17,7 +17,7 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 - [x] 3.3 One read of the live database, numbers only and no member rows: how many live plans have a member id that is not on their gym's list. More than 0: tell the main manager. Proof: the number with its time in verify.md. Done 23 Dec 2026, 21:10: 0 of 29.
 
 ## 4. Check and go live
-- [ ] 4.1 Fresh code review, pictures read, land/ branch, CI green.
+- [x] 4.1 Fresh code review, pictures read, land/ branch, CI green. Done: main 6d5ab1c87, CI 51482600999 green, 24 Dec 2026.
 - [ ] 4.2 One line in READY-FOR-MY-YES.md for the panel deploy (together with request-done-by-hand). Proof: the line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md, and after his yes the picture of the live line.
 
 ## Open from build

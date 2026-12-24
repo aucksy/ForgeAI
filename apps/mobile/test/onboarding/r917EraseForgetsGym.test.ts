@@ -55,7 +55,8 @@ vi.mock('react-native', async () => {
 import { mem, resetFakes } from './eraseFakes';
 import { eraseDeviceData } from '@/onboarding/eraseDevice';
 import { forgetGymFirst, GYM_FIRST_KEY, noteJoined, resumeJoined, useGymFirst } from '@/onboarding/gymFirstApi';
-import { peekPendingInvite, setPendingCheckIn, setPendingInvite, takePendingCheckIn } from '@/shop/pendingInvite';
+import { closeReferrer, keepGymCodeFromPlay, REFERRER_DONE_KEY, type ReferrerDeps } from '@/shop/installReferrer';
+import { keepLinksOver, peekPendingInvite, PENDING_LINK_STORAGE_KEY, pendingSaved, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { useGymShop } from '@/shop/gymStore';
 
 const JOINED = { code: 'B4DFD5', gymName: 'QA Test Gym', firstName: 'Asha' };
@@ -89,6 +90,64 @@ describe('Erase everything forgets the gym-first join', () => {
     await eraseDeviceData();
     expect(peekPendingInvite()).toBeNull();
     expect(takePendingCheckIn()).toBeNull();
+  });
+});
+
+describe('join-one-journey A2, S23: Play and the waiting link after an erase', () => {
+  const at = Date.now();
+  /** Play still answers with the QR of this install (a tap one minute before it). */
+  const play = (): { d: ReferrerDeps; kept: string[] } => {
+    const kept: string[] = [];
+    return {
+      kept,
+      d: {
+        platform: 'android',
+        read: null,
+        readAnswer: async () => ({ answer: 'ok', referrer: 'gym=B4DFD5', installBeginMs: at - 60_000, clickMs: at - 120_000, firstInstallMs: at - 60_000 }),
+        getItem: async (k) => mem.get(k) ?? null,
+        setItem: async (k, v) => void mem.set(k, v),
+        waiting: peekPendingInvite,
+        keep: (c) => {
+          kept.push(c);
+          return true;
+        },
+        wait: async () => undefined,
+      },
+    };
+  };
+
+  it('an old Play answer after an erase in Settings never brings the gym back', async () => {
+    await eraseDeviceData();
+    await closeReferrer(); // DataCard.runErase, before the welcome shows (joinReferrerStep.test.ts pins the place)
+    const p = play();
+    expect(await keepGymCodeFromPlay(p.d)).toBeNull();
+    expect(p.kept).toEqual([]);
+  });
+
+  it("an erase on the welcome keeps the QR's gym and writes no mark", async () => {
+    setPendingInvite('B4DFD5');
+    setPendingCheckIn('C0FFEE');
+    await keepLinksOver(eraseDeviceData);
+    expect(peekPendingInvite()).toBe('B4DFD5');
+    expect(await pendingSaved()).toBe(true);
+    expect(JSON.parse(mem.get(PENDING_LINK_STORAGE_KEY) ?? '{}')).toMatchObject({ invite: 'B4DFD5', checkIn: 'C0FFEE' });
+    expect(mem.has(REFERRER_DONE_KEY)).toBe(false);
+    takePendingInvite();
+    takePendingCheckIn();
+    // With no link waiting, Play is asked as on a new phone.
+    await pendingSaved();
+    await keepLinksOver(eraseDeviceData);
+    const p = play();
+    expect(await keepGymCodeFromPlay(p.d)).toBe('B4DFD5');
+  });
+
+  it('an erase that fails still gives the waiting link back', async () => {
+    setPendingInvite('B4DFD5');
+    await expect(keepLinksOver(async () => {
+      setPendingInvite(null);
+      throw new Error('disk');
+    })).rejects.toThrow('disk');
+    expect(takePendingInvite()).toBe('B4DFD5');
   });
 });
 

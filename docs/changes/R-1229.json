@@ -70,8 +70,8 @@
       "evidence": "deploy/hq/backup.test.mjs: 13 new tests; 10 faults put into the code on purpose are each caught"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Built and landed: cloud run 51485305965 on 02765c2a0: every job green; on main as a1c6e3f30 (only docs/qa/fix-me.json differs), main run 51487223631 green"
     },
     "G5_review": {
       "done": true,
@@ -79,8 +79,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/nightly-copy-in-pieces/verify.md and docs/qa/second-look-2026-12-24.md: 18 of 18 pass: the database test with 42 checks, the restore drill in pieces and whole; row 6 was closed by the scenario that names the 60 seconds. Run 51485305965"
     },
     "G7_delivered": {
       "done": false,
