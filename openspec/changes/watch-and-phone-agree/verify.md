@@ -1,12 +1,12 @@
 # Verify: watch-and-phone-agree
 
-**61 PASS, 1 WAITS, 5 NOT PROVEN, 0 FAIL** (67 scenarios). Tested code: commit 8c60fade3. Written 23 Dec 2026, 22:10 IST by a fresh reader; D4, D8, P2 and N6 filled in on 23 Dec 2026, 23:52 IST.
+**62 PASS, 0 WAITS, 5 NOT PROVEN, 0 FAIL** (67 scenarios; N3 closed on 25 Dec 2026). Tested code: commit 8c60fade3. Written 23 Dec 2026, 22:10 IST by a fresh reader; D4, D8, P2 and N6 filled in on 23 Dec 2026, 23:52 IST.
 Nothing was run for this file. Runs: 51363116098 (watch build, unit tests, 3 cloud watches: small and large round with Android 14,
 large round with Android 15) and 51363127736 (app tests), both green on 8c60fade3. In the UAT of each watch: 50 PASS, 0 FAIL, 19 INFO.
 
 How to read "NOT PROVEN": some words of the scenario were not tested. In 5 rows only a real watch can prove them (L6, R1, R3, D12, P1);
 D4, D8, P2 and N6 got their tests on 23 Dec 2026, 22:20 IST (commit ed9a2ce9a, branch lab/watch-first-sets); these are green in
-wear-build 51394816602 (3 cloud watches) and ci 51394825169. N4 is proven by the phone run of the night landing (51478889937, 24 Dec 2026). N3 waits for the phone part uf510.
+wear-build 51394816602 (3 cloud watches) and ci 51394825169. N4 is proven by the phone run of the night landing (51478889937, 24 Dec 2026). N3 is proven by uf510: 51643897037 and 51643971601 (25 Dec 2026, commit ecffa2706).
 
 Pictures: all 2,186 drawn watch screens of the old run 49168349819 are byte for byte the same in run 51363116098 (compared by the
 Watch Apps chat, 23 Dec 2026, 22:05 IST); 56 new ones came (L43 effort-kept-set, L44 effort-phone-reps).
@@ -91,7 +91,7 @@ Watch Apps chat, 23 Dec 2026, 22:05 IST); 56 new ones came (L43 effort-kept-set,
 | still works: "Workout saved" after Finish (N1) | WatchState.onWorkout (`justSaved`) | 51363116098 WatchLinkTest: `finishStillShowsWorkoutSaved`; 51363127736 watchWorkoutSaved.test.ts: "Finish clears the live card as saved" | **PASS** |
 | still works: the watch keeps MettleUp in front during a workout (N2) | WorkoutLive, WorkoutService, SelfDim | 51363116098 A-service, A-notice, A-front PASS on 3 watches, D-timeout and D-wrist-up PASS; SelfDimTest (28 green) | **PASS** |
 | still works: the two numbers and the crown on the next set (N8) | LogFlow.crown, tapWeight, tapReps | 51363116098 WatchLogTest: `crownStepsTheWeightOnTheMembersGrid`, `crownStepsRepsByOneNeverBelowOne`, `aNewRowStartsWithNothingSelected`; 51363116098 WatchR674Test: `aSecondTapOnTheSameBoxKeepsItPicked`; rendered picture small-L01-next-set-round.png | **PASS** |
-| still works: a set logged with the phone app closed (N3) | OfflineTick.kt, WorkoutCard.keep; restDoneRun.ts | 51363127736 offlineTick.test.ts: "saves each tick once, in order, with the numbers shown ..." is green, but it reads the Kotlin side only as text. The flow uat-rel-r355-a-last-set.yaml is green in 51478889937 (the phone tells the watch "Lateral Raise, Set 1 of 3", and after the final set "All sets done"), but it logs no set with the app closed; the phone part uf510 does | **WAITS: phone part uf510** |
+| still works: a set logged with the phone app closed (N3) | OfflineTick.kt, WorkoutCard.keep; restDoneRun.ts | 51363127736 offlineTick.test.ts: "saves each tick once, in order, with the numbers shown ..." is green, but it reads the Kotlin side only as text. The flow uat-rel-r355-a-last-set.yaml is green in 51478889937 (the phone tells the watch "Lateral Raise, Set 1 of 3", and after the final set "All sets done"), but it logs no set with the app closed. uf510, green in 51643897037 and 51643971601 (the real phone app closed, a script plays the watch): the closed phone starts the rest ("the rest of the closed app runs, 89 s left"), names the next set (item2 to item4), and the app saves sets 1 to 4 one time, opened more than 4 hours after the first one; set 4 was the last set of the workout then. A set that waits has no age limit (`decideQueuedTick`, read); one that the phone could not place waits 3 hours (K4 of `watch-first-sets`) | **PASS** |
 | still works: the phone's rest card and its one buzz (N4) | RestCard.kt, WearSync.probeWatch | 51363127736 watchBridge.test.ts is green (text). Phone run 51478889937 (6045a7ddb, whole round, green), parts h and h3 on their first try: the rest card says "Rest 3:15" and "Next: Barbell Bench Press, set 2", then set 3; one card at a time in each look; "Rest is over" comes 0 ms late, one time, with "Next: Barbell Bench Press, set 4", and after the final set "All sets done"; the live card is back after it | **PASS** |
 | still works: Install on watch and Update on watch (N5) | WearWire.watchesSeen, watchVersionsJson; settings page | 51363116098 WearWireTest: `eachSignalAloneSaysTheAppIsThere`, `hisCaseCapabilityEmptyDiaryFromTheWatchCountsAsTheApp`; 51363127736 watchInstall.test.ts, watchUpdate.test.ts, watchUpdateCard.test.ts (green) | **PASS** |
 | still works: the two switches in Settings and in a backup (N6) | restAlertPrefsStore.ts; backupFormat.ts:137; workoutPresence.ts:336 and 370 | 51363127736 phase2RestPresence.test.ts: "L6: a change of each switch is sent once, and only that switch" proves the change. The backup half has no test with a value: no test restores a backup with a switch off, and `watchOpen` stands in no backup test by name | **PASS**: `watchSwitchesBackup.test.ts`, ci 51394825169 (9f7754a03) |
@@ -114,7 +114,7 @@ Watch Apps chat, 23 Dec 2026, 22:05 IST); 56 new ones came (L43 effort-kept-set,
 | The "Not saved" screen | D7 | **PASS** |
 | An old watch app | L4 | **PASS** |
 | An old phone app | L5 | **PASS** |
-| A set logged with the phone app closed | N3 | **WAITS: phone part uf510** |
+| A set logged with the phone app closed | N3 | **PASS** |
 | The phone's rest card and its one buzz | N4 | **PASS**: parts h and h3, phone run 51478889937 |
 | Install on watch, Update on watch | N5 | **PASS** |
 | The two switches in Settings and in a backup | N6 | **PASS**: `watchSwitchesBackup.test.ts`, ci 51394825169 (9f7754a03) |

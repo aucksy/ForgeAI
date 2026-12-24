@@ -42,7 +42,7 @@ Files: `WatchLog.kt`, `LogScreens.kt`, `WatchState.kt`, `RestText.kt`, `SetSende
 | A rest from an old phone app | T WatchLinkTest.oldPhoneRestWorks | PASS |
 | Each new screen looks for a kept set again after MettleUp was swiped away | Read as text only (J watchContract (f)) | NOT PROVEN on a running watch |
 
-Seen beside the scenarios (small, the rule for the place of the title is older than this plan): with the watch's text one step larger (1.1), the lower edge of "How hard was it?" touches the buttons under it. Pictures K-done-rebuild of U, small and api35. Repaired on 24 Dec 2026 (`LogLayout.effortGridTop`); its test, `effortTitleKeepsClearOfTheButtons`, WAITS for the next run.
+Seen beside the scenarios (small, the rule for the place of the title is older than this plan): with the watch's text one step larger (1.1), the lower edge of "How hard was it?" touches the buttons under it. Pictures K-done-rebuild of U, small and api35. Repaired on 24 Dec 2026 (`LogLayout.effortGridTop`); its test, `effortTitleKeepsClearOfTheButtons`, is green on all 7 watch sizes in wear-build 51643623620 (25 Dec 2026, commit ecffa2706). Its pictures L06 and L68 (text 1.0 and 1.1) were read: 11:13, 132, "20 kg × 15", 6 to 10 with 9.5, Skip; the title stands clear of the buttons, nothing is cut.
 
 ## Not proven in the cloud
 
