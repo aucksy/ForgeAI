@@ -17,6 +17,10 @@ The desk MUST type the name of the parent or guardian who agreed before a new me
 - WHEN a member with a yes is edited after their 18th birthday and the birth date is not changed
 - THEN the yes stays in the record
 
+#### Scenario: a second desk has the form open
+- WHEN another desk saves the same member from a form that was opened before the yes, and changed only the number
+- THEN the yes stays
+
 #### Scenario: a wrong birth date is corrected to an adult one
 - WHEN the desk changes the birth date to an adult one
 - THEN the box goes and no yes is kept

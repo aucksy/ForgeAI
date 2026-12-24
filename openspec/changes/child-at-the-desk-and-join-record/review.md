@@ -24,6 +24,20 @@
 
 The words have no Gemini pass: the key has no credit left (answer 402, 24 Dec).
 
-## Second look at the repaired plan
+## Second critic of the repaired plan (goldfish-critic, 24 Dec 2026, 08:53): NOT READY, 6 medium and 3 small finds, all repaired
 
-Open: a fresh critic reads it before the build starts.
+The SQL of section B is safe: gym by gym, second run, rights, the free-trial memory and the nightly rules were all read in the code.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | "Saves nothing on our server" is not true for a child: a check-in is a visit on the gym's list, and it stays after the delete | C1, C5: the notice says that name and check-ins stay until the gym deletes them |
+| 2 | The table lost a yes when a birth date is corrected later, and had no row for an emptied date | A1, two rows more |
+| 3 | A second desk with an old open form wipes a yes | `guardianPatch`: nothing changed, nothing sent; with a test |
+| 4 | The import line counted people whose date is not saved | A5 knows "fill" and "Skip them" |
+| 5 | The date in the notice and the order of the deploy | All of it waits on its branch; tasks 2.1 to 2.3 |
+| 6 | No words for "What's new" and the help article | Design D |
+| 7 | The field name did not fit the types | `guardian`, with its file in task 1.1 |
+| 8 | "." passed as a name | Two letters or more, 80 at most |
+| 9 | Small: version of the tick's words, the exact time of a trial row, EN:304, sections in `data-flows.json`, `entities.json`, the rule sentence | All in the design and the tasks |
+
+All finds of both critics are answered in the plan. No third critic read it; the finds of the second one came with their exact repair.
