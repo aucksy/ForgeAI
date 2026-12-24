@@ -99,7 +99,7 @@ export function SignInForm({ submitLabel, startPhone = '', heading }: { submitLa
     return <ForgotPinForm startPhone={phone} mode={mode} onBack={() => setForgot(false)} />;
   }
   // R-448: with the WhatsApp way off, "Forgot your PIN?" still opens the other ways back in.
-  if (forgot) return <ForgotPinOther onBack={() => setForgot(false)} />;
+  if (forgot) return <ForgotPinOther startPhone={phone} onBack={() => setForgot(false)} />;
 
   // R-446 (owner, 10 Nov 2026: "after I relaunched the admin app from the installed app, the user was logged
   // out"): iPhone keeps a home-screen web app's storage apart from Safari's, so the first open always needs

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { hiddenByCorner } from '../../src/crm/ui/cornerHooks';
 import { inviteBottom, inviteHiddenOn } from '../../src/crm/ui/InviteFab';
 
 describe('where the invite button stands', () => {
@@ -17,6 +18,15 @@ describe('where the invite button stands', () => {
   it('takes the AI Assistant button\'s place when there is none, so no empty gap shows', () => {
     expect(inviteBottom(true, false)).toBe('calc(90px + env(safe-area-inset-bottom))');
     expect(inviteBottom(false, false)).toBe('28px');
+  });
+});
+
+describe('F596: what the button must not cover on a phone', () => {
+  it('a button or a tile counts; a row as wide as the page does not, and nothing with no size', () => {
+    expect(hiddenByCorner(84, 360)).toBe(true);
+    expect(hiddenByCorner(160, 360)).toBe(true);
+    expect(hiddenByCorner(328, 360)).toBe(false);
+    expect(hiddenByCorner(0, 360)).toBe(false);
   });
 });
 
