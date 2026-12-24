@@ -1031,6 +1031,7 @@ describe('two phones with one account', () => {
     server.getFail = server.fail;
     if (on) db.raw.run('UPDATE cloud_copy_queue SET next_try_at = 0');
   };
+  const queuedData = (id: string): string => db.all<{ data: string }>('SELECT data FROM cloud_copy_queue WHERE item_id = ?', [id])[0].data;
   const copied = async (n: number): Promise<{ server: FakeServer; sync: typeof import('@/cloud/copySync'); ids: string[] }> => {
     await phone();
     const ids: string[] = [];
@@ -1114,5 +1115,41 @@ describe('two phones with one account', () => {
     for (const why of ['1', '2']) await sync.copyNow(why, { force: true });
     expect(db.all("SELECT name FROM exercises WHERE id = 'own-1'")).toEqual([{ name: 'My cable thing' }]);
     expect(workouts().map((x) => x.id)).toEqual(['other']);
+  });
+
+  it('an older edit waits here, the other phone edited later: that one stays and the old one is never sent', async () => {
+    const { server, sync, ids } = await copied(2);
+    const note = (text: string): void => db.raw.run('UPDATE workout_sessions SET notes = ? WHERE id = ?', [text, ids[0]]);
+    const first = server.rows.get(`w:${ids[0]}`)!;
+    online(server, false);
+    note('here');
+    await sync.copyNow('no internet', { force: true });
+    expect(queued().map((q) => q.item_id)).toEqual([ids[0]]);
+    const later = { ...first, data: queuedData(ids[0]).replace('here', 'there'), editedAt: Date.now() + 1000 };
+    server.rows.set(`w:${ids[0]}`, later);
+    online(server, true);
+    updated();
+    const puts = server.puts;
+    await sync.copyNow('1', { force: true });
+    expect([queued().length, server.puts, meta('cloud_copy_merge_pending') ?? '']).toEqual([0, puts, '']);
+    expect(workouts()[0].notes).toBe('there');
+    expect(server.rows.get(`w:${ids[0]}`)).toEqual(later);
+  });
+
+  it('NEGATIVE: a waiting edit newer than the account\u2019s version stays in the queue, also when a restored backup is behind it', async () => {
+    const { server, sync, ids } = await copied(2);
+    online(server, false);
+    db.raw.run("UPDATE workout_sessions SET notes = 'newest' WHERE id = ?", [ids[0]]);
+    await sync.copyNow('no internet', { force: true });
+    const at = db.all<{ edited_at: number }>('SELECT edited_at FROM cloud_copy_queue')[0].edited_at;
+    // A backup with the older note was restored: the copy records are gone, the queue stays.
+    db.raw.run("UPDATE workout_sessions SET notes = 'old' WHERE id = ?", [ids[0]]);
+    await (await import('@/cloud/copyLocal')).forgetCopiedState((await import('@/db')).getDb());
+    server.getFail = null;
+    expect(server.rows.get(`w:${ids[0]}`)!.editedAt).toBeLessThan(at);
+    const back = await sync.bringBackCopy();
+    expect(back.ok).toBe(true);
+    expect(workouts()[0].notes).toBeNull();
+    expect(queuedData(ids[0])).toContain('newest');
   });
 });

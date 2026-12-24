@@ -91,6 +91,10 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a member deleted or merged an own exercise on this phone, and the rest times of another phone come in
 - **THEN** the exercise stays gone and the other rest times are used; a workout of the other phone that uses the exercise still brings it with its name
 
+#### Scenario: an older edit waits here and another phone edited later
+- **WHEN** a bring-back writes the later version on this phone
+- **THEN** the older edit is not sent any more; an edit made here after the later version stays and is sent
+
 #### Scenario: a workout that grew too long
 - **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
 - **THEN** the phone keeps its long version

@@ -429,6 +429,9 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
         continue;
       }
       if (ok === 'mapped') notRemembered.add(`${a.kind}:${a.id}`);
+      // R-1132: the account's version is on the phone now: an older waiting one of the same item is never sent any more.
+      // A newer one (edited here after it) stays in the queue.
+      await tx.runAsync('DELETE FROM cloud_copy_queue WHERE kind = ? AND item_id = ? AND edited_at <= ?', [a.kind, a.id, a.editedAt]);
       if (kind === 'w') result.workouts++;
       else result.other++;
     }
