@@ -36,6 +36,25 @@ final class RowsAheadTests: XCTestCase {
     XCTAssertEqual(try logAll(Make.state(rows), &outbox).count, 9)
   }
 
+  // Scenario: a hold with no time while the phone is away. Red when: a set with empty boxes, or a hold with a time, is
+  // passed over too, or nothing shows when only the hold is left.
+  func testOnlyASetForThePhoneIsPassedOver() throws {
+    let outbox = try Outbox(storage: MemoryStorage())
+    let hold = Make.row("p1", w: nil, r: nil).with {
+      $0.wOn = false
+      $0.rOn = false
+    }
+    let timed = hold.with { $0.open = false }
+    let empty = Make.row("s1", w: nil, r: nil)
+    func next(_ rows: [LinkRow], near: Bool) -> LinkRow? {
+      nextRow(state: Make.state(rows), outbox: outbox, phoneNear: near)
+    }
+    XCTAssertEqual(next([hold, empty], near: false), empty)
+    XCTAssertEqual(next([hold, empty], near: true), hold)
+    XCTAssertEqual(next([timed, empty], near: false), timed)
+    XCTAssertEqual(next([hold], near: false), hold)
+  }
+
   // Red when: a set of another workout hides a row of this one.
   func testASetOfAnotherWorkoutHidesNothing() throws {
     var outbox = try Outbox(storage: MemoryStorage())

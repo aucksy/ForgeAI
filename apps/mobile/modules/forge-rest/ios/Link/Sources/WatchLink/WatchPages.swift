@@ -96,7 +96,7 @@ final class WatchPages {
   }
 
   private func workoutPage(_ workout: LinkWorkout, _ now: Int64) -> WatchFace {
-    let shown = engine.shown
+    let shown = shownNow
     if let rest = runningRest(now) {
       show(.rest(rest.startedAt), now)
       return .rest(restFace(rest, workout: workout, shown: shown, now: now))
@@ -155,10 +155,7 @@ final class WatchPages {
     .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: [], ok: ok))
   }
 
-  /// The phone's own line of a workout with nothing in it: "Add an exercise to start".
-  private func hasNoExercise(_ workout: LinkWorkout) -> Bool {
-    workout.rows.isEmpty && workout.text.contains("Add an exercise")
-  }
+  private func hasNoExercise(_ workout: LinkWorkout) -> Bool { workout.empty == true }
 
   private func noRowWords(_ workout: LinkWorkout) -> String {
     hasNoExercise(workout) ? WatchWords.addAnExercise : WatchWords.allSetsDone
@@ -226,7 +223,7 @@ final class WatchPages {
   private func setInFront(_ now: Int64) -> ShownSet? {
     guard !LogRules.wakeTurn(wokeAt, now: now) else { return nil }
     sync(now)
-    guard case .set(let key, _) = front, let shown = engine.shown, RowKey(shown) == key else { return nil }
+    guard case .set(let key, _) = front, let shown = shownNow, RowKey(shown) == key else { return nil }
     return shown
   }
 
@@ -392,7 +389,7 @@ final class WatchPages {
   }
 
   private func followRow(_ state: PhoneState?) {
-    let next = engine.shown
+    let next = shownNow
     exercise = LogRules.named(exercise, workout: state?.workout?.id, row: next?.row)
     guard let shown = next else { return }
     let key = RowKey(shown)
@@ -485,6 +482,9 @@ final class WatchPages {
   }
 
   // MARK: - Small things
+
+  /// The set that shows now. The only place that asks for it: the pages, the taps and the crown must mean the same set.
+  private var shownNow: ShownSet? { engine.nextSet(phoneNear: phoneNear) }
 
   /// The set with the numbers its boxes open with, and the words of its goal.
   private func opened(_ shown: ShownSet) -> (place: SetPlace, goal: String) {

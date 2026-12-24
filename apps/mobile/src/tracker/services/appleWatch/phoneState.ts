@@ -84,6 +84,7 @@ export function phoneState(p: PhoneStateInput): PhoneState {
     text: p.text,
     paused: w.pausedAt != null,
     rows: rows.map(linkRow).filter((r): r is LinkRow => r != null),
+    ...(w.exercises.length === 0 ? { empty: true as const } : {}),
   };
   if (p.lock) return state;
   if (p.restHeard) state.restHeard = p.restHeard;

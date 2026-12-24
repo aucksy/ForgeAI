@@ -16,6 +16,7 @@
       "title": "Push day",
       "text": "2 of 6 sets done",
       "paused": true,
+      "empty": true,
       "rows": [
         {
           "exKey": "ex-1",

@@ -131,9 +131,11 @@ struct LinkWorkout: Codable, Equatable, Sendable {
   var paused: Bool
   /// The next rows in the phone's order, at most 40.
   var rows: [LinkRow]
+  /// True = there is no exercise in it yet; else absent. No rows alone may also mean that all sets are done.
+  var empty: Bool?
 
   enum CodingKeys: String, CodingKey {
-    case id, title, text, paused, rows
+    case id, title, text, paused, rows, empty
   }
 }
 
@@ -145,6 +147,7 @@ extension LinkWorkout {
     text = box.value(.text, or: "")
     paused = box.value(.paused, or: false)
     rows = box.list(.rows)
+    empty = box.maybe(.empty)
   }
 }
 

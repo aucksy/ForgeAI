@@ -62,6 +62,8 @@ export interface LinkWorkout {
   text: string;
   paused: boolean;
   rows: LinkRow[];
+  /** R-1167: there is no exercise in it yet; else absent. No rows alone may also mean that all sets are done. */
+  empty?: true;
 }
 
 export interface LinkEnded {

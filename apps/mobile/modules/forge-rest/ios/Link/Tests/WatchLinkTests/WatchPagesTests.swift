@@ -291,9 +291,44 @@ final class WatchPagesTests: XCTestCase {
     let desk = try Desk([])
     var state = desk.state()
     state.workout?.text = "Add an exercise to start"
+    state.workout?.empty = true
     desk.send(state)
     XCTAssertEqual(desk.message?.title, "Push day")
     XCTAssertEqual(desk.message?.blocks, ["Add an exercise on your phone."])
+    // Only warm-ups, all done: the phone's text counts none of them and says the same sentence.
+    state.workout?.empty = nil
+    desk.send(state)
+    XCTAssertEqual(desk.message?.blocks, ["All sets done. Tap Finish on your phone."])
+  }
+
+  // Scenario: a hold with no time while the phone is away. Red when: a set that only the phone can log stops the watch,
+  // is lost, or is passed over with the phone near.
+  func testASetForThePhoneDoesNotStopTheWatch() throws {
+    let hold = Make.row("p1", ex: "Plank", w: nil, r: nil).with {
+      $0.wOn = false
+      $0.rOn = false
+    }
+    let desk = try Desk([hold, Make.row("s1"), Make.row("s2")], near: false)
+    XCTAssertEqual(desk.set?.row.setKey, "s1")
+    desk.pages.tapReps()
+    XCTAssertTrue(desk.pages.crown(steps: 1, now: desk.now))
+    XCTAssertEqual(desk.set?.r, 9)
+    try desk.log()
+    XCTAssertEqual(desk.rest?.name, "ex-1")
+    desk.clock.pass(90_000)
+    XCTAssertNotNil(desk.over)
+    desk.clock.pass(5000)
+    XCTAssertEqual(desk.set?.row.setKey, "s2")
+    // The phone is near again: its set shows. Then away again.
+    desk.pages.phoneNear = true
+    XCTAssertEqual(desk.set?.row.setKey, "p1")
+    desk.pages.phoneNear = false
+    try desk.log()
+    desk.endRest()
+    let left = try XCTUnwrap(desk.set)
+    XCTAssertEqual(left.row.setKey, "p1")
+    XCTAssertEqual(LogRules.thirdLine(left).text, "Log this set on your phone")
+    XCTAssertEqual(desk.engine.waitingSets.map { $0.setKey }, ["s1", "s2"])
   }
 
   func testThePhoneIsNotConnected() throws {

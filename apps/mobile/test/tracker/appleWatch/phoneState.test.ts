@@ -88,7 +88,7 @@ describe('the contract with the Swift side', () => {
       }),
     );
     const want = contract.phone;
-    // The file holds every field in one message; `rest` and `restOver` never come together.
+    // The file holds every field in one message; `rest` and `restOver`, or rows and `empty`, never come together.
     const over = phoneState(
       input({
         workout: { startedAt: START, exercises: [] },
@@ -98,7 +98,7 @@ describe('the contract with the Swift side', () => {
     );
     expect(keys({ ...s, ...over })).toEqual(keys(want));
     expect(keys(s.settings)).toEqual(keys(want.settings));
-    expect(keys(s.workout ?? {})).toEqual(keys(want.workout ?? {}));
+    expect(keys({ ...s.workout, ...over.workout })).toEqual(keys(want.workout ?? {}));
     expect(keys(s.rest ?? {})).toEqual(keys(want.rest ?? {}));
     // A row with numbers, and an empty one: no `values`, `w` or `r` at all.
     expect(rowsOf(s).map(keys)).toEqual(rowsOf(want).map(keys));
@@ -166,6 +166,14 @@ describe('settings, lock and end', () => {
     expect('restOver' in fresh || 'restHeard' in fresh || 'rest' in fresh).toBe(false);
     expect(said({ rest: over })).toEqual([undefined, undefined, undefined]);
     expect(said({ workout, rest: over, lock: { title: 'MettleUp Plus', text: '' } })).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('"no exercise yet" is its own field, never a workout whose warm-ups are done', () => {
+    expect(phoneState(input({ workout: { startedAt: START, exercises: [] } })).workout?.empty).toBe(true);
+    const warm = card('a', 'Bench Press', [row('w1', { isWarmup: true, done: true, weightKg: 20, reps: 10 })]);
+    const done = phoneState(input({ workout: { startedAt: START, exercises: [warm] } })).workout ?? {};
+    expect(done).toMatchObject({ rows: [] });
+    expect('empty' in done).toBe(false);
   });
 
   it('the end of the last workout goes when a new one is open', () => {

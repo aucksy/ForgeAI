@@ -17,6 +17,8 @@ enum WatchWords {
   static let setReps = "Set reps first"
   static let setWeight = "Set weight first"
   static let empty = "—"
+  /// What a screen reader says for it.
+  static let emptySpoken = "empty"
   static let times = "×"
   static let dot = "·"
   static let done = "Done"

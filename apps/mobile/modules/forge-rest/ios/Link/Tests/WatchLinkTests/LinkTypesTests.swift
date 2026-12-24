@@ -105,11 +105,13 @@ final class LinkTypesTests: XCTestCase {
     let contract = try LinkWire.read(Contract.self, text: contractText())
     XCTAssertEqual(contract.phone.restHeard, "ask-1")
     XCTAssertEqual(contract.phone.restOver, 1_766_499_900_000)
+    XCTAssertEqual(contract.phone.workout?.empty, true)
     XCTAssertNil(contract.phoneLocked.restHeard)
     XCTAssertNil(contract.phoneLocked.restOver)
     let without = try LinkWire.text(Make.state([Make.row("s1")]))
     XCTAssertFalse(without.contains("restHeard"))
     XCTAssertFalse(without.contains("restOver"))
+    XCTAssertFalse(without.contains("empty"))
 
     let broken = #"{"v":1,"link":"p","seq":5,"workout":{"id":7,"rows":[]},"restHeard":4,"restOver":"x"}"#
     let state = try LinkWire.read(PhoneState.self, text: broken)

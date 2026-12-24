@@ -300,7 +300,8 @@ private struct SetPageBody: View {
     let isWeight = box == .weight
     let tag = isWeight ? "weight" : "reps"
     let name = isWeight ? WatchWords.weightLabel : WatchWords.repsLabel
-    let spoken = text == WatchWords.empty ? "\(name), empty" : (isWeight ? "\(text) \(unit)" : "\(text) \(name)")
+    let number = isWeight ? "\(text) \(unit)" : "\(text) \(name)"
+    let spoken = text == WatchWords.empty ? "\(name), \(WatchWords.emptySpoken)" : number
     let width = boxWidth(text, unit, size)
     return Tap(spoken, reach: 5, action: isWeight ? onWeight : onReps) {
       ZStack {

@@ -107,9 +107,14 @@ final class WatchEngine: @unchecked Sendable {
     locked { kept.seen(id: id) }
   }
 
-  var shown: ShownSet? {
+  var shown: ShownSet? { nextSet(phoneNear: true) }
+
+  /// The set that the watch shows; with the phone away not one that only the phone can log (`nextRow`).
+  func nextSet(phoneNear: Bool) -> ShownSet? {
     locked {
-      guard let phone, let workout = phone.workout, let row = nextRow(state: phone, outbox: outbox) else { return nil }
+      guard let phone, let workout = phone.workout,
+        let row = nextRow(state: phone, outbox: outbox, phoneNear: phoneNear)
+      else { return nil }
       return ShownSet(workout: workout.id, row: row, unit: phone.settings.unit)
     }
   }
