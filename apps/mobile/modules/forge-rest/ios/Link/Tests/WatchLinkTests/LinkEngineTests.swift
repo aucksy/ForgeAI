@@ -264,6 +264,29 @@ final class LinkEngineTests: XCTestCase {
     XCTAssertFalse(pair.watch.setEffort(id: frozen.id, rpe: 9))
   }
 
+  // Scenario: no effort question after a warm-up. Red when: the set waits 4 seconds for a question that nobody sees.
+  func testNoEffortQuestionAfterAWarmUp() throws {
+    let pair = try Pair()
+    pair.open([Make.row("s1", askEffort: true).with { $0.warm = true }])
+    let set = try pair.done()
+    XCTAssertEqual(try watchState(pair.fromWatch.context).sets, [set])
+    XCTAssertFalse(pair.watch.setEffort(id: set.id, rpe: 8))
+  }
+
+  // Scenario: no effort question after a timed or distance set. Red when: an effort is asked that the phone loses.
+  func testNoEffortQuestionAfterAPlank() throws {
+    let pair = try Pair()
+    let plank = Make.row("s1", w: nil, r: nil, askEffort: true).with {
+      $0.wOn = false
+      $0.rOn = false
+      $0.open = false
+    }
+    pair.open([plank])
+    let set = try pair.done()
+    XCTAssertEqual(try watchState(pair.fromWatch.context).sets, [set])
+    XCTAssertFalse(pair.watch.setEffort(id: set.id, rpe: 8))
+  }
+
   // Scenario: the app ends during the effort question. Red when: the set does not go out at the next start.
   func testTheAppEndsDuringTheEffortQuestion() throws {
     let pair = try Pair()

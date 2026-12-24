@@ -63,6 +63,7 @@ final class WatchEngine: @unchecked Sendable {
   private let maxSets: Int
   private var counter: SentCounter
   private var outbox: Outbox
+  private var kept: Notices
   /// The newest message of the phone, kept on the disk: after a restart the watch goes on with no phone near.
   private var phone: PhoneState?
   /// Answers in the phone's previous message for sets that are not here. The phone has heard that once.
@@ -83,6 +84,7 @@ final class WatchEngine: @unchecked Sendable {
     self.maxSets = maxSets
     counter = try SentCounter(storage: storage)
     outbox = try Outbox(storage: storage)
+    kept = try Notices(storage: storage)
     phone = try storage.load(PhoneState.self, from: Self.file)
   }
 
@@ -95,6 +97,16 @@ final class WatchEngine: @unchecked Sendable {
     locked { outbox.sets }
   }
 
+  /// The sets that were not saved, or saved in another way, and that he has not seen yet, oldest first.
+  var notices: [Notice] {
+    locked { kept.all }
+  }
+
+  /// OK on the page of this notice.
+  func noticeSeen(id: String) {
+    locked { kept.seen(id: id) }
+  }
+
   var shown: ShownSet? {
     locked {
       guard let phone, let workout = phone.workout, let row = nextRow(state: phone, outbox: outbox) else { return nil }
@@ -105,12 +117,12 @@ final class WatchEngine: @unchecked Sendable {
   /// Done. Returns after the set is on the disk; throws when it is not, and then the page must not say "Saved".
   /// When the row asks for the effort, the set leaves after `setEffort`, or by itself after 4 seconds.
   func done(_ shown: ShownSet, w: Double?, r: Int?) throws -> WatchSet {
-    try locked {
+    let asks = LogRules.asksEffort(shown.row)
+    return try locked {
       let frozen = try outbox.freeze(
-        row: shown.row, workout: shown.workout, w: w, r: r, unit: shown.unit, at: clock.now(),
-        askingEffort: shown.row.askEffort
+        row: shown.row, workout: shown.workout, w: w, r: r, unit: shown.unit, at: clock.now(), askingEffort: asks
       )
-      if shown.row.askEffort {
+      if asks {
         let id = frozen.id
         clock.after(Self.effortMs) { [weak self] in
           _ = self?.setEffort(id: id, rpe: nil)
@@ -157,8 +169,10 @@ final class WatchEngine: @unchecked Sendable {
         return []  // Not used: the other road or the next message brings it again.
       }
       phone = new
-      // A failed write leaves the sets in the outbox; the phone repeats its answers in the next message.
-      let answered = (try? outbox.answer(new.answers)) ?? []
+      // The notices before the sets go: when the app ends in between, the set is here two times and never zero times.
+      // A failed write of either leaves the sets in the outbox; the phone repeats its answers in the next message.
+      let isNoted = (try? kept.add(Notice.made(by: new, waiting: outbox.sets))) != nil
+      let answered = isNoted ? (try? outbox.answer(new.answers)) ?? [] : []
       if phoneMustHear(after: new.answers) { send() }
       return answered
     }
