@@ -91,7 +91,7 @@ describe('every call that leaves the phone has a limit (R-1142)', () => {
       ' * fetch(url) in a block',
       'const net = await NetInfo.fetch();',
       'await fetchWithTimeout(url);',
-      'await FileSystem.downloadAsync(url, path);',
+      'await FileSystem.downloadAsync(url, path);', // old words on purpose
       'await FileSystem.uploadAsync(url, path);',
       "await client.functions.invoke('name');",
     ].join('\n');

@@ -194,7 +194,7 @@ export function OrderPay({
           {problem === 'offline' ? W.orderOffline : W.orderNoAnswer}
         </Text>
       ) : null}
-      <GhostButton label={busy ? 'Opening…' : W.orderPay} onPress={() => void start()} />
+      <GhostButton label={busy ? 'Opening…' : W.orderPay} onPress={() => void start()} testID="pay-panel-order-pay" />
     </View>
   );
 }

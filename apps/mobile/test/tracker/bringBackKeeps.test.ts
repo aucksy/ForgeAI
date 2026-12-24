@@ -85,6 +85,15 @@ async function profileAtStart(copyWaits?: () => Promise<void>): Promise<string> 
   return profilePhotoAtStartWith({ fs: await files(copyWaits), current: async () => (await getProfileExtras()).photoUri, save: turnProfilePhoto, newId: () => 'back' });
 }
 
+// One fixed day: the dates below never grow old against the real clock.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:30:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await newPhone();

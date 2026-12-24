@@ -377,7 +377,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
                 <Text style={{ ...smallStyle(), color: color.inkMuted }}>{`${ASK_WORDS.askedTo(open.trainer)} · ${askWhen(open.askedAt, now)}`}</Text>
                 <Text style={saidStyle()}>{open.question}</Text>
                 <Text style={{ ...smallStyle(), color: color.ink }}>{ASK_WORDS.waiting}</Text>
-                <GhostButton label={ASK_WORDS.takeBack} loading={takingBack} onPress={() => void takeBack(open)} />
+                <GhostButton label={ASK_WORDS.takeBack} loading={takingBack} onPress={() => void takeBack(open)} testID="gym-talk-screen-take-back" />
               </>
             ) : ask ? (
               <>
@@ -466,7 +466,7 @@ function AskCard({ q, now, takingBack, onTakeBack }: { q: AskQuestion; now: numb
         ) : q.open ? (
           <>
             <Text style={{ ...smallStyle(), color: color.ink }}>{ASK_WORDS.waiting}</Text>
-            {onTakeBack ? <GhostButton label={ASK_WORDS.takeBack} loading={takingBack} onPress={onTakeBack} /> : null}
+            {onTakeBack ? <GhostButton label={ASK_WORDS.takeBack} loading={takingBack} onPress={onTakeBack} testID="ask-question-take-back" /> : null}
           </>
         ) : (
           <Text style={{ ...smallStyle(), color: color.inkMuted }}>{closedLine(q)}</Text>

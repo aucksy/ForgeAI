@@ -111,9 +111,9 @@ describe('a read that failed is not "nothing is there"', () => {
   });
 
   it('the rule itself: it finds the lines that were in the three repairs before', () => {
-    expect(unreadAsEmpty("  if ((await getMeta(CLOCK_REPAIR_KEY).catch(() => null)) === '1') return 0;")).toEqual([0]);
-    expect(unreadAsEmpty('  const stored = folders.length > 0 ? readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null)) : {};')).toEqual([0]);
-    expect(unreadAsEmpty('  const all = parse(await getMeta(KEY).catch(() => null));')).toEqual([0]);
+    expect(unreadAsEmpty("  if ((await getMeta(CLOCK_REPAIR_KEY).catch(() => null)) === '1') return 0;")).toEqual([0]); // old words on purpose
+    expect(unreadAsEmpty('  const stored = folders.length > 0 ? readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null)) : {};')).toEqual([0]); // old words on purpose
+    expect(unreadAsEmpty('  const all = parse(await getMeta(KEY).catch(() => null));')).toEqual([0]); // old words on purpose
     expect(unreadAsEmpty("async function on() {\n  try {\n    return (await getMeta('k')) === '1';\n  } catch {\n    return false;\n  }\n}")).toEqual([3]);
     expect(unreadAsEmpty('  // unread-ok: this run is skipped\n  const all = parse(await getMeta(KEY).catch(() => null));')).toEqual([]);
     expect(unreadAsEmpty('  const all = parse(await getMeta(KEY));')).toEqual([]);

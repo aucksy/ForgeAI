@@ -222,6 +222,15 @@ const atData = (f: () => void) => (p: RestoreProgress): void => {
   if (p.step === 'data') f();
 };
 
+// One fixed day: the dates below never grow old against the real clock.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:30:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   h.io = new MemIo();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);

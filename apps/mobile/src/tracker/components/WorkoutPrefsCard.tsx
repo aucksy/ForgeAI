@@ -62,9 +62,10 @@ const SECTION_LINE = () => ({ fontFamily: type.body, fontSize: type.size.caption
 const ROW_VALUE = () => ({ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent, maxWidth: 140, textAlign: 'right' }) as const;
 
 /** The stepper's − and + : 48 dp round, dimmed (and inert) at the end of the range. */
-function StepButton({ sign, label, disabled, onPress }: { sign: '−' | '+'; label: string; disabled: boolean; onPress: () => void }) {
+function StepButton({ sign, label, disabled, onPress, testID }: { sign: '−' | '+'; label: string; disabled: boolean; onPress: () => void; testID: string }) {
   return (
     <Pressable
+      testID={testID}
       onPress={() => {
         if (disabled) return;
         tap();
@@ -113,7 +114,7 @@ function WeeklyGoalStepper({ own, planGoal, onChange }: { own: number | null; pl
   const lowest = own == null && (goal == null || goal === 1);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <StepButton sign="−" label="Fewer workouts a week" disabled={lowest} onPress={down} />
+      <StepButton sign="−" label="Fewer workouts a week" disabled={lowest} onPress={down} testID="workout-prefs-card-fewer" />
       <View
         accessible
         accessibilityRole="adjustable"
@@ -137,7 +138,7 @@ function WeeklyGoalStepper({ own, planGoal, onChange }: { own: number | null; pl
           </Text>
         ) : null}
       </View>
-      <StepButton sign="+" label="More workouts a week" disabled={goal === 7} onPress={up} />
+      <StepButton sign="+" label="More workouts a week" disabled={goal === 7} onPress={up} testID="workout-prefs-card-more" />
     </View>
   );
 }

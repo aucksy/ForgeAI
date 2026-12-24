@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   written: 1 as number,
@@ -90,6 +90,15 @@ import { PRIVACY_URL } from '@/shop/joinTerms';
 
 const root = resolve(__dirname, '../..');
 const read = (p: string): string => readFileSync(resolve(root, p), 'utf8');
+
+// One fixed day: the dates below never grow old against the real clock.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:30:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   h.written = 1;

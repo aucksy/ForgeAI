@@ -133,7 +133,8 @@ appId: com.mettleup.app
 # in-view: set 2 would stand right under set 1, which the step above brought to the middle
 - assertNotVisible: "^Dips set 2 reps$"
 # The workout is thrown away, so no open one stays on this phone.
-- tapOn: "Minimise workout. It keeps running."
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Profile$"

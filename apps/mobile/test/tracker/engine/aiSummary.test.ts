@@ -34,12 +34,12 @@ describe('aiSummaryText', () => {
     setDisplayUnits('metric');
     const text = aiSummaryText(WORKOUTS, '2026-11-04');
     const lines = text.split('\n');
-    expect(lines[0]).toBe('My gym workouts from the last 4 weeks (14 Oct to 4 Nov).');
+    expect(lines[0]).toBe('My gym workouts from the last 4 weeks (14 Oct to 4 Nov).'); // old words on purpose
     expect(lines[1]).toBe('3 workouts in 4 weeks, about 0.8 a week.');
     expect(text).toContain('- Bench Press: 3 workouts. Best set 70 kg × 8 (3 Nov). First: 65 kg × 8. Latest: 70 kg × 8. Going up.');
     expect(text).toContain('- Pull Up: 2 workouts. Best set 12 reps (3 Nov). First: 9 reps. Latest: 12 reps. Going up.');
     expect(text).toContain('- Plank: 2 workouts. Best set 1:30 (24 Oct). First: 1:00. Latest: 1:30. Going up.');
-    expect(text).toMatch(/Muscles with under 4 sets in these 4 weeks: .*Quads.*\./);
+    expect(text).toMatch(/Muscles with under 4 sets in these 4 weeks: .*Quads.*\./); // old words on purpose
     expect(text).not.toMatch(/Chest,/);
     expect(lines[lines.length - 1]).toBe(AI_QUESTION);
   });
@@ -112,7 +112,7 @@ describe("D-38 (R-1147): the text counts the member's own days", () => {
     const list = [day('1', '2026-11-27'), day('2', '2026-12-10'), day('3', '2026-12-24')];
     for (const first of ['2026-11-27', '2025-03-01', null]) {
       const lines = aiSummaryText(list, '2026-12-24', first).split('\n');
-      expect(lines[0]).toBe('My gym workouts from the last 4 weeks (27 Nov to 24 Dec).');
+      expect(lines[0]).toBe('My gym workouts from the last 4 weeks (27 Nov to 24 Dec).'); // old words on purpose
       expect(lines[1]).toBe('3 workouts in 4 weeks, about 0.8 a week.');
     }
   });

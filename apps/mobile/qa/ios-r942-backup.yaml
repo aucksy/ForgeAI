@@ -85,6 +85,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
 # R-1132 (D-14): the line about a full phone. The link signs the stand-in member in and names the storage as the reason.
 - openLink: "mettleup://qa-backup?room=show"
+# in-view: the question of the iPhone itself, over the page
 - tapOn:
     text: "^Open$"
     optional: true

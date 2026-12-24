@@ -4,7 +4,7 @@
  * step is dropped, as SQLite does at the next start, and fresh modules run on the same database and the same outbox.
  * The letters are the cases of openspec/changes/data-holds-full-phone/tasks.md 1.3. Made-up data.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CopyApi } from '@/cloud/copySync';
 import type { QueueOp, ServerItem } from '@/cloud/copyPlan';
@@ -139,6 +139,15 @@ async function phone(member = true): Promise<void> {
   if (member) await (await import('@/onboarding/db/dataActions')).completeOnboarding(MEMBER);
   watch();
 }
+// One fixed day: the dates below never grow old against the real clock.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-12-24T06:30:00Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => phone());
 
 const throwAt = (re: RegExp, times = Infinity): void => {
