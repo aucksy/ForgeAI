@@ -60,7 +60,7 @@ describe('WhatsApp messages', () => {
       for (const line of t.split('\n')) expect(line, `${kind}: ${line}`).not.toMatch(/^[a-z]/);
     }
     expect(buildMessage('fees', view(), gym, TODAY).split('\n')[0]).toBe(
-      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.',
+      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.',
     );
   });
 
@@ -104,7 +104,7 @@ describe('Hindi, and the two new messages (Messages & offers step 1, 22 Oct 2026
 
   it('each existing message in natural Hindi, greeted by name with जी, signed by the gym', () => {
     expect(buildMessage('fees', view(), gym, TODAY, 'hi')).toBe(
-      lines('नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।', '– Iron Temple'),
+      lines('नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।', '– Iron Temple'),
     );
     expect(buildMessage('ending', view(), gym, TODAY, 'hi')).toBe(
       lines(
@@ -137,9 +137,9 @@ describe('Hindi, and the two new messages (Messages & offers step 1, 22 Oct 2026
     const t = buildMessage('fees', view(), gym, TODAY, 'both');
     expect(t).toBe(
       lines(
-        'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.',
+        'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.',
         '',
-        'नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।',
+        'नमस्ते Rahul जी, आपकी ₹1,500 फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।',
         '– Iron Temple',
       ),
     );

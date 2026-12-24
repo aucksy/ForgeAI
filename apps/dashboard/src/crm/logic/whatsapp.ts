@@ -164,12 +164,15 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
   const plan = v.current?.planName ? planWord(v.current.planName) : 'membership';
   const sign = signLine(gym, 'en');
   switch (kind) {
-    case 'fees':
+    case 'fees': {
+      // desk-day-fixes: "or on UPI" only when the message can carry the UPI lines (a gym with no UPI ID cannot take it).
+      const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en');
       return [
-        `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk or on UPI.`,
-        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en'),
+        `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk${upi.length > 0 ? ' or on UPI' : ''}.`,
+        ...upi,
         sign,
       ];
+    }
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'today' : `on ${formatDay(end)}`;
@@ -217,12 +220,14 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
   const plan = v.current?.planName ? `आपका ${planWord(v.current.planName)} प्लान` : 'आपका प्लान';
   const sign = signLine(gym, 'hi');
   switch (kind) {
-    case 'fees':
+    case 'fees': {
+      const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi');
       return [
-        `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`,
-        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi'),
+        `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर ${upi.length > 0 ? 'या UPI से ' : ''}जमा करें।`,
+        ...upi,
         sign,
       ];
+    }
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'आज' : `${formatDayHi(end)} को`;

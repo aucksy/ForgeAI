@@ -29,7 +29,7 @@ import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { bookedForMember, dueNowForMember, endDateForPlan } from '../../logic/membership';
-import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { bringBackAfterSale, discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
@@ -43,6 +43,7 @@ import { upiReceiptNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { HeldMoneyLine } from '../offline';
+import { useOffline } from '../offlineContext';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
@@ -841,10 +842,11 @@ export function SellMembershipSheet({
   /** R-513: open on this start day (the one picked on the "Become a member" page); the usual day otherwise. */
   initialStartsOn?: string;
   onClose: () => void;
-  /** Handed the sale, including the receipt when money was taken at the counter. */
-  onSold?: (result: SellMembershipResult) => void;
+  /** Handed the sale, including the receipt when money was taken at the counter, and if an archived member came back. */
+  onSold?: (result: SellMembershipResult, back: BackOnList) => void;
 }) {
-  const { sellMembership, prepareOffline } = useCrm();
+  const { sellMembership, setMemberArchived, prepareOffline } = useCrm();
+  const { offline } = useOffline();
   // Offline front desk (review SHOULD 5): the first money sheet opened online gives this device its
   // own receipt series, so it can take payments if the internet goes later.
   useEffect(() => prepareOffline(), [prepareOffline]);
@@ -870,7 +872,9 @@ export function SellMembershipSheet({
     sale.setProblem(null);
     try {
       const result = await sellMembership(sale.input(view.member.id, taker));
-      onSold?.(result);
+      // The sale first, then the list: a failed sale never brings somebody back.
+      const back = await bringBackAfterSale(view.member, setMemberArchived);
+      onSold?.(result, back);
       onClose();
     } catch (e) {
       sale.setProblem({ field: 'plan', message: e instanceof Error ? e.message : 'Could not save this membership.' });
@@ -955,6 +959,12 @@ export function SellMembershipSheet({
     >
       {/* R-1183: a plan or money taken here that the server refused: said before the desk sells it again. */}
       <HeldMoneyLine memberId={view.member.id} style={{ marginBottom: space.md }} />
+      {/* desk-day-fixes: not offline, because he cannot be restored then (the member's page says it after the sale). */}
+      {view.member.archived && !offline && (
+        <p data-testid="sell-brings-back" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {t('{name} is archived. When you save this plan, they come back to your Members list.', { name: view.member.fullName })}
+        </p>
+      )}
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>

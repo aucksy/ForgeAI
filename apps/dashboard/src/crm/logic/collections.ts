@@ -18,7 +18,7 @@
 import type { Member, Membership, Payment, PaymentMethod } from '../types';
 import { addDays, diffDays, endOfMonth, startOfMonth, toISO, partsOf, type DateISO } from './dates';
 import { bookedP, isChased, owedSince, unpaidForMembership } from './membership';
-import { phoneDigits, phoneForExport } from './members';
+import { numberHit, phoneForExport } from './members';
 import { paiseToRupees, sumPaise, type Paise } from './money';
 import { methodLabel, PAYMENT_METHODS } from './payments';
 
@@ -256,8 +256,7 @@ export function ledgerMatchesQuery(row: LedgerRow, query: string): boolean {
   if (row.member && row.member.fullName.toLowerCase().includes(q)) return true;
   if (row.payment.collectedByName && row.payment.collectedByName.toLowerCase().includes(q)) return true;
 
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && row.member && phoneDigits(row.member.phone).includes(digits)) return true;
+  if (row.member && numberHit(row.member.phone, q)) return true;
 
   return false;
 }

@@ -6,12 +6,14 @@
  * Server side: supabase/migrations/0031_branches.sql.
  */
 
+import { onlyDigits } from '@forgeai/theme';
 import type { CrmSnapshot } from '../data/adapter';
 import type { KeyValueStore } from '../data/local';
 import { lateMembers } from '../logic/collections';
 import { addDays, type DateISO } from '../logic/dates';
 import { endingSoon } from '../logic/audience';
 import { collectedOn, inTile } from '../logic/homeTiles';
+import { numberHit } from '../logic/members';
 import { buildMemberView } from '../logic/membership';
 import type { Paise } from '../logic/money';
 import type { Member, MemberView } from '../types';
@@ -283,12 +285,11 @@ export function searchAcross(
   max = 50,
 ): BranchMemberRow[] {
   const q = query.trim().toLowerCase();
-  const digits = q.replace(/\D/g, '');
-  if (q.length < 3 && digits.length < 3) return [];
+  if (q.length < 3 && onlyDigits(q).length < 3) return [];
   const out: BranchMemberRow[] = [];
   for (const b of branches) {
     const hit = (m: Member) =>
-      m.fullName.toLowerCase().includes(q) || (digits.length >= 3 && m.phone.replace(/\D/g, '').includes(digits));
+      m.fullName.toLowerCase().includes(q) || numberHit(m.phone, q);
     for (const view of branchViews({ ...b.snap, members: b.snap.members.filter(hit) }, today)) {
       out.push({ gymId: b.gymId, branchName: b.name, view });
       if (out.length >= max) return out;

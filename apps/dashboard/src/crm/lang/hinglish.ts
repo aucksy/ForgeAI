@@ -2132,4 +2132,41 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh receipt abhi doosre desk par cancel hui hai. Ise member ko mat dijiye.',
   'There is no internet. “{label}” comes back when you are connected.':
     'Internet nahi hai. Internet aane par “{label}” button wapas aa jaayega.',
+  // desk-day-fixes (24 Dec 2026): the import's new plans, a member who is back, the next call, the sign-out question.
+  'New plans from this file:':
+    'Is file se naye plans:',
+  'Rows with no plan name get the plan “Imported plan”: {length}':
+    'Jin rows mein plan ka naam nahi hai, unhe “Imported plan” milega: {length}',
+  '{branch}, rows with no plan name get the plan “Imported plan”: {length}':
+    '{branch}, jin rows mein plan ka naam nahi hai, unhe “Imported plan” milega: {length}',
+  'and {n} more':
+    'aur {n}',
+  'If a length is wrong, correct the plan name in your file and choose the file again.':
+    'Agar length galat hai, to file mein plan ka naam theek karein aur file dobara chunein.',
+  'We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.':
+    'Naye plans ki length nahi padhi ja saki. Import ke baad Plans page kholein aur jo length galat ho, use theek karein.',
+  '{name} is archived. When you save this plan, they come back to your Members list.':
+    '{name} archived hain. Yeh plan save karne par woh aapki Members list mein wapas aa jayenge.',
+  '{name} is back in your Members list.':
+    '{name} aapki Members list mein wapas hain.',
+  'The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.':
+    'Plan save ho gaya hai, par {name} abhi bhi archived hain. Unka page kholein aur “Restore member” dabayein.',
+  '{name} is archived but has a plan. When the internet is on, tap “Restore member”.':
+    '{name} archived hain, par unke paas plan hai. Internet aane par “Restore member” dabayein.',
+  'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.':
+    '{name} se baat karne ya message bhejne ke baad, agli call ka din chunein. Ek tap se save ho jata hai. Agar woh join karna chahte hain, ya unhone mana kar diya, to Cancel dabayein aur unke naam ke paas ke buttons use karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first, so that you can come back by yourself. Without a PIN, ask an owner for a new sign-in code.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein, taaki aap khud wapas aa sakein. PIN ke bina, owner se naya sign-in code maangein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first. Without a PIN, tap “Forgot your PIN?” on the sign-in page and verify with WhatsApp to come back.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein. PIN ke bina wapas aane ke liye, sign-in page par “PIN bhool gaye?” dabayein aur WhatsApp se verify karein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first, so that you can come back by yourself. Without a PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein, taaki aap khud wapas aa sakein. PIN ke bina, aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, ask an owner for a new sign-in code.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to owner se naya sign-in code maangein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, tap “Forgot your PIN?” on the sign-in page and verify with WhatsApp.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to sign-in page par “PIN bhool gaye?” dabayein aur WhatsApp se verify karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
 };
