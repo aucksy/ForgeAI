@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,882 app code files: 1,465 in the map, 355 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,882 app code files: 1,468 in the map, 352 linked, 62 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -18,18 +18,18 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Member app native modules | 29 | 20 | 2 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 27 | 25 | 0 | 2 |
-| Gym panel | 414 | 322 | 81 | 11 |
+| Gym panel | 412 | 322 | 79 | 11 |
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
-| Panel server | 48 | 39 | 9 | 0 |
-| HQ server | 26 | 23 | 2 | 1 |
+| Panel server | 47 | 39 | 8 | 0 |
+| HQ server | 29 | 26 | 2 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Database changes (Supabase) | 163 | 105 | 50 | 8 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1882 | 1465 | 355 | 62 |
+| All | 1882 | 1468 | 352 | 62 |
 
 ## Needs a person (62)
 
@@ -122,7 +122,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (355)
+## Linked: check, then add to the map (352)
 
 ### Member app (185)
 
@@ -317,7 +317,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WatchSignalRead.kt`: F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 - `apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt`: F-phone-1212 Watch shows the live workout and the rest countdown (phone…; F-phone-1213 Watch buttons log on the phone (Complete set, Done, +15 s…; F-phone-1216 Find, install, update and open the watch app from the phone…; F-phone-1217 Read the watch app's trouble log on the phone (watch…. Named in their sources, not in their entry list.
 
-### Gym panel (81)
+### Gym panel (79)
 
 - `apps/dashboard/src/crm/assistant/catalogue.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-900 Open the AI Assistant (floating button, side panel on a…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-914 Try saying examples and the What the AI Assistant can do…; F-panel-915 Helper cards: a question back with choices, Where to do it…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/assistant/context.ts`: F-panel-1130 AI Assistant: ask about the gym, suggestions, voice, tasks…; F-panel-901 Ask a question about the gym and get an answer card (member…; F-panel-917 Privacy: phone numbers and email addresses in the owner's…. Named in their sources, not in their entry list.
@@ -429,7 +429,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 
 ### HQ server (2)
 
-- `deploy/hq/pushHealth.js`: F-server-206 Reply to a help question; the person's phone gets "The…; F-server-230 Pop-ups on members' phones: the gym's messages, new offers…; F-server-needs-email Waiting email: every 10 minutes HQ counts what waits in…; F-server-200 Sign in to HQ with the owner's Google account (or…; F-server-229 Weekly Cloudflare free-limit check (Mondays): one warning…; and 34 more. Used by `deploy/hq/push.js`, `deploy/hq/needsMail.js`, `deploy/hq/api.js` and 1 more (1 step away).
+- `deploy/hq/pushHealth.js`: F-server-206 Reply to a help question; the person's phone gets "The…; F-server-230 Pop-ups on members' phones: the gym's messages, new offers…; F-server-needs-email Waiting email: every 10 minutes HQ counts what waits in…; F-server-200 Sign in to HQ with the owner's Google account (or…; F-server-229 Weekly Cloudflare free-limit check (Mondays): one warning…; and 35 more. Used by `deploy/hq/push.js`, `deploy/hq/needsMail.js`, `deploy/hq/api.js` and 1 more (1 step away).
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 
 ### Database changes (Supabase) (50)
@@ -501,7 +501,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `packages/theme/src/busyMachines.ts`: F-panel-124 Pro pack gate: a Starter gym sees "Part of the Pro pack" in…; F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-1626 The gym's colours and logo across the whole app (after…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-933 Join screen after a gym link: heading 'Verify your gym…; and 197 more. Used by `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/logic/gymTimings.ts`, `apps/dashboard/src/crm/logic/plusLock.ts` and 84 more (2 steps away).
 - `packages/theme/src/gymHours.ts`: F-server-141 Gym's own free web page (join.mettleup.fit/<gym>): the…; F-web-113 A gym's own free web page (join.mettleup.fit/<gym>): plans…; F-server-144 AI helper chat on the gym web page: a visitor asks a…; F-web-115 AI helper chat on the gym's web page: answers from the page…. Used by `deploy/panel/gymPage.js`, `deploy/panel/pageChat.js` (1 step away).
 - `packages/theme/src/index.ts`: F-panel-124 Pro pack gate: a Starter gym sees "Part of the Pro pack" in…; F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-1626 The gym's colours and logo across the whole app (after…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-933 Join screen after a gym link: heading 'Verify your gym…; and 197 more. Used by `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/logic/gymTimings.ts`, `apps/dashboard/src/crm/logic/plusLock.ts` and 84 more (1 step away).
-- `packages/theme/src/indianMobile.ts`: F-server-106 Bring a friend: a member's invite page (/f/CODE) names the…; F-server-140 Free demo request form on the gym-owner landing page: the…; F-web-103 Ask for a free demo: the gym-owner site's form, kept for…; F-web-110 Bring a friend: a member's invite link (/f/CODE) where the…; F-server-133 Sign-in code by WhatsApp: a 6-digit code sent to a mobile…; and 36 more. Used by `deploy/panel/friend.js`, `deploy/panel/leads.js`, `deploy/panel/phoneCode.js` and 2 more (1 step away).
+- `packages/theme/src/indianMobile.ts`: F-server-106 Bring a friend: a member's invite page (/f/CODE) names the…; F-server-140 Free demo request form on the gym-owner landing page: the…; F-web-103 Ask for a free demo: the gym-owner site's form, kept for…; F-web-110 Bring a friend: a member's invite link (/f/CODE) where the…; F-server-133 Sign-in code by WhatsApp: a 6-digit code sent to a mobile…; and 37 more. Used by `deploy/panel/friend.js`, `deploy/panel/leads.js`, `deploy/panel/phoneCode.js` and 2 more (1 step away).
 - `packages/theme/src/logoColour.ts`: F-panel-124 Pro pack gate: a Starter gym sees "Part of the Pro pack" in…; F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-1626 The gym's colours and logo across the whole app (after…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-933 Join screen after a gym link: heading 'Verify your gym…; and 197 more. Used by `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/logic/gymTimings.ts`, `apps/dashboard/src/crm/logic/plusLock.ts` and 84 more (2 steps away).
 - `packages/theme/src/memberPlan.ts`: F-panel-124 Pro pack gate: a Starter gym sees "Part of the Pro pack" in…; F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-1626 The gym's colours and logo across the whole app (after…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-933 Join screen after a gym link: heading 'Verify your gym…; and 197 more. Used by `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/logic/gymTimings.ts`, `apps/dashboard/src/crm/logic/plusLock.ts` and 84 more (2 steps away).
 - `packages/theme/src/palette.ts`: F-panel-124 Pro pack gate: a Starter gym sees "Part of the Pro pack" in…; F-phone-1532 MettleUp Plus limits (paid member plan): more than 7…; F-phone-1626 The gym's colours and logo across the whole app (after…; F-phone-1701 MettleUp Plus: free month, what stays free, and the 'needs…; F-phone-933 Join screen after a gym link: heading 'Verify your gym…; and 197 more. Used by `apps/dashboard/src/crm/brand/brandLogic.ts`, `apps/dashboard/src/crm/logic/gymTimings.ts`, `apps/dashboard/src/crm/logic/plusLock.ts` and 84 more (2 steps away).

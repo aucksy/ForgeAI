@@ -75,7 +75,8 @@ test('J23a two tabs: the second tab\'s sale is not lost and takes the next recei
   await expect(tile(page, 'Collected')).toContainText('₹4,500');
   await expect(tile(page, 'Collected')).toContainText('3 receipts');
   for (const no of ['2026-27/0001', '2026-27/0002', '2026-27/0003']) {
-    await expect(page.getByRole('main').getByRole('link', { name: no, exact: true })).toHaveCount(1);
+    // F587: the same link also says "View receipt", so the name starts with the number.
+    await expect(page.getByRole('main').getByRole('link', { name: new RegExp(`^${no}`) })).toHaveCount(1);
   }
   await openMember(page, 'Chetan Rao');
   await expect(tile(page, 'Dues')).toContainText('Fully paid');

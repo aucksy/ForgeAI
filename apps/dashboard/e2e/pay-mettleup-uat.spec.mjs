@@ -255,6 +255,16 @@ test('R-1235 pictures: the answer to a payment is in the bell, and "See why" sho
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.getByTestId('pay-status').first()).toContainText('Confirmed: paid until 24 Jan 2027');
 
+  // The page is still open and MettleUp answers once more: "See why" in the bell shows the new reason, with no reload.
+  await page.evaluate(() => { window.r1235SamePage = true; });
+  server.mettlePayments[0] = { ...server.mettlePayments[0], status: 'rejected', rejectReason: 'The amount is not the same', paidUntil: null };
+  await bell.tap();
+  await see(panel);
+  await card.getByTestId('bell-verb').tap();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByTestId('pay-status').first()).toContainText('Reason: The amount is not the same.');
+  expect(await page.evaluate(() => window.r1235SamePage), 'the page was not loaded again').toBe(true);
+
   await addDeskPerson(page);
   // The desk's own list holds a line for the desk, so an empty answer cannot pass as proof. It stands there before the desk signs in:
   // the panel asks for the list at sign-in and then once a minute (NEEDS_POLL_MS), so a later line would race the wait (TF-258).

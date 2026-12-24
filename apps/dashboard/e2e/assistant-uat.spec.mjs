@@ -26,7 +26,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, signIn, startOnlineGym, themeByEvents } from './support.mjs';
+import { DESK, NOW, NoSuchFunction, Refusal, addDeskPerson, addMember, expectFitsPhone, openApp, secondPhone, see, signIn, startOnlineGym, themeByEvents } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -821,4 +821,60 @@ test('AI Assistant R-514: a closure message names its day; with no day it asks; 
   await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app.');
   await expect(card.getByRole('status')).not.toContainText('Sent to');
   expect(server.messages[0].body).toContain('जिम बंद: सोमवार 19 अक्टूबर।');
+});
+
+// R-1235 D (F570, F571): 1 member has the app and 1 does not. A message for later names its time and keeps the WhatsApp button.
+// A message that did not save, whose credit could not be given back: the card says that the next try takes no other credit, and it takes none.
+test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a failed save takes no second credit', async ({ page }) => {
+  test.setTimeout(150_000);
+  const server = await openApp(page);
+  server.offerServer = true;
+  const ai = installAi(server);
+  await installWorker(page);
+  await startOnlineGym(page);
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await addMember(page, { name: 'Ravi Jain', phone: '98290 22222' });
+  server.appMembers = [{ member_id: 'app-1', name: 'Asha Verma', phone: '+919829011111', joined_at: '2026-10-01T10:00:00Z', last_seen: '2026-10-16T10:00:00Z', orders: 0, spent_p: 0 }];
+  ai.on = true;
+  await go(page, '/');
+  await page.reload();
+  await page.getByRole('button', { name: 'Open the AI Assistant' }).tap();
+  const main = page.getByRole('main');
+  const spends = () => server.log.filter((c) => c.fn === 'owner_ai_spend');
+
+  await ask(page, 'parso gym band, kal subah 8 baje bhejo');
+  let card = main.getByRole('article', { name: 'Message to your members' }).last();
+  await card.getByRole('button', { name: 'Send on 18 Oct, 8:00 am to 1 member · 1 credit' }).tap();
+  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.');
+  await see(card.getByRole('button', { name: '1 without the app: send on WhatsApp' }));
+  await shots(page, '20-later-whatsapp-card', false, card);
+  expect(spends()).toHaveLength(1);
+
+  // The message is refused once, and so is the give-back.
+  const base = server.answer.bind(server);
+  let refuse = true;
+  server.answer = (fn, args) => {
+    if (fn === 'owner_send_message' && refuse) {
+      refuse = false;
+      server.calls.push(fn);
+      throw new Refusal('TOO_MANY');
+    }
+    return base(fn, args);
+  };
+  await ask(page, 'message everyone, the gym is closed tomorrow');
+  card = main.getByRole('article', { name: 'Message to your members' }).last();
+  const send = card.getByRole('button', { name: 'Send now to 1 member · 1 credit' });
+  await send.tap();
+  await see(card.getByText(/Your next try here will not use another credit\./));
+  await shots(page, '21-next-try-free-card', false, card);
+  expect(server.messages).toHaveLength(1);
+  expect(spends()).toHaveLength(2);
+  expect(server.log.filter((c) => c.fn === 'owner_ai_refund')).toHaveLength(1);
+  const left = ai.balance;
+  await send.tap();
+  await expect(card.getByRole('status')).toContainText('Sent to 1 in the app. 1 member without the app is ready on WhatsApp.');
+  expect(server.messages).toHaveLength(2);
+  expect(spends(), 'the second try asks for no credit').toHaveLength(2);
+  expect(ai.balance).toBe(left);
+  expect(new Set(server.log.filter((c) => c.fn === 'owner_ai_task_save').slice(-2).map((c) => c.args.p_id)).size, 'the card keeps its task number').toBe(1);
 });

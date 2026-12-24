@@ -50,7 +50,7 @@ The server SHALL look every 10 minutes if WhatsApp messages reach it, and SHALL 
 - THEN the person is verified as everybody else
 
 #### Scenario: tries from before the reserved list
-- WHEN a try started before 24 Dec 2026, 06:00 India time
+- WHEN a try started before 1 Jan 2027, 06:00 India time
 - THEN it is never counted
 
 #### Scenario: broken, good and broken again on one day
