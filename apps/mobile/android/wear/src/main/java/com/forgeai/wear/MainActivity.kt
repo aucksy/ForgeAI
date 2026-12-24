@@ -742,7 +742,7 @@ class MainActivity : ComponentActivity() {
   override fun onStart() {
     super.onStart()
     // R-1175: here [boxOpen] still says that the watch's own box stood over MettleUp: its answer and [onResume] come after this.
-    again = opened && !boxOpen && WatchAsks.sentKey(prefs()) == null
+    again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))
     opened = true
     WatchState.load(this)
     val main = Handler(Looper.getMainLooper())

@@ -675,7 +675,7 @@ describe('(f) no question before the phone\'s data is read (R-1171)', () => {
 const againFaults = (main: string): string[] => {
   const out: string[] = [];
   const start = fnBody(main, 'onStart');
-  const set = start.indexOf('again = opened && !boxOpen && WatchAsks.sentKey(prefs()) == null');
+  const set = start.indexOf('again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))');
   const mark = start.indexOf('opened = true');
   const front = start.indexOf('frontAt = SystemClock.elapsedRealtime()');
   if (set < 0 || mark < set || front < mark) {
@@ -701,7 +701,7 @@ describe('(f) a question waits for the workout at a second opening (R-1175, Q1)'
   });
 
   it('finds a wait that does not know the second opening, and one that is asked too late', () => {
-    const set = '    again = opened && !boxOpen && WatchAsks.sentKey(prefs()) == null\n';
+    const set = '    again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))\n';
     const mark = '    opened = true\n';
     const front = '    frontAt = SystemClock.elapsedRealtime()\n';
     const sample = (start: string, wait: string): string =>
@@ -715,7 +715,7 @@ describe('(f) a question waits for the workout at a second opening (R-1175, Q1)'
     expect(againFaults(sample(set + mark + front, `${calm}      ${waits}      if (WatchAsks.settle(prefs())) refreshAsks()`))).toHaveLength(1);
     expect(againFaults(sample(mark + set + front, good))).toHaveLength(1); // then the first opening counts as the second one
     expect(againFaults(sample(front + set + mark, good))).toHaveLength(1);
-    expect(againFaults(sample(set.replace(' && !boxOpen', '') + mark + front, good))).toHaveLength(1);
+    expect(againFaults(sample(set.replace(' boxOpen,', ' false,') + mark + front, good))).toHaveLength(1);
     expect(againFaults(sample(front, good))).toHaveLength(1);
   });
 });
