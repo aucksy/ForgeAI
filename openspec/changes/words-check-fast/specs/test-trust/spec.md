@@ -5,7 +5,7 @@
 ### Requirement: The words check gives the same answer with less work
 The check that phone-test words, test ids and exercise names are still in the app SHALL give the same text and the same exit code as
 before the speed-up. The test-id index and the variant notes SHALL share one read of the app files, and each phrase SHALL be looked up once in
-one run. The one exception: a text that only the slow YAML reader refuses is refused by the flow syntax check.
+one run. The one exception: an Android flow that only the slow YAML reader refuses is refused by the scroll lint of the same push.
 
 #### Scenario: the same answer on three old commits
 - WHEN the old and the new check read the same tree with `--all`, on two green commits and one red commit
@@ -32,8 +32,9 @@ one run. The one exception: a text that only the slow YAML reader refuses is ref
 - THEN the answer comes from the memory
 
 #### Scenario: a flow that only the slow reader refuses
-- WHEN a flow holds a tab after `tapOn:`
-- THEN the flow syntax check refuses it
+- WHEN a changed Android flow holds a text that only the slow reader refuses
+- THEN the scroll lint of the same push refuses it
+- AND WHEN the flow is an iPhone flow, THEN this check refuses it, as before
 
 #### Scenario: one read for the ids and the notes
 - WHEN the check runs with `--all`
