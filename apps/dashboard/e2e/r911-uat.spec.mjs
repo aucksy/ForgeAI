@@ -324,6 +324,8 @@ test('R911-3 the check-in poster page and the app page: one language, the switch
       await see(np.locator('#notandroid'));
       expect((await np.locator('#notandroid').boundingBox()).y, 'the desk stands under the steps').toBeGreaterThan((await np.locator('#download').boundingBox()).y);
       await see(np.locator('#have-app'));
+      // R-1243: the app's own scanner always works; the Camera app can bring the same person back to this page.
+      await expect(np.locator('#have-app')).toContainText(/"Gym", (then|phir) "My gym", (then|phir) "Check in"/);
       await expect(np.locator('#desk-line')).not.toContainText(/coming soon|jald aa raha/);
       await expect(np.locator('#open')).toBeHidden();
       await expect(np.locator('#noapp-card')).toBeHidden();

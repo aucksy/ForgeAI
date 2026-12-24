@@ -295,8 +295,8 @@ details > summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
   display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px 16px; margin: 0;
   text-decoration: none; color: var(--ink); transition: border-color 0.15s ease, transform 0.15s ease;
 }
-.needs-line:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
-.needs-line:active { transform: scale(0.99); }
+.needs-line:not(.still):hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.needs-line:not(.still):active { transform: scale(0.99); }
 .needs-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .needs-ic .ic { width: 22px; height: 22px; }
 .needs-line.help .needs-ic, .needs-line.payments .needs-ic, .needs-line.checks .needs-ic { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }

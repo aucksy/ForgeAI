@@ -845,7 +845,7 @@ test('AI Assistant R-1235: a message for later keeps the WhatsApp button; a fail
   await ask(page, 'parso gym band, kal subah 8 baje bhejo');
   let card = main.getByRole('article', { name: 'Message to your members' }).last();
   await card.getByRole('button', { name: 'Send on 18 Oct, 8:00 am to 1 member · 1 credit' }).tap();
-  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.');
+  await expect(card.getByRole('status')).toContainText('Goes out 18 Oct 2026, 8:00 am to 1 in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.');
   await see(card.getByRole('button', { name: '1 without the app: send on WhatsApp' }));
   await shots(page, '20-later-whatsapp-card', false, card);
   expect(spends()).toHaveLength(1);

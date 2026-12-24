@@ -1351,6 +1351,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Message sent, or member, renewal, extension, payment, enquiry or expense saved': 'Message bheja, ya member, renewal, extension, payment, enquiry ya expense save kiya',
   'Write to MettleUp in Help and feedback and say how many credits you want. MettleUp adds them to your gym.': 'Help aur feedback mein MettleUp ko likho ki aapko kitne credits chahiye. MettleUp unhe aapke gym mein jod dega.',
   'Recently used': 'Haal mein',
+  'Work that you do yourself, without the AI, is free. One message uses 1 credit, for any number of members.':
+    'Jo kaam aap AI ke bina khud karte hain, woh free hai. Ek message mein 1 credit lagta hai, chahe kitne bhi members hon.',
   'Starter credits': 'Shuruaati credits',
   'Free credits for this month': 'Is mahine ke free credits',
   'Unused free credits ended': 'Bache free credits khatam hue',
@@ -1395,10 +1397,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wale {wa} members WhatsApp par ready hain.',
   'Sent to {app} in the app.': 'App mein {app} ko bheja.',
   'Goes out {when} to {app} in the app.': 'App mein {app} ko {when} ko jayega.',
-  'Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.':
-    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
-  'Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.':
-    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
+  'Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
+  'Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
+    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
