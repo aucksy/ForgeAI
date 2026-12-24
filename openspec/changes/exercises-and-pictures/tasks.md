@@ -299,6 +299,8 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 - [ ] 6.6 Try-out on lab only, all faults in one run, at most 2 rounds: `python scripts/ci/qa_dispatch.py --ref lab/exercises-and-pictures --only upic --profile default --no-affected
   "try-out of a new flow"` (about 9.5 minutes of test), and the iPhone trial with `ios-r985,ios-update` in `ios.yml`. Keep the new Android flow in the fence until 2 clean runs
   in a row. Read every picture. Note the ids.
+  **Before the first push, 25 Dec 2026: not run on the laptop, because pushes ran: the push checks of the flows (scroll, direction, fault, whole run, tap, selector, syntax), `test_qa_shards.py`
+  and `test_release_checks.py` with the four new tests. The flows were checked against the scroll and direction rules by reading only. The scroll check alone needs more than 2 minutes on this laptop.**
 
 ## 7. Preview for the owner (then his try)
 

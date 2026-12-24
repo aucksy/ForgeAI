@@ -26,6 +26,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-update-03-same-workout-after-the-update
 # F597 (task 6.5): the first release with library version 3 also puts its new exercises into the member's list. The read
 # above ends on the workout's own page: back to the Profile, then its Exercises row.
+# in-view: the back arrow is in the page's pinned header
 - tapOn: "^Go back$"
 # in-view: the tab bar is always on screen
 - extendedWaitUntil:
@@ -39,6 +40,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Search .*exercises"
     timeout: 20000
+# in-view: the search box is pinned above the list
 - tapOn: "Search .*exercises"
 - inputText: "pendulum squat"
 # Return, not hideKeyboard (see ios-r985-whole-words.yaml: hideKeyboard's own swipe opened a row).

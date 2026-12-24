@@ -166,6 +166,7 @@ appId: com.mettleup.app
 # in-view: the X sits in the search box, which is pinned above the list
 - tapOn:
     id: "exercise-picker-list-clear-the-search"
+# in-view: the search box is pinned above the list
 - tapOn: "Search .*exercises"
 - inputText: "plate loaded"
 - pressKey: Enter
@@ -183,6 +184,7 @@ appId: com.mettleup.app
     timeout: 20000
 # Its picture is late (design D9 a): steps only, no picture frame.
 - assertNotVisible: "Start position of Chest-Supported T-Bar Row"
+# in-view: the page is at its top, its three tabs under the name
 - tapOn: "^How to$"
 - runFlow:
     file: sub-see.yaml
@@ -190,6 +192,7 @@ appId: com.mettleup.app
       FIND: 'Lie face down on the angled pad with your feet on the platform\.'
 - assertNotVisible: "Start position of Chest-Supported T-Bar Row"
 - takeScreenshot: ios-r985-${TAG}-10-newex-tbar
+# in-view: the back arrow is in the page's pinned header
 - tapOn: "^Go back$"
 # in-view: the X sits in the search box, which is pinned above the list
 - extendedWaitUntil:
@@ -199,6 +202,7 @@ appId: com.mettleup.app
 # in-view: the same X
 - tapOn:
     id: "exercise-picker-list-clear-the-search"
+# in-view: the search box is pinned above the list
 - tapOn: "Search .*exercises"
 # Another name of it, so that the words in the box are never mistaken for the row.
 - inputText: "running machine"

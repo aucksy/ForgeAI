@@ -37,6 +37,7 @@ appId: com.mettleup.app
     visible: "^View Chest-Supported T-Bar Row$"
     timeout: 15000
 - takeScreenshot: rel-newex-01-list-plate-loaded
+# in-view: the results start right under the pinned search box; this is the top-most one
 - tapOn:
     text: "^View .+"
     index: 0
@@ -50,6 +51,10 @@ appId: com.mettleup.app
       FIND: '^How to$'
 - assertNotVisible: "Start position of Chest-Supported T-Bar Row"
 - takeScreenshot: rel-newex-02-tbar-page
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
 - tapOn: "^How to$"
 - runFlow:
     file: sub-see.yaml
@@ -67,6 +72,7 @@ appId: com.mettleup.app
     visible: "^View Chest-Supported T-Bar Row$"
     timeout: 15000
 - takeScreenshot: rel-newex-04-list-plate-loaded-t-bar-row
+# in-view: the results start right under the pinned search box; this is the top-most one
 - tapOn:
     text: "^View .+"
     index: 0
@@ -158,6 +164,10 @@ appId: com.mettleup.app
     env:
       FIND: '^How to$'
 - assertNotVisible: "Start position of V-Squat Machine"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^How to$'
 - tapOn: "^How to$"
 - runFlow:
     file: sub-see.yaml
@@ -236,6 +246,7 @@ appId: com.mettleup.app
     text: "Select Pendulum Squat"
     index: 0
 - takeScreenshot: rel-newex-11-picker-pendulum
+# in-view: the Add button is pinned under the list
 - tapOn:
     id: "add-exercise-add"
 - extendedWaitUntil:
@@ -264,6 +275,7 @@ appId: com.mettleup.app
 - takeScreenshot: rel-newex-12-both-sets-done
 - runFlow: sub-uat-r439-clear.yaml
 - runFlow: sub-finish.yaml
+# in-view: the scroll of sub-finish ends on this very button
 - tapOn:
     text: "Finish workout"
     index: 0
@@ -271,6 +283,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Finish workout\?'
     timeout: 10000
+# in-view: a question on the finish sheet just opened
 - tapOn:
     text: "Leave them out"
     optional: true
@@ -288,6 +301,7 @@ appId: com.mettleup.app
           text: "Keep going"
           index: 0
       - runFlow: sub-finish.yaml
+      # in-view: the scroll of sub-finish ends on this very button
       - tapOn:
           text: "Finish workout"
           index: 0
@@ -300,6 +314,7 @@ appId: com.mettleup.app
     env:
       FIND: "finish-save-routine"
 - takeScreenshot: rel-newex-13-finish-sheet
+# in-view: sub-see-id just brought the button on screen
 - tapOn:
     id: "finish-save-routine"
 - extendedWaitUntil:
@@ -323,6 +338,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Pendulum Squat$'
 - takeScreenshot: rel-newex-14-finish-both-names
+# below: Done is the last button of the finish page
 - runFlow:
     file: sub-find.yaml
     env:
@@ -361,13 +377,14 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Edit profile'
-# The workout cards sit under the header and the charts
+# below: the workout cards sit under the header and the charts
 - scrollUntilVisible:
     element: ".*1 set Barbell Bench Press.*1 set Pendulum Squat.*Open"
     centerElement: true
     speed: 60
     timeout: 90000
 - takeScreenshot: rel-newex-16-history-card
+# in-view: the centring scroll above ends with the card in the middle of the screen
 - tapOn:
     text: ".*1 set Barbell Bench Press.*1 set Pendulum Squat.*Open"
     index: 0
@@ -397,6 +414,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 15000
+# below: the menu button belongs to the newest card, where the page was left
 - scrollUntilVisible:
     element: "More for .*"
     centerElement: true
@@ -409,6 +427,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Share as a picture$"
     timeout: 15000
+# in-view: the same menu sheet, every row on screen
 - tapOn: "^Share as a picture$"
 - extendedWaitUntil:
     visible: "Send it to WhatsApp, Instagram or any app."
@@ -430,6 +449,7 @@ appId: com.mettleup.app
 - runFlow: xc-sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- 10. safety: never offered by itself
 - runFlow: xc-sub-workout-fresh.yaml
+# in-view: xc-sub-workout-fresh ends with this button in the middle of the screen
 - tapOn: "Start empty workout"
 - tapOn:
     text: "(?i)^allow$"
@@ -448,6 +468,7 @@ appId: com.mettleup.app
 - tapOn:
     text: "Select Close-Grip Lat Pulldown"
     index: 0
+# in-view: the Add button is pinned under the list
 - tapOn:
     id: "add-exercise-add"
 - extendedWaitUntil:
@@ -463,6 +484,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Swap exercise, This workout"
     timeout: 10000
+# in-view: the same menu over the page
 - tapOn: "Swap exercise, This workout"
 # in-view: the swap sheet opens over the page
 - extendedWaitUntil:
