@@ -1,6 +1,6 @@
 # Verify: watch-first-sets (R-1164, R-1163)
 
-**Result: 50 scenarios. PASS 36, NOT PROVEN 5, WAITS 9, FAIL 0.** (24 Dec 2026, the proof round: the words of T5 now say "about 0.3 seconds".)
+**Result: 50 scenarios. PASS 36, NOT PROVEN 0, WAITS 14, FAIL 0.** (24 Dec 2026, the proof round: the words of T5 now say "about 0.3 seconds"; F15, N12, N13, N17 and T6 have new tests that did not run yet.)
 No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
 
 By fresh helpers that did not build it, 24 Dec 2026. Final build: aa0e2a9ed (app 0.86.0; the newer commits hold one repaired test and papers). Nothing was run for this check; every proof was read.
@@ -38,7 +38,7 @@ Proofs, with their short names:
 | F12 | F12 the phone cannot name the next set | OfflineTick `run`, OfflinePlan `find`, `PLAN_MAX_MS`; RestCard `postNote` | N OfflinePlanTest.aDoneForAnotherWorkoutOrRowIsNeverPlaced (the last row of a list, so the 40th set and an old list, is not placed); J offlineTick (never more than 40), firstSetNative F12 (3 hours; note 10 minutes); T SetSenderTest.elevenSecondsAwayWithTheSameRowIsNotSaved, notSavedKeepsTheNumbersOfAFirstTimeSet; T anOldPhoneAppStaysAsToday (grey after an update); K1 saves it | WAITS: uf510 (a card older than 3 hours, and the note) |
 | F13 | F13 a set more than an hour after the one before | OfflineTick `run` (`keptWithin(PLAN_MAX_MS)`) | The limit is 3 hours (J firstSetNative F12) and `run` uses it (read). No test logs a set 2 hours later: `run` needs the phone's store | WAITS: uf510 (its clock goes 62 minutes on) |
 | F14 | F14 two Dones for a set that the phone cannot place | OfflinePlan `place`, `fixLog`, `FIX_MS`; RestCard `keepPending` | N OfflinePlanTest.aSecondDoneSoonAfterCorrectsTheOneThatWaits (65 × 5, first time), theFirstCompleteDoneStays (90 s, 70 kg: 65 × 6 stays); T SetSenderTest.aSecondDoneWithNoAnswerKeepsItsOwnNumbers (70 × 5 back, Done lit); P L11 "Not saved / Log this set on your phone"; J firstSetNative F14, F9/F13 (that one is written, note 10 minutes) | WAITS: uf510 (65 × 5 kept, 70 × 5 not, the note) |
-| F15 | F15 a set that he unticked on the phone | OfflinePlan `forgetTaken`, ForgeRestModule | N OfflinePlanTest.aTakenSetThatTheNewPlanNamesMayBeLoggedAgain; J firstSetNative F15 (both posts call it, after the card gave its lock back). An open set takes the watch's numbers: J watchLogging "saves the numbers chosen on the watch" | NOT PROVEN: the rule is tested, but no test or run logs a set, unticks it, closes the app and logs it again; the join of the parts is only read as text. uf510 does not do it |
+| F15 | F15 a set that he unticked on the phone | OfflinePlan `forgetTaken`, ForgeRestModule | N OfflinePlanTest.aTakenSetThatTheNewPlanNamesMayBeLoggedAgain; J firstSetNative F15 (both posts call it, after the card gave its lock back). An open set takes the watch's numbers: J watchLogging "saves the numbers chosen on the watch" | WAITS: next run. New: N ClosedAppDoneTest.aSetThatHeUntickedIsLoggedAgainWithTheNewNumbers (saved, unticked, logged again with 65 x 5, there one time; a set that is still ticked is refused) and J firstSetPath "F15" (the real store: untick, the plan names the set again, 65 x 5 is saved) |
 | F16 | F16 a corrected number while the phone app is closed | OfflinePlan `corrected`, `fixLog`; OfflineTick `Queued.FIXED`; WearSync `sendNextAgain` | N OfflinePlanTest.aSecondDoneCorrectsTheSetThatWaits (one set, 62.5 × 8, first time; next set 62.5 × 8), aSecondDoneCorrectsForFortyFiveSeconds, newNumbersKeepTheTimeOfTheFirstDone (effort stays); J firstSetNative F16 (no second rest, sent again); T SetSenderTest.aCorrectedNumberIsSaved ("Saved") | WAITS: uf510 (the correction in the real closed app) |
 | F17 | still works: a Done for a ticked set changes nothing (F17) | restDone `decideRestDone` (`already`) | J firstSetPath F17 (nothing changes, no second rest, item2 still 60 × 8), restDone L2; T thePathToItsEnd ("Saved" and "Next: set 2 of 3, 60 kg × 8" on item2) | PASS |
 | F18 | F18 a Done without a needed number does not hold the place | OfflinePlan `place`, `entryOf` | N OfflinePlanTest.aDoneThatCouldNotBeSavedGivesWayToACompleteOne (3 minutes later, with its own time), theFirstCompleteDoneStays (one without numbers never takes the place), theBoxesOfASetComeFromTheCardAndElseFromThePlan | PASS |
@@ -61,11 +61,11 @@ Proofs, with their short names:
 | N10 | still works: the phone's live workout card has no button (N10) | WorkoutCard `show` (adds no button), liveCard | J liveCard "nothing to save" ("Set 1 of 1 · add reps in the app"); WorkoutCard.kt has no `addAction` (read) | WAITS: uf510 and h3 (the real card, app closed and open) |
 | N11 | still works: a normal set with the phone app closed (N11) | OfflinePlan `find`, livePlan | N FirstSetPathTest.aSetWithNumbersGoesItsWayAsBefore, theOtherUserStatesGoTheirWay (`knownThenNew`); J offlineTick "saves each tick once, in order", watchLogging "a tick queued with the app closed" | WAITS: uf510 (sets 5 and 6: a set with numbers, app closed) |
 | N12 | still works: "Complete set" on the watch's running rest card (N12) | WearSync `restDone`; watch RestAlerts | N WearWireTest.theRestRowIsTheOneOfToday: a set with its numbers gives the watch a row, an open row gives none; J firstSetNative N12. Since R-1172 a set whose numbers follow the set above carries them on the button (NumbersCarryTest.theButtonGetsTheChangedNumbers); an empty first set still has no button; new: T RestCardActionsTest.completeSetIsOnTheRestCardOnlyWithARow (the real card: "Complete set", "+15 s", "Skip"; no "Complete set" without a row; "Rest over" has no button; a tap sends the row unchanged) | WAITS: next run |
-| N13 | still works: a closed-app set ends a pause of the workout clock (N13) | OfflineTick `run`, `nextIdle` | N WorkoutClockTest "B1" and "a tick with the app closed resumes..." (20 minutes trained stay, the clock runs from the moment of the set) | NOT PROVEN: the clock rule is tested, but no test or run logs a watch set in a paused workout with the app closed. u731 pauses the card and logs no such set, so it does not prove this row |
+| N13 | still works: a closed-app set ends a pause of the workout clock (N13) | OfflineTick `run`, `nextIdle` | N WorkoutClockTest "B1" and "a tick with the app closed resumes..." (20 minutes trained stay, the clock runs from the moment of the set) | WAITS: next run. New: N ClosedAppDoneTest.aSetEndsThePauseOfTheWorkoutClock (a paused workout, a first-time set, app closed: 20 minutes trained stay and the clock runs from the set). u731 pauses the card and logs no watch set, so it proves nothing here |
 | N14 | still works: the locked watch (N14) | WearSync `workout` (lock first), WearWire `lockedItem` | N WearWireTest.theLockedItemSaysItIsLocked (no row, no boxes); T WatchLockTest, 7 cases (lock screen first, no workout, no notice) | PASS |
 | N15 | still works: no rest before a drop set (N15) | livePlan `rest`; `afterSetCompleted` | J r638DropSet (app open: no rest, the card and the watch name the drop), offlineTick "a drop set ... has no rest before it" (rest 0, the drop is next) | PASS |
 | N16 | still works: the line that says which number is missing (N16) | `LogMath.missing` | T WatchLogRenderTest.emptyBoxesSayWhatIsMissing; P L44-first-time-no-weight | PASS |
-| N17 | still works: the rest card on the phone after a set with the phone app closed (N17) | OfflineTick `run`, RestCard `show` | J offlineTick (rest from the time of Done, next set named; read as text); N WearWireTest.theClosedAppRestStartsAtTheDoneTimeByTheSameRuleAsTheApp | NOT PROVEN for "rings once at the end": no part listens for it, also not uf510. The rest card and its next set: WAITS uf510 |
+| N17 | still works: the rest card on the phone after a set with the phone app closed (N17) | OfflineTick `run`, RestCard `show` | J offlineTick (rest from the time of Done, next set named; read as text); N WearWireTest.theClosedAppRestStartsAtTheDoneTimeByTheSameRuleAsTheApp | WAITS: next run. New: N ClosedAppDoneTest.theRestCardShowsAndTheEndRingsOnce, and uf510 steps `ring` and `over-is rest-over-sound alarm sound` (one "Rest is over", and Android names it as the alert that made the last sound) |
 | N18 | still works: the next exercise shown on the watch (N18) | liveCard, WearWire `watchTitle` | J watchNextExercise (the last set of A names B, set 1; superset; removed; reordered), watchNextSet; N WearWireTest.theWatchGetsTheExerciseOfTheNextSet; T thePathToItsEnd (Push-up after Bench Press) | PASS |
 | N19 | still works: "Rest over" stays until the set is done (N19) | WatchState (only the set key counts) | T FirstSetPathTest.typedNumbersKeepRestOver, WatchLogTest.screensFollowTheFlow (5 s) | PASS |
 
@@ -81,27 +81,27 @@ The rows of the impact map in design.md.
 | WorkoutCard.keep | The live workout card without a button | N10 | WAITS (see the row) |
 | WearWire.parseDone | A set with nothing to save is refused | L27 | PASS |
 | `done` in the workout item | An old watch app | L25 | PASS |
-| `done` in the workout item | "Complete set" on the running rest card | N12 | NOT PROVEN (see the row) |
+| `done` in the workout item | "Complete set" on the running rest card | N12 | WAITS (see the row) |
 | WearSync.workout | The locked watch | N14 | PASS |
 | Next set screen | An old phone app | L26 | PASS |
 | Next set screen | The line that says which number is missing | N16 | PASS |
 | `done` in the workout item | "Rest over" waits for its set | N19 | PASS |
-| OfflineTick | The rest card on the phone, app closed | N17 | NOT PROVEN (see the row) |
-| OfflineTick | The workout clock after a pause | N13 | NOT PROVEN (see the row) |
+| OfflineTick | The rest card on the phone, app closed | N17 | WAITS (see the row) |
+| OfflineTick | The workout clock after a pause | N13 | WAITS (see the row) |
 | decideRestDone | A late Done that carries no numbers | K6 | PASS |
 | decideRestDone | A second Done for a ticked set | F17 | PASS |
 | restDoneRun `handle` | Finish while a watch Done is on its way | K10 | PASS |
 | restDoneRun `tick` | The app's own pause after an idle hour | K7 | PASS |
 | MainActivity rest loop | The dim rest countdown | T4 | PASS |
 | MainActivity rest loop | The end buzz without exact alarms | T5 | PASS |
-| MainActivity rest loop | The effort ring | T6 | NOT PROVEN (see the row) |
+| MainActivity rest loop | The effort ring | T6 | WAITS (see the row) |
 | Shared code on iPhone | None: nothing there reads the plan or a watch Done | - | Nothing to prove |
 
 ## Not proven in the cloud
 
 1. A real watch and a real phone together. The cloud watch has no phone; there each side is tested with the same file of messages (`first-set-path.json`). The times "2 seconds or less" and "3 seconds or less" of design.md are not measured.
 2. The real phone app closed: waits for uf510 (runs 51523897863 and 51525544579; the second one also has h, h3 and u731).
-3. No part covers these on a device, also not uf510: the ring at the end of a rest that started with the app closed (N17), a set logged again after an untick (F15), a watch set that ends a pause (N13), the button on the watch's rest card (N12), the opened Plus lock (L28).
+3. No part covers these on a device, only native tests: a set logged again after an untick (F15), a watch set that ends a pause (N13), the button on the card of the watch (N12). No test at all covers the opened Plus lock (L28).
 4. Battery: only the dimmed rest screen was looked at in the cloud (battery round 51499661335). Not measured on a real watch.
 
 ## The owner's 2-minute check (after the release, with his watch)

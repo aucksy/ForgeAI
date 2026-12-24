@@ -2915,6 +2915,12 @@ uf510_play() {
   uf510_shade rel-f510-1-rest-card
   uf510_watch send s2 --item item2b --w 62.5 --r 8 || return 1
   uf510_watch item item3 --set 3 --w 62.5 --r 8 --row-not item2 || return 1
+  # The end of a rest that began with the app closed rings one time (N17): Android itself says which alert made the last
+  # sound. One minute on, so that the part waits for the end of the rest only and not for all of it.
+  uf510_watch ring start || return 1
+  uf510_clock_on 1 || return 1
+  uf510_watch ring end || return 1
+  uf510_notif notif-uf510-2.txt over-is rest-over-sound alarm sound || return 1
   # More than an hour later (F13): the phone still names the next set, and shows its rest card and no note.
   uf510_clock_on 62 || return 1
   uf510_watch send s3 --item item3 --w 62.5 --r 7 --since s2 --min 3600 --max 9000 || return 1
@@ -2947,8 +2953,11 @@ uf510_play() {
   uf510_watch send s5 --item item5 --w 62.5 --r 5 || return 1
   uf510_watch item item6 --set 6 --of 7 --w 62.5 --r 5 --row-not item5 || return 1
   uf510_notif notif-uf510-6.txt rest-up "Rest " "$n, set 6" || return 1
+  uf510_watch button b6 --item item6 --w 62.5 --r 5 || return 1
   uf510_end_app || return 1  # the Done started a process of its own; the next look must see the opened app
   uf510_open_app || return 1
+  # The app is open in that rest: "Complete set" means the app's own numbers now, and the rest runs on (N12).
+  uf510_watch button b6app --item item6 --w 62.5 --r 5 --by-app b6 || return 1
   uf510_watch item item6b --set 6 --of 7 --filled --w 62.5 --r 5 --row-as item6 || return 1
   uf510_ended_app || return 1
 }

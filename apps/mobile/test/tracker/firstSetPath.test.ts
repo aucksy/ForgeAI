@@ -472,6 +472,35 @@ describe('R-1164: the phone app was closed', () => {
     expect(ticks).toEqual([]);
   });
 
+  // ClosedAppDoneTest.kt (F15) proves the phone's part: a plan that names the set again lets a new Done for it count.
+  it('F15: he unticks set 1 on the phone and closes the app; the plan names it again, and his new Done is saved with the new numbers', async () => {
+    vi.setSystemTime(PATH.queue1[0].at + 60_000);
+    queue = PATH.queue1;
+    openApp(PATH.input);
+    await saved();
+    expect(queue).toBeNull();
+    expect(inStore('b1')).toEqual(sent(PATH.message1));
+
+    useActiveWorkout.getState().toggleDone('bench', 'b1');
+    await saved();
+    expect(doneKeys()).toEqual([]);
+    const { card, plan } = postCard({ ...PATH.input, exercises: exercisesNow() });
+    expect(card.done?.setKey).toBe('b1');
+    expect((plan as LivePlan).steps[0].setKey).toBe('b1');
+
+    const at = PATH.queue1[0].at + 5 * 60_000;
+    const left = exercisesNow();
+    vi.setSystemTime(at + HOUR);
+    queue = [queuedOf({ ...PATH.message1, log: { w: 65, r: 5, rpe: 9, unit: 'kg', at } }, at)];
+    openApp({ ...PATH.input, exercises: left });
+    await saved();
+    expect(queue).toBeNull();
+    expect(inStore('b1')).toEqual({ done: true, weightKg: 65, reps: 5, rpe: 9, doneAt: at });
+    expect(doneKeys()).toEqual(['b1']);
+    expect(ticks).toEqual([]);
+    expect(opens).toEqual([]);
+  });
+
   it('queueAll: four sets, each with its own numbers and its own time, in order; a second read changes nothing', async () => {
     vi.setSystemTime(PATH.queueAll[3].at + HOUR);
     expect(parseQueuedTicks(JSON.stringify(PATH.queueAll))).toEqual(PATH.queueAll.map((q, i) => ({ ...q, log: { w: null, ...MESSAGES[i].log } })));
