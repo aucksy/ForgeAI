@@ -304,6 +304,9 @@ async function sendBatch(
 
 export type BringBack = { ok: true; result: ApplyResult & { keptLocal: number; onServer: number } } | { ok: false; failure: SendFailure | 'demo' };
 
+/** R-1132: the last read of the whole copy failed for no internet (this run only; Settings names it while a bring-back waits). */
+let readOffline = false;
+
 /** The whole copy, a page at a time (paged on the rows the server sent, readable or not). */
 export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
   const api = await copyApi();
@@ -312,12 +315,16 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
   let afterId = '';
   for (let page = 0; page < 200; page++) {
     const r = await api.get(afterKind, afterId, PAGE);
-    if (!r.ok) return r;
+    if (!r.ok) {
+      readOffline = r.failure === 'offline';
+      return r;
+    }
     all.push(...r.data.items);
     if (r.data.rows < PAGE || !r.data.last) break;
     afterKind = r.data.last.kind;
     afterId = r.data.last.id;
   }
+  readOffline = false;
   return { ok: true, data: all };
 }
 
@@ -677,6 +684,8 @@ export interface CopyStatus {
   reason: 'offline' | 'signed-out' | 'server' | 'refused' | null;
   /** R-1132 D2: too long for the account, so on this phone only (null = none). */
   tooLong: TooLong | null;
+  /** R-1132: the saved copy must come back before anything here is sent, so nothing says "saved" yet (null = no). */
+  mergePending: 'offline' | 'soon' | null;
 }
 
 /**
@@ -703,5 +712,6 @@ export async function copyStatus(): Promise<CopyStatus> {
     full: (await getMeta(COPY_FULL_KEY)) === '1',
     reason: await waitingReason(),
     tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
+    mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : readOffline ? 'offline' : 'soon',
   };
 }

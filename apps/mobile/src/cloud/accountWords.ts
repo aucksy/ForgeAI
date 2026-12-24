@@ -89,7 +89,7 @@ export function deleteAccountBody(appleSubscription: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null; mergePending?: 'offline' | 'soon' | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
@@ -99,6 +99,11 @@ export function copyStatusLine(
     // R-942: the internet is named only when the internet was the reason; the last save is said too.
     const line =
       s.reason === 'offline' ? ACCOUNT_WORDS.waiting(s.waiting) : s.reason === 'refused' ? ACCOUNT_WORDS.refusedWaiting(s.waiting) : ACCOUNT_WORDS.notSavedYet(s.waiting);
+    return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
+  }
+  if (s.mergePending) {
+    // R-1132: what is new here waits for the saved copy to come back; how much is not known, so no count and no "saved".
+    const line = s.mergePending === 'offline' ? copyFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
   if (s.tooLong) {

@@ -45,6 +45,11 @@ describe('the status line', () => {
     expect(copyStatusLine({ ...S, needsSignIn: true, tooLong }, when)).toBe(ACCOUNT_WORDS.needsSignIn);
     expect(copyStatusLine({ ...S, full: true, tooLong }, when)).toBe(ACCOUNT_WORDS.full);
     expect(copyStatusLine({ ...S, lastAt: 5, tooLong: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
+    // R-1132: a full bring-back still to come: never "saved", also with a too-long workout; what waits is named first.
+    expect(copyStatusLine({ ...S, lastAt: 5, mergePending: 'offline', tooLong }, when)).toBe(`${copyFailureWords('offline')} Last saved: at 5.`);
+    expect(copyStatusLine({ ...S, mergePending: 'soon' }, when)).toBe(ACCOUNT_WORDS.notCopiedYet);
+    expect(copyStatusLine({ ...S, waiting: 2, mergePending: 'offline' }, when)).toBe(ACCOUNT_WORDS.notSavedYet(2));
+    expect(copyStatusLine({ ...S, lastAt: 5, mergePending: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
   });
 
   it('the kept count: a value that cannot be read means none', () => {

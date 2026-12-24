@@ -1052,4 +1052,23 @@ describe('two phones with one account', () => {
     expect(server.live('w')).toHaveLength(3);
     expect(queued()).toEqual([]);
   });
+
+  it('a full bring-back waits and there is no internet: Settings does not say "saved", and says it again after it', async () => {
+    const { server, sync } = await copied(2);
+    const { copyStatusLine, copyFailureWords, ACCOUNT_WORDS } = await import('@/cloud/accountWords');
+    const { forgetCopiedState } = await import('@/cloud/copyLocal');
+    const line = async (): Promise<string> => copyStatusLine(await sync.copyStatus(), () => 'now');
+    expect(await line()).toBe(ACCOUNT_WORDS.allCopied('now'));
+    await forgetCopiedState((await import('@/db')).getDb());
+    await workout(T + 9 * DAY, [[BENCH, 99, 5]]);
+    expect(await line()).toBe(`${ACCOUNT_WORDS.notCopiedYet} Last saved: now.`);
+    online(server, false);
+    await sync.copyNow('no internet', { force: true });
+    expect(await sync.copyStatus()).toMatchObject({ waiting: 0, mergePending: 'offline' });
+    expect(await line()).toBe(`${copyFailureWords('offline')} Last saved: now.`);
+    online(server, true);
+    await sync.copyNow('internet', { force: true });
+    expect(server.live('w')).toHaveLength(3);
+    expect(await line()).toBe(ACCOUNT_WORDS.allCopied('now'));
+  });
 });

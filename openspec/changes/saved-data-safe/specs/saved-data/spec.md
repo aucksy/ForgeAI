@@ -83,6 +83,10 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** the account holds each workout two times, once from each phone, and a bring-back runs
 - **THEN** each workout is on the phone one time and in the account one time
 
+#### Scenario: a full bring-back waits and there is no internet
+- **WHEN** a backup was restored or a member signed in, the saved copy could not be read yet, and the member opens Settings
+- **THEN** the line does not say that the workouts are saved; it says that there is no internet, and after the bring-back it says saved again
+
 #### Scenario: a workout that grew too long
 - **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
 - **THEN** the phone keeps its long version
