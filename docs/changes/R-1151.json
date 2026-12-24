@@ -1,0 +1,93 @@
+{
+  "id": "R-1151",
+  "title": "With Same routine, Previous shows your newest numbers when you have not done the exercise in that routine for 8 weeks",
+  "lane": "full",
+  "family": "PLAN-STATE-MISSING: a number that can come from two places had no state \"done here, but long ago\"",
+  "findings": [
+    "F350",
+    "R-938",
+    "R-1108",
+    "openspec/changes/previous-is-the-newest"
+  ],
+  "approved_by": "\"If most of the data issues and privacy issues and security issues, the serious ones are done, let's pick up the issues that I have shared from the backlog. Let's prioritize some of them too.\" (24 Dec 2026, about 20:10 IST, main chat; F350 is row 1 of the order)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/tracker/db/historyScope.ts",
+    "apps/mobile/src/tracker/db/exercisePrefs.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
+    "apps/mobile/src/tracker/store/targetStore.ts",
+    "apps/mobile/src/tracker/services/coachTargets.ts",
+    "apps/mobile/test/db/f350PreviousReal.test.ts",
+    "apps/mobile/test/db/historyScopeReal.test.ts",
+    "apps/mobile/test/tracker/historyScope.test.ts",
+    "apps/mobile/test/tracker/r951ActiveWorkout.test.ts",
+    "apps/mobile/qa/fixtures/qa-r951.csv",
+    "apps/mobile/qa/uat-rel-r951.yaml",
+    "apps/mobile/qa/uat-rel-r951-c-machine.yaml",
+    "apps/mobile/qa/uat-rel-r727-previous.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "deploy/panel/helpArticles.js",
+    "docs/system-map/features.json",
+    "docs/designs/R-951.md",
+    "docs/changes/R-1151.json",
+    "PROGRESS.md",
+    "openspec/changes/previous-is-the-newest/"
+  ],
+  "screens": [
+    "Workout in progress",
+    "Previous numbers (Settings)",
+    "Up next"
+  ],
+  "neighbour_screens": [
+    "Finish workout",
+    "Edit workout",
+    "Notification card",
+    "Watch: workout"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript only; no native file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/previous-is-the-newest/proposal.md, Root cause; every place that shows a previous number is listed in design.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new design: the same screen and card, only which workout the numbers come from; design.md D1 to D10"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/previous-is-the-newest/review.md: goldfish-critic, 24 Dec 2026, 21:30 IST: 4 A, 5 B, 4 C, all answered; B1 narrowed the same evening"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/db/f350PreviousReal.test.ts on the code of 810fed144, 24 Dec 2026, 22:03 IST: 18 of 30 green, 12 red with his picture's own numbers; r951ActiveWorkout 21 of 24. Small runner on the laptop, not vitest"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
