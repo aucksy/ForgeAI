@@ -246,7 +246,11 @@ export function startRestDone(deps: RestDoneDeps): () => void {
       let wrong = true;
       try {
         // Done again after "Not saved", while the app was opening: `handle` puts the new Done in its place and starts its rest.
-        if (q.byApp && again && again.at > q.at && rowOf(again) === rowOf(q) && decideRestDone(again, w, rowFill, Date.now()).do === 'tick') continue;
+        if (q.byApp && again && again.at > q.at && rowOf(again) === rowOf(q) && decideRestDone(again, w, rowFill, Date.now()).do === 'tick') {
+          // A set ticked after this one can change the hint, and then `handle` ticks nothing: `followRows` still knows the row.
+          failed.set(rowOf(q), q);
+          continue;
+        }
         const step = decideQueuedTick(q, w);
         if (step.do === 'tick') {
           // Its own moment (review fix): the workout's length and end time stay real.

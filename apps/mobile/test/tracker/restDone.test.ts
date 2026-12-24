@@ -1064,6 +1064,23 @@ describe('the request kept for the app', () => {
       expect(list).toBeNull();
     });
 
+    it('S7: Done again, but a set ticked in the same look changed the hint: he ticks and unticks it by hand, and no later look ticks it', async () => {
+      keepOnly([
+        { ...waitingSet('s3', 4_900_000, {}), log: undefined, byApp: true } as Kept,
+        waitingSet('s2', 4_910_000, { w: 90, r: 8, unit: 'kg' }),
+      ]);
+      pending = lateSet({ setKey: 's3', at: 4_950_000, log: undefined, values: '80|8||' });
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      expect(sets().map((s) => s.done)).toEqual([true, true, false]); // s2 went in with 90 kg, so the 80 of s3 is an old hint
+      tapRow('s3');
+      tapRow('s3');
+      frontListener('active');
+      await saved();
+      expect(sets()[2].done).toBe(false);
+      expect(list).toBeNull();
+    });
+
     describe('S8: a set that cannot be ticked', () => {
       const BAD_AT = 4_900_000;
       const breakFirst = (): void =>

@@ -684,6 +684,11 @@ const againFaults = (main: string): string[] => {
   if (!/val wait = WatchAsks\.wait\([^\n]*, again\)/.test(effect) || !effect.includes('delay(wait)')) {
     out.push('The effect of askNow has to hand `again` on to WatchAsks.wait, and to wait that long. What to do: put it back, or a second opening asks at once.');
   }
+  // K-ask-settings (24 Dec 2026): the saved workout counts before the screen draws it.
+  const calm = effect.indexOf('if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect');
+  if (calm < effect.indexOf('delay(wait)') || effect.indexOf('WatchAsks.settle(') < calm) {
+    out.push('`WatchAsks.stillCalm` has to stand after `delay(wait)` and before `WatchAsks.settle`. What to do: put it back, or a workout that opens MettleUp from the settings counts as an answer.');
+  }
   return out;
 };
 
@@ -699,9 +704,13 @@ describe('(f) a question waits for the workout at a second opening (R-1175, Q1)'
     const front = '    frontAt = SystemClock.elapsedRealtime()\n';
     const sample = (start: string, wait: string): string =>
       `  override fun onCreate() {\n    LaunchedEffect(calm, heldRead, linkAt, frontAt) {\n      ${wait}\n      askNow = true\n    }\n  }\n  override fun onStart() {\n${start}  }\n  override fun onStop() {\n  }\n`;
-    const good = 'val wait = WatchAsks.wait(if (linkAt > 0L) now - linkAt else null, again)\n      delay(wait)';
+    const waits = 'val wait = WatchAsks.wait(if (linkAt > 0L) now - linkAt else null, again)\n      delay(wait)\n';
+    const calm = '      if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect\n';
+    const good = `${waits}${calm}      if (WatchAsks.settle(prefs())) refreshAsks()`;
     expect(againFaults(sample(set + mark + front, good))).toEqual([]);
-    expect(againFaults(sample(set + mark + front, 'delay(WatchAsks.wait(if (linkAt > 0L) now - linkAt else null))'))).toHaveLength(1);
+    expect(againFaults(sample(set + mark + front, good.replace(', again)', ')')))).toHaveLength(1);
+    expect(againFaults(sample(set + mark + front, good.replace(calm, '')))).toHaveLength(1);
+    expect(againFaults(sample(set + mark + front, `${calm}      ${waits}      if (WatchAsks.settle(prefs())) refreshAsks()`))).toHaveLength(1);
     expect(againFaults(sample(mark + set + front, good))).toHaveLength(1); // then the first opening counts as the second one
     expect(againFaults(sample(front + set + mark, good))).toHaveLength(1);
     expect(againFaults(sample(set.replace(' && !boxOpen', '') + mark + front, good))).toHaveLength(1);
@@ -722,6 +731,9 @@ const heartFaults = (main: string): string[] => {
   if (other.length !== 1 || !code.includes('fun forgetHeart(') || !fnBody(code, 'forgetHeart').includes('heartHold = heartNow')) {
     out.push(`Only forgetHeart may clear the heart number (\`heartHold = heartNow\`); found: ${other.join(' / ') || 'nothing'}. What to do: call forgetHeart, or the newest reading and the screen say two things.`);
   }
+  if (!code.includes('bpmAgeMs = heartNow.ageMs(') || !code.includes('delay(heartNow.wakeInMs(')) {
+    out.push('The age of the number and its wake come from the newest reading (`heartNow`), not from the drawn one. What to do: put it back, or a steady pulse turns to "Reading…" after 10 seconds.');
+  }
   return out;
 };
 
@@ -734,8 +746,10 @@ describe('(f) the watch draws the heart line only for a new number (R-1175, H1)'
   it('finds a reading that is always written, and a second place that clears the number', () => {
     const line = '      if (draw) heartHold = next\n';
     const forget = '    heartNow = HeartHold()\n    heartHold = heartNow\n';
-    const good = `  private var heartHold by mutableStateOf(HeartHold())\n  override fun onCreate() {\n      val draw = heartNow.draws(next, t)\n      heartNow = next\n${line}  }\n  private fun forgetHeart() {\n${forget}  }\n`;
+    const good = `  private var heartHold by mutableStateOf(HeartHold())\n  override fun onCreate() {\n      val draw = heartNow.draws(next, t)\n      heartNow = next\n${line}      delay(heartNow.wakeInMs(t) ?: break)\n        bpmAgeMs = heartNow.ageMs(t),\n  }\n  private fun forgetHeart() {\n${forget}  }\n`;
     expect(heartFaults(good)).toEqual([]);
+    expect(heartFaults(good.replace('bpmAgeMs = heartNow', 'bpmAgeMs = heartHold'))).toHaveLength(1);
+    expect(heartFaults(good.replace('delay(heartNow', 'delay(heartHold'))).toHaveLength(1);
     expect(heartFaults(good.replace(line, '      heartHold = next\n')).length).toBeGreaterThan(0);
     expect(heartFaults(good.replace('heartNow.draws(next, t)', 'true'))).toHaveLength(1);
     expect(heartFaults(`${good}  private fun onHeartStatus() {\n    heartHold = HeartHold()\n  }\n`)).toHaveLength(1);
