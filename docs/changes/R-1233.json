@@ -1,0 +1,77 @@
+{
+  "id": "R-1233",
+  "title": "An email when somebody waits for MettleUp and HQ is closed (F565)",
+  "lane": "standard",
+  "family": "HQ alerts lived in the page only: a tab must be open; nothing on the server looked at what waits",
+  "findings": [
+    "openspec/changes/hq-mails-what-waits",
+    "FN-L14-hq-app-08",
+    "F565"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1233.json",
+    "deploy/hq/needsMail.js",
+    "deploy/hq/needsMail.test.mjs",
+    "deploy/hq/worker.js",
+    "apps/hq/public/app.js",
+    "apps/dashboard/e2e/hq-system-uat.spec.mjs",
+    "docs/system-map/features.json",
+    "openspec/changes/hq-mails-what-waits"
+  ],
+  "screens": [
+    "HQ > Needs you, card Alerts"
+  ],
+  "neighbour_screens": [
+    "HQ > System"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/hq-mails-what-waits/proposal.md, root cause"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/hq-mails-what-waits/review.md: 10 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/hq/needsMail.test.mjs: 17 of 17; nine faults put in on purpose are caught"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "the same review.md, plan and code",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
