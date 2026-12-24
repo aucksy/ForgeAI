@@ -1,6 +1,6 @@
 # Design: f467-robot-gyms-go
 
-## Evidence (read only, counts only)
+## Evidence (read only, counts only; how it was before this change)
 
 - Live, 23 Dec 2026 02:45 UTC: 91 gyms, all but 2 named "QA ..."; 0 is_test, 0 is_demo. Every "QA ..." gym over 1 hour old
   matched `_robot_gym_ids()`; 27 were younger. The rules took 11 ms.
@@ -23,7 +23,8 @@
   - after `g.paid_until is null`: `and g.plan is null and g.billing is null` (a lifetime plan has no end date);
   - a maker, added: `and (exists (select 1 from public.gym_staff s where s.gym_id = g.gym_id) or exists (select 1 from
     public.gym_owner_keys k where k.gym_id = g.gym_id))`. The kept staff rule already says every staff phone is a robot's.
-    Real sign-up always writes a staff row, so a gym without one can only be the tests' (demo_start_gym key);
+    Real sign-up always writes a staff row. A gym with an owner key and no staff row comes from demo_start_gym: our tests,
+    the website demo, or the panel's "turn on the shop" (startDemoGym). See "Risk taken" below;
   - staff rule, added: a `phone_waiting` that is not one of the 6 robot numbers also refuses the gym;
   - no real number anywhere. "Robot number" for people = last 10 digits match `^(987650|900000)`, the two made-up ranges the
     tests use. It replaces `not like '987650%'` for gym_members.phone and checkin_phone, and is added, as one `not exists`
@@ -88,6 +89,12 @@
 - D9 Industry practice: short-lived test data on a shared server is removed by a server-side job with an age limit, so a
   crashed or old test client cannot leave it behind.
 
+## Risk taken
+
+A gym made by the website demo or by the panel's "turn on the shop" is deleted after 7 hours when its name is exactly one of
+the 12 robot names and no real phone is in the places the rules read. The rules do not read the phones on shop orders
+or in gym_challenge_hits. Such a name ("QA UAT Gym") is not one a real gym picks, so no rule is added for it.
+
 ## Impact map
 
 | touched part | also used by | still-works scenario | test or flow that proves it |
@@ -101,7 +108,7 @@
 | The nightly copy at 21:30 UTC | HQ backup watch, restore drill | still works: the nightly copy after a clean-up is good (backup watch and restore unchanged) | CI restore drill; live /backup/status read in task 4.5 |
 | `hq_purge_qa_gyms` (not changed) | HQ nightly clean-up | still works: the nightly clean-up deletes only marked gyms | supabase/tests/0120 checks 4 |
 | scripts/ci/test_test_gym_mark.py, its ci.yml step | every push's quick checks, pre-push step list | still works: the quick step runs on every push and names what it reads | scripts/ci/test_step_reads.py |
-| qa_gyms.py, xj_server.py words | run-device-qa.sh, run-journeys.sh, run-conditions.sh, uat_gym.py | still works: test runs make and list their gyms as before (device-qa, journeys, conditions, uat_gym) | python compile check in CI; the CI journeys jobs of the landing run |
+| qa_gyms.py, xj_server.py words | run-device-qa.sh, run-journeys.sh, run-conditions.sh, uat_gym.py | still works: test runs make and list their gyms as before (device-qa, journeys, conditions, uat_gym) | scripts/ci/test_test_gym_mark.py (it runs uat_gym.py setup, qa_gyms.py make and cleanup, and reads the list); the CI journeys jobs of the landing run |
 
 ## Who sees what
 

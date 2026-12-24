@@ -29,11 +29,13 @@
     "openspec/changes/f467-robot-gyms-go/design.md",
     "openspec/changes/f467-robot-gyms-go/review.md",
     "openspec/changes/f467-robot-gyms-go/tasks.md",
+    "openspec/changes/f467-robot-gyms-go/verify.md",
     "openspec/changes/f467-robot-gyms-go/specs/test-gyms/spec.md",
     "scripts/ci/test_cloud_checks_guard_main.py",
     "scripts/ci/test_test_gym_mark.py",
     "supabase/migrations/0172_remove_robot_gyms.sql",
     "supabase/migrations/0174_robot_gyms_go.sql",
+    "supabase/tests/0120_test_gym_mark.sql",
     "supabase/tests/0172_remove_robot_gyms.sql",
     "supabase/tests/0174_robot_gyms_go.sql"
   ],

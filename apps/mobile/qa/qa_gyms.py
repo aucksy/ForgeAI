@@ -39,15 +39,6 @@ import uat_logo  # noqa: E402  (the sample logo and its upload)
 BRAND = {"p_accent": "#F7D411", "p_bg": "#0A0A0C", "p_heading": "bold-italic"}
 
 
-def made_list():
-    return xj.state_dir() / "made-gyms.jsonl"
-
-
-def remember(slot, code, name, kind):
-    with open(made_list(), "a", encoding="utf-8") as f:
-        f.write(json.dumps({"slot": slot, "joinCode": code, "name": name, "kind": kind}) + "\n")
-
-
 def make(slot, kind, name):
     # F467: only a name the clean-up knows; the server deletes them once 7 hours old.
     if not xj.known_robot_name(name):
@@ -64,7 +55,7 @@ def make(slot, kind, name):
     st = {"slot": slot, "gymId": g["gymId"], "name": g.get("name") or name, "joinCode": g["joinCode"],
           "key": key, "kind": kind, "session": False, "orders": {}}
     xj.save(slot, st)
-    remember(slot, st["joinCode"], st["name"], kind)
+    xj.remember(slot, st["joinCode"], st["name"], kind)
     shop = xj.rpc("owner_products", {"p_key": key}) or []
     said = f"{len(shop)} products"
     if kind == "brand":
@@ -94,7 +85,7 @@ def register(slot, code, name, with_session):
             return 1
         st["key"] = key
     xj.save(slot, st)
-    remember(slot, code, name, st["kind"])
+    xj.remember(slot, code, name, st["kind"])
     print(f"QA GYM {slot}: '{name}' code {code} registered for the clean-up")
     return 0
 
@@ -116,8 +107,8 @@ def cleanup(out_dir):
             st["signedOut"] = True
             xj.save(st.get("slot") or p.stem, st)
     seen = set()
-    if made_list().exists():
-        for row in made_list().read_text(encoding="utf-8").splitlines():
+    if xj.made_list().exists():
+        for row in xj.made_list().read_text(encoding="utf-8").splitlines():
             try:
                 r = json.loads(row)
             except ValueError:
@@ -126,15 +117,6 @@ def cleanup(out_dir):
                 continue
             seen.add(r.get("joinCode"))
             lines.append(f"{r.get('joinCode')}\t{r.get('name')}\t{r.get('kind')}")
-    # The uat part's own gym (uat_gym.py) is made through xj_server: listed from its state file.
-    for p in sorted(xj.state_dir().glob("*.json")):
-        try:
-            st = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if st.get("joinCode") and st["joinCode"] not in seen:
-            seen.add(st["joinCode"])
-            lines.append(f"{st['joinCode']}\t{st.get('name')}\tonline")
     text = ("# Gyms this run made on the LIVE server (join code, name, kind). The server deletes them\n"
             "# once 7 hours old (4 times a day); HQ hides them until then.\n"
             + "".join(l + "\n" for l in lines))
