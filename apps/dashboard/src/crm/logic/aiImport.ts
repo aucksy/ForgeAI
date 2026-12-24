@@ -41,13 +41,26 @@ export const AI_SURE = 0.6;
 // ---------------------------------------------------------------- hiding private details
 
 const EMAIL = /[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+/g;
-/** R-1241: also with Hindi digits, and with a space or a dash between (then with the P of a person as 4th letter). */
-const PAN = /\b(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|[A-Za-z]{3}[Pp][A-Za-z][\s-]{0,2}\p{Nd}{4}[\s-]{0,2}[A-Za-z])\b/gu;
+/** R-1241: also with Hindi digits, and with a space, a dash of any length, a dot or a slash between: then with the P of a person as 4th letter, and no amount or year ("DEEPA/1500/M"). */
+const PAN =
+  /\b(?:[A-Za-z]{5}\p{Nd}{4}[A-Za-z]|[A-Za-z]{3}[Pp][A-Za-z][\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}(?!\d\d00|20\d\d)\p{Nd}{4}[\s\-./\u2010-\u2015\u2212\u200b-\u200f\u2060]{0,3}[A-Za-z])\b/gu;
 /**
  * A run of digits in ANY script (Devanagari ९८७६…, too) with spaces, dashes, dots, slashes or
- * brackets between them: "98765/43210" and "9876.54.3210" are one run (review of #47).
+ * brackets between them: "98765/43210" and "9876.54.3210" are one run (review of #47). R-1241: marks that
+ * nobody sees too.
  */
-const DIGIT_RUN = /\+?\p{Nd}(?:[\p{Nd}\s\-()./]*\p{Nd})?/gu;
+const DIGIT_RUN = /\+?\p{Nd}(?:[\p{Nd}\s\-()./\u200b-\u200f\u2060]*\p{Nd})?/gu;
+/**
+ * R-1241: "2345,6789,0124", "2345_6789_0124", and with long dashes, also a mobile "98290–12345". Only these shapes: a comma
+ * and a long dash stand in amounts and dates too ("1,50,000", "1500–2500", "01–04–2026").
+ */
+const BY_MARK =
+  /(?<!\p{Nd})(?:\p{Nd}{4}\s?(?:([,_])\s?\p{Nd}{4}\s?\1|[\u2010-\u2015\u2212]\s?\p{Nd}{4}\s?[\u2010-\u2015\u2212])\s?\p{Nd}{4}|[6-9]\d{4}\s?[\u2010-\u2015\u2212]\s?\d{5})(?!\p{Nd})/gu;
+/** Fees or years, not one number: "4500,1500,3000", "2024–2025–2026". */
+const feesOrYears = (run: string) => {
+  const groups = run.match(/\d{4}/g) ?? [];
+  return groups.length === 3 && (/^20/.test(groups[0]!) || groups.every((g) => g.endsWith('0')));
+};
 const ONE_DIGIT = /\p{Nd}/u;
 const DATE_SHAPE = /^(\p{Nd}{1,4})[-./](\p{Nd}{1,2})[-./](\p{Nd}{1,4})$/u;
 /** The zero of each common digit script (ASCII, Arabic-Indic, Devanagari, Bengali … full-width). */
@@ -90,13 +103,14 @@ export function maskCell(value: unknown): string {
   let s = cellText(value).replace(/\s+/g, ' ').trim();
   s = s.replace(EMAIL, '[email]');
   s = s.replace(PAN, '[PAN]');
-  s = s.replace(DIGIT_RUN, (run) => {
+  const hide = (run: string) => {
     const digits = [...run].filter((ch) => ONE_DIGIT.test(ch));
     if (digits.length < 7) return run;
     const parts = run.trim().split(/\s+[-–]\s+|\s+/).filter(Boolean);
     if (parts.length > 0 && parts.every(isRealDate)) return run;
     return `${digits.slice(0, 2).join('')}${'X'.repeat(digits.length - 4)}${digits.slice(-2).join('')}`;
-  });
+  };
+  s = s.replace(BY_MARK, (run) => (feesOrYears(run) ? run : hide(run))).replace(DIGIT_RUN, hide);
   return s.length > MAX_CELL ? `${s.slice(0, MAX_CELL - 1)}…` : s;
 }
 

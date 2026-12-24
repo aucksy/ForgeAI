@@ -28,9 +28,19 @@ object WatchAsks {
 
   /**
    * How long a question still waits when the phone's link opened the app [sinceLink] ms ago (null = no link): the
-   * workout can come a moment later, and a question would flash up before the first set. PURE.
+   * workout can come a moment later, and a question would flash up before the first set. R-1175, [again]: MettleUp was
+   * opened again on a screen that was kept: 3 seconds, as for the question about steps, because a new workout can still
+   * be on its way. PURE.
    */
-  fun wait(sinceLink: Long?): Long = if (sinceLink == null) 0L else maxOf(0L, StepsRule.ASK_AFTER_LINK_MS - sinceLink)
+  fun wait(sinceLink: Long?, again: Boolean = false): Long =
+    maxOf(if (again) StepsRule.ASK_AFTER_MS else 0L, if (sinceLink == null) 0L else StepsRule.ASK_AFTER_LINK_MS - sinceLink)
+
+  /**
+   * R-1175: is this start a second opening, for [wait]? [opened]: this screen was up before. Not when he is back from the
+   * watch's own Allow box ([boxOpen] still says that it stood over MettleUp) or from its settings for a question
+   * ([sentKey], see [sent]): the next question then comes at once. PURE.
+   */
+  fun reopened(opened: Boolean, boxOpen: Boolean, sentKey: String?): Boolean = opened && !boxOpen && sentKey == null
 
   /**
    * Did the member answer the watch's own box? A box that was closed for him (a workout opened MettleUp) gives an empty
@@ -75,6 +85,17 @@ object WatchAsks {
   /** A workout opened: what he did in the watch's settings is no answer. */
   fun dropSent(p: SharedPreferences) {
     if (p.contains(KEY_SENT)) p.edit().remove(KEY_SENT).apply()
+  }
+
+  /**
+   * Is there no workout in the saved state either? A workout that brings MettleUp to the front is saved a moment before
+   * the screen draws it. Without this look, that drawing would count him as back from the settings ([settle]), and the
+   * question would be lost (cloud watch, 24 Dec 2026, K-ask-settings). false also drops what [sent] kept.
+   */
+  fun stillCalm(ctx: Context): Boolean {
+    if (!WatchState.workoutOpen(ctx) && !WatchState.lastLocked(ctx)) return true
+    dropSent(ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE))
+    return false
   }
 
   /**

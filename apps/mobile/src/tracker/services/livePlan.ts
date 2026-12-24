@@ -20,19 +20,43 @@
  */
 import type { UnitSystem } from '@/lib/units';
 
-import { hasReps } from '../engine/logTypes';
+import { hasReps, hasWeight } from '../engine/logTypes';
 import { setWordsForm } from '../lib/previousSource';
-import type { DraftExercise, DraftSet } from '../store/activeWorkoutStore';
-import { liveCardContent, type WatchLines, type WatchOpts } from './liveCard';
+import { carriedForSet, prevForSet, type DraftExercise, type DraftSet } from '../store/activeWorkoutStore';
+import { boxWeight, liveCardContent, type WatchLines, type WatchOpts } from './liveCard';
 import type { RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
 import { tickValues } from './setTick';
 
-/** The set above whose numbers an empty row takes once they are logged on the watch, and the words for them (`setWordsForm`). */
+/** R-1172: what a row with numbers does when the set above was done with other numbers. The answers of the app's own rule. */
+export interface PlanCarry {
+  /** The numbers that the plan ticked for the set above, as its boxes show them (null = no box, or empty). */
+  w: number | null;
+  r: number | null;
+  /** The reps this row asks for at the Target's weight; null = the reps of the set above. */
+  goal: number | null;
+  /** The Target's weight as the boxes show it: a lighter weight asks for more reps (`goalAtWeight`); null = no such sum. */
+  target: number | null;
+  /** At the weight of this row's own previous set: its goal there, and never fewer than `least`; null = no previous set. */
+  own: { w: number | null; goal: number; least: number } | null;
+  /** So many reps a row may ask for above what was just done, up to its plan (R-576): 2, or 0. */
+  extra: number;
+}
+
+/** The set above whose numbers a row takes once they are logged on the watch, and the words for them (`setWordsForm`). */
 export interface PlanFrom {
   setKey: string;
   w: string | null;
   bare: string | null;
+  /** R-1172, rows with numbers only: when and how they change; absent = an empty row, which copies the set above. */
+  carry?: PlanCarry;
+}
+
+/** The app's rule for the questions: the row's hint without extra reps, how many extra reps a row may get, and the Target's weight (kg). */
+export interface CarryRule {
+  fill: RowFill;
+  extra: (ex: DraftExercise) => number;
+  target: (ex: DraftExercise) => number | null;
 }
 
 /** One row of the plan. `exKey` null = "All sets done" (nothing left). */
@@ -56,7 +80,10 @@ export interface PlanStep {
   watch: WatchLines | null;
   /** Seconds of rest after this row is ticked (0 = none). */
   rest: number;
-  /** R-1164, open rows only: where the numbers of this empty row come from; null = he sets them himself. */
+  /**
+   * R-1164, an open row: where the numbers of this empty row come from; null = he sets them himself. R-1172, a row with
+   * numbers: the set above that can change them (`carry`); absent = it keeps its own.
+   */
   from?: PlanFrom | null;
 }
 
@@ -77,6 +104,8 @@ export function livePlan(
   defaultRestSec: number,
   imageFor: (exKey: string) => string | null = () => null,
   opts: WatchOpts = {},
+  /** R-1172: the app's rule for a next set after other numbers than planned; null = each row keeps its planned numbers. */
+  carry: CarryRule | null = null,
 ): LivePlan | null {
   if (w.startedAt == null || w.exercises.length === 0) return null;
   let exercises: DraftExercise[] = [...w.exercises];
@@ -86,10 +115,13 @@ export function livePlan(
   const steps: PlanStep[] = [];
   // R-1164: the open rows so far (their numbers come later, from the watch).
   const openKeys = new Set<string>();
+  // R-1172: the numbers of each row so far, as the boxes of its step show them.
+  const shown = new Map<string, { w: number | null; r: number | null }>();
   for (let i = 0; i < PLAN_MAX_ROWS; i += 1) {
     const card = liveCardContent({ startedAt: w.startedAt, exercises, workoutName: w.workoutName }, fillFor, units, opts);
     const d = card.done;
     const base = { title: card.title, text: card.text, image: card.exKey ? imageFor(card.exKey) : null, watch: card.watch ?? null };
+    const boxes = { w: base.watch?.entry?.w ?? null, r: base.watch?.entry?.r ?? null };
     if (!d) {
       steps.push({ exKey: null, setKey: null, open: false, values: null, label: null, ...base, rest: 0 });
       break;
@@ -110,6 +142,7 @@ export function livePlan(
       const above = onWatch ? fromAbove(ex, s, openKeys) : null;
       const from = above && ex ? { setKey: above, ...setWordsForm(ex.logType ?? 'weight_reps', units, ex.loadMode ?? 'one') } : null;
       steps.push({ exKey: d.exKey, setKey: d.setKey, open: true, values: null, label: card.label, ...base, watch: withRest(base.watch, rest), rest, from });
+      if (s) shown.set(s.key, boxes);
       if (!onWatch) break;
       openKeys.add(s.key);
       exercises = after;
@@ -118,27 +151,82 @@ export function livePlan(
     if (!ex || !s) break;
     const out = tickValues(ex.logType ?? 'weight_reps', s, fillFor(ex, s.key));
     if (!out.ok) break;
+    // R-1172: asked before this row is ticked in the copy.
+    const from = carry ? carryFrom(ex, s, shown, carry, units) : null;
     clock += 1;
     const ticked = { ...s, done: true, doneAt: clock, weightKg: out.weightKg, reps: out.reps, durationSec: out.durationSec, distanceM: out.distanceM };
     exercises = exercises.map((e) => (e.key === ex.key ? { ...e, sets: e.sets.map((x) => (x.key === s.key ? ticked : x)) } : e));
     const rest = afterSetCompleted(exercises, ex.key, s.key, defaultRestSec).restSec ?? 0;
     // Watch logging: the watch also learns the rest after this row (it starts it itself if the phone
     // cannot be reached when the set is logged there).
-    steps.push({ exKey: d.exKey, setKey: d.setKey, open: false, values: d.values, label: card.label, ...base, watch: withRest(base.watch, rest), rest });
+    steps.push({ exKey: d.exKey, setKey: d.setKey, open: false, values: d.values, label: card.label, ...base, watch: withRest(base.watch, rest), rest, ...(from ? { from } : {}) });
+    shown.set(s.key, boxes);
   }
   return { workout: w.startedAt, steps };
 }
 
-/** The set above whose numbers this empty row takes, while nobody knows them yet (the "typed above" rule of `fillForSet`). PURE. */
-function fromAbove(ex: DraftExercise, s: DraftSet, openKeys: ReadonlySet<string>): string | null {
-  if (s.isWarmup || s.setType === 'drop' || s.weightKg != null || s.reps != null) return null;
-  const at = ex.sets.findIndex((x) => x.key === s.key);
-  for (let k = at - 1; k >= 0; k -= 1) {
+/** The set above whose numbers a row takes: for a working set the nearest working set, for a drop set only a drop set right above it. PURE. */
+function aboveOf(ex: DraftExercise, s: DraftSet): DraftSet | null {
+  if (s.isWarmup || s.weightKg != null || s.reps != null) return null;
+  for (let k = ex.sets.findIndex((x) => x.key === s.key) - 1; k >= 0; k -= 1) {
     const a = ex.sets[k];
-    if (a.isWarmup || a.setType === 'drop') continue;
-    return openKeys.has(a.key) ? a.key : null;
+    if (a.isWarmup) continue;
+    if (s.setType === 'drop') return a.setType === 'drop' ? a : null;
+    if (a.setType !== 'drop') return a;
   }
   return null;
+}
+
+/** The set above whose numbers this empty row takes, while nobody knows them yet (the "typed above" rule of `fillForSet`). PURE. */
+function fromAbove(ex: DraftExercise, s: DraftSet, openKeys: ReadonlySet<string>): string | null {
+  const a = aboveOf(ex, s);
+  return a && openKeys.has(a.key) ? a.key : null;
+}
+
+/** More reps than any goal, so the answer is the row's own goal and never what "was just done". */
+const MANY = 999;
+/** Heavier than any Target (kg), so the answer is the goal at the Target's weight. */
+const HEAVY = 99_999;
+
+/**
+ * R-1172: where a row with numbers takes other ones from, when the set above it is done with other numbers than the plan
+ * ticked: the app's own rule answers a few "what if" questions here, so the phone's native part needs only the short sum
+ * in OfflinePlan.kt `carried` (test/fixtures/numbers-carry.json runs through both). Null = the row keeps its numbers. PURE.
+ */
+function carryFrom(
+  ex: DraftExercise,
+  s: DraftSet,
+  shown: ReadonlyMap<string, { w: number | null; r: number | null }>,
+  rule: CarryRule,
+  units: UnitSystem,
+): PlanFrom | null {
+  const lt = ex.logType ?? 'weight_reps';
+  const a = hasReps(lt) ? aboveOf(ex, s) : null;
+  const was = a ? shown.get(a.key) : undefined;
+  if (!a || !was) return null; // ticked before this plan: the row shows its numbers already
+  const box = hasWeight(lt);
+  const at = (weightKg: number, reps: number): ReturnType<RowFill> =>
+    rule.fill({ ...ex, sets: ex.sets.map((x) => (x.key === a.key ? { ...x, weightKg, reps } : x)) }, s.key);
+  const far = box ? HEAVY : 0;
+  const other = at(far, MANY);
+  if (!other || Math.abs(other.weightKg - far) > 1e-6) return null; // a weight of its own
+  const goal = other.reps >= MANY ? null : Math.round(other.reps);
+  const target = goal != null && lt === 'weight_reps' ? rule.target(ex) : null;
+  const prev = prevForSet(ex, s.key) ?? carriedForSet(ex, s.key);
+  const prevKg = box ? (prev?.weightKg ?? 0) : 0;
+  const high = prev && prev.reps > 0 ? at(prevKg, MANY) : null;
+  const low = high ? at(prevKg, 1) : null;
+  return {
+    setKey: a.key,
+    ...setWordsForm(lt, units, ex.loadMode ?? 'one'),
+    carry: {
+      ...was,
+      goal,
+      target: target != null ? boxWeight(target, units) : null,
+      own: high && low ? { w: box ? boxWeight(prevKg, units) : null, goal: Math.round(high.reps), least: Math.round(low.reps) } : null,
+      extra: rule.extra(ex),
+    },
+  };
 }
 
 /** The watch lines with the rest after the row filled in. PURE. */

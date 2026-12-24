@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: No ID number leaves the gym's own file
-The member import MUST NOT save an Aadhaar or PAN number on a member when it is written in a usual way (any script; spaces, dashes, dots or slashes between the groups), and MUST NOT copy one into the file of skipped rows.
+The member import MUST NOT save an Aadhaar or PAN number on a member when it is written in a usual way (any script; spaces, dashes of any length, dots or slashes between the groups; for an Aadhaar number commas or low lines too), and MUST NOT copy one into the file of skipped rows, also not inside the reason.
 
 #### Scenario: Hindi digits
 - WHEN a note says "Aadhaar २३४५ ६७८९ ०१२४"
@@ -11,7 +11,11 @@ The member import MUST NOT save an Aadhaar or PAN number on a member when it is 
 
 #### Scenario: dots or slashes
 - WHEN the number is written 2345.6789.0124 or 2345/6789/0124
-- THEN it is cut out too
+- THEN it is cut out too, also with a space around each mark, and also when its last group looks like a year (2345/6789/1904)
+
+#### Scenario: long dashes, commas or low lines
+- WHEN a cell says "2345–6789–0124", "2345,6789,0124" or "ABCPE–1234–F"
+- THEN it is cut out, and the AI is not shown it
 
 #### Scenario: right after another number
 - WHEN a note says "1500 2345 6789 0124"
@@ -23,7 +27,7 @@ The member import MUST NOT save an Aadhaar or PAN number on a member when it is 
 
 #### Scenario: the file of skipped rows
 - WHEN a skipped row has an ID number in its own box, and one inside a note
-- THEN "[ID number removed]" stands in both places
+- THEN "[ID number removed]" stands in both places, and also in the reason when that quotes the number
 
 #### Scenario: a column of ID numbers with a typing error in it
 - WHEN one number in the Aadhaar column has a wrong digit and its row is skipped
@@ -34,7 +38,7 @@ The member import MUST NOT save an Aadhaar or PAN number on a member when it is 
 - THEN it is cut out, and the AI is not shown it
 
 #### Scenario: a receipt number or fees that look alike
-- WHEN a note says "2025/2026/0124" or "2500/3000/2500"
+- WHEN a note says "2025/2026/0124", "2025 - 2026 - 0124", "2500/3000/2500", "3500/1250/2250", "1000 2000 1000 1000", "DEEPA/1500/M" or "STEPS 8000 A DAY"
 - THEN it stays as it was typed
 
 #### Scenario: other long numbers

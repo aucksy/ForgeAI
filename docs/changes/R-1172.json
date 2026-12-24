@@ -1,15 +1,14 @@
 {
  "id": "R-1172",
  "framework": 3,
- "title": "The next set on the watch takes the weight they really used, also with the phone app closed; no watch set is lost, no older message wins",
+ "title": "The next set on the watch takes the weight they really used, also with the phone app closed; no older message wins",
  "lane": "full",
- "family": "With the phone app closed, the phone's native part acts on what the app worked out before: it must follow what really happened (other numbers, a save that did not come, two threads)",
+ "family": "With the phone app closed, the phone's native part acts on what the app worked out before: it must follow what really happened (other numbers, two threads)",
  "findings": [
   "openspec/changes/watch-numbers-carry",
   "docs/OWNER-INBOX.md F512",
   "docs/OWNER-INBOX.md F513",
-  "docs/OWNER-INBOX.md F514",
-  "docs/OWNER-INBOX.md F515"
+  "docs/OWNER-INBOX.md F514"
  ],
  "touches": [
   "screen",
@@ -43,28 +42,26 @@
   "apps/mobile/src/tracker/services/livePlan.ts",
   "apps/mobile/src/tracker/services/liveCard.ts",
   "apps/mobile/src/tracker/services/restDoneRun.ts",
-  "apps/mobile/src/tracker/services/restCard.ts",
   "apps/mobile/src/tracker/services/workoutPresence.ts",
   "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflinePlan.kt",
   "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
-  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
   "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
   "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
   "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/NumbersCarryTest.kt",
   "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
   "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/RestCardNoteTest.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
   "apps/mobile/test/fixtures/numbers-carry.json",
   "apps/mobile/test/tracker/numbersCarry.test.ts",
   "apps/mobile/test/tracker/offlineTick.test.ts",
-  "apps/mobile/test/tracker/restDone.test.ts",
-  "apps/mobile/test/tracker/firstSetPath.test.ts",
   "apps/mobile/qa/run-device-qa.sh",
   "apps/mobile/qa/watch_done.py",
   "apps/mobile/qa/uat-rel-f510-c.yaml",
-  "scripts/ci/watch_feel.sh",
   "openspec/changes/watch-numbers-carry/",
+  "openspec/changes/watch-numbers-carry/review.md",
   "docs/system-map/features.json",
   "docs/OWNER-INBOX.md",
   "PROGRESS.md",
@@ -80,8 +77,8 @@
    "evidence": "openspec/changes/watch-numbers-carry/design.md; no new design: only numbers in boxes that exist"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-numbers-carry/review.md: goldfish-critic, 24 Dec 2026, 1 P1, 3 P2, 4 P3, 2 P4 and one part too big, all answered in the plan"
   },
   "G3_tests_first": {
    "done": false,

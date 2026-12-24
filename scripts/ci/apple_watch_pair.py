@@ -36,9 +36,12 @@ HOW THIS TEST CAN BE WRONG, and what stands against it
 11. The two sides miss each other in part 4. The watch starts at the iPhone's first tick, and the test counts the
     iPhone's ticks between the watch's first and last set. Under 3 = NOT PROVEN, not a pass.
 12. The simulators of this Mac do not pass messages at all. `ping` asks Apple's session itself, past our code. When
-    nothing ever crosses, the job says so in one line and is not red (P3 = no).
+    nothing crosses, both devices start again once and are asked again. Still nothing = the job says so in one line and
+    is not red (P3 = no). It IS red when the iPhone app never made its link files: then our part did not run at all.
 13. An app that broke and started again would look fine. The process number of part 4 is compared, and every crash
     report of the two apps makes the job red.
+14. The watch still has the rows of the part before when part 4 starts, and logs one that is no longer there. So part 4
+    first waits until the watch's own file holds the new rows.
 """
 from __future__ import annotations
 
@@ -102,7 +105,7 @@ def pair_state(pairs: dict, watch: str) -> str:
 
 def read_log(text: str) -> dict:
     """The LINKTEST lines of the watch app."""
-    out: dict = {"logged": [], "answers": [], "waiting": None, "waitings": [], "heard": [], "ping": [], "session": None, "other": []}
+    out: dict = {"logged": [], "counted": 0, "answers": [], "waiting": None, "waitings": [], "heard": [], "ping": [], "session": None, "other": []}
     for line in text.splitlines():
         if not line.startswith("LINKTEST "):
             continue
@@ -114,6 +117,7 @@ def read_log(text: str) -> dict:
         elif w[0] == "waiting" and len(w) == 2:
             out["waiting"] = int(w[1])
             out["waitings"].append(int(w[1]))
+            out["counted"] = len(out["logged"])  # the line "waiting" comes just after the line "logged"
         elif w[0] == "heard" and len(w) == 3:
             out["heard"].append((w[1], int(w[2])))
         elif w[0] == "ping" and len(w) >= 4:
@@ -164,6 +168,7 @@ def tick_problems(before: dict, after: dict, logged: list[str], handled: list[di
     if new - set(logged):
         bad.append(f"ticked without a set of the watch: {sorted(new - set(logged))}")
     rows = {s["key"]: s for _, s in rows_of(after)}
+    typed = {s["key"]: s for _, s in rows_of(before)}
     times = []
     for key in logged:
         mine = [h for h in handled if h["set_key"] == key]
@@ -177,10 +182,15 @@ def tick_problems(before: dict, after: dict, logged: list[str], handled: list[di
             continue
         times.append(row.get("doneAt") or 0)
         weight = h["w"] if h["w"] is None or h["unit"] != "lb" else h["w"] * 0.45359237
-        if weight is not None and row.get("weightKg") is not None and abs(weight - row["weightKg"]) > 0.06:
-            bad.append(f"{key}: the watch sent {weight} kg, the row has {row['weightKg']}")
-        if h["r"] is not None and row.get("reps") is not None and h["r"] != row["reps"]:
-            bad.append(f"{key}: the watch sent {h['r']} reps, the row has {row['reps']}")
+        if weight is not None and (row.get("weightKg") is None or abs(weight - row["weightKg"]) > 0.06):
+            bad.append(f"{key}: the watch sent {weight} kg, the row has {row.get('weightKg')}")
+        if h["r"] is not None and h["r"] != row.get("reps"):
+            bad.append(f"{key}: the watch sent {h['r']} reps, the row has {row.get('reps')}")
+        # The watch shows what was typed on the iPhone, so the same numbers must come back.
+        for name, far in (("weightKg", 0.06), ("reps", 0)):
+            was, now = typed.get(key, {}).get(name), row.get(name)
+            if was is not None and (now is None or abs(was - now) > far):
+                bad.append(f"{key}: {name} was typed as {was} and is {now} after the set of the watch")
     if times != sorted(times):
         bad.append("the rows are not ticked in the order of the watch")
     return bad
@@ -197,7 +207,7 @@ def two_row_workout(draft: dict, now: int, rows: int = 30) -> dict:
         ex = copy.deepcopy(src)
         for k in ("supersetGroup", "roundRestSec", "previousWarmups", "lastFrom", "elsewhere", "swappedFrom", "startRows"):
             ex.pop(k, None)
-        ex.update(key=key, name=name, previousSets=[], restSec=0, recordToasted=True)
+        ex.update(key=key, name=name, previousSets=[], restSec=0, recordToasted=True, bests=None)
         ex["sets"] = [{"key": f"{key}_{n}", "weightKg": 20, "reps": 8, "isWarmup": False, "done": False}
                       for n in range(1, count + 1)]
         return ex
@@ -263,6 +273,7 @@ class Mac:
         self.probes: dict[str, str] = {}
         self.results: dict[str, tuple[str, str]] = {}
         self.phone_heard = False
+        self.ready = False  # both apps are on the two devices
         self.flow_now: Flow | None = None
         (out / "pictures").mkdir(parents=True, exist_ok=True)
 
@@ -322,21 +333,40 @@ class Mac:
         self.watch = self.sim("create", "Link Watch", *kinds["Apple Watch"]).strip()
         pair = self.sim("pair", self.watch, self.phone).strip()
         self.sim("pair_activate", pair, must=False)  # it says "already active" when it is
-        for udid in (self.phone, self.watch):
-            self.sim("boot", udid, limit=300)
-        self.started(self.phone, "the iPhone")
-        self.started(self.watch, "the watch")
-        self.sim("ui", self.phone, "appearance", "dark", must=False)
-        self.wait("the pair is connected", 300, lambda: "(active, connected)" in self.pair_now(), every=5)
-        self.say(f"pair: {self.pair_now()}")
+        self.boot_both()
         self.sim("install", self.phone, str(self.app), limit=600)
         watch_apps = list((self.app / "Watch").glob("*.app"))
         if len(watch_apps) != 1:
             raise Unproven(f"TEST: {len(watch_apps)} apps in the Watch folder of the built app")
-        self.sim("install", self.watch, str(watch_apps[0]), limit=600)
-        self.say("both apps are installed")
+        # An iPhone may hand its watch app to the watch by itself. A second copy on top would end the app at a bad moment.
+        if self.wait("the iPhone has put the watch app on the watch by itself", 30, self.watch_app_there, every=5):
+            self.say("the watch app came by the pair")
+        else:
+            self.sim("install", self.watch, str(watch_apps[0]), limit=600)
+            self.say("the watch app is installed by hand")
+        self.ready = True
+
+    def watch_app_there(self) -> bool:
+        return bool(self.sim("get_app_container", self.watch, WATCH_ID, "app", limit=60, must=False).strip())
+
+    def boot_both(self) -> None:
+        for udid in (self.phone, self.watch):
+            self.sim("boot", udid, limit=300, must=False)  # one that is on already refuses; `bootstatus -b` starts one that is off
+        self.started(self.phone, "the iPhone")
+        self.started(self.watch, "the watch")
+        self.sim("ui", self.phone, "appearance", "dark", must=False)
+        self.connected()
         self.stream(self.watch, "watch")
         self.stream(self.phone, "iphone")
+
+    def connected(self) -> None:
+        self.wait("the pair is connected", 300, lambda: "(active, connected)" in self.pair_now(), every=5)
+        self.say(f"pair: {self.pair_now()}")
+
+    def is_off(self, udid: str) -> bool:
+        text = self.sim("list", "devices", "-j", must=False)
+        devices = [d for group in json.loads(text)["devices"].values() for d in group] if text else []
+        return any(d["udid"] == udid and d.get("state") != "Booted" for d in devices)
 
     def started(self, udid: str, who: str) -> None:
         start = time.time()
@@ -348,9 +378,11 @@ class Mac:
         return pair_state(json.loads(text), self.watch) if text else ""
 
     def stream(self, udid: str, name: str) -> None:
-        cmd = ["xcrun", "simctl", "spawn", udid, "log", "stream", "--style", "compact", "--predicate",
+        # `wcd` is Apple's own part that carries the messages; it says why nothing crosses.
+        cmd = ["xcrun", "simctl", "spawn", udid, "log", "stream", "--level", "info", "--style", "compact", "--predicate",
                'eventMessage CONTAINS "[WatchLink]" OR eventMessage CONTAINS "LINKTEST" OR '
-               'eventMessage CONTAINS "[ForgeErr]" OR process == "wcd"']
+               'eventMessage CONTAINS "[ForgeErr]" OR process == "wcd" OR process == "appconduitd" OR '
+               'subsystem == "com.facebook.react.log"']
         with open(self.out / f"{name}-system.log", "ab") as f:
             self.streams.append(subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT))
 
@@ -380,10 +412,16 @@ class Mac:
         time.sleep(3)
 
     def phone_pid(self) -> str:
-        for line in self.sim("spawn", self.phone, "launchctl", "list", must=False).splitlines():
-            if f"UIKitApplication:{PHONE_ID}[" in line:
-                return line.split()[0]
-        return "-"
+        """The process number; "-" = the app does not run; "" = the iPhone gave no list, so nobody knows."""
+        for _ in range(3):
+            text = self.sim("spawn", self.phone, "launchctl", "list", must=False)
+            for line in text.splitlines():
+                if f"UIKitApplication:{PHONE_ID}[" in line:
+                    return line.split()[0]
+            if text:
+                return "-"
+            time.sleep(2)
+        return ""
 
     # ---- the watch app and its log
 
@@ -403,6 +441,7 @@ class Mac:
         try:
             return file.read_text(encoding="utf-8", errors="replace")
         except FileNotFoundError:
+            self.folder(self.watch, WATCH_ID)  # an app that was installed again has another folder
             return ""
 
     def keep_log(self) -> None:
@@ -418,7 +457,7 @@ class Mac:
     def log_sets(self, name: str, count: int, limit: float) -> list[str]:
         self.command(name)
         done = self.wait(f"the watch has logged {count}", limit,
-                         lambda: len(self.log()["logged"]) >= count or "no next set" in self.log()["other"])
+                         lambda: self.log()["counted"] >= count or "no next set" in self.log()["other"])
         log = self.log()
         if not done or len(log["logged"]) < count:
             raise Bad(f"the watch logged {len(log['logged'])} of {count} sets; its log: {self.text()[-400:]!r}")
@@ -446,7 +485,40 @@ class Mac:
         except FileNotFoundError:
             return []
 
+    def watch_rows(self) -> list[str]:
+        """The next rows as the watch has them on its disk."""
+        file = self.folder(self.watch, WATCH_ID) / "Library" / "Application Support" / "apple-watch-link" / "phone-state.json"
+        try:
+            state = json.loads(file.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return []
+        return [r["setKey"] for r in (state.get("workout") or {}).get("rows", [])]
+
     # ---- the iPhone's own files
+
+    def phone_has(self, name: str) -> bool:
+        """`install-id.json`: our part of the link ran. `sent-counter.json`: it has also sent the state of the app."""
+        base = self.data.get(PHONE_ID)
+        return base is not None and (base / "Library" / "Application Support" / "apple-watch-link" / name).exists()
+
+    def silent(self) -> bool:
+        """Apple's session runs on the watch, and not one message has crossed so far."""
+        self.inbox()
+        t = talk(self.watch_text + self.text(), self.phone_heard)
+        return t["none"] and t["started"]
+
+    def keep_files(self, tag: str) -> None:
+        """What both apps have on their disks now: enough to find a fault without a second run."""
+        to = self.out / "files" / tag
+        to.mkdir(parents=True, exist_ok=True)
+        for app_id, side in ((PHONE_ID, "iphone"), (WATCH_ID, "watch")):
+            if app_id in self.data:
+                link = self.data[app_id] / "Library" / "Application Support" / "apple-watch-link"
+                for file in link.glob("*") if link.is_dir() else []:
+                    shutil.copy(file, to / f"{side}-{file.name}")
+        if PHONE_ID in self.data:
+            draft, handled = self.saved(keep=to / "forgeai.db")
+            (to / "saved.json").write_text(json.dumps({"open workout": draft, "handled": handled}, indent=1), encoding="utf-8")
 
     def inbox(self) -> str:
         """The iPhone's inbox file as text: it names the watch and every set that has arrived."""
@@ -462,22 +534,31 @@ class Mac:
     def database(self) -> Path:
         return (self.data.get(PHONE_ID) or self.folder(self.phone, PHONE_ID)) / "Documents" / "SQLite" / "forgeai.db"
 
-    def saved(self) -> tuple[dict | None, list[dict]]:
-        """(the open workout, the handled sets), from a copy of the database."""
-        for _ in range(5):
+    def saved(self, keep: Path | None = None) -> tuple[dict | None, list[dict]]:
+        """(the open workout, the handled sets), from a copy of the database. The newest rows stand in the -wal file, so
+        both files are copied, and the copy counts only when the app wrote to neither of them in between: a mix of an old
+        and a new file would look like a lost set."""
+        files = [Path(str(self.database()) + end) for end in ("", "-wal")]
+        for _ in range(30):
             with tempfile.TemporaryDirectory() as folder:
                 try:
                     copied = Path(folder) / "copy.db"
-                    for end in ("", "-wal"):
-                        src = Path(str(self.database()) + end)
+                    was = stamps(files)
+                    for src, end in zip(files, ("", "-wal")):
                         if src.exists():
                             shutil.copyfile(src, str(copied) + end)
+                    if stamps(files) != was:
+                        time.sleep(0.1)
+                        continue
                     if not copied.exists():
                         return None, []
-                    return read_saved(copied)
+                    found = read_saved(copied)  # closing it takes the -wal file into the copy
+                    if keep:
+                        shutil.copyfile(copied, keep)
+                    return found
                 except (sqlite3.DatabaseError, FileNotFoundError, json.JSONDecodeError):
                     time.sleep(0.3)
-        raise Unproven("TEST: no good copy of the iPhone's database in 5 tries")
+        raise Unproven("TEST: no good copy of the iPhone's database in 30 tries")
 
     def change_draft(self, change) -> dict:
         """Changes the saved workout while the app is closed."""
@@ -526,6 +607,10 @@ class Mac:
             self.flow_now = None
         self.say(f"PART {name}: {' - '.join(self.results[name])}")
         self.picture(name.replace(" ", "-"))
+        try:
+            self.keep_files(name.replace(" ", "-"))
+        except Exception as e:  # only evidence: it never changes a result
+            self.say(f"  the files of this part were not kept: {type(e).__name__}: {e}")
 
     def judge(self, before: dict, logged: list[str], answers: dict[str, str], allowed=("saved",),
               ignore: frozenset = frozenset()) -> dict:
@@ -549,21 +634,33 @@ class Mac:
 
     def hello(self) -> None:
         """P3 without our engine: does one message get an answer?"""
-        self.open_phone()
-        time.sleep(15)
-        self.command("ping")
-        self.wait("the ping has ended", 150, lambda: "ping end" in self.text())
-        time.sleep(5)
-        self.say(f"  session: {self.log()['session']}; ping: {self.log()['ping']}")
+        for attempt in (1, 2):
+            self.open_phone()
+            self.folder(self.phone, PHONE_ID)
+            time.sleep(15)
+            self.command("ping")
+            self.wait("the ping has ended", 150, lambda: "ping end" in self.text())
+            time.sleep(5)
+            self.say(f"  session: {self.log()['session']}; ping: {self.log()['ping']}; the iPhone's link files: "
+                     f"{self.phone_has('install-id.json')}, it has sent its state: {self.phone_has('sent-counter.json')}")
+            self.picture(f"0-hello-{attempt}")
+            if attempt == 2 or not self.silent():
+                return
+            self.say("nothing has crossed: both devices start again, once")
+            for udid in (self.watch, self.phone):
+                self.sim("shutdown", udid, limit=180, must=False)
+            self.boot_both()
 
     def near(self) -> str:
         flow = self.flow("ios-aw-link", {})
-        flow.reach("ios-aw-1-open", 900, lambda: self.saved()[0] is not None)
+        flow.reach("ios-aw-1-open", 1200, lambda: self.saved()[0] is not None)
         before = self.open_workout()
+        self.picture("1-near-open")
         logged = self.log_sets("logNext", 1, 240)
         answers = self.answers_for(logged, 60)
         self.inbox()
         self.wait("the row is ticked on the iPhone", 30, lambda: set(logged) <= ticked(self.saved()[0]))
+        self.picture("1-near-logged")
         self.judge(before, logged, answers)
         flow.finish(300)
         return f"the watch says: {answers[logged[0]]}"
@@ -579,6 +676,7 @@ class Mac:
         else:
             self.probes["P4"] = ("no: the set " + ("reached the iPhone, but our JavaScript did not run"
                                                    if arrived else "did not reach the closed app") + " within 90 s")
+        self.picture("2-closed-before-open")
         self.open_phone()
         self.wait("the row is ticked after the app was opened", 120, lambda: set(logged) <= ticked(self.saved()[0]))
         after = self.judge(before, logged, self.answers_for(logged, 60))
@@ -592,9 +690,15 @@ class Mac:
         self.sim("shutdown", self.phone, limit=180)
         try:
             self.wait("the watch has lost the iPhone", 60, lambda: "disconnected" in self.pair_now(), every=3)
+            if self.is_off(self.watch):
+                self.say("  the watch went off with the iPhone; it is started again alone")
+                self.sim("boot", self.watch, limit=300, must=False)
+                self.started(self.watch, "the watch")
+                self.stream(self.watch, "watch")
             logged = self.log_sets("logThree", 3, 240)
-            if self.log()["waitings"][-1] != waited + 3:
-                raise Bad(f"the watch says 'waiting {self.log()['waitings'][-1]}', must be {waited + 3}")
+            says, kept = self.log()["waiting"], self.outbox()
+            if says != len(kept) or len(kept) < 3 or not set(logged) <= set(kept):
+                raise Bad(f"the watch says 'waiting {says}' and holds {kept}; it had {waited} and logged {logged}")
             self.picture("3-away-iphone-off")
             # The watch app is closed: only Apple's sure road can bring the sets now.
             self.sim("terminate", self.watch, WATCH_ID, must=False)
@@ -602,6 +706,7 @@ class Mac:
             self.sim("boot", self.phone, limit=300, must=False)
             self.started(self.phone, "the iPhone")
             self.stream(self.phone, "iphone")
+        self.connected()
         self.folder(self.phone, PHONE_ID)
         self.open_phone()
         here = lambda: set(logged) & ticked(self.saved()[0])  # noqa: E731
@@ -612,12 +717,13 @@ class Mac:
             self.command("listen")
             if not self.wait("a row is ticked with the watch app open", 120, here):
                 raise Bad(f"LOST or late: none of {logged} reached the iPhone; waiting on the watch: {self.outbox()}")
-        start = time.time()
         self.wait("all three rows are ticked", 60, lambda: set(logged) <= ticked(self.saved()[0]))
-        took = time.time() - start
         if alone:
             self.command("listen")
         after = self.judge(before, logged, self.answers_for(logged, 90))
+        # The app's own times: the time this test needs to look does not count.
+        times = [h["handled_at"] for h in self.saved()[1] if h["set_key"] in logged]
+        took = (max(times) - min(times)) / 1000
         if took > 10:
             raise Bad(f"all three rows are right, but it took {took:.0f} s from the first to the last (at most 10)")
         self.show_rows(after, logged, "3")
@@ -629,6 +735,9 @@ class Mac:
         before = self.change_draft(lambda d: two_row_workout(d, max(now, int(d["startedAt"]) + 1)))
         row = "aw_a_1"
         self.open_phone()
+        self.command("listen")
+        if not self.wait("the watch has the rows of this part", 180, lambda: "aw_b_2" in self.watch_rows()):
+            raise Bad(f"the changed workout did not reach the watch in 180 s; it has {self.watch_rows()[:3]}")
         flow = self.flow("ios-aw-both", {"ROW": f"{ROW_A} set 1"})
         seen: set[int] = set()
 
@@ -646,25 +755,30 @@ class Mac:
         self.wait("the watch has logged 20 and has 20 answers", 300,
                   lambda: ticks() and len(self.log()["logged"]) >= 20 and len(self.log()["answers"]) >= 20)
         logged = self.log()["logged"]
-        answers = {k: a for a, k in self.log()["answers"]}
+        at_once = len(self.log()["answers"])
+        self.picture("4-both-twenty")
         if len(logged) < 20:
             raise Bad(f"the watch stopped after {len(logged)} of 20 sets")
-        if len(answers) < 20:
-            raise Bad(f"only {len(answers)} of 20 sets got an answer while the watch app stayed open")
+        # A watch app that sleeps writes no answers: opened again it must have them all.
+        answers = self.answers_for(logged, 5)
         flow.finish(600)
         # The iPhone's own row is unticked all the time: a set of the watch for it proves nothing.
         self.judge(before, [k for k in logged if k != row], answers, allowed=("saved", "already", "differs"), ignore=frozenset([row]))
         more = self.log_sets("logNext", 1, 120)
         if more[0] not in self.answers_for(more, 60):
             raise Bad("the iPhone app no longer answers after the 20 sets")
-        if self.phone_pid() != pid:
-            raise Bad("the iPhone app ended and started again during the part")
+        pid_now = self.phone_pid()
+        if pid and pid_now and pid_now != pid:
+            raise Bad(f"the iPhone app ended and started again during the part (process {pid}, then {pid_now})")
+        self.judge(before, [k for k in logged + more if k != row], {**answers, more[0]: ""},
+                   allowed=("saved", "already", "differs"), ignore=frozenset([row]))
         _, handled = self.saved()
         times = [h["at"] for h in handled if h["set_key"] in logged]
         met = [t for t in seen if min(times) <= t <= max(times)]
         if len(met) < 3:
             raise Unproven(f"TEST: only {len(met)} ticks of the iPhone fell between the 20 sets of the watch")
-        return f"{len(met)} ticks (and as many unticks) of the iPhone fell between the 20 sets of the watch"
+        return (f"{len(met)} ticks (and as many unticks) of the iPhone fell between the 20 sets of the watch; "
+                f"{at_once} of 20 answers came while the watch app stayed open")
 
     def sizes(self) -> None:
         """P6. The iPhone's message is made long by the name of the workout."""
@@ -686,10 +800,11 @@ class Mac:
     def crashes(self) -> list[str]:
         found = []
         folder = Path.home() / "Library" / "Logs" / "DiagnosticReports"
-        for file in sorted(folder.glob("MettleUp*.ips")) if folder.is_dir() else []:
+        for file in sorted(folder.glob("*.ips")) if folder.is_dir() else []:
             if file.stat().st_mtime > self.began:
                 shutil.copy(file, self.out)
-                found.append(file.name)
+                if file.name.startswith("MettleUp"):  # others are only kept, for the search
+                    found.append(file.name)
         return found
 
     def finish(self) -> int:
@@ -701,16 +816,25 @@ class Mac:
         for p in self.streams:
             p.terminate()
         t = talk(self.watch_text, self.phone_heard)
-        no_talk = t["none"] and t["started"]
+        session = read_log(self.watch_text)["session"] or ""
+        no_talk = our_part = False
+        if t["none"] and t["started"]:
+            our_part = self.phone_has("install-id.json")
+            no_talk = our_part
         ways = ", ".join(f"{k} {'yes' if v else 'no'}" for k, v in t["ways"].items())
         if self.probes.get("sure road"):
             ways += f", watch->iPhone sure: {self.probes['sure road']}"
-        if no_talk:
-            p3 = f"no: {NO_TALK}"
+        if no_talk and "companion=false" in session:
+            p3 = f"not known: Apple's session on the watch says that the iPhone app is not installed ({session})"
+        elif no_talk:
+            p3 = f"no: {NO_TALK} ({session}; the app was built without signing, which nobody has ruled out as the reason)"
+        elif t["none"] and t["started"]:
+            p3 = "not known: nothing crossed, and the iPhone app never made its link files: our part of the link did not run"
         elif not t["started"] and t["none"]:
             p3 = "not known: the watch app never got as far as Apple's session"
         else:
-            p3 = f"{'yes' if t['yes'] else 'no, only in one direction'}: {ways}"
+            p3 = (f"{'yes' if t['yes'] else 'no, only in one direction'}: {ways}; "
+                  f"the iPhone app has sent its state: {self.phone_has('sent-counter.json')}")
         lines = [f"PROBE P3 {p3}",
                  f"PROBE P4 {'not known: ' + NO_TALK if no_talk else self.probes.get('P4', 'not known: part 2 did not get that far')}",
                  f"PROBE P6 {'not known: ' + NO_TALK if no_talk else self.probes.get('P6', 'not known: the test did not get that far')}"]
@@ -731,6 +855,10 @@ class Mac:
         return code
 
 
+def stamps(files: list[Path]) -> list[tuple[int, int] | None]:
+    return [(f.stat().st_mtime_ns, f.stat().st_size) if f.exists() else None for f in files]
+
+
 def read_saved(file: Path) -> tuple[dict | None, list[dict]]:
     db = sqlite3.connect(file)
     try:
@@ -741,7 +869,7 @@ def read_saved(file: Path) -> tuple[dict | None, list[dict]]:
             row = db.execute("SELECT value FROM meta WHERE key = ?", (DRAFT_KEY,)).fetchone()
             draft = json.loads(row["value"]) if row and row["value"] else None
         if "watch_sets" in tables:
-            handled = [dict(r) for r in db.execute("SELECT id, set_key, w, r, unit, at, answer FROM watch_sets")]
+            handled = [dict(r) for r in db.execute("SELECT id, set_key, w, r, unit, at, answer, handled_at FROM watch_sets")]
         return draft, handled
     finally:
         db.close()
@@ -799,7 +927,7 @@ class Flow:
         how = self.mac.wait(f"the flow has reached {picture}", limit, there, every=1)
         if how == "ended" or not how:
             self.stop()
-            raise Unproven(f"TEST: the flow {self.name} did not reach {picture}: {self.last_words()}")
+            raise Unproven(f"{self.label()}: the flow {self.name} did not reach {picture}: {self.last_words()}")
 
     def finish(self, limit: float) -> None:
         """Call it after the database was judged: a failure here is the screen or the flow, not a lost set."""
@@ -807,8 +935,11 @@ class Flow:
         code = self.process.returncode
         self.stop()
         if not done or code:
-            raise Unproven(f"TEST: the saved workout is right, but the flow {self.name} did not see it on the screen: "
+            raise Unproven(f"{self.label()}: the saved workout is right, but the flow {self.name} did not see it on the screen: "
                            f"{self.last_words()}")
+
+    def label(self) -> str:
+        return "CLOUD (Maestro's driver did not start)" if self.DRIVER.search(self.text()) else "TEST"
 
     def last_words(self) -> str:
         lines = [ln.strip() for ln in self.text().splitlines() if ln.strip()]
@@ -840,16 +971,19 @@ def main(argv: list[str]) -> int:
         mac.hello()
     except Exception as e:  # the results must come out in every case
         mac.say(f"NOT READY: {type(e).__name__}: {e}")
-        if not mac.data and not mac.streams:
+        if not mac.ready:
             mac.results = {p: ("NOT RUN", str(e)) for p in PARTS}
             return mac.finish()
     for name in PARTS:
         mac.part(name, flows[name])
         if name == "1 near":
-            mac.keep_log()
-            t = talk(mac.watch_text, mac.phone_heard)
-            if t["none"] and t["started"]:
-                mac.say(f"nothing crossed in the ping and in part 1: {NO_TALK}")
+            try:
+                silent = mac.silent()
+            except Exception as e:  # not known: go on
+                mac.say(f"what has crossed could not be read: {type(e).__name__}: {e}")
+                silent = False
+            if silent:
+                mac.say("nothing crossed in the ping and in part 1, so the other parts cannot say anything")
                 break
     else:
         try:

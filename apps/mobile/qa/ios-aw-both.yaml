@@ -8,8 +8,9 @@ appId: com.mettleup.app
     stopApp: false
 # in-view: a page just opened: the workout itself, or the Workout tab with the open workout at its top.
 - extendedWaitUntil:
-    visible: "Minimise workout. It keeps running.|Resume workout"
+    visible: "Minimise workout. It keeps running.|Resume workout|.*[Ii]n use\\. .*Back in .*"
     timeout: 90000
+- runFlow: sub-ios-inuse-close.yaml
 - runFlow:
     when:
       notVisible: "Minimise workout. It keeps running."

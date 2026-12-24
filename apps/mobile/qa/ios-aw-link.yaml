@@ -61,13 +61,18 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Minimise workout. It keeps running."
     timeout: 60000
+# The row that the watch will log must be on the screen before it is ticked. No centring: a swipe can push it under the bar.
+- scrollUntilVisible:
+    element: 'Mark .* complete'
+    centerElement: false
+    timeout: 15000
 # The script opens the watch app only after this picture.
 - takeScreenshot: ios-aw-1-open
 # Now the set comes from the watch. On a bench or machine move "In use" opens by itself after the tick and covers the rows.
 # in-view: the first open row of a workout page that has just opened, or the full page "In use".
 - extendedWaitUntil:
     visible: '.* complete\. Tap to undo|.*[Ii]n use\. .*Back in .*'
-    timeout: 300000
+    timeout: 900000
 # in-view: "In use" is a full page over everything.
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'

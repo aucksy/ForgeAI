@@ -15,6 +15,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let queued: unknown = null;
+type SetRow = Pick<QueuedTick, 'workout' | 'exKey' | 'setKey' | 'at'>;
+const sameSet = (a: SetRow, b: SetRow): boolean => a.workout === b.workout && a.exKey === b.exKey && a.setKey === b.setKey;
 vi.mock('@/tracker/services/restCard', async (orig) => {
   const real = (await orig()) as typeof import('@/tracker/services/restCard');
   return {
@@ -24,6 +26,17 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
       const q = real.parseQueuedTicks(queued);
       queued = null;
       return q;
+    },
+    // R-1175: the same list, only looked at; a set goes when the app has saved it.
+    peekQueuedTicks: () => real.parseQueuedTicks(queued),
+    keepQueuedTick: (q: QueuedTick) => {
+      queued = JSON.stringify([...real.parseQueuedTicks(queued).filter((x) => !sameSet(x, q)), { ...q, byApp: true }]);
+      return true;
+    },
+    forgetQueuedTicks: (gone: SetRow[]) => {
+      const left = real.parseQueuedTicks(queued).filter((x) => !gone.some((g) => sameSet(g, x) && g.at === x.at));
+      queued = left.length > 0 ? JSON.stringify(left) : null;
+      return true;
     },
     postDoneNote: () => undefined,
     onRestCardChange: () => () => undefined,
@@ -76,7 +89,7 @@ vi.mock('react-native', () => {
 });
 
 import { parseQueuedTicks } from '@/tracker/services/restCard';
-import { decideQueuedTick, fillFromSignature, hintSignature, type RowFill } from '@/tracker/services/restDone';
+import { decideQueuedTick, fillFromSignature, hintSignature, type QueuedTick, type RowFill } from '@/tracker/services/restDone';
 import { startRestDone } from '@/tracker/services/restDoneRun';
 import { livePlan, PLAN_MAX_ROWS } from '@/tracker/services/livePlan';
 import { fillForSet, useActiveWorkout, type DraftExercise, type DraftSet, type SetFill } from '@/tracker/store/activeWorkoutStore';
@@ -196,6 +209,18 @@ describe('the plan the native card is handed (livePlan)', () => {
     ]);
   });
 
+  it('R-1172: a second drop set takes the numbers of the first', () => {
+    const fromOf = (sets: DraftSet[]) => livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', sets)] }, realFill, 'metric', 90)?.steps.map((s) => [s.setKey, s.from?.setKey ?? null]);
+    expect(fromOf([row('a1'), row('d1', { setType: 'drop' }), row('d2', { setType: 'drop' })])).toEqual([
+      ['a1', null],
+      ['d1', null],
+      ['d2', 'd1'],
+      [null, null],
+    ]);
+    // Only a drop set right above it: after a normal set in between, the member sets the weight.
+    expect(fromOf([row('d1', { setType: 'drop' }), row('a1'), row('d2', { setType: 'drop' })])?.[2]).toEqual(['d2', null]);
+  });
+
   it('a set with a typed weight and no reps is open too, and keeps its own weight', () => {
     const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1'), row('a2', { weightKg: 50 }), row('a3')])] }, realFill, 'metric', 90);
     expect(p?.steps.map((s) => [s.setKey, s.open, s.from?.setKey ?? null])).toEqual([
@@ -296,13 +321,14 @@ describe('the app takes the queue when it next reads the workout back', () => {
       exercises: [card('a', 'Bench Press', [row('a1'), row('a2'), row('a3')], { previousSets: [{ weightKg: 75, reps: 8 }] })],
     });
   });
-  afterEach(() => {
+  afterEach(async () => {
     stop();
+    await vi.advanceTimersByTimeAsync(0); // its last save, before the next test fills the list
     vi.useRealTimers();
   });
   const sets = () => useActiveWorkout.getState().exercises[0].sets;
 
-  it('saves each tick once, in order, with the numbers shown — and starts no rest (the phone did)', () => {
+  it('saves each tick once, in order, with the numbers shown — and starts no rest (the phone did)', async () => {
     queued = JSON.stringify([
       { workout: START, exKey: 'a', setKey: 'a1', values: '82.5|8||', at: START + 1000, label: 'Bench Press, set 1' },
       { workout: START, exKey: 'a', setKey: 'a2', values: '82.5|8||', at: START + 200_000, label: 'Bench Press, set 2' },
@@ -318,7 +344,8 @@ describe('the app takes the queue when it next reads the workout back', () => {
     expect(ticks).toEqual([]); // no after-tick step: no second rest
     expect(restStarts).toEqual([]);
     expect(useRestTimer.getState().endsAt).toBeNull();
-    expect(queued).toBeNull(); // taken once
+    await vi.advanceTimersByTimeAsync(0); // R-1175: the phone lets a set go after the save, not before it
+    expect(queued).toBeNull(); // each one is saved once, and the late copy went with them
     // Review fix: a set keeps the moment it was tapped (the workout's length stays real); a time
     // from the future (a wrong phone clock) is the moment it was saved.
     expect(sets()[0].doneAt).toBe(START + 1000);
@@ -341,6 +368,8 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
   const offline = fs.readFileSync(path.join(DIR, 'OfflineTick.kt'), 'utf8');
   const card = fs.readFileSync(path.join(DIR, 'WorkoutCard.kt'), 'utf8');
   const mod = fs.readFileSync(path.join(DIR, 'ForgeRestModule.kt'), 'utf8');
+  /** One function of a Kotlin object, from its name to its last bracket. */
+  const body = (src: string, name: string): string => src.match(new RegExp(`fun ${name}\\([\\s\\S]*?\\r?\\n {2}\\}`))?.[0] ?? '';
 
   it('review fixes: the last-set card says "All sets done" from its first post; a late duplicate tap after the app took the queue is ignored', () => {
     const rest = fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8');
@@ -348,7 +377,31 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(rest).toMatch(/val r = Rest\(startedAt, endsAt, next, takeAllDone\(ctx\) \|\| same\)/);
     expect(rest).toMatch(/\.putBoolean\("allDone", r\.allDone\)/);
     expect(offline).toMatch(/if \(keyOf\(s\.workout, s\.exKey, s\.setKey\) in takenKeys\(p\)\) return Queued\.ALREADY/);
-    expect(offline).toMatch(/remove\("ticks"\)\.putString\("taken"/);
+    // R-1175: the rows that the app ticked are remembered when it lets them go.
+    expect(body(offline, 'forget')).toMatch(/if \(ticked\.isNotEmpty\(\)\) edit\.putString\("taken", /);
+  });
+  it('R-1175: a set stays in the list until the app says that it is saved', () => {
+    expect(offline).not.toMatch(/fun take\(/);
+    expect(offline).toMatch(/@Synchronized\s*\n\s*fun peek\(ctx: Context\): String\? = [^\n]*\.getString\("ticks", null\)\s*\n/); // it only looks
+    for (const name of ['keep', 'forget']) {
+      expect(offline, name).toMatch(new RegExp(`@Synchronized\\s*\\n\\s*fun ${name}\\(`));
+      expect(body(offline, name), name).toMatch(/\.commit\(\)\s*\n {2}\}$/); // written at once, and its answer is the result
+    }
+    // The open app's own Done gives way to a second one before anything else is decided.
+    expect(body(offline, 'enqueue')).toMatch(/val arr = OfflinePlan\.withoutApps\(waiting\(p\), s\)[\s\S]*OfflinePlan\.corrected\(arr[\s\S]*OfflinePlan\.alreadyWaiting\(arr/);
+    expect(mod).not.toContain('takeQueuedTicks');
+    expect(mod).toMatch(/Function\("peekQueuedTicks"\) \{[^}]*OfflineTick\.peek\(c\)/);
+    expect(mod).toMatch(/Function\("keepQueuedTick"\) \{ tick: String ->[^}]*OfflineTick\.keep\(c, tick\)/);
+    expect(mod).toMatch(/Function\("forgetQueuedTicks"\) \{ ticks: String ->[^}]*OfflineTick\.forget\(c, ticks\)/);
+  });
+  it('R-1175: a Done with the app open stands in the list before it is taken; an old one that is let go never does', () => {
+    const run = fs.readFileSync(path.join(__dirname, '../../src/tracker/services/restDoneRun.ts'), 'utf8');
+    const part = (name: string): string => run.match(new RegExp(`\\n {2}const ${name} = \\([\\s\\S]*?\\r?\\n {2}\\};`))?.[0] ?? '';
+    const handle = part('handle');
+    expect(handle.indexOf('keepFirst(first')).toBeGreaterThan(-1);
+    expect(handle.indexOf('const req = takePendingDone()')).toBeGreaterThan(handle.indexOf('keepFirst(first'));
+    expect(part('letOldGo')).toContain('takePendingDone()');
+    expect(part('letOldGo')).not.toContain('keep');
   });
   it('with no JS running, a Done / Complete set goes to OfflineTick first; the note only when the plan cannot place it', () => {
     expect(receiver).toMatch(/if \(l == null\) \{[\s\S]*?if \(OfflineTick\.run\(ctx, intent\)\) return[\s\S]*?RestCard\.noteQueued/);
@@ -361,7 +414,7 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(offline).toContain('Queued.ALREADY -> return true');
     expect(offline).toContain('.commit()');
   });
-  it('the plan rides with every live-card post and is taken by the app once', () => {
+  it('the plan rides with every live-card post', () => {
     expect(card).toMatch(/fun show\([^)]*plan: String\? = null[^)]*\)[\s\S]*?keepPlan\(ctx, plan\)/);
     expect(card).toMatch(/fun hide\([^)]*plan: String\? = null[^)]*\)[\s\S]*?keepPlan\(ctx, plan\)/);
     expect(mod).toMatch(/Function\("showWorkoutCard"\) \{ title: String, text: String, image: String\?, done: String\?, plan: String\?, clock: String\? ->/);
@@ -369,7 +422,6 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(mod).toContain('WorkoutCard.show(c, title, text, image, done, plan, clock)');
     expect(mod).toContain('WorkoutCard.hide(c, title, text, image, done, plan, clock)');
     expect(card).toMatch(/if \(clockJson != null\) e\.putString\("clock", clockJson\)/);
-    expect(mod).toMatch(/Function\("takeQueuedTicks"\)[\s\S]*?OfflineTick\.take\(c\)/);
   });
   // N3 (watch-and-phone-agree): so an item sent with the app closed has the saved counter, start time and switches too.
   it('the closed-app path reaches the watch only through WearSync, never with a put of its own', () => {
@@ -382,6 +434,34 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     const sync = fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8');
     expect(sync.match(/putDataItem\(/g)).toHaveLength(1);
     expect(sync).toMatch(/internal fun workout\([\s\S]*?values\.putAll\(settings\)\s*put\(ctx, PATH_WORKOUT, values\)/);
+  });
+  it('R-1172: a correction sets the button of the rest again', () => {
+    const fixed = offline.match(/if \(queued == Queued\.FIXED\) \{[\s\S]*?return true/)?.[0] ?? '';
+    expect(fixed).toContain('RestCard.setDoneTarget(ctx, target)');
+    expect(fixed).toContain('WearSync.rest(ctx, r)');
+  });
+  it('R-1172 N12: the open app takes the button of the rest over at each post of its card, after the lock of the card', () => {
+    for (const name of ['show', 'hide']) {
+      const body = mod.match(new RegExp(`Function\\("${name}WorkoutCard"\\) \\{[\\s\\S]*?\\r?\\n {4}\\}`))?.[0] ?? '';
+      const posted = body.indexOf(`WorkoutCard.${name}(c, title, text, image, done, plan, clock)`);
+      expect(posted, name).toBeGreaterThan(-1);
+      expect(body.indexOf('RestCard.followApp(c, done)'), name).toBeGreaterThan(posted);
+    }
+    const rest = fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8');
+    const follow = rest.match(/fun followApp\([\s\S]*?\r?\n {2}\}/)?.[0] ?? '';
+    expect(follow).toContain('?.let { WearSync.rest(ctx, it) }');
+  });
+  it('R-1172 N12, phone app closed: nothing on that way takes the numbers off the button', () => {
+    for (const src of [offline, card, receiver]) expect(src).not.toContain('followApp');
+  });
+  it("R-1172: the rest's Done row is made in WearWire", () => {
+    expect(fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8')).toContain('WearWire.restRow(');
+  });
+  // Two threads: the one with the older content must never get the higher number, or the watch keeps the older content.
+  it('R-1172: a message is taken and sent in one step', () => {
+    const flush = fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8').match(/private fun flush\([\s\S]*?\r?\n {2}\}/)?.[0] ?? '';
+    expect(flush).toContain('outbox.sendDue');
+    expect(flush).not.toContain('takeDue');
   });
   it('no block comment opens inside a KDoc (Kotlin block comments nest)', () => {
     for (const src of [offline, card, receiver, mod, fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8')]) {

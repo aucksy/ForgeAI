@@ -77,6 +77,18 @@ The buzz itself is `RestAlerts.buzz`; it needs no permission that is asked for.
 - **Not proven:** that Wear OS brings the watch face without the hold (K-front-no-alerts measures it; the hold is built in any case, because of his rule); that a real watch with "Always-on screen" on keeps the held screen (task 4.4); what Android answers after a swipe on the Allow box (K-ask-swipe); how much battery the hold takes on a real watch (task 1.5 measures the screen time, the brightness and the wake locks on a cloud watch, 45 minutes).
 - Wear OS 3 and 4: unit test only. The cloud watches are Wear OS 5 and newer.
 
+## 7. Only a real watch, a deploy or the store can show this
+
+What Wear OS does with the phone's copy of an alert needs a real phone beside a real watch. Moved out of the scenarios on 24 Dec 2026, word for word. BridgingSyncTest proves what MettleUp asks the watch to keep away.
+- "MettleUp in front": "the phone's alert is not copied".
+- "MettleUp closed, phone near": "the phone's "Rest is over" is copied too". The buzz "when the phone's message about the end comes" stays in the scenario; the way of that message through the air is not tested.
+- "The alerts question is still left": "the phone's rest countdown is not copied to the watch, so nothing buzzes at the start of a rest".
+- "A member without MettleUp Plus rests": "the phone's countdown is copied to the watch, as before this change" and "the countdown is not copied until he answers".
+- "Not now to alerts, a rest starts": "the phone's rest countdown is copied to the watch, as today".
+- "still works: one buzz with permissions": "the phone's alert is not copied".
+
+Check, 2 minutes, on a watch where MettleUp was just installed again, with the phone near: (a) before "Rest alerts" is answered, start a rest: no countdown card of the phone on the watch, and one buzz at the end with MettleUp open. (b) Tap "Not now" on "Rest alerts" and start a rest: the phone's countdown is there. (c) Close MettleUp with the crown before the end: the watch buzzes. (d) Allow both alerts and start a rest: one buzz. The locked member needs an account without MettleUp Plus: the countdown is there in a rest.
+
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|

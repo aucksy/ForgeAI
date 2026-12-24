@@ -357,6 +357,21 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(nextSet(), LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L), edgeRing = true),
   )
 
+  /**
+   * R-1173: with the watch's text one step larger (1.1) the title touched the buttons under it (cloud watches, 24 Dec
+   * 2026). Measured on its letters in the picture: at least 4 dp free over the buttons, which start where they stood at 1.0.
+   */
+  @Test fun effortTitleKeepsClearOfTheButtons() {
+    assertEquals("the buttons at the normal text size", 146f, LogLayout.effortGridTop(1f), 0f)
+    for (k in listOf(1f, 1.1f)) {
+      val name = "L68-effort-title-$k"
+      shot(name, Shot(nextSet(), LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L), edgeRing = true, fontScale = k, whole = listOf("title")), ambient = false)
+      val title = letters(BitmapFactory.decodeFile(File(out, "${size.name}-$name.png").absolutePath), "title", TextFit.box.getValue("title"))
+      val dp = LogLayout.effortGridTop(k) * size.dp / RingMath.DESIGN_PX - title!!.bottom * size.dp / size.px
+      assertTrue("${size.name}, text $k: $dp dp between the title and the buttons", dp >= 4f)
+    }
+  }
+
   // R-1160: the question shows the set kept at Done, bright and dim, whatever the phone names by now.
   private val held = HeldSet(
     row = row, key = "set-2", workout = 0L, entry = entry.copy(w = 60.0, r = 8), weight = 60.0, reps = 8, at = now - 1_600L,

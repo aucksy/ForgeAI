@@ -64,7 +64,7 @@ import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
 import { setInWords, setWordsForm } from '@/tracker/lib/previousSource';
 import { liveCardContent, watchEntry, type WatchLines } from '@/tracker/services/liveCard';
 import { livePlan, watchWithPlanRest, type LivePlan } from '@/tracker/services/livePlan';
-import { parsePendingDone, parseQueuedTicks, showLiveWorkoutCard } from '@/tracker/services/restCard';
+import { parsePendingDone, parseQueuedTicks, peekQueuedTicks, showLiveWorkoutCard } from '@/tracker/services/restCard';
 import { watchPatch } from '@/tracker/services/restDone';
 import { rowFill, startRestDone } from '@/tracker/services/restDoneRun';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
@@ -100,7 +100,21 @@ const native = {
     queue = null;
     return json;
   },
+  // R-1175: the same list, only looked at; a set goes when the app has saved it (OfflinePlan.kt `kept`, `forget`).
+  peekQueuedTicks: (): string | null => queue && JSON.stringify(queue),
+  keepQueuedTick: (tick: string): boolean => {
+    const q = JSON.parse(tick) as PathQueued;
+    queue = [...(queue ?? []).filter((x) => !sameSet(x, q)), { ...q, byApp: true } as PathQueued];
+    return true;
+  },
+  forgetQueuedTicks: (ticks: string): boolean => {
+    const given = JSON.parse(ticks) as PathQueued[];
+    const left = (queue ?? []).filter((x) => !given.some((g) => sameSet(g, x) && g.at === x.at));
+    queue = left.length > 0 ? left : null;
+    return true;
+  },
 };
+const sameSet = (a: PathQueued, b: PathQueued): boolean => a.workout === b.workout && a.exKey === b.exKey && a.setKey === b.setKey;
 const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
 const realLoad = loader._load;
 loader._load = function (this: unknown, request: string, ...rest: unknown[]) {
@@ -275,6 +289,7 @@ let stop: () => void = () => undefined;
 
 /** The workout of `input` in the real store, and the app that listens for Done. */
 function openApp(input: PathInput): void {
+  stop(); // R-1175: the app from before is gone first, or it would see its sets unticked here and tell the phone
   useActiveWorkout.setState({
     hydrated: true,
     active: true,
@@ -322,9 +337,14 @@ beforeEach(() => {
   waiting = null;
   queue = null;
 });
-afterEach(() => {
+/** The app's save of the workout runs to its end. R-1175: the phone lets a set go after it, not before it. */
+const saved = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+};
+afterEach(async () => {
   stop();
   stop = () => undefined;
+  await saved();
   vi.useRealTimers();
 });
 
@@ -427,10 +447,11 @@ describe('R-1164: the phone app is open', () => {
 });
 
 describe('R-1164: the phone app was closed', () => {
-  it('queue1: set 1 is saved with its numbers and its own time, and sets 2 and 3 stay open', () => {
+  it('queue1: set 1 is saved with its numbers and its own time, and sets 2 and 3 stay open', async () => {
     vi.setSystemTime(PATH.queue1[0].at + HOUR);
     queue = PATH.queue1;
     openApp(PATH.input);
+    await saved();
     expect(queue).toBeNull();
     expect(inStore('b1')).toEqual(sent(PATH.message1));
     expect(doneKeys()).toEqual(['b1']);
@@ -451,7 +472,36 @@ describe('R-1164: the phone app was closed', () => {
     expect(ticks).toEqual([]);
   });
 
-  it('queueAll: four sets, each with its own numbers and its own time, in order; a second read changes nothing', () => {
+  // ClosedAppDoneTest.kt (F15) proves the phone's part: a plan that names the set again lets a new Done for it count.
+  it('F15: he unticks set 1 on the phone and closes the app; the plan names it again, and his new Done is saved with the new numbers', async () => {
+    vi.setSystemTime(PATH.queue1[0].at + 60_000);
+    queue = PATH.queue1;
+    openApp(PATH.input);
+    await saved();
+    expect(queue).toBeNull();
+    expect(inStore('b1')).toEqual(sent(PATH.message1));
+
+    useActiveWorkout.getState().toggleDone('bench', 'b1');
+    await saved();
+    expect(doneKeys()).toEqual([]);
+    const { card, plan } = postCard({ ...PATH.input, exercises: exercisesNow() });
+    expect(card.done?.setKey).toBe('b1');
+    expect((plan as LivePlan).steps[0].setKey).toBe('b1');
+
+    const at = PATH.queue1[0].at + 5 * 60_000;
+    const left = exercisesNow();
+    vi.setSystemTime(at + HOUR);
+    queue = [queuedOf({ ...PATH.message1, log: { w: 65, r: 5, rpe: 9, unit: 'kg', at } }, at)];
+    openApp({ ...PATH.input, exercises: left });
+    await saved();
+    expect(queue).toBeNull();
+    expect(inStore('b1')).toEqual({ done: true, weightKg: 65, reps: 5, rpe: 9, doneAt: at });
+    expect(doneKeys()).toEqual(['b1']);
+    expect(ticks).toEqual([]);
+    expect(opens).toEqual([]);
+  });
+
+  it('queueAll: four sets, each with its own numbers and its own time, in order; a second read changes nothing', async () => {
     vi.setSystemTime(PATH.queueAll[3].at + HOUR);
     expect(parseQueuedTicks(JSON.stringify(PATH.queueAll))).toEqual(PATH.queueAll.map((q, i) => ({ ...q, log: { w: null, ...MESSAGES[i].log } })));
     queue = PATH.queueAll;
@@ -467,14 +517,31 @@ describe('R-1164: the phone app was closed', () => {
     expect(ticks).toEqual([]); // the phone started these rests itself
     expect(opens).toEqual([]);
     const after = JSON.stringify(exercisesNow());
-    startApp(); // the app looks again: the phone gave its queue away
+    await saved();
+    expect(queue).toBeNull();
+    startApp(); // the app looks again: the phone let its sets go
     expect(JSON.stringify(exercisesNow())).toBe(after);
     queue = PATH.queueAll; // and the same queue once more
     startApp();
+    await saved();
     expect(queue).toBeNull();
     expect(JSON.stringify(exercisesNow())).toBe(after);
     expect(ticks).toEqual([]);
     expect(opens).toEqual([]);
+  });
+
+  it('R-1175: a Done with no effort reaches the phone with no empty effort field, and comes back as the same set, marked as the one of the app', async () => {
+    const at = PATH.message1.log?.at ?? 0;
+    openApp(PATH.input);
+    hear(tapOf({ ...PATH.message1, log: { w: 60, r: 8, unit: 'kg', at } }, at));
+    expect(queue).toHaveLength(1);
+    expect(JSON.parse(queue?.[0].log ?? 'null')).toEqual({ w: 60, r: 8, unit: 'kg', at }); // the phone would read an empty field as a number
+    const { exKey, setKey, label } = PATH.message1;
+    expect(peekQueuedTicks()).toEqual([
+      { workout: PATH.input.startedAt, exKey, setKey, at, label, values: '60|8||', log: { w: 60, r: 8, rpe: null, unit: 'kg', at }, byApp: true },
+    ]);
+    await saved();
+    expect(peekQueuedTicks()).toEqual([]);
   });
 });
 

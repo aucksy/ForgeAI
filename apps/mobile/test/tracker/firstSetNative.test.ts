@@ -57,8 +57,10 @@ describe('how long a Done counts (F12, F14)', () => {
 
 describe('which row the watch gets', () => {
   it('N12: the rest screen of the watch never gets a row with no numbers', () => {
-    const body = kotlinFunction(read('WearSync.kt'), 'restDone');
-    const refused = body.indexOf('if (t.open) return ""');
+    // R-1172: the row is made in WearWire.restRow (WearWireTest runs it); an open row goes only with the changed numbers.
+    expect(kotlinFunction(read('WearSync.kt'), 'restDone')).toContain('WearWire.restRow(RestCard.doneTarget(ctx), r.next, r.endsAt)');
+    const body = kotlinFunction(read('WearWire.kt'), 'restRow');
+    const refused = body.indexOf('if (t == null || (t.open && t.log == null)) return ""');
     expect(refused).toBeGreaterThan(-1);
     expect(body.indexOf('JSONObject()')).toBeGreaterThan(refused);
   });
@@ -107,7 +109,8 @@ describe('F10, F16: a correction while the app is closed changes the numbers and
     expect(branch).toContain('WearSync.sendNextAgain()');
     expect(branch).toMatch(/WorkoutCard\.keep\(ctx, [^\n]*, next\.text, [^\n]*, next\.doneJson\)/);
     expect(branch.indexOf('WearSync.sendNextAgain()')).toBeLessThan(branch.indexOf('WorkoutCard.keep('));
-    expect(branch).not.toMatch(/RestCard\.|clockJson|restStart/);
+    // R-1172: the rest that runs is read, and its button gets the corrected numbers; nothing else of the rest changes.
+    expect(branch).not.toMatch(/RestCard\.(?!load\(|setDoneTarget\()|clockJson|restStart/);
     // The rest of the first Done starts after this branch only.
     expect(run.indexOf('RestCard.show(')).toBeGreaterThan(from + branch.length);
   });

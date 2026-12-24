@@ -1,20 +1,13 @@
 {
   "id": "R-1131",
-  "title": "Every way to join a gym leads to the same journey, and the app never loses the gym of the QR",
+  "title": "Join journey, part A: the app never loses the gym of the QR or the link, and the iPhone asks for the gym one time",
   "lane": "full",
   "family": "a start of the join journey that nobody walked; a failed answer counted as read",
   "findings": [
-    "openspec/changes/join-one-journey",
+    "openspec/changes/join-one-journey (tasks 1 to 3, group A)",
     "F481",
-    "F482",
     "F483",
-    "F474",
-    "F475",
-    "F477",
-    "F465",
-    "F394",
-    "I22",
-    "G27"
+    "F482"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
   "status": "active",
@@ -114,20 +107,21 @@
       "evidence": "review.md (goldfish-critic 23 Dec 2026: 19 findings, all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Written before the code: b956f1b9a (23 Dec 2026, 18:27), code from 18:51 on (0baceedcd). New tests: joinReferrerStep, findGymAsk, heldAppResume, InstallReferrerTest.kt. Changed: r782KeepReferrer, r966ReferrerFresh, installReferrerR917, r917EraseForgetsGym, r1103LandOnWorkout, r1057SignIn. findGymAsk and heldAppResume came in the same commit as their code. Run again on 24 Dec 2026 on the app code from before the change: joinReferrerStep RED 41 of 41, findGymAsk RED 23 of 23, heldAppResume RED 10 of 10; all three are green in CI 51515174328. The Kotlin test has no kept red run."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Commits 0baceedcd, bb8fe8a7d, 10745a085, 3844de7ee and 7aaf6a5d0. CI green: 51348067372 (ce17e228f), 51478769551 (6045a7ddb), 51515174328 (ff04fd9a7, landed on main 24 Dec 2026, 10:43)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review, 23 Dec 2026: no serious find, 3 points to repair, all 3 in 7aaf6a5d0. Fresh picture review, 24 Dec 2026, of run 51475759548 (owner's phone settings): the gym stays after an install and a start from the icon, the join comes back after a closed app, the gym's link keeps the join page: 3 of 3 pass.",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The two new Android tests (part u1131) alone, green: 51475797992 (default phone), 51475759548 (owner's phone settings), 13 pictures read. The iPhone test ios-r1131 alone, green: 51479347795, 7 pictures read. Whole landing round of 6045a7ddb green: 51478892565, 51478889937, 51478896939, 51478899952, 51478902798. Red runs before that were faults of the test, not of the app: TF-305 (51437826522, 51437830614) and TF-306 (51469677723). Limit: Google sign-in and the answer of the Play Store are made up in the test; a real install from the store on a real phone is not tested."
     },
     "G7_delivered": {
       "done": false,

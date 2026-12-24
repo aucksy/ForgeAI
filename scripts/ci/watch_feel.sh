@@ -1352,6 +1352,102 @@ d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a ta
   result K-steps-tap INFO "not decided: $why"
 }
 
+d_dim_run() { # steps(0|1): wakes the dim rest screen with a touch, then sends the same item every 2 s until it dims again
+  # With 1 each item has 10 steps more, with 0 the items have no steps. Sets D_DIM (ms from the touch until the screen
+  # dimmed, 0 = never in 20 s) and D_DIM_N (items that the app took in that time). 1 = the touch did not wake the screen.
+  local end next from steps=6420 extra=""
+  D_DIM=0; D_DIM_N=0
+  d_mark
+  touch_wake
+  d_wait 5 d_line 'diag .* self-dim-exit touch' || return 1
+  end=$((SECONDS + 20))
+  while [ "$SECONDS" -lt "$end" ]; do
+    next=$((SECONDS + 2))
+    if [ "$1" = "1" ]; then
+      steps=$((steps + 10))
+      extra=",\"steps\":$steps"
+    fi
+    d_item_file "$D_SET$extra"
+    adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/d-item.json)\"" >/dev/null 2>&1 || true
+    while :; do
+      d_line 'diag .* self-dim-enter' && break 2
+      [ "$SECONDS" -ge "$next" ] && break
+      sleep 0.3
+    done
+  done
+  D_COPY="$(d_log)"
+  from="$(d_ms 'diag .* self-dim-exit touch')"
+  end="$(d_ms 'diag .* self-dim-enter')"
+  if [ "$end" -gt 0 ]; then D_DIM=$((end - from)); fi
+  D_DIM_N="$(awk '/self-dim-enter/ { exit } /diag .* qa-workout seq/ { n++ } END { print n + 0 }' <<< "$D_COPY")"
+  return 0
+}
+d_dim_near() { [ "$1" -gt 0 ] && [ "$2" -gt 0 ] && [ $(($1 - $2)) -le 2000 ]; } # $1 at most 2 s later than $2. Earlier is no fault: then only the time without new steps was slow
+d_dim_judge() { # the two times of d_steps_dim, and what they say
+  local without with s
+  if ! d_item "$D_SET"; then
+    result K-steps-dim INFO "not decided: the item did not reach the app"
+    return
+  fi
+  if ! d_wait 20 d_line 'diag .* self-dim-enter'; then
+    result K-steps-dim INFO "not decided: the app did not dim its screen in 20 s"
+    return
+  fi
+  # Without new steps: the same items, so only the number is different in the second time.
+  if ! d_dim_run 0 || [ "$D_DIM" = "0" ] || [ "$D_DIM_N" -lt 3 ]; then
+    result K-steps-dim INFO "not decided: without new steps the screen dimmed $D_DIM ms after a touch (0 = not seen), with $D_DIM_N items"
+    return
+  fi
+  without=$D_DIM
+  if ! d_dim_run 1; then
+    result K-steps-dim INFO "not decided: a touch did not wake the dim screen before the new steps"
+    return
+  fi
+  with=$D_DIM
+  if ! d_dim_near "$with" "$without"; then # one more time: a slow cloud watch is no fault of the app
+    log "K-steps-dim: first try $with ms with new steps (0 = never in 20 s), $without ms without"
+    # Still bright: a touch would wake nothing. The items have stopped, so the screen has to dim now.
+    if [ "$with" = "0" ] && ! d_wait 14 d_line 'diag .* self-dim-enter'; then
+      result K-steps-dim FAIL "with new steps every 2 s the screen did not dim in 20 s, and not in 14 s after the newest one; without new steps it dimmed after $without ms"
+      return
+    fi
+    if ! d_dim_run 1; then
+      result K-steps-dim INFO "not decided: with new steps $with ms (0 = never in 20 s), without $without ms, and the touch for the second try did not wake the screen"
+      return
+    fi
+    with=$D_DIM
+    if ! d_dim_near "$with" "$without"; then
+      result K-steps-dim FAIL "with new steps every 2 s the screen dimmed after $with ms (0 = never in 20 s), at the second try too; without new steps after $without ms. With new steps it may be at most 2 s later"
+      return
+    fi
+  fi
+  d_look d-steps-dim
+  s="$(d_number d-steps-dim)"
+  d_pic d-steps-dim
+  if [ "$D_DIM_N" -ge 3 ] && grep -qE '^[0-9]+$' <<< "$s" && [ "$s" -gt 6430 ]; then
+    result K-steps-dim PASS "the screen dimmed $with ms after a touch with new steps every 2 s ($D_DIM_N times, now $s), and $without ms without new steps"
+  else
+    result K-steps-dim INFO "not decided: dimmed after $with ms with and $without ms without new steps, but the new number was not seen on the screen (\"$s\", $D_DIM_N items)"
+  fi
+}
+d_steps_dim() { # K-steps-dim, scenario "Only the steps change": new steps do not keep the screen bright. 60 to 90 s
+  local t0=$SECONDS
+  # The watch's own steps would come in between: no permission, so only the made-up count changes.
+  if ! d_perm revoke; then
+    result K-steps-dim INFO "not decided: the watch did not take the permission away"
+    return
+  fi
+  d_aod 0 # only then the app dims the screen itself
+  d_arm "$D_UP"
+  adb shell settings put system screen_off_timeout 12000 || true # how long the app waits before it dims (SelfDim.timeoutMs)
+  d_mark
+  rest_set; ENDS_IN=600; load d-steps-dim
+  d_dim_judge
+  adb shell settings put system screen_off_timeout 1800000 || true
+  d_aod 1
+  log "K-steps-dim took $((SECONDS - t0)) s"
+}
+
 d_sum() { # the last word on parts D and E: how many of each, and the name of each check that is not PASS (INFO is not red)
   awk '/^(PASS|INFO|FAIL) / { n[$1]++; sub(/:$/, "", $2); if ($1 != "PASS") rest = rest (rest ? ", " : "") $2 " (" $1 ")" }
     END { printf "Parts D and E: %d PASS, %d INFO, %d FAIL\n", n["PASS"], n["INFO"], n["FAIL"]; print "Not PASS: " (rest ? rest : "none") }' "$RES"
@@ -1640,6 +1736,9 @@ e_ask_middle() { # K-ask-middle: a workout starts while question 2 stands there;
   if [ "$E_GOT" = "alerts" ] && [ "$E_GOTNO" = "$no" ]; then e_ask_reopen "$no"
   else result K-ask-reopen INFO "not decided: question 2 was not on screen after the workout"; fi
 }
+e_waited() { # how long the questions wait at this opening, in the app's own words after the newest mark; "" = no line
+  d_log | grep -oE 'questions wait [0-9]+ ms' | tail -1 | grep -oE '[0-9]+'
+}
 e_reopen() { # HOME, then MettleUp in the normal way. 0 = the watch's log shows both, and D_MARK stands before the new start
   d_mark
   adb shell input keyevent KEYCODE_HOME || true
@@ -1651,7 +1750,8 @@ e_reopen() { # HOME, then MettleUp in the normal way. 0 = the watch's log shows 
 }
 e_ask_reopen() { # number: K-ask-reopen, scenario "He does not look at the watch after the workout": nobody answers the
   # question, MettleUp is left and opened again, and the same question has to come back with the same number
-  local end last="?"
+  # R-1175, K-ask-wait: at this second opening the questions wait 3 seconds for a workout
+  local end last="?" n t e bad=0
   if ! e_reopen; then result K-ask-reopen INFO "not decided: the watch's log does not show that MettleUp left the screen and came back"; return; fi
   end=$((SECONDS + 20))
   while :; do
@@ -1661,6 +1761,13 @@ e_ask_reopen() { # number: K-ask-reopen, scenario "He does not look at the watch
     [ "$SECONDS" -ge "$end" ] && break
   done
   e_pic e-question-2-reopen
+  n="$(e_waited)" || true
+  D_COPY="$(d_log)"; t="$(d_ms 'diag .* resume ')"; e="$(d_ms "look-$D_LOOK-end-")"
+  case "$E_IS" in hr|alerts|alarms) if [ "$t" != "0" ] && [ "$e" != "0" ] && [ $((e - t)) -lt 2000 ]; then bad=1; fi ;; esac
+  if [ "$bad" = "1" ]; then result K-ask-wait FAIL "opened again, and a question was there after $((e - t)) ms (it waits 3 seconds for a workout)"
+  elif [ -z "$n" ]; then result K-ask-wait INFO "not decided: the app did not say how long the questions wait"
+  elif [ "$n" -lt 3000 ]; then result K-ask-wait FAIL "opened again, and the questions wait only $n ms (want 3000)"
+  else result K-ask-wait PASS "opened again: the questions waited $n ms, none was read in the first 2 seconds"; fi
   if [ "$E_IS" = "alerts" ] && [ "$E_NO" = "$1" ]; then result K-ask-reopen PASS "question 2 was not answered; MettleUp was left and opened again, and it came back with \"$1\""
   elif [ "$E_IS" = "alerts" ] && [ -z "$E_NO" ]; then result K-ask-reopen INFO "question 2 came back; its number could not be read"
   elif d_line 'diag .* stop '; then result K-ask-reopen INFO "not decided: MettleUp left the screen again by itself (last: $last)"
@@ -1714,13 +1821,16 @@ e_ask_link() { # K-ask-link: the phone's link opened the app and the workout com
     else result K-ask-link INFO "the question waited; the set of the late workout could not be read ($E_IS)"; fi
   fi
 }
-e_to_box() { # name: a new install, a normal start, a tap on "Allow" of the heart rate question. 0 = the box is open
-  local i
+e_to_ask() { # name: a new install, a normal start. 0 = the heart rate question is on screen; the mark stands before the start
   e_bright
   e_fresh || return 1
   d_mark
   adb shell am start -n $ACT >/dev/null 2>&1 || true
-  e_until 30 "$1" hr || return 1
+  e_until 30 "$1" hr
+}
+e_to_box() { # name: e_to_ask, then a tap on "Allow". 0 = the box is open
+  local i
+  e_to_ask "$1" || return 1
   for i in 1 2 3; do
     e_box && return 0
     tapw "$1" '^allow$' || true
@@ -1747,20 +1857,115 @@ e_ask_dialog() { # K-ask-dialog: a workout closes the watch's own box; nothing c
   elif [ "$E_GOT" = "hr" ] && [ "$E_GOTNO" = "$(e_want)" ]; then result K-ask-dialog PASS "a workout closed the box of $E_BOX: the set, nothing saved as answered, then the same question with \"$E_GOTNO\""
   else result K-ask-dialog FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not hr with \"$(e_want)\""; fi
 }
-e_ask_swipe() { # K-ask-swipe: what does a swipe over the watch's own box count as? Only measured
-  local k
+e_ask_allow() { # K-ask-allow: "Allow" in the watch's own box, then question 2 with no 3 seconds of waiting (R-1175)
+  local i n
+  if [ "$E_GOT" != "hr" ]; then result K-ask-allow INFO "not decided: question 1 was not on screen after the workout"; return; fi
+  for i in 1 2 3; do tapw e-allow '^allow$' || true; d_wait 8 e_box && break; done
+  if ! e_box; then result K-ask-allow INFO "not decided: the watch's own box was not seen"; return; fi
+  d_mark
+  for i in 1 2 3 4; do e_box || break; tapw e-allow-box '^(allow|while using (the )?app|allow all the time)$' || true; sleep 1; done
+  if e_box; then result K-ask-allow INFO "not decided: the box of $E_BOX did not close after Allow"; return; fi
+  e_until 20 e-allow-next alerts alarms || true
+  e_pic e-allow-next
+  n="$(e_waited)" || true
+  case "$E_IS" in
+    alerts|alarms)
+      if [ "${n:-0}" -ge 3000 ]; then result K-ask-allow FAIL "after Allow question 2 waited $n ms, with an empty waiting page in between"
+      else result K-ask-allow PASS "Allow in the box of $E_BOX, then question 2 with no wait (${n:-no new opening})"; fi ;;
+    *) result K-ask-allow INFO "not decided: question 2 was not read after Allow ($E_IS)" ;;
+  esac
+}
+e_ask_swipe() { # K-ask-swipe: a swipe that closes the watch's own box counts as "Not now": question 2 comes, question 1 never again
+  # One quick swipe closed the box in some runs and not in others (51495969763, 51522465338), so up to 4, each one slower.
+  local k ms n=0
   if ! e_to_box e-swipe; then result K-ask-swipe INFO "not decided: the watch's own box was not seen (screen: $E_IS)"; return; fi
-  adb shell input swipe $((WW * 5 / 100)) $((WH / 2)) $((WW * 95 / 100)) $((WH / 2)) 300 || true
-  sleep 4
-  if e_box; then result K-ask-swipe INFO "not decided: the box of $E_BOX stayed after the swipe"; shot e-swipe-after; return; fi
-  e_look e-swipe-after
+  for ms in 200 400 700 1000; do
+    e_box || break # never a swipe over MettleUp itself
+    n=$((n + 1))
+    adb shell input swipe $((WW * 5 / 100)) $((WH / 2)) $((WW * 95 / 100)) $((WH / 2)) "$ms" || true
+    sleep 4
+  done
+  if e_box; then result K-ask-swipe INFO "not decided: the box of $E_BOX stayed after $n swipes, so this watch image does not close it with a swipe"; shot e-swipe-after; return; fi
+  e_until 15 e-swipe-after alerts alarms hr || true
   e_pic e-swipe-after
   k="$(e_key askedHr)"
-  case "$k" in
-    1) result K-ask-swipe INFO "a swipe over the box: saved as answered (screen after it: $E_IS \"$E_NO\")" ;;
-    0) result K-ask-swipe INFO "a swipe over the box: asked again (screen after it: $E_IS \"$E_NO\")" ;;
-    *) result K-ask-swipe INFO "not decided: the watch did not say what is saved" ;;
+  case "$k:$E_IS" in
+    1:alerts|1:alarms) result K-ask-swipe PASS "swipe $n closed the box: question 1 is saved as answered, and $E_IS with \"$E_NO\" is next" ;;
+    1:hr) result K-ask-swipe FAIL "swipe $n closed the box, question 1 is saved as answered, and it is on screen again" ;;
+    0:hr) result K-ask-swipe FAIL "swipe $n closed the box, nothing is saved, and question 1 is asked again (a swipe has to count as \"Not now\")" ;;
+    *) result K-ask-swipe INFO "not decided: after swipe $n the screen was $E_IS, saved answer: $k" ;;
   esac
+}
+e_ask_open() { # K-ask-open: he opens MettleUp himself (no link) in the middle of a workout, on a new install: the set, no question
+  # The workout stands on the watch already, as the phone's item leaves it. K-ask-read has the wait for the phone's data.
+  local n
+  e_bright
+  if ! e_fresh; then result K-ask-open INFO "not decided: no new install"; return; fi
+  d_mark
+  main_set; ENDS_IN=0
+  FIRST=1 OPEN_WAIT=1 load e-open
+  e_looks e-open-set 6
+  e_pic e-open-set
+  n="$(e_waited)" || true
+  if [ -n "$E_BAD" ]; then result K-ask-open FAIL "MettleUp opened by himself in the middle of a workout, on a new install: a question stands over the set ($E_BAD)"
+  elif [ -n "$n" ]; then result K-ask-open INFO "not decided: no question was read ($E_SETS of 6 looks show the set), but the app began to wait for one ($n ms)"
+  elif [ "$E_READ" -ge 4 ] && [ "$E_SETS" = "$E_READ" ]; then result K-ask-open PASS "MettleUp opened by himself in the middle of a workout, on a new install: $E_SETS looks, each one the set, no question"
+  else result K-ask-open INFO "not decided: $E_READ of 6 looks could be read, $E_SETS of them the set (last: $E_IS)"; fi
+}
+e_ask_read() { # K-ask-read: on a new install the questions wait until the phone's data was read, 2 seconds at most
+  # Right after e_to_ask. The cloud watch has no phone link, so reading the data fails; the app's own lines give the order.
+  local c r q
+  D_COPY="$(d_log)"
+  c="$(d_ms 'diag .* create')"
+  r="$(d_ms 'phone items not read|Data Layer not available')"
+  q="$(d_ms 'questions wait [0-9]+ ms')"
+  if [ "$c" = "0" ] || [ "$q" = "0" ]; then result K-ask-read INFO "not decided: the watch's log has no start of MettleUp or no \"questions wait\""
+  elif [ "$r" -gt 0 ] && [ "$r" -le "$q" ]; then
+    result K-ask-read PASS "a new install: the phone's data was asked first (answer $((r - c)) ms after the start), then the questions began ($((q - c)) ms)"
+  elif [ $((q - c)) -ge 1990 ]; then result K-ask-read PASS "a new install: no answer about the phone's data, and the questions began after $((q - c)) ms (2 seconds)"
+  elif [ "$r" -gt 0 ]; then
+    result K-ask-read FAIL "a new install: the questions began $((q - c)) ms after the start, before the answer about the phone's data ($((r - c)) ms)"
+  else result K-ask-read INFO "not decided: the questions began after $((q - c)) ms, and the log does not say when the phone's data was read"; fi
+}
+e_ask_twice() { # K-ask-twice: two quick taps on "Allow" open one box of the watch, and they answer nothing
+  # Both taps have to reach MettleUp, so the second one has to be over before the box takes the screen ("focus-lost").
+  local i xy b=0 f=0 n k no box
+  for i in 1 2; do
+    if ! e_to_ask e-twice; then
+      [ "$i" = "2" ] || result K-ask-read INFO "not decided: the first question was not seen ($E_IS)"
+      result K-ask-twice INFO "not decided: the first question was not seen ($E_IS)"
+      return
+    fi
+    [ "$i" = "2" ] || e_ask_read
+    xy="$(python3 "$FF" clicks "$F/e-twice.xml" | awk -F'\t' 'tolower($2) ~ /^allow$/ { print $1; exit }')"
+    if [ -z "$xy" ]; then result K-ask-twice INFO "not decided: no \"Allow\" button was read"; return; fi
+    sleep 1 # a touch in the first half second of a question does not count
+    d_mark
+    adb shell "input tap $xy; input tap $xy; log -p i -t ForgeUat twice-end-" >/dev/null 2>&1 || true
+    d_wait 10 e_box || true
+    sleep 3 # a second box would stand there now
+    box=0; e_box && box=1
+    n="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -oE 'ActivityRecord\{[0-9a-f]+ [^}]*GrantPermissionsActivity' | sort -u | wc -l | tr -d ' ')"
+    k="$(e_key askedHr)"
+    # Android itself refuses a second request while a box is open, and says so in the log of the app.
+    no="$(adb logcat -d -v epoch -s Activity:W ForgeUat:V 2>/dev/null | tr -d '\r' \
+      | awk -v m="d-mark-$D_MARK-" 'on && /Can request only one set of permissions/ { n++ } index($0, m) { on = 1 } END { print n + 0 }')"
+    D_COPY="$(d_log)"
+    b="$(d_ms 'twice-end-')"; f="$(d_ms 'diag .* focus-lost')"
+    shot e-twice-box
+    log "two taps at $xy: box in front $box, boxes $n, second request $no, saved answer $k, taps over at $b, box at $f"
+    if [ "$n" -gt 1 ]; then result K-ask-twice FAIL "two quick taps on Allow opened $n boxes"; return; fi
+    if [ "$no" -gt 0 ]; then result K-ask-twice FAIL "two quick taps on Allow: MettleUp asked the watch $((no + 1)) times"; return; fi
+    if [ "$box" = "1" ] && [ "$k" = "1" ]; then result K-ask-twice FAIL "two quick taps on Allow: the box is still open, and the question is saved as answered already"; return; fi
+    if [ "$b" != "0" ] && [ "$b" -lt "$f" ]; then
+      if [ "$box$n$k" = "110" ]; then
+        result K-ask-twice PASS "two quick taps on Allow (over $((f - b)) ms before the box): one box of $E_BOX, asked one time, nothing saved as answered"
+        return
+      fi
+      break
+    fi
+  done
+  result K-ask-twice INFO "not decided: box in front $box, boxes $n, saved answer $k, taps over at $b ms, box at $f ms (the taps have to be over first)"
 }
 e_ask_steps() { # K-ask-steps: "Not now" to all; the steps question comes at the next opening, not right after these
   local i t0 late=0 last="?"
@@ -2026,8 +2231,10 @@ e_first() { # part E in its order
   e_ask_after
   e_ask_middle
   e_ask_link
-  e_ask_dialog
+  E_GOT=""; e_ask_dialog; e_ask_allow # the second one goes on from the question that the first one leaves there
   e_ask_swipe
+  e_ask_open
+  e_ask_twice # with K-ask-read
   e_ask_steps
   e_ask_revoked
   e_ask_settings
@@ -2055,6 +2262,7 @@ elif [ "$PART" = "all" ] || [ "$PART" = "rest" ]; then
   d_gone
   d_link
   d_tap_safe
+  d_steps_dim
   adb logcat -d > "$OUT/logcat-part-d.txt" 2>/dev/null || true
   d_restore
   log "Part D took $((SECONDS - D_T0)) s"

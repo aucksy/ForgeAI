@@ -62,6 +62,11 @@ class MainActivity : ComponentActivity() {
    * a time-zone change does not). G5 round 6: a 0 is remembered so the kept number is drawn grey ([WatchCopy.shownStatus]).
    */
   private var heartHold by mutableStateOf(HeartHold())
+  /**
+   * R-1175: the newest reading, with its time. [heartHold] is what the screen was drawn with; it changes only when the
+   * number does ([HeartHold.draws]).
+   */
+  private var heartNow = HeartHold()
   private var hrAllowed by mutableStateOf(false)
   private var ambient by mutableStateOf(false)
   /** Bumped once a minute in ambient (the screen redraws then). */
@@ -114,6 +119,12 @@ class MainActivity : ComponentActivity() {
 
   /** F378: when this screen last came up, and when the phone last opened it (SystemClock.elapsedRealtime; 0 = never). */
   private var frontAt by mutableLongStateOf(0L)
+
+  /** R-1175: [onStart] ran before on this screen. */
+  private var opened = false
+
+  /** R-1175: opened a second time on a kept screen, and not back from the watch's own Allow box or from its settings for a question. */
+  private var again = false
   private var linkAt by mutableLongStateOf(0L)
 
   /** F378, R-1171: a touch made before this moment is dropped (uptime ms): "Not now" lies where the Done button is. */
@@ -288,7 +299,12 @@ class MainActivity : ComponentActivity() {
     // Watch update ready (10 Nov 2026): the phone reads this app's version from the Data Layer.
     WatchVersion.publish(this, "start")
     heart = HeartRate(this, {
-      heartHold = heartHold.reading(it, SystemClock.elapsedRealtime())
+      // R-1175: about one a second; the same number again draws nothing.
+      val t = SystemClock.elapsedRealtime()
+      val next = heartNow.reading(it, t)
+      val draw = heartNow.draws(next, t)
+      heartNow = next
+      if (draw) heartHold = next
       hrStatus = SelfDim.statusOnReading(hrStatus, it)
     }, ::onHeartStatus)
     stepCount = StepCount(
@@ -346,7 +362,7 @@ class MainActivity : ComponentActivity() {
         if (measure) heart.start()
         onDispose {
           heart.stop()
-          heartHold = HeartHold()
+          forgetHeart()
         }
       }
       // F378 (R-1173): the steps are listened to only while this screen is up in an open workout (StepsRule.listen).
@@ -363,12 +379,10 @@ class MainActivity : ComponentActivity() {
         if (restStartedAt != null) stepCount.flush()
       }
       // F378: the number is forgotten when the workout ends, not when the screen goes off in between.
-      val workoutHere = snap.workoutActive && !snap.locked
-      LaunchedEffect(workoutHere) {
-        if (!workoutHere) {
-          daySteps = null
-          qaSteps = null
-        }
+      val keepSteps = StepsRule.keeps(snap)
+      LaunchedEffect(keepSteps) {
+        daySteps = StepsRule.kept(daySteps, keepSteps)
+        qaSteps = StepsRule.kept(qaSteps, keepSteps)
       }
       // F378: the question about steps, one time and only at a calm moment: no workout, not locked, MettleUp in front
       // for 3 seconds (15 after the phone opened it). It needs the watch's own "I can count steps".
@@ -381,8 +395,12 @@ class MainActivity : ComponentActivity() {
       LaunchedEffect(calm, heldRead, linkAt, frontAt) {
         askNow = false
         if (!calm || !heldRead) return@LaunchedEffect
-        delay(WatchAsks.wait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        val wait = WatchAsks.wait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null, again)
+        Log.i("ForgeWear", "questions wait $wait ms") // the checks K-ask-wait and K-ask-allow read it
+        delay(wait)
         // Back from the watch's settings with no workout open: that question is answered ([WatchAsks.sent]).
+        // The first drawing after a start can still show the old state: the saved one decides ([WatchAsks.stillCalm]).
+        if (!WatchAsks.stillCalm(this@MainActivity)) return@LaunchedEffect
         if (WatchAsks.settle(prefs())) {
           refreshAsks()
           Bridging.sync(this@MainActivity) // the alerts question may be the one ([WatchAsks.alertsLeft])
@@ -395,8 +413,9 @@ class MainActivity : ComponentActivity() {
       val stepsAsk = askSteps && !asksHere
       LaunchedEffect(calm, frontAt, linkAt, stepsAllowed, stepsCan) {
         askSteps = false
-        if (!calm || stepsAllowed || stepsCan != true || stepsAsked()) return@LaunchedEffect
-        delay(StepsRule.askWait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        val sinceLink = if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null
+        val wait = StepsRule.askAfter(calm, stepsAllowed, stepsCan, stepsAsked(), sinceLink) ?: return@LaunchedEffect
+        delay(wait)
         askSteps = true
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
@@ -404,11 +423,12 @@ class MainActivity : ComponentActivity() {
       // stopped coming turns to "Reading…" after 10 s, never stays in the live colour. Round 5: timed on the
       // watch's clock since start-up ([HeartHold.wakeInMs]), from the last good reading.
       var heartWake by remember { mutableLongStateOf(0L) }
-      val heldAt = heartHold.atMs
-      LaunchedEffect(heldAt) {
-        val wait = heartHold.wakeInMs(SystemClock.elapsedRealtime()) ?: return@LaunchedEffect
-        delay(wait)
-        heartWake = SystemClock.elapsedRealtime()
+      LaunchedEffect(heartHold) {
+        // R-1175: the newest reading says when the hold ends: each reading of the same number moves it on, with no redraw.
+        while (true) {
+          delay(heartNow.wakeInMs(SystemClock.elapsedRealtime()) ?: break)
+          if (heartNow.wakeInMs(SystemClock.elapsedRealtime()) == null) heartWake = SystemClock.elapsedRealtime()
+        }
       }
       // R-207: is the phone there? Checked while the screen is up and not dimmed.
       // UAT 1 Nov 2026: after one empty answer the second check comes in 3 s, not 15 s, so a watch
@@ -505,7 +525,7 @@ class MainActivity : ComponentActivity() {
         // R-1163: the rest's own clock (above) draws once a second; a second one here would draw twice.
         if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect
         while (logging) {
-          delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)
+          delay(LogFlow.tick(ui.phase))
           now = System.currentTimeMillis()
         }
       }
@@ -580,7 +600,7 @@ class MainActivity : ComponentActivity() {
         dimmed,
         now,
         // Round 5: the age on the start-up clock; reading [heartWake] here redraws this line when the hold ends.
-        bpmAgeMs = heartHold.ageMs(maxOf(SystemClock.elapsedRealtime(), heartWake)),
+        bpmAgeMs = heartNow.ageMs(maxOf(SystemClock.elapsedRealtime(), heartWake)),
         askHeartRate = hrAsk,
         askAlerts = alertsAsk,
         alertsAlarmOnly = alertsAlarmOnly,
@@ -672,10 +692,7 @@ class MainActivity : ComponentActivity() {
       WatchState.shiftRest(this, 15_000L)
       WatchActions.send(this, "add", "", quiet = true)
     },
-    onSkipRest = {
-      WatchState.skipRest(this)
-      WatchActions.send(this, "skip", "", quiet = true)
-    },
+    onSkipRest = { WatchActions.endRest(this) },
     onOk = {
       logUi = LogFlow.dismiss(logUi, System.currentTimeMillis())
       HeldStore.drop(this) // R-1170: he read "Not saved": the next start does not send that set
@@ -723,6 +740,9 @@ class MainActivity : ComponentActivity() {
 
   override fun onStart() {
     super.onStart()
+    // R-1175: here [boxOpen] still says that the watch's own box stood over MettleUp: its answer and [onResume] come after this.
+    again = WatchAsks.reopened(opened, boxOpen, WatchAsks.sentKey(prefs()))
+    opened = true
     WatchState.load(this)
     val main = Handler(Looper.getMainLooper())
     WatchSync.refresh(this) { main.post { resumeHeld() } } // posted, so it runs after the snapshot that the items posted
@@ -731,7 +751,8 @@ class MainActivity : ComponentActivity() {
     afterNotificationChange()
     // F378: allowed or not is read at each start (the watch's settings can change it); allowed = nothing left to ask.
     stepsAllowed = hasStepsPermission()
-    if (stepsAllowed) stepsAnswered() else daySteps = null
+    if (stepsAllowed) stepsAnswered()
+    daySteps = StepsRule.kept(daySteps, stepsAllowed)
     // At once, not with the next drawing: a question that waited when the screen went must not show for a moment.
     askSteps = false
     askNow = false
@@ -950,6 +971,12 @@ class MainActivity : ComponentActivity() {
     if (released == "idle" && onScreen) refreshSelfDim(SelfDim.WHY_CHANGE)
   }
 
+  /** R-1175: no heart number any more, on the screen and in what the next reading is compared with. */
+  private fun forgetHeart() {
+    heartNow = HeartHold()
+    heartHold = heartNow
+  }
+
   /**
    * The heart sensor's state. R-636: off the wrist (or no reading any more) clears the last number, so the dim
    * screen never shows an old one; "off-wrist" is written in the diary once per time off the wrist while the
@@ -959,7 +986,7 @@ class MainActivity : ComponentActivity() {
     hrStatus = status
     // G5 round 6: the first "off the wrist" of a run of them starts the grace minute; anything else ends it.
     if (status != HeartRate.Status.OFF_WRIST) offWristAt = 0L else if (offWristAt == 0L) offWristAt = SystemClock.elapsedRealtime()
-    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) heartHold = HeartHold()
+    if (status == HeartRate.Status.OFF_WRIST || status == HeartRate.Status.UNAVAILABLE) forgetHeart()
     if (status != HeartRate.Status.OFF_WRIST) {
       offWristNoted = false
     } else if (selfDimOn && !offWristNoted) {

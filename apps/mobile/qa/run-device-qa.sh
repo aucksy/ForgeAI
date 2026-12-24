@@ -2752,7 +2752,8 @@ part_u501() {
 # The cloud phone cannot pair a watch, so watch_done.py plays it: it reads the item that waits for the watch and sends
 # the watch's Done to the phone's own receiver. Flow a makes a workout with 4 empty sets of a new exercise, the app is
 # ended, 7 Dones go out (2 corrections, 1 that must not count) while the clock moves more than 4 hours, and flow b
-# opens the app: exactly 57.5 x 8, 62.5 x 8, 62.5 x 7 and 65 x 5. Every line of a red step says whose fault it is:
+# opens the app: exactly 57.5 x 8, 62.5 x 8, 62.5 x 7 and 65 x 5. Then R-1172 (set 5 changes set 6) and R-1175 (the app
+# is ended right after a Done that came with it open: sets 6 and 7 are not lost and not doubled, flow d). Every line of a red step says whose fault it is:
 # "APP: expected ..., got ..." (then the part does not run again: a lost set that comes back on a second try is still
 # a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs alone with only=uf510.
 UF510_OFF=""; UF510_AUTO=""
@@ -2838,6 +2839,30 @@ uf510_shade() {  # $1 = picture name: the open notification shade
   adb exec-out screencap -p > "$OUT/uat-release/$1.png" 2>/dev/null || true
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 }
+uf510_quick_starts() {  # R-1175 (T6): the app is ended before it has read the waiting sets, and again right after it has saved them
+  local kind i pid line early="NOT PROVEN" late="NOT PROVEN"
+  for kind in early early late; do
+    [ "$kind" = early ] && [ "$early" = "PROVEN" ] && continue
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+    pid=""; line=""
+    for i in $(seq 1 180); do
+      [ -n "$pid" ] || pid=$(adb shell pidof "$PKG" | tr -d '\r')
+      [ -n "$pid" ] && [ "$kind" = early ] && break
+      [ -n "$pid" ] && line=$(adb logcat -d --pid="${pid%% *}" -s ForgeRest 2>/dev/null | grep -oE "waiting sets: [0-9]+ saved by the app, [0-9]+ left" | tail -1)
+      [ -n "$line" ] && break
+      sleep 0.5
+    done
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    sleep 1
+    [ -z "$pid" ] || line=$(adb logcat -d --pid="${pid%% *}" -s ForgeRest 2>/dev/null | grep -oE "waiting sets: [0-9]+ saved by the app, [0-9]+ left" | tail -1)
+    if [ -n "$pid" ] && [ "$kind" = early ] && [ -z "$line" ]; then early="PROVEN"; fi
+    if [ "$kind" = late ] && [ -n "$line" ]; then late="PROVEN"; fi
+    echo "[uf510 quick start $kind] ended; the app's line before it: ${line:-none}" >> "$OUT/uf510-steps.txt"
+  done
+  # Only the flow after this can make the part red: it reads the 4 sets, each once. "NOT PROVEN" = a round did not hit its moment.
+  echo "[uf510 quick starts] ended before the read: $early; ended right after the save: $late" >> "$OUT/uf510-steps.txt"
+  sleep 2
+}
 uf510_flow_b() {
   local said
   gate_wake
@@ -2846,6 +2871,28 @@ uf510_flow_b() {
   said=$(grep -rhoE "APP: set [1-4] (tick|weight|reps): expected .*" "$OUT/part-uatf510b" "$OUT/part-uatf510b.log" 2>/dev/null | head -1 | cut -c1-200)
   [ -z "$said" ] || uf510_fault "$said"
   return 1
+}
+uf510_flow_d() {  # R-1175: sets 6 and 7, each one time with their numbers
+  local said
+  gate_wake
+  uat_flow uatf510d uat-rel-f510-d.yaml && return 0
+  said=$(grep -rhoE "APP: set [67] (tick|weight|reps): expected .*" "$OUT/part-uatf510d" "$OUT/part-uatf510d.log" 2>/dev/null | head -1 | cut -c1-200)
+  [ -z "$said" ] || uf510_fault "$said"
+  return 1
+}
+uf510_ended_app() {  # R-1175 (S7, S2): a Done with the app OPEN, and the app is ended before its own save. The app is open.
+  # S7: set 6. The app ends at once, the watch says "Not saved", and the same Done comes again with the app closed.
+  uf510_watch cut s6 --item item6b --w 60 --r 6 || return 1
+  uf510_end_app || return 1
+  uf510_watch send s6b --item item6b --w 60 --r 6 || return 1
+  uf510_end_app || return 1  # the Done started a process of its own; the next look must see the opened app
+  uf510_open_app || return 1
+  uf510_watch item item7 --set 7 --of 7 --filled --w 60 --r 6 --row-not item6b || return 1
+  # S2: set 7, the last one. The app ends at once, and no second Done comes.
+  uf510_watch cut s7 --item item7 --w 57.5 --r 7 || return 1
+  uf510_end_app || return 1
+  uf510_flow_d || return 1
+  echo "[uf510 ended app] set 6 (Done, app ended, the same Done again) and set 7 (Done, app ended) are each saved one time with their numbers. Before the save or after it: see the lines 'cut s6' and 'cut s7' (PROVEN = before the save)" >> "$OUT/uf510-steps.txt"
 }
 uf510_play() {
   local n="Dumbbell Preacher Curl"
@@ -2868,6 +2915,12 @@ uf510_play() {
   uf510_shade rel-f510-1-rest-card
   uf510_watch send s2 --item item2b --w 62.5 --r 8 || return 1
   uf510_watch item item3 --set 3 --w 62.5 --r 8 --row-not item2 || return 1
+  # The end of a rest that began with the app closed rings one time (N17): Android itself says which alert made the last
+  # sound. One minute on, so that the part waits for the end of the rest only and not for all of it.
+  uf510_watch ring start || return 1
+  uf510_clock_on 1 || return 1
+  uf510_watch ring end || return 1
+  uf510_notif notif-uf510-2.txt over-is rest-over-sound alarm sound || return 1
   # More than an hour later (F13): the phone still names the next set, and shows its rest card and no note.
   uf510_clock_on 62 || return 1
   uf510_watch send s3 --item item3 --w 62.5 --r 7 --since s2 --min 3600 --max 9000 || return 1
@@ -2888,7 +2941,25 @@ uf510_play() {
   uf510_watch kept || return 1
   # The app opens more than 10 minutes after the last Done (K1) and holds the 4 sets (F10).
   uf510_clock_on 10 || return 1
-  uf510_flow_b
+  uf510_end_app || return 1  # the last Done started a process of its own: the first quick start must see the app's
+  uf510_quick_starts || true
+  uf510_flow_b || return 1
+  # R-1172: sets 5 and 6 have numbers from the app (65 x 5, as set 4). Set 5 is done with 62.5 kg while the app is closed:
+  # set 6 takes 62.5 (N1), also on the rest card, and the open app shows the same numbers (N10).
+  gate_wake
+  uat_flow uatf510c uat-rel-f510-c.yaml || return 1
+  uf510_end_app || return 1
+  uf510_watch item item5 --set 5 --of 7 --filled --w 65 --r 5 || return 1
+  uf510_watch send s5 --item item5 --w 62.5 --r 5 || return 1
+  uf510_watch item item6 --set 6 --of 7 --w 62.5 --r 5 --row-not item5 || return 1
+  uf510_notif notif-uf510-6.txt rest-up "Rest " "$n, set 6" || return 1
+  uf510_watch button b6 --item item6 --w 62.5 --r 5 || return 1
+  uf510_end_app || return 1  # the Done started a process of its own; the next look must see the opened app
+  uf510_open_app || return 1
+  # The app is open in that rest: "Complete set" means the app's own numbers now, and the rest runs on (N12).
+  uf510_watch button b6app --item item6 --w 62.5 --r 5 --by-app b6 || return 1
+  uf510_watch item item6b --set 6 --of 7 --filled --w 62.5 --r 5 --row-as item6 || return 1
+  uf510_ended_app || return 1
 }
 part_uf510() {
   local rc=0
