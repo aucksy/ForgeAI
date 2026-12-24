@@ -1181,7 +1181,7 @@ export async function askDesk(): Promise<void> {
       // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
       noteLeft('desk');
       useGymFirst.setState({ comeBack: 'asked', requestSent: true });
-      // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
+      // F450: "Their reply will show here": the moment the phone's notification question helps.
       askWhenDrawn();
       return;
     }

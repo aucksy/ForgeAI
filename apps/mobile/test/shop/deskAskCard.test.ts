@@ -38,7 +38,7 @@ describe('E12 Gym tab while her desk request waits (owner case F426)', () => {
   it('ONE card: the waiting title and line, no verify button, no desk button', () => {
     const v = membershipView(waiting);
     expect(v.title).toBe('Your request is with the Crispy Curves desk');
-    expect(v.lines).toEqual(['We sent your name and number to the desk. You will see it here as soon as they reply.']);
+    expect(v.lines).toEqual(['We sent your name and number to the desk. Their reply will show here.']);
     expect(v.action).toBeUndefined();
     expect(v.desk).toBeUndefined();
     expect(v.tone).toBe('none');

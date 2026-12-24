@@ -459,7 +459,8 @@ function NotOnListCard({
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{FRONT_DESK_WORDS.change}</Text>
           </Pressable>
         </View>
-        <Text style={body}>{notOnListBody(buttons, under18)}</Text>
+        {/* The body names buttons ("Become a member", the desk). With only "Try again" on the card, the note says it all. */}
+        {show.tryAgain ? null : <Text style={body}>{notOnListBody(buttons, under18)}</Text>}
         {show.note ? (
           <Text style={{ ...body, color: color.ink }} testID="verify-membership-come-back">
             {show.note}
