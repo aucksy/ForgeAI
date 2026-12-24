@@ -31,8 +31,10 @@ const step = async (name: string): Promise<void> => {
 vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.0.0', extra: {} } } }));
 vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: {}, isErrorWithCode: () => false, statusCodes: {} }));
-// AsyncStorage and the legacy file system share one stub module (vitest.config.ts): both shapes here, last.
+// AsyncStorage, the legacy file system and react-native share one stub module (vitest.config.ts): all shapes here, last.
 vi.mock('@react-native-async-storage/async-storage', () => ({
+  Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
+  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   getInfoAsync: async () => ({ exists: false, size: 0 }),

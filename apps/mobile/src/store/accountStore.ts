@@ -419,6 +419,8 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
       console.warn(`[account] restore after a restart: nothing came back (${first.failure}); tried again later`);
       return;
     }
+    // R-1132: erased, signed out or signed in anew since the read began: no profile is made from it.
+    if (sitting === null || (await copySitting()) !== sitting) return;
     const { hasMemberProfile } = await import('@/onboarding/db/dataActions');
     const profile = profileIn(pulled.data);
     if (profile && !(await hasMemberProfile())) {
