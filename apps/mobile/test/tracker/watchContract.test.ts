@@ -517,7 +517,9 @@ describe('the messages (L22)', () => {
     const wire = phone['WearWire.kt'];
     const names = (body: string, re: RegExp): string[] => [...new Set([...body.matchAll(re)].map((m) => m[1]))].sort();
     const opt = /\bo\.opt\w+\("(\w+)"/g;
-    expect(names(fnBody(phone['WearSync.kt'], 'restDone'), /\.put\("(\w+)"/g)).toEqual(done?.row);
+    // R-1172: the row is written in WearWire.restRow, and it may already carry the numbers used with the app closed.
+    expect(fnBody(phone['WearSync.kt'], 'restDone')).toContain('WearWire.restRow(');
+    expect(names(fnBody(wire, 'restRow'), /\.put\("(\w+)"/g)).toEqual([...(done?.row ?? []), 'log'].sort());
     expect(names(fnBody(wire, 'parseDone'), opt)).toEqual([...(done?.row ?? []), 'log'].sort());
     expect(names(fnBody(watch['WatchLog.kt'], 'withLog'), /\\"(\w+)\\":/g)).toEqual([...(done?.log ?? []), 'log'].sort());
     expect(names(fnBody(wire, 'watchLog'), opt)).toEqual(done?.log);
