@@ -11,8 +11,10 @@
 // Each part is counted alone, so a small fault never hides a big one. Written first, then sent: when KV refuses there is
 // no email, else it would go out every 10 minutes. Never throws. No person and no secret anywhere in here.
 
-import { howLong, mailTime } from './alarmMail.js';
+import { alertTime, howLong, mailTime } from './alarmMail.js';
 import { sendWaitingMail, tellOwner } from './alarmPhones.js';
+import { TEST_WORDS } from './appPhone.js';
+import { HQ_LINE_MAX } from './push.js';
 
 export const OUTAGE_KEY = 'alarm/outage';
 /** 5 parts, each asked at most twice: worker.js takes them off the pop-ups' budget. */
@@ -56,10 +58,30 @@ const list = (keys) => {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 };
 const first = (rows) => Math.min(...Object.values(rows).map((r) => r.badSince));
+const longest = (rows) => Math.max(...Object.values(rows).map((r) => r.goodSince - r.badSince));
 const upper = (text) => text[0].toUpperCase() + text.slice(1);
 
+/** R-1245: who an alert talks about: 1 or 2 names, else the number of parts. PURE. */
+const short = (keys) => (keys.length > 2 ? `${keys.length} parts of MettleUp` : list(keys));
+
+/** The words of the alert: whole sentences, the most important first, as many as fit. PURE. */
+function outageAlert({ down, still, back, bad, open }) {
+  const say = [];
+  const [d, s, b] = [down, still, back].map(Object.keys);
+  if (d.length > 0) say.push(`${upper(short(d))} ${d.length > 1 ? 'have' : 'has'} not answered since ${alertTime(first(down))}.`);
+  if (s.length > 0) say.push(`${upper(short(s))} still ${s.length > 1 ? 'do not answer. They' : 'does not answer. It'} stopped on ${alertTime(first(still))}.`);
+  if (b.length > 0) {
+    const others = [...new Set([...bad, ...open])];
+    const rest = others.length > 0
+      ? `Still down: ${short(others)}.`
+      : `${b.length > 1 ? 'They were' : 'It was'} down for about ${howLong(longest(back))}.`;
+    say.push(`${upper(short(b))} ${b.length > 1 ? 'work' : 'works'} again. ${rest}`);
+  }
+  return say.reduce((all, one) => (`${all} ${one}`.length > HQ_LINE_MAX ? all : `${all} ${one}`));
+}
+
 /**
- * The one email of a check, or null. { <key>: row }: `down` new stops, `still` reminders, `back` they work again (their rows
+ * The one email of a check (and `alert`, its short words for his devices), or null. { <key>: row }: `down` new stops, `still` reminders, `back` they work again (their rows
  * from before, with goodSince). Keys: `bad` every part that is bad in this check, `open` told, and good only once. PURE.
  */
 export function outageMail({ down, still, back, bad = [], open = [] }) {
@@ -74,13 +96,14 @@ export function outageMail({ down, still, back, bad = [], open = [] }) {
   }
   const again = Object.keys(back);
   if (again.length > 0) {
-    const long = howLong(Math.max(...Object.values(back).map((r) => r.goodSince - r.badSince)));
+    const long = howLong(longest(back));
     mails.push({
       subject: bad.length + open.length > 0 ? `Works again: ${list(again)}` : 'MettleUp works again',
       text: `${upper(list(again))}: down for about ${long}.${bad.length > 0 ? ` Not good now: ${list(bad)}.` : ''}`,
     });
   }
-  return mails.length > 0 ? { subject: mails[0].subject, text: mails.map((m) => m.text).join('\n') } : null;
+  if (mails.length === 0) return null;
+  return { subject: mails[0].subject, text: mails.map((m) => m.text).join('\n'), alert: outageAlert({ down, still, back, bad, open }) };
 }
 
 /** For GET /api/needs (R-1238): what is down now, as in the email: { keys, names, since }, or undefined. Never throws. */
@@ -170,8 +193,10 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
     if (entry?.test === true) {
       await kv.delete(OUTAGE_KEY); // first, so it can go out once only
       const none = { down: {}, still: {}, back: {} };
-      for (const m of [outageMail({ ...none, down: { site: { badSince: now } } }), outageMail({ ...none, back: { site: { badSince: now - 12 * MIN, goodSince: now } } })]) {
-        await tellOwner(env, { ...m, subject: `TEST: ${m.subject}` }, { fetchImpl, now });
+      const two = [outageMail({ ...none, down: { site: { badSince: now } } }), outageMail({ ...none, back: { site: { badSince: now - 12 * MIN, goodSince: now } } })];
+      for (const [i, m] of two.entries()) {
+        // His devices get the first one only: two alerts are more calls than this minute has.
+        await tellOwner(env, { ...m, subject: `TEST: ${m.subject}`, alert: TEST_WORDS }, { fetchImpl, now, quiet: i > 0 });
       }
       return;
     }

@@ -152,7 +152,8 @@ begin
   fails := fails || pg_temp.t178_is('9locked', (select (locked_until = now() + interval '15 minutes')::text from public.gym_staff_pins where staff_id = s_desk), 'true');
   perform pg_temp.t178_via('203.0.113.30');
   fails := fails || pg_temp.t178_is('9rightpin', public.staff_sign_in(ph_desk, '271828', 't178 desk')->>'error', 'TOO_MANY_TRIES');
-  fails := fails || pg_temp.t178_is('9forgot', public.staff_reset_pin_with_proof(pg_temp.t178_proof(ph_desk, 'a'), '314160')->>'ok', 'true');
+  fails := fails || pg_temp.t178_is('9forgot', public.staff_ask_new_pin(pg_temp.t178_proof(ph_desk, 'a'), '314160',
+    public.staff_remember_browser(public._new_session(s_desk, 't178 desk'))->>'mark')->>'now', 'true');
   fails := fails || pg_temp.t178_is('9open', public.staff_sign_in(ph_desk, '314160', 't178 desk')->>'via', 'pin');
   checks := checks + 5;
 
@@ -238,7 +239,7 @@ begin
   perform public.crm_pull('t178-day', 1);
   update public.gym_sessions set used_at = used_at - interval '31 days', last_seen_at = last_seen_at - interval '31 days' where key_hash = public._hash_key('t178-day');
   fails := fails || pg_temp.t178_is('16ended', public.staff_key_status('t178-day'), 'idle');
-  r := public.staff_reset_pin_with_proof(pg_temp.t178_proof(ph_day, 'b'), '314160');
+  r := public.staff_ask_new_pin(pg_temp.t178_proof(ph_day, 'b'), '314160');
   fails := fails || pg_temp.t178_is('16forgot', coalesce(r->>'error', r->>'ok'), 'true');
   checks := checks + 2;
 

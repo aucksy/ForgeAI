@@ -27,7 +27,7 @@ on 23 Dec were all robots.
 **Which gyms can be deleted.** Only a gym that passes every rule: one of the 12 exact robot names; made by a robot (a robot
 owner number, or the tests' own key); no phone number of a real person anywhere in it (staff, members, the desk's member
 list, enquiries, join requests); no plan and no payment to MettleUp, also not a lifetime plan; no person's app account; not
-part of a group; over 7 hours old. RAM Fitness Club and Crispy Curves are also protected by their own codes. The code of every
+part of a group; over 7 hours old. The real gym and Crispy Curves are also protected by their own codes. The code of every
 deleted gym is written down. A deleted gym cannot be brought back.
 
 **Other side**
@@ -71,7 +71,7 @@ Cost: one database change, one code check. Risk: deleting a real gym. Held by th
 
 ## Agreed-behaviour lock
 
-- "Only keep CripyCurves and RAM Fitness Club" (owner, 22 Dec 2026): 3A9DE2 and DAB8DE are never touched. Kept in the
+- "Only keep CripyCurves and [the real gym]" (owner, 22 Dec 2026): 3A9DE2 and the real gym are never touched. Kept in the
   rules by join code.
 - Server cleaner, delete once 7 hours old, strict 0172 rules (his "okay do all that", 23 Dec 2026, answer 1A).
 - R-653 C-01 (owner, 29 Nov 2026: "start fixing the most dangerous issues found ... let's start with that plan"):

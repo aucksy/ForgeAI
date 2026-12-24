@@ -7,7 +7,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Platform, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
@@ -19,7 +19,7 @@ import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, typ
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 const POLL_MS = 3000;
@@ -161,33 +161,37 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   return (
     <View style={{ gap: space.sm }} testID="phone-backup">
       <Text style={label}>{SIGN_IN.phoneLabel}</Text>
-      <TextInput
-        value={phone}
-        editable={!wait}
-        onChangeText={(t) => {
-          if (wait) return;
-          setPhone(mobileInput(phone, t));
-          setError(null);
-        }}
-        {...phoneBoxProps()}
-        inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('phone-backup') : undefined}
-        placeholder={SIGN_IN.phoneHint}
-        placeholderTextColor={color.inkFaint}
-        accessibilityLabel={SIGN_IN.phoneLabel}
-        testID="phone-backup-number"
-        style={{
-          backgroundColor: color.surfaceSunken,
-          borderWidth: 1,
-          borderColor: color.border,
-          borderRadius: radius.md,
-          paddingHorizontal: space.md,
-          paddingVertical: space.sm,
-          minHeight: 48,
-          color: color.ink,
-          fontFamily: type.bodyMedium,
-          fontSize: type.size.body,
-        }}
-      />
+      <WithPadDone screen="phone-backup">
+        {(barId) => (
+          <TextInput
+            value={phone}
+            editable={!wait}
+            onChangeText={(t) => {
+              if (wait) return;
+              setPhone(mobileInput(phone, t));
+              setError(null);
+            }}
+            {...phoneBoxProps()}
+            inputAccessoryViewID={barId}
+            placeholder={SIGN_IN.phoneHint}
+            placeholderTextColor={color.inkFaint}
+            accessibilityLabel={SIGN_IN.phoneLabel}
+            testID="phone-backup-number"
+            style={{
+              backgroundColor: color.surfaceSunken,
+              borderWidth: 1,
+              borderColor: color.border,
+              borderRadius: radius.md,
+              paddingHorizontal: space.md,
+              paddingVertical: space.sm,
+              minHeight: 48,
+              color: color.ink,
+              fontFamily: type.bodyMedium,
+              fontSize: type.size.body,
+            }}
+          />
+        )}
+      </WithPadDone>
       <VerifyTapButton
         label={PHONE_ACCOUNT_WORDS.phoneButton}
         icon="person"
@@ -198,7 +202,6 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         testID="phone-backup-go"
       />
       <Text style={small}>{PHONE_ACCOUNT_WORDS.how}</Text>
-      <NumberPadDone id={doneBarId('phone-backup')} />
     </View>
   );
 }

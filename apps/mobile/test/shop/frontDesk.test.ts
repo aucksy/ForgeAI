@@ -57,11 +57,11 @@ describe('the 1b words (design "Words", final)', () => {
     expect(FRONT_DESK_WORDS.askFailed).toBe('We could not send your request. Please try again.');
     expect(FRONT_DESK_WORDS.askGymClosed('Crispy Curves')).toBe('Crispy Curves cannot take requests in the app right now. Please talk to the front desk.');
     expect(FRONT_DESK_WORDS.askTooMany).toBe('You have sent this request many times today. Please talk to the front desk.');
-    expect(FRONT_DESK_WORDS.askedLines('Crispy Curves')).toEqual(['We sent your name and number to the Crispy Curves desk.', 'You will see it here as soon as they reply.']);
+    expect(FRONT_DESK_WORDS.askedLines('Crispy Curves')).toEqual(['We sent your name and number to the Crispy Curves desk.', 'Their reply will show here.']);
   });
   it('the Gym tab card and the declined view', () => {
     expect(FRONT_DESK_WORDS.deskAskTitle('Crispy Curves')).toBe('Your request is with the Crispy Curves desk');
-    expect(FRONT_DESK_WORDS.deskAskLine).toBe('We sent your name and number to the desk. You will see it here as soon as they reply.');
+    expect(FRONT_DESK_WORDS.deskAskLine).toBe('We sent your name and number to the desk. Their reply will show here.');
     expect(FRONT_DESK_WORDS.useAnother).toBe('Use a different number');
     expect(FRONT_DESK_WORDS.askDeclinedTitle('Crispy Curves')).toBe('Crispy Curves could not find your membership');
     expect(FRONT_DESK_WORDS.askDeclinedLine('Crispy Curves', true)).toBe(

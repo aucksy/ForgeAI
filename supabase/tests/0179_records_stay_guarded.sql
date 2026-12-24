@@ -163,24 +163,29 @@ begin
     || pg_temp.t179_try(format('select public.hq_gym_records(%L, %L, %L)', hq, gb, 'member')), n || '/NO_ACCESS');
   alter table public.gym_alerts drop constraint t179_no_alert;
 
-  -- 11. The copy: no PIN and no sign-in code, also not in base64; both names under leftOut; every other table is in it.
+  -- 11. The copy: no PIN (0193: also no waiting PIN) and no sign-in code, also not in base64; the names under leftOut; every other table is in it.
   insert into public.gym_staff_pins(staff_id, pin_hash) values (s_d, 't179-pin-hash-in-no-copy');
   insert into public.gym_signin_codes(staff_id, code_hash, expires_at) values (s_d, 't179-code-in-no-copy'::bytea, now() + interval '30 minutes');
+  insert into public.gym_new_pin_waits(key_hash, staff_id, phone, pin_hash, starts_at, ends_at)
+    values ('t179-wait-key'::bytea, s_d, '9000000179', 't179-waiting-pin-in-no-copy', now() + interval '1 day', now() + interval '3 days');
   snap := public._hq_backup_build();
-  checks := checks + 7;
+  checks := checks + 8;
   fails := fails || pg_temp.t179_is('11format', snap->>'format', 'mettleup-backup-2');
-  fails := fails || pg_temp.t179_is('11leftOut', snap->>'leftOut', '["gym_signin_codes", "gym_staff_pins"]');
+  fails := fails || pg_temp.t179_is('11leftOut', snap->>'leftOut', '["gym_new_pin_waits", "gym_signin_codes", "gym_staff_pins"]');
+  -- The other way of the copy (0188, in pieces) leaves the same tables out.
+  fails := fails || pg_temp.t179_is('11pieces', (select (string_agg(p, '')::jsonb)->>'leftOut' || (position('t179-waiting-pin' in string_agg(p, '')) > 0)::text
+    from public._hq_backup_pieces(6000000) as p), '["gym_new_pin_waits", "gym_signin_codes", "gym_staff_pins"]false');
   select string_agg(p.part || '.' || t.name, ',' order by p.part, t.name) into bad
-    from unnest(array['tables', 'counts', 'b64']) as p(part), unnest(array['gym_signin_codes', 'gym_staff_pins']) as t(name)
+    from unnest(array['tables', 'counts', 'b64']) as p(part), unnest(array['gym_new_pin_waits', 'gym_signin_codes', 'gym_staff_pins']) as t(name)
    where snap->p.part ? t.name;
   fails := fails || pg_temp.t179_is('11parts', coalesce(bad, ''), '');
-  fails := fails || pg_temp.t179_is('11values', (position('t179-pin-hash-in-no-copy' in snap::text) > 0
+  fails := fails || pg_temp.t179_is('11values', (position('t179-pin-hash-in-no-copy' in snap::text) > 0 or position('t179-waiting-pin-in-no-copy' in snap::text) > 0
     or position(encode('t179-code-in-no-copy'::bytea, 'base64') in snap::text) > 0
     or position(encode('t179-code-in-no-copy'::bytea, 'hex') in snap::text) > 0)::text, 'false');
   select string_agg(c.relname, ',' order by c.relname) into bad
     from pg_class c join pg_namespace s on s.oid = c.relnamespace
    where s.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition and not snap->'tables' ? c.relname::text;
-  fails := fails || pg_temp.t179_is('11others', bad, 'gym_signin_codes,gym_staff_pins');
+  fails := fails || pg_temp.t179_is('11others', bad, 'gym_new_pin_waits,gym_signin_codes,gym_staff_pins');
   -- "Forgot PIN" needs last_seen_at after a restore, so the sign-ins stay in the copy.
   fails := fails || pg_temp.t179_is('11sessions', (jsonb_array_length(snap->'tables'->'gym_sessions') >= 6)::text, 'true');
   select proconfig into cfg from pg_proc where oid = 'public.hq_backup_snapshot()'::regprocedure;
@@ -197,6 +202,8 @@ begin
        'app_config.key',                       -- the name of a setting, not a secret
        'gym_friend_invites.code',              -- the invite code that a member gives to friends
        'gym_friend_referrals.code',            -- the same invite code, on the friend's row
+       'gym_known_browsers.key_hash',          -- the same hash as in gym_sessions; a restore ends each open sign-in
+       'gym_known_browsers.mark_hash',         -- only a hash of a long random mark; the mark itself is in the browser only
        'gym_members.key_hash',                 -- only a hash of a long random key; without it each member's app must join again
        'gym_members.join_hash',                -- only a hash of a random join number, of use for one day
        'gym_owner_keys.key_hash',              -- only a hash of a long random key; a very old owner key must still open its gym
@@ -219,7 +226,9 @@ begin
        'plus_purchases.token',                 -- Google's name of a purchase; using it needs our own Play key
        'plus_purchases.token_hash',            -- only a hash of the same
        'push_jobs.after_token',                -- how far a push job has come; see member_push_tokens.token
-       'qa_gym_key.key_hash');                 -- only a hash; the key of our own test robot
+       'qa_gym_key.key_hash',                  -- only a hash; the key of our own test robot
+       'receipt_links.phone_hash',             -- only a hash of the number together with the link's random ticket
+       'receipt_links.ticket_hash');           -- only a hash of a random ticket; without it a sent link stops after a restore
   checks := checks + 1;
   if bad is not null then
     fails := fails || ' 12:may these be in the nightly copy? Write the reason in this list, or leave the table out: ' || bad;

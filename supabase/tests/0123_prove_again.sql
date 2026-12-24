@@ -7,6 +7,7 @@
 
 do $$
 declare
+  mk text;
   sec text := 'test-secret-r653-0123-0123456789abcdef0123456789';
   idle_ph text := '9000123001'; live_ph text := '9000123002'; new_ph text := '9000123003';
   g1 uuid; g2 uuid; g3 uuid; s_idle uuid; s_live uuid; s_new uuid; k text;
@@ -40,7 +41,7 @@ begin
   -- 1. The idle login: IDLE_LOGIN, the PIN stays, the WhatsApp check is not used up.
   body := 'v1.pin.' || idle_ph || '.' || (now_s + 900) || '.' || repeat('a', 32);
   p := body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex');
-  r := public.staff_reset_pin_with_proof(p, '730812');
+  r := public.staff_ask_new_pin(p, '730812');
   checks := checks + 1; if r->>'error' is distinct from 'IDLE_LOGIN' then fails := fails || ' 1idle:' || coalesce(r::text, 'null'); end if;
   checks := checks + 1;
   if (select pin_hash from public.gym_staff_pins where staff_id = s_idle) <> extensions.crypt('730811', (select pin_hash from public.gym_staff_pins where staff_id = s_idle)) then
@@ -48,20 +49,22 @@ begin
   end if;
   checks := checks + 1;
   if public._phone_proof(p, 'pin', false) is distinct from idle_ph then fails := fails || ' 1proofkept'; end if;
-  -- Once the login is used again (an owner's sign-in code, say), the same check works.
+  -- Once the login is used again (an owner's sign-in code, say), the same check works (0193: at once on that browser).
   update public.gym_sessions set last_seen_at = now() where staff_id = s_idle;
-  r := public.staff_reset_pin_with_proof(p, '730812');
-  checks := checks + 1; if r->>'ok' is distinct from 'true' then fails := fails || ' 1after:' || coalesce(r::text, 'null'); end if;
+  mk := public.staff_remember_browser(public._new_session(s_idle, 'r653d-back'))->>'mark';
+  r := public.staff_ask_new_pin(p, '730812', mk);
+  checks := checks + 1; if r->>'now' is distinct from 'true' then fails := fails || ' 1after:' || coalesce(r::text, 'null'); end if;
 
   -- 2. A login used yesterday: reset as before.
   body := 'v1.pin.' || live_ph || '.' || (now_s + 900) || '.' || repeat('b', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730813');
-  checks := checks + 1; if r->>'ok' is distinct from 'true' then fails := fails || ' 2live:' || coalesce(r::text, 'null'); end if;
+  mk := public.staff_remember_browser(k)->>'mark';
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730813', mk);
+  checks := checks + 1; if r->>'now' is distinct from 'true' then fails := fails || ' 2live:' || coalesce(r::text, 'null'); end if;
 
-  -- 3. A person added 5 days ago who never signed in: their first PIN, as before.
+  -- 3. A person added 5 days ago who never signed in is not idle: the first PIN is taken (0193: it waits, no known browser).
   body := 'v1.pin.' || new_ph || '.' || (now_s + 900) || '.' || repeat('c', 32);
-  r := public.staff_reset_pin_with_proof(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730814');
-  checks := checks + 1; if r->>'ok' is distinct from 'true' then fails := fails || ' 3new:' || coalesce(r::text, 'null'); end if;
+  r := public.staff_ask_new_pin(body || '.' || encode(extensions.hmac(body, sec, 'sha256'), 'hex'), '730814');
+  checks := checks + 1; if r->>'ok' is distinct from 'true' or r->>'now' is distinct from 'false' then fails := fails || ' 3new:' || coalesce(r::text, 'null'); end if;
 
   -- 4. A member-app phone account proven 120 days ago: PROVE_AGAIN, so it finds and links nothing.
   mail := 'm-' || substr(md5('r653-0123-a') || md5('r653-0123-b'), 1, 40) || '@phone.mettleup.fit';

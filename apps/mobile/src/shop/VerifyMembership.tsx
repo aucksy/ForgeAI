@@ -8,7 +8,7 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -29,7 +29,7 @@ import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
@@ -151,6 +151,8 @@ export function VerifyMembership({
   }, []);
 
   const signsInToo = configured && signInAfterVerify({ signedIn, under18 });
+  // A title such as "Join <gym>" names the gym already: the name does not stand there two times.
+  const subLine = verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : title ? null : gymName;
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
@@ -182,9 +184,7 @@ export function VerifyMembership({
         </WholeWordsText>
         {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype); also on a join that
             needs no WhatsApp message. */}
-        <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
-          {verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
-        </Text>
+        {subLine ? <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>{subLine}</Text> : null}
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
@@ -192,23 +192,27 @@ export function VerifyMembership({
         <Card style={{ gap: space.sm }}>
           {attempt > 1 ? <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.verifyOther(gymName)}</Text> : null}
           <Text style={label}>{GYM_FIRST_WORDS.numberLabel}</Text>
-          <TextInput
-            value={number}
-            editable={!wait}
-            onChangeText={(t) => {
-              if (wait) return;
-              setVerifyNumber(mobileInput(number, t));
-            }}
-            {...phoneBoxProps()}
-            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('verify-membership') : undefined}
-            placeholder="e.g. 98765 43210"
-            placeholderTextColor={color.inkFaint}
-            accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
-            returnKeyType="go"
-            onSubmitEditing={() => void go()}
-            testID="verify-membership-number"
-            style={inputStyle()}
-          />
+          <WithPadDone screen="verify-membership">
+            {(barId) => (
+              <TextInput
+                value={number}
+                editable={!wait}
+                onChangeText={(t) => {
+                  if (wait) return;
+                  setVerifyNumber(mobileInput(number, t));
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                placeholder="e.g. 98765 43210"
+                placeholderTextColor={color.inkFaint}
+                accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
+                returnKeyType="go"
+                onSubmitEditing={() => void go()}
+                testID="verify-membership-number"
+                style={inputStyle()}
+              />
+            )}
+          </WithPadDone>
           {noWhatsApp ? (
             <Text style={small} testID="verify-membership-proof-kept">
               {JOIN_QUIET_WORDS.proofKept}
@@ -227,7 +231,6 @@ export function VerifyMembership({
             {verifyPrivacyLine(signsInToo)}
           </Text>
           <NamedGhost label={GYM_FIRST_WORDS.verifyLater} onPress={onLater} testID="verify-membership-later" />
-          <NumberPadDone id={doneBarId('verify-membership')} />
         </Card>
       ) : null}
 
@@ -470,7 +473,8 @@ function NotOnListCard({
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{FRONT_DESK_WORDS.change}</Text>
           </Pressable>
         </View>
-        <Text style={body}>{notOnListBody(buttons, under18)}</Text>
+        {/* The body names buttons ("Become a member", the desk). With only "Try again" on the card, the note says it all. */}
+        {show.tryAgain ? null : <Text style={body}>{notOnListBody(buttons, under18)}</Text>}
         {show.note ? (
           <Text style={{ ...body, color: color.ink }} testID="verify-membership-come-back">
             {show.note}

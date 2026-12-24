@@ -108,6 +108,8 @@ declare
     'member_desk_photo','member_desk_photo_remove',
     -- 0148 R-950: the join photo for the admin app's Enquiries (checks the owner or staff key first; answers only that gym's own enquiry's photo, or nothing).
     'owner_join_photo',
+    -- 0177: the receipt link (the first checks an owner or desk key; the second a 192-bit secret, and answers one receipt only).
+    'owner_receipt_link','receipt_link_open',
     -- 0155 R-1000: "Set up your gym" ticks kept with the gym (read: any key of the gym; save: the OWNER key only, a desk key gets OWNER_ONLY; step names and yes/no values only).
     'owner_setup_state','owner_save_setup_state',
     -- 0081: pay online on the join page (which gym a code is: the panel Worker's HMAC signature with 0061's secret only).
@@ -145,6 +147,9 @@ declare
     -- 0122 (R-653): an owner changes a number on Staff & sign-in (the key first: the gym OWNER only, his own row or a
     -- desk row; his own new number only waits until a WhatsApp code proves it).
     'owner_change_person_phone',
+    -- 0193 (R-1188): known devices. staff_ask_new_pin needs the same one-use signed proof; the state only the random key
+    -- of that request; the other three a live sign-in (each acts on its own login; an owner also answers for his gym).
+    'staff_remember_browser','staff_ask_new_pin','staff_new_pin_state','staff_new_pin_asks','staff_answer_new_pin',
     -- 0120 (R-653): the panel's "Start demo" marks the gym it just made (the owner key; a new, empty gym only).
     'owner_mark_demo_gym',
     -- 0068: find my gym by my proven number (a one-use signed 'member' proof; the link also needs the member key).

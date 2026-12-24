@@ -139,8 +139,8 @@ test('R-1238: a device joins the alarms only with a sign-in and a real browser a
   assert.equal((await join(null, mine)).status, 401);
   assert.equal((await join(cookie, { ...mine, endpoint: 'https://evil.example/x' })).status, 400);
   assert.deepEqual([phones().length, rings.length], [0, 0]);
-  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: true, rang: true });
-  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: false, rang: true });
+  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: true, took: true, lastAt: (T0 + 10) * 1000 });
+  assert.deepEqual(await (await join(cookie, mine)).json(), { ok: true, isNew: false, took: true, lastAt: (T0 + 10) * 1000 });
   assert.deepEqual([phones().length, rings.length], [1, 1]);
   assert.equal(JSON.parse(store.kept[phones()[0]]).signedAt, T0);
   assert.equal((await tap(e, cookie, T0 + 100)).status, 200);

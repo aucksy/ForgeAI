@@ -44,10 +44,45 @@ export function verhoeffValid(digits: string): boolean {
   return c === 0;
 }
 
-/** 12 digits (spaces or dashes between groups allowed), not starting 0 or 1, check digit right. */
+/** The zero of each common digit script (Arabic, Urdu, Devanagari, Bengali … full-width); the same list as in aiImport.ts. */
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0x1040, 0xff10];
+
+/** R-1241: "२३४५" -> "2345". One letter for one letter, so a place in the result is the same place in the text. */
+function plainDigits(text: string): string {
+  return text.replace(/(?![0-9])\p{Nd}/gu, (ch) => {
+    const zero = DIGIT_ZEROS.find((z) => ch.charCodeAt(0) >= z && ch.charCodeAt(0) <= z + 9);
+    return zero === undefined ? ch : String(ch.charCodeAt(0) - zero);
+  });
+}
+
+/** Between two groups of four: nothing, or up to three spaces, dashes of any length or marks that nobody sees (" - "). */
+const GAP = '[\\s\\-\\u2010-\\u2015\\u2212\\u200b-\\u200f\\u2060]{0,3}';
+const FOUR_FOUR_FOUR = `\\d{4}${GAP}\\d{4}${GAP}\\d{4}`;
+/** "2345/6789/0124", "2345 . 6789 . 0124", "2345,6789,0124": the same mark two times. */
+const MARKED = '\\d{4}\\s{0,2}(?<mark>[.,/_])\\s{0,2}\\d{4}\\s{0,2}\\k<mark>\\s{0,2}\\d{4}';
+const HIDDEN = `[xX*]{4}${GAP}[xX*]{4}${GAP}\\d{4}`;
+const WHOLE_NUMBER = new RegExp(`^(?:${FOUR_FOUR_FOUR}|${MARKED})$`);
+
+/**
+ * R-1241: three groups of four that gyms write for something else: a receipt of a year ("2025 - 2026 - 0124",
+ * "2025/2026/0124") or fees ("2000 1000 1000", "2500/3000/2500"). About 1 in 10 of them has a right check digit by chance.
+ * With a mark between the groups the first year is enough, or two round amounts, or three that end in 0 ("3500/1250/2250").
+ * PURE.
+ */
+function receiptOrFees(t: string): boolean {
+  const groups = t.match(/\d{4}/g) ?? [];
+  if (groups.length !== 3 || /^\d+$/.test(t)) return false;
+  const [a, b] = [Number(groups[0]), Number(groups[1])];
+  const year = (n: number) => n >= 1900 && n <= 2099;
+  const round = groups.filter((g) => g.endsWith('00')).length;
+  const marked = /[.,/_]/.test(t);
+  return round === 3 || (marked && (round === 2 || groups.every((g) => g.endsWith('0')))) || (year(a) && (marked || b === a || b === a + 1));
+}
+
+/** 12 digits in groups of four (see above), in any script, not starting 0 or 1, check digit right. */
 export function isAadhaar(text: string): boolean {
-  const t = text.trim();
-  if (!/^\d{4}[\s-]?\d{4}[\s-]?\d{4}$/.test(t)) return false;
+  const t = plainDigits(text).trim();
+  if (!WHOLE_NUMBER.test(t) || receiptOrFees(t)) return false;
   const digits = t.replace(/\D/g, '');
   // Review of #47: "91" + a 10-digit mobile written as one number is a mobile, not an Aadhaar
   // (about 1 in 10 of them pass the check digit by chance). Written 4-4-4 it is still an Aadhaar.
@@ -56,16 +91,26 @@ export function isAadhaar(text: string): boolean {
 }
 
 /** A masked Aadhaar as UIDAI prints it: XXXX XXXX 1234. */
-const MASKED_AADHAAR = /^[xX*]{4}[\s-]?[xX*]{4}[\s-]?\d{4}$/;
-/** PAN: five letters, four digits, one letter (ABCDE1234F). */
-const PAN = /^[A-Za-z]{5}\d{4}[A-Za-z]$/;
+const MASKED_AADHAAR = new RegExp(`^${HIDDEN}$`);
+/**
+ * PAN: five letters, four digits, one letter (ABCDE1234F). R-1241: also with a space, a dash of any length, a dot or a slash
+ * between, but then only in capitals, with the P of a person as 4th letter ("ABCPE 1234 F"), and with no amount or year in
+ * it: "BATCH 2024 B", "STEPS 8000 A DAY" and "DEEPA/1500/M" are no PAN.
+ */
+const PAN_GAP = '[\\s\\-./\\u2010-\\u2015\\u2212\\u200b-\\u200f\\u2060]{0,3}';
+const PAN_SHAPE = `(?:[A-Za-z]{5}\\d{4}[A-Za-z]|[A-Z]{3}P[A-Z]${PAN_GAP}(?!\\d\\d00|20\\d\\d)\\d{4}${PAN_GAP}[A-Z])`;
+const PAN = new RegExp(`^${PAN_SHAPE}$`);
+
+/** What stands in the place of a number that was cut out. */
+export const ID_REMOVED = '[ID number removed]';
 
 export type IdKind = 'aadhaar' | 'pan';
 
 /** Is this whole cell an ID number? PURE. */
 export function idNumberKind(text: string): IdKind | null {
-  const t = text.trim();
-  if (isAadhaar(t) || MASKED_AADHAAR.test(t)) return 'aadhaar';
+  const t = plainDigits(text).trim();
+  // R-1241: the skipped-rows file has our own words in such a cell; imported again, that column is still left out.
+  if (t === ID_REMOVED || isAadhaar(t) || MASKED_AADHAAR.test(t)) return 'aadhaar';
   if (PAN.test(t)) return 'pan';
   return null;
 }
@@ -94,25 +139,32 @@ export function idColumnKind(cells: readonly string[]): IdKind | null {
   return null;
 }
 
-const AADHAAR_IN_TEXT = /(?<![\d+])(?:\d{4}[\s-]?\d{4}[\s-]?\d{4}|[xX*]{4}[\s-]?[xX*]{4}[\s-]?\d{4})(?!\d)/g;
-const PAN_IN_TEXT = /(?<![A-Za-z0-9])[A-Za-z]{5}\d{4}[A-Za-z](?![A-Za-z0-9])/g;
+const AADHAAR_IN_TEXT = new RegExp(`(?<![\\d+])(?:${FOUR_FOUR_FOUR}|${MARKED}|${HIDDEN})(?!\\d)`, 'g');
+const PAN_IN_TEXT = new RegExp(`(?<![A-Za-z0-9])${PAN_SHAPE}(?![A-Za-z0-9])`, 'g');
 
-export const ID_REMOVED = '[ID number removed]';
+/** Cut each match that `isId` says yes to. Matched on the plain digits, cut from the text as it was typed. */
+function cutOut(text: string, shape: RegExp, isId: (found: string) => boolean): string {
+  const plain = plainDigits(text);
+  let out = '';
+  let from = 0;
+  shape.lastIndex = 0;
+  for (let m = shape.exec(plain); m; m = shape.exec(plain)) {
+    if (!isId(m[0])) {
+      // "1500 2345 6789 0124": the first three groups are no Aadhaar, the last three are. Look again from the next one.
+      shape.lastIndex = m.index + 1;
+      continue;
+    }
+    out += text.slice(from, m.index) + ID_REMOVED;
+    from = m.index + m[0].length;
+  }
+  return out + text.slice(from);
+}
 
 /**
  * Cut any Aadhaar or PAN number out of a piece of text (a note, an address, an extra detail).
  * `removed` says whether anything was cut. PURE.
  */
 export function scrubIds(text: string): { text: string; removed: boolean } {
-  let removed = false;
-  let out = text.replace(AADHAAR_IN_TEXT, (m) => {
-    if (!isAadhaar(m) && !MASKED_AADHAAR.test(m)) return m;
-    removed = true;
-    return ID_REMOVED;
-  });
-  out = out.replace(PAN_IN_TEXT, () => {
-    removed = true;
-    return ID_REMOVED;
-  });
-  return { text: out, removed };
+  const out = cutOut(cutOut(text, AADHAAR_IN_TEXT, (m) => isAadhaar(m) || MASKED_AADHAAR.test(m)), PAN_IN_TEXT, () => true);
+  return { text: out, removed: out !== text };
 }

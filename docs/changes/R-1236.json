@@ -85,8 +85,8 @@
       "evidence": "openspec/changes/hq-true-numbers/verify.md and docs/qa/second-look-2026-12-24.md: 11 of 11 pass. Run 51485305965"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), HQ version 569e347d (24 Dec 2026, 11:59 IST); his yes \"1A\" of 09:19 IST. System read live at 12:01 IST: the 4 parts of the AI cost add up."
     }
   },
   "escapes": []

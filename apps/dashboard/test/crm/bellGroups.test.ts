@@ -216,6 +216,11 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.BELL_BAND?.fee_due).toBe('now');
     expect(g.BELL_BAND?.phone_link).toBe('now');
     expect(g.BELL_BAND?.pin_reset).toBe('now');
+    // R-1188: a question to answer now, and an owner who is back on the list.
+    expect(g.BELL_BAND?.new_pin_ask).toBe('now');
+    expect(g.BELL_BAND?.owner_back).toBe('now');
+    expect(g.BELL_VERB?.new_pin_ask).toBe('Answer');
+    expect(g.BELL_VERB?.owner_back).toBe(g.BELL_VERB?.pin_reset);
     expect(g.BELL_BAND?.support_open).toBe('now');
     expect(g.BELL_BAND?.plan_payment_refused).toBe('now');
     expect(g.BELL_BAND?.plan_paid).toBe('info');

@@ -10,8 +10,9 @@
 
 import { call } from '../shop/api';
 import { isMissingFunction } from '../branches/api';
-import { SignInError, authErrorCode } from './signin';
+import { SignInError, authErrorCode, deviceLabel } from './signin';
 import { pickGymFrom } from './gymPick';
+import { askFrom, readMark, type NewPinAsked } from './newPin';
 
 export type CodePurpose = 'pin' | 'signup';
 
@@ -235,17 +236,17 @@ export async function verifyPhoneCode(phone: string, purpose: CodePurpose, code:
 }
 
 /**
- * Forgot PIN: the proof sets the new PIN (0061 staff_reset_pin_with_proof). A refusal is thrown as a
- * SignInError (WEAK_PIN, BAD_PIN, NO_PERSON) or a PhoneCodeFailure (the proof was not accepted: ask again).
+ * Forgot PIN (R-1188, 0193 staff_ask_new_pin): the proof asks for a new PIN. On a phone or computer the gym server knows
+ * for this login it works now; anywhere else it waits, and the answer says from when to when. A refusal is thrown as a
+ * SignInError (WEAK_PIN, BAD_PIN, NO_PERSON, IDLE_LOGIN) or a PhoneCodeFailure (the proof was not accepted: ask again).
  * R-653 (0121): a number on logins of two or more businesses throws a PickGymError ("Which gym?"); the proof is
  * NOT used up, so call again with the picked `gymId` and only that business's logins get the new PIN.
  */
-export async function resetPinWithProof(proof: string, pin: string, gymId?: string): Promise<void> {
-  let r: Record<string, unknown> | null;
+export async function askNewPin(proof: string, pin: string, gymId?: string): Promise<NewPinAsked> {
+  let r: unknown;
   try {
-    r = gymId
-      ? await call<Record<string, unknown> | null>('staff_reset_pin_with_proof_gym', { p_proof: proof, p_pin: pin, p_gym: gymId })
-      : await call<Record<string, unknown> | null>('staff_reset_pin_with_proof', { p_proof: proof, p_pin: pin });
+    const device = deviceLabel(typeof navigator !== 'undefined' ? navigator.userAgent : '');
+    r = await call<unknown>('staff_ask_new_pin', { p_proof: proof, p_pin: pin, p_mark: readMark(), p_gym: gymId ?? null, p_device: device });
   } catch (e) {
     if (isMissingFunction(e)) throw new PhoneCodeFailure('NOT_AVAILABLE');
     const code = authErrorCode(e);
@@ -253,9 +254,12 @@ export async function resetPinWithProof(proof: string, pin: string, gymId?: stri
   }
   const pick = pickGymFrom(r);
   if (pick) throw pick;
-  if (r && typeof r.error === 'string') {
-    if (r.error === 'BAD_PROOF') throw new PhoneCodeFailure('WRONG_CODE', 0);
-    throw new SignInError(authErrorCode(r.error));
+  const row = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+  if (typeof row.error === 'string') {
+    if (row.error === 'BAD_PROOF') throw new PhoneCodeFailure('WRONG_CODE', 0);
+    throw new SignInError(authErrorCode(row.error));
   }
-  if (!r || r.ok !== true) throw new PhoneCodeFailure('TRY_AGAIN');
+  const asked = askFrom(r);
+  if (!asked) throw new PhoneCodeFailure('TRY_AGAIN');
+  return asked;
 }

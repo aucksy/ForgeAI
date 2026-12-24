@@ -17,7 +17,7 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Share, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { getProfile } from '@/db/repos/userRepo';
@@ -64,7 +64,7 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberCheckNow } from '@/onboarding/numberTakenApi';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string; mobile: string | null } | { kind: 'none' };
@@ -402,23 +402,27 @@ export default function FindGymScreen() {
           <Card style={{ gap: space.sm }}>
             <Text style={body}>{iphoneCode ? FIND_GYM.introIphoneCode : FIND_GYM.intro}</Text>
             <Text style={label}>{FIND_GYM.phoneLabel}</Text>
-            <TextInput
-              value={phone}
-              editable={!wait}
-              onChangeText={(t) => {
-                if (wait) return;
-                // R-580: "+91 98765 43210" from the keyboard -> 9876543210 (mobileInput is the limit, no maxLength).
-                setPhone(mobileInput(phone, t));
-                setError(null);
-              }}
-              {...phoneBoxProps()}
-              inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('find-gym') : undefined}
-              placeholder={FIND_GYM.phonePlaceholder}
-              placeholderTextColor={color.inkFaint}
-              accessibilityLabel={FIND_GYM.phoneLabel}
-              testID="find-gym-phone"
-              style={inputStyle()}
-            />
+            <WithPadDone screen="find-gym" testID="pad-done-done-bar-find-gym">
+              {(barId) => (
+                <TextInput
+                  value={phone}
+                  editable={!wait}
+                  onChangeText={(t) => {
+                    if (wait) return;
+                    // R-580: "+91 98765 43210" from the keyboard -> 9876543210 (mobileInput is the limit, no maxLength).
+                    setPhone(mobileInput(phone, t));
+                    setError(null);
+                  }}
+                  {...phoneBoxProps()}
+                  inputAccessoryViewID={barId}
+                  placeholder={FIND_GYM.phonePlaceholder}
+                  placeholderTextColor={color.inkFaint}
+                  accessibilityLabel={FIND_GYM.phoneLabel}
+                  testID="find-gym-phone"
+                  style={inputStyle()}
+                />
+              )}
+            </WithPadDone>
             {findNameBoxShown({ knownName, nameCheck }) ? (
               <>
                 <Text style={label}>{FIND_GYM.nameLabel}</Text>
@@ -443,7 +447,6 @@ export default function FindGymScreen() {
             <VerifyTapButton label={FIND_GYM.go} busy={wait} opensWhatsApp={opens || here} error={error} onPress={() => void go()} testID="find-gym-go" />
             <Text style={small}>{FIND_GYM.how}</Text>
             <Text style={small}>{FIND_GYM.privacy}</Text>
-            <NumberPadDone id={doneBarId('find-gym')} />
           </Card>
         ) : null}
 

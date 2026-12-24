@@ -4,6 +4,7 @@
 """
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -51,6 +52,15 @@ class DownloadRetry(unittest.TestCase):
     def test_a_missing_library_and_a_code_error_end_at_once(self):
         self.assertEqual(self.run_it(REFUSED.replace("429", "404"), 1), (7, 1))
         self.assertEqual(self.run_it("e: Unresolved reference: x", 1), (7, 1))
+
+
+class EveryAppBuild(unittest.TestCase):
+    def test_each_build_of_the_app_tries_a_refused_download_again(self):
+        """24 Dec 2026: only ci.yml did; a refused library would have stopped a release build."""
+        flows = HERE.parent.parent / ".github" / "workflows"
+        bare = [f"{p.name}: {ln.strip()[:60]}" for p in sorted(flows.glob("*.yml")) for ln in p.read_text(encoding="utf-8").splitlines()
+                if re.search(r"gradlew assembleRelease", ln) and "download_retry.sh" not in ln]
+        self.assertEqual(bare, [])
 
 
 if __name__ == "__main__":

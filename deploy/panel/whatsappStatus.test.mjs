@@ -219,7 +219,7 @@ test('a real person who owns a number of the reserved list still verifies, and t
 });
 
 test('tries before COUNT_FROM (robots with random numbers) are never counted', async () => {
-  assert.equal(new Date(COUNT_FROM).toISOString(), '2027-01-01T00:30:00.000Z');
+  assert.equal(new Date(COUNT_FROM).toISOString(), '2026-12-28T00:30:00.000Z');
   const s = setup();
   for (let i = 1; i <= 8; i++) await start(s, person(i), COUNT_FROM - i * MIN);
   for (let i = 11; i <= 14; i++) await start(s, person(i), COUNT_FROM + (i - 11) * MIN);
