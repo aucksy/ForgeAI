@@ -32,6 +32,7 @@ import {
   type AlertSettings,
   type TestAlertAnswer,
 } from '../logic/webPush';
+import { alertTimes, ownAlertTimes, type AlertTimes } from '../logic/ownForms';
 import {
   browserPushSupport,
   getAlertSettings,
@@ -331,15 +332,18 @@ function TestAlertBox({ apiKey }: { apiKey: string }) {
 export function AlertsSettingsCard() {
   const { key, gymId, settings, setSettings, on, setOn, asked } = useAlertsState();
   const owner = useRole() === 'owner';
-  const [draft, setDraft] = useState<Pick<AlertSettings, 'mode' | 'minute' | 'weekday'> | null>(null);
+  /** Only the choices tapped here; every other one shows the newest settings (R-1205). */
+  const [draft, setDraft] = useState<Partial<AlertTimes> | null>(null);
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<AlertTimes[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!key || !settings) return null;
-  const pick = draft ?? settings;
-  const changed = draft !== null && (draft.mode !== settings.mode || draft.minute !== settings.minute || draft.weekday !== settings.weekday);
-  const set = (p: Partial<Pick<AlertSettings, 'mode' | 'minute' | 'weekday'>>) => {
-    setDraft({ mode: pick.mode, minute: pick.minute, weekday: pick.weekday, ...p });
+  const pick: AlertTimes = { ...alertTimes(settings), ...draft };
+  const changed = pick.mode !== settings.mode || pick.minute !== settings.minute || pick.weekday !== settings.weekday || tried.length > 0;
+  const set = (p: Partial<AlertTimes>) => {
+    setDraft({ ...draft, ...p });
     setSaved(false);
   };
   const save = async () => {
@@ -347,7 +351,11 @@ export function AlertsSettingsCard() {
     setSaving(true);
     setError(null);
     try {
-      setSettings(await saveAlertSettings(key, draft));
+      const newest = await getAlertSettings(key);
+      if (newest === 'missing') throw new Error('no answer for the alert times');
+      setTried([...tried, pick]);
+      setSettings(await saveAlertSettings(key, ownAlertTimes(settings, pick, newest, tried)));
+      setTried([]);
       setDraft(null);
       setSaved(true);
     } catch (e) {

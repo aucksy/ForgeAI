@@ -1061,6 +1061,23 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // other-forms-own-fields (R-1205), part 2: moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
+    id: 'pending-other-forms-own-fields',
+    lines: [{ text: 'When you save automatic reminders, gym timings, a diet plan, a challenge or branding, MettleUp now saves only what you changed.' }],
+  },
+  {
+    // other-forms-own-fields (R-1205), part 1: moves to ADMIN_NEWS in the commit of the panel deploy that ships it.
+    id: 'pending-own-web-page',
+    lines: [{ text: 'Two people can now change your web page at the same time. When you save it, MettleUp saves only what you changed.' }],
+  },
+  {
+    // owner-forms-own-fields (R-1204): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-owner-forms-own-fields',
+    lines: [
+      { text: 'Gym details and plans now save only what you changed. An open Gym details page also shows what was saved on another device.' },
+    ],
+  },
+  {
     // old-dues-said (R-1203): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
     id: 'pending-old-dues-said',
     lines: [{ text: 'When you approve a renewal from the app, or renew with the AI Assistant, you now see what the member still owes on an old plan.' }],
@@ -1228,6 +1245,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
       },
+    ],
+  },
+  {
+    // member-edit-own-fields (R-829, part A): moves to ADMIN_NEWS in the commit of the panel deploy.
+    id: 'pending-member-edit-own-fields',
+    lines: [
+      { text: 'When you edit a member, MettleUp now saves only the details that you changed.' },
     ],
   },
 ];
