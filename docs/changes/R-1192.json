@@ -61,8 +61,8 @@
       "evidence": "commit c2ccf0cdf; pictures f587-*.png read (member page 360 px, Money phone, Money computer): private run 51452267437; again with 35 of 35 tests green: private run 51457238528"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "Light lane. The 3 pictures f587-*.png of CI 51482600999 read by the lane chat, 24 Dec 2026: the member page on a phone, Money on a phone and on a computer. \"View receipt\" stands on paid and on cancelled receipts; the sums agree (collected Rs 2,000, cancelled Rs 1,000 not counted, back in dues). The code was in the fresh code review of the batch (6d79a21ca, repairs 01a147730)",
       "feel_findings": []
     },
     "G6_proven": {

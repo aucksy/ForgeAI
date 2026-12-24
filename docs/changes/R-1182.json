@@ -115,8 +115,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026: 36 scenarios PASS in verify.md, 8 only in part (written there); the live look after the panel deploy closes them"
+      "done": true,
+      "evidence": "CI 51482600999 on 6d5ab1c87, all jobs green, 24 Dec 2026, and private run 51493559229 (16 of 16 new browser tests, 16 new database checks) for the parts that no test touched before. A fresh reader closed the rows of verify.md and read 50 pictures: every scenario PASS, no wrong sum. After the deploy, one live look (G7)"
     },
     "G7_delivered": {
       "done": false,
