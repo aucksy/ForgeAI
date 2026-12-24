@@ -20,6 +20,11 @@ const h = vi.hoisted(() => ({
     resets: 0,
     eraseFailed: [] as string[],
     eraseError: null as Error | null,
+    // R-1270: what ran, in its order; is a workout open; how often `discard` still fails; what the watch's step gives back.
+    order: [] as string[],
+    workoutOpen: false,
+    discardFails: 0,
+    watchFailed: [] as string[],
   },
   // Declared inside vi.hoisted so the mock factory (also hoisted) can reference it.
   FakeExistingDataError: class FakeExistingDataError extends Error {},
@@ -60,15 +65,22 @@ const failing = { discard: false };
 vi.mock('@/tracker/store/activeWorkoutStore', () => ({
   useActiveWorkout: {
     getState: () => ({
+      active: h.state.workoutOpen,
       discard: async () => {
         h.state.resets += 1;
+        h.state.order.push('workout');
         if (failing.discard) throw new Error('meta write failed');
+        if (h.state.discardFails > 0) {
+          h.state.discardFails -= 1;
+          throw new Error('meta write failed');
+        }
+        h.state.workoutOpen = false;
       },
     }),
   },
 }));
 vi.mock('@/tracker/store/restTimerStore', () => ({
-  useRestTimer: { getState: () => ({ skip: () => undefined }) },
+  useRestTimer: { getState: () => ({ skip: () => void h.state.order.push('rest') }) },
 }));
 vi.mock('@/store/chatStore', () => ({
   useChat: { getState: () => ({ load: async () => undefined }) },
@@ -104,6 +116,11 @@ vi.mock('@/onboarding/eraseDevice', () => ({
   retryEraseLeft: async (opts: { hasProfile: boolean }) => {
     phone.leftRetries.push(opts.hasProfile);
   },
+  // R-1270: the watch is told to forget its copy.
+  eraseWatchCopy: async () => {
+    h.state.order.push('watch');
+    return h.state.watchFailed;
+  },
 }));
 vi.mock('expo-notifications', async () => (await import('./eraseFakes')).fakeNative);
 const look = vi.hoisted(() => ({ choices: [] as string[] }));
@@ -136,6 +153,10 @@ beforeEach(() => {
   h.state.resets = 0;
   h.state.eraseFailed = [];
   h.state.eraseError = null;
+  h.state.order = [];
+  h.state.workoutOpen = false;
+  h.state.discardFails = 0;
+  h.state.watchFailed = [];
   failing.discard = false;
   useOnboarding.setState({ status: 'loading', demo: false, busy: false });
 });
@@ -331,6 +352,60 @@ describe('erase / loadDemo', () => {
     h.state.demo = false;
     await useOnboarding.getState().refreshDemoFlag();
     expect(useOnboarding.getState().demo).toBe(false);
+  });
+});
+
+describe('R-1270: an erase also clears the watch', () => {
+  beforeEach(() => {
+    phone.kept = [];
+    useOnboarding.setState({ status: 'ready' });
+  });
+
+  it('the watch is told once, after the rest and the workout are gone', async () => {
+    h.state.workoutOpen = true;
+    await expect(useOnboarding.getState().erase()).resolves.toEqual([]);
+    expect(h.state.order).toEqual(['rest', 'workout', 'watch']);
+    expect(h.state.resets).toBe(1);
+    expect(useOnboarding.getState().status).toBe('welcome');
+  });
+
+  it('a "forget" that could not be given to the phone counts as a failed step: Try again, then kept for the next start', async () => {
+    h.state.watchFailed = ['watch'];
+    await expect(useOnboarding.getState().erase()).resolves.toEqual(['watch']);
+    expect(useOnboarding.getState().status).toBe('ready');
+    expect(phone.kept).toEqual([]);
+    await expect(useOnboarding.getState().erase({ lastTry: true })).resolves.toEqual(['watch']);
+    expect(phone.kept).toEqual([['watch']]);
+    expect(useOnboarding.getState().status).toBe('welcome');
+  });
+
+  it('it comes after the other steps that failed', async () => {
+    h.state.eraseFailed = ['ai-keys'];
+    h.state.watchFailed = ['watch'];
+    await expect(useOnboarding.getState().erase()).resolves.toEqual(['ai-keys', 'watch']);
+  });
+
+  it('a workout that could not be closed is closed once more, and then the watch is told', async () => {
+    h.state.workoutOpen = true;
+    h.state.discardFails = 1;
+    await expect(useOnboarding.getState().erase()).resolves.toEqual([]);
+    expect(h.state.order).toEqual(['rest', 'workout', 'workout', 'watch']);
+  });
+
+  it('a workout that stays open: the watch is not told, and the step counts as failed', async () => {
+    h.state.workoutOpen = true;
+    h.state.discardFails = 2;
+    await expect(useOnboarding.getState().erase()).resolves.toEqual(['watch']);
+    expect(h.state.order).toEqual(['rest', 'workout', 'workout']);
+    expect(useOnboarding.getState().status).toBe('ready');
+  });
+
+  it('negative: nothing was erased, the demo was loaded or the welcome was finished: the watch is not told', async () => {
+    h.state.eraseError = new Error('disk I/O error');
+    await expect(useOnboarding.getState().erase()).rejects.toThrow('disk I/O error');
+    await useOnboarding.getState().loadDemo();
+    await useOnboarding.getState().complete(INPUT);
+    expect(h.state.order).not.toContain('watch');
   });
 });
 

@@ -54,6 +54,8 @@ const REST = 'modules/forge-rest/android/src/main/java/com/forgeai/rest';
 const WEAR = 'android/wear/src/main/java/com/forgeai/wear';
 const REST_ITEM = '/forge/rest';
 const WORKOUT_ITEM = '/forge/workout';
+/** R-1270: the data on the phone was erased. */
+const CLEAR_ITEM = '/forge/clear';
 /** The start of the four button messages: the code joins it with done, add, sub or skip. */
 const ACT = '/forge/act';
 
@@ -167,11 +169,13 @@ const PHONE_WRITERS: Record<string, string[]> = {
   'WearWire.workoutItem': [WORKOUT_ITEM],
   'WearSync.settings': [WORKOUT_ITEM],
   'WearWire.lockedItem': [WORKOUT_ITEM],
-  'WearSync.flush': [REST_ITEM, WORKOUT_ITEM],
+  'WearSync.clearWatch': [CLEAR_ITEM],
+  'WearSync.flush': [REST_ITEM, WORKOUT_ITEM, CLEAR_ITEM],
 };
 /** Which item a function of WatchSync.kt reads. */
 const WATCH_READERS: Record<string, string[]> = {
-  'WatchSync.apply': [REST_ITEM, WORKOUT_ITEM],
+  'WatchSync.apply': [REST_ITEM, WORKOUT_ITEM, CLEAR_ITEM],
+  'WatchSync.clear': [CLEAR_ITEM],
   'WatchSync.rest': [REST_ITEM],
   'WatchSync.workout': [WORKOUT_ITEM],
   'WatchSync.entry': [WORKOUT_ITEM],
@@ -254,6 +258,15 @@ const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
   accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
   'p.getBoolean(KEY_OPEN_ON_WATCH, true)': { type: 'yes/no', proof: [] },
   start: { type: 'number', proof: [['WearSync.kt', 'val start = p.getLong(KEY_WORKOUT_START, 0L)']] },
+  's.seq': {
+    type: 'number',
+    proof: [['WearSync.kt', 'val s = WearLink.next(ctx)'], ['WearLink.kt', 'class Stamp(val id: String, val seq: Long)']],
+  },
+  's.id': {
+    type: 'text',
+    proof: [['WearSync.kt', 'val s = WearLink.next(ctx)'], ['WearLink.kt', 'class Stamp(val id: String, val seq: Long)']],
+  },
+  'System.currentTimeMillis()': { type: 'number', proof: [] },
 };
 
 /** The type of a value in the phone's code; null = the code does not say it as this test knows it. */
@@ -502,7 +515,7 @@ describe('(b) a key of the list is still written, with its name and type (L4, L2
     ]);
     expect(lostWrites(phoneWith('WearWire.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
     expect(lostWrites(phoneWith('WearWire.kt', 'val r: Long,', 'val r: String,'))).toHaveLength(1);
-    expect(lostWrites(phoneWith('WearSync.kt', 'dataMap.putLong("seq"', 'dataMap.putString("seq"'))).toHaveLength(2);
+    expect(lostWrites(phoneWith('WearSync.kt', 'dataMap.putLong("seq"', 'dataMap.putString("seq"'))).toHaveLength(3);
   });
 });
 
