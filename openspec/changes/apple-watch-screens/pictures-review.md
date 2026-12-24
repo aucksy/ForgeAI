@@ -111,3 +111,17 @@ Two new critics (a screen critic; a design director) saw only version B beside t
 | Dim pages | 9, 8 / 8, 8 | No | None |
 
 The five key pages are ready; "Ready to show him: no" stands for two rare states of the rest page. The finds and answers: design.md 4a, "Third repair round". The machine missed the words beside Apple's clock; it checks them now. No new pictures were made: he refused look B on 24 Dec 2026, about 17:40 (design.md 4b).
+
+## Round 3 (24 Dec 2026), look: his first pages with more air
+
+Runs 51590994971 (82 of 82) and 51607566257 (104 of 104), 40 and 46 mm. One critic read the first run with his words in hand (BRIEF.md); the second run was read by the chat only.
+
+| Page | Critic, run 51590994971 | After the repair, run 51607566257 |
+|---|---|---|
+| Next set; new exercise with warm-up; rest; rest before a warm-up; all sets done; How hard was it? | yes on both sizes | no find of `balance` |
+| Long name with warm-up | no on 40 mm, "yes, just" on 46 mm | boxes not wider than Done, 33 / 44 high; no find |
+| Rest, "Saved on your watch" | no | pill lower and higher up; no find |
+| Rest over | no: "why you're leaving so much space above" | in the middle of the whole glass; no find |
+| Not saved | no: 42 points over, 24 under on 40 mm | in the middle from the clock digits down; no find of `balance` |
+
+Left: the longest rest page has 6 lines (at most 5) and 11.0 letters on 40 mm; "Rest over" with 137.5 lb has 10.5 letters on 40 mm. The message pages keep finds of `calm` (their texts have many lines).
