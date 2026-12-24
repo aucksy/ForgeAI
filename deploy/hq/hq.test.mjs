@@ -652,6 +652,12 @@ test('an owner who cannot sign in: counted on its own, listed on its own, closed
   assert.deepEqual(rows.map((r) => callRequest(r.text)), [{ gym: 'Iron House', number: '9829012345', other: '', time: 'Any time, 8 am to 10 pm' }]);
   assert.equal(await setFeedbackStatus(db, rows[0].id, 'done', '', now), true);
   assert.equal((await webNeeds(db)).callsWaiting, 0);
+  // A flood of newer ones, all closed as not real, never hides an old open one: HQ lists the open ones first.
+  const put = db.raw.prepare("INSERT INTO feedback (at, source, text, screen, status, ip_hash) VALUES (?, 'admin', ?, 'sign-in/call-me', ?, ?)");
+  put.run(new Date(now - 5 * 3600_000).toISOString(), 'Gym: Real\nNumber: 9829012345\nBest time: Any time', 'new', 'r');
+  for (let i = 0; i < 250; i++) put.run(new Date(now - i * 1000).toISOString(), `Gym: Fake ${i}`, 'spam', `f${i}`);
+  assert.match((await listFeedback(db, { status: 'call-me' }))[0].text, /^Gym: Real/);
+  db.raw.prepare("DELETE FROM feedback WHERE text LIKE 'Gym: Real%' OR text LIKE 'Gym: Fake%'").run();
   await nightlyWeb(db, new Date('2027-01-22T21:30:00Z'));
   assert.equal((await listFeedback(db, { status: 'call-me' })).length, 1, 'day 29: still there');
   await nightlyWeb(db, new Date('2027-01-23T21:30:00Z'));

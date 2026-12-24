@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL_PER_DAY, BUSY_FROM, checkCallMe, handleCallMe, PER_ADDRESS, STOPPED } from './callMe.js';
+import { ALL_PER_DAY, BUSY_FROM, checkCallMe, handleCallMe, PER_ADDRESS, STOPPED, STOPPED_ALL } from './callMe.js';
 import { CALL_ME_SCREEN, checkFeedback, handleFeedback, hashIp } from './feedback.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 
@@ -77,8 +77,25 @@ test('limits: 10 for one address; on a busy day each address still has its first
   assert.equal((await send(WEB, ask('a'), '9.9.9.9')).status, 201);
   assert.equal((await send(WEB, ask('b'), '9.9.9.9')).status, 429);
   await fill(ALL_PER_DAY);
-  assert.equal((await send(WEB, ask('c'), '8.8.8.8')).status, 429);
+  const full = await send(WEB, ask('c'), '8.8.8.8');
+  assert.equal(full.status, 429);
+  assert.deepEqual(await full.json(), { error: STOPPED_ALL, reason: 'day' }, 'never "from here": this address sent nothing');
   assert.equal((await send(WEB, ask('c'), '8.8.8.8', new Date(NOW.getTime() + 25 * 3600_000))).status, 201, 'the next day is open again');
+});
+
+test('a flood does not read the whole table for every try', async () => {
+  const WEB = sqliteD1();
+  let big = 0;
+  const watch = { ...WEB, prepare: (sql) => { if (/ AS n,/.test(sql)) big += 1; return WEB.prepare(sql); } };
+  for (let i = 0; i < 40; i++) await send(watch, { ...ASK, gym: `Gym ${i}` });
+  assert.equal(big, PER_ADDRESS, 'one address: its tries over the limit cost one small read each');
+  for (let i = rowsOf(WEB).length; i < ALL_PER_DAY; i++)
+    WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, screen, ip_hash) VALUES (?, 'admin', ?, ?, ?)").run(NOW.toISOString(), `fill ${i}`, CALL_ME_SCREEN, `h${i}`);
+  big = 0;
+  for (let i = 0; i < 40; i++) assert.equal((await send(watch, ASK, `7.7.7.${i}`)).status, 429);
+  assert.equal(big, 1, 'a full day is counted once in 10 minutes, not at each try');
+  await send(watch, ASK, '7.7.8.1', new Date(NOW.getTime() + 11 * 60_000));
+  assert.equal(big, 2);
 });
 
 test('bad input, a wrong method, not set up, a database that does not answer', async () => {

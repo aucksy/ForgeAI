@@ -23,6 +23,11 @@ export const TIMES = {
 };
 
 export const STOPPED = 'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.';
+export const STOPPED_ALL = 'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.';
+
+/** Until when a full day is known, for each database: so a flood does not count the whole table at every try. */
+const fullUntil = new WeakMap();
+const FULL_FOR = 10 * 60_000;
 
 const oneLine = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const isMobile = (d) => /^[6-9]\d{9}$/.test(d);
@@ -43,9 +48,9 @@ export function checkCallMe(body) {
 
 /** POST /api/call-me -> 201 { ok: true } | 400/405/413/429/503 { error }. */
 export async function handleCallMe(request, env, now = new Date()) {
-  const refused = (status, words, why) => {
+  const refused = (status, words, why, more = {}) => {
     console.warn(`[call-me] refused ${status}: ${why}`);
-    return answer(status, { error: words });
+    return answer(status, { error: words, ...more });
   };
   if (request.method !== 'POST') return refused(405, 'Use POST.', 'not a POST');
   if (!env.WEB || !env.FEEDBACK_SALT) {
@@ -66,19 +71,28 @@ export async function handleCallMe(request, env, now = new Date()) {
   const at = now.toISOString();
   try {
     const ipHash = await hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, at.slice(0, 10));
-    const row = await env.WEB.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(ip_hash = ?), 0) AS mine, COALESCE(SUM(text = ? AND status = 'new'), 0) AS same " +
-        `FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND screen = ?`,
-    )
-      .bind(ipHash, checked.text, dayBefore(now), CALL_ME_SCREEN)
+    // This address first (index feedback_ip): a flood from one place costs one small read a try.
+    const own = await env.WEB.prepare("SELECT COUNT(*) AS mine, COALESCE(SUM(text = ? AND status = 'new'), 0) AS same FROM feedback WHERE ip_hash = ? AND at > ? AND screen = ?")
+      .bind(checked.text, ipHash, dayBefore(now), CALL_ME_SCREEN)
       .first();
-    if (Number(row?.same) > 0) return answer(201, { ok: true }); // asked again, still open: one row
+    const mine = Number(own?.mine) || 0;
+    if (Number(own?.same) > 0) return answer(201, { ok: true }); // asked again, still open: one row
+    if (mine >= PER_ADDRESS) return refused(429, STOPPED, 'limit of one address');
+    const dayFull = () => refused(429, STOPPED_ALL, 'limit of the day', { reason: 'day' });
+    if (now.getTime() < (fullUntil.get(env.WEB) ?? 0)) return dayFull();
+    const row = await env.WEB.prepare(
+      `SELECT COUNT(*) AS n, COALESCE(SUM(text = ? AND status = 'new'), 0) AS same FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND screen = ?`,
+    )
+      .bind(checked.text, dayBefore(now), CALL_ME_SCREEN)
+      .first();
+    if (Number(row?.same) > 0) return answer(201, { ok: true }); // the same request from another network
     const n = Number(row?.n) || 0;
-    const mine = Number(row?.mine) || 0;
-    if (mine >= PER_ADDRESS || n >= ALL_PER_DAY || (n >= BUSY_FROM && mine >= 1)) {
-      if (n >= BUSY_FROM) console.error(`[call-me] ${n} requests in 24 hours: look at HQ, Needs you`);
-      return refused(429, STOPPED, mine >= PER_ADDRESS ? 'limit of one address' : 'limit of the day');
+    if (n >= BUSY_FROM) console.error(`[call-me] ${n} requests in 24 hours: look at HQ, Needs you`);
+    if (n >= ALL_PER_DAY) {
+      fullUntil.set(env.WEB, now.getTime() + FULL_FOR);
+      return dayFull();
     }
+    if (n >= BUSY_FROM && mine >= 1) return refused(429, STOPPED, 'a busy day: one for each address');
     await env.WEB.prepare(
       "INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, input) VALUES (?, 'admin', ?, 'admin', '', ?, '', '', ?, '')",
     )

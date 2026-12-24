@@ -83,6 +83,7 @@ export function CallMe({ startPhone }: { startPhone: string }) {
   }
   return (
     <div ref={top} role="group" aria-label={t(W.open)} data-testid="call-me" onKeyDown={onEnter}>
+      <p style={{ ...line, fontWeight: 700, marginBottom: space.sm }}>{t(W.open)}</p>
       <TextField label={t(W.gym)} value={gym} onChange={setGym} error={errors.gym ? t(errors.gym) : null} autoFocus />
       <TextField label={t(W.phone)} prefix="+91" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(v) => setPhone(mobileInput(phone, v))} placeholder="98290 12345" error={errors.phone ? t(errors.phone) : null} />
       <SelectField label={t(W.when)} value={when} onChange={(v) => setWhen(v as CallTime)} options={CALL_TIMES.map((o) => ({ value: o.value, label: t(o.label) }))} />

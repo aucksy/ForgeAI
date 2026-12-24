@@ -22,6 +22,7 @@ export const CALL_ME_WORDS = {
   sentPin: 'We ask a few questions about your gym. We never ask for your PIN, an OTP or money.',
   unsure: 'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.',
   tooMany: 'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.',
+  tooManyAll: 'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.',
 } as const;
 
 export type CallTime = 'any' | 'morning' | 'afternoon' | 'evening';
@@ -48,16 +49,25 @@ export function callAskErrors(a: CallAsk): { gym?: string; phone?: string; other
   return out;
 }
 
+/** A line that hangs: then the words, and Send and Cancel work again. */
+const WAIT_MS = 20_000;
+
 /** Sends it. Null = saved; else the words to show (what they typed stays in the boxes). */
 export async function sendCallAsk(a: CallAsk, fetcher: typeof fetch = fetch): Promise<string | null> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), WAIT_MS);
   try {
-    const res = await fetcher('/api/call-me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
+    const res = await fetcher('/api/call-me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal: stop.signal });
     // A page answered by an old Worker or the app's own shell is a 200 or a 404, never a 201: that is not "saved".
     if (res.status === 201) return null;
     console.warn('[call me] answered', res.status);
-    return t(res.status === 429 ? CALL_ME_WORDS.tooMany : CALL_ME_WORDS.unsure);
+    if (res.status !== 429) return t(CALL_ME_WORDS.unsure);
+    const why = (await res.json().catch(() => null)) as { reason?: string } | null;
+    return t(why?.reason === 'day' ? CALL_ME_WORDS.tooManyAll : CALL_ME_WORDS.tooMany);
   } catch (e) {
     console.warn('[call me] no answer', e);
     return t(CALL_ME_WORDS.unsure);
+  } finally {
+    clearTimeout(timer);
   }
 }

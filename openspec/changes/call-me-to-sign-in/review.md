@@ -29,3 +29,17 @@
 | 10 | P2 | The line under "Feedback" speaks of replies | Own line for this list |
 | 11 | P2 | The time has no label | "When to call: ..." |
 | 12 | P3 | "cannot sign in and ask for a call" reads two ways | "Call 2 people who cannot sign in", phone icon |
+
+# Code: a fresh reviewer, 24 Dec 2026, 09:05 IST (code, tests and pictures; not the builder)
+
+| # | Grade | Find | Answer |
+|---|---|---|---|
+| 1 | MUST | A Hinglish line stood two times in the word list: the type check stops, so the panel cannot be built. The private runs were green, because that recipe goes on after a type error | One line now. The private recipe stops at a type error |
+| 2 | MUST | HQ lists the newest 200: a flood hides a real owner | The open ones come first. A test sends 200 closed ones first |
+| 3 | SHOULD | At the limit of the day the page blamed "here", which is not true | Own words: "we got too many requests today" |
+| 4 | SHOULD | No time limit: on a line that hangs, the page stays on "Sending…" | 20 seconds, then the words, and both buttons work |
+| 5 | SHOULD | Each refused try counted the whole table | One small read for the address first; a full day is remembered for 10 minutes |
+| 6 | SHOULD | "Call the gym's number on Google Maps" helps a stranger: anybody can propose a change there | Ask the owner to call back from the saved number; no code on that call |
+| 7 | SMALL | The number is hard to compare; an iPhone makes a link of the number that we must not call | "98290 12345"; no number becomes a link by itself |
+| 8 | SMALL | The steps stood under the "Call" button | The steps come first |
+| 9 | SMALL | Left as it is: no "90 days" hint on the card; a number corrected after opening; another time makes a second card; closed and asked again within 10 minutes sends no second email | None of them loses a request |

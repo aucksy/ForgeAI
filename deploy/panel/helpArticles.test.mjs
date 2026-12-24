@@ -169,3 +169,9 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
   assert.match(member, /Trainers never see feedback or a complaint\./);
   assert.doesNotMatch(who, /no Complaints button/);
 });
+
+// R-1194: the article names each way back in, with the words of the buttons on the sign-in page.
+test('the article "Forgot your PIN" names every way back in', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'forgot-pin');
+  for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
+});

@@ -23,8 +23,23 @@ describe('sending', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await sendCallAsk(ASK, answers(201))).toBeNull();
     expect(await sendCallAsk(ASK, answers(429))).toBe(CALL_ME_WORDS.tooMany);
+    const full = (async () => new Response('{"error":"x","reason":"day"}', { status: 429 })) as unknown as typeof fetch;
+    expect(await sendCallAsk(ASK, full)).toBe(CALL_ME_WORDS.tooManyAll);
     for (const s of [200, 404, 503]) expect(await sendCallAsk(ASK, answers(s))).toBe(CALL_ME_WORDS.unsure);
     expect(await sendCallAsk(ASK, (async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch)).toBe(CALL_ME_WORDS.unsure);
+  });
+
+  it('a line that hangs: after 20 seconds the page says what to do, and the buttons work again', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      const hangs = ((_: string, init: RequestInit) => new Promise((_ok, no) => { init.signal!.addEventListener('abort', () => no(new Error('stopped'))); })) as unknown as typeof fetch;
+      const answer = sendCallAsk(ASK, hangs);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(await answer).toBe(CALL_ME_WORDS.unsure);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('the page never says that we call the number that was typed', () => {

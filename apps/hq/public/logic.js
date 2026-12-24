@@ -739,6 +739,9 @@ export function callRequest(text) {
   return { gym: line('Gym'), number: line('Number'), other: line('Other number'), time: line('Best time') };
 }
 
+/** 98290 12345: easy to read and to compare. PURE. */
+export const spacedNumber = (n) => String(n || '').replace(/^(\d{5})(\d{5})$/, '$1 $2');
+
 /** Every gym whose first owner has this number (the list of gyms holds the first owner only). PURE. */
 export function callMatches(gyms, number) {
   return /^\d{10}$/.test(number) ? (Array.isArray(gyms) ? gyms : []).filter((g) => g && g.ownerPhone === number) : [];
@@ -746,7 +749,8 @@ export function callMatches(gyms, number) {
 
 /** What stands on the gym's page in HQ, and a stranger does not know. */
 export const CALL_CHECK = [
-  'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask for the owner.',
+  'Call only a number that is saved for the gym. No answer: call again later, or call the gym’s number on Google Maps and ask the owner to call you back from the saved number.',
+  'Give no code on a call to the Google Maps number: strangers can change it. If the saved number is lost, ask Claude first.',
   'Ask the month the gym started here, about how many members it has, and about what came in last month. The gym’s page shows all three.',
   'If an answer is wrong, give no code.',
   'On the gym’s page, tap “Make a new sign-in code”. Read the code out on the same call. Then tap “Done” here.',

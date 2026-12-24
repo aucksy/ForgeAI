@@ -166,7 +166,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Afternoon, 12 noon to 5 pm': 'Dopahar, 12 se 5 baje tak',
   'Evening, 5 pm to 10 pm': 'Shaam, 5 se raat 10 baje tak',
   'Another number, if you lost that one (optional)': 'Doosra number, agar woh number kho gaya hai (zaroori nahi)',
-  'Type your gym’s name.': 'Apne gym ka naam likho.',
   Send: 'Bhejo',
   'We got your request. We will call you.': 'Aapki request mil gayi. Hum aapko call karenge.',
   'You chose: {when}. If that time is over for today, we call tomorrow.': 'Aapne chuna: {when}. Agar aaj ka woh time nikal gaya hai, toh hum kal call karenge.',
@@ -175,6 +174,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Hum aapke gym ke baare mein kuch sawaal poochhenge. Hum PIN, OTP ya paise kabhi nahi maangte.',
   'We could not confirm that we got your request. Check your internet and tap Send again, or email contact@mettleup.fit.':
     'Pata nahi chala ki aapki request humein mili ya nahi. Apna internet dekho aur “Bhejo” dobara dabao, ya contact@mettleup.fit par email karo.',
+  'Your request was not sent, because we got too many requests today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj humein bahut saari request mili hain. contact@mettleup.fit par email karo.',
   'Your request was not sent, because too many came from here today. Email contact@mettleup.fit.': 'Aapki request nahi gayi, kyunki aaj yahan se bahut saari request aa chuki hain. contact@mettleup.fit par email karo.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',

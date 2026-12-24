@@ -191,15 +191,18 @@ test.describe('R1194 HQ', () => {
     await page.goto(`${HQ}/#needs`);
     const first = page.locator('.needs-line').first();
     await expect(first).toContainText('Call 2 people who cannot sign in');
+    // The number on the menu: 2 calls, 1 help question, 1 lead. It follows each tap below.
+    const menu = page.locator('[data-needs-badge]').first();
+    await expect(menu).toHaveText('4');
     await shot(page, 'hq-1-needs-you');
     await first.click();
     const cards = page.locator('.card.call-me');
     await expect(cards).toHaveCount(2);
     await expect(cards.nth(0)).toContainText('This is the saved number of Asha, the first owner of Iron House.');
-    await expect(cards.nth(0).getByRole('link', { name: 'Call 9829012345' })).toHaveAttribute('href', 'tel:+919829012345');
+    await expect(cards.nth(0).getByRole('link', { name: 'Call 98290 12345' })).toHaveAttribute('href', 'tel:+919829012345');
     await expect(cards.nth(0).getByRole('link', { name: 'Open this gym' })).toHaveAttribute('href', `#gym/${GYMS[0].gymId}`);
     await expect(cards.nth(1)).toContainText('No gym has this number as its first owner’s number. Do not call it.');
-    await expect(cards.nth(1)).toContainText('They also gave another number: 9000000002. Anybody can type a number here.');
+    await expect(cards.nth(1)).toContainText('They also gave another number: 90000 00002. Anybody can type a number here.');
     await expect(cards.nth(1).locator('a[href^="tel:"]')).toHaveCount(0);
     await expect(cards.nth(1)).toContainText('If an answer is wrong, give no code.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(390);
@@ -208,11 +211,16 @@ test.describe('R1194 HQ', () => {
     await shot(page, 'hq-3-cards-computer');
     await cards.nth(0).getByRole('button', { name: 'Done' }).click();
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(1);
+    await expect(menu).toHaveText('3');
     await cards.nth(1).getByRole('button', { name: 'Not real' }).click();
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(0);
     // A wrong tap can be put back.
     await cards.nth(1).getByRole('button', { name: 'Put it back' }).click();
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(1);
+    await expect(menu).toHaveText('3');
+    await page.goto(`${HQ}/#needs`);
+    await expect(page.locator('.needs-line').first()).toContainText('Call 1 person who cannot sign in');
+    await page.goto(`${HQ}/#feedback/call-me`);
     await cards.nth(1).getByRole('button', { name: 'Not real' }).click();
     await expect(cards.filter({ hasText: 'Waiting' })).toHaveCount(0);
     expect(s.closed).toEqual([[3, 'done'], [2, 'spam'], [2, 'new'], [2, 'spam']]);

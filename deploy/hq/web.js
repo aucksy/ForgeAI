@@ -66,16 +66,17 @@ export function missingColumn(e) {
 }
 
 /**
- * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call. Before
+ * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call, the open ones first
+ * (so a flood never hides one). Before
  * migrations 0008/0009 the rows come without the help columns (every row answer '' and so on).
  */
 export async function listFeedback(db, { status = null, limit = 200 } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 200, 1), 500);
-  const read = async (cols, where = '', args = []) =>
-    (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
+  const read = async (cols, where = '', args = [], first = '') =>
+    (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY ${first}at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
   const where = status && FEEDBACK_STATUS.includes(status) ? ['WHERE status = ?', [status]] : ['', []];
   const help = async (cols) =>
-    status === 'call-me' ? await read(cols, 'WHERE screen = ?', [CALL_ME_SCREEN])
+    status === 'call-me' ? await read(cols, 'WHERE screen = ?', [CALL_ME_SCREEN], "status = 'new' DESC, ")
     : status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
   try {
     // R-452 (migration 0014): every reply the team sent, oldest first.
