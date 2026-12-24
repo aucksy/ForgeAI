@@ -204,6 +204,32 @@ def write_masks(body, rig, pos, normals):
     return masks
 
 
+def write_map(body, rig, pos, normals):
+    """Look "muscle": two UV maps that lay the drawn shapes of muscle_map.py on the skin (rest pose)."""
+    from . import muscle_map as MM
+    P = np.array([tuple(p) for p in pos], float); N = np.array([tuple(n) for n in normals], float)
+    LM = landmarks(rig); me = body.data; arm = group_sums(body, rig)["arm"]
+    ut, ua = MM.loops(P, N, [list(p.vertices) for p in me.polygons], arm, LM["shoulder"], LM["elbow"])
+    order = np.concatenate([list(p.loop_indices) for p in me.polygons]).astype(int); act = me.uv_layers.active.name if me.uv_layers.active else None
+    for nm, uv in (("fa_trunk", ut), ("fa_arm", ua)):
+        a = np.zeros((len(me.loops), 2), np.float32); a[order] = uv
+        (me.uv_layers.get(nm) or me.uv_layers.new(name=nm)).data.foreach_set("uv", a.ravel())
+    if act:
+        me.uv_layers.active = me.uv_layers[act]
+    skin = np.unique(np.concatenate([list(p.vertices) for p in me.polygons if P[list(p.vertices)][:, 2].mean() > .9]))   # helper points stay out below
+    write_map.rest = (P, N, LM, skin)
+
+
+def paint(primary, secondary):
+    """Draw this exercise's muscles into the two pictures the skin reads."""
+    from . import muscle_map as MM, look
+    P, N, LM, _ = write_map.rest
+    for nm, a in zip(("FA_MapTrunk", "FA_MapArm"), MM.pictures(primary, secondary, P, N, LM["shoulder"], LM["elbow"])):
+        im = look.map_image(nm); px = np.ones(a.shape[:2] + (4,), np.float32); px[..., :3] = a
+        im.pixels.foreach_set(px.ravel()); im.update()
+        print(f"[muscles] {nm} {a.shape[1]}x{a.shape[0]} main {a[..., 0].mean():.3f} helping {a[..., 1].mean():.3f}")
+
+
 def side_mask(xs, side, soft=0.03):
     """0..1 per vertex: 1 on the athlete's `side` ("L" = +x, "R" = -x), a soft seam `soft` m wide at the midline."""
     s = 1.0 if side == "L" else -1.0

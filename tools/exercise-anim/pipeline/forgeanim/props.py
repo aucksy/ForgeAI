@@ -504,11 +504,19 @@ def row_lever(name, p):
     gy, gz = p["grip"]; gx = p["grip_x"]; end = p["end"]; t = p.get("plate_t", 0.04); w = p.get("beam", 0.055)
     _box(name + "_Beam", (w, end + 0.05, w * 1.2), loc=(0, (end - 0.05) / 2, 0), mat=M["frame"], bevel=0.006, parent=root)
     _cyl(name + "_Hub", 0.05, 0.13, axis="X", mat=M["chrome"], bevel=0.004, parent=root)
+    yk = p.get("yoke")
+    if yk:   # two separate handles, one each side of a chest pad: cross piece on the beam, two uprights, a short bar outward from each
+        xu = yk["x"]; out = gx + yk["out"]
+        _box(name + "_YokeBase", (2 * xu + 0.03, 0.05, 0.045), loc=(0, gy, 0), mat=M["frame"], bevel=0.005, parent=root)
+        for s in (1, -1):
+            _box(name + f"_YokeUp{s}", (0.03, 0.04, gz + 0.02), loc=(s * xu, gy, gz / 2), mat=M["frame"], bevel=0.005, parent=root)
+            _cyl(name + f"_Grip{s}", yk["r"], out - xu, axis="X", mat=M["rubber"], bevel=0.002, loc=(s * (xu + out) / 2, gy, gz), parent=root)
     # handle: a short post up from the beam, one straight cross bar, two rubber grips
-    _box(name + "_Post", (0.05, 0.05, gz), loc=(0, gy, gz / 2), mat=M["frame"], bevel=0.005, parent=root)
-    _cyl(name + "_Bar", 0.0155, 2 * gx + 0.17, axis="X", mat=M["chrome"], bevel=0.002, loc=(0, gy, gz), parent=root)
-    for s in (1, -1):
-        _cyl(name + f"_Grip{s}", 0.0195, 0.15, axis="X", mat=M["rubber"], bevel=0.003, loc=(s * gx, gy, gz), parent=root)
+    else:
+        _box(name + "_Post", (0.05, 0.05, gz), loc=(0, gy, gz / 2), mat=M["frame"], bevel=0.005, parent=root)
+        _cyl(name + "_Bar", 0.0155, 2 * gx + 0.17, axis="X", mat=M["chrome"], bevel=0.002, loc=(0, gy, gz), parent=root)
+        for s in (1, -1):
+            _cyl(name + f"_Grip{s}", 0.0195, 0.15, axis="X", mat=M["rubber"], bevel=0.003, loc=(s * gx, gy, gz), parent=root)
     # plate horn: collar, plates, clip, end of the sleeve
     _cyl(name + "_Collar", 0.055, 0.02, axis="Y", mat=M["chrome"], bevel=0.003, loc=(0, end + 0.01, 0), parent=root)
     y = end + 0.02

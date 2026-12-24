@@ -23,6 +23,10 @@ on:
         type: choice
         options: [clip, stills, lever]
         default: clip
+      change:
+        description: 'Numbers that change the recipe for this run only, as JSON: {"poses.end.lever.deg": 23, "camera.yaw": 135}'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -128,6 +132,12 @@ jobs:
             echo "== probe_feet"; $B $A probe_feet.py -- $S 2>&1 | grep -E "LOWEST|REST" || true; } > ../out/$K/$K.checks.txt
           ls ../out/$K/${K}__start.png
 
+      - name: Recipe numbers for this run
+        if: ${{ inputs.change != '' }}
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: python3 tools/exercise-anim/pipeline/patch_spec.py tools/exercise-anim/specs/${{ matrix.key }}.json "$CHANGE"
+
       # Rigid-lever machines (24 Dec 2026): the pictures, every check number, close-ups and the muscle check, together
       - name: Lever pack ${{ matrix.key }}
         if: ${{ inputs.mode == 'lever' }}
@@ -137,11 +147,16 @@ jobs:
           K=${{ matrix.key }}; S=../specs/$K.json; B=~/blender/blender; A="-b --addons bl_ext.user_default.mpfb --python"; O=../out/$K
           mkdir -p $O ../out/muscles
           $B $A make_clip.py -- $S stills > $O/$K.stills.log 2>&1 &
-          FA_STYLE=anatomy $B $A lever_muscles.py -- $S ../out/muscles > $O/$K.muscles.log 2>&1 &
+          if grep -q '"style": *"muscle"' $S; then   # look with coloured muscles: the end picture in a second colour
+            FA_TINT=blue FA_TAG=_blue FA_ONLY=end $B $A make_clip.py -- $S stills > $O/$K.blue.log 2>&1 &
+          else
+            FA_STYLE=anatomy $B $A lever_muscles.py -- $S ../out/muscles > $O/$K.muscles.log 2>&1 &
+          fi
           $B $A lever_check.py -- $S --probe --closeups=$O/cu 2>&1 | grep -vE "^(Blender|Read|Fra:|Saved)" > $O/$K.numbers.log || true
           wait
           grep -E "NUM|CHECK|PROBE|\[lever\]|rror" $O/$K.numbers.log | tail -60 | cut -c1-300 || true
           grep -E "\[still\] (start|end) (pose|shoes)|rror|done in" $O/$K.stills.log || true
+          python3 dots.py $O/${K}*__start.png $O/${K}*__end.png | tee $O/$K.dots.log
           ls $O/${K}__start.png $O/cu
 
       - uses: actions/upload-artifact@v4

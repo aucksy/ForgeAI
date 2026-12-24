@@ -22,6 +22,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 from . import rig as R
 from . import props as P
 from . import muscles as MU
+from . import look
 from . import props_other as PO
 
 MIRROR = Vector((-1, 1, 1))
@@ -173,6 +174,8 @@ class Clip:
             self.calm_armpits(self.spec["skin"]["calm_armpits"])
         R.set_grip(self.rig, 1.0, 1.0)
         self.G = {s: R.measure_grip(self.rig, s) for s in R.SIDES}
+        if spec.get("grip_fit"):   # a hand fitted round THIS handle in numbers (24 Dec 2026): palm, fingers and thumb touch it
+            self.G = R.fit_grip(self.rig, spec["grip_fit"])
         self.Gphi = {s: R.grip_forearm_angle(self.rig, s, self.G[s]) for s in R.SIDES}
 
     def calm_armpits(self, cfg):
@@ -1411,6 +1414,9 @@ class Clip:
 
     def highlight(self):
         prim = self.spec.get("primary", []); sec = self.spec.get("secondary", [])
+        if look.MUSCLE:
+            MU.paint(prim, sec)
+            return
         w = research_weights(self.spec.get("key")) or self.spec.get("highlight")   # research file wins
         MU.set_highlight(self.ch["body"], prim, sec, weights=w, side=self.spec.get("highlight_side"))
         cut = (self.spec.get("skin", {}).get("calm_armpits") or {})

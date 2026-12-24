@@ -10,6 +10,10 @@ Then run encode.py (plain Python) to make the WebP / MP4 / poster.
 """
 import sys, os, json, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json as _j   # the recipe names its look; it must be known before the look is loaded (24 Dec 2026)
+_s = _j.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8")).get("style")
+if _s:
+    os.environ.setdefault("FA_STYLE", _s)
 import bpy
 from mathutils import Vector
 from forgeanim import character, look, rig as R, animate as A, render as RD, report as REP, OUT
@@ -20,8 +24,8 @@ mode = args[1] if len(args) > 1 else "preview"
 side = "--side" in args
 pick = next((a.split("=", 1)[1] for a in args if a.startswith("--frames=")), None)   # e.g. --frames=8,16,24
 spec = json.load(open(spec_path, encoding="utf-8"))
-key = spec["key"]
-out = os.path.join(OUT, key); os.makedirs(out, exist_ok=True)
+key = spec["key"]; tag_ = os.environ.get("FA_TAG", "")   # FA_TAG: a second colour next to the first
+out = os.path.join(OUT, key); key += tag_; os.makedirs(out, exist_ok=True)
 
 t0 = time.time()
 ch = character.build_character()
@@ -130,7 +134,7 @@ if look.DRAWN and mode == "stills":
     if _m is not None:
         objs += list(_m.children)
 pitch = cam_spec.get("pitch", 12)
-if look.DRAWN and pitch > 12:   # the main set looks from about chest height: steep recipe cameras are eased (look tests r1-r2)
+if look.DRAWN and not look.MUSCLE and pitch > 12:   # the main set looks from about chest height: steep recipe cameras are eased (look tests r1-r2)
     pitch = 12 + (pitch - 12) * 0.35
 lens = cam_spec.get("lens", 50)
 drawn_clip = look.DRAWN and mode == "full"   # a drawn clip is framed, outlined and cut out exactly like the stills (24 Dec 2026)
@@ -157,11 +161,13 @@ if mode == "stills":
     if not look.DRAWN:   # the drawn look has no lamps: export_pictures.py draws its floor ellipse instead
         bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
         floor = bpy.context.active_object; floor.name = "FA_ShadowFloor"; floor.is_shadow_catcher = True
-    order = []
+    order = []; only = os.environ.get("FA_ONLY")
     for k in keys:
         if k[1] not in [p for p, _ in order]:
             order.append((k[1], min(n - 1, int(round(k[0] * fps)))))
     names = ["start", "end"] if len(order) > 1 else ["start"]
+    if only:
+        order = [o for o, t in zip(order, names) if t == only]; names = [only]
     dg = bpy.context.evaluated_depsgraph_get()
     stills = {}
     for (pose, f), tag in zip(order, names):

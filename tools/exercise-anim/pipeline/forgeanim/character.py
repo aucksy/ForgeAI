@@ -399,6 +399,8 @@ def build_character():
     _scalp_attr(body)
     pos, nrm = rest_positions(body, with_normals=True)
     muscles.write_masks(body, rig, pos, nrm)
+    if look.MUSCLE:
+        muscles.write_map(body, rig, pos, nrm)
     _flat_attr(body, rig, pos)
     muscles.set_highlight(body, [])
     body.data.materials.clear(); body.data.materials.append(look.skin_material())
@@ -423,7 +425,7 @@ def build_character():
 def _drawn_rest(body, rig, shorts, pos):
     """The drawn look's clothes (R-490): orange tank top, charcoal shorts, white trainers (CC0 MakeHuman shoes05),
     a solid dark hair cap, a plain face (eyeballs in skin colour fill the sockets, no lines on the face)."""
-    tank = _make_tank(body, rig)
+    tank = None if look.MUSCLE else _make_tank(body, rig)
     hair = _make_hair(body, rig)
     eyes = _add_asset(body, "eyes/high-poly/high-poly.mhclo", lambda: look.toon_material("FA_EyesSkin", *look.TOON["skin"]))
     nol = bpy.data.collections.get(look.NO_LINES) or bpy.data.collections.new(look.NO_LINES)
@@ -467,6 +469,8 @@ def _drawn_rest(body, rig, shorts, pos):
     body.data.materials.clear(); body.data.materials.append(look.skin_material())
     shorts.data.materials.clear(); shorts.data.materials.append(look.shorts_material())
     sub = body.modifiers.new("Subdiv", "SUBSURF"); sub.levels = 1; sub.render_levels = 2
+    if look.MUSCLE:
+        sub.uv_smooth = "NONE"   # the drawn shapes were placed on straight UVs
     if shoes is not None:
         import numpy as np
         dg = bpy.context.evaluated_depsgraph_get()

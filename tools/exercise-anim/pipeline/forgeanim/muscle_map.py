@@ -1,0 +1,130 @@
+"""Sharp muscle shapes for the "muscle" look (24 Dec 2026), drawn by us from anatomy knowledge, no picture used.
+
+Each shape is a closed curve on a flat chart of the skin; every face of the body gets its place on that chart from the
+REST pose (a UV map), so the shapes have clean edges, lie on the skin and move with it. Two charts, both for the left
+half and mirrored: TRUNK (x = angle round the trunk from the spine, y = height) and ARM (x = along the upper arm,
+y = angle round it). Plain numpy: the same file runs in Blender and in a quick test without Blender.
+Picture channels: R = main muscle, G = helping muscle, B = lines (1 = border of a muscle, about 0.5 = fibre)."""
+import numpy as np
+
+MM = 0.0005                       # metres per picture point
+RT, YC = 0.13, -0.03              # trunk: nominal radius, depth of its middle line
+TR = (-0.03, 0.42, 0.98, 1.62)    # trunk chart: x from, to (m of arc), z from, to
+RA = 0.055                        # arm: nominal radius
+AR = (-0.20, 0.32, -0.14, 0.46)   # arm chart: along (m), round (m of arc; angle 0 = front, + = outward and back)
+SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
+BLANK = (0.002, 0.002)
+
+# (x, z) = a point of the back as seen from behind in the rest pose; ("a", degrees from the spine, z) = by angle
+SHAPES = {
+    "mid_back": ("trunk", [(-.03, 1.535), (.03, 1.533), (.08, 1.526), (.13, 1.515), (.165, 1.497), (.135, 1.476), (.10, 1.462), (.104, 1.42),
+                           (.103, 1.38), (.088, 1.347), (.062, 1.335), (.0, 1.33), (-.03, 1.33)],
+                 [[(.012, 1.50), (.07, 1.495), (.13, 1.492)], [(.012, 1.462), (.05, 1.468), (.09, 1.474)]]),
+    "lats": ("trunk", [(.012, 1.255), (.035, 1.300), (.058, 1.333), (.10, 1.343), (.145, 1.362), ("a", 98, 1.415), ("a", 112, 1.40), ("a", 112, 1.35),
+                       ("a", 106, 1.29), ("a", 98, 1.22), ("a", 84, 1.15), ("a", 66, 1.10), (.075, 1.098), (.052, 1.145), (.028, 1.20)],
+             [[(.04, 1.262), (.10, 1.303), ("a", 88, 1.375)], [(.045, 1.215), (.10, 1.262), ("a", 98, 1.355)], [(.072, 1.155), (.108, 1.205), ("a", 98, 1.30)]]),
+    "lower_traps": ("trunk", [(-.03, 1.412), (.012, 1.417), (.05, 1.440), (.094, 1.463), (.085, 1.415), (.064, 1.350), (.040, 1.288), (.016, 1.225), (-.004, 1.185), (-.03, 1.18)],
+                    [[(.012, 1.365), (.04, 1.402), (.07, 1.437)], [(.012, 1.295), (.038, 1.35), (.066, 1.408)]]),
+    "rear_delts": ("shoulder", [(.105, 1.472), (.150, 1.494), (.195, 1.507), (.235, 1.490), (.272, 1.445), (.300, 1.395), (.285, 1.388), (.250, 1.408), (.205, 1.425), (.150, 1.448)],
+                   [[(.14, 1.473), (.205, 1.470), (.275, 1.415)]]),
+    "biceps": ("arm", [("p", .30, 8), ("p", .42, 40), ("p", .60, 50), ("p", .78, 42), ("p", .93, 12), ("p", .95, -5), ("p", .80, -45), ("p", .60, -55), ("p", .42, -42), ("p", .31, -10)],
+               [[("p", .40, 0), ("p", .62, 3), ("p", .88, 0)]]),
+}
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts")   # later ones lie on top
+MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps"}
+
+
+def size(chart):
+    B = TR if chart == "trunk" else AR
+    return len(np.arange(B[2], B[3], MM)), len(np.arange(B[0], B[1], MM))
+
+
+def trunk_xy(P):
+    return np.column_stack([RT * np.arctan2(np.abs(P[:, 0]), P[:, 1] - YC), P[:, 2]])
+
+
+def arm_frame(S, E):
+    ax = E - S; L = np.linalg.norm(ax); ax = ax / L
+    f = np.array([0., -1., 0.]); f = f - ax * f.dot(ax); f /= np.linalg.norm(f)
+    o = np.array([.6, 0., .8]); o = o - ax * o.dot(ax) - f * o.dot(f); o /= np.linalg.norm(o)
+    return ax, L, f, o
+
+
+def arm_xy(P, S, E):
+    ax, L, f, o = arm_frame(S, E); d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - S; al = d @ ax
+    a = np.degrees(np.arctan2(d @ o, d @ f)); a = np.where(a < -145, a + 360, a)          # the seam runs along the armpit side
+    return np.column_stack([al, np.radians(a) * RA]), np.linalg.norm(d - np.outer(al, ax), axis=1)
+
+
+def _curve(pts, closed, n=14):
+    p = np.array(pts, float); N = len(p); out = []
+    for i in range(N if closed else N - 1):
+        g = (lambda k: p[k % N]) if closed else (lambda k: p[min(max(k, 0), N - 1)])
+        a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+        for u in np.arange(n) / n:
+            out.append(.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3))
+    return np.array(out if closed else out + [p[-1]])
+
+
+def _dist(X, Y, c, closed):
+    """distance to the curve; signed (inside = +) when it is closed"""
+    d = np.full(X.shape, 9.); inside = np.zeros(X.shape, bool); q = np.roll(c, -1, 0) if closed else c[1:]
+    for (ax, ay), (bx, by) in zip(c, q):
+        ex, ey = bx - ax, by - ay; t = np.clip(((X - ax) * ex + (Y - ay) * ey) / max(1e-12, ex * ex + ey * ey), 0, 1)
+        d = np.minimum(d, np.hypot(X - ax - t * ex, Y - ay - t * ey))
+        if closed and ay != by:
+            inside ^= ((ay > Y) != (by > Y)) & (X < (bx - ax) * (Y - ay) / (by - ay) + ax)
+    return np.where(inside, d, -d) if closed else d
+
+
+def resolve(pts, chart, P, N, S, E):
+    """control points -> chart coordinates"""
+    out = []; back = np.where((N[:, 1] > 0) & (P[:, 0] > -.004))[0]
+    for q in pts:
+        if q[0] == "a": out.append((np.radians(q[1]) * RT, q[2])); continue
+        if q[0] == "p": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RA)); continue
+        d = np.hypot(P[back, 0] - q[0], P[back, 2] - q[1]); i = back[np.argsort(d)[:4]]; w = 1 / (np.sort(d)[:4] + 1e-4); y = (P[i, 1] * w).sum() / w.sum()
+        p = np.array([[max(q[0], 0), y, q[1]]]); c = trunk_xy(p)[0] if chart == "trunk" else arm_xy(p, S, E)[0][0]
+        if chart == 'shoulder': c = (q[0] + SH[0], q[1] + SH[1])
+        if q[0] < 0: c = np.array([q[0], q[1]])
+        out.append(tuple(c))
+    return out
+
+
+def pictures(primary, secondary, P, N, S, E, border=.0011, fibre=.0008):
+    """(trunk picture, arm picture), float (h, w, 3), first row = lowest y"""
+    lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []
+    for chart, B in (("trunk", TR), ("arm", AR)):
+        X, Y = np.meshgrid(np.arange(B[0], B[1], MM) + MM / 2, np.arange(B[2], B[3], MM) + MM / 2); im = np.zeros(X.shape + (3,))
+        for nm in ORDER:
+            if nm not in lit or (SHAPES[nm][0] == 'trunk') != (chart == 'trunk'): continue
+            c = _curve(resolve(SHAPES[nm][1], SHAPES[nm][0], P, N, S, E), True)
+            k = np.s_[max(0, int((c[:, 1].min() - B[2]) / MM) - 9):int((c[:, 1].max() - B[2]) / MM) + 9, max(0, int((c[:, 0].min() - B[0]) / MM) - 9):int((c[:, 0].max() - B[0]) / MM) + 9]
+            x, y = X[k], Y[k]; sd = _dist(x, y, c, True); a = np.clip(sd / MM + .5, 0, 1)
+            col = np.zeros(3); col[lit[nm]] = 1; im[k] = im[k] * (1 - a[..., None]) + col * a[..., None]
+            ln = np.clip((border - np.abs(sd)) / MM + .5, 0, 1)
+            for f in SHAPES[nm][2]:
+                fc = _curve(resolve(f, SHAPES[nm][0], P, N, S, E), False); g = _dist(x, y, fc, False); al = np.linspace(0, 1, len(fc))
+                near = np.argmin(np.stack([np.hypot(x - q[0], y - q[1]) for q in fc]), 0); w = fibre * np.sqrt(np.clip(4 * al * (1 - al), 0, 1))[near]   # pointed ends
+                ln = np.maximum(ln, .5 * np.clip((w - g) / MM + .5, 0, 1) * (sd > 0) * (w > MM * .3))
+            im[k][..., 2] = np.maximum(im[k][..., 2], ln)
+        res.append(im)
+    return res
+
+
+def loops(P, N, faces, arm_w, S, E):
+    """per face corner: (trunk uv, arm uv), 0..1, for faces = list of index lists; arm_w = share of arm bones per point"""
+    t = trunk_xy(P); a, r = arm_xy(P, S, E); ut = []; ua = []
+    n = lambda q, B: ((q[:, 0] - B[0]) / (B[1] - B[0]), (q[:, 1] - B[2]) / (B[3] - B[2]))
+    tu, au = np.clip(np.column_stack(n(t, TR)), 0, 1), np.column_stack(n(a, AR)); full = np.radians(360) * RA / (AR[3] - AR[2])
+    for f in faces:
+        f = list(f); w = arm_w[f].mean()
+        ut += [tuple(tu[i]) for i in f] if w < .5 and P[f][:, 2].mean() > .95 else [BLANK] * len(f)
+        c = P[f].mean(0)
+        if N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
+            ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + SH[0], P[f][:, 2] + SH[1]]), AR))]; continue
+        if w > .5 and r[f].max() < .15 and a[f][:, 0].max() < AR[1] - .005:
+            v = au[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); v = np.clip(v, 0, 1); ua += [tuple(q) for q in v]
+        else:
+            ua += [BLANK] * len(f)
+    return np.array(ut), np.array(ua)

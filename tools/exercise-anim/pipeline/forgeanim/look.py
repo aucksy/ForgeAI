@@ -32,7 +32,8 @@ if _ov:
 # charcoal shorts, white shoes, dark hair, plain face, flat two-tone colour, thin dark outlines (Freestyle), light
 # grey outlined equipment. "anatomy" = the retired grey 3D athlete with red muscles (look A), kept for old clips.
 STYLE = os.environ.get("FA_STYLE", "drawn")
-DRAWN = STYLE == "drawn"
+MUSCLE = STYLE == "muscle"   # 24 Dec 2026: drawn lines, bare light body, the worked muscles in colour, made for a white card
+DRAWN = STYLE == "drawn" or MUSCLE
 
 PALETTE = {
     "skin": os.environ.get("FA_SKIN", "#C6C9CD"),        # cool light grey anatomy
@@ -65,6 +66,18 @@ TOON = {
     "FA_BallMat": ("#8E98A3", "#68727D"),
     "mat": ("#B0B6C2", "#9096A5"),          # the floor mat under floor work (make_clip.floor_mat)
 }
+# Look "muscle": (lit, shade) of the main muscles and of the helping ones; FA_TINT picks the pair
+TINTS = {
+    "orange": (("#FF7A1A", "#EB6A10"), ("#FFC896", "#F3B27A")),
+    "blue": (("#1E88E5", "#1770C4"), ("#A6D2F8", "#86BBE9")),
+    "teal": (("#12A594", "#0B8A7C"), ("#9BE0D6", "#7BCBC0")),
+}
+TINT = TINTS[os.environ.get("FA_TINT", "orange")]
+if MUSCLE:
+    PALETTE["bg"] = "#FFFFFF"
+    TOON.update({"skin": ("#ECEAE7", "#CFCCCA"), "hair": ("#4B4A4C", "#363537"), "shorts": ("#4A4F57", "#363A41"),
+                 "FA_Frame": ("#DDE1E6", "#BCC3CB"), "FA_Chrome": ("#E6E9ED", "#BAC1C9"), "FA_Pad": ("#4C525B", "#383D44"),
+                 "FA_Iron": ("#59606A", "#434951"), "FA_Rubber": ("#3A3F46", "#2A2E34")})
 LINE = os.environ.get("FA_LINE", "#1E2228")              # outline colour
 LINE_PX = float(os.environ.get("FA_LINE_PX", 3.0))        # outline width in pixels at the 768 px still
 LIGHT_CAM = (-0.45, 0.55, 0.70)                          # light from the upper left, in front (camera space)
@@ -83,6 +96,8 @@ def skin_material(name="FA_Skin"):
 
     The highlight comes from the point attribute fa_hl (0..1), written per exercise by muscles.set_highlight().
     """
+    if MUSCLE:
+        return muscle_skin(name)
     if DRAWN:
         return toon_material(name, *TOON["skin"], over=("fa_scalp", 0.5, TOON["hair"]), flat_attr="fa_face")
     mat = bpy.data.materials.get(name)
@@ -314,6 +329,43 @@ def toon_material(name, lit, shade, over=None, flat_attr=None):
     return mat
 
 
+def map_image(name):
+    """The picture of the muscle shapes for one chart (muscle_map.py); filled per exercise by muscles.paint()."""
+    from . import muscle_map as MM
+    im = bpy.data.images.get(name)
+    if im is None:
+        h, w = MM.size("trunk" if name == "FA_MapTrunk" else "arm")
+        im = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True); im.colorspace_settings.name = "Non-Color"
+    return im
+
+
+def muscle_skin(name="FA_Skin"):
+    """Skin of the look "muscle": the toon skin, over it the trunk chart, over that the arm chart (R main, G helping, B line)."""
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    mat = toon_material(name, *TOON["skin"], over=("fa_scalp", 0.5, TOON["hair"]), flat_attr="fa_face")
+    N = mat.node_tree.nodes; L = mat.node_tree.links
+    g = next(n for n in N if n.type == "GROUP")
+    ch = []
+    for uv, img in (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")):
+        u = N.new("ShaderNodeUVMap"); u.uv_map = uv
+        t = N.new("ShaderNodeTexImage"); t.image = map_image(img); t.interpolation = "Linear"; t.extension = "EXTEND"
+        sp = N.new("ShaderNodeSeparateColor"); L.new(u.outputs[0], t.inputs[0]); L.new(t.outputs[0], sp.inputs[0]); ch.append(sp)
+    for sock, i in (("Lit", 0), ("Shade", 1)):
+        cur = [l for l in L if l.to_socket == g.inputs[sock]][0].from_socket
+        for sp in ch:
+            for k, col in ((0, TINT[0][i]), (1, TINT[1][i])):
+                mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = srgb(col)
+                L.new(sp.outputs[k], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
+        for sp in ch:   # a border (1) is a full line, a fibre (0.5) only a soft darker stroke
+            pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 1.4; L.new(sp.outputs[2], pw.inputs[0])
+            mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = srgb(LINE)
+            L.new(pw.outputs[0], mx.inputs["Factor"]); L.new(cur, mx.inputs[6]); cur = mx.outputs[2]
+        L.new(cur, g.inputs[sock])
+    return mat
+
+
 def set_light(cam):
     """Aim the drawn look's light: LIGHT_CAM (camera space) turned into world space."""
     ng = bpy.data.node_groups.get("FA_Toon")
@@ -393,6 +445,9 @@ def setup_lines(scene):
             ls.select_by_collection = True; ls.collection = nol; ls.collection_negation = "EXCLUSIVE"
         st = ls.linestyle
         st.color = srgb(LINE)[:3]; st.thickness = LINE_PX; st.thickness_position = "CENTER"; st.alpha = 1.0
+        if MUSCLE:   # very short strokes are the likely source of the tiny black dots of the first clip
+            st.use_length_min = True; st.length_min = float(os.environ.get("FA_MIN_STROKE", 10)) * r.resolution_x / 768
+            st.thickness = LINE_PX * r.resolution_x / 768 * 0.8
 
 
 def setup_world_and_render(scene, res=720, samples=48, transparent=False):

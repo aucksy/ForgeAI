@@ -168,6 +168,23 @@ def measure_grip(rig, side):
     return W.inverted() @ G
 
 
+def fit_grip(rig, fit):
+    """Recipe "grip_fit": {"angles": {finger: [joint 1, 2, 3]}, "c": bar centre, "axis": bar direction}, all in the LEFT
+    wrist bone's space (handfit.py). The right hand is the exact mirror. Returns the grip frames like measure_grip()."""
+    G = {}
+    for s in SIDES:
+        k = 1 if s == "L" else -1
+        for f, js in fit["angles"].items():
+            for j, a in enumerate(js, 1):
+                e = a if isinstance(a, (list, tuple)) else (a, 0, 0); pb = rig.pose.bones[f"finger{f}-{j}.{s}"]
+                pb.rotation_mode = "XYZ"; pb.rotation_euler = (math.radians(e[0]), math.radians(k * e[1]), math.radians(k * e[2]))
+        c = Vector((k * fit["c"][0], *fit["c"][1:])); x = Vector((k * fit["axis"][0], *fit["axis"][1:])).normalized()
+        y = -c - x * (-c).dot(x); y.normalize()   # toward the wrist (the origin of this space)
+        M = Matrix((x, y, x.cross(y))).transposed().to_4x4(); M.translation = c; G[s] = M
+    update()
+    return G
+
+
 def grip_forearm_angle(rig, side, G_local):
     """Angle (rad) of the forearm line inside the grip frame's y-z plane with the wrist at rest (neutral).
     The grip frame's y points from the fist centre to the wrist, which is NOT the forearm line (the fist sits on

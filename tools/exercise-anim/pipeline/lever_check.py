@@ -6,6 +6,10 @@ cut in, the fists are left out), ankles, back angle, elbow bend, wrist off rest,
 Ends with one CHECK line per rule: PASS or FAIL."""
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json as _j   # the recipe names its look; it must be known before the look is loaded (24 Dec 2026)
+_s = _j.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8")).get("style")
+if _s:
+    os.environ.setdefault("FA_STYLE", _s)
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -31,6 +35,20 @@ def cyl_dist(Q, c0, c1, r, ax):
     o = [i for i in range(3) if i != ax]
     d_ax = np.maximum(c0 - Q[:, ax], Q[:, ax] - c1); d_r = np.hypot(Q[:, o[0]], Q[:, o[1]]) - r
     return np.where((d_ax > 0) & (d_r > 0), np.hypot(d_ax, d_r), np.maximum(d_ax, d_r))
+
+
+yk = lv.get("yoke"); PAD = None
+_sh = R.world_head(rig, "upperarm01.L")
+for i_, pt_ in enumerate(spec.get("machine", {}).get("parts", [])):
+    if pt_.get("role") == "pad":   # a chest pad: its flat top must touch chest and belly on every frame
+        PAD = (np.array(clip.machine_objs[i_].matrix_world), np.array(pt_["size"]) / 2)
+_nm = {g.index: g.name for g in body.vertex_groups}; _bn = {b.name for b in rig.data.bones}
+fing = {}   # skin points of each finger, by their strongest bone
+for v in body.data.vertices:
+    w_ = [(g.weight, _nm[g.group]) for g in v.groups if _nm[g.group] in _bn]
+    if w_ and code[v.index] >= 0 and max(w_)[1].startswith("finger"):
+        n_ = max(w_)[1]; fing.setdefault((n_[6], n_[-1]), []).append(v.index)
+trunk_ = np.array([code[v.index] >= 0 and any(g.weight > .5 and _nm[g.group].startswith(("spine", "breast", "root", "pelvis")) for g in v.groups) for v in body.data.vertices])
 
 
 faces = np.array([list(p.vertices)[:3] for p in body.data.polygons if all(code[v] >= 0 for v in p.vertices)])
@@ -64,7 +82,22 @@ for f in list(range(0, n, int(opt.get("--step", 1)))) + ([n - 1] if (n - 1) % in
     bd = np.linalg.norm(np.maximum(bx, 0), axis=1) + np.minimum(bx.max(1), 0)
     r["beam_body"] = round(float(bd[notfist].min()), 3); k = int(np.where(notfist)[0][np.argmin(bd[notfist])]); r["beam_near"] = REP.PARTS[code[k]]
     H = Q - np.array([0, gy, gz]); hl = lv["grip_x"] + 0.085
-    bar = cyl_dist(H, -hl, hl, 0.0195, 0); far = notfist & (code != 2)
+    if yk:
+        Ha = H * np.array([1, 1, 1]); Ha[:, 0] = np.abs(H[:, 0]); o_ = lv["grip_x"] + yk["out"]
+        bar = cyl_dist(Ha, yk["x"], o_, yk["r"], 0)
+        up_ = np.stack([np.abs(Ha[:, 0] - yk["x"]) - .015, np.abs(H[:, 1]) - .02, np.maximum(-gz - H[:, 2], H[:, 2] - .01)], 1)
+        up_ = np.linalg.norm(np.maximum(up_, 0), axis=1) + np.minimum(up_.max(1), 0)
+        r["yoke_body"] = round(float(up_[notfist].min()), 3); r["yoke_hand"] = round(float(up_[code == 1].min()), 3)
+        t_ = {k: float(bar[ix].min()) for k, ix in fing.items()}
+        r["finger_gap"] = round(max(t_.values()), 4); r["finger_in"] = round(-min(t_.values()), 4); r["loose"] = max(t_, key=t_.get)
+    else:
+        bar = cyl_dist(H, -hl, hl, 0.0195, 0)
+    if PAD:
+        Mp, hs = PAD; Qp = (P - Mp[:3, 3]) @ Mp[:3, :3]; dp = hs[2] - Qp[:, 2]   # + = under the pad's top (its local y runs from head to hips or back)
+        on = trunk_ & (np.abs(Qp[:, 0]) < hs[0]) & (np.abs(Qp[:, 1]) < hs[1]); hi_ = Qp[:, 1] * (1 if Mp[2, 1] > 0 else -1) > 0
+        r["pad_chest"] = round(float(dp[on & hi_].max()), 4); r["pad_belly"] = round(float(dp[on & ~hi_].max()), 4)
+        ae = (np.isin(code, (2,))) ; bx_ = np.abs(Qp) - hs; r["pad_arm"] = round(float((np.linalg.norm(np.maximum(bx_, 0), axis=1) + np.minimum(bx_.max(1), 0))[ae | (code == 1)].min()), 3)
+    far = notfist & (code != 2)
     r["bar_body"] = round(float(bar[far].min()), 3); k = int(np.where(far)[0][np.argmin(bar[far])]); r["bar_near"] = REP.PARTS[code[k]]
     T = A.torso_frame(rig); r["back_deg"] = round(math.degrees(math.asin(max(-1, min(1, T.to_3x3().col[2].z)))), 1)   # above level
     r["sh"] = [round(c, 3) for c in W("upperarm01.L")]; r["el"] = [round(c, 3) for c in W("lowerarm01.L")]; r["grip"] = [round(c, 3) for c in g]
@@ -96,6 +129,10 @@ for nm, val, ok in [
         ("plates to the body, nearest (m)", mn("plate_body"), mn("plate_body") > 0.02),
         ("beam to the body, nearest (m)", mn("beam_body"), mn("beam_body") > 0.005),
         ("cross bar to the body, nearest (m)", mn("bar_body"), mn("bar_body") > -0.005),
+        *([("fingers and thumb off the handle, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the handle, worst (m)", mx("finger_in"), mx("finger_in") < .004),
+           ("yoke to the body, nearest (m)", mn("yoke_body"), mn("yoke_body") > .01), ("yoke to the hand, nearest (m)", mn("yoke_hand"), mn("yoke_hand") > .002)] if yk else []),
+        *([("chest in the pad, least / most (m)", (mn("pad_chest"), mx("pad_chest")), mn("pad_chest") > 0 and mx("pad_chest") < .012), ("belly in the pad, least / most (m)", (mn("pad_belly"), mx("pad_belly")), mn("pad_belly") > 0 and mx("pad_belly") < .012),
+           ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .01)] if PAD else []),
         ("feet move (m)", round(drift, 4), drift < 0.002),
         ("back angle change (deg)", rng("back_deg"), rng("back_deg") < 2),
         ("wrist off straight, worst (deg)", max(mx("wrist_L"), mx("wrist_R")), max(mx("wrist_L"), mx("wrist_R")) < 25),
