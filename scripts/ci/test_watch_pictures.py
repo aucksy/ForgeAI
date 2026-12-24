@@ -55,6 +55,22 @@ class Facts(unittest.TestCase):
         self.assertEqual(found("Incline Dumbbell", "Press"), 0, "fewer than 4 words")
         self.assertEqual(wp.alone(page(BOX)), [], "a box has no words")
 
+    def test_a_page_with_its_words_on_one_heap_is_found(self):
+        """The first next-set page (run 51500423088), which he called "way too crammed up", and the calm one."""
+        def boxes(at, name, done):
+            return (fact("weightBox", [12, at, 89, 62]), fact("weight", [30, at + 6, 50, 36], "20", inside="weightBox"),
+                    dict(fact("unit", [45, at + 42, 20, 14], "kg", inside="weightBox"), size=13.0),
+                    fact("doneBox", [12, done, 184, 46]), name)
+        old = page(*boxes(120, fact("name", [46, 55, 115, 23], "Bench Press"), 196),
+                   fact("set", [73, 80, 62, 17], "Set 2 of 4"), fact("third", [15, 99, 178, 17], "Previous workout 20 kg × 15"))
+        self.assertEqual(wp.calm(old), ["4 lines of words with 1 clear space(s) between them, at least 2"])
+        new = page(*boxes(110, fact("name", [46, 50, 115, 23], "Bench Press"), 190),
+                   fact("third", [15, 75, 178, 17], "Previous workout 20 kg × 15"))
+        self.assertEqual(wp.calm(new), [])
+        self.assertEqual(wp.calm(page(NAME, fact("text", [20, 73, 160, 40], "a b", lines=["a", "b"]),
+                                      *(fact(str(i), [20, 121 + 26 * i, 160, 18], "x") for i in range(3)))),
+                         ["6 lines of words, at most 5"])
+
     def test_43_names_each_one_time_his_two_first_and_the_second_page_of_rest_b_last(self):
         self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (43, 43, ("W13-rest-a", "W14-rest-b")))
         self.assertEqual(wp.NAMES[-3:], ("W44-nothing-open-with-link", "W45-rest-over-new-exercise",

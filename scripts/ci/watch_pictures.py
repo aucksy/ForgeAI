@@ -6,7 +6,7 @@
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
 (apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 43 pictures of each (or only the ones that are named). The app writes one line
-"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Seven checks read
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Eight checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
@@ -39,7 +39,8 @@ FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock chec
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
-CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK = "cut", "clash", "edge", "alone", "clock", "corner", "ink"
+CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm"
+MOST_LINES, CLEAR = 5, 6                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
 FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
 
 
@@ -129,6 +130,40 @@ def alone(facts: dict) -> list[str]:
     return found
 
 
+def calm(facts: dict) -> list[str]:
+    """Too much on one page (his words of 24 Dec 2026: "way too crammed up"): too many lines of words under the clock, or
+    three lines and more on one heap: fewer than two clear spaces between the groups."""
+    unit = facts["width"] / 208
+    low = [f for f in facts["facts"] if f["frame"][1] + f["frame"][3] / 2 > facts["T"]]
+    words = [f for f in low if f.get("text")]
+    largest: dict[str, float] = {}
+    for f in words:
+        largest[f.get("inside", "")] = max(largest.get(f.get("inside", ""), 0), f["size"])
+    middles: list[float] = []
+    for f in words:
+        if f.get("inside") and f["size"] < largest[f["inside"]]:
+            continue                       # "kg" under its number: one thing to read
+        x, y, w, h = f["frame"]
+        count = len(f.get("lines") or [1])
+        for i in range(count):
+            middle = y + h / count * (i + 0.5)
+            if not any(abs(middle - other) <= 5 for other in middles):
+                middles.append(middle)
+    spans: list[list[float]] = []
+    for y, h in sorted((f["frame"][1], f["frame"][3]) for f in low):
+        if spans and y <= spans[-1][1] + 0.5:
+            spans[-1][1] = max(spans[-1][1], y + h)
+        else:
+            spans.append([y, y + h])
+    clear = sum(1 for a, b in zip(spans, spans[1:]) if (b[0] - a[1]) / unit >= CLEAR)
+    found = []
+    if len(middles) > MOST_LINES:
+        found.append(f"{len(middles)} lines of words, at most {MOST_LINES}")
+    if len(middles) >= 3 and clear < 2:
+        found.append(f"{len(middles)} lines of words with {clear} clear space(s) between them, at least 2")
+    return found
+
+
 def clock(img, facts: dict) -> tuple[list[str], dict]:
     """Apple's clock: the bright pixels in the top right 45% of the band T that belong to nothing of ours."""
     grey, scale, band = luminance(img), img.width / facts["width"], facts["T"]
@@ -161,7 +196,8 @@ def corner(square, rounded) -> int:
 
 def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
     """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
-    finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: []}
+    finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: [],
+             CALM: calm(facts)}
     finds[INK] = [f"nothing is drawn where {tag} should stand" for tag in no_ink(square, facts)]
     seen: dict = {"T": facts["T"], "clock": None}
     if FULL_PAGE_PART not in name:

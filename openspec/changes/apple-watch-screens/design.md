@@ -197,6 +197,8 @@ He said the first look is "way too crammed up" (proposal.md). Read before the ne
 4. A line of words must earn its place. What the shape says, no words say. (impeccable distill; his words about "set x of x".)
 5. Orange is for the thing to do. All other parts are white, grey or a dark block. (impeccable distill: one or two colours; Apple: at most two strong buttons.)
 
+The picture job checks rules 1 and 2 by machine (`calm` in `scripts/ci/watch_pictures.py`): at most 5 lines of words under the clock, and at least 2 clear spaces of 6 on a page with 3 lines or more. It calls 34 of the 41 old pages too much on 46 mm, 35 on 40 mm.
+
 **What each page is now (c)**
 | Page | From the top down |
 |---|---|
