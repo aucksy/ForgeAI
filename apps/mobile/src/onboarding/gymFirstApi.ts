@@ -46,7 +46,7 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticket
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelinkRead } from '@/shop/gymApi';
 import { failedRead } from '@/shop/gym';
 import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
-import { forgetOwed, oweWithProof, owedRun, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
+import { forgetOwed, oweWithProof, owedFor, owedRun, proofSignedIn, qaLateClaim, readLink, whenOwedEnds, type OwedEnd } from '@/shop/gymLinkOwed';
 import { useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
 import { keepMembership, readKeptMembership } from '@/shop/membershipKept';
@@ -326,7 +326,8 @@ function forgetNumber(): void {
   // "Join again" forgets a dead account and then clears the page itself.
   if (s.joiningAgain) return;
   if (s.step !== 'form' || s.start) restartVerify();
-  useGymFirst.setState({ number: '', triedNumber: '' });
+  // R-1140: nothing is tried any more, so the line that promises it goes too.
+  useGymFirst.setState({ number: '', triedNumber: '', ...(s.error === GYM_FIRST_WORDS.keepTrying ? { error: null } : {}) });
 }
 askWhoIsSignedIn(personNow, forgetNumber);
 whenOwedEnds({ linked: (link, proof) => void owedLinked(link, proof), over: owedOver, personNow });
@@ -370,11 +371,27 @@ function dropProof(proof: string): void {
   dropLooseProof(proof);
 }
 
+/** The member whose repeats ended while no page showed it, or without a clear answer: she may be linked already. */
+let maybeLinked: string | null = null;
+
+/**
+ * She changed the number, so the line went and she sees no answer of the repeats: is she linked meanwhile? Asked only
+ * for a link that was or is owed, right before WhatsApp would open.
+ */
+async function linkedMeanwhile(): Promise<boolean> {
+  const link = useGymShop.getState().link;
+  // The made-up answer of a QA build asks no server.
+  if (!link || qaFindAnswer() || verifyCode().toUpperCase() !== link.joinCode.toUpperCase()) return false;
+  if (maybeLinked !== link.memberId && !owedFor(link.memberId)) return false;
+  return (await readLink(link.memberKey)) === 'linked';
+}
+
 /** A later try linked her. On the page the app goes on as after a verify; elsewhere only the card shows. Never throws. */
 async function owedLinked(link: GymLink, proof: string): Promise<void> {
   try {
     dropProof(proof);
     const here = onPage(link);
+    if (!here) maybeLinked = link.memberId;
     if (!here) noteFoundFor(link);
     // The welcome shows the card itself when the app opens (landVerified).
     if (!here || useGymFirst.getState().host === 'app') (await import('@/shop/verifiedNote')).showVerifiedNote(link.gymName);
@@ -387,6 +404,7 @@ async function owedLinked(link: GymLink, proof: string): Promise<void> {
 /** No more tries. "Not on the list" does not use the proof up, so her tap opens that page with no WhatsApp. */
 function owedOver(link: GymLink, why: OwedEnd, proof: string): void {
   if (why !== 'notOnList') dropProof(proof);
+  maybeLinked = link.memberId;
   if (onPage(link)) useGymFirst.setState({ error: GYM_FIRST_WORDS.verifyError });
 }
 
@@ -564,6 +582,7 @@ export function forgetGymFirst(): void {
   void saveJoined(null);
   void saveHeld(null);
   heldProof = null;
+  maybeLinked = null;
   // join-one-journey B2: the number that "Find my gym" verified goes too.
   forgetFound();
   void deleteSavedCheck(id);
@@ -890,6 +909,10 @@ export async function startVerify(): Promise<void> {
       await onProof(kept);
       return;
     }
+    // R-1140: a repeat linked her meanwhile: she needs no second WhatsApp message.
+    const linked = await linkedMeanwhile();
+    if (mine !== verifyRun) return;
+    if (linked) return void (await onFound());
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
