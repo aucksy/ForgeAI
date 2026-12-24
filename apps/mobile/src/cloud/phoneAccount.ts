@@ -85,7 +85,7 @@ export const PHONE_ACCOUNT_WORDS = {
   noName: 'Add your first name in Profile first, then try again.',
   server: 'Could not turn on your backup. Check your internet and try again.',
   otherPerson:
-    'This phone has another person’s workouts. To back up with a different account, first erase this phone in Settings → "Erase or start over".',
+    'This phone has another person’s workouts. To use a different account, first erase this phone in Settings → "Erase or start over".',
 } as const;
 
 export function phoneAccountProblemWords(p: PhoneAccountProblem): string {

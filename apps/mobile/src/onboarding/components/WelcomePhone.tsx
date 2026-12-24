@@ -27,7 +27,7 @@ import { pictureUrl } from '@/cloud/picture';
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { tinyDateWithYear, todayISO } from '@/lib/date';
-import { ACCOUNT_WORDS } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, welcomeRefusal } from '@/cloud/accountWords';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useMemberAccess } from '@/plan/memberPlanStore';
@@ -64,6 +64,7 @@ import {
   type SignInMatch,
 } from '../phoneSignIn';
 import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSignInWait, straightInHeld } from '../phoneSignInApi';
+import { EraseForAnother } from './EraseForAnother';
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
@@ -155,6 +156,8 @@ export function WelcomePhone({
   const [qa, setQa] = useState(false);
   /** F237: one line about the backup (brought back, or not on yet). Never blocks the gym. */
   const [backupLine, setBackupLine] = useState<string | null>(null);
+  /** R-1132: the backup was refused, because this phone holds another person's workouts (or only data): the erase link shows. */
+  const [refused, setRefused] = useState<{ noWorkouts: boolean } | null>(null);
   /** R-998: what the number's account brought back (workouts, a saved profile); null = nothing. Redraws the not-found card. */
   const [restored, setRestored] = useState<Restored | null>(null);
   const cameBackRef = useRef(onCameBack);
@@ -185,6 +188,7 @@ export function WelcomePhone({
     const mobile = mobile10(typedPhone.current);
     if (!mobile) return;
     setStep({ kind: 'saving' });
+    setRefused(null);
     const done = acc
       .signIn({ phone: { proof, firstName: first, mobile10: mobile } })
       .then((r) => {
@@ -193,6 +197,10 @@ export function WelcomePhone({
           // Brought back: how many. Nothing to bring back: saved from now on. The copy could not be read: why.
           const ok = r.broughtBack > 0 || r.note == null || r.note === ACCOUNT_WORDS.broughtBack(0) || r.note === ACCOUNT_WORDS.welcomeNothing;
           setBackupLine(r.broughtBack > 0 ? r.note : ok ? PHONE_ACCOUNT_WORDS.savingOk : r.note);
+        } else if (r.kind === 'error' && r.refused && !backupOnly) {
+          // Not in backupOnly: she joined her gym here a moment ago, and the erase would take that too.
+          setRefused({ noWorkouts: r.noWorkouts === true });
+          setBackupLine(welcomeRefusal(r.noWorkouts === true));
         } else if (r.kind === 'error') setBackupLine(`${r.words} ${PHONE_ACCOUNT_WORDS.backupOff}`);
       })
       .catch((e: unknown) => {
@@ -205,7 +213,7 @@ export function WelcomePhone({
     // R-680: the member is choosing "Restore" or "Don't restore": the gym search waits for the answer (no timer on a
     // question the member is reading).
     if (useRestoreAsk.getState().open) await done;
-  }, []);
+  }, [backupOnly]);
 
   /** "Set up the app": a profile saved on MettleUp opens the app as theirs; otherwise the 3 questions. */
   const setUp = async (): Promise<void> => {
@@ -489,6 +497,17 @@ export function WelcomePhone({
         <Text accessibilityLiveRegion="polite" testID="welcome-phone-backup" style={{ ...body, color: color.ink }}>
           {backupLine}
         </Text>
+      ) : null}
+      {refused && backupLine && (step.kind === 'form' || step.kind === 'found' || step.kind === 'none') ? (
+        <EraseForAnother
+          noWorkouts={refused.noWorkouts}
+          onErased={() => {
+            setRefused(null);
+            setBackupLine(null);
+            setStep({ kind: 'form' });
+          }}
+          onFailed={setBackupLine}
+        />
       ) : null}
 
       {step.kind === 'checking' ? <Text style={body}>{SIGN_IN.checking}</Text> : null}

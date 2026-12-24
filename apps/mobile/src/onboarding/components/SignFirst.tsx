@@ -22,11 +22,11 @@ import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 
 import { googleNameParts, type NameParts } from '@/cloud/accountName';
 import { hasQaGoogleStandIn, qaGoogleAnswer, qaPhoneRefusal } from '@/cloud/qaGoogle';
-import { ACCOUNT_WORDS } from '@/cloud/accountWords';
+import { welcomeRefusal } from '@/cloud/accountWords';
 import { MettleUpLogo } from '@/components/brand/MettleUpLogo';
 import { Card } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -46,7 +46,6 @@ import { START_WORDS } from '../welcomeStart';
 import {
   afterSignIn,
   DOWN_LIMIT_MS,
-  eraseSheetBody,
   isOffline,
   otherWaysShown,
   QA_LATE_NAME_MS,
@@ -62,6 +61,7 @@ import {
 import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
 import { ErasedNote } from './ErasedNote';
+import { EraseForAnother } from './EraseForAnother';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
 import { WholeWordsText } from '@/components/WholeWordsText';
 
@@ -255,7 +255,7 @@ export function SignFirst({
       if (qa.answer === 'cancel') return { kind: 'closed', way };
       if (qa.answer === 'error') return { kind: 'error', words: SIGN_FIRST_WORDS.failed(way) };
       // R-1081 (1.10 answer): the real refused state for a phone-number account; "Sign in as ..." opens the phone screen.
-      if (qa.answer === 'phone') return qaPhoneRefusal(qa, ACCOUNT_WORDS.otherPerson);
+      if (qa.answer === 'phone') return qaPhoneRefusal(qa, welcomeRefusal(false));
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
       // join-one-journey A3: the account "has a profile with no gym": the app opens by itself. The welcome only (`onApp`
       // is set on a phone that is set up already: never set up again over its data).
@@ -269,7 +269,7 @@ export function SignFirst({
     if (useAccount.getState().busy) return { kind: 'busy' };
     const r = await useAccount.getState().signIn({ fromWelcome: true, way, onPicked });
     if (r.kind === 'cancelled') return { kind: 'closed', way };
-    if (r.kind === 'error') return { kind: 'error', words: r.words, refused: r.refused, noWorkouts: r.noWorkouts, other: r.other, otherWay: r.otherWay };
+    if (r.kind === 'error') return { kind: 'error', words: r.refused ? welcomeRefusal(r.noWorkouts === true) : r.words, refused: r.refused, noWorkouts: r.noWorkouts, other: r.other, otherWay: r.otherWay };
     lastName.current = r.nameParts ?? googleNameParts({ name: r.name });
     return { kind: 'signed-in', setUp: r.setUp, copyFailed: r.copyFailed === true, note: r.note, welcomeBack: restore ? null : r.welcomeBack ?? null };
   };
@@ -327,41 +327,6 @@ export function SignFirst({
       return;
     }
     void go(w === 'apple' && iphone ? 'apple' : 'google');
-  };
-
-  /** S4 / D19: erase this phone's workouts (counted first) and start fresh, after a confirm. */
-  const askErase = async (): Promise<void> => {
-    const noWorkouts = refused?.noWorkouts === true;
-    let n = 0;
-    try {
-      const { neverBackedUpWorkouts } = await import('@/cloud/copyLocal');
-      n = await neverBackedUpWorkouts();
-    } catch (e) {
-      console.warn('[signFirst] could not count the workouts never backed up', e);
-    }
-    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n, noWorkouts), [
-      { text: SIGN_FIRST_WORDS.cancel, style: 'cancel' },
-      {
-        text: SIGN_FIRST_WORDS.eraseGo,
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              const { useOnboarding } = await import('../store/onboardingStore');
-              // join-one-journey S23: the gym of the QR that brought her here stays for the new member.
-              const { keepLinksOver } = await import('@/shop/pendingInvite');
-              await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
-              setRefused(null);
-              setLine(null);
-            } catch (e) {
-              console.warn('[signFirst] the erase failed', e);
-              thud();
-              setLine(noWorkouts ? SIGN_FIRST_WORDS.eraseFailedNoWorkouts : SIGN_FIRST_WORDS.eraseFailed);
-            }
-          })();
-        },
-      },
-    ]);
   };
 
   const tryOnline = async (): Promise<void> => {
@@ -461,7 +426,14 @@ export function SignFirst({
             {refused ? (
               <View style={{ gap: space.sm }} testID="sign-first-refused">
                 {refused.other ? <OutlinePill label={signInAsLine(refused.other)} onPress={signInAsOther} testID="sign-first-sign-in-as" /> : null}
-                <TextLink label={refused.noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink} onPress={() => void askErase()} testID="sign-first-erase" />
+                <EraseForAnother
+                  noWorkouts={refused.noWorkouts}
+                  onErased={() => {
+                    setRefused(null);
+                    setLine(null);
+                  }}
+                  onFailed={setLine}
+                />
               </View>
             ) : null}
             {qaSaid ? <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted }}>{qaSaid}</Text> : null}

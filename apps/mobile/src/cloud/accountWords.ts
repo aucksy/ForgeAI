@@ -66,8 +66,12 @@ export const ACCOUNT_WORDS = {
     'We deleted your MettleUp account. We keep a hidden copy of your saved data for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your workouts stay on this phone. If you joined a gym, that gym keeps its own records about you.',
   deletedKeptSignIn:
     'We deleted your saved data on MettleUp, and we keep a hidden copy for 7 days. To get it back, write to contact@mettleup.fit within those 7 days. After that we delete it for good, and our nightly backup can keep it for up to 7 more days. Your Google sign-in stays because your gym uses it. Your workouts stay on this phone, and your gym keeps its own records about you.',
+  /** Settings (Google and Apple). */
   otherPerson:
-    'This phone has another person’s workouts. To use a different Google account, first erase this phone in Settings → "Erase or start over".',
+    'This phone has another person’s workouts. To use a different account, first erase this phone in Settings → "Erase or start over".',
+  /** R-1132: the welcome, where the erase link stands under it (EraseForAnother.tsx). */
+  otherPersonWelcome:
+    'This phone has another person’s workouts. Sign in with that person’s account, or erase this phone below to use a different account.',
   finishWorkoutFirst: 'Finish your workout first, then try again.',
   signOutFailed: 'Could not sign out. Please try again.',
   welcomeAsk: 'Used MettleUp before? Sign in to bring your workouts back.',
@@ -90,6 +94,11 @@ export function deleteAccountBody(appleSubscription: boolean): string {
 /** R-1132: the refusal ("This phone has another person’s workouts. ...") for a phone that holds no workout. PURE. */
 export function otherPersonNoWorkouts(words: string): string {
   return words.replace('another person’s workouts', 'another person’s data');
+}
+
+/** R-1132: the refusal on a welcome screen that shows the erase link under it. PURE. */
+export function welcomeRefusal(noWorkouts: boolean): string {
+  return noWorkouts ? otherPersonNoWorkouts(ACCOUNT_WORDS.otherPersonWelcome) : ACCOUNT_WORDS.otherPersonWelcome;
 }
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */

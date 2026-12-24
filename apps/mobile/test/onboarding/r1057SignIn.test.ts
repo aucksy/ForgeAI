@@ -112,17 +112,31 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     expect(sf.eraseSheetBody(0, true)).toBe('Erase the data on this phone? Anything that is not backed up will be lost. Backed-up data stays in the other account.');
     expect(sf.SIGN_FIRST_WORDS.eraseLinkNoWorkouts).toBe('Erase this phone’s data and start fresh');
     expect(sf.SIGN_FIRST_WORDS.eraseLink).toBe('Erase the workouts on this phone and start fresh');
-    const { ACCOUNT_WORDS, otherPersonNoWorkouts } = await import('@/cloud/accountWords');
+    const { ACCOUNT_WORDS, otherPersonNoWorkouts, welcomeRefusal } = await import('@/cloud/accountWords');
     const { PHONE_ACCOUNT_WORDS } = await import('@/cloud/phoneAccount');
     expect(otherPersonNoWorkouts(ACCOUNT_WORDS.otherPerson)).toBe(
-      'This phone has another person’s data. To use a different Google account, first erase this phone in Settings → "Erase or start over".',
+      'This phone has another person’s data. To use a different account, first erase this phone in Settings → "Erase or start over".',
     );
     expect(otherPersonNoWorkouts(PHONE_ACCOUNT_WORDS.otherPerson)).toBe(
-      'This phone has another person’s data. To back up with a different account, first erase this phone in Settings → "Erase or start over".',
+      'This phone has another person’s data. To use a different account, first erase this phone in Settings → "Erase or start over".',
     );
+    // The welcome has no Settings: its words name the erase link under them. Apple uses the same words, so never "Google".
+    expect(welcomeRefusal(false)).toBe('This phone has another person’s workouts. Sign in with that person’s account, or erase this phone below to use a different account.');
+    expect(welcomeRefusal(true)).toBe('This phone has another person’s data. Sign in with that person’s account, or erase this phone below to use a different account.');
+    for (const w of [ACCOUNT_WORDS.otherPerson, PHONE_ACCOUNT_WORDS.otherPerson, welcomeRefusal(false)]) expect(w).not.toMatch(/Google/);
     // The screen draws the link, the sheet and the failed line by that answer.
+    const link = src('onboarding/components/EraseForAnother.tsx');
+    for (const t of ['eraseSheetBody(n, noWorkouts)', 'label={noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts']) expect(link).toContain(t);
     const screen = src('onboarding/components/SignFirst.tsx');
-    for (const t of ['eraseSheetBody(n, noWorkouts)', 'label={refused.noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts']) expect(screen).toContain(t);
+    for (const t of ['<EraseForAnother', 'words: r.refused ? welcomeRefusal(r.noWorkouts === true) : r.words']) expect(screen).toContain(t);
+  });
+  it('R-1132: a refused phone number on the welcome shows the same words and the same erase link', () => {
+    const phone = src('onboarding/components/WelcomePhone.tsx');
+    expect(phone).toContain('setBackupLine(welcomeRefusal(r.noWorkouts === true));');
+    expect(phone).toMatch(/\{refused && backupLine && [\s\S]{0,120}\? \(\s*<EraseForAnother/);
+    // Any other failure, and the member who just joined her gym here, keep today's line and no erase link.
+    expect(phone).toContain("r.kind === 'error' && r.refused && !backupOnly");
+    expect(phone).toContain('setBackupLine(`${r.words} ${PHONE_ACCOUNT_WORDS.backupOff}`)');
   });
 });
 
