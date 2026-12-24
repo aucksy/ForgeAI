@@ -7,6 +7,10 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1262. Fix the Supabase log reading - 24 Dec 2026
+
+He said "Yes, fix it". F604, plan openspec/changes/log-reader-reads-less. Plan written; not built, not live.
+
 ## R-1261. Is it worth moving to AWS for its bigger free plan? - 24 Dec 2026
 
 He asked: research the new AWS $0 plan; is moving from Supabase worth it now, how much work, how much risk, with launch close. Done: answered in chat (do not move), F603 added as Idea. Nothing changed in code or on live. Facts: Amplify Basic = 1 GB database, 100 BCU-hours, awake minimum 0.5 BCU, sleeps after 5 idle minutes, pauses at the limit; our HQ server calls the database every minute. Supabase that day: 73 of 500 MB; log query 366% of the free allowance (not enforced yet), log ingestion 94%.
