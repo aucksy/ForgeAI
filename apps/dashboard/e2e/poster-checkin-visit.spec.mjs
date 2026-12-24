@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { addMember, open, openApp, openMember, startOnlineGym, tile } from './support.mjs';
+import { addMember, expectFitsPhone, open, openApp, openMember, see, startOnlineGym, tile } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -119,4 +119,25 @@ test('R-687 r5 (3): a Yes for a member the desk already checked in today keeps o
   // One visit, the desk's own (the Yes finds it and adds none).
   expect(visitsOf(PEOPLE.Meena)).toHaveLength(1);
   expect(visitsOf(PEOPLE.Meena)[0].source).toBe('desk');
+});
+
+test('R-1259: another first name in the app gets one line on the card; the same name gets none', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { server, links, visitsOf } = await gymWithPosterNumbers(page);
+  const line = card(page).getByTestId('link-other-name');
+  await see(yesFor(page, PEOPLE.Asha), { timeout: 15_000 }); // the card is there, so an absent line is a real answer
+  await expect(line).toHaveCount(0); // Meena is Meena, Asha is Asha
+  links[1].appName = 'Bharat';
+  await page.reload();
+  await expect(line).toHaveCount(1, { timeout: 15_000 });
+  await expect(line).toHaveText('The names are different. Before you tap “Yes, it’s theirs”, ask this person for their full name and their mobile number. If they are not the member on this line, tap “No”.');
+  await expectFitsPhone(page, 'with the line about another name');
+  await line.scrollIntoViewIfNeeded();
+  await shot(page, 'poster-checkin-r1259-another-name');
+  // The desk still decides: No is saved, and nobody is checked in.
+  await noFor(page, PEOPLE.Asha).tap();
+  await expect(line).toHaveCount(0);
+  await expect.poll(() => server.log.some((c) => c.fn === 'owner_decide_phone_link' && c.args.p_link === 'l2' && c.args.p_decision === 'declined')).toBe(true);
+  await page.waitForTimeout(1500); // the time that saving a visit would need
+  expect(visitsOf(PEOPLE.Asha)).toHaveLength(0);
 });
