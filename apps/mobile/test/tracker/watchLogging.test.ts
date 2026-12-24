@@ -6,10 +6,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import type { UnitSystem } from '@/lib/units';
+import { summarise } from '@/tracker/engine/progression';
+import { beatsKg } from '@/tracker/engine/records';
 import { liveCardContent } from '@/tracker/services/liveCard';
 import { livePlan, watchWithPlanRest } from '@/tracker/services/livePlan';
 import { parsePendingDone, parseQueuedTicks } from '@/tracker/services/restCard';
-import { decideQueuedTick, decideRestDone, parseWatchLog, watchPatch, type RowFill } from '@/tracker/services/restDone';
+import { decideQueuedTick, decideRestDone, hintSignature, parseWatchLog, watchPatch, type RowFill, type WatchLog } from '@/tracker/services/restDone';
+import { tickValues } from '@/tracker/services/setTick';
 import type { DraftExercise, DraftSet, SetFill } from '@/tracker/store/activeWorkoutStore';
 
 const START = 1_760_000_000_000;
@@ -136,5 +140,78 @@ describe('the phone ticks the watch\'s numbers', () => {
       w([set('a1')]),
     );
     expect(d).toMatchObject({ do: 'tick', fill: { weightKg: 70, reps: 6 } });
+  });
+});
+
+/**
+ * R-1179 (openspec watch-small-faults-2, Z1 to Z5): the box of the watch is a rounded copy of the row's kilos. A weight
+ * that comes back as the box showed it was not changed, so the row's own kilos are saved, as with a tick on the phone.
+ */
+describe('R-1179: a weight that he did not change on the watch', () => {
+  const AT = START + 1_000;
+  const live = (e: DraftExercise) => ({ active: true, startedAt: START, editingSessionId: null, pastLog: false, exercises: [e] });
+  const bench = (o: Partial<DraftSet> = {}, more: Partial<DraftExercise> = {}): DraftExercise => ex('a', 'Bench Press', [set('a1', o)], more);
+  const kilos = (weightKg: number): SetFill => ({ weightKg, reps: 8 });
+  /** The weight in the watch's box, from the app itself. */
+  const box = (e: DraftExercise, hint: SetFill | null, units: UnitSystem = 'imperial'): number | null =>
+    liveCardContent({ startedAt: START, exercises: [e] }, hints({ a1: hint }), units).watch?.entry?.w ?? null;
+  const log = (w: number | null, unit: 'kg' | 'lb' = 'lb'): WatchLog => ({ w, r: 8, rpe: null, unit });
+  /** The weight that Done on the watch saves: the app is open, or it reads the Done `wait` ms later. */
+  const saved = (e: DraftExercise, hint: SetFill | null, l: WatchLog, values: string | null = hintSignature(hint), wait = 0) => {
+    const d = decideRestDone({ workout: START, exKey: 'a', setKey: 'a1', endsAt: 0, at: AT, open: false, label: null, values, log: l }, live(e), hints({ a1: hint }), AT + wait);
+    return d.do === 'tick' ? d.fill?.weightKg : d.do;
+  };
+  /** The same for a Done that the phone kept while the app was closed. */
+  const savedFromQueue = (e: DraftExercise, hint: SetFill | null, l: WatchLog) => {
+    const d = decideQueuedTick({ workout: START, exKey: 'a', setKey: 'a1', at: AT, label: null, values: hintSignature(hint), log: l }, live(e));
+    return d.do === 'tick' ? d.fill?.weightKg : d.do;
+  };
+
+  it('Z1: 22.5 kg planned, 49.6 lb on the watch: 22.5 kg is saved, with the app open, closed or late', () => {
+    expect(box(bench(), kilos(22.5))).toBe(49.6);
+    const same = log(box(bench(), kilos(22.5)));
+    expect(saved(bench(), kilos(22.5), same)).toBe(22.5);
+    expect(savedFromQueue(bench(), kilos(22.5), same)).toBe(22.5);
+    expect(saved(bench(), kilos(22.5), same, hintSignature(kilos(22.5)), 20 * 60_000)).toBe(22.5);
+  });
+
+  it('Z1: the same for 100 kg, for a number typed on the phone, and for a belt weight', () => {
+    expect(box(bench(), kilos(100))).toBe(220.5);
+    expect(saved(bench(), kilos(100), log(box(bench(), kilos(100))))).toBe(100);
+    // Typed on the phone: the box shows the typed number, not the grey hint.
+    const typed = bench({ weightKg: 22.5, reps: 8 });
+    expect(box(typed, kilos(20))).toBe(49.6);
+    expect(saved(typed, kilos(20), log(box(typed, kilos(20))))).toBe(22.5);
+    const pullUp = bench({}, { name: 'Weighted Pull-up', logType: 'weighted' });
+    expect(box(pullUp, kilos(10))).toBe(22);
+    expect(saved(pullUp, kilos(10), log(box(pullUp, kilos(10))))).toBe(10);
+  });
+
+  it('Z1: in kilos too: 45.359 kg (100 lb, before he changed the unit) shows 45.36 and stays 45.359', () => {
+    expect(box(bench(), kilos(45.359), 'metric')).toBe(45.36);
+    expect(saved(bench(), kilos(45.359), log(box(bench(), kilos(45.359), 'metric'), 'kg'))).toBe(45.359);
+  });
+
+  it('Z5: a cold start: the box was made from the hint that the card carried, not from the hint of now', () => {
+    expect(saved(bench(), kilos(20), log(box(bench(), kilos(22.5))), hintSignature(kilos(22.5)))).toBe(22.5);
+  });
+
+  it('Z3: the same 32.5 kg dumbbell is no record', () => {
+    expect(box(bench(), kilos(32.5))).toBe(71.7);
+    const kg = saved(bench(), kilos(32.5), log(box(bench(), kilos(32.5))));
+    expect(kg).toBe(32.5);
+    expect(beatsKg(Number(kg), 32.5)).toBe(false);
+  });
+
+  it('Z4: a set from the phone and a set from the watch count as one weight for the next target', () => {
+    const phone = tickValues('weight_reps', set('a1'), kilos(22.5));
+    const fromPhone = phone.ok ? Number(phone.weightKg) : NaN;
+    const fromWatch = Number(saved(bench(), kilos(22.5), log(box(bench(), kilos(22.5)))));
+    const workout = (...weights: number[]) =>
+      summarise({ dateISO: '2026-12-20', sets: weights.map((weightKg) => ({ weightKg, reps: 8, rpe: null, setType: 'normal' as const })) });
+    const two = workout(fromPhone, fromWatch);
+    expect(two?.mainSets.length).toBe(2);
+    expect(two?.ramp).toBe(false);
+    expect(workout(fromPhone, fromWatch, fromPhone, fromWatch)?.mainSets.length).toBe(4);
   });
 });

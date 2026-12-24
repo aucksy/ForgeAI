@@ -11,7 +11,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -797,14 +799,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   // R-1164 (openspec watch-first-sets, list H): a set with no numbers on the phone, and what the grey Done says.
 
-  /** What stands over Done ("" = no such line), and what a tap on Done does (null = Done is no button now). */
-  private class Seen(val line: String, val tapDone: (() -> Boolean)?)
+  /**
+   * What stands over Done ("" = no such line), and what a tap on Done does (null = Done is no button now). R-1179: and what
+   * a screen reader gets for Done, and where Done stands (px).
+   */
+  private class Seen(val line: String, val tapDone: (() -> Boolean)?, val done: SemanticsConfiguration, val place: Rect)
 
-  private fun seen(name: String, snap: WatchState.Snapshot, ui: LogUi = LogUi(), onDone: () -> Unit = {}): Seen {
+  private fun seen(name: String, snap: WatchState.Snapshot, ui: LogUi = LogUi(), ambient: Boolean = false, onDone: () -> Unit = {}): Seen {
     TextFit.cut.clear()
     TextFit.shown.clear()
+    TextFit.box.clear()
     var drawn = false
     var tap: (() -> Boolean)? = null
+    var spoken = SemanticsConfiguration()
+    var place = Rect.Zero
     captureRoboImage(File(out, "${size.name}-$name.png").absolutePath) {
       val root = LocalView.current as RootForTest
       Box(
@@ -813,16 +821,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
             .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "done" }
           drawn = done != null
           tap = done?.config?.getOrNull(SemanticsActions.OnClick)?.action
+          if (done != null) {
+            spoken = done.config
+            place = done.boundsInRoot
+          }
         },
       ) {
-        WatchScreen(snap, 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = false, now = now, log = ui, actions = LogActions(onDone = onDone))
+        WatchScreen(snap, 132.0, HeartRate.Status.READING, hrAllowed = true, ambient = ambient, now = now, log = ui, actions = LogActions(onDone = onDone))
       }
     }
     assertTrue("${size.name}-$name: the Done button is on the screen", drawn)
     val line = TextFit.shown["missing"].orEmpty()
     if (line.isNotEmpty()) assertEquals("${size.name}-$name: \"$line\" is whole", false, TextFit.cut["missing"])
     noSetNumber("${size.name}-$name")
-    return Seen(line, tap)
+    return Seen(line, tap, spoken, place)
   }
 
   private val empty = entry.copy(w = null, r = null, wNeed = true)
@@ -863,6 +875,58 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   @Test fun doneIsGreyWhileASetIsOnItsWay() {
     assertNotNull("Done is a button before", seen("L67-before-sending", nextSet()).tapDone)
     assertNull("Done is grey", seen("L67-sending", nextSet(), waitingFor(300L)).tapDone)
+  }
+
+  /**
+   * R-1179, Z7: from Done until the phone answers, with no rest, "Saving…" stands in the place of the previous line or of
+   * the tip, bright and dim. Red when it is missing or cut, when it stays, or when the name, the boxes or Done move.
+   */
+  @Test fun sendingSaysSaving() {
+    val kept = listOf("exercise", "weightValue", "repsValue")
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      // The picture of the page before Done (the same page as L01), then the same page while the set is on its way.
+      val before = seen("L73-before$dim", nextSet(), ambient = ambient)
+      assertNull("${size.name}$dim: no \"Saving…\" before Done", TextFit.shown["saving"])
+      assertNotNull("${size.name}$dim: the previous line before Done", TextFit.shown["previous"])
+      val places = kept.associateWith { TextFit.box.getValue(it) }
+      val sending = seen("L73-place$dim", nextSet(), waitingFor(300L), ambient = ambient)
+      for (tag in kept) {
+        val here = TextFit.box.getValue(tag)
+        assertEquals("${size.name}$dim: \"$tag\" moves sideways", places.getValue(tag).left, here.left, 1.5f)
+        assertEquals("${size.name}$dim: \"$tag\" moves up or down", places.getValue(tag).top, here.top, 1.5f)
+      }
+      assertEquals("${size.name}$dim: Done moves", before.place.top, sending.place.top, 1.5f)
+      shot("L73-saving$dim", Shot(nextSet(), waitingFor(300L), whole = listOf("exercise", "saving")), ambient)
+      assertEquals("${size.name}$dim", "Saving…", TextFit.shown["saving"])
+      assertNull("${size.name}$dim: \"Saving…\" stands in the place of the previous line", TextFit.shown["previous"])
+      assertNull("${size.name}$dim: nothing is missing", TextFit.shown["missing"])
+      // Then "Saved" takes the same line.
+      shot("L73-saving-then-saved$dim", Shot(nextSet(), LogUi(savedAt = now - 600L), whole = listOf("savedLine"), absent = listOf("saving")), ambient)
+    }
+    // A new member: the tip gives way. The tip shows only bright.
+    shot("L73-saving-first-set", Shot(nextSet(n = firstSet), waitingFor(300L), tip = true, whole = listOf("saving"), absent = listOf("dialTip", "previous", "missing")), ambient = false)
+  }
+
+  /** R-1179, Z8: a screen reader says "Done, button", and "off" while it is grey. A grey Done takes no tap; the dim page has no button. */
+  @Test fun greyDoneIsAButtonThatIsOff() {
+    val lit = seen("L74-done-lit", nextSet())
+    assertEquals(Role.Button, lit.done.getOrNull(SemanticsProperties.Role))
+    assertNull("a lit Done is not off", lit.done.getOrNull(SemanticsProperties.Disabled))
+    assertNotNull("a lit Done takes a tap", lit.tapDone)
+    val grey = listOf(
+      "sending" to seen("L74-done-sending", nextSet(), waitingFor(300L)),
+      "no reps" to seen("L74-done-no-reps", nextSet(e = empty.copy(w = 60.0), n = firstTime).copy(row = openRow)),
+    )
+    for ((why, s) in grey) {
+      assertEquals(why, listOf("Done"), s.done.getOrNull(SemanticsProperties.ContentDescription))
+      assertEquals(why, Role.Button, s.done.getOrNull(SemanticsProperties.Role))
+      assertNotNull("$why: a grey Done is off", s.done.getOrNull(SemanticsProperties.Disabled))
+      assertNull("$why: a grey Done takes no tap", s.tapDone)
+    }
+    val dim = seen("L74-done-dim-ambient", nextSet(), ambient = true)
+    assertNull("the dim page has no button", dim.done.getOrNull(SemanticsProperties.Role))
+    assertNull(dim.tapDone)
   }
 
   /** F1, F5: with his numbers in the boxes there is no line, and Done is a button. */

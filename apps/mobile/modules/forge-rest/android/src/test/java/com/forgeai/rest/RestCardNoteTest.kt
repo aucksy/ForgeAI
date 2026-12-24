@@ -29,6 +29,8 @@ class RestCardNoteTest {
 
   private fun title(id: Int): String? = shadowOf(nm).getNotification(id)?.extras?.getString(Notification.EXTRA_TITLE)
 
+  private fun words(id: Int, key: String): String? = shadowOf(nm).getNotification(id)?.extras?.getCharSequence(key)?.toString()
+
   @Test
   fun theOldSetIsLetGoItsNoteLeavesAndTheCardOfTheNewWorkoutShows() {
     // A set of an older workout came too late: it waits, and its note is up.
@@ -40,7 +42,10 @@ class RestCardNoteTest {
       .putExtra(RestCard.EXTRA_DONE_LOG, """{"w":82.5,"r":7,"rpe":9.5,"unit":"kg"}""")
     assertNotNull(RestCard.doneTapped(ctx, done))
     RestCard.noteQueued(ctx, "Bench Press, set 2")
-    assertEquals("Open MettleUp to save Bench Press, set 2", title(RestCard.NOTE_ID))
+    // R-1179, Z10: the set first; the exercise begins the second line, which is whole when the note is opened out.
+    assertEquals("Set 2 is not saved yet", title(RestCard.NOTE_ID))
+    assertEquals("Bench Press. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_TEXT))
+    assertEquals("Bench Press. Open MettleUp to save it.", words(RestCard.NOTE_ID, Notification.EXTRA_BIG_TEXT))
 
     // The new workout's card has its words (the names of WorkoutCard.keep, which would also call Google Play services).
     ctx.getSharedPreferences("forgeai_workout_card", Context.MODE_PRIVATE).edit()

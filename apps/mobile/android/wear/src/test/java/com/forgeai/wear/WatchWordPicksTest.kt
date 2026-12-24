@@ -22,7 +22,8 @@ class WatchWordPicksTest {
   }
 
   @Test fun theTipNamesTheCrown() {
-    assertEquals("Tap a number, then turn the crown", WatchCopy.DIAL_TIP)
+    // R-1179: the crown works with no tap (R-455), so it stands first.
+    assertEquals("Turn the crown for reps, tap for weight", WatchCopy.DIAL_TIP)
   }
 
   @Test fun theRestScreenSaysWhichSetIsNext() {

@@ -2,9 +2,18 @@ package com.forgeai.wear
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -368,6 +377,80 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       words = mapOf("title" to "Steps", "reason" to "See your daily steps while you rest."),
     ),
   )
+
+  /**
+   * R-1179, Z9: "Not now" is a button of its own on each question: far enough from the button over it, as wide as it,
+   * whole on the glass, and with an outline that is drawn. Measured on the bright page (the dim one takes no tap).
+   */
+  @Test fun allowAndNotNowStandApart() {
+    val dp = size.px / size.dp.toFloat()
+    val scale = size.px / RingMath.DESIGN_PX
+    val pages = listOf(
+      "heart-rate" to Triple(true, false, false),
+      "alerts" to Triple(false, true, false),
+      "alarms" to Triple(false, true, true),
+      "steps" to Triple(false, false, false),
+    )
+    for ((page, ask) in pages) {
+      val (heartRate, alerts, alarmOnly) = ask
+      val file = File(out, "${size.name}-22-apart-$page.png")
+      val pills = mutableMapOf<String, Rect>()
+      captureRoboImage(file.absolutePath) {
+        val root = LocalView.current as RootForTest
+        Box(
+          Modifier.onGloballyPositioned {
+            for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+              val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
+              if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+            }
+          },
+        ) {
+          WatchScreen(
+            idle,
+            132.0,
+            HeartRate.Status.READING,
+            hrAllowed = !heartRate,
+            ambient = false,
+            now = now,
+            askHeartRate = heartRate,
+            askAlerts = alerts,
+            alertsAlarmOnly = alarmOnly,
+            askStep = if (heartRate || alerts) "2 of 3" else null,
+            askSteps = !heartRate && !alerts,
+          )
+        }
+      }
+      val name = file.name
+      val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
+      val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val free = (notNow.top - allow.bottom) / dp
+      assertTrue("$name: only $free dp free between the two buttons", free >= 9.5f)
+      val apart = (notNow.center.y - allow.center.y) / dp
+      assertTrue("$name: only $apart dp from the middle of one to the middle of the other", apart >= 31.5f)
+      assertEquals("$name: the left edges", allow.left, notNow.left, 1.5f)
+      assertEquals("$name: the right edges", allow.right, notNow.right, 1.5f)
+      // Whole on the round glass: the far side of each round end is inside it.
+      val c = size.px / 2f
+      for ((tag, b) in pills) for (x in listOf(b.left + b.height / 2f, b.right - b.height / 2f)) {
+        val far = hypot(x - c, b.center.y - c) + b.height / 2f
+        assertTrue("$name: \"$tag\" $b runs past the edge of the glass", far <= c)
+      }
+      // The outline (2 px of the design) is there on each side, and the button is not filled.
+      val img = BitmapFactory.decodeFile(file.absolutePath)
+      fun light(x: Float, y: Float): Int {
+        val p = img.getPixel(x.toInt().coerceIn(0, img.width - 1), y.toInt().coerceIn(0, img.height - 1))
+        return maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF)
+      }
+      val sides = mapOf(
+        "upper" to light(notNow.center.x, notNow.top + 1f * scale),
+        "lower" to light(notNow.center.x, notNow.bottom - 1f * scale),
+        "left" to light(notNow.left + 1f * scale, notNow.center.y),
+        "right" to light(notNow.right - 1f * scale, notNow.center.y),
+      )
+      for ((side, l) in sides) assertTrue("$name: no outline on the $side side ($l)", l > 60)
+      assertTrue("$name: \"Not now\" is filled", light(notNow.center.x, notNow.top + 7f * scale) < 30)
+    }
+  }
 
   // Never during a workout: the rest timer stays, the question waits.
   @Test fun permissionStepsWaitsForTheWorkout() =
