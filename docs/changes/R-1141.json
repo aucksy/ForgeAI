@@ -1,6 +1,6 @@
 {
   "id": "R-1141",
-  "title": "A workout note shows whole, and two quick taps open one share list, make one copy and start one payment",
+  "title": "The Profile menu works again after Repeat or Edit, a workout note shows whole, and two quick taps do one thing",
   "lane": "full",
   "family": "B-43 (a note loses its first line) and B-27 (two quick taps)",
   "findings": [
@@ -36,15 +36,18 @@
     "apps/mobile/src/app/programs/index.tsx",
     "apps/mobile/src/app/routines/[id].tsx",
     "apps/mobile/src/app/session/[id].tsx",
+    "apps/mobile/src/app/session/pick.tsx",
     "apps/mobile/test/tracker/todayPlan.test.ts",
     "apps/mobile/test/tracker/shareText.test.ts",
     "apps/mobile/test/lib/r1141TwoTaps.test.ts",
+    "apps/mobile/test/tracker/r1141ProfileMenu.test.ts",
     "apps/mobile/qa/uat-rel-r1060-door.yaml",
     "apps/mobile/qa/ios-r1060-door-light.yaml",
     "apps/mobile/qa/uat-f420-save-routine.yaml",
     "apps/mobile/qa/ios-f420-save-routine.yaml",
     "apps/mobile/qa/sub-r1141-duplicate-once.yaml",
     "apps/mobile/qa/phase3-e.yaml",
+    "apps/mobile/qa/uat-rel-r436-a-memory.yaml",
     "docs/system-map/features.json",
     "PROGRESS.md"
   ],
@@ -56,14 +59,16 @@
     "Find my gym",
     "My membership",
     "Photos",
-    "Find a plan"
+    "Find a plan",
+    "Profile",
+    "Pick exercises"
   ],
   "neighbour_screens": [],
   "touches": [],
   "iphone": {
     "machine_tag": "",
     "tag": "same code",
-    "why": "shared TypeScript; two of the five double taps run on the iPhone",
+    "why": "shared TypeScript; two of the six double taps run on the iPhone",
     "parity": "",
     "real_iphone": []
   },
@@ -77,8 +82,8 @@
       "evidence": "openspec/changes/workout-small-truths/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/workout-small-truths/review.md"
     },
     "G3_tests_first": {
       "done": false,

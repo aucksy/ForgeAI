@@ -11,6 +11,25 @@ Start, Finish, New routine, Repeat and Edit ignore a second tap while the first 
 - **WHEN** a member taps one of them one time
 - **THEN** it works as before
 
+### Requirement: The buttons work again when the member comes back
+A button that opened the workout SHALL work again when its page is still there. "Come back" is with Back, Minimise, Finish, Save or Discard.
+
+#### Scenario: Repeat from Profile, come back, Save as routine works
+- **WHEN** a member taps "Repeat workout" in the menu of a workout on Profile, comes back to Profile, and taps "Save as routine" and a folder in such a menu
+- **THEN** "Saved as a routine" shows, with no restart of the app
+
+#### Scenario: Edit from Profile, come back, Repeat works
+- **WHEN** a member taps "Edit workout" there, comes back to Profile, and taps "Repeat workout"
+- **THEN** the workout opens, or the question about the open workout shows
+
+#### Scenario: Create on Pick exercises, then Resume workout
+- **WHEN** a workout is open, the member taps "Create" on Pick exercises, picks "Resume workout", and comes back to Pick exercises
+- **THEN** "Start workout" and "Create" work
+
+#### Scenario: still works: Create on Pick exercises starts a workout
+- **WHEN** no workout is open and the member taps "Create" on Pick exercises
+- **THEN** the workout starts with the picks and the form for a new exercise opens, as before
+
 ### Requirement: Two quick taps open one share list
 Every button that opens the phone's share list SHALL open it one time for two taps within 1 second.
 
@@ -51,7 +70,11 @@ The app SHALL make one routine for two quick taps on "Duplicate routine" or on a
 
 #### Scenario: the save fails
 - **WHEN** the save fails
-- **THEN** the message of today shows, and the next tap tries again at once
+- **THEN** the message of today shows, and a tap more than 1 second after the first tap tries again
+
+#### Scenario: still works: a typed note and name are in the copy
+- **WHEN** a member types a note or a new name on the routine page and then taps "Duplicate routine" and a folder
+- **THEN** the copy has the typed note and name, as before
 
 #### Scenario: still works: save as routine from the workout page menu and the Profile feed menu
 - **WHEN** a member picks a folder one time from one of these menus
@@ -79,11 +102,15 @@ The app SHALL make one routine for two quick taps on "Duplicate routine" or on a
 
 #### Scenario: a slow network
 - **WHEN** the server has not answered yet
-- **THEN** the button says "Opening…" and does nothing more
+- **THEN** the button says "Opening…", it and "Take back my request" are greyed, and a tap on them does nothing
 
 #### Scenario: offline
 - **WHEN** the server cannot be reached
-- **THEN** the message of today shows under the request, and the next tap asks the server fresh
+- **THEN** the message of today shows under the request, "Opening…" goes away, and a tap more than 1 second after the first tap asks the server fresh
+
+#### Scenario: Pay, then Take back my request
+- **WHEN** a member taps the pay button and then "Take back my request" before the server has answered, or the other way round
+- **THEN** only the first one runs, and no payment page opens for a request that was taken back
 
 #### Scenario: still works: send and pay, and take back the request
 - **WHEN** a member taps "Send and pay" or "Take back my request" one time
