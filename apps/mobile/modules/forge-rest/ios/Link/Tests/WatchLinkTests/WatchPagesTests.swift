@@ -362,6 +362,33 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.engine.waitingSets.count, 1)
   }
 
+  // SwiftUI may ask for a page more times than it draws it. Red when: a second call for the same moment gives another
+  // page, starts the first second again, closes a notice, or sends or loses something.
+  func testAskingForAPageManyTimesChangesNothing() throws {
+    let desk = try Desk(four)
+    let sent = desk.air.contextCount
+    let face = desk.page
+    for _ in 0..<5 { XCTAssertEqual(desk.page, face) }
+    desk.clock.pass(500)
+    for _ in 0..<5 { XCTAssertEqual(desk.page, face) }
+    XCTAssertEqual(desk.air.contextCount, sent)
+    XCTAssertEqual(desk.engine.waitingSets, [])
+    // The first second counts from the first call, not from the last one.
+    desk.clock.pass(500)
+    desk.press(try XCTUnwrap(desk.set))
+    XCTAssertEqual(desk.engine.waitingSets.count, 1)
+
+    let resting = desk.page
+    for _ in 0..<5 { XCTAssertEqual(desk.page, resting) }
+    desk.clock.pass(1000)
+    XCTAssertEqual(desk.rest?.lineWorks, true)
+
+    desk.tell(answers: [Make.answer(try XCTUnwrap(desk.engine.waitingSets.first).id, .unreadable)])
+    let notice = desk.page
+    for _ in 0..<5 { XCTAssertEqual(desk.page, notice) }
+    XCTAssertEqual(desk.engine.notices.count, 1)
+  }
+
   // Scenario: Done cannot be written. Red when: the page says "Saved", a rest starts, or his number is gone.
   func testDoneCannotBeWritten() throws {
     let desk = try Desk(four, near: false)
