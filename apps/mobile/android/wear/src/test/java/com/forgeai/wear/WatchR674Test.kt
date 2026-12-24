@@ -98,7 +98,7 @@ class WatchR674Test {
   // card made from the phone's next row, and the rest running out does not change that row.
   @Test fun restOverNamesTheSetTheRestLineNamed() {
     val c = WatchCopy.card("Bench Press", NextSet(set = "Set 3 of 4", goal = "20 kg × 16", last = "20 kg × 15"))
-    assertEquals("Next: set 3 of 4, 20 kg × 16", WatchCopy.restNext(c, warm = false))
+    assertEquals("Next: 20 kg × 16",WatchCopy.restNext(c, warm = false))
     assertEquals("Set 3 of 4", c.setLabel)
   }
 

@@ -171,14 +171,14 @@ class FirstSetPathTest {
 
     phoneNames("item2")
     assertShows("Bench Press", "Set 2 of 3", "b2", w = 60.0, r = 8, line = null)
-    assertEquals("Next: set 2 of 3, 60 kg × 8", restLine())
+    assertEquals("Next: 60 kg × 8", restLine())
     dial(weightSteps = 1, repsSteps = 0)
     assertBoxes(62.5, 8)
     wrote["message2"] = logSet("message2", 1_764_400_260_000L, effort = 8.0)
 
     phoneNames("item3")
     assertShows("Bench Press", "Set 3 of 3", "b3", w = 62.5, r = 8, line = null)
-    assertEquals("Next: final set, 62.5 kg × 8", restLine())
+    assertEquals("Next: 62.5 kg × 8", restLine())
     dial(weightSteps = 0, repsSteps = -2)
     assertBoxes(62.5, 6)
     wrote["message3"] = logSet("message3", 1_764_400_400_000L, effort = 9.0)

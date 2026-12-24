@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -233,6 +234,14 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     for (tag in absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
+    noSetNumber(file.name)
+  }
+
+  /** R-1177 (F604, owner: "remove the phrase set x of x"): no line of the page says which set it is. */
+  private fun noSetNumber(name: String) {
+    for ((tag, words) in TextFit.shown) {
+      assertFalse("$name: \"$tag\" says which set it is: $words", Regex("[Ss]et [0-9]|[Ff]inal set|Warm-up [0-9]").containsMatchIn(words))
+    }
   }
 
   /**
@@ -561,7 +570,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   // F378 (owner, 23 Dec 2026, R-1173): the rest screen of his pick, the top of option B and the bottom of option A:
   // the clock alone, the heart rate and the steps where Skip was. [checkRest] measures every one of these pictures.
 
-  private val nextLine = "Next: set 3 of 4, 20 kg × 16"
+  private val nextLine = "Next: 20 kg × 16"
   private val steps = listOf("steps", "stepsUnit")
   private val heart = listOf("heart", "heartUnit")
 
@@ -636,7 +645,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   @Test fun restNextSetWithoutNumbers() = both(
     "L60-rest-next-no-numbers",
-    Shot(resting(n = NextSet("Set 1 of 3", "", "")), ring = true, stepsCan = true, steps = 6_420L, line = "Next: set 1 of 3"),
+    Shot(resting(n = NextSet("Set 1 of 3", "", "")), ring = true, stepsCan = true, steps = 6_420L, line = "Next set"),
   )
 
   @Test fun restAllSetsDone() = both(
@@ -702,6 +711,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertTrue("${size.name}-$name: the Done button is on the screen", drawn)
     val line = TextFit.shown["missing"].orEmpty()
     if (line.isNotEmpty()) assertEquals("${size.name}-$name: \"$line\" is whole", false, TextFit.cut["missing"])
+    noSetNumber("${size.name}-$name")
     return Seen(line, tap)
   }
 
