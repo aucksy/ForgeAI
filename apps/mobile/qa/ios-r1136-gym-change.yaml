@@ -62,12 +62,24 @@ appId: com.mettleup.app
 # Waits the gym's opening out and ends on the Workout tab.
 - runFlow: sub-after-join.yaml
 - openLink: "mettleup://qa-plan?find=off"
+# TF-191: iOS can ask seconds after the link.
+# in-view: iOS's own question "Open in MettleUp?", in front of everything
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
 # in-view: iOS's own question, in front of everything
 - tapOn:
     text: "^Open$"
     optional: true
 # ================================================================ 2. the gym's plan, and the member's own change
 - openLink: "mettleup://qa-gym-note?step=1"
+# TF-191: iOS can ask seconds after the link.
+# in-view: iOS's own question "Open in MettleUp?", in front of everything
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
 # in-view: iOS's own question, in front of everything
 - tapOn:
     text: "^Open$"
@@ -149,13 +161,21 @@ appId: com.mettleup.app
     visible: "^Edit profile$"
     timeout: 20000
 - openLink: "mettleup://qa-gym-note?step=2"
-# in-view: iOS's own question, in front of everything
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-191: iOS can ask seconds after the link, and its question hides Profile: neither of the two may be left.
+- repeat:
+    while:
+      visible: "^(Open|Edit profile)$"
+    times: 15
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 2000
 # Nothing here taps the Workout tab: it opens by itself, or the look below fails.
 - extendedWaitUntil:
-    notVisible: "^Edit profile$"
+    notVisible: "^(Open|Edit profile)$"
     timeout: 30000
 - runFlow:
     file: sub-find.yaml
