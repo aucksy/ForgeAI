@@ -177,10 +177,9 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Delete folder$"
+# By its words: this row carries no test id (TrackerSheet.tsx gives a row with no value to the shared Sheet.tsx).
 # in-view: a row of the menu, brought on screen by the step above
-- tapOn:
-    id: "tracker-sheet-press"
-    text: "^Delete folder$"
+- tapOn: "^Delete folder$"
 # in-view: a question over the page
 - extendedWaitUntil:
     visible: "^Delete 'QA Plan' folder[?]$"
