@@ -21,6 +21,7 @@
     "apps/mobile/qa/xj_server.py",
     "docs/OWNER-INBOX.md",
     "docs/changes/R-1126.json",
+    "docs/designs/R-1126.md",
     "docs/launch/GYM-DELETE.md",
     "docs/qa/live-db-changes.txt",
     "docs/release/live-db.json",
