@@ -10,6 +10,7 @@
  * R-950 B1 + B4 (code review, 10 Dec 2026): an approved renewal said paid by UPI is saved with one tap (Save payment),
  * with the payment's own once-only id, so a retry or a second desk never saves it twice; once saved by hand it only
  * offers Done. "Nothing to collect" is said only when the money covers what the sold plan costs now.
+ * R-1203 (F384): a renewal also says what the member still owes on an old plan, as the renew form does.
  * R-1182: the desk may have done the request by hand on the member's page already. Approve and Decline first send and
  * read everything again; then the row asks before a second sale or a second pause ("Yes, close the request").
  */
@@ -43,6 +44,7 @@ import {
   renewApproveNote,
   renewDoneAction,
   renewDoneNote,
+  renewOldDues,
   renewPayFor,
   renewPayLine,
   saidReceipt,
@@ -52,6 +54,8 @@ import {
   type RenewPayState,
 } from '../logic/renewPay';
 import { diffDays } from '../logic/dates';
+import { oldDueTotalP } from '../logic/membership';
+import { oldDueLine } from '../logic/oldDueWords';
 import { boughtAfterArchive, bringBackAfterSale } from '../logic/selling';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
@@ -310,6 +314,8 @@ export function PlanRequestsCard() {
           const sold = r.status === 'approved' ? soldPlanOf(payOf(money), r.membershipId, snapshot.memberships, snapshot.payments) : null;
           const doneAction = r.status === 'approved' ? renewDoneAction(money, sold) : null;
           const saidPay = payOf(money);
+          const oldDues = renewOldDues(r, snapshot.memberships, snapshot.payments, today);
+          const oldLine = oldDueLine(oldDues, r.planName);
           const pending = r.status === 'pending';
           const q = pending && question?.id === r.id ? question : null;
           // A few days (a day pass) seldom answers a request for another plan: the bright button is then the sale.
@@ -333,7 +339,11 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}
                 {r.status !== 'pending' ? (
-                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold))}</div>
+                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold, oldDueTotalP(oldDues)))}</div>
+                ) : null}
+                {/* R-1203: the last line, because the line above can say "look at what they still owe below". */}
+                {oldLine ? (
+                  <div data-testid="plan-request-old-due" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>{oldLine}</div>
                 ) : null}
               </div>
               {doneAction && saidPay ? (

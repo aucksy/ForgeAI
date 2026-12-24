@@ -19,9 +19,10 @@ import type { RecordPaymentInput } from '../data/adapter';
 import type { RenewPay } from '../pay/payApi';
 import type { DateISO, Membership, Payment } from '../types';
 import { isRealMoney } from './joinPay';
-import { unpaidForMembership } from './membership';
+import { oldDuesOf, unpaidForMembership, type OldDue } from './membership';
 import { upiToFor } from './oneForm';
 import { formatINR } from './money';
+import { planClosing, type PlanRequestRow } from './planRequests';
 
 export type RenewPayState =
   | { kind: 'paid'; pay: RenewPay }
@@ -106,6 +107,23 @@ export function soldPlanOf(
   return { unpaidP, totalP: m.priceP + m.joiningFeeP, receiptSaved };
 }
 
+/**
+ * R-1203 (F384): what the member of this renewal request owes now on other plans; none for a pause or a declined request.
+ * The new plan is left out by the request's own answer, or, before the server has answered, by the request id on it, or as
+ * the plan that the desk sold by hand for this request (planClosing). PURE.
+ */
+export function renewOldDues(
+  r: Pick<PlanRequestRow, 'id' | 'kind' | 'status' | 'rosterId' | 'membershipId' | 'planId' | 'createdAt'>,
+  memberships: readonly Membership[],
+  payments: readonly Payment[],
+  today: DateISO,
+): OldDue[] {
+  if (r.kind !== 'renew' || r.status === 'declined') return [];
+  const mine = memberships.filter((m) => m.memberId === r.rosterId);
+  const answer = r.membershipId ?? mine.find((m) => m.requestId === r.id)?.id ?? planClosing(r, mine, today)?.id ?? null;
+  return oldDuesOf(mine, payments, today, answer);
+}
+
 /** What is left to collect on the sold plan once this payment is its receipt (negative = they paid more). PURE. */
 function leftAfterP(s: { kind: 'paid' | 'said'; pay: RenewPay }, sold: SoldPlan): number {
   return sold.unpaidP - (sold.receiptSaved ? 0 : payAmountP(s));
@@ -119,14 +137,18 @@ function leftAfterP(s: { kind: 'paid' | 'said'; pay: RenewPay }, sold: SoldPlan)
  *                 not made").
  *   said by UPI   nobody confirmed it: the desk checks the bank, then taps Save payment (renewDoneAction). B1: once it
  *                 is saved by hand (nothing unpaid), never asked again.
- * `sold` = soldPlanOf (null: the plan is not on this device yet; the plain lines). PURE.
+ * `sold` = soldPlanOf (null: the plan is not on this device yet; the plain lines).
+ * R-1203 (F384): `oldDueP` = what they owe now on their OTHER plans (renewOldDues). While there is any, no line says
+ * "nothing to collect": it speaks of this plan only, and the card's line below it names the old money. PURE.
  */
-export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null): string | null {
+export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null, oldDueP = 0): string | null {
+  const owesMore = oldDueP > 0;
   if (s.kind === 'paid' && isRealMoney(s.pay)) {
     const left = sold ? leftAfterP(s, sold) : 0;
     const paid = formatINR(payAmountP(s));
     if (left > 0) return `Paid ${paid} online. ${formatINR(left)} is still due: collect it at the desk.`; // member-words
     if (left < 0) return `Paid ${paid} online, ${formatINR(-left)} more than this plan costs now. ${SORT_IT}`; // member-words
+    if (owesMore) return sold ? 'Paid online. This plan is paid in full.' : 'Paid online.'; // member-words
     return 'Paid online, so there is nothing to collect.'; // member-words
   }
   if (s.kind === 'said') {
@@ -134,20 +156,27 @@ export function renewDoneNote(s: RenewPayState, sold: SoldPlan | null = null): s
     if (sold && sold.receiptSaved) {
       return sold.unpaidP > 0
         ? `This payment is saved. ${formatINR(sold.unpaidP)} is still due: collect it at the desk.` // member-words
-        : 'This payment is saved, so there is nothing to collect.'; // member-words
+        : owesMore
+          ? 'This payment is saved. This plan is paid in full.' // member-words
+          : 'This payment is saved, so there is nothing to collect.'; // member-words
     }
     // Nothing unpaid on the plan: saved by hand, or paid another way (then this UPI money is extra).
-    if (sold && sold.unpaidP === 0) return 'This plan is already paid in full, so there is nothing to collect. If this UPI payment is extra, give it back.'; // member-words
+    if (sold && sold.unpaidP === 0) {
+      return owesMore
+        ? 'This plan is already paid in full. If this UPI payment is extra, do not give it back yet: look at what they still owe below.' // member-words
+        : 'This plan is already paid in full, so there is nothing to collect. If this UPI payment is extra, give it back.'; // member-words
+    }
     const left = sold ? leftAfterP(s, sold) : 0;
     if (left < 0 && sold) {
-      return `Check your bank or UPI app. They paid ${formatINR(payAmountP(s))}, ${formatINR(-left)} more than this plan costs now: save ${formatINR(sold.unpaidP)} on their member page and give the extra back.`; // member-words
+      const save = `Check your bank or UPI app. They paid ${formatINR(payAmountP(s))}, ${formatINR(-left)} more than this plan costs now: save ${formatINR(sold.unpaidP)} on their member page`; // member-words
+      return owesMore ? `${save}. Do not give the ${formatINR(-left)} back yet: look at what they still owe below.` : `${save} and give the extra back.`; // member-words
     }
     const base = 'Check your bank or UPI app. If the money is there, tap Save payment.'; // member-words
     return left > 0 ? `${base} ${formatINR(left)} more is still due after it.` : base; // member-words
   }
   // B1 family (10 Dec 2026): no money online for this request, but the plan is already paid (money taken back saved to
   // it, or paid at the desk): never "Collect the fee at the desk".
-  if (sold && sold.unpaidP === 0) return 'This plan is fully paid, so there is nothing to collect.'; // member-words
+  if (sold && sold.unpaidP === 0) return owesMore ? 'This plan is fully paid.' : 'This plan is fully paid, so there is nothing to collect.'; // member-words
   // R-1182: a plan sold by hand is often paid in part at the desk. Nothing paid yet: "Collect the fee at the desk", as before.
   if (sold && sold.unpaidP < sold.totalP) return `${formatINR(sold.unpaidP)} is still due: collect it at the desk.`; // member-words
   return null;
