@@ -12,11 +12,14 @@ Test runs before the preview: push to `lab/exercises-and-pictures`, then `gh wor
 
 ## 1. Start: T-bar pictures and the failing tests (apps/mobile)
 
-- [ ] 1.1 Which T-bar pictures are ready? Rule: design D9. Run `ls` and `grep -n "^Approved pictures:" README.md` in
+- [x] 1.1 Which T-bar pictures are ready? Rule: design D9. Run `ls` and `grep -n "^Approved pictures:" README.md` in
   `D:/Brain/Projects/mettleup-exercise-clips/tbar-chest-supported/` and in `D:/Brain/Projects/mettleup-exercise-clips/tbar-machine/`. The three files with the exact names of D9
   plus that line = "ready"; for the chest-supported one also open its End picture: main muscle = upper back, helping = lats (D9). Anything less = "late". Write here with the date: "Chest-supported picture: ready" or "late", and "Standing picture: ready" or "late". Late = follow
   table (a) or (b) of D9 in every task below, and first change `proposal.md` and `specs/exercise-library/spec.md` as its first lines say. Do not wait for a picture and do
   not make one. Proof: the output of the commands.
+  **Result, 25 Dec 2026, 01:00. Chest-supported picture: late. Standing picture: late.** Both `README.md` files have no line "Approved pictures:" (grep: no output) and
+  neither folder has a file `<key>__start.webp`. So design D9 tables (a) AND (b) hold: 421 exercises, 19 new, 29 new pictures, 357 with and 64 without (25 / 39).
+  `proposal.md` and `specs/exercise-library/spec.md` are changed as D9 says. The texts of the tasks below still name the "both ready" numbers; D9 changes them.
 - [ ] 1.2 New file `test/tracker/catalogUpdateV3.test.ts`, real SQLite. Each test starts with these steps:
   (1) `const db = await bootRealApp()` (`test/helpers/realDb.ts`), then `completeOnboarding(MEMBER)` from `@/onboarding/db/dataActions` (copy `MEMBER` from
      `test/cloud/cloudCopy.test.ts`). Without a profile the sync is skipped.

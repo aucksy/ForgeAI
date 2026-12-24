@@ -1,0 +1,122 @@
+{
+  "id": "R-1260",
+  "title": "19 new exercises with pictures, new search words, and one picture look for all new exercises",
+  "lane": "full",
+  "family": "F597: common gym exercises are missing from the library or have no picture, and a search with the usual gym words finds nothing",
+  "findings": [
+    "openspec/changes/exercises-and-pictures",
+    "F597",
+    "F603"
+  ],
+  "approved_by": "\"6A 7A 8A 9A\" (24 Dec 2026, 09:52 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    ".github/actions/update-proof/action.yml",
+    "PROGRESS.md",
+    "apps/mobile/assets/exercise-pictures-own/",
+    "apps/mobile/qa/ios-r985-whole-words.yaml",
+    "apps/mobile/qa/ios-update-b-read.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-newex-search.yaml",
+    "apps/mobile/qa/uat-rel-new-exercises.yaml",
+    "apps/mobile/qa/update-proof-library.yaml",
+    "apps/mobile/scripts/build-exercise-pictures.py",
+    "apps/mobile/src/ai/tools.ts",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/lib/credits.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/plan/exerciseLimit.ts",
+    "apps/mobile/src/tracker/catalog/catalogData.ts",
+    "apps/mobile/src/tracker/catalog/catalogSync.ts",
+    "apps/mobile/src/tracker/catalog/exerciseCatalog.ts",
+    "apps/mobile/src/tracker/catalog/pictureChoice.ts",
+    "apps/mobile/src/tracker/catalog/pictures.ts",
+    "apps/mobile/src/tracker/components/ExerciseDemoSheet.tsx",
+    "apps/mobile/src/tracker/components/ExerciseLogCard.tsx",
+    "apps/mobile/src/tracker/components/ExercisePictures.tsx",
+    "apps/mobile/src/tracker/db/folderRepo.ts",
+    "apps/mobile/src/tracker/engine/balanceBlock.ts",
+    "apps/mobile/src/tracker/plans/builder.ts",
+    "apps/mobile/src/tracker/plans/fit.ts",
+    "apps/mobile/test/ai/auditC3Coach.test.ts",
+    "apps/mobile/test/cloud/cloudCopy.test.ts",
+    "apps/mobile/test/helpers/libraryV2.ts",
+    "apps/mobile/test/plan/r729ExerciseLimit.test.ts",
+    "apps/mobile/test/tracker/catalogUpdateV3.test.ts",
+    "apps/mobile/test/tracker/exercisePictures.test.ts",
+    "apps/mobile/test/tracker/newExercises.test.ts",
+    "branding/mettleup/store/listing-draft.txt",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1260.json",
+    "docs/exercise-library/LICENSES.md",
+    "docs/exercise-library/part_A.json",
+    "docs/exercise-library/part_B.json",
+    "docs/exercise-library/part_C.json",
+    "docs/exercise-library/part_D.json",
+    "docs/exercise-library/part_E.json",
+    "docs/exercise-library/repdb-match.json",
+    "docs/ios/APP-STORE-LISTING.md",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-phone-1729.json",
+    "openspec/changes/exercises-and-pictures/design.md",
+    "openspec/changes/exercises-and-pictures/proposal.md",
+    "openspec/changes/exercises-and-pictures/specs/exercise-library/spec.md",
+    "openspec/changes/exercises-and-pictures/tasks.md",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_release_checks.py",
+    "scripts/ci/update_proof.py"
+  ],
+  "screens": [
+    "Exercises",
+    "Exercise page",
+    "Workout in progress",
+    "Routine"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript and pictures; the iPhone search, exercise page and update flows (ios-r985, ios-update) prove it",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/exercises-and-pictures/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/exercises-and-pictures/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/exercises-and-pictures/review.md and review-2.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
