@@ -1263,7 +1263,7 @@ describe('two files that must agree', () => {
 
   it('WorkoutPresenceHost starts the link after the cards and stops it', () => {
     const host = readFileSync(join(__dirname, '..', '..', '..', 'src/tracker/components/WorkoutPresenceHost.tsx'), 'utf8');
-    expect(host).toMatch(/stop = startWorkoutPresence\(\);[\s\S]{0,200}const stopAppleWatch = startAppleWatchLink\(\{ afterTick \}\);/);
+    expect(host).toMatch(/stop = startWorkoutPresence\(\);[\s\S]{0,200}const stopAppleWatch = startAppleWatchLink\(\{ afterTick, restartRest \}\);/);
     expect(host).toContain('stopAppleWatch();');
   });
 });
