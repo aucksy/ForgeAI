@@ -8,6 +8,10 @@
 - **WHEN** a member taps "New routine", adds an exercise and taps "Save routine"
 - **THEN** the Workout tab opens and lists the routine
 
+#### Scenario: Save a new routine as a member with a plan
+- **WHEN** a member who follows a plan saves a new routine in "My routines"
+- **THEN** the "My routines" folder is open on the Workout tab and shows the routine, and every other folder is open or shut as before
+
 #### Scenario: Start a new routine straight away
 - **WHEN** the member taps "Start routine" under "Save routine"
 - **THEN** the workout starts, and the routine is kept
@@ -47,6 +51,10 @@
 #### Scenario: a second decimal point
 - **WHEN** a member types "8.5."
 - **THEN** the box keeps 8.5, and 8.5 is saved
+
+#### Scenario: a tick from the Incline box
+- **WHEN** a member types a speed, incline or level and ticks the set while the cursor is still in that box
+- **THEN** the number pad closes, and the typed number is saved with the set
 
 #### Scenario: body fat of 150
 - **WHEN** a member types 150 as body fat and saves

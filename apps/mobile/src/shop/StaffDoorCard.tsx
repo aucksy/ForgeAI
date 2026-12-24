@@ -8,7 +8,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { Text, TextInput, View } from 'react-native';
+import { Platform, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -19,6 +19,7 @@ import { color, space, type } from '@/theme/tokens';
 import { apiStaffGymCode } from './gymApi';
 import { shopInputStyle } from './ShopParts';
 import { STAFF_DOOR, STAFF_PHONE_ERROR, STAFF_PIN_ERROR, staffDoorProblem, staffMobile, staffPin } from './staffDoor';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 export function StaffDoorCard() {
@@ -82,6 +83,7 @@ export function StaffDoorCard() {
               setError(null);
             }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('staff-door') : undefined}
             placeholder={STAFF_DOOR.phoneLabel}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={STAFF_DOOR.phoneLabel}
@@ -111,6 +113,7 @@ export function StaffDoorCard() {
           <GhostButton label={STAFF_DOOR.close} onPress={close} />
           <Text style={small}>{STAFF_DOOR.kept}</Text>
           <Text style={small}>{STAFF_DOOR.forgot}</Text>
+          <NumberPadDone id={doneBarId('staff-door')} />
         </View>
       ) : (
         <GhostButton label={STAFF_DOOR.open} icon="key" onPress={() => setOpen(true)} />

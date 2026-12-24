@@ -597,8 +597,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Verify with my phone number", "Scan the QR code at your gym" or "Type a gym code". ' +
       '3. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, then come back. Already verified? Tap the join button. ' +
-      'The join screen asks you to verify your gym membership. If Google or Apple shared your name, it is filled in. ' +
-      'If you leave before verifying, the Gym tab keeps your gym\'s card. Tap "Verify with WhatsApp" to carry on. ' +
+      'If the app shows "Which gym do you train at?", tap "Scan the QR code at your gym" or "Type a gym code". ' +
+      'If you leave before verifying, tap "Verify with WhatsApp" on your gym\'s card in the Gym tab. ' +
       'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
@@ -772,11 +772,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Make, edit and start a routine',
     text:
       '1. Open the Workout tab and tap "New routine". ' +
-      '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
+      '2. Type a name, tap "Add exercise" and pick exercises. ' +
       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
-      '4. Tap "Start routine" to begin. ' +
+      '4. Changes save as you go. Tap "Start routine" to begin, or go back and use it later. ' +
       'Tap a routine to see it; "Edit routine" changes it. ' +
-      'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start". ' +
+      'If you follow a plan or start most workouts from a routine, the Up next card shows your next routine. Tap "See exercises" to see them first. ' +
       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',

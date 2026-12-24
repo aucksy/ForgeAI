@@ -18,7 +18,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -65,6 +65,7 @@ import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
@@ -307,6 +308,7 @@ export function CheckInScreen() {
               if (view.error) setView({ state: 'ask-phone', error: null });
             }}
             {...phoneBoxProps()}
+            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('check-in') : undefined}
             returnKeyType="go"
             onSubmitEditing={sendPhone}
             placeholder="98290 12345"
@@ -318,6 +320,7 @@ export function CheckInScreen() {
         </View>
         <InlineError message={view.error} />
         <PrimaryButton testID="check-in" label="Check in" onPress={sendPhone} />
+        <NumberPadDone id={doneBarId('check-in')} />
       </Card>
     );
   } else if (view.state === 'problem') {

@@ -43,6 +43,7 @@ import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { UserProfile } from '@/types/models';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 import {
@@ -633,6 +634,7 @@ export function ProfileCard({
               },
               placeholder: 'e.g. +91 98765 43210',
               ...phoneBoxProps(),
+              inputAccessoryViewID: Platform.OS === 'ios' ? doneBarId('profile-card') : undefined,
             })}
           </View>
           {savedPhone ? (
@@ -753,6 +755,7 @@ export function ProfileCard({
           </View>
         </View>
       ) : null}
+      <NumberPadDone id={doneBarId('profile-card')} />
     </Card>
   );
 }

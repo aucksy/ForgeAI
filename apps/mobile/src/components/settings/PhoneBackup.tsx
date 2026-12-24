@@ -7,19 +7,19 @@
  */
 import { mobileInput } from '@forgeai/theme';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Platform, Text, TextInput, View } from 'react-native';
 
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
-import { PrimaryButton } from '@/components/ui';
-import { InlineError } from '@/components/ui/InlineError';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
-import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
+import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
+import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { success, warn } from '@/lib/haptics';
 import { SIGN_IN, SIGN_IN_PHONE_ERROR } from '@/onboarding/phoneSignIn';
 import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, type CheckStart } from '@/shop/findGym';
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 const POLL_MS = 3000;
@@ -35,11 +35,14 @@ async function profileFirstName(): Promise<string> {
 }
 
 export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
-  const busy = useAccount((s) => s.busy);
+  /** The account works by itself (another sign-in, or this one after the proof): no WhatsApp opens. */
+  const accountBusy = useAccount((s) => s.busy);
   const [phone, setPhone] = useState('');
   const [start, setStart] = useState<CheckStart | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  /** verify-tap-answers (D1): this tap opens WhatsApp. */
+  const [opens, setOpens] = useState(false);
   const asking = useRef(false);
   const tap = useOneAtATime();
   const typed = useRef('');
@@ -47,13 +50,16 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
 
   // R-974: one check per tap (the busy flag is React state; two taps in one frame both passed it).
   const goOnce = async (stillHere: () => boolean): Promise<void> => {
-    if (busy) return;
+    if (accountBusy) return;
     const mobile = mobile10(phone);
     if (!mobile) return setError(SIGN_IN_PHONE_ERROR);
-    if (before && !(await before())) return;
+    setOpens(false);
     setStarting(true);
     setError(null);
     try {
+      if (before && !(await before())) return;
+      if (!stillHere()) return;
+      setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
@@ -77,7 +83,11 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const phase = useWaCheckPhase(start !== null, error !== null, openedAt);
+  const { phase, here } = useWaCheck(start, error !== null, openedAt);
+  // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
+  // the one that she verifies: it is read again when the proof arrives.
+  const busy = starting || accountBusy;
+  const wait = busy || here;
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   useEffect(() => {
@@ -125,7 +135,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
   const label = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
 
-  if (start) {
+  if (start && !here) {
     return (
       <WaCheckWaiting
         phase={phase}
@@ -134,7 +144,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         body={PHONE_ACCOUNT_WORDS.waitingBody}
         error={error}
         noAnswer={noAnswer}
-        busyLine={busy ? PHONE_ACCOUNT_WORDS.saving : null}
+        busyLine={accountBusy ? PHONE_ACCOUNT_WORDS.saving : null}
         openLabel={SIGN_IN.openWhatsApp}
         startAgainLabel={SIGN_IN.startAgain}
         onOpen={() => openWa(start)}
@@ -153,11 +163,14 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
       <Text style={label}>{SIGN_IN.phoneLabel}</Text>
       <TextInput
         value={phone}
+        editable={!wait}
         onChangeText={(t) => {
+          if (wait) return;
           setPhone(mobileInput(phone, t));
           setError(null);
         }}
         {...phoneBoxProps()}
+        inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('phone-backup') : undefined}
         placeholder={SIGN_IN.phoneHint}
         placeholderTextColor={color.inkFaint}
         accessibilityLabel={SIGN_IN.phoneLabel}
@@ -175,9 +188,17 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           fontSize: type.size.body,
         }}
       />
-      <InlineError message={error} />
-      <PrimaryButton label={PHONE_ACCOUNT_WORDS.phoneButton} icon="person" loading={starting || busy} onPress={() => void go()} testID="phone-backup-go" />
+      <VerifyTapButton
+        label={PHONE_ACCOUNT_WORDS.phoneButton}
+        icon="person"
+        busy={wait}
+        opensWhatsApp={(starting && opens) || here}
+        error={error}
+        onPress={() => void go()}
+        testID="phone-backup-go"
+      />
       <Text style={small}>{PHONE_ACCOUNT_WORDS.how}</Text>
+      <NumberPadDone id={doneBarId('phone-backup')} />
     </View>
   );
 }

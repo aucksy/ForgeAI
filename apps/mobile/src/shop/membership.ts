@@ -135,13 +135,22 @@ export function isJoinDeclined(a: MembershipAnswer | null | undefined): boolean 
 }
 
 /** 1b (design E7): what a fresh read says about her desk request. 'in' = she is a member now. PURE. */
-export type DeskRead = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline';
+export type DeskRead = 'in' | 'waiting' | 'declined' | 'notSent' | FailedRead;
+
+/**
+ * join-one-journey F475: a read with no answer. 'offline' = the call never reached a server; 'noAnswer' = a slow or
+ * failing server; 'gone' = the gym no longer knows this phone (it removed the join).
+ */
+export type FailedRead = 'offline' | 'noAnswer' | 'gone';
+
+/** The relink alone (gymApi.apiRelinkRead), with the true reason when it did not link her. */
+export type RelinkRead = 'linked' | 'notLinked' | FailedRead;
 
 /**
  * 1b (design E7, E8): a membership answer as a desk-request read. A waiting "Joined online" request also counts as
  * 'waiting' (review P7: never a second request while one waits). Any other answer that is not in: 'notSent'. PURE.
  */
-export function deskReadOf(a: MembershipAnswer): Exclude<DeskRead, 'offline'> {
+export function deskReadOf(a: MembershipAnswer): Exclude<DeskRead, FailedRead> {
   if (a.ok) return 'in';
   if (a.problem !== 'NOT_ON_ROSTER') return 'notSent';
   if (a.deskAsk || a.joinWaiting) return 'waiting';
@@ -164,8 +173,12 @@ export interface MembershipView {
   when: string | null;
   /** Small lines below, in order (renew, next plan, personal training, days at the gym). */
   lines: string[];
-  /** R-917: the card's button, when it has one. 'verify' = the WhatsApp check ("Verify with WhatsApp"). */
-  action?: 'verify';
+  /**
+   * R-917: the card's button, when it has one. 'verify' = "Verify with WhatsApp" (no number yet). 'verifyAgain'
+   * (join-one-journey B5, S15) = the same button for a number that the gym's list does not know, or knows under
+   * another name.
+   */
+  action?: 'verify' | 'verifyAgain';
   /** R-950: "Contact the front desk" / "Call the front desk" under the plan-ended card (the renew message). */
   desk?: Desk;
   /** R-1014: which ready message the desk button sends (plan ended, declined, no plan yet). Set with `desk`. */
@@ -199,7 +212,7 @@ export function membershipView(a: MembershipAnswer, _ios = false): MembershipVie
       };
     }
     if (a.problem === 'NAME_MISMATCH') {
-      return { tone: 'none', title: 'Ask the desk to check your name', when: null, lines: [`${a.gymName}'s list has a different name for the number you checked in with. Your plan shows here once they match.`] };
+      return { tone: 'none', title: 'Ask the desk to check your name', when: null, lines: [`${a.gymName}'s list has a different name for the number you checked in with. Your plan shows here once they match.`], action: 'verifyAgain' };
     }
     if (a.problem === 'SHARED_NUMBER') {
       return { tone: 'none', title: 'Your number is shared', when: null, lines: [`More than one ${a.gymName} member has this mobile number. Ask the desk to give each person their own.`] };
@@ -243,7 +256,14 @@ export function membershipView(a: MembershipAnswer, _ios = false): MembershipVie
       return v;
     }
     if (a.problem === 'NOT_ON_ROSTER') {
-      return { tone: 'none', title: 'Your gym has a different number', when: null, lines: [`${a.gymName}'s list doesn't have the number you checked in with. Ask the desk to update it.`] };
+      // join-one-journey B5 (S15): never a dead end: MembershipCard adds the verify button and, for adults, the ask.
+      return {
+        tone: 'none',
+        title: FRONT_DESK_WORDS.title,
+        when: null,
+        lines: [`${a.gymName} does not have the number you used. Verify another number, or ask the desk to add you.`],
+        action: 'verifyAgain',
+      };
     }
     return { tone: 'none', title: 'Not available yet', when: null, lines: [`${a.gymName} doesn't keep its members' plans in MettleUp yet. Ask the desk.`] };
   }

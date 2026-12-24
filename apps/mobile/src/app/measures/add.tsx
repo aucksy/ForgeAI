@@ -27,7 +27,7 @@ import { DatePickerSheet } from '@/tracker/components/DatePickerSheet';
 import { saveDayEntries, setPhotoDate } from '@/tracker/db/bodyEntries';
 import { getMeasurements } from '@/tracker/db/measurementRepo';
 import { bodyWeightTypo, bodyWeightTypoText, replaceMeasurementsQuestion, replaceWeighInQuestion, shouldAskReplace } from '@/tracker/engine/bodyCheck';
-import { MEASURE_LABEL, measureToShown, measureUnit, summarize, type MeasureKind, type MeasurementEntry } from '@/tracker/engine/measurements';
+import { MEASURE_LABEL, badNumbersText, measureToShown, measureUnit, summarize, type MeasureKind, type MeasurementEntry } from '@/tracker/engine/measurements';
 import { MEASURE_CHIPS, entryPlan, openingChip } from '@/tracker/lib/measuresView';
 import { refreshPhotoBackup } from '@/tracker/services/photoBackup';
 import { addPhotoFromCamera, addPhotoFromGallery } from '@/tracker/services/progressPhotos';
@@ -176,7 +176,7 @@ export default function AddMeasuresScreen() {
   /** A bad number or nothing typed stops a save, with its own line. True = go on and save. */
   const readyToSave = (plan: ReturnType<typeof entryPlan>): boolean => {
     if (plan.bad.length > 0) {
-      void tell('Check the numbers', `${plan.bad.join(', ')}: type a number above 0, like 82.5.`);
+      void tell('Check the numbers', badNumbersText(plan.bad));
       return false;
     }
     if (plan.empty) {

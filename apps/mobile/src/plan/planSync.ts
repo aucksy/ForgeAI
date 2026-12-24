@@ -19,6 +19,7 @@ import { AppState } from 'react-native';
 
 import { onIphone } from '@/lib/onIphone';
 import { useGymShop } from '@/shop/gymStore';
+import { startQaDesk } from '@/shop/membershipQa';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { hasQaJoinProofStandIn, hasQaPlanStandIn, watchLockMove } from './memberPlan';
@@ -161,6 +162,7 @@ export function startPlanSync(): void {
   try {
     setQaPlanBuild(hasQaPlanStandIn(Constants.expoConfig?.extra));
     setQaJoinProofBuild(hasQaJoinProofStandIn(Constants.expoConfig?.extra));
+    startQaDesk(isQaPlanBuild());
   } catch {
     setQaPlanBuild(false);
     setQaJoinProofBuild(false);

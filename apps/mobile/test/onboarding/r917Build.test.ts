@@ -19,7 +19,7 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   const welcome = read('onboarding/components/WelcomeScreen.tsx');
   it('the welcome draws the join screen when a code waits, before the main screen and never phone sign-in first', () => {
     // R-1059 (B2): the Quiet join screen (JoinQuiet) replaced the R-917 GymFirstJoin on the welcome, both phones.
-    const join = welcome.indexOf("joinView === 'quiet' && quietCode ? (");
+    const join = welcome.indexOf(") : !started && shownJoinView === 'quiet' && quietCode ? (");
     const main = welcome.indexOf('testID="welcome-main"');
     expect(join).toBeGreaterThan(0);
     expect(main).toBeGreaterThan(join);
@@ -48,7 +48,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
     // R-1023: the held Quiet list join shows the Quiet list's own waiting face instead.
-    expect(welcome).toContain("!started && joined && joinView !== 'quiet' ? (");
+    expect(welcome).toContain("const joinVerifyShown = !started && !otherView && joined != null && shownJoinView !== 'quiet';");
+    expect(welcome).toContain(') : joinVerifyShown && joined ? (');
     expect(welcome).toContain('void resumeJoined();');
   });
 });
@@ -62,7 +63,11 @@ describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
     const api = read('onboarding/phoneSignInApi.ts');
     expect(api).toContain("if (a && a.on !== true) usePhonePrefs.getState().setShareMachineUse(false);");
     expect(read('onboarding/components/GymFirstJoin.tsx')).toContain('void dropHiddenMachines();');
-    expect(read('shop/InviteScreen.tsx')).toContain('void dropHiddenMachines();');
+    // join-one-journey B3: the join page joins through the one engine (joinHeldNow), after the join went through.
+    const engine = read('onboarding/gymFirstApi.ts');
+    const held = engine.slice(engine.indexOf('async function joinHeldNow'), engine.indexOf('export async function startJoinVerify'));
+    expect(held).toContain('void dropHiddenMachines();');
+    expect(held.indexOf('void dropHiddenMachines();')).toBeGreaterThan(held.indexOf('if (words) return words;'));
   });
 });
 
@@ -131,9 +136,9 @@ describe('R-917 after the verify', () => {
     expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{/);
     expect(layout).not.toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);/);
   });
-  it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
+  it('"Verify later" / "Skip for now": "Skip backup?" when not signed in, then 2 steps (name known); signed in: g27SkipForNow.test.ts', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toContain('if (acc.configured && acc.account == null && !signFirstPassed) setSkipAsk(true);');
+    expect(w).toContain("if (next === 'skipAsk') return setSkipAsk(true);");
     expect(w).toContain('title={GYM_FIRST_WORDS.skipTitle}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipSignIn}');
     expect(w).toContain('label={GYM_FIRST_WORDS.skipAnyway}');
@@ -177,10 +182,12 @@ describe('R-917 E: a member of another gym (F324)', () => {
     expect(layout).toContain('referrerPlace({');
     expect(layout).toContain("if ((status !== 'welcome' && status !== 'ready') || referrerAsked) return;");
   });
-  it('after a join without a proof: the verify screen, never the old pop-up', () => {
+  it('no join without a proof: the join page verifies first, never the old pop-up', () => {
     expect(invite).not.toContain('offerVerifyAfterJoin(');
-    // R-1099 F445 (design W3): the path is built by verifyPathAfterJoin ('/verify-gym', plus from=gym from the door).
-    expect(invite).toContain('router.replace(verifyPathAfterJoin({ checkIn: then === \'checkin\', fromDoor }) as never)');
+    // join-one-journey B3: the old "join first, /verify-gym after it" is gone; each way starts the one engine.
+    expect(invite).not.toMatch(/joinFromInvite\(|verifyPathAfterJoin\(/);
+    expect(invite).toContain("await startJoinVerify({ code, gymName: look.gym.gymName,");
+    expect(invite).toContain('holdSwitch({ code, gymName: newGym,');
   });
 });
 

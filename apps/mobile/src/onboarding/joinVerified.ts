@@ -67,6 +67,16 @@ export function inviteProgress(i: { heldHere: boolean; step: string; switching: 
   return i.heldHere && (i.step !== 'form' || i.switching || i.joined);
 }
 
+/**
+ * InviteScreen closed (the iPhone's swipe) while "Your number is not on the list" stood there: she is in the gym, so the
+ * card and the held join go, as with Back on Android; else the next join page of this gym opens on an old card. Never while
+ * the join is still checked, and not when the app draws all its pages again (`redrawn`: the gym's colours, light or dark):
+ * then the same page comes back with its card. PURE.
+ */
+export function listCardLeft(i: { joined: boolean; step: string; redrawn: boolean }): boolean {
+  return i.joined && i.step === 'notOnList' && !i.redrawn;
+}
+
 /** The app's own join (InviteScreen): a first join is the Quiet screen (J2); a switch keeps its screen (D6). PURE. */
 export function inviteJoinView(mode: 'fresh' | 'other'): { view: 'quiet' | 'switch'; host: 'app' } {
   return { view: mode === 'fresh' ? 'quiet' : 'switch', host: 'app' };

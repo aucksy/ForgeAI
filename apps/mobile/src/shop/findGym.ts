@@ -6,9 +6,9 @@
  * gym server which MettleUp gyms list this number, with the member's first name, and a plan running today or a
  * pass (supabase 0068 member_find_gyms). R-1060 (approved onboarding prototype): a found gym opens its join screen
  * straight away (several: "Pick your gym"); after the join the same proof links the gym's list to the app
- * (member_claim_phone). Not found: "Your gym is not on MettleUp yet" with "Recommend MettleUp to my gym" (the member's
- * own share menu), "Try another number" and "Not now". The old found card, "Tell my gym" and the gym name and city
- * boxes are gone (D24).
+ * (member_claim_phone). Not found (join-one-journey B1): "Which gym do you train at?" with the scan, "Type a gym code",
+ * "Try another number", "Recommend MettleUp to my gym" (the member's own share menu) and "Not now". The old found card,
+ * "Tell my gym" and the gym name and city boxes are gone (D24).
  * member-words skill, 12 Nov 2026 (brief + Gemini pass). Shared code: Android and iPhone alike.
  */
 
@@ -31,8 +31,11 @@ export interface CheckStatus {
   hint?: 'no_code';
 }
 
-/** Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet). */
-export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
+/**
+ * Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet; BUSY_HERE =
+ * F465, too many starts from this network in an hour: the number itself is fine).
+ */
+export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -71,6 +74,7 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
   if (e === 'BAD_PHONE') return 'BAD_PHONE';
   if (e === 'TOO_SOON') return 'TOO_SOON';
   if (e === 'TOO_MANY') return 'TOO_MANY';
+  if (e === 'BUSY_HERE') return 'BUSY_HERE';
   if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
   return 'TRY_AGAIN';
 }
@@ -195,10 +199,11 @@ export const FIND_GYM = {
   // R-1060: several gyms have her number (a found gym otherwise opens its join screen straight away).
   pickTitle: 'Pick your gym',
   pickBody: 'Your number is on the member list of more than one gym. Pick the gym where you train.',
-  // R-1060 (findNone, approved prototype): no gym on MettleUp has the number.
-  noneTitle: 'Your gym is not on MettleUp yet',
+  // R-1060 (findNone), join-one-journey B1 (F482): no gym on MettleUp has the number. Her gym can still use MettleUp
+  // (she is new there, or it has another number), so the card asks for the gym and never says that it is not here.
+  noneTitle: 'Which gym do you train at?',
   noneBody: (phone: string): string =>
-    `No gym on MettleUp has ${phone} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
+    `No gym on MettleUp has ${phone} on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.`,
   tryAnother: 'Try another number',
   notNow: 'Not now',
   noneSmall: 'Everything else works without a gym. Your workouts are saved to your account.',
@@ -219,6 +224,8 @@ export function checkProblemWords(p: CheckProblem): string {
       return 'You asked a moment ago. Wait a minute, then try again.';
     case 'TOO_MANY':
       return 'This number was tried too many times today. Try again tomorrow.';
+    case 'BUSY_HERE':
+      return 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.';
     case 'NOT_AVAILABLE':
       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
     case 'OFFLINE':
@@ -227,6 +234,9 @@ export function checkProblemWords(p: CheckProblem): string {
       return 'That did not work. Try again.';
   }
 }
+
+/** QA builds only: the made-up proof of a search that no gym had the number for (findGymApi noteQaProof). */
+export const QA_PROOF = 'qa-not-on-list';
 
 /** The words for a check that ended without a proof. PURE. */
 export function stateWords(s: CheckState, hint?: 'no_code'): string | null {

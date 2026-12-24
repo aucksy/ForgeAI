@@ -385,11 +385,11 @@ appId: com.mettleup.app
     env:
       FIND: "^Verify with WhatsApp$"
 - tapOn: "^Verify with WhatsApp$"
-# R-1060 (approved prototype, findNone): "Your gym is not on MettleUp yet", Recommend, Try another number, Not now.
+# R-1060 findNone, R-1131: "Which gym do you train at?", Scan, Type a gym code, Try another number, Recommend, Not now.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Your gym is not on MettleUp yet$"
+      FIND: "^Which gym do you train at\\?$"
 - runFlow:
     file: sub-see.yaml
     env:

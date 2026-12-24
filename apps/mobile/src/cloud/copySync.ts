@@ -331,8 +331,13 @@ export async function haltCopyAndWait(maxMs = 60_000): Promise<boolean> {
   }
   const until = Date.now() + maxMs;
   while ((running || draining) && Date.now() < until) {
-    if (draining) await draining.catch((e: unknown) => console.warn('[cloud copy] the running copy failed while waiting for it', e));
-    else await new Promise((r) => setTimeout(r, 50));
+    if (draining) {
+      // Never past the limit: a send on a very slow network can hang for minutes.
+      let limit: ReturnType<typeof setTimeout> | undefined;
+      const ended = draining.catch((e: unknown) => console.warn('[cloud copy] the running copy failed while waiting for it', e));
+      await Promise.race([ended, new Promise<void>((r) => (limit = setTimeout(r, until - Date.now())))]);
+      clearTimeout(limit);
+    } else await new Promise((r) => setTimeout(r, 50));
   }
   if (!running && !draining) return true;
   console.warn('[cloud copy] a copy was still running when the wait ended');

@@ -27,16 +27,18 @@ export function gymFirstStart(i: GymFirstInput): GymFirstStart {
   return same(code, i.linkedGymCode) ? 'none' : 'switch';
 }
 
-export type VerifyOutcome = 'found' | 'notOnList' | 'checkMembership' | 'error';
+export type VerifyOutcome = 'found' | 'notOnList' | 'checkMembership' | 'gone' | 'error';
 
 /**
  * The answer of the "link my number" step (member_claim_phone), which has no plan rule: an active, ended or no plan
- * is found alike. No answer (offline, timeout) checks the membership, because the claim may have landed (G2 A1). PURE.
+ * is found alike. No answer (offline, timeout) checks the membership, because the claim may have landed (G2 A1).
+ * 'gone' (F475) = the gym removed this join. PURE.
  */
-export function verifyOutcome(a: ClaimAnswer | { ok: false; problem: 'OFFLINE' }): VerifyOutcome {
+export function verifyOutcome(a: ClaimAnswer | { ok: false; problem: 'OFFLINE' | 'GONE' }): VerifyOutcome {
   if (a.ok) return 'found';
   if (a.problem === 'NOT_ON_ROSTER') return 'notOnList';
   if (a.problem === 'OFFLINE') return 'checkMembership';
+  if (a.problem === 'GONE') return 'gone';
   return 'error';
 }
 

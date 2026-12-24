@@ -123,6 +123,12 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Let my gym mates see my workouts$"
+# centred first: the switch can stop under the clock line at the top, and the tap then hits nothing (TF-302)
+- scrollUntilVisible:
+    element: "^Let my gym mates see my workouts$"
+    direction: UP
+    centerElement: true
+    timeout: 20000
 - tapOn:
     text: "^Let my gym mates see my workouts$"
     checked: true

@@ -149,12 +149,12 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(s).toContain('FIND_GYM.skip');
   });
 
-  it('no gym found (findNone): prototype words and ways on', async () => {
+  it('no gym found (findNone): it asks for the gym, never says that the gym is not on MettleUp (join-one-journey B1, F482)', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, unknown>;
-    expect(w.noneTitle).toBe('Your gym is not on MettleUp yet');
+    expect(w.noneTitle).toBe('Which gym do you train at?');
     expect((w.noneBody as (p: string) => string)('98765 43210')).toBe(
-      'No gym on MettleUp has 98765 43210 on its member list. Your gym may not use MettleUp yet, or it may have another number for you.',
+      'No gym on MettleUp has 98765 43210 on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.',
     );
     expect(w.tryAnother).toBe('Try another number');
     expect(w.notNow).toBe('Not now');
@@ -163,6 +163,57 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     const s = src('app/find-gym.tsx');
     expect(s).not.toMatch(/gymNameLabel|cityLabel|sendGymLead|tellGymMessage/);
     expect(s).toContain('RECOMMEND_BUTTON');
+  });
+
+  it('no gym found: scan first, then type a code, another number, recommend, "Not now" (join-one-journey B1)', () => {
+    const s = src('app/find-gym.tsx');
+    const card = s.slice(s.indexOf("step.kind === 'none' ? ("), s.indexOf('<BubbleRoom />'));
+    const order = [
+      '{FIND_GYM.noneTitle}',
+      '{FIND_GYM.noneBody(showMobile(phone))}',
+      '<PrimaryButton label={CONNECT_GYM.scan} icon="camera" onPress={scan} testID="find-gym-none-scan" />',
+      '<GhostButton label={CONNECT_GYM.typeCode} onPress={typeCode} testID="find-gym-none-code" />',
+      '<GhostButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-try-another" />',
+      '<GhostButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />',
+      'testID="find-gym-not-now"',
+      '{FIND_GYM.noneSmall}',
+    ].map((t) => card.indexOf(t));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // The iPhone's own ask gets the same card; its "Not now" opens the Workout tab, as its Skip and Back do.
+    expect(card).toContain("onPress={() => router.replace(iphoneCode ? '/workout' : '/shop')} testID=\"find-gym-not-now\"");
+  });
+
+  it('the scanner takes the place of the page: the old question never stays under the join (both scan buttons)', () => {
+    const s = src('app/find-gym.tsx');
+    expect(s).toMatch(/const scan = \(\): void => router\.replace\('\/scan'\);/);
+    expect(s).toContain('<GhostButton label={FIND_GYM.scanAgain} icon="camera" onPress={scan} testID="find-gym-scan-again" />');
+    expect(s).not.toContain("router.push('/scan')");
+    // With no camera, the scanner's own "Type a gym code" opens the Gym tab, where the code box is: the page under the
+    // scanner can be the Workout tab now.
+    const scanner = src('shop/ScanPosterScreen.tsx');
+    expect(scanner).toMatch(/askForCodeBox\(inGym\);\s*router\.replace\('\/shop'\);/);
+  });
+
+  it('the code box opens over a remembered gym (join-one-journey B1)', async () => {
+    const p = await load('@/shop/scanPoster');
+    expect(call(p, 'peekCodeBoxAsk')).toBe(false);
+    call(p, 'askForCodeBox');
+    // The door looks and leaves the ask; the join card takes it one time.
+    expect(call(p, 'peekCodeBoxAsk')).toBe(true);
+    expect(call(p, 'peekCodeBoxAsk')).toBe(true);
+    expect(call(p, 'takeCodeBoxAsk')).toBe(true);
+    expect(call(p, 'peekCodeBoxAsk')).toBe(false);
+    const g = await load('@/onboarding/pendingGym');
+    expect(call<{ joinCard: boolean }>(g, 'doorParts', { remembered: true, otherOpen: false, addedYou: false }).joinCard).toBe(false);
+    expect(call<{ joinCard: boolean }>(g, 'doorParts', { remembered: true, otherOpen: true, addedYou: false }).joinCard).toBe(true);
+    const s = src('shop/ShopScreen.tsx');
+    const door = s.slice(s.indexOf('function JoinGymDoor'), s.indexOf('function PendingGymCard'));
+    expect(door).toMatch(/useFocusEffect\(\s*useCallback\(\(\) => \{\s*if \(peekCodeBoxAsk\(\)\) openOther\(\);\s*\}, \[openOther\]\),\s*\);/);
+    // The remembered gym is read a moment later, so the join card can be on screen first and take the ask: it tells the door.
+    expect(door).toContain('{parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}');
+    const card = src('components/settings/JoinGymCard.tsx');
+    expect(card).toMatch(/if \(!takeCodeBoxAsk\(\)\) return;\s*setTyping\(true\);\s*onCodeBox\?\.\(\);\s*\}, \[onCodeBox\]\)/);
   });
 
   it('a found gym opens the join screen straight away (no "You are a member of" card); several: Pick your gym', async () => {

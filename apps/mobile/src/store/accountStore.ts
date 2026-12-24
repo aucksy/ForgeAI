@@ -18,6 +18,7 @@ import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
+import { deadAccountLook } from '@/cloud/deadAccountLook';
 import {
   bringBackCopy,
   copyNow,
@@ -56,7 +57,10 @@ export type SignInOutcome =
     };
 
 interface AccountState {
+  /** The account of this phone is known: read once, or written by a sign-in. Never goes back to false. */
   ready: boolean;
+  /** F394: the newest read of the account failed and nothing is known yet (the welcome shows its two ways on). */
+  failed: boolean;
   configured: boolean;
   account: StoredAccount | null;
   status: CopyStatus | null;
@@ -70,6 +74,7 @@ interface AccountState {
   welcomeProfile: OnboardingInput | null;
   /** F237: after the welcome set the app up from `welcomeProfile`, the saved profile in full (as Google's path). */
   takeSavedProfile: () => Promise<void>;
+  /** Reads the account of this phone. May be called again ("Try again", Settings each time it opens). */
   init: () => Promise<void>;
   refreshStatus: () => Promise<void>;
   /** Google, Apple (R-1057, iPhone: `way: 'apple'`), or (F237) the number just proved on WhatsApp: `phone`. */
@@ -77,6 +82,8 @@ interface AccountState {
   signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple'; onPicked?: () => void }) => Promise<SignInOutcome>;
   bringBack: () => Promise<string>;
   signOut: () => Promise<void>;
+  /** The phone forgot an account that is gone on the server (cloud/account.forgetDeadAccount): nobody is signed in. */
+  accountForgotten: () => void;
   deleteAccount: () => Promise<string>;
 }
 
@@ -128,8 +135,27 @@ async function refreshScreens(): Promise<void> {
   await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[account] dashboard refresh after bring-back', e));
 }
 
+/** F394: each read of the account gets the next number. */
+let readGen = 0;
+/** The newest read, sign-in or sign-out that is in the store. The answer of an older read is ignored. */
+let settledGen = 0;
+
+/** A sign-in or a sign-out wrote the account: it is known now, and a read that began before it never writes over it. */
+function accountKnown(account: StoredAccount | null): { ready: true; failed: false; account: StoredAccount | null } {
+  settledGen = ++readGen;
+  // join-one-journey B2: she signed out, or another account signed in: the number that the last person verified goes.
+  const before = useAccount.getState().account;
+  if (before && before.userId !== account?.userId) {
+    import('@/shop/findGymApi')
+      .then((m) => m.forgetFound())
+      .catch((e: unknown) => console.warn('[account] the verified number could not be forgotten', e));
+  }
+  return { ready: true, failed: false, account };
+}
+
 export const useAccount = create<AccountState>()((set, get) => ({
   ready: false,
+  failed: false,
   configured: false,
   account: null,
   status: null,
@@ -154,10 +180,22 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   init: async () => {
-    const { isAccountConfigured } = await import('@/cloud/account');
-    const configured = isAccountConfigured();
-    const account = configured ? await getStoredAccount() : null;
-    set({ ready: true, configured, account });
+    const gen = ++readGen;
+    if (get().failed) set({ failed: false });
+    let configured = false;
+    let account: StoredAccount | null = null;
+    try {
+      const { isAccountConfigured } = await import('@/cloud/account');
+      configured = isAccountConfigured();
+      account = configured ? await getStoredAccount() : null;
+    } catch (e) {
+      // F394: `ready` stayed false for good and the welcome kept its spinner. Every caller logs the error.
+      if (gen === readGen && !get().ready) set({ failed: true });
+      throw e;
+    }
+    if (gen < settledGen) return;
+    settledGen = gen;
+    set({ ready: true, failed: false, configured, account });
     if (account) await get().refreshStatus();
   },
 
@@ -172,6 +210,9 @@ export const useAccount = create<AccountState>()((set, get) => ({
   signIn: async (opts = {}) => {
     if (get().busy) return { kind: 'cancelled' };
     set({ busy: true, note: null });
+    // F475: a look for a dead account that runs now ends first, else its last step takes this sign-in away.
+    const look = deadAccountLook();
+    if (look) await look;
     // The background copy waits until the server copy is in (it would send this phone's state first).
     setCopyPaused(true);
     let copyAfter = false;
@@ -194,7 +235,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
           const words = state === 'staff' ? STAFF_LOGIN_WORDS : under18DeleteWords(state, thisPhoneOs());
           // Signed out again when the delete went through; still signed in (and sending nothing) when it must retry.
           const { getStoredAccount } = await import('@/cloud/accountMeta');
-          set({ account: await getStoredAccount(), note: words });
+          const left = await getStoredAccount();
+          set({ ...accountKnown(left), note: words });
           return { kind: 'error', words };
         }
         const { PHONE_ACCOUNT_WORDS } = await import('@/cloud/phoneAccount');
@@ -213,7 +255,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         }
         return lastGoogleNameParts();
       };
-      set({ account });
+      set({ ...accountKnown(account), configured: true });
       // R-680: a restore mark left by another account is dropped now, never acted on for this one.
       await restoreMarks(account.userId);
       watchCloudCopy();
@@ -312,6 +354,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       return ACCOUNT_WORDS.finishWorkoutFirst;
     }
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     setCopyPaused(true);
     let ok = false;
     try {
@@ -346,7 +390,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       stopWatchingCloudCopy();
       const { signOutAccount } = await import('@/cloud/account');
       await signOutAccount();
-      set({ account: null, status: null, note: null });
+      set({ ...accountKnown(null), status: null, note: null });
     } catch (e) {
       console.warn('[account] sign-out failed', e);
       set({ note: ACCOUNT_WORDS.signOutFailed });
@@ -355,16 +399,24 @@ export const useAccount = create<AccountState>()((set, get) => ({
     }
   },
 
+  accountForgotten: () => {
+    // Not a sign-out (accountKnown): the same person goes on, so the number that she types or verifies now stays.
+    settledGen = ++readGen;
+    set({ ready: true, failed: false, account: null, status: null, note: null });
+  },
+
   deleteAccount: async () => {
     // Review (25 Nov): never while a sign-in is running (its end starts a copy).
     if (get().busy) return '';
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     try {
       const { deleteAccount } = await import('@/cloud/account');
       const what = await deleteAccount();
       stopWatchingCloudCopy();
       const words = what === 'kept' ? ACCOUNT_WORDS.deletedKeptSignIn : ACCOUNT_WORDS.deleted;
-      set({ account: null, status: null, note: words });
+      set({ ...accountKnown(null), status: null, note: words });
       return words;
     } catch (e) {
       const words = e instanceof AccountError ? e.message : copyFailureWords('offline');

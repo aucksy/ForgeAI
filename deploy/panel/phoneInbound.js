@@ -213,8 +213,8 @@ async function start(request, env, now) {
   try {
     const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
     const ipTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE ip_key = ? AND at > ?').bind(ik, now - HOUR).all()).results.map((r) => Number(r.at));
-    // Only the app has words for BUSY_HERE so far.
-    const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: purpose === 'member' });
+    // The app and the Become a member page both have words for BUSY_HERE ("switch to mobile data").
+    const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: members });
     if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
     // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
     if (members && ipTimes.length >= 30) console.warn(`[phone-inbound] busy address: ${ipTimes.length} member starts this hour`);

@@ -1,0 +1,174 @@
+# Part U420, F420 (owner test 17 Dec 2026; openspec change routine-save-number-boxes, R-1133): a new routine shows
+# "Save routine" first. Negative: with no exercises "Save routine" and "Start routine" are both off. Happy path: one
+# exercise, "Save routine" with "Start routine" under it, the tap goes back to the Workout tab and the routine is
+# there, its folder open with no tap. Regression: an existing routine's edit page still shows only "Start routine".
+# At the end the saved routine is started and its treadmill set is ticked straight from the Incline box, with the keyboard
+# open: the tick must close it (pictures 05 and 06).
+# Pictures f420-*.png. Starts from a fresh install with the demo (gate-demo.yaml), so it runs alone. No `env:` default
+# here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# ---------------------------------------------------------------- a new routine, empty
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+# in-view: the step above centred this button by its words, and nothing scrolled since
+- tapOn:
+    id: "workout-new-routine"
+# The demo follows its plan, so the app asks where the routine goes: "My routines", not the plan.
+# in-view: the folder picker is a sheet over the page; "My routines" is its first row
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?'
+    timeout: 20000
+# in-view: the same sheet; its rows do not scroll away
+- tapOn: "^My routines, Not in your plan$"
+# in-view: the title of the page just opened, at its top
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+# in-view: Save routine sits right above Start routine, which the step above brought on screen
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: false
+# in-view: the step above brought Start routine on screen, and nothing scrolled since
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: false
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: f420-01-new-routine-empty
+# ---------------------------------------------------------------- one exercise, then Save routine
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is at the top of the picker page just opened
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# in-view: the same search box, nothing scrolled since
+- tapOn: "Search exercises"
+- inputText: " Treadmill Run"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Treadmill Run$"
+- tapOn:
+    text: "^Add Treadmill Run$"
+    index: 0
+# in-view: the edit page's title is above its scrolling part, so it always shows
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Swap Treadmill Run$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+# in-view: Save routine sits right above Start routine, which the step above brought on screen
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: true
+# in-view: the step above brought Start routine on screen, and nothing scrolled since
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: true
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: f420-02-new-routine-save-first
+# in-view: Save routine is on screen (checked just above) and nothing scrolled since
+- tapOn:
+    id: "routines-save-routine"
+# in-view: the tab bar is always on screen on the tabs, and the routine's page has none
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+- assertNotVisible:
+    id: "routines-save-routine"
+- runFlow: sub-f420-new-routine-card.yaml
+- takeScreenshot: f420-03-saved-on-workout-tab
+# ---------------------------------------------------------------- regression: an existing routine is unchanged
+# Back to the Workout tab's top first, so the downward look for the demo's Push Day A starts above it.
+- runFlow: sub-uat-r721-top.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Push Day A, .*"
+- tapOn: "^Push Day A, .*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+# in-view: DAY TYPE is near the top of the edit page just opened; the page before it has no such line
+- extendedWaitUntil:
+    visible: "^DAY TYPE$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "routines-start-routine"
+- assertNotVisible:
+    id: "routines-save-routine"
+- takeScreenshot: f420-04-existing-routine-start-only
+# ---------------------------------------------------------------- the tick, straight from the Incline box
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow: sub-f420-new-routine-card.yaml
+- tapOn: "^Start routine New routine$"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+# in-view: the workout's top bar, on the page just opened
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 30000
+# A treadmill set needs a distance or a time before its tick.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Treadmill Run set 1 distance, kilometres$"
+- tapOn: "^Treadmill Run set 1 distance, kilometres$"
+- inputText: " 2"
+- runFlow: sub-r709-pause.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
+- tapOn: "^Incline for set 1$"
+- inputText: " 4"
+- runFlow: sub-r709-pause.yaml
+# The keyboard stays open (no hideKeyboard here), and the tick is in the row right above the Incline box. No flow of this
+# repo has a safe check for a closed keyboard after a tick from this box: "Copy to sets below" shows only for the set's
+# own boxes, and hideKeyboard on a closed keyboard is Android's Back. So 2 pictures prove it: 05 = the keyboard is open,
+# 06 = right after the tick it is closed.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Mark Treadmill Run set 1 complete$"
+- takeScreenshot: f420-05-incline-keyboard-open
+- tapOn:
+    id: "set-tick-Treadmill Run-set 1"
+    waitToSettleTimeoutMs: 300
+- takeScreenshot: f420-06-right-after-the-tick
+- runFlow: sub-inuse-close.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Treadmill Run set 1 complete[.] Tap to undo$"
+- takeScreenshot: f420-07-set-ticked
