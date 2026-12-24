@@ -503,6 +503,7 @@ test.describe('a request to pay', () => {
       });
       if (!answered) pay.noAnswer.add('settle');
       await goTo(page, '/shop');
+      await main(page).getByRole('group', { name: 'Show orders' }).getByRole('button', { name: /^Ready/ }).click();
       await see(main(page).getByText('Order 7', { exact: true }), { timeout: 15_000 });
       await main(page).getByRole('button', { name: 'Collected (paid)' }).click();
       await expect.poll(() => order.status, { timeout: 15_000 }).toBe('collected');

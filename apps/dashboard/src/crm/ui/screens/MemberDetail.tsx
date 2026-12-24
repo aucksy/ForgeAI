@@ -532,7 +532,11 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
               {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
               {/* #41: may train at every branch (set on the member's form by an owner). */}
               {member.allBranches && <Pill tone="muted">Every branch</Pill>}
-              {passCompany && <Pill tone="accent">{passCompany}</Pill>}
+              {passCompany && (
+                <Pill tone="accent" wrap>
+                  {passCompany}
+                </Pill>
+              )}
               <WaitingPill id={member.id} />
             </Row>
             <div style={{ marginTop: space.sm, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
