@@ -37,6 +37,7 @@ import { JOIN_NAME, showJoiningAs } from './joinName';
 import { UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { agreementWords } from './joinTerms';
 import { askSwitchFirst } from './leaveFlow';
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
@@ -81,12 +82,6 @@ import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { requestGymSection } from './gymSectionRequest';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
-
-/** F477: an account that the gym deleted with the join is forgotten (cloud/account; it never throws). */
-const forgetDeadAccount = (): Promise<unknown> =>
-  import('@/cloud/account')
-    .then((m) => m.forgetDeadAccount())
-    .catch((e: unknown) => console.warn('[ForgeErr] invite page: the stored account could not be looked up', e));
 
 /** One word of the page's link (`then`, `from`). */
 const routeWord = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
@@ -422,7 +417,8 @@ export function InviteScreen() {
       // The spinner stays until the dead account is forgotten, so nothing that she types is lost.
       setOpening(true);
       try {
-        await forgetDeadAccount();
+        // F477: an account that the gym deleted with the join is forgotten first.
+        await lookForDeadAccount();
         if (!stillHere()) return;
         // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
         gymLetGo(key);

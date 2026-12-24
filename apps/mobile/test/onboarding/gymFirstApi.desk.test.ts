@@ -657,14 +657,28 @@ describe('F475: gymLetGo, "Join again" and "Skip for now"', () => {
     expect(linkNow()).toMatchObject(GYM);
     expect(seen.forgets).toBe(0);
   });
-  it('Skip for now: the gym goes only from the gone card', () => {
+  it('every gym call that lets the gym go looks for a deleted account, in the background; a late answer of an old gym does not', async () => {
+    useGymShop.setState({ link: NEW_GYM as never });
+    gymLetGo('mk-1');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(seen.forgets).toBe(0);
+    seen.holdNext = true;
+    gymLetGo('mk-2');
+    // The gym is gone at once; the look goes on behind the page.
+    expect(linkNow()).toBeNull();
+    await vi.waitFor(() => expect(seen.hold).not.toBeNull());
+    expect(seen.forgets).toBe(1);
+    seen.hold!.release();
+  });
+  it('Skip for now: the gym goes only from the gone card, and then her account is looked up', async () => {
     onCard({ left: 'desk' });
     useGymFirst.setState({ comeBack: 'asked', goneKey: null });
     expect(letGoIfGone()).toBe(false);
     expect(linkNow()).toMatchObject(GYM);
     gone('welcome');
+    expect(seen.forgets).toBe(0);
     expect(letGoIfGone()).toBe(true);
     expect(linkNow()).toBeNull();
-    expect(seen.forgets).toBe(0);
+    await vi.waitFor(() => expect(seen.forgets).toBe(1));
   });
 });

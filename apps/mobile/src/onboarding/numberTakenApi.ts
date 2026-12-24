@@ -7,6 +7,7 @@
  */
 // The sign-in store and the server client load only when asked (dynamic import): this file sits on the join path
 // (gymFirstApi), and loading them eagerly pulled native modules into every join test and the join screen's start.
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import { numberCheckFrom, numberCheckWithRetry, type NumberCheck, type NumberCheckTry } from './numberTaken';
 
 const TIMEOUT_MS = 8000;
@@ -40,5 +41,8 @@ export async function numberCheckNow(proof: string): Promise<NumberCheck> {
     console.warn('[number-taken] could not read the sign-in', e instanceof Error ? e.message : e);
     return 'no-answer';
   }
-  return numberCheckWithRetry(() => askOnce(proof));
+  const check = await numberCheckWithRetry(() => askOnce(proof));
+  // join-one-journey F475: the account of this phone is deleted, so the server never answers. Once the phone forgot it,
+  // nobody is signed in and there is nothing to clash with. Any other reason stays "no answer".
+  return check === 'no-answer' && (await lookForDeadAccount()) ? 'free' : check;
 }

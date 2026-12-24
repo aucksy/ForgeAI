@@ -41,6 +41,7 @@ import {
   type GymError,
   type LeaveKind,
 } from './gym';
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import type { CheckInAnswer } from './checkIn';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
 import { closeReferrer } from './installReferrer';
@@ -107,13 +108,16 @@ function lostKey(err: GymError): boolean {
   forgetGymDietsQuietly();
   forgetGymHoursQuietly();
   forgetGymRemindersQuietly();
+  // F475: the gym may have deleted her account too. In the background: no page waits for it.
+  void lookForDeadAccount();
   return true;
 }
 
 /**
  * join-one-journey F475: the gym said that it no longer knows `key` (the key that the caller asked with): the phone
  * lets that gym go, with the same steps as every other gym call. A late answer of an old gym never removes a new one:
- * nothing happens when the present link holds another key. No workout is deleted.
+ * nothing happens when the present link holds another key. No workout is deleted. As every other gym call, it then looks
+ * in the background whether her account is gone too (cloud/deadAccountLook; a caller that must know waits for that look).
  */
 export function gymLetGo(key: string | null): void {
   if (!key || useGymShop.getState().link?.memberKey !== key) return;

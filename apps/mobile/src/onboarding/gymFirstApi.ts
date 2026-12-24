@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 import { create } from 'zustand';
 
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
@@ -623,6 +624,8 @@ export async function startJoinVerify(
         const again: HeldJoin = { ...held, joined: false };
         useGymFirst.setState({ held: again });
         await saveHeld(again);
+        // The gym may have deleted her account too: the number check of a dead account never gets an answer.
+        await lookForDeadAccount();
         if (mine !== verifyRun) return;
       }
     }
@@ -1318,11 +1321,7 @@ export async function joinAgain(): Promise<string | null> {
     const again = s.host === 'welcome' && s.joined ? heldAgain(s.joined, s.held) : null;
     if (again) await saveHeld(again);
     gymLetGo(s.goneKey);
-    try {
-      await (await import('@/cloud/account')).forgetDeadAccount();
-    } catch (e) {
-      console.warn('[ForgeErr] join again: the stored account could not be looked up', e);
-    }
+    await lookForDeadAccount();
     const now = useGymFirst.getState();
     if (now.step !== 'notOnList' || now.comeBack !== 'gone') return null;
     if (again) {

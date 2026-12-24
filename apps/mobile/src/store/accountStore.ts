@@ -18,6 +18,7 @@ import { getStoredAccount, MERGE_PENDING_KEY, type StoredAccount } from '@/cloud
 import type { NameParts } from '@/cloud/accountName';
 import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
+import { deadAccountLook } from '@/cloud/deadAccountLook';
 import {
   bringBackCopy,
   copyNow,
@@ -209,6 +210,9 @@ export const useAccount = create<AccountState>()((set, get) => ({
   signIn: async (opts = {}) => {
     if (get().busy) return { kind: 'cancelled' };
     set({ busy: true, note: null });
+    // F475: a look for a dead account that runs now ends first, else its last step takes this sign-in away.
+    const look = deadAccountLook();
+    if (look) await look;
     // The background copy waits until the server copy is in (it would send this phone's state first).
     setCopyPaused(true);
     let copyAfter = false;
@@ -350,6 +354,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       return ACCOUNT_WORDS.finishWorkoutFirst;
     }
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     setCopyPaused(true);
     let ok = false;
     try {
@@ -393,12 +399,18 @@ export const useAccount = create<AccountState>()((set, get) => ({
     }
   },
 
-  accountForgotten: () => set({ ...accountKnown(null), status: null, note: null }),
+  accountForgotten: () => {
+    // Not a sign-out (accountKnown): the same person goes on, so the number that she types or verifies now stays.
+    settledGen = ++readGen;
+    set({ ready: true, failed: false, account: null, status: null, note: null });
+  },
 
   deleteAccount: async () => {
     // Review (25 Nov): never while a sign-in is running (its end starts a copy).
     if (get().busy) return '';
     set({ busy: true, note: null });
+    const look = deadAccountLook();
+    if (look) await look;
     try {
       const { deleteAccount } = await import('@/cloud/account');
       const what = await deleteAccount();

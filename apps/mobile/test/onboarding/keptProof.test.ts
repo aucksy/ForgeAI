@@ -23,6 +23,11 @@ const srv = vi.hoisted(() => ({
   membership: { ok: false, error: { kind: 'offline' } } as unknown,
   duringMembership: (): void => undefined,
   letGo: [] as (string | null)[],
+  /** The gym deleted her account too: the phone still stores it, and the number check never gets an answer for it. */
+  dead: false,
+  looks: 0,
+  duringLook: async (): Promise<void> => undefined,
+  deletes: 0,
   /** The app comes to the front: the last listener of AppState. */
   front: (_state: string): void => undefined,
 }));
@@ -72,14 +77,29 @@ vi.mock('@/shop/leaveFlow', () => ({ settleSwitchOrders: async () => true }));
 vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));
 vi.mock('@/shop/joinSharing', async (orig) => ({ ...(await orig<Record<string, unknown>>()), applyJoinSharing: () => undefined }));
 vi.mock('@/onboarding/provenPhone', () => ({ keepProvenPhone: async () => undefined, deviceProvenDeps: () => ({}) }));
-vi.mock('@/onboarding/numberTakenApi', () => ({ numberCheckNow: async () => srv.taken }));
+vi.mock('@/onboarding/numberTakenApi', () => ({
+  numberCheckNow: async () => (srv.dead && useAccount.getState().account ? 'no-answer' : srv.taken),
+}));
 vi.mock('@/plan/memberPlanStore', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   noteFoundGym: (memberId: string, gymName: string, endsOn: string | null) => void srv.found.push({ memberId, gymName, endsOn }),
 }));
 vi.mock('@/shop/verifiedNote', () => ({ showVerifiedNote: () => true }));
 vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => srv.under18, stopWatchingCloudCopy: () => undefined }));
-vi.mock('@/cloud/account', () => ({ signOutAccount: async () => undefined }));
+vi.mock('@/cloud/account', () => ({
+  signOutAccount: async () => undefined,
+  // The real rule of forgetDeadAccount: only an account that is gone on the server is forgotten.
+  forgetDeadAccount: async () => {
+    srv.looks += 1;
+    await srv.duringLook();
+    if (srv.dead) useAccount.getState().accountForgotten();
+    return srv.dead;
+  },
+  deleteAccount: async () => {
+    srv.deletes += 1;
+    return 'deleted';
+  },
+}));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('@/onboarding/phoneSignInApi', () => ({
   finishStraightIn: async () => 'in',
@@ -146,6 +166,7 @@ import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, noteQaProof, p
 import { useGymShop } from '@/shop/gymStore';
 import { PENDING_LINK_STORAGE_KEY, pendingSaved, peekPendingInvite, setPendingInvite } from '@/shop/pendingInvite';
 import { useAccount } from '@/store/accountStore';
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
 
 const MIN = 60_000;
 const ME = '9876543210';
@@ -165,7 +186,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, letGo: [] });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0 });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -651,6 +672,62 @@ describe('F475: the gym removed the join, and she verifies her number', () => {
     expect(srv.joins).toHaveLength(2);
     expect(useGymShop.getState().link).toMatchObject({ memberKey: 'k-IRONPA' });
     expect(useGymFirst.getState().error).toBeNull();
+  });
+  it('the gym deleted her account too: the phone forgets it first, so the same tap ends in the gym, with her number', async () => {
+    for (const how of ['this read', 'another reader']) {
+      forgetGymFirst();
+      Object.assign(srv, { joins: [], checks: [], claims: [], dead: false, looks: 0 });
+      useGymShop.setState({ link: null });
+      signedInAs('u1');
+      await reopened();
+      srv.dead = true;
+      if (how === 'this read') srv.membership = removed;
+      else useGymShop.setState({ link: null });
+      await join(NUMBER, {}, 'welcome');
+      expect(srv.looks).toBe(1);
+      expect(useAccount.getState().account).toBeNull();
+      expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', number: NUMBER, triedNumber: NUMBER, error: null });
+      await whatsAppAnswers();
+      expect(srv.joins).toHaveLength(2);
+      expect(useGymShop.getState().link).toMatchObject({ memberKey: 'k-IRONPA' });
+      expect(useGymFirst.getState().error).toBeNull();
+    }
+  });
+  it('negative: only the gym is gone: her account stays signed in, and the join goes on', async () => {
+    await reopened();
+    srv.membership = removed;
+    await join(NUMBER, {}, 'welcome');
+    expect(srv.looks).toBe(1);
+    expect(useAccount.getState().account).toMatchObject({ userId: 'u1' });
+    await whatsAppAnswers();
+    expect(srv.joins).toHaveLength(2);
+  });
+  it('negative: she goes Back while her account is looked up: no WhatsApp; until then the join is kept on the phone', async () => {
+    await reopened();
+    Object.assign(srv, {
+      membership: removed,
+      duringLook: async () => {
+        expect(savedJoin()).toMatchObject({ joined: false });
+        clearJoined();
+      },
+    });
+    await join(NUMBER, {}, 'welcome');
+    expect(srv.looks).toBe(1);
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState().held).toBeNull();
+  });
+  it('"Delete my account" waits for a look that runs, so the look never starts the copy again in the middle of it', async () => {
+    let end = (): void => undefined;
+    srv.duringLook = () => new Promise<void>((r) => (end = r));
+    const look = lookForDeadAccount();
+    await vi.waitFor(() => expect(srv.looks).toBe(1));
+    const deleting = useAccount.getState().deleteAccount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(srv.deletes).toBe(0);
+    end();
+    await look;
+    await deleting;
+    expect(srv.deletes).toBe(1);
   });
   it('negative: offline, too slow, an error, an old server and an odd answer never let the gym go', async () => {
     for (const membership of [

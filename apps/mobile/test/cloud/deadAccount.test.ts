@@ -69,6 +69,7 @@ vi.mock('@react-native-google-signin/google-signin', () => ({
 
 import { deleteAccount, forgetDeadAccount } from '@/cloud/account';
 import { ACCOUNT_KEY, LAST_USER_KEY, MERGE_PENDING_KEY } from '@/cloud/accountMeta';
+import { deadAccountLook, lookForDeadAccount } from '@/cloud/deadAccountLook';
 import { ACCOUNT_STATE_MS, apiAccountState } from '@/cloud/copyApi';
 
 const ID = '7d3f1c3e-1111-4222-8333-444455556666';
@@ -174,6 +175,27 @@ describe('forgetDeadAccount: only a clear answer of the server', () => {
     h.haltOk = false;
     expect(await forgetDeadAccount()).toBe(false);
     expect(h.paused.at(-1)).toBe(false);
+    expectKept();
+  });
+});
+
+describe('lookForDeadAccount: what every place that lets a gym go asks', () => {
+  it('two at the same moment are one look with one answer; the next one asks again', async () => {
+    says({ state: 'gone' });
+    const both = [lookForDeadAccount(), lookForDeadAccount()];
+    expect(deadAccountLook()).not.toBeNull();
+    expect(await Promise.all(both)).toEqual([true, true]);
+    expect(h.asked).toHaveLength(1);
+    expect(h.storeForgets).toBe(1);
+    expect(deadAccountLook()).toBeNull();
+    // Nobody is signed in now.
+    expect(await lookForDeadAccount()).toBe(false);
+  });
+  it('negative: she only lost her gym (the account is here), or no answer: she stays signed in', async () => {
+    says({ state: 'here' });
+    expect(await lookForDeadAccount()).toBe(false);
+    fails({ message: 'TypeError: Network request failed' }, 0);
+    expect(await lookForDeadAccount()).toBe(false);
     expectKept();
   });
 });
