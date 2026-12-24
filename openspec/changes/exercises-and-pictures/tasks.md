@@ -318,13 +318,13 @@ Source: `D:/Brain/Projects/mettleup-exercise-clips/pictures-batch/ready/`, 63 fi
   - `<key>: two different frames, so the pop-up says "Moving demo of the exercise"` (one for each of the 21, `demoFrames` and `thumbChoice`, no drawing)
 - [ ] P2.2 (red before the flow changes) `test/tracker/onePictureLook.test.ts`: `the phone test of the drawing credit uses an exercise that still has only the line drawing` (reads the name from
   `qa/phase2-c.yaml`). `qa/phase2-c.yaml`: " zottman" -> " stomach vacuum", "Show how to do Zottman Curl" -> "Show how to do Stomach Vacuum", "one of the 26" -> "one of the 14".
-  `qa/uat-rel-pics-own.yaml`: a block for Zottman Curl like the one for Wide-Grip Barbell Curl (Start, End, picture `rel-pics-03e-zottman`).
+  `qa/uat-rel-pics-own.yaml`: a block for Zottman Curl like the one for Wide-Grip Barbell Curl (Start, End, picture `rel-pics-03f-zottman`).
 - [ ] P2.3 Copy the 63 files with the same names to `assets/exercise-pictures-own/`. Run `python tools/exercise-anim/export_pictures.py --index`: it writes `src/tracker/catalog/ownPictures.ts`
   and prints "102 exercises". Never edit that file by hand. `tools/exercise-anim/qa.json`: the 21 keys with look D, "pass", date, cloud run and tries. One line in `tools/exercise-anim/DAILY-LOG.md`.
   Proof: the tests of P2.1 and P2.2 green.
 - [ ] P2.4 (proof: `git diff`) Sources and words: `docs/exercise-library/LICENSES.md` ("Pictures: our own"), `picture-sources.csv` (note of the 21 rows), `PROGRESS.md` (50 new pictures; the draft line says
   "38 more exercises now have new pictures": 21 of D5 and 17 of D10; the 4 new ones are in "19 new exercises"), the tracker texts of 5.5 and the numbers of 9.4. No help article, store text or AI review has a picture number.
-- [ ] P2.5 App size: 63 files, 364,474 bytes = 356 KB more in the app (own pictures 1,172 KB -> 1,528 KB).
+- [ ] P2.5 (proof: the byte sum of the folder before and after) App size of `apps/mobile/assets/exercise-pictures-own/`: 63 files, 364,474 bytes = 356 KB more in the app (own pictures 1,172 KB -> 1,528 KB).
 - [ ] P2.6 (cloud; proof: run id and pictures read) ci.yml green on the commit of P2.3. Then `phase2-c` (part C) and `upic` on the phone in the next try-out round: Zottman Curl shows Start and End, and
   the pop-up of Stomach Vacuum shows the drawing with its credit. The owner sees the 21 in the preview of 7.2.
 

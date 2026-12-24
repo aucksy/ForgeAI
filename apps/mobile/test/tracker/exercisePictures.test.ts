@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import { REPDB_CREDIT, REPDB_URL, CREDITS } from '@/lib/credits';
 import { CATALOG, catalogEntry } from '@/tracker/catalog/exerciseCatalog';
-import { pictureChoice } from '@/tracker/catalog/pictureChoice';
+import { mediaFor } from '@/tracker/catalog/media';
+import { demoFrames, pictureChoice, thumbChoice } from '@/tracker/catalog/pictureChoice';
 import { OWN_PICTURES } from '@/tracker/catalog/ownPictures';
 import { EXERCISE_PICTURES, PICTURE_SOURCE_IDS, picturesFor } from '@/tracker/catalog/pictures';
 import { CLIP_VERSIONS } from '@/tracker/clips/clipManifest';
@@ -64,10 +65,18 @@ describe('the RepDB match list', () => {
   });
 });
 
-// F597, F603 (openspec exercises-and-pictures, design D5, D6, D9): both T-bar pictures are late, so 357 and 64. One of
-// them ready: the chest-supported one gives 358 and 63, the standing one (a new exercise) 358 and 64; both 359 and 63.
-const WITH_PICTURE = 357;
-const WITHOUT_PICTURE = 64;
+// F597, F603 (openspec exercises-and-pictures, design D10): both T-bar pictures are late, so 378 and 43. One of
+// them ready: the chest-supported one gives 379 and 42, the standing one (a new exercise) 379 and 43; both 380 and 42.
+const WITH_PICTURE = 378;
+const WITHOUT_PICTURE = 43;
+/** The 21 more own pictures of design D10: each one had no picture before. */
+const PART_2 = [
+  'barbell_spider_curl', 'cable_hip_adduction', 'cable_preacher_curl', 'cable_shrug', 'cable_side_bend',
+  'cable_skull_crusher', 'cable_woodchop', 'chest_supported_reverse_fly', 'curtsy_lunge',
+  'incline_bench_preacher_curl', 'incline_y_raise', 'kneeling_cable_pulldown', 'kneeling_cable_triceps_extension',
+  'lying_cable_curl', 'neutral_grip_lat_pulldown', 'single_arm_cable_preacher_curl', 'single_arm_machine_row',
+  'single_arm_overhead_cable_extension', 'single_arm_rope_pushdown', 'straight_bar_cable_row', 'zottman_curl',
+];
 /** One picture of a moving exercise (design D6): "During the exercise", never "Hold". */
 const MOVING = ['air_bike', 'battle_ropes', 'elliptical', 'high_knees', 'hiking', 'jump_rope', 'outdoor_cycling', 'outdoor_run', 'treadmill_run', 'walking'];
 
@@ -79,6 +88,13 @@ describe('F597: how many exercises have a picture, and what one picture is calle
     expect(CATALOG).toHaveLength(LIBRARY_SIZE);
     const have = CATALOG.filter((e) => picturesFor(e.key) != null).length;
     expect([have, CATALOG.length - have]).toEqual([WITH_PICTURE, WITHOUT_PICTURE]);
+  });
+
+  it(`${WITHOUT_PICTURE} without: 14 keep the old line drawing and 29 show steps only`, () => {
+    const without = CATALOG.filter((e) => picturesFor(e.key) == null);
+    const drawn = without.filter((e) => mediaFor(e.key) != null).length;
+    expect([drawn, without.length - drawn]).toEqual([14, 29]);
+    for (const e of without) expect(e.steps.length, e.key).toBeGreaterThan(0);
   });
 
   it('exactly 10 single pictures are moving: "During the exercise"', () => {
@@ -186,11 +202,13 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
     'side_plank', 'single_arm_cable_curl', 'single_arm_cable_fly', 'single_arm_cable_hammer_curl',
     'single_arm_cable_reverse_fly', 'single_arm_dumbbell_curl', 'single_arm_dumbbell_lateral_raise',
     'single_arm_dumbbell_upright_row', 'single_arm_dumbbell_wrist_curl', 'single_arm_high_cable_curl',
-    'single_arm_lying_dumbbell_extension', 'single_arm_reverse_grip_pushdown', 'single_leg_calf_raise', 'sissy_squat',
-    'sled_push', 'stability_ball_back_extension', 'stability_ball_crunch', 'stair_climber', 'stationary_bike',
-    'suitcase_carry', 'tate_press', 'toe_touch_crunch', 'two_arm_dumbbell_kickback', 'wall_sit', 'weighted_chin_up',
-    'weighted_crunch', 'weighted_decline_crunch', 'weighted_sissy_squat', 'wide_grip_barbell_curl',
-    'wide_grip_ez_bar_curl',
+    'single_arm_lying_dumbbell_extension', 'single_arm_reverse_grip_pushdown', 'single_leg_calf_raise',
+    'sissy_squat', 'sled_push', 'stability_ball_back_extension', 'stability_ball_crunch', 'stair_climber',
+    'stationary_bike', 'suitcase_carry', 'tate_press', 'toe_touch_crunch', 'two_arm_dumbbell_kickback', 'wall_sit',
+    'weighted_chin_up', 'weighted_crunch', 'weighted_decline_crunch', 'weighted_sissy_squat',
+    'wide_grip_barbell_curl', 'wide_grip_ez_bar_curl',
+    // Part 2 of openspec exercises-and-pictures (design D10, 25 Dec 2026).
+    ...PART_2,
   ];
   // Holds: one picture, no end picture.
   const HOLDS = ['hollow_hold', 'knee_plank', 'l_sit', 'side_plank', 'wall_sit'];
@@ -225,6 +243,36 @@ describe('our own pictures (the drawn man of the main set, for exercises RepDB h
 
   it('a RepDB picture is never replaced by ours', () => {
     for (const key of Object.keys(EXERCISE_PICTURES)) expect(picturesFor(key), key).toBe(EXERCISE_PICTURES[key]);
+  });
+});
+
+describe('F597 part 2: 21 more own pictures (design D10)', () => {
+  /** Width and height from the head of a lossy WebP file (the 'VP8 ' block), as export_pictures.py writes them. */
+  const sizeOf = (file: string): [number, number] => {
+    const b = readFileSync(file);
+    expect([b.toString('latin1', 0, 4), b.toString('latin1', 8, 16)], file).toEqual(['RIFF', 'WEBPVP8 ']);
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  };
+  const file = (key: string, pose: string): string => resolve(MOBILE, `assets/exercise-pictures-own/${key}__${pose}.webp`);
+
+  it('the list has 21 different exercises', () => {
+    expect(new Set(PART_2).size).toBe(21);
+  });
+
+  it.each(PART_2)('%s: start and end 384 x 384, list picture 144 x 144', (key) => {
+    expect(sizeOf(file(key, 'start'))).toEqual([384, 384]);
+    expect(sizeOf(file(key, 'end'))).toEqual([384, 384]);
+    expect(sizeOf(file(key, 'thumb'))).toEqual([144, 144]);
+  });
+
+  it.each(PART_2)('%s: two different frames, so the pop-up says "Moving demo of the exercise"', (key) => {
+    expect(readFileSync(file(key, 'start')).equals(readFileSync(file(key, 'end')))).toBe(false);
+    const own = OWN_PICTURES[key];
+    expect(own).toBeDefined();
+    expect(own.end).not.toBeNull();
+    // drawing: false = the old line drawing and its credit are gone from the list, the pop-up and the How to card.
+    expect(demoFrames(key)).toEqual({ frames: [own.start, own.end], drawing: false });
+    expect(thumbChoice(key)).toEqual({ source: own.thumb, drawing: false });
   });
 });
 

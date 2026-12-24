@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CATALOG } from '@/tracker/catalog/exerciseCatalog';
 import { EXERCISE_MEDIA, mediaFor } from '@/tracker/catalog/media';
 import { demoFrames, thumbChoice } from '@/tracker/catalog/pictureChoice';
 import { picturesFor } from '@/tracker/catalog/pictures';
@@ -33,6 +34,16 @@ describe('the orange-tank picture wins over the old line drawing', () => {
       expect(thumbChoice(k), k).toEqual({ source: mediaFor(k)!.thumb, drawing: true });
       expect(demoFrames(k)?.drawing, k).toBe(true);
     }
+  });
+
+  // 25 Dec 2026: Zottman Curl got its own picture, so the phone test had to move to another exercise. When this is
+  // red, take one of the exercises that still have only the line drawing for that part of the flow.
+  it('the phone test of the drawing credit uses an exercise that still has only the line drawing', () => {
+    const flow = read('qa/phase2-c.yaml').replace(/\r\n/g, '\n');
+    const name = /text: "Show how to do ([^"]+)"(?:(?!Show how to do)[\s\S])*?Drawing: Everkinetic/.exec(flow)?.[1];
+    const key = CATALOG.find((e) => e.name === name)?.key;
+    expect(key, name).toBeDefined();
+    expect(demoFrames(key)?.drawing, name).toBe(true);
   });
 
   it('an orange-tank-only exercise now has a list picture and a demo (it said "No picture yet")', () => {

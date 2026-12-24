@@ -106,6 +106,26 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: rel-pics-03b-barbell
 - back
+# F597 part 2 (25 Dec 2026): Zottman Curl showed the old line drawing; now our own Start + End, no drawing credit.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Clear the search'
+- tapOn: "Clear the search"
+- tapOn: "Search exercises"
+- inputText: " zottman curl"
+- hideKeyboard
+- tapOn:
+    text: "View Zottman Curl"
+    index: 0
+- extendedWaitUntil:
+    visible: "Start position of Zottman Curl"
+    timeout: 20000
+- assertVisible: "End position of Zottman Curl"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-pics-03f-zottman
+- back
 # A cable-machine exercise (13 Nov 2026: the first cable pictures): Start + End, both handles on the cables.
 - runFlow:
     file: sub-see.yaml

@@ -36,16 +36,17 @@ appId: com.mettleup.app
     timeout: 20000
 - takeScreenshot: 20-library
 - tapOn: "Search exercises"
-- inputText: " zottman"
+- inputText: " stomach vacuum"
 - hideKeyboard
 - takeScreenshot: 21-library-search
 # The small picture opens the moving demo; the row itself opens the exercise page.
 # R-170: Lateral Raise now plays its approved clip instead of the credited drawings (part CLIP), so
 # the drawings' sheet is checked on an exercise with no clip and none planned (not in QUEUE.md).
 # R-491 (14 Nov 2026, one look everywhere): an exercise with a picture (Dumbbell Front Raise has one) shows it
-# with no drawing credit, so the credited drawing is checked on Zottman Curl, one of the 26 still drawn only.
+# with no drawing credit, so the credited drawing is checked on Stomach Vacuum, one of the 14 still drawn only (until
+# 25 Dec 2026: Zottman Curl, which has our own picture now; onePictureLook.test.ts is red when this one gets a picture).
 - tapOn:
-    text: "Show how to do Zottman Curl"
+    text: "Show how to do Stomach Vacuum"
     index: 0
     waitToSettleTimeoutMs: 500
 - extendedWaitUntil:
