@@ -14,9 +14,6 @@
  *     WhatsApp one by one down the group (ui/SendQueueSheet.tsx). Personal messages (plan ending,
  *     plan ended, birthday, haven't seen you) are WhatsApp only, each member's own words.
  *
- * R-1253 (24 Dec 2026): a line of the Sent list offers the same WhatsApp list to the members without the app while its
- * message waits and for 7 days after, so a reload or the next day never loses them.
- *
  * "Take back" removes a sent message from every inbox (a typo, a cancelled offer).
  */
 
@@ -54,9 +51,8 @@ import {
   type Words,
 } from '../logic/messageTemplates';
 import { countOf } from '../logic/plural';
-import { browserStore, messageListKey, messageSignature, queueList, readDone, readGroups, wordsListKey } from '../logic/sendQueue';
+import { browserStore, messageSignature, queueList, readDone } from '../logic/sendQueue';
 import { buildMessage, messageGym, signLine } from '../logic/whatsapp';
-import { t } from '../lang/lang';
 import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { LanguagePicker, useMessageLang } from '../ui/MessageLanguage';
@@ -81,15 +77,12 @@ import {
 } from '../ui/kit';
 import { Link } from '../ui/router';
 import * as api from './api';
-import { sendNoted } from './sendNoted';
 import { MutationGate, timeAgo, type AppMember } from './logic';
 import {
   BODY_MAX,
-  MESSAGES_CHANGED,
   MESSAGE_KINDS,
   TITLE_MAX,
   calmNudge,
-  standsApart,
   capProblem,
   draftProblem,
   isCapped,
@@ -98,7 +91,6 @@ import {
   messageErrorWords,
   seenText,
   sendAtFromLocal,
-  whatsAppLeft,
   whenWords,
   type MessageDraft,
   type MessageKind,
@@ -142,10 +134,8 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   /** The in-app message just sent (its fingerprint), so the same words are not sent twice. */
-  const [sentSig, setSentSig] = useState<{ sig: string; id: string } | null>(null);
+  const [sentSig, setSentSig] = useState<string | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
-  /** R-1253: the Sent list's message whose WhatsApp list is open. */
-  const [sentQueue, setSentQueue] = useState<{ message: SentMessage; group: readonly MemberView[] } | null>(null);
 
   // A refresh that left before a Send or Take back must not paint the list as it was (logic.ts).
   const gate = useRef(new MutationGate()).current;
@@ -183,14 +173,16 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   // Personal messages are each member's own words (logic/whatsapp.ts): nothing to fill in.
   const problem = personal ? null : missing.length > 0 ? `Fill in: ${missing.map((s) => s.label).join(', ')}.` : draftProblem(draft);
   const later = groups && when === 'later' ? sendAtFromLocal(laterText, now) : null;
+  const cap = capProblem(kind, sent, now, later?.ok ? later.at : now);
+  // R-195: a calm line from the 3rd message of a day or the 8th in a week (sending stays open).
+  const nudge = cap ? null : calmNudge(sent, now, later?.ok ? later.at : now);
 
   const gymName = snapshot.gym.name;
   const sign = signLine(snapshot.gym, lang === 'hi' ? 'hi' : 'en');
   const waText = whatsAppWords(words, sign);
+  const signature = personal ? `personal:${personal.id}:${lang}:${today}` : messageSignature(waText);
   const draftSig = messageSignature(`${kind}\n${words.title}\n${words.body}`);
-  const alreadySent = sentSig !== null && sentSig.sig === draftSig;
-  // R-1253: once the message is on the server its list goes by its id, the same as in the Sent list.
-  const signature = personal ? `personal:${personal.id}:${lang}:${today}` : sentSig && alreadySent ? messageListKey(sentSig.id) : wordsListKey(words, today);
+  const alreadySent = sentSig !== null && sentSig === draftSig;
 
   // ------------------------------------------------ who gets it
   const data: AudienceData = useMemo(
@@ -209,11 +201,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
     if (!groups || everyone) return null;
     return appIdsOf(groupMembers, appMembers ?? []);
   }, [groups, everyone, groupMembers, appMembers]);
-  // R-1251: a personal message to one member is not in the gym's 10; the server has the last word (0198).
-  const toOne = standsApart(kind, groupAppIds, groups && when === 'later', sent);
-  const cap = toOne ? null : capProblem(kind, sent, now, later?.ok ? later.at : now);
-  // R-195: a calm line from the 3rd message of a day or the 8th in a week (sending stays open).
-  const nudge = cap || toOne ? null : calmNudge(sent, now, later?.ok ? later.at : now);
   const baseReach = reachOf(target, groupMembers, phones, appMembers?.length ?? 0);
   const reach = groups ? { ...baseReach, widerInApp: false } : baseReach;
   const groupEmptyInApp = groupAppIds !== null && appMembers !== null && groupAppIds.length === 0;
@@ -234,26 +221,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   // Read on every draw (a small list in this browser): closing the sheet redraws, so it is current.
   const remembered = readDone(browserStore(), snapshot.gym.gymId, signature);
   const doneHere = queuePeople.filter((v) => remembered.has(v.member.id)).length;
-
-  // ------------------------------------------------ WhatsApp for a message of the Sent list (R-1253)
-  // Sorted once for "everyone" and once for each group, never on a letter typed. A send saves the group's note before
-  // `sent` changes, so the note is read here in time.
-  const sentLeft = useMemo(() => {
-    const out = new Map<string, SentLeft>();
-    if (sent === null || appMembers === null) return out;
-    const notes = readGroups(browserStore(), snapshot.gym.gymId);
-    const noApp = withoutApp(memberViews, phones);
-    const noAppPeople = queueList(noApp).people;
-    for (const m of sent) {
-      const group = whatsAppLeft(m, noApp, memberViews, notes, now);
-      if (group === 'unknown') out.set(m.id, group);
-      else if (group) {
-        const people = group === noApp ? noAppPeople : queueList(group).people;
-        if (people.length > 0) out.set(m.id, { group, people });
-      }
-    }
-    return out;
-  }, [sent, appMembers, memberViews, phones, snapshot.gym.gymId, now]);
 
   const textFor = useCallback(
     (v: MemberView) => (personal ? buildMessage(personal.waKind, v, messageGym(snapshot), today, lang) : waText),
@@ -312,12 +279,11 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
       const to = groups ? groupAppIds : null;
       const sendAt = groups && later?.ok ? later.iso : null;
       const opts = { ...(groups ? { to, sendAt } : {}), once: once.id(JSON.stringify([draft, to, sendAt])) };
-      const note = { title: draft.title, body: draft.body, sendAt: sendAt ? Date.parse(sendAt) : null, members: to ? withoutApp(groupMembers, phones).map((v) => v.member.id) : null };
-      const m = await sendNoted(snapshot.gym.gymId, note, () => gate.run(() => api.sendMessage(key, draft, opts)));
+      const m = await gate.run(() => api.sendMessage(key, draft, opts));
       once.finished();
       // R-946: a retry after a lost answer gets the first send back, which the Sent list may already show: once only.
       setSent((prev) => [m, ...(prev ?? []).filter((x) => x.id !== m.id)]);
-      setSentSig({ sig: draftSig, id: m.id });
+      setSentSig(draftSig);
       setConfirming(false);
       const who = m.recipients === 1 ? '1 member' : `${m.recipients} members`;
       setToast(m.sendAt !== null && m.sendAt > Date.now() ? `Goes out ${whenWords(m.sendAt)} to ${who} in the app.` : `Sent to ${who} in the app.`);
@@ -339,7 +305,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
     try {
       await gate.run(() => api.withdrawMessage(key, m.id));
       setSent((prev) => prev?.map((x) => (x.id === m.id ? { ...x, withdrawn: true } : x)) ?? prev);
-      window.dispatchEvent(new Event(MESSAGES_CHANGED));
     } catch (e) {
       setError(messageErrorWords(e));
     }
@@ -694,16 +659,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
         />
       )}
 
-      {sentQueue && (
-        <SendQueueSheet
-          group={sentQueue.group}
-          textFor={() => whatsAppWords(sentQueue.message, sign)}
-          signature={messageListKey(sentQueue.message.id)}
-          onePerNumber
-          onClose={() => setSentQueue(null)}
-        />
-      )}
-
       {/* ------------------------------------------------ sent */}
       {cloud && (
         <>
@@ -722,7 +677,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                 <Card key={m.id} pad={space.lg} style={{ opacity: m.withdrawn ? 0.6 : 1 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', marginBottom: 6 }}>
                     <Pill tone={isCapped(m.kind) ? 'accent' : 'muted'}>{kindLabel(m.kind)}</Pill>
-                    {m.toGroup && <Pill tone="muted">{m.apart === 'prize' ? 'Challenge prize' : m.apart === 'person' || m.recipients === 1 ? 'To one member' : 'To a group'}</Pill>}
+                    {m.toGroup && <Pill tone="muted">To a group</Pill>}
                     {m.quiet && !m.withdrawn && <Pill tone="muted">No phone pop-up</Pill>}
                     {m.withdrawn && <Pill tone="critical">{m.sendAt !== null && m.sendAt > m.createdAt ? 'Cancelled' : 'Taken back'}</Pill>}
                     <span style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{timeAgo(m.createdAt, now)}</span>
@@ -748,13 +703,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
                         </Button>
                       ))}
                   </div>
-                  <SentOnWhatsApp
-                    message={m}
-                    left={sentLeft.get(m.id)}
-                    waiting={isWaiting(m, now)}
-                    gymId={snapshot.gym.gymId}
-                    onOpen={(people) => setSentQueue({ message: m, group: people })}
-                  />
                 </Card>
               ))}
             </div>
@@ -763,33 +711,6 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
       )}
       {toast && <Toast message={toast} />}
     </>
-  );
-}
-
-/** R-1253: a Sent message's members without the app (`people`: those WhatsApp can reach), or a group this browser does not know. */
-type SentLeft = 'unknown' | { group: readonly MemberView[]; people: readonly MemberView[] };
-
-/** R-1253: under a message of the Sent list, the way to its members without the app. */
-function SentOnWhatsApp({ message, left, waiting, gymId, onOpen }: { message: SentMessage; left: SentLeft | undefined; waiting: boolean; gymId: string; onOpen: (group: readonly MemberView[]) => void }) {
-  if (!left) return null;
-  const note = { ...quiet, marginTop: space.sm };
-  if (left === 'unknown') {
-    return <p style={note}>{t('Some members of this group may not have the app. To send it to them on WhatsApp, write the message again above and pick the group.')}</p>;
-  }
-  // Read on every draw, as the page's own list: closing the sheet redraws.
-  const remembered = readDone(browserStore(), gymId, messageListKey(message.id));
-  const n = left.people.length;
-  const label = t('{n} without the app: send on WhatsApp', { n });
-  return (
-    <div style={{ marginTop: space.md }}>
-      <Button variant="ghost" full wrap data-testid="sent-whatsapp" ariaLabel={`${label}: ${message.title}`} onClick={() => onOpen(left.group)}>
-        {label}
-      </Button>
-      {waiting && <p style={note}>{t('Only the app message goes out by itself. You send the WhatsApp ones from your own phone.')}</p>}
-      <p style={note}>
-        {t('{x} of {n} done on WhatsApp. This counts only what was sent from this phone or computer.', { x: left.people.filter((v) => remembered.has(v.member.id)).length, n })}
-      </p>
-    </div>
   );
 }
 
