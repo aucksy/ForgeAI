@@ -15,11 +15,21 @@ export type CopyAnswer<T> = { ok: true; data: T } | { ok: false; failure: SendFa
 const READ_MS = 20_000;
 const WRITE_MS = 30_000;
 
-async function rpc(fn: string, args: Record<string, unknown> | undefined, timeoutMs: number): Promise<CopyAnswer<unknown> & { message?: string }> {
+/** `userId` (R-1132): send with this member's own sign-in only; when another one is on the phone now, nothing goes. */
+async function rpc(fn: string, args: Record<string, unknown> | undefined, timeoutMs: number, userId?: string): Promise<CopyAnswer<unknown> & { message?: string }> {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   try {
-    const res = await getSupabase().rpc(fn, args).abortSignal(ac.signal);
+    // No sign-in at all: the call goes on as before and the server refuses it ('signed-out').
+    const session = userId ? (await getSupabase().auth.getSession()).data.session : null;
+    if (session && session.user.id !== userId) {
+      console.warn(`[cloud copy] ${fn} not sent: the sign-in changed`);
+      return { ok: false, failure: 'signed-out' };
+    }
+    let call = getSupabase().rpc(fn, args).abortSignal(ac.signal);
+    // The sign-in that was just checked, also when it changes before the request leaves.
+    if (session) call = call.setHeader('Authorization', `Bearer ${session.access_token}`);
+    const res = await call;
     if (res.error) {
       const failure = classifyCopyError({ ...res.error, status: res.status });
       console.warn(`[cloud copy] ${fn} refused (${failure}): ${res.error.code ?? ''} ${res.error.message ?? ''}`);
@@ -43,9 +53,9 @@ export interface PutAnswer {
 }
 
 /** Send up to 200 writes; the server keeps each unless it already holds a newer edit. */
-export async function apiCopyPut(ops: readonly QueueOp[]): Promise<CopyAnswer<PutAnswer>> {
+export async function apiCopyPut(ops: readonly QueueOp[], userId?: string): Promise<CopyAnswer<PutAnswer>> {
   const items = ops.map((o) => ({ k: o.kind, i: o.id, v: PACK_VERSION, d: o.data, e: o.editedAt }));
-  const r = await rpc('member_copy_put', { p_items: items }, WRITE_MS);
+  const r = await rpc('member_copy_put', { p_items: items }, WRITE_MS, userId);
   if (!r.ok) return r;
   return { ok: true, data: putAnswerOf(r.data) };
 }
@@ -100,8 +110,8 @@ export function copyPageOf(raw: unknown): CopyPage {
  * R-680 "Don't restore" (0125): the saved items last edited at or before the tap move to a 7-day trash and become
  * deleted markers. Sending it twice is safe (the second call finds only markers). 'not-ready' = no 0125 yet.
  */
-export async function apiCopyStartFresh(beforeMs: number): Promise<CopyAnswer<{ trashed: number }>> {
-  const r = await rpc('member_copy_start_fresh', { p_before_ms: Math.floor(beforeMs) }, WRITE_MS);
+export async function apiCopyStartFresh(beforeMs: number, userId?: string): Promise<CopyAnswer<{ trashed: number }>> {
+  const r = await rpc('member_copy_start_fresh', { p_before_ms: Math.floor(beforeMs) }, WRITE_MS, userId);
   if (!r.ok) return { ok: false, failure: r.failure };
   return { ok: true, data: { trashed: Number((r.data as { trashed?: unknown } | null)?.trashed) || 0 } };
 }

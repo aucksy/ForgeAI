@@ -28,7 +28,7 @@
  * (ERASE_LEFT_KEY) and finished at the next start: the old file names always, other steps only while the
  * phone is still empty (retryEraseLeft).
  */
-import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, SESSION_KEY, erasesSavedKey } from './eraseList';
+import { ERASE_LEFT_KEY, PHOTO_FOLDERS, PUSH_FORGET_KEY, RESTORE_COPY_FILE, SESSION_KEY, erasesSavedKey } from './eraseList';
 
 export interface EraseStep {
   name: string;
@@ -446,6 +446,12 @@ export async function forgetPushRetryNote(): Promise<void> {
 export async function eraseExerciseMedia(): Promise<void> {
   const fs = await import('expo-file-system/legacy');
   if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}exercise-media/`, { idempotent: true });
+}
+
+/** R-1132: the copy kept for "Undo the last restore". Loading the sample data deletes it too. Throws when it stays. */
+export async function eraseRestoreCopy(): Promise<void> {
+  const fs = await import('expo-file-system/legacy');
+  if (fs.documentDirectory) await fs.deleteAsync(`${fs.documentDirectory}${RESTORE_COPY_FILE}`, { idempotent: true });
 }
 
 /** The phone's file calls, or null where there are none (tests). */

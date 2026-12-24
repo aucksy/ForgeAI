@@ -296,7 +296,7 @@ describe('closeReferrer: an old Play answer never brings a gym back', () => {
     expect(src('onboarding/eraseDevice.ts')).not.toContain('closeReferrer(');
   });
   it('the erase on the sign-in screen keeps the waiting links', () => {
-    expect(src('onboarding/components/SignFirst.tsx')).toContain('await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));');
+    expect(src('onboarding/components/EraseForAnother.tsx')).toContain('await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));');
   });
 });
 

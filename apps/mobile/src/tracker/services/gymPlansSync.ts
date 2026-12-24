@@ -19,6 +19,7 @@ import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
 import { freshCovered, freshNumber, freshWanted, planTapGym } from '@/shop/gymFresh';
 import { hasGymNoteStandIn } from '@/shop/gymNoteStandIn';
+import { beginGymJob, GymJobStopped } from '@/shop/gymJob';
 import type { GymPlan, GymPlansAnswer } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
@@ -33,6 +34,8 @@ import { forgetWorkoutFolders } from './workoutFolders';
 export const GYM_PLANS_EVERY_MS = 10 * 60 * 1000;
 let lastAsked: { key: string; at: number } | null = null;
 let running: Promise<boolean> | null = null;
+/** The member key `running` reads for; null = it relabels the folders after a leave. */
+let runningKey: string | null = null;
 /** Which start owns `running`: only that one clears it. */
 let runId = 0;
 /** How often the member left a gym in this app run: a look that waited for a read asks no old gym (R-1136). */
@@ -65,8 +68,8 @@ async function markGone(steps: readonly GymSyncStep<FolderLite>[]): Promise<void
 
 /**
  * The member left their gym (or the gym removed them): its folders stay (workouts point at them) as
- * "No longer sent". Queued behind a sync already running with the old link, and new syncs wait for
- * it, so a late save never undoes the label (release review). Never throws.
+ * "No longer sent". Queued behind a sync already running with the old link, and new syncs save only
+ * after it, so a late save never undoes the label (release review). Never throws.
  */
 export function retireGymFolders(): Promise<boolean> {
   retires += 1;
@@ -89,10 +92,15 @@ export function retireGymFolders(): Promise<boolean> {
     }
   })();
   running = mine;
+  runningKey = null;
   return mine;
 }
 
-/** Ask the gym and save what changed. True when a folder was added, updated or relabelled. Never throws. */
+/**
+ * Ask the gym and save what changed. True when a folder was added, updated or relabelled. Never throws.
+ * One read per gym key: a second look waits for the first. A new gym starts its own at once (R-1132), and saves only
+ * when the one before it has ended.
+ */
 export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?: number } = {}): Promise<boolean> {
   if (!link) return Promise.resolve(false);
   // T66: trainer plans are Pro; plans already on the phone stay (always allowed while PLAN_GATE_ON is off).
@@ -101,16 +109,18 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   // R-1136: the gym's pop-up said that a plan changed after the newest answer: the 10 minutes do not count.
   const wanted = freshWanted('workout_plan');
   if (!opts.force && !wanted && lastAsked?.key === link.memberKey && now - lastAsked.at < GYM_PLANS_EVERY_MS) return Promise.resolve(false);
-  if (running) {
+  if (running && runningKey === link.memberKey) {
     if (!wanted) return running;
     // The read on its way may be older than the pop-up: look once more after it (not when the member left the gym meanwhile).
     const left = retires;
     return running.then((a) => (retires === left ? syncGymPlans(link, opts).then((b) => a || b) : a));
   }
+  const before = running;
   lastAsked = { key: link.memberKey, at: now };
   const id = ++runId;
   const n = freshNumber('workout_plan');
   const tap = planTapGym();
+  const stillMine = beginGymJob(link.memberKey);
   const mine: Promise<boolean> = (async () => {
     try {
       const r = qaAnswer ? { ok: true as const, data: qaAnswer } : await apiGymPlans(link.memberKey);
@@ -133,6 +143,8 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         return false;
       }
       const { gymId, gymName, plans } = r.data;
+      if (before) await before;
+      await stillMine(); // R-1132: the phone, the account or the gym changed while the gym answered
       // F148: the trainer's video links in every plan sent now (a link taken off goes too).
       await saveTrainerVideos('plans', plans.flatMap((p) => p.videos));
       const folders = await listFolders();
@@ -147,8 +159,10 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       for (const step of steps) {
         if (step.kind === 'gone') continue;
         const { plan, before } = step;
+        await stillMine(); // it makes the exercises that this phone does not have
         const { routines } = await resolveSharedRoutines(plan.file);
         if (routines.every((x) => x.exercises.length === 0)) continue;
+        await stillMine();
         const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
         // Only what the gym says: the save reads the folder's other settings itself, so a choice made meanwhile (Follow) stays.
         await saveImportedFolder(before, before ? before.name : plan.name, routines, { fromGym }, { follow: false, todayISO: todayISO(), noteKept: true });
@@ -164,6 +178,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         if (print) known = withPrint(known, key, planPrint(plan));
       }
       if ([...known].sort().join('\n') !== knownAtStart) {
+        await stillMine();
         // Its own catch: a failed write must not hide the folders just saved (forgetWorkoutFolders below).
         await AsyncStorage.setItem(GYM_PLANS_KNOWN_KEY, JSON.stringify([...known])).catch((e: unknown) => console.warn('[ForgeErr] gym plans: saving the known list', e));
       }
@@ -172,14 +187,23 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       freshCovered('workout_plan', n);
       return steps.length > 0;
     } catch (e) {
+      if (e instanceof GymJobStopped) {
+        // The next look asks again; a folder that was already saved shows (a leave relabels it).
+        if (id === runId) lastAsked = null;
+        forgetWorkoutFolders();
+        return false;
+      }
       console.warn('[ForgeErr] gym plans: saving', e);
       return false;
     } finally {
+      // The one before still waits (a relabel after a leave): the next look must find it, also when this read failed.
+      if (before) await before;
       // A retire queued behind this sync owns `running` now: leave it.
       if (runId === id) running = null;
     }
   })();
   running = mine;
+  runningKey = link.memberKey;
   return mine;
 }
 
@@ -195,4 +219,5 @@ export function resetGymPlansSyncForTests(): void {
   lastAsked = null;
   running = null;
   qaAnswer = null;
+  runningKey = null;
 }

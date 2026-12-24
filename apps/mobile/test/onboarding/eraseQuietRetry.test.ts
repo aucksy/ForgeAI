@@ -281,9 +281,11 @@ describe('the two choices and their confirms', () => {
     expect(eraseConfirmBody({ ...base, scope: 'phone', unsent: true })).toContain(
       'Some of your latest changes are not saved to your account yet. Connect to the internet first, or they will be lost.',
     );
-    const card = src('components/settings/DataCard.tsx');
-    expect(card).toMatch(/copyNow\('before start over', \{ force: true \}\)/);
-    expect(card).toMatch(/copyStatus\(\)/);
+    // The card asks sendFirst.ts (R-1132 moved it there); cloudCopy.test.ts runs it.
+    expect(src('components/settings/DataCard.tsx')).toMatch(/left = await sendFirst\(\)/);
+    const first = src('components/settings/sendFirst.ts');
+    expect(first).toMatch(/copyNow\('before start over', \{ force: true \}\)/);
+    expect(first).toMatch(/copyStatus\(\)/);
   });
 
   it('Delete my account: deleted, kept 7 days and how to get it back, then what goes and the gym records line', () => {

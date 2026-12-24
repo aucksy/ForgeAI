@@ -72,7 +72,7 @@ export interface ScanPlan {
   held: number;
   /** The safety rule fired: forget the state and bring the server copy back before the next scan. */
   needsMerge: boolean;
-  /** Items too big for the server, left out (logged by the caller). */
+  /** Items too big for the server, left out: ALL of them, at every scan (Settings names them). */
   tooBig: { kind: ItemKind; id: string; size: number }[];
 }
 
@@ -84,12 +84,13 @@ export function planScan(local: readonly LocalItem[], state: readonly StateRow[]
   const fresh: LocalItem[] = [];
   const changed: LocalItem[] = [];
   for (const item of local) {
-    const was = known.get(keyOf(item));
-    if (was && was.hash === item.hash) continue;
+    // The size first: a too-long item is counted at every scan (R-1132 D2). Its state row, if any, stays.
     if (item.data.length > MAX_PACKED_CHARS) {
       plan.tooBig.push({ kind: item.kind, id: item.id, size: item.data.length });
       continue;
     }
+    const was = known.get(keyOf(item));
+    if (was && was.hash === item.hash) continue;
     (was ? changed : fresh).push(item);
   }
   const gone = state.filter((s) => !here.has(keyOf(s)));
@@ -145,7 +146,7 @@ export interface MergePlan {
   remember: StateRow[];
   /** Server duplicates of a workout (the same content twice): deleted on the server. */
   serverDeletes: QueueOp[];
-  /** Phone versions newer than the server's: the next scan sends them. */
+  /** Phone versions newer than the server's: the next scan sends them (one too long for the account stays here only). */
   keptLocal: number;
 }
 
@@ -165,10 +166,14 @@ export function planMerge(
   const byKey = new Map(local.map((l) => [keyOf(l), l]));
   const byContent = new Map<string, LocalItem>();
   for (const l of local) if (l.kind === 'w' && !byContent.has(`w:${l.hash}`)) byContent.set(`w:${l.hash}`, l);
-  const serverKeys = new Set(server.map(keyOf));
 
-  /** When the phone's version was made: its last copy's time if unchanged since, else now (edited since), else the guess. */
+  /**
+   * When the phone's version was made. Too long for the account (R-1132): always after its last copy, because the
+   * account can only hold an earlier, shorter one; so that one never replaces it. Else its last copy's time
+   * if unchanged since, else now (edited since), else the guess.
+   */
   const localEdit = (l: LocalItem): number => {
+    if (l.data.length > MAX_PACKED_CHARS) return Number.POSITIVE_INFINITY;
     const s = known.get(keyOf(l));
     if (!s) return l.guess;
     return s.hash === l.hash ? s.editedAt : Number.POSITIVE_INFINITY;
@@ -188,6 +193,8 @@ export function planMerge(
     }
     live.push(s);
   }
+  // Without the duplicates that go: a workout here under such an id is the twin of the one that stays (R-1132).
+  const serverKeys = new Set(live.map(keyOf));
   const claimed = new Set<string>();
 
   for (const s of live) {
@@ -219,6 +226,47 @@ export function planMerge(
     }
     // The phone's version is newer: the next scan sends it.
     plan.keptLocal++;
+  }
+  return plan;
+}
+
+/** Deleted on this phone, with the edit time of the newest version that the delete covers. */
+export interface DeletedHere {
+  kind: ItemKind;
+  id: string;
+  editedAt: number;
+}
+
+/**
+ * planMerge, and what the member deleted on this phone stays deleted (R-1132): a delete still in the queue, or one no
+ * scan has seen yet (its copy record is here, the item is not). A version the server got after that comes back: the
+ * newest edit wins. When so much is gone that a scan would hold it back (planScan), it is not taken as deleted. PURE.
+ */
+export function planBringBack(
+  server: readonly ServerItem[],
+  local: readonly LocalItem[],
+  state: readonly StateRow[],
+  queuedDeletes: readonly DeletedHere[],
+  hashOf: (data: string) => string,
+  now: number,
+): MergePlan {
+  const gone = new Map(queuedDeletes.map((d) => [keyOf(d), d.editedAt]));
+  const scan = planScan(local, state, now);
+  if (!scan.needsMerge) {
+    const known = new Map(state.map((s) => [keyOf(s), s.editedAt]));
+    for (const f of scan.forget) gone.set(keyOf(f), Math.max(gone.get(keyOf(f)) ?? 0, known.get(keyOf(f)) ?? 0));
+  }
+  const kept: ServerItem[] = [];
+  const dropped: ServerItem[] = [];
+  for (const s of server) (s.data != null && (gone.get(keyOf(s)) ?? -1) >= s.editedAt ? dropped : kept).push(s);
+  const plan = planMerge(kept, local, state, hashOf, now);
+  // The member's own exercise, deleted here, but a workout of another phone that comes in now uses it: it comes too,
+  // else those sets would lose its name. Not remembered, so the next scan sends it over the waiting delete.
+  // Not for rest times and lists ('p'): they need no exercise that is gone (copyLocal leaves such a row out).
+  const coming = [...plan.apply];
+  for (const s of dropped) {
+    if (s.kind !== 'x' || s.data == null || !coming.some((a) => a.kind !== 'p' && a.data.includes(`x:${s.id}`))) continue;
+    plan.apply.push({ kind: s.kind, id: s.id, data: s.data, editedAt: s.editedAt });
   }
   return plan;
 }

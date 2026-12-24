@@ -5,6 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { GymJobStopped } from './gymJobStopped';
 import { MEMBERSHIP_STORAGE_KEY, membershipFromRow, membershipToRow, type MembershipAnswer } from './membership';
 
 export async function readKeptMembership(memberId: string): Promise<{ answer: MembershipAnswer; at: number } | null> {
@@ -34,23 +35,25 @@ export function deskAddedHer(before: MembershipAnswer | null | undefined, now: M
  * Keep the newest answer. R-1099 F445 (design W6, critic A2): every reader saves through here (syncGymReminders,
  * PlanEndsCard, MembershipCard, shop/deskAskFront.ts), so whichever reads first after the desk added her shows the
  * Workout tab's "Your {gym} membership is verified." card. `quiet` (MembershipCard, read on the Gym tab itself, W9):
- * no card.
+ * no card. `stillMine` (R-1132, gymJob.beginGymJob, taken before the gym was asked): when the phone, the account or
+ * the gym changed since then, nothing more is kept, noted or shown.
  */
-export async function keepMembership(memberId: string, answer: MembershipAnswer, opts?: { quiet?: boolean }): Promise<void> {
+export async function keepMembership(memberId: string, answer: MembershipAnswer, opts?: { quiet?: boolean; stillMine?: () => Promise<void> }): Promise<void> {
   try {
     const before = opts?.quiet ? null : await readKeptMembership(memberId);
     // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
     // (waiting, declined, the desk), so the offline card says what the online one said.
     const raw = membershipToRow(answer);
+    await opts?.stillMine?.();
     await AsyncStorage.setItem(MEMBERSHIP_STORAGE_KEY, JSON.stringify({ memberId, answer: raw, at: Date.now() }));
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');
+    const { showVerifiedNote } = await import('./verifiedNote');
+    await opts?.stillMine?.();
     noteMembership(memberId, answer);
-    if (deskAddedHer(before?.answer, answer)) {
-      const { showVerifiedNote } = await import('./verifiedNote');
-      showVerifiedNote(answer.gymName);
-    }
+    if (deskAddedHer(before?.answer, answer)) showVerifiedNote(answer.gymName);
   } catch (e) {
+    if (e instanceof GymJobStopped) return; // not a fault: the next look asks for the one that is there now
     console.warn('[ForgeErr] membership: keeping the answer', e);
   }
 }

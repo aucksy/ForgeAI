@@ -58,6 +58,8 @@ beforeEach(async () => {
   db = await bootRealApp();
   const { completeOnboarding } = await import('@/onboarding/db/dataActions');
   await completeOnboarding(MEMBER);
+  // R-1132: the sync keeps an answer only while the phone is still in the gym it asked.
+  (await import('@/shop/gymStore')).useGymShop.setState({ link: LINK });
 });
 
 const folders = () => import('@/tracker/db/folderRepo');

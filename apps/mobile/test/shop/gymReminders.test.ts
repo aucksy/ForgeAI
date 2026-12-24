@@ -32,6 +32,9 @@ vi.mock('@/shop/gymApi', () => ({
 // TF-121: membershipShown.ts reads the build's extra (the QA stand-ins); the unit lane has no native modules.
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
+// R-1132: the answers are kept for the account they were asked for (gymJob.ts); there is no database here: signed out.
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
+
 import { autoAnswerFromRow } from '@/shop/autoReminders';
 import { useGymShop } from '@/shop/gymStore';
 import {

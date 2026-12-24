@@ -22,8 +22,20 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
 
-import { getStoredAccount, LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
-import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
+import {
+  getStoredAccount,
+  LAST_ACCOUNT_LOOK_KEY,
+  LAST_USER_KEY,
+  MERGE_PENDING_KEY,
+  NEEDS_SIGN_IN_KEY,
+  ownerDecision,
+  parseSetupWeight,
+  setStoredAccount,
+  SETUP_WEIGHT_KEY,
+  type SetupWeight,
+  type StoredAccount,
+} from './accountMeta';
+import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
@@ -150,18 +162,23 @@ export const REFUSED_OTHER_PERSON = 'refused-other-person';
 export async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Promise<StoredAccount> {
   // Whose copy records are on this phone (kept across a sign-out; gone with an erase)?
   const last = (await getMeta(LAST_USER_KEY)) || null;
-  const workouts = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
-  const decision = ownerDecision(last, account.userId, (workouts?.n ?? 0) > 0);
+  // R-1132: a phone with someone's own data, not only workouts, asks before another account is used.
+  const { countOwnWorkouts, holdsOwnData } = await import('@/onboarding/db/dataActions');
+  const decision = ownerDecision(last, account.userId, await holdsOwnData());
   if (decision === 'refuse') {
-    // Another person's workouts are on this phone: never merge them into, or send them to, this account.
+    // Someone else's own data is on this phone: it stays theirs, the member chooses (sign in as them, or erase).
     try {
       await getSupabase().auth.signOut({ scope: 'local' });
     } catch (e) {
       console.warn('[account] could not forget the refused sign-in', e);
     }
+    if ((await countOwnWorkouts()) === 0) throw new AccountError(otherPersonNoWorkouts(otherPersonWords), REFUSED_OTHER_PERSON);
     throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON);
   }
-  if (decision === 'clear') await clearCopyTables();
+  if (decision === 'clear') {
+    await clearCopyTables();
+    if (last) await noteSetupWeight(last, account.userId);
+  }
   // Bring the server copy back before anything on the phone is sent (cleared only by a bring-back that works).
   await setMeta(MERGE_PENDING_KEY, '1');
   await setMeta(LAST_USER_KEY, account.userId);
@@ -185,6 +202,22 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     .then((m) => m.followOwnedAfterAccountChange())
     .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-in', e));
   return account;
+}
+
+/**
+ * R-1132: another account is let in on a phone that holds only the set-up answers of `last`. Its one body weight is
+ * noted here; the bring-back takes it away once it has read that the new account has a profile online (copySync.ts).
+ * The account whose set-up it was comes back first: nothing is taken away.
+ */
+async function noteSetupWeight(last: string, next: string): Promise<void> {
+  const { isDemoData } = await import('@/onboarding/db/dataActions');
+  const rows = await getDb().getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight LIMIT 2');
+  const one = rows.length === 1 && !(await isDemoData()) ? rows[0] : null;
+  // Still the weight of an earlier note (that account's bring-back never worked): still the set-up of the same account.
+  const before = parseSetupWeight(await getMeta(SETUP_WEIGHT_KEY));
+  const of = one && before && before.day === one.date_iso && before.kg === one.weight_kg ? before.of : last;
+  const note: SetupWeight | null = one && of !== next ? { user: next, of, day: one.date_iso, kg: one.weight_kg } : null;
+  await setMeta(SETUP_WEIGHT_KEY, note ? JSON.stringify(note) : '');
 }
 
 /**

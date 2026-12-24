@@ -19,6 +19,7 @@
  * that row. Only an exercise that is new to the routine gets a new id.
  */
 import { getDb, getMeta } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { countBeforeUnqueued, noteOwnRoutineUnqueued, refuseIfGrewOverUnqueued } from '@/plan/routineLimit';
@@ -287,12 +288,14 @@ export async function saveImportedFolder(
   },
 ): Promise<ImportSaveResult> {
   const db = getDb();
+  const erased = eraseMark();
   const marks = readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null));
   const keptEdits: string[] = [];
   const keptIn: string[] = [];
   let folderId = before?.id ?? uuid();
   await enqueueWrite(() =>
     db.withTransactionAsync(async () => {
+      stopIfErased(erased);
       keptEdits.length = 0;
       keptIn.length = 0;
       // R-721: the member's own routines may not grow past Basic's 4 (RoutineLimitError rolls the whole copy back;

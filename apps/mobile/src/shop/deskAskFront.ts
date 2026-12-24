@@ -14,6 +14,7 @@ import { forgetJoinedHeld, joinedHeldWaits } from '@/onboarding/gymFirstApi';
 
 import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiMembership } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { showVerifiedNote, verifiedShown } from './verifiedNote';
@@ -28,10 +29,10 @@ let running = false;
 export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLink' | 'noAsk' | 'tooSoon' | 'busy' | 'in' | 'waiting' | 'gone' | 'other'> {
   const link = useGymShop.getState().link;
   if (!link) return 'noLink';
-  /** She left, or joined another gym, while the gym was asked: the answer is not hers any more. */
-  const moved = (): boolean => useGymShop.getState().link?.memberKey !== link.memberKey;
   if (running) return 'busy';
   running = true;
+  // R-1132: the phone was erased, the account changed, or she left or joined another gym while the gym was asked: the answer is not hers any more.
+  const stillMine = beginGymJob(link.memberKey);
   try {
     const kept = await readKeptMembership(link.memberId);
     const asked = kept != null && !kept.answer.ok && kept.answer.deskAsk != null;
@@ -44,7 +45,7 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     if (lastReadAt != null && now - lastReadAt < DESK_ASK_FRONT_EVERY_MS) return 'tooSoon';
     lastReadAt = now;
     const r = await apiDeskRead(link.memberKey);
-    if (moved()) return 'other';
+    await stillMine();
     if (r === 'waiting' || r === 'offline' || r === 'noAnswer') return 'waiting';
     if (r === 'gone') {
       gymLetGo(link.memberKey);
@@ -57,10 +58,14 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     }
     // Keep the new answer (quiet: the card above already showed), so the next front reads nothing more.
     const m = await apiMembership(link.memberKey);
-    if (moved()) return 'other';
-    if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true });
+    await stillMine();
+    if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true, stillMine });
     return r === 'in' ? 'in' : 'other';
   } catch (e) {
+    if (e instanceof GymJobStopped) {
+      lastReadAt = null; // the next front asks again
+      return 'other';
+    }
     console.warn('[ForgeErr] desk request: the front read failed', e);
     return 'other';
   } finally {

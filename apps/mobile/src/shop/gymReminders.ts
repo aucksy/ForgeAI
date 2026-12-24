@@ -24,6 +24,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
+import { eraseMark } from '@/db/eraseMark';
 import { toISO } from '@/lib/date';
 import { oldestRead } from '@/lib/freshness';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -42,9 +43,11 @@ import {
   type PlannedReminder,
 } from './autoReminders';
 import { apiAutoReminders, apiMembership } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { OFFER_KEPT_KEY, offersFromRow, type OffersAnswer } from './offer';
+import type { GymLink } from './types';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -161,33 +164,49 @@ function serial(fn: () => Promise<void>): Promise<void> {
 /**
  * Ask the gym for its switches and the member's dates, and for the plan (My membership), keep both,
  * then set the reminders. Quiet: a failure keeps what the phone had.
+ * R-1132: the answers are for the phone, the account and the gym they were asked for; else none is kept. When only the
+ * account changed (a sign-in that finishes right after a join), it asks one more time, so the reminders still come.
  */
 export function syncGymReminders(): Promise<void> {
   return serial(async () => {
     const link = useGymShop.getState().link;
     if (!link) return cancelNow();
-    const [auto, plan] = await Promise.all([apiAutoReminders(link.memberKey), apiMembership(link.memberKey)]);
-    // The member left (or joined another gym) meanwhile: drop both answers.
-    if (useGymShop.getState().link?.memberKey !== link.memberKey) return;
-    if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
-    else if ('missing' in auto) noteMissing();
-    else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
-    if (plan.ok) {
-      // TF-121: keep what the Gym tab card shows (QA builds: the made-up answer or a stand-in plan), never the
-      // server's raw answer over it. Loaded here only, so the modules that import this file stay light.
-      let shown = plan.data;
+    const mark = eraseMark();
+    for (const again of [true, false]) {
       try {
-        shown = (await import('./membershipShown')).membershipShown(plan.data, link);
+        return await askGym(link);
       } catch (e) {
-        console.warn('[ForgeErr] gym reminders: the shown answer', e);
+        if (!(e instanceof GymJobStopped)) throw e;
+        // The member left, joined another gym (that join asks by itself) or erased the phone: nothing to ask here.
+        if (!again || mark !== eraseMark() || useGymShop.getState().link?.memberKey !== link.memberKey) return;
       }
-      // The member left (or joined another gym) during that wait: keep nothing.
-      if (useGymShop.getState().link?.memberKey !== link.memberKey) return;
-      await keepMembership(link.memberId, shown);
     }
-    else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
-    await scheduleNow();
   });
+}
+
+/** One ask of syncGymReminders. Throws GymJobStopped. */
+async function askGym(link: GymLink): Promise<void> {
+  const stillMine = beginGymJob(link.memberKey);
+  const [auto, plan] = await Promise.all([apiAutoReminders(link.memberKey), apiMembership(link.memberKey)]);
+  // The member left (or joined another gym) meanwhile: drop both answers.
+  await stillMine();
+  if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
+  else if ('missing' in auto) noteMissing();
+  else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
+  if (plan.ok) {
+    // TF-121: keep what the Gym tab card shows (QA builds: the made-up answer or a stand-in plan), never the
+    // server's raw answer over it. Loaded here only, so the modules that import this file stay light.
+    let shown = plan.data;
+    try {
+      shown = (await import('./membershipShown')).membershipShown(plan.data, link);
+    } catch (e) {
+      console.warn('[ForgeErr] gym reminders: the shown answer', e);
+    }
+    await keepMembership(link.memberId, shown, { stillMine });
+    await stillMine(); // it keeps nothing, and says nothing, when that changed
+  }
+  else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
+  await scheduleNow();
 }
 
 /** Set the reminders again from what the phone keeps (no call to the gym). */

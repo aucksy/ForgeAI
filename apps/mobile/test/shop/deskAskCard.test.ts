@@ -267,7 +267,7 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
     expect(c).toContain('asked.current.tries !== tries');
     expect(c).toContain('[link.memberId, link.memberKey, refreshKey, comeBacks, tries]');
     expect(c).toContain('deskAskLines(shown.answer, v.lines, deskLine).map(');
-    expect(c).toContain('void keepMembership(link.memberId, answer, { quiet: true })');
+    expect(c).toContain('void keepMembership(link.memberId, answer, { quiet: true, stillMine })');
   });
 
   it('Use a different number: the verify screen at its number step, back to the Gym tab when found', () => {

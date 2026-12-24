@@ -19,9 +19,17 @@
  * rule, or the server holding newer edits, MERGE_PENDING_KEY is set: the next copy brings the server
  * copy in before anything on the phone is sent, so an older phone never overwrites a newer copy.
  *
+ * NEVER POORER (R-1132, C-46). A workout holding a detail this version cannot store is not sent back unless the member
+ * edits it, and the first copy after an update that knows more details (pack.ts SET_DETAIL_VERSION) brings back first.
+ * That one-time bring-back is for the details only: the phone is scanned before it (what waits is then known, also when
+ * it fails), and it carries out no deletes of other phones. No bring-back returns what the member deleted here.
+ *
  * RESTORE OR START FRESH (R-680). While the restore question is open (RESTORE_ASK_KEY) the copy does nothing. A
  * confirmed Start fresh (FRESH_PENDING_KEY) is sent before anything else and nothing else is sent until the server
  * answers it. A mark of another account is dropped, never acted on.
+ *
+ * ONE SITTING (R-1132). A copy that is still reading or sending belongs to one sign-in on one phone (copySitting). An
+ * erase, a sign-out, a deleted account or a new sign-in ends it: it writes nothing and sends nothing more.
  *
  * NEVER for demo data (isDemoData): the sample member's made-up weeks never reach the server.
  * Google Drive backup is separate and stays as an optional extra copy.
@@ -29,24 +37,31 @@
 import { AppState } from 'react-native';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark } from '@/db/eraseMark';
 import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
 import { isDemoData } from '@/onboarding/db/dataActions';
 import { dataStamp } from '@/tracker/db/dataStamp';
 
 import {
+  COPY_DETAIL_KEY,
   COPY_FULL_KEY,
+  COPY_TOO_LONG_KEY,
   FRESH_PENDING_KEY,
   getStoredAccount,
   LAST_COPY_KEY,
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
+  parseSetupWeight,
+  parseTooLong,
   RESTORE_ASK_KEY,
   type RestoreMark,
+  SETUP_WEIGHT_KEY,
+  type TooLong,
 } from './accountMeta';
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
-import { nextTryAt, planMerge, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
+import { nextTryAt, planBringBack, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
 import {
   applyExclusive,
   dueOps,
@@ -56,6 +71,7 @@ import {
   markSent,
   queueSize,
   readLocalItems,
+  readQueuedDeletes,
   readState,
   wakeOfflineCopies,
   waitingReason,
@@ -64,14 +80,15 @@ import {
   type ApplyResult,
   type QueuedRow,
 } from './copyLocal';
-import { packHash } from './pack';
+import { packHash, SET_DETAIL_VERSION } from './pack';
 
 /** The calls the copy needs; the real ones load lazily (tests pass their own). */
 export interface CopyApi {
-  put: (ops: readonly QueueOp[]) => Promise<CopyAnswer<PutAnswer>>;
+  /** `userId`: whose rows these are; the real call goes only with that member's sign-in. */
+  put: (ops: readonly QueueOp[], userId?: string) => Promise<CopyAnswer<PutAnswer>>;
   get: (afterKind: string, afterId: string, limit: number) => Promise<CopyAnswer<CopyPage>>;
   /** R-680 Start fresh (0125). Missing = the server cannot do it yet ('not-ready'). */
-  startFresh?: (beforeMs: number) => Promise<CopyAnswer<{ trashed: number }>>;
+  startFresh?: (beforeMs: number, userId?: string) => Promise<CopyAnswer<{ trashed: number }>>;
 }
 
 let apiForTests: CopyApi | null = null;
@@ -118,6 +135,23 @@ function onSaved(): void {
   copySoon('saved');
 }
 
+/**
+ * R-1132: this sign-in on this phone, or null when nobody is signed in. Another value later = the phone was erased, the
+ * member signed out, or someone signed in (also the same member again): a copy that began before then stops.
+ */
+export async function copySitting(): Promise<string | null> {
+  const mark = eraseMark();
+  const a = await getStoredAccount();
+  return a ? `${mark}|${a.since}|${a.userId}` : null;
+}
+
+/** A bring-back in more than one step is complete: the copy may send again. Not when its sitting ended meanwhile. */
+export async function settleBringBack(sitting: string | null): Promise<void> {
+  await ownWrite(async () => {
+    if (sitting !== null && (await copySitting()) === sitting) await setMeta(MERGE_PENDING_KEY, '');
+  });
+}
+
 // ------------------------------------------------------------------ scan
 
 /** Read the phone and queue what changed. Null when nobody is signed in or the data is the demo. */
@@ -126,6 +160,9 @@ export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan |
   const plan = await ownWrite(async () => {
     if (!(await getStoredAccount())) return null;
     if (await isDemoData()) return null;
+    // R-1132: a backup was restored while this scan waited for its turn: its older data never goes up as new. The
+    // next copy brings the saved copy back first.
+    if ((await getMeta(MERGE_PENDING_KEY)) === '1') return null;
     const db = getDb();
     const p = planScan(await readLocalItems(db), await readState(db), now());
     if (p.ops.length > 0 || p.forget.length > 0 || p.needsMerge) {
@@ -135,6 +172,10 @@ export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan |
         if (p.needsMerge) await forgetCopiedState(db);
       });
     }
+    // R-1132 D2: Settings and "Start over" say so; never "saved" alone. In this job: an erase never finds it after it.
+    const n = p.tooBig.length;
+    const value = n > 0 ? JSON.stringify({ n, w: p.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
+    if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
     return p;
   });
   if (plan?.held) console.warn(`[cloud copy] ${plan.held} changes and deletes held back (much of the copy would change at once); the server copy is brought back first`);
@@ -189,7 +230,9 @@ export function drainCopy(now: () => number = Date.now): Promise<DrainResult> {
 async function drainOnce(now: () => number): Promise<DrainResult> {
   await initCloudCopySchema();
   const result: DrainResult = { sent: 0, failure: null, left: 0 };
-  if (!(await getStoredAccount())) return result;
+  const account = await getStoredAccount();
+  const sitting = await copySitting();
+  if (!account || !sitting) return result;
   if (await profileUnder18()) return result;
   // R-680: nothing is sent while the restore question is open or a Start fresh waits for the server.
   if (await heldForRestore()) return result;
@@ -197,12 +240,18 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const due = await dueOps(now(), SEND_BATCH);
     if (due.length === 0) break;
-    const sent = await sendBatch(api, due, now);
+    const sent = await sendBatch(api, due, now, { sitting, userId: account.userId });
     result.sent += sent.sent;
+    if (sent.stopped) break;
     if (sent.failure) {
       result.failure = sent.failure;
       break;
     }
+  }
+  if ((await copySitting()) !== sitting) {
+    // R-1132: these lines are about a sitting that ended: nothing is noted for the next one.
+    result.left = await queueSize();
+    return result;
   }
   if (result.sent > 0) {
     await setMeta(LAST_COPY_KEY, String(now()));
@@ -216,8 +265,15 @@ async function drainOnce(now: () => number): Promise<DrainResult> {
 }
 
 /** One batch. A refused batch is sent one by one, so one damaged item never holds the rest back. */
-async function sendBatch(api: CopyApi, due: QueuedRow[], now: () => number): Promise<{ sent: number; failure: SendFailure | null }> {
-  const r = await api.put(due);
+async function sendBatch(
+  api: CopyApi,
+  due: QueuedRow[],
+  now: () => number,
+  of: { sitting: string; userId: string },
+): Promise<{ sent: number; failure: SendFailure | null; stopped?: true }> {
+  // R-1132: rows read before an erase or a sign-out are not sent after it.
+  if ((await copySitting()) !== of.sitting) return { sent: 0, failure: null, stopped: true };
+  const r = await api.put(due, of.userId);
   if (r.ok) {
     await ownWrite(() => markSent(getDb(), due));
     if (r.data.older > 0) {
@@ -231,8 +287,9 @@ async function sendBatch(api: CopyApi, due: QueuedRow[], now: () => number): Pro
   if (r.failure === 'refused' && due.length > 1) {
     let sent = 0;
     for (const one of due) {
-      const alone = await sendBatch(api, [one], now);
+      const alone = await sendBatch(api, [one], now, of);
       sent += alone.sent;
+      if (alone.stopped) return { sent, failure: null, stopped: true };
       if (alone.failure && alone.failure !== 'refused') return { sent, failure: alone.failure };
     }
     return { sent, failure: null };
@@ -249,6 +306,9 @@ async function sendBatch(api: CopyApi, due: QueuedRow[], now: () => number): Pro
 
 export type BringBack = { ok: true; result: ApplyResult & { keptLocal: number; onServer: number } } | { ok: false; failure: SendFailure | 'demo' };
 
+/** R-1132: the last read of the whole copy failed for no internet (this run only; Settings names it while a bring-back waits). */
+let readOffline = false;
+
 /** The whole copy, a page at a time (paged on the rows the server sent, readable or not). */
 export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
   const api = await copyApi();
@@ -257,31 +317,63 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
   let afterId = '';
   for (let page = 0; page < 200; page++) {
     const r = await api.get(afterKind, afterId, PAGE);
-    if (!r.ok) return r;
+    if (!r.ok) {
+      readOffline = r.failure === 'offline';
+      return r;
+    }
     all.push(...r.data.items);
     if (r.data.rows < PAGE || !r.data.last) break;
     afterKind = r.data.last.kind;
     afterId = r.data.last.id;
   }
+  readOffline = false;
   return { ok: true, data: all };
+}
+
+/**
+ * R-1132: the set-up weight that another account's sign-in found here (accountMeta.ts SETUP_WEIGHT_KEY). This account
+ * has a profile online: the weight goes before the two are joined, so it is never sent. No profile online: it stays.
+ * A weight that the member changed since then stays too. Only with the account really read, inside the queued job.
+ */
+async function dropOtherSetupWeight(server: readonly ServerItem[]): Promise<void> {
+  const raw = await getMeta(SETUP_WEIGHT_KEY);
+  if (!raw) return;
+  const note = parseSetupWeight(raw);
+  const hasProfile = server.some((s) => s.kind === 'u' && s.data != null);
+  await getDb().withTransactionAsync(async () => {
+    if (note && hasProfile && note.user === (await getStoredAccount())?.userId) {
+      await getDb().runAsync('DELETE FROM body_weight WHERE date_iso = ? AND weight_kg = ?', [note.day, note.kg]);
+    }
+    await setMeta(SETUP_WEIGHT_KEY, '');
+  });
 }
 
 /**
  * Bring the server copy into this phone (see the file note). The caller clears MERGE_PENDING_KEY
  * when this worked; the next scan then sends what the phone has that is newer.
+ *
+ * `detailOnly` (R-1132 D3, the one time after an app update): the server's empty rows are left out, so nothing on this
+ * phone is deleted because of another phone (a "Start fresh" there leaves only empty rows).
+ * `settles`: this is the whole bring-back: MERGE_PENDING_KEY goes in the same job, so one asked for later stays.
+ * `sitting`: with `pulled`, the copySitting() from before that read. The merge writes nothing when it is not the same now.
  */
-export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[]): Promise<BringBack> {
+export async function bringBackCopy(now: () => number = Date.now, pulled?: ServerItem[], opts: { detailOnly?: boolean; settles?: boolean; sitting?: string | null } = {}): Promise<BringBack> {
   await initCloudCopySchema();
   if (await isDemoData()) return { ok: false, failure: 'demo' };
   // R-680: the saved copy never comes back while the member decides, or after Start fresh before the server moved it.
   if (await heldForRestore()) return { ok: false, failure: 'not-ready' };
+  const sitting = opts.sitting !== undefined ? opts.sitting : await copySitting();
+  // 'not-ready', never 'signed-out': that one would leave a "Sign in again" on an empty phone.
+  const ended: BringBack = { ok: false, failure: 'not-ready' };
+  if (sitting === null) return ended;
   let server = pulled;
   if (!server) {
     const r = await pullCopy();
-    if (!r.ok) return r;
+    if (!r.ok) return (await copySitting()) === sitting ? r : ended;
     server = r.data;
   }
-  const items = server;
+  if ((await copySitting()) !== sitting) return ended;
+  const items = opts.detailOnly ? server.filter((s) => s.data != null) : server;
   // A phone still on the welcome screen has no exercise library yet (start-up adds it with the
   // profile): add it first, so the sets come back onto the real library rows, with their types.
   const lib = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE catalog_key IS NOT NULL');
@@ -291,10 +383,22 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   }
   let plan: MergePlan | null = null;
   const applied = await ownWrite(async () => {
+    // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
+    if ((await copySitting()) !== sitting) return null;
     const db = getDb();
-    plan = planMerge(items, await readLocalItems(db), await readState(db), packHash, now());
-    return applyExclusive(plan);
+    if (!opts.detailOnly) await dropOtherSetupWeight(server);
+    // Read here, inside the job: a delete made while the copy was being read counts too.
+    plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
+    const done = await applyExclusive(plan);
+    // R-1132 D3: this phone now holds every set detail this version knows.
+    await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
+    if (opts.settles) await setMeta(MERGE_PENDING_KEY, '');
+    return done;
   });
+  if (!applied) {
+    console.warn('[cloud copy] the sign-in on this phone ended while the saved copy was read; nothing was written');
+    return ended;
+  }
   if (applied.exerciseIds.length > 0) {
     // Records are worked out from the sets that came back (the frozen record log). R-764: a failed rebuild
     // waits in the outbox and is tried again (logged); never throws.
@@ -361,8 +465,10 @@ export function copyNow(why: string, opts: { force?: boolean } = {}): Promise<vo
 
 async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
   running = true;
+  let sitting: string | null = null;
   try {
-    if (!(await getStoredAccount())) return;
+    sitting = await copySitting();
+    if (!sitting) return;
     // Audit FN-L4-phone-cloud-backup-ai-02: nothing of a member under 18 is saved on MettleUp's server.
     if (await profileUnder18()) return;
     // Never during a workout: a scan reads the whole history inside the write queue, and the
@@ -373,18 +479,32 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     if (!(await restoreGoesFirst(why))) return;
     const before = foreignSeen;
     let force = opts.force === true;
-    if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
+    // R-1132 D3: the first copy of an app that knows more set details: the saved copy comes back one time first. What
+    // changed here is queued before it (not sent yet), so Settings and "Start over" know what waits when it fails. Not
+    // with a merge pending: the copy records may be forgotten then, and old data would be queued as new.
+    const oldDetail = (await getMeta(COPY_DETAIL_KEY)) !== String(SET_DETAIL_VERSION);
+    if (oldDetail && (await getMeta(MERGE_PENDING_KEY)) !== '1') await scanCopy();
+    // Read after that scan: its safety rule may have asked for the full bring-back.
+    const mergePending = (await getMeta(MERGE_PENDING_KEY)) === '1';
+    if (mergePending || oldDetail) {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
-      const back = await bringBackCopy();
+      const back = await bringBackCopy(Date.now, undefined, { detailOnly: !mergePending, settles: mergePending, sitting });
       if (!back.ok) {
+        if (back.failure === 'signed-out') await setMeta(NEEDS_SIGN_IN_KEY, '1');
         console.warn(`[cloud copy] ${why}: bring-back first did not work (${back.failure}); nothing sent, tried again later`);
         return;
       }
-      await setMeta(MERGE_PENDING_KEY, '');
+      // The server answered: the sign-in works (perhaps nothing is left to send, which would clear this).
+      if ((await getMeta(NEEDS_SIGN_IN_KEY)) === '1') await setMeta(NEEDS_SIGN_IN_KEY, '');
       force = true;
       if (back.result.workouts + back.result.other + back.result.removed > 0) {
         const { useDashboard } = await import('@/store/dashboardStore');
         await useDashboard.getState().refresh().catch((e: unknown) => console.warn('[cloud copy] refresh after bring-back', e));
+      }
+      if (!mergePending && (await getMeta(MERGE_PENDING_KEY)) === '1') {
+        // A backup was restored while the details were read: its full bring-back is still to come, before anything is sent.
+        console.warn(`[cloud copy] ${why}: a full bring-back is asked for meanwhile; nothing sent, the next copy does it`);
+        return;
       }
     }
     const stamp = await dataStamp().catch((e: unknown): string | null => {
@@ -406,6 +526,9 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     console.warn(`[cloud copy] ${why}: failed; tried again later`, e);
   } finally {
     running = false;
+    // R-1132: someone signed in while this copy still ran; their own copy joined this one, so it starts now.
+    const after = await copySitting().catch(() => null);
+    if (sitting && after && after !== sitting) copySoon('signed in meanwhile', 1000, { force: true });
   }
 }
 
@@ -447,16 +570,21 @@ async function heldForRestore(): Promise<boolean> {
 async function restoreGoesFirst(why: string): Promise<boolean> {
   const account = await getStoredAccount();
   if (!account) return false;
+  const sitting = await copySitting();
   const marks = await restoreMarks(account.userId);
   if (marks.ask) return false;
   if (!marks.fresh) return true;
   const api = await copyApi();
-  const r: CopyAnswer<{ trashed: number }> = api.startFresh ? await api.startFresh(marks.fresh.at) : { ok: false, failure: 'not-ready' };
+  const r: CopyAnswer<{ trashed: number }> = api.startFresh ? await api.startFresh(marks.fresh.at, account.userId) : { ok: false, failure: 'not-ready' };
   if (!r.ok) {
     console.warn(`[cloud copy] ${why}: start fresh not ready (${r.failure}); nothing sent, tried again later`);
     return false;
   }
+  if ((await copySitting()) !== sitting) return false;
   console.log(`[cloud copy] start fresh: ${r.data.trashed} saved item(s) moved to the 7-day trash`);
+  // R-1132 D3: nothing to bring back now. A bring-back would find only the empty rows Start fresh left on the server,
+  // and those would delete today's body weight, just typed in on this phone.
+  await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
   await setMeta(FRESH_PENDING_KEY, '');
   return true;
 }
@@ -580,6 +708,24 @@ export interface CopyStatus {
   full: boolean;
   /** R-942: why the oldest waiting change waits (null = not tried yet). */
   reason: 'offline' | 'signed-out' | 'server' | 'refused' | null;
+  /** R-1132 D2: too long for the account, so on this phone only (null = none). */
+  tooLong: TooLong | null;
+  /** R-1132: the saved copy must come back before anything here is sent, so nothing says "saved" yet (null = no). */
+  mergePending: 'offline' | 'soon' | null;
+}
+
+/**
+ * R-1132: does this phone hold something that is surely or possibly not in the account and is not in the queue either?
+ * A bring-back that is still to come, or a change no scan has seen yet (the copy failed, waits for "Start fresh", or was
+ * already past its scan). For "Start over"; reads only.
+ */
+export async function hasUnqueuedChanges(): Promise<boolean> {
+  await initCloudCopySchema();
+  if (!(await getStoredAccount()) || (await isDemoData())) return false;
+  if ((await getMeta(MERGE_PENDING_KEY)) === '1') return true;
+  const db = getDb();
+  const p = planScan(await readLocalItems(db), await readState(db), Date.now());
+  return p.ops.length > 0 || p.needsMerge;
 }
 
 export async function copyStatus(): Promise<CopyStatus> {
@@ -591,5 +737,7 @@ export async function copyStatus(): Promise<CopyStatus> {
     needsSignIn: (await getMeta(NEEDS_SIGN_IN_KEY)) === '1',
     full: (await getMeta(COPY_FULL_KEY)) === '1',
     reason: await waitingReason(),
+    tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
+    mergePending: (await getMeta(MERGE_PENDING_KEY)) !== '1' ? null : readOffline ? 'offline' : 'soon',
   };
 }
