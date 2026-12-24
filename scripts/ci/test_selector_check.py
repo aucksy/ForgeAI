@@ -11,6 +11,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -236,11 +239,86 @@ class Variants(unittest.TestCase):
             self.assertIn('"Up next: "', out.read_text(encoding="utf-8"))
 
 
+class FastSameAnswer(unittest.TestCase):
+    """R-1174: the fast YAML reader answers like the slow one, and the slow one still decides when it cannot."""
+
+    FLOW = (FIX / "uat-rel-f438a-pick.yaml").read_text(encoding="utf-8")
+
+    def slow(self, text):
+        with mock.patch.object(yaml, "CSafeLoader", None, create=True):
+            return sc.flow_ids(text)
+
+    def test_both_readers_find_the_same_ids(self):
+        want = self.slow(self.FLOW)
+        self.assertGreater(len(want), 5)
+        self.assertEqual(sc.flow_ids(self.FLOW), want)
+
+    def test_a_fast_reader_that_fails_hands_over_to_the_slow_one(self):
+        def broken(stream):
+            raise RuntimeError("the fast reader stopped")
+        want = self.slow(self.FLOW)
+        with mock.patch.object(yaml, "CSafeLoader", broken, create=True):
+            self.assertEqual(sc.flow_ids(self.FLOW), want)
+
+    def test_the_slow_reader_says_what_is_wrong(self):
+        bad = "appId: x\n---\n- tapOn: {id: 'open\n"
+        with self.assertRaises(yaml.YAMLError) as slow:
+            self.slow(bad)
+        with self.assertRaises(yaml.YAMLError) as got:
+            sc.flow_ids(bad)
+        self.assertEqual(str(got.exception), str(slow.exception))
+
+    def test_the_fast_reader_is_used(self):
+        if not hasattr(yaml, "CSafeLoader"):
+            self.skipTest("this Python has no fast reader")
+        used, real = [], yaml.compose_all
+
+        def spy(text, Loader):
+            used.append(Loader)
+            return real(text, Loader=Loader)
+        with mock.patch.object(yaml, "compose_all", spy):
+            sc.flow_ids(self.FLOW)
+        self.assertEqual(used, [yaml.CSafeLoader])
+
+    def test_a_broken_iphone_flow_still_stops_here(self):
+        """No other check before the push reads the iPhone flows with PyYAML's own reader (review find 1)."""
+        for mark in ("\t", " "):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = sc.run({".maestro/ios/x.yaml": f"appId: com.mettleup.app\n---\n- tapOn:{mark}\"Settings\"\n"},
+                              " settings ", sc.id_index({}), {}, {}, {}, {}, {}, None)
+            self.assertEqual((code, "could not read its test ids (ScannerError)" in buf.getvalue()),
+                             (1, True) if mark == "\t" else (0, False), buf.getvalue())
+
+    def test_a_flow_only_the_slow_reader_refuses_is_refused_by_the_scroll_lint(self):
+        """The one exception of design D1, for an Android flow: the scroll lint and the syntax check refuse it."""
+        import flow_scroll_lint
+        import flow_syntax
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "tab.yaml"
+            p.write_text("appId: com.mettleup.app\n---\n- tapOn:\t\"Settings\"\n", encoding="utf-8")
+            ok = Path(d) / "fine.yaml"
+            ok.write_text(flow('- tapOn: "Settings"'), encoding="utf-8")
+            with mock.patch.dict(flow_scroll_lint.BROKEN, clear=True):
+                for f in (p, ok):
+                    flow_scroll_lint.flow_findings(f, set(), set(), set(), {})
+                self.assertEqual(list(flow_scroll_lint.BROKEN), ["tab.yaml"])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertNotEqual(flow_syntax.main(["--engine", "python", "--files", str(p)]), 0, buf.getvalue())
+                self.assertEqual(flow_syntax.main(["--engine", "python", "--files", str(ok)]), 0, buf.getvalue())
+
+
 class StillWorks(unittest.TestCase):
     def test_all_on_the_build_branch_exits_0(self):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
+        buf, reads, real = io.StringIO(), [], sc._read
+
+        def spy(root, dirs, exts):
+            reads.append(tuple(dirs))
+            return real(root, dirs, exts)
+        with contextlib.redirect_stdout(buf), mock.patch.object(sc, "_read", spy):
             code = sc.main(["--all"])
+        self.assertEqual(reads, [sc.ID_DIRS])  # R-1174: one read for the test ids and the variant notes
         self.assertEqual(code, 0, "\n".join(buf.getvalue().splitlines()[-30:]))
         self.assertTrue(re.match(r"selector check: \d+ flows, 0 missing, \d+ variant notes",
                                  buf.getvalue().splitlines()[-1]), buf.getvalue().splitlines()[-1])

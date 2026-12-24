@@ -4,10 +4,12 @@ Each round writes one file on the orphan branch tryout-results; a lookup matches
 the app key and the three versions are equal, whatever branch wrote it. A temp git repo with a local bare remote;
 seconds, no network.
 """
+import functools
 import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -35,31 +37,70 @@ def write(root, rel, text):
         f.write(text)
 
 
+def _slashes(path):
+    """A path as git writes it in its config: no backslash, so nothing is escaped there."""
+    return path.replace(os.sep, "/")
+
+
+@functools.lru_cache(maxsize=None)
+def _template():
+    """(folder, first commit) of one ready pair of repos, `remote.git` and `work`. R-1174: each test made its own pair
+    with 10 git starts: 2 s in the cloud, 166 s on the laptop. The folder goes at the end of the run."""
+    folder = tempfile.mkdtemp(prefix="tryout-template-")
+    unittest.addModuleCleanup(_remove, folder)
+    unittest.addModuleCleanup(_template.cache_clear)
+    remote, root = _slashes(os.path.join(folder, "remote.git")), os.path.join(folder, "work")
+    git(folder, "init", "-q", "--bare", remote)
+    git(folder, "init", "-q", "-b", "main", root)
+    git(root, "config", "user.email", "t@example.com")
+    git(root, "config", "user.name", "t")
+    git(root, "config", "core.autocrlf", "false")
+    git(root, "remote", "add", "origin", remote)
+    write(root, "apps/mobile/qa/uat-x.yaml", "appId: com.mettleup.app\n---\n- runFlow: sub-a.yaml\n")
+    write(root, "apps/mobile/qa/sub-a.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
+    write(root, "apps/mobile/qa/run-device-qa.sh", "echo qa\n")
+    write(root, "apps/mobile/qa/run-journeys.sh", "echo j\n")
+    write(root, "apps/mobile/src/a.ts", "export const a = 1\n")
+    write(root, ".maestro/ios/ios-x.yaml", "appId: com.mettleup.app\n---\n- runFlow:\n    file: sub/ios-s.yaml\n")
+    write(root, ".maestro/ios/sub/ios-s.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "one")
+    git(root, "push", "-q", "origin", "main")
+    return folder, git(root, "rev-parse", "HEAD")
+
+
+def _remove(folder):
+    """git's object files are read-only, and Windows does not delete such a file: make it writable, try again. A file
+    that still stays (a program holds it) never makes a test red."""
+    def again(func, path, _):
+        try:
+            os.chmod(path, stat.S_IWRITE)
+            func(path)
+        except (OSError, TypeError):  # TypeError: rmtree also reports os.open, which needs more than a path
+            pass
+    shutil.rmtree(folder, **{"onexc" if sys.version_info >= (3, 12) else "onerror": again})
+
+
 class Repo(unittest.TestCase):
+    """Each test gets its own copy of the pair."""
+
     def setUp(self):
-        self.tmp = tempfile.mkdtemp()
+        template, self.sha = _template()
+        self.tmp = os.path.join(tempfile.mkdtemp(), "pair")
+        shutil.copytree(template, self.tmp)
         self.remote = os.path.join(self.tmp, "remote.git")
         self.root = os.path.join(self.tmp, "work")
-        git(self.tmp, "init", "-q", "--bare", self.remote)
-        git(self.tmp, "init", "-q", "-b", "main", self.root)
-        git(self.root, "config", "user.email", "t@example.com")
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "core.autocrlf", "false")
-        git(self.root, "remote", "add", "origin", self.remote)
-        write(self.root, "apps/mobile/qa/uat-x.yaml", "appId: com.mettleup.app\n---\n- runFlow: sub-a.yaml\n")
-        write(self.root, "apps/mobile/qa/sub-a.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
-        write(self.root, "apps/mobile/qa/run-device-qa.sh", "echo qa\n")
-        write(self.root, "apps/mobile/qa/run-journeys.sh", "echo j\n")
-        write(self.root, "apps/mobile/src/a.ts", "export const a = 1\n")
-        write(self.root, ".maestro/ios/ios-x.yaml", "appId: com.mettleup.app\n---\n- runFlow:\n    file: sub/ios-s.yaml\n")
-        write(self.root, ".maestro/ios/sub/ios-s.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "one")
-        git(self.root, "push", "-q", "origin", "main")
-        self.sha = git(self.root, "rev-parse", "HEAD")
+        # The whole path: tryout_results.add() pushes from a linked work folder somewhere else.
+        conf = os.path.join(self.root, ".git", "config")
+        with open(conf, encoding="utf-8") as f:
+            text = f.read()
+        old = _slashes(os.path.join(template, "remote.git"))
+        self.assertEqual(text.count(old), 1, text)
+        with open(conf, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text.replace(old, _slashes(self.remote)))
 
     def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        _remove(os.path.dirname(self.tmp))
 
     def rec(self, test="apps/mobile/qa/uat-x.yaml", profile="owner", verdict="clean"):
         return {"test": test, "kind": "android", "profile": profile, "verdict": verdict, "faults": 0,
