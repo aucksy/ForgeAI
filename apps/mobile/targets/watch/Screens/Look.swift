@@ -9,7 +9,8 @@ enum Look {
   static let barCentre: CGFloat = 0.5
   static let barCentreSmall: CGFloat = 0.388
 
-  /// Real points on the watch: Apple's minimum, and the only smaller one, for "Previous workout ...".
+  /// Real points on the watch: Apple's minimum, and the only smaller one, for "Previous workout ..." with numbers that
+  /// are too wide also without their unit (`Words.previous`).
   static let smallest: CGFloat = 12
   static let smallestPrevious: CGFloat = 10.5
 
@@ -29,6 +30,7 @@ enum Look {
   /// The set page takes the first of these that leaves `apart` between its groups: the height of the boxes, the largest
   /// number in them, and the height of Done.
   static let setSteps: [(box: CGFloat, number: CGFloat, done: CGFloat)] = [
+    (box: 66, number: 36, done: 48),
     (box: 62, number: 36, done: 48),
     (box: 58, number: 34, done: 48),
     (box: 54, number: 32, done: 48),
@@ -38,8 +40,9 @@ enum Look {
 
   /// Real points on the watch: no main button is lower, also on the small watch.
   static let lowestButton: CGFloat = 38
-  /// The unit under a number stays this far from the line around its box.
-  static let unitUp: CGFloat = 3
+  /// The number and its unit stand this much over the middle of their box: the "g" of "kg" and the "p" of "reps" go
+  /// under the line, the number has air of its own at the top.
+  static let unitUp: CGFloat = 1.5
 
   /// The bottom margin of a page with the edge line, and the side margin of its words.
   static let bottomWithLine: CGFloat = 16
@@ -143,7 +146,7 @@ struct Paint {
   var pickedFill: Color { dim ? .clear : Color(rgb: 0x2A1A12) }
 
   /// A round or wide button: filled when bright, only a line when dim.
-  var buttonFill: Color { dim ? .clear : Color(rgb: 0x1C1C1C) }
+  var buttonFill: Color { dim ? .clear : Color(rgb: 0x2A2A2A) }
   var buttonLine: Color { dim ? Color(rgb: 0x4A4A4A) : .clear }
   /// "−15s" and "+15s": lighter than `grey`, so they do not look switched off.
   var buttonGrey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xD0D0D0) }
@@ -151,7 +154,7 @@ struct Paint {
   /// The mark on Done, when Done works and when it is grey.
   var doneFill: Color { dim ? .clear : Color(rgb: 0xF26B2A) }
   var doneMark: Color { dim ? Color(rgb: 0x7A7A7A) : .black }
-  var greyMark: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0x6A6A6A) }
+  var greyMark: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0x808080) }
 
   /// The line around the glass: the part that is gone. None on the dim screen.
   var track: Color? { dim ? nil : Color(rgb: 0x242424) }

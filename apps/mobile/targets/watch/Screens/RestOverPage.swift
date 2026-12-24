@@ -45,12 +45,14 @@ private struct RestOverBody: View {
   }
 
   private var lines: [Line] {
-    // The numbers are the largest words. Without numbers "Rest over" is.
+    // The numbers are the largest words. Without numbers "Rest over" is. Before another exercise its name says more
+    // than "Rest over", so there the name is the larger one of the two.
+    let title: CGFloat = face.goal.isEmpty ? 34 : (face.name.isEmpty ? 20 : 16)
     var all = [
       Line(
         gap: 0,
         words: Words(
-          "restOver", WatchWords.restOver, size: screen.c(face.goal.isEmpty ? 34 : 20),
+          "restOver", WatchWords.restOver, size: screen.c(title),
           weight: paint.weight(.extrabold), color: ink, room: room))
     ]
     if !face.status.isEmpty {
@@ -80,9 +82,9 @@ private struct RestOverBody: View {
   }
 
   private var previous: Words {
-    Words(
+    Words.previous(
       "previous", face.previous, size: screen.c(14), weight: paint.weight(.semibold), color: second,
-      room: screen.width - screen.c(22), least: Look.smallestPrevious)
+      room: screen.width - screen.c(22))
   }
 
   /// The previous numbers are a long line at the bottom, where the edge line goes round the corner. The page goes up

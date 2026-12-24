@@ -81,10 +81,18 @@ class Facts(unittest.TestCase):
         near = page(fact("6Box", [12, 100, 43, 46]), fact("7Box", [59, 100, 43, 46]), fact("8Box", [12, 152, 43, 46]))
         self.assertEqual(wp.calm(near), ["6Box and 7Box: 4.0 points between two buttons, at least 5.5"])
 
-    def test_48_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (48, 48, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-5:], ("W47-new-exercise-b", "W48-long-name-b", "W49-effort-b", "W50-rest-long-name-a",
-                                           "W51-rest-long-name-b"))
+    def test_words_too_small_and_next_too_near_the_buttons(self):
+        """Run 51566415937, 40 mm: "Previous workout" at 10.5 points, and "Next: ..." 3.6 over the two buttons."""
+        self.assertEqual(wp.small(page(NAME, dict(fact("previous", [8, 170, 146, 13], "Previous workout"), size=10.5))),
+                         ["previous: 10.5 points, at least 12"])
+        line, plus = fact("next", [12, 120, 138, 19], "Next: 142.5 lb × 12 ›"), fact("plusBox", [85, 142.6, 63, 38])
+        self.assertEqual(wp.small(page(line, plus)), ["next stands 3.6 points over plusBox, at least 7.5"])
+        self.assertEqual(wp.small(page(line, dict(plus, frame=[85, 147, 63, 38]))), [], "8 points are enough")
+        self.assertEqual(wp.small(page(line, fact("minusBox", [11, 80, 40, 40]))), [], "a button over it is another matter")
+
+    def test_56_names_each_one_time_his_two_first_and_the_looks_of_24_dec_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (56, 56, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-3:], ("W56-drop-set-b", "W57-rest-over-long-name", "D47-new-exercise-b"))
 
     def test_a_run_can_take_only_the_named_pictures_and_watches(self):
         names, watches = wp.chosen("W01, W13,W46", "40mm,46mm")

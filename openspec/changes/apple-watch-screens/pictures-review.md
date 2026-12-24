@@ -69,4 +69,21 @@ Two fresh critics (a screen critic; a design director with the impeccable critiq
 | How hard was it? | 4, 5 / 6 | **One says yes**: the grid | One grey, 6 pt between, version B |
 | Dim pages | - / 8 and 7 | No | They follow |
 
-Both critics pick rest B. Repairs: design.md 4a, "Repair round". New pictures: run ____.
+Both critics pick rest B. Repairs: design.md 4a, "Repair round". New pictures: run 51566415937 (24 Dec 2026, 16:03 to 16:11, commit 39f2e9765, green, 16 pages on 40 and 46 mm).
+
+## The calm look after the first repair (run 51566415937)
+
+Two new critics (a screen critic; a design director), who did not know which version is my pick. Marks out of 10, calm and quick, 40 mm (critic 1 / critic 2):
+
+| Page | Old | A | B |
+|---|---|---|---|
+| Next set | 4, 6 | 8, 8 / 8, 8 | the same page |
+| New exercise, warm-up | 2, 4 | 5, 6 / 6, 6 | 8, 8 / 8, 8 |
+| Long name, warm-up | 1, 3 | **3, 4 / 3, 4: he would refuse it** | 6, 7 / 6, 7 |
+| Rest | 3, 5 | **5, 6 / 4, 6: he would refuse it** | 8, 9 / 7, 9 |
+| Rest, long name | - | 3, 5 / 2, 5 | 5, 7 / 5, 7 |
+| Rest, second page | - | - | 8, 6 / 9, 8 |
+| Rest over | 4, 5 | 8, 9 / 8, 9 | the same page |
+| How hard was it? | 3, 5 | 5, 6 / 5, 6 | 7, 7 / 7, 8 |
+
+"Ready to show him: no" from both: first repair B. The finds and what I did with each: design.md 4a, "Second repair round". Eight pictures more, which both critics missed: D14 and D47 (dim pages of B), W52 rest before another exercise, W53 a warm-up comes next with a long name, W54 "Check strap", W55 all sets done, W56 drop set, W57 rest over with a long name. New pictures: run ____.

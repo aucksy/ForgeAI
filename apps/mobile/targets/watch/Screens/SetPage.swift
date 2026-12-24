@@ -126,10 +126,10 @@ private struct SetPageBody: View {
     return (words: words, height: max(old.height, isTip ? 0 : words.height))
   }
 
+  /// Not wider than the boxes under it.
   private func quiet(_ text: String) -> Words {
-    Words(
-      "third", text, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey, room: room,
-      least: Look.smallestPrevious)
+    Words.previous(
+      "third", text, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey, room: blocks)
   }
 
   /// The dim screen does not say "Turn the crown" and has no tip: nothing can be tapped or turned there.

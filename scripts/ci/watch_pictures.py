@@ -5,8 +5,8 @@
     python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder> [--only W01,W13] [--sizes 40mm,46mm]
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
-(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 43 pictures of each (or only the ones that are named). The app writes one line
-"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Eight checks read
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 56 pictures of each (or only the ones that are named). The app writes one line
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Nine checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
@@ -34,14 +34,16 @@ NAMES = FIRST + (
     "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
     "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
     "W45-rest-over-new-exercise", "W46-rest-b-second-page", "W47-new-exercise-b", "W48-long-name-b", "W49-effort-b",
-    "W50-rest-long-name-a", "W51-rest-long-name-b")
+    "W50-rest-long-name-a", "W51-rest-long-name-b", "D14-rest-b", "W52-rest-b-new-exercise", "W53-rest-b-warm-up-next",
+    "W54-rest-b-check-strap", "W55-rest-b-all-sets-done", "W56-drop-set-b", "W57-rest-over-long-name", "D47-new-exercise-b")
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
-CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm"
+CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK, CALM, SMALL = "cut", "clash", "edge", "alone", "clock", "corner", "ink", "calm", "small"
 MOST_LINES, CLEAR, HEAP, FINGER = 5, 6, 3, 5.5                # design.md section 4a: lines of words on a page, and a clear space between groups (c)
+LEAST_WORDS, UNDER_NEXT = 11.4, 7.5     # real points: the smallest words, and the space from "Next: ..." down to a button
 FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
 
 
@@ -186,6 +188,18 @@ def calm(facts: dict) -> list[str]:
     return found
 
 
+def small(facts: dict) -> list[str]:
+    """Two critics (run 51566415937) found what no check said: words that are too small for an arm's length, and "Next"
+    (a tap ends the rest) so near to the buttons under it that a wet finger hits the wrong one."""
+    found = [f'{f["tag"]}: {f["size"]:.1f} points, at least 12' for f in texts(facts) if f["size"] < LEAST_WORDS]
+    for line in (f for f in facts["facts"] if f["tag"] == "next"):
+        for box in (f for f in facts["facts"] if f["tag"].endswith("Box")):
+            wide, high = overlap(line["frame"], box["frame"])
+            if wide > 0 and box["frame"][1] > line["frame"][1] and -high < UNDER_NEXT:
+                found.append(f'next stands {-high:.1f} points over {box["tag"]}, at least {UNDER_NEXT}')
+    return found
+
+
 def clock(img, facts: dict) -> tuple[list[str], dict]:
     """Apple's clock: the bright pixels in the top right 45% of the band T that belong to nothing of ours."""
     grey, scale, band = luminance(img), img.width / facts["width"], facts["T"]
@@ -219,7 +233,7 @@ def corner(square, rounded) -> int:
 def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
     """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
     finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: [],
-             CALM: calm(facts)}
+             CALM: calm(facts), SMALL: small(facts)}
     finds[INK] = [f"nothing is drawn where {tag} should stand" for tag in no_ink(square, facts)]
     seen: dict = {"T": facts["T"], "clock": None}
     if FULL_PAGE_PART not in name:

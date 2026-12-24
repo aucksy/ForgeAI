@@ -287,6 +287,21 @@ struct Words: View {
   }
 }
 
+extension Words {
+  /// "Previous workout 20 kg × 15" in one line of at least 12 points. When that is too wide (the small watch), the unit
+  /// goes; it stands beside the numbers of this set. Only then the letters get smaller.
+  static func previous(
+    _ tag: String, _ text: String, size: CGFloat, weight: Weight, color: Color, room: CGFloat
+  ) -> Words {
+    let start = max(size, Look.smallest)
+    let whole = Words(tag, text, size: start, weight: weight, color: color, room: room)
+    if !whole.fit.cut { return whole }
+    return Words(
+      tag, WatchWords.withoutUnit(text), size: start, weight: weight, color: color, room: room,
+      least: Look.smallestPrevious)
+  }
+}
+
 // MARK: - Small parts that more pages use
 
 /// One of Apple's symbols.
@@ -330,12 +345,15 @@ struct Plate: View {
 /// A button. On the dim screen a tap only wakes the watch, so nothing happens.
 struct Tap<Label: View>: View {
   let spoken: String
+  /// How far the tap area goes out of the drawn part, in points: half of the gap to the next button, so no tap is lost.
+  let reach: CGFloat
   let action: () -> Void
   let label: Label
   @Environment(\.isLuminanceReduced) private var dim
 
-  init(_ spoken: String, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+  init(_ spoken: String, reach: CGFloat = 0, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
     self.spoken = spoken
+    self.reach = reach
     self.action = action
     self.label = label()
   }
@@ -346,15 +364,17 @@ struct Tap<Label: View>: View {
     } label: {
       label
     }
-    .buttonStyle(PressLook())
+    .buttonStyle(PressLook(reach: reach))
     .accessibilityLabel(Text(verbatim: spoken))
   }
 }
 
 struct PressLook: ButtonStyle {
+  var reach: CGFloat = 0
+
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .contentShape(Rectangle())
+      .contentShape(Rectangle().inset(by: -reach))
       .opacity(configuration.isPressed ? 0.6 : 1)
   }
 }
@@ -370,11 +390,16 @@ struct TopWords: View {
     let row = screen.c(24)
     words
       .frame(height: row)
-      .offset(x: screen.c(side), y: screen.clockMiddle - row / 2)
+      .offset(x: screen.c(side), y: screen.clockMiddle - row / 2 - screen.c(TopLine.up))
   }
 }
 
-/// The heart rate on the line of Apple's clock: set page, effort page and "Not saved".
+enum TopLine {
+  /// The letters of our font stand this much lower in their box than Apple's: with it both stand on one line.
+  static let up: CGFloat = 1
+}
+
+/// The heart rate on the line of Apple's clock: set page, effort page, rest page (look B) and "Not saved".
 struct TopHeart: View {
   let heart: Heart
   let screen: Screen
@@ -386,7 +411,7 @@ struct TopHeart: View {
     let row = screen.c(24)
     HStack(spacing: screen.c(4)) {
       Mark(tag: "heartMark", name: paint.dim ? "heart" : "heart.fill", size: screen.c(11), color: paint.accent)
-      words
+      words.offset(y: -screen.c(TopLine.up))
     }
     .fixedSize()
     .frame(height: row)

@@ -37,6 +37,8 @@ enum WatchWords {
 
   // MARK: Rest
 
+  /// Before the small countdown of the second page: beside Apple's clock two times alone look like two clocks.
+  static let restTitle = "Rest"
   static let minus15 = "−15s"
   static let plus15 = "+15s"
   static let minus15Spoken = "15 seconds less"
@@ -174,6 +176,13 @@ extension WatchWords {
   static func previous(_ last: String) -> String {
     let text = trimmed(last)
     return text.isEmpty ? "" : "Previous workout \(text)"
+  }
+
+  /// "Previous workout 20 kg × 15" as "Previous workout 20 × 15", for a small watch: the unit stands beside the numbers
+  /// of this set. "24 kg" with no reps keeps its unit.
+  static func withoutUnit(_ line: String) -> String {
+    line.replacingOccurrences(of: " kg \(times) ", with: " \(times) ")
+      .replacingOccurrences(of: " lb \(times) ", with: " \(times) ")
   }
 
   /// "1:23", "0:05", "10:00"; an hour or more reads "1:02:03".

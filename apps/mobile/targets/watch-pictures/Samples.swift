@@ -35,7 +35,9 @@ enum Samples {
     case "W33-long-name-new-warm-up":
       return set(
         row(longName, "Warm-up 1 of 2", last: "137.5 lb × 10", w: 137.5, r: 10, warm: true), unit: "lb", isNew: true)
-    case "W47-new-exercise-b":
+    case "W56-drop-set-b":
+      return set(row("Bench Press", "Set 3 of 3 · drop", last: "15 kg × 10", w: 15, r: 12), moved: true)
+    case "W47-new-exercise-b", "D47-new-exercise-b":
       return set(
         row("Squat", "Warm-up 1 of 2", last: "20 kg × 10", w: 20, r: 10, warm: true), isNew: true, moved: true)
     case "W48-long-name-b":
@@ -66,6 +68,20 @@ enum Samples {
     case "W51-rest-long-name-b":
       return .rest(
         rest(name: longName, previous: WatchWords.previous("137.5 lb × 10"), next: heavySet, look: .big))
+    case "D14-rest-b":
+      return .rest(rest(seconds: 60, look: .big))
+    case "W52-rest-b-new-exercise":
+      return .rest(
+        rest(
+          name: otherExercise.title, previous: WatchWords.previous(otherExercise.last), next: otherExercise, look: .big))
+    case "W53-rest-b-warm-up-next":
+      return .rest(rest(name: longName, previous: WatchWords.previous("137.5 lb × 10"), next: warmUp, look: .big))
+    case "W54-rest-b-check-strap":
+      return .rest(rest(heart: .checkStrap, look: .big))
+    case "W55-rest-b-all-sets-done":
+      return .rest(
+        rest(
+          name: WatchWords.allSetsDoneShort, previous: "", status: WatchWords.tapFinish, next: nil, look: .big))
     case "W15-rest-check-strap":
       return .rest(rest(heart: .checkStrap))
     case "W16-rest-no-heart-no-steps":
@@ -90,6 +106,12 @@ enum Samples {
         RestOverFace(
           name: otherExercise.title, kind: WatchWords.kindOfSet(otherExercise),
           previous: WatchWords.previous(otherExercise.last), goal: otherExercise.goal, status: "", left: 0.8))
+
+    case "W57-rest-over-long-name":
+      return .restOver(
+        RestOverFace(
+          name: heavySet.title, kind: "", previous: WatchWords.previous(heavySet.last), goal: heavySet.goal, status: "",
+          left: 0.8))
 
     // MARK: Messages
     case "W22-not-saved":
@@ -179,6 +201,9 @@ enum Samples {
   /// The widest numbers of a rest page.
   private static let heavySet = row(
     longName, "Set 3 of 4", last: "137.5 lb × 10", goal: "142.5 lb × 12", w: 142.5, r: 12)
+  /// The most words that can stand on a rest page: a long name, and "Next: warm-up, ..." in two lines.
+  private static let warmUp = row(
+    longName, "Warm-up 2 of 2", last: "137.5 lb × 10", goal: "137.5 lb × 10", w: 137.5, r: 10, warm: true)
   private static let otherExercise = row(
     "Incline Dumbbell Press", "Set 1 of 3", last: "20 kg × 12", goal: "22.5 kg × 11", w: 22.5, r: 11)
 

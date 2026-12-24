@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The rest between two sets. It draws only from `face.now` and holds no clock of its own; on the dim screen Apple
-/// writes the countdown itself. Look A has everything on one page; look B has a larger countdown and a second page.
+/// writes the countdown itself. Look A has everything on one page; look B has a larger countdown, the heart rate at its
+/// place of the set page, two wide buttons, and a second page.
 struct RestPage: View {
   let face: RestFace
   var onMinus: () -> Void = {}
@@ -41,7 +42,9 @@ private struct RestPageBody: View {
       switch face.look {
       case .all: pageA
       case .big: pageB
-      case .more: secondPageOfB
+      case .more:
+        // The dim screen does not draw each second, so it shows the page where Apple writes the countdown.
+        if paint.dim { pageB } else { secondPageOfB }
       }
     }
     .frame(width: screen.width, height: screen.room, alignment: .top)
@@ -53,6 +56,7 @@ private struct RestPageBody: View {
   private var pageA: some View {
     VStack(spacing: 0) {
       nameRow
+      if nameWords.fit.lines.count > 1 { Gap(screen.c(6)) }
       countdownRow(size: 45) {
         if !paint.dim {
           circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, action: onMinus)
@@ -70,34 +74,57 @@ private struct RestPageBody: View {
     }
   }
 
-  /// The countdown from side to side; the two buttons in the corners, with the heart rate between them.
+  /// The countdown from side to side, what comes next, and two wide buttons. The heart rate stands on the line of
+  /// Apple's clock: between the two buttons "−15s 132 +15s" would look like a number that they change.
   private var pageB: some View {
-    let button = max(screen.c(44), Look.lowestButton)
-    return VStack(spacing: 0) {
-      nameRow
-      countdownRow(size: Self.bigCountdown) {
-        if !paint.dim { pageDots.position(x: screen.c(194), y: screen.c(Self.bigCountdown / 2)) }
-      }
-      Spacer(minLength: 0)
-      orangeLine
-      if !face.status.isEmpty { quietLine }
-      Spacer(minLength: 0)
-      ZStack {
-        if !paint.dim {
-          circle("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, size: button, action: onMinus)
-            .position(x: screen.c(42), y: button / 2)
-          circle("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, size: button, action: onPlus)
-            .position(x: screen.c(166), y: button / 2)
+    let button = buttonOfB
+    let countdown = countdownOfB(above: button)
+    return ZStack(alignment: .topLeading) {
+      VStack(spacing: 0) {
+        nameRow
+        countdownRow(size: countdown) {
+          if !paint.dim { pageDots.position(x: screen.c(194), y: screen.c(countdown / 2)) }
         }
-        if let heart = face.heart { heartRow(heart) }
+        // The countdown has air of its own under its numbers: so one part over the orange line, and two parts under it.
+        Spacer(minLength: 0)
+        orangeLine
+        if !face.status.isEmpty { quietLine }
+        Spacer(minLength: 0)
+        Spacer(minLength: 0)
+        HStack(spacing: gapOfB) {
+          if !paint.dim {
+            wide("minus", WatchWords.minus15, spoken: WatchWords.minus15Spoken, height: button, action: onMinus)
+            wide("plus", WatchWords.plus15, spoken: WatchWords.plus15Spoken, height: button, action: onPlus)
+          }
+        }
+        .frame(width: screen.width, height: button)
+        Gap(screen.c(Self.bottomOfB))
       }
-      .frame(width: screen.width, height: button)
-      Gap(screen.c(18))
+      .frame(width: screen.width, height: screen.room)
+      if let heart = face.heart { TopHeart(heart: heart, screen: screen, paint: paint, side: Self.sideOfTop) }
     }
   }
 
-  /// The countdown of look B, in c.
-  private static let bigCountdown: CGFloat = 66
+  /// In c: under the two buttons, and left of the words on the line of Apple's clock, where the edge line goes round
+  /// the corner.
+  private static let bottomOfB: CGFloat = 18
+  private static let sideOfTop: CGFloat = 38
+
+  /// In points: the height of the two buttons, and the gap between them.
+  private var buttonOfB: CGFloat { max(screen.c(44), Look.lowestButton) }
+  private var gapOfB: CGFloat { max(screen.c(8), 8) }
+
+  /// The first of these sizes (c) that leaves 15 free for the gaps over and under the orange line. A long name, a warm-up
+  /// that comes next, or "Tap Finish on your phone" makes the countdown smaller, never the gaps. A dim page takes the
+  /// size of the bright one, so nothing jumps.
+  private func countdownOfB(above button: CGFloat) -> CGFloat {
+    var words = nameHeight
+    if !face.line.isEmpty { words += orangeWords(paint.accent).height }
+    if !face.status.isEmpty { words += screen.c(Look.near) + statusWords.height }
+    let free = screen.room - words - button - screen.c(Self.bottomOfB)
+    let sizes: [CGFloat] = [66, 60, 56, 50, 44, 38]
+    return sizes.first { screen.c($0 + 15) <= free + 0.01 } ?? 38
+  }
 
   /// One turn of the crown down: the previous numbers and the steps, large. The countdown stays, small, at the top.
   private var secondPageOfB: some View {
@@ -115,12 +142,12 @@ private struct RestPageBody: View {
         Gap(screen.c(Look.bottomWithLine))
       }
       .frame(width: screen.width, height: screen.room)
-      Words(
-        "countdown", clockText, size: screen.c(20), weight: paint.weight(.bold), color: paint.accent,
-        room: screen.c(80), line: Look.tight, equalWidth: true
-      )
-      .offset(x: screen.c(38), y: screen.clockMiddle - screen.c(10))
-      if !paint.dim { pageDots.position(x: screen.c(194), y: screen.room / 2) }
+      TopWords(
+        words: Words(
+          "countdown", "\(WatchWords.restTitle) \(clockText)", size: max(screen.c(16), Look.smallest),
+          weight: paint.weight(.bold), color: paint.accent, room: screen.c(92), line: Look.tight, equalWidth: true),
+        screen: screen, side: Self.sideOfTop)
+      pageDots.position(x: screen.c(194), y: screen.room / 2)
     }
   }
 
@@ -154,19 +181,24 @@ private struct RestPageBody: View {
 
   // MARK: The name, or the pill for 2 seconds
 
-  @ViewBuilder private var nameRow: some View {
-    // A name that is too long for one line takes two lines of 12 points, so no name is cut.
-    let name = Words(
+  /// A name that is too long for one line takes two smaller lines, so no name is cut.
+  private var nameWords: Words {
+    Words(
       "name", face.name, size: screen.c(17), weight: paint.nameWeight(.bold), color: paint.ink, room: room, lines: 2,
-      sizeOfMany: Look.smallest)
+      sizeOfMany: screen.c(14))
+  }
+
+  private var nameHeight: CGFloat { max(screen.c(26), nameWords.height) }
+
+  private var nameRow: some View {
     ZStack {
       switch face.pill {
-      case .none: name
+      case .none: nameWords
       case .saved: pill(WatchWords.saved)
       case .savedOnWatch: pill(WatchWords.savedOnWatch)
       }
     }
-    .frame(height: max(screen.c(26), name.height))
+    .frame(height: nameHeight)
   }
 
   private func pill(_ text: String) -> some View {
@@ -238,14 +270,14 @@ private struct RestPageBody: View {
 
   private func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
-  /// `size` in points; nil = the smaller button beside the countdown of page A.
+  /// The round button beside the countdown of page A.
   private func circle(
-    _ tag: String, _ text: String, spoken: String, size: CGFloat? = nil, action: @escaping () -> Void
+    _ tag: String, _ text: String, spoken: String, action: @escaping () -> Void
   ) -> some View {
-    let wide = size ?? screen.c(40)
+    let size = screen.c(40)
     return Tap(spoken, action: action) {
       ZStack {
-        Plate(tag: tag + "Box", width: wide, height: wide, corner: wide / 2, fill: paint.buttonFill)
+        Plate(tag: tag + "Box", width: size, height: size, corner: size / 2, fill: paint.buttonFill)
         Words(
           tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.buttonGrey, room: screen.c(38),
           inside: tag + "Box")
@@ -254,20 +286,40 @@ private struct RestPageBody: View {
     }
   }
 
+  /// One of the two buttons at the bottom of page B. Their outer ends follow the round corner of the edge line.
+  private func wide(
+    _ tag: String, _ text: String, spoken: String, height: CGFloat, action: @escaping () -> Void
+  ) -> some View {
+    let side = screen.c(42) - height / 2
+    let width = (screen.width - 2 * side - gapOfB) / 2
+    return Tap(spoken, action: action) {
+      ZStack {
+        Plate(tag: tag + "Box", width: width, height: height, corner: height / 2, fill: paint.buttonFill)
+        Words(
+          tag, text, size: screen.c(17), weight: paint.weight(.bold), color: paint.ink, room: width - screen.c(16),
+          inside: tag + "Box")
+      }
+    }
+  }
+
   // MARK: The quiet line: the previous numbers, or what to do when all sets are done
 
   @ViewBuilder private var quietLine: some View {
     if !face.status.isEmpty {
       Gap(screen.c(Look.near))
-      Words(
-        "status", face.status, size: screen.c(14), weight: paint.weight(.semibold), color: paint.grey, room: room,
-        lines: 2)
+      statusWords
     } else if !face.previous.isEmpty {
       Gap(screen.c(Look.near))
-      Words(
+      Words.previous(
         "previous", face.previous, size: screen.c(14), weight: paint.weight(.medium), color: paint.grey,
-        room: roomOfPrevious, least: Look.smallestPrevious)
+        room: roomOfPrevious)
     }
+  }
+
+  private var statusWords: Words {
+    Words(
+      "status", face.status, size: screen.c(14), weight: paint.weight(.semibold), color: paint.grey, room: room,
+      lines: 2)
   }
 
   // MARK: The orange line
@@ -282,9 +334,12 @@ private struct RestPageBody: View {
       } label: {
         Color.clear
       }
+      // On page B the two buttons stand under it: there the tap area grows up, over the countdown, and ends 6 points
+      // or more above them.
       .buttonStyle(
         OrangeLook(
-          words: { pressed in orangeWords(pressed ? .white : paint.accent) }, above: screen.c(8), below: screen.c(14)))
+          words: { pressed in orangeWords(pressed ? .white : paint.accent) },
+          above: screen.c(face.look == .all ? 8 : 22), below: screen.c(face.look == .all ? 14 : 3)))
       .accessibilityLabel(Text(verbatim: WatchWords.endRestSpoken))
     }
   }

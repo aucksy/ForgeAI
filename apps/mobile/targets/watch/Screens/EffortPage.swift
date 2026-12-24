@@ -46,10 +46,10 @@ struct EffortPage: View {
       Spacer(minLength: 0)
       Tap(WatchWords.skip, action: onSkip) {
         Words(
-          "skip", WatchWords.skip, size: screen.c(16), weight: paint.weight(.bold), color: paint.buttonGrey,
+          "skip", WatchWords.skip, size: screen.c(16), weight: paint.weight(.bold), color: paint.ink,
           room: screen.c(72)
         )
-        .frame(width: screen.c(120), height: screen.c(26))
+        .frame(width: screen.c(120), height: screen.c(24))
         // The tap area goes down to the bottom of the glass.
         .padding(.bottom, screen.c(12))
       }
@@ -78,7 +78,10 @@ struct EffortPage: View {
     let tag = "effort\(text)"
     let spoken = Self.word(effort)
     let word = face.moved ? "" : spoken
-    return Tap(spoken.isEmpty ? text : "\(text), \(spoken)", action: { onEffort(effort) }) {
+    // The gap belongs to the two buttons beside it: on the small watch a place is then 37 × 43 for the finger.
+    return Tap(
+      spoken.isEmpty ? text : "\(text), \(spoken)", reach: Self.gap(screen) / 2, action: { onEffort(effort) }
+    ) {
       ZStack {
         // One grey for all: a coloured button would look already chosen.
         Plate(tag: tag + "Box", width: width, height: height, corner: screen.c(14), fill: paint.buttonFill)
