@@ -1050,9 +1050,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Move {n} earlier {old} visits (since {day}) to {new} too': '{old} ki {n} purani visits ({day} se) ko bhi {new} mein daalo',
   'Move 1 earlier {old} visit ({day}) to {new} too': '{old} ki 1 purani visit ({day}) ko bhi {new} mein daalo',
   'Tick this only if {old} was picked by mistake. If you do not tick it, this visit stays with {old}. You may not be able to undo this later.':
-    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh visit {old} mein hi rahegi. Baad mein ise wapas karna shayad mumkin na ho.',
+    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh visit {old} mein hi rahegi. Baad mein ise shayad wapas nahi kar payenge.',
   'Tick this only if {old} was picked by mistake. If you do not tick it, these {n} visits stay with {old}. You may not be able to undo this later.':
-    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh {n} visits {old} mein hi rahengi. Baad mein ise wapas karna shayad mumkin na ho.',
+    'Ise tabhi tick karein jab {old} galti se chuna gaya tha. Tick nahi karenge to yeh {n} visits {old} mein hi rahengi. Baad mein ise shayad wapas nahi kar payenge.',
   'Saved. 1 {old} visit moved to {new}.': 'Save ho gaya. {old} ki 1 visit {new} mein chali gayi.',
   'Saved. {n} {old} visits moved to {new}.': 'Save ho gaya. {old} ki {n} visits {new} mein chali gayin.',
   'Pass visit': 'Pass visit',
