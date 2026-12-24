@@ -25,7 +25,7 @@ Closed 23 Dec 2026, 16:00 IST. "Proven" = seen in a real cloud run. "Real work" 
 | One end line for each test part, one crash line for each piece | proven | Android run 51265558011: 119 parts, 10 clean crash scans |
 | Update keeps a saved workout, Android | proven as a try-out | 51238211191; the first real release runs it for real |
 | Update keeps a saved workout, iPhone | proven both ways | green 51252899367 and 51285380212; red on purpose without the workout 51252904949 |
-| The amount a member sees when the desk asks to pay (journey J8) | proven | 51265576337 |
+| The amount a member sees when the desk asks to pay (journey J8) | proven; its panel step has old words since 24 Dec | 51265576337. On 24 Dec, run 51493650491 was red at step 3: the panel was right ("Booked, not started"), the test waited for "Still to pay". J1 to J6 passed. The Admin chat repairs the test |
 | Follow-up fixes: last run after a second lost tap, link prompt, "In use" wait, refused download, push checks | on main since 16:40 (b5721a345) | iPhone run 51304022889 green with no second try; code checks 51315263990. The new try after a refused download has not been needed in the cloud yet |
 | Release check: one must-pass list, items of this release, his go-or-stop list | real work | the first night round after the landing, then the first release |
 | Release run without repeated tests | real work | the next release tag |
