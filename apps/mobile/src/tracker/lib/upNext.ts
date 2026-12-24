@@ -5,7 +5,7 @@
  * (`plans/todayPlan` via `services/todayService`, the same the widgets, reminders, app-icon
  * shortcuts and every Start button read) and adds no rule of its own. First that holds wins:
  *  - a workout is open → "Workout in progress · Pull 1 · 3 sets done" with Resume / Discard
- *    (an edit of a saved workout: "Editing a workout" with Resume editing / Discard changes);
+ *    (R-1145: open since an earlier day, the line starts with "Started 3 Mar"; an edit of a saved workout: "Editing a workout" with Resume editing / Discard changes);
  *  - the routine was done today → "Done today: Push 1 ✓", "Next: Pull 1", Start Pull 1;
  *  - a routine is up next → "Up next: Pull 1", "from Push Pull Legs · 6 exercises · Lat
  *    Pulldown first", Start and See exercises;
@@ -14,6 +14,7 @@
  * With a weekly goal set: "This week: 2 of 4 workouts". On an empty app (no workout ever, no
  * demo, nothing open) the import offer shows ("Moving from Hevy or Strong?").
  */
+import { tinyDateWithYear, toISO } from '@/lib/date';
 import { countWord } from '@/lib/words';
 import { fromFolder } from '@/tracker/lib/folderWords';
 
@@ -46,8 +47,8 @@ export interface UpNextToday {
 export interface UpNextInput {
   /** The shared answer; null while it loads or when the read failed. */
   today: UpNextToday | null;
-  /** A live workout (not an edit, not a past log being typed): its name and counts line. */
-  open: { name: string | null; countsLine: string } | null;
+  /** A live workout (not an edit, not a past log being typed): its name, its counts line, and `startedWords`. */
+  open: { name: string | null; countsLine: string; started?: string | null } | null;
   /** An edit of a saved workout is open. */
   editing: boolean;
   /** The member's own workouts-a-week goal, or null. */
@@ -91,6 +92,13 @@ export function routineLine(t: Pick<UpNextToday, 'folderName' | 'nextCount' | 'n
   return parts.join(' · ');
 }
 
+/** "Started 3 Mar" for a workout open since an earlier day (with the year of another year), else null. PURE. */
+export function startedWords(startedAt: number | null, today: string): string | null {
+  if (startedAt == null) return null;
+  const day = toISO(new Date(startedAt));
+  return day >= today ? null : `Started ${tinyDateWithYear(day, today)}`;
+}
+
 function card(c: Omit<UpNextCard, 'label'>): UpNextCard {
   const said = [c.title, c.line, c.goalLine].filter((x): x is string => !!x).join('. ');
   return { ...c, label: c.done ? `${said}. Done` : said };
@@ -111,7 +119,7 @@ export function upNextCard(i: UpNextInput): UpNextCard {
     });
   }
   if (i.open) {
-    const line = [i.open.name?.trim() || null, i.open.countsLine].filter((x): x is string => !!x).join(' · ');
+    const line = [i.open.started ?? null, i.open.name?.trim() || null, i.open.countsLine].filter((x): x is string => !!x).join(' · ');
     return card({
       kind: 'continue',
       title: 'Workout in progress',

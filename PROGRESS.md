@@ -35,6 +35,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft: "When your gym changes your workout plan, tap the alert and you see the new plan at once."
   What's new draft (part 2, built 24 Dec 2026, phone runs still to come): "If your phone blocks an alert, Settings now tells you and
   takes you to the right switch."
+- R-1145: the words on a screen match what happened (openspec/changes/words-match-what-happened; Android and iPhone).
+  Phone runs not done yet.
+  What's new draft: "When a message to your gym does not go through, the app now tells you if it is your internet or if the
+  gym did not answer."
 - R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
 - R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
   routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number

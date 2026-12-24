@@ -1,0 +1,292 @@
+# Part u1145w, R-1145 (openspec words-match-what-happened, tasks 4.2 and 4.3): the words on a screen match what happened.
+# Run by run-device-qa.sh with a fresh test gym "QA UAT Gym" (qa/uat_gym.py; CODE, PHONE). It calls this file three times
+# and switches airplane mode on and off between the calls (as parts u1023 and u580 do):
+#  STEP=main     a new phone, a member of the gym. Read: the first line of Help and feedback (01), the line under
+#                "Messages from my gym" (02), the early badge (03), Calisthenics in the ready programs (04), the machine
+#                steps in pounds: the sheet (05) and the row (06). Automatic and kilograms again. Then a message to the gym
+#                is typed, not sent. Runner: airplane mode ON.
+#  STEP=offline  Send: "Could not send. Check your internet and try again." (07). Runner: airplane mode OFF.
+#  STEP=online   Send again: "Sent." and the message one time in the list (08).
+# Pictures rel-r1145-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STEP == 'main'}
+    commands:
+      - launchApp:
+          clearState: true
+          permissions:
+            all: allow
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the big line at the top of the first screen of a new phone
+      - extendedWaitUntil:
+          visible: "^Get stronger every week$"
+          timeout: 60000
+      - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+      - runFlow: sub-agree.yaml
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-google"
+      - tapOn:
+          id: "sign-first-google"
+      # in-view: the tab bar is pinned at the bottom of the tabs
+      - extendedWaitUntil:
+          visible: "^Gym$"
+          timeout: 60000
+      # The join of sub-join-gym.yaml, with this flow's own number (from the reserved list) in the place of its fixed one.
+      - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+      - runFlow: sub-gym-none.yaml
+      - scrollUntilVisible:
+          element: "^Join your gym$"
+          timeout: 20000
+      - runFlow: sub-open-code-box.yaml
+      - scrollUntilVisible:
+          element: "Gym code"
+          timeout: 20000
+      # in-view: brought on screen by the step above
+      - tapOn: "Gym code"
+      - inputText: "${CODE}"
+      - runFlow:
+          when:
+            notVisible: "^${CODE}$"
+          commands:
+            # in-view: the same box, nothing scrolled since
+            - tapOn: "Gym code"
+            - eraseText: 10
+            - inputText: "${CODE}"
+      # in-view: the box just typed in
+      - assertVisible: "^${CODE}$"
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: "^Join with this code$"
+          timeout: 15000
+      - tapOn: "^Join with this code$"
+      - runFlow:
+          file: sub-join-quiet-form.yaml
+          env:
+            FIRST: "Priya"
+            LAST: "Sharma"
+            PHONE: "${PHONE}"
+      - runFlow: sub-after-join.yaml
+      # in-view: the card is the Workout tab's one notice, at its top
+      - extendedWaitUntil:
+          visible:
+            id: "workout-verified-note"
+          timeout: 5000
+          optional: true
+      # in-view: the same card at the top of the tab
+      - runFlow:
+          when:
+            visible:
+              id: "workout-verified-note"
+          commands:
+            # in-view: the close button of that card
+            - tapOn:
+                id: "workout-verified-close"
+            - extendedWaitUntil:
+                notVisible:
+                  id: "workout-verified-note"
+                timeout: 10000
+      - openLink: "mettleup://qa-plan?find=off"
+      # ================================================================ Help and feedback: the first line
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Help and feedback"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Ask a question[.] You often get an answer in a few seconds[.] If not, the MettleUp team replies under .Your questions.[.].*'
+      - takeScreenshot: rel-r1145-01-help
+      - back
+      # ================================================================ Reminders: the line under "Messages from my gym"
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Reminders"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^Get a pop-up when .* sends news or an offer, or replies to you[.] It can sometimes take 15 minutes or longer[.]$'
+      - takeScreenshot: rel-r1145-02-gym-messages
+      - runFlow: sub-back-to-tabs.yaml
+      # ================================================================ the early badge
+      - openLink: "mettleup://badges"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: '^Badges$'
+          timeout: 30000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '.*Start 5 workouts between 4 and 7 in the morning[.].*'
+      - takeScreenshot: rel-r1145-03-early-badge
+      # ================================================================ Calisthenics in the ready programs
+      - openLink: "mettleup://programs"
+      # in-view: the title at the top of the page
+      - extendedWaitUntil:
+          visible: '^Find a plan$'
+          timeout: 30000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^Calisthenics, .*'
+      - tapOn: "^Calisthenics, .*"
+      # in-view: the text stands right under the title of the page just opened
+      - extendedWaitUntil:
+          visible: '^Hard body-weight skills with a pull-up bar, a low bar for rows and two sturdy chairs for dips[.] Four days a week: Pull, Push and Legs take turns[.]$'
+          timeout: 20000
+      - takeScreenshot: rel-r1145-04-calisthenics
+      - runFlow: sub-back-to-tabs.yaml
+      # ================================================================ machine steps in pounds
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Units"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^lb, miles$'
+      - tapOn: "^lb, miles$"
+      - back
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Plates and bars"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Machine and cable steps, .*Change$'
+      - tapOn: "^Machine and cable steps, .*Change$"
+      # in-view: the sheet opens over the page
+      - extendedWaitUntil:
+          visible: '^Automatic, recommended[.] .*'
+          timeout: 15000
+      # The sheet can be taller than a small screen: look for the line in it.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^In pounds, 2[.]5 kg counts as 5 lb and 5 kg counts as 10 lb for the . and . buttons and the warm-up sets[.] The suggested weights follow the weights you log[.] Barbells and dumbbells keep their own steps[.]$'
+      - takeScreenshot: rel-r1145-05-steps-sheet-pounds
+      - scrollUntilVisible:
+          element: "^2[.]5 kg[.] .*"
+          direction: UP
+          timeout: 15000
+      # in-view: a row of the sheet just opened
+      - tapOn: "^2[.]5 kg[.] .*"
+      # in-view: the row that opened the sheet, at the top of the page
+      - extendedWaitUntil:
+          visible: '^Machine and cable steps, 2[.]5 kg[.] Change$'
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^In pounds, the . and . buttons and the warm-up sets use steps of 5 lb on machines and cables[.]$'
+      - takeScreenshot: rel-r1145-06-steps-row-pounds
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Machine and cable steps, .*Change$'
+      - tapOn: "^Machine and cable steps, .*Change$"
+      # in-view: the sheet opens over the page
+      - extendedWaitUntil:
+          visible: '^Automatic, recommended[.] .*'
+          timeout: 15000
+      # in-view: a row of the sheet just opened
+      - tapOn: "^Automatic, recommended[.] .*"
+      # in-view: the row that opened the sheet, at the top of the page
+      - extendedWaitUntil:
+          visible: '^Machine and cable steps, Automatic[.] Change$'
+          timeout: 15000
+      - back
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Units"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^kg, km$'
+      - tapOn: "^kg, km$"
+      - runFlow: sub-back-to-tabs.yaml
+      # ================================================================ a message to the gym, typed while the phone is online
+      # in-view: the tab bar is pinned at the bottom of the tabs
+      - tapOn:
+          text: "^Gym$"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^Message your gym$'
+      - tapOn: "^Message your gym$"
+      # in-view: the page just opened at its top; the hint sits under the Question chip
+      - extendedWaitUntil:
+          visible:
+            id: "talk-kind-hint-ready"
+          timeout: 30000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^For example: Is the gym open on Diwali.$'
+      - tapOn: '^For example: Is the gym open on Diwali.$'
+      - inputText: "QA check: is the gym open on Sunday"
+      - hideKeyboard
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^QA check: is the gym open on Sunday$'
+- runFlow:
+    when:
+      true: ${STEP == 'offline'}
+    commands:
+      # The page stayed open with the typed message. No internet now.
+      # below: the button stands under the box
+      - scrollUntilVisible:
+          element:
+            id: "gym-talk-screen-send"
+          centerElement: true
+          timeout: 20000
+      - tapOn:
+          id: "gym-talk-screen-send"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Could not send[.] Check your internet and try again[.]$'
+      # The typed message is still in its box.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^QA check: is the gym open on Sunday$'
+      - takeScreenshot: rel-r1145-07-no-internet
+- runFlow:
+    when:
+      true: ${STEP == 'online'}
+    commands:
+      # The page stayed open with the typed message. The internet is back.
+      # below: the button stands under the box
+      - scrollUntilVisible:
+          element:
+            id: "gym-talk-screen-send"
+          centerElement: true
+          timeout: 20000
+      - tapOn:
+          id: "gym-talk-screen-send"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Sent[.] When your gym replies, you will see it below[.]$'
+      # The box is empty after a send, so the words stand only in the list: one time, not two.
+      # below: the list of messages stands under the button and the line
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^QA check: is the gym open on Sunday$'
+      # in-view: a second card would stand right beside the one just brought to the middle
+      - assertNotVisible:
+          text: '^QA check: is the gym open on Sunday$'
+          index: 1
+      - takeScreenshot: rel-r1145-08-sent-once
+      - runFlow: sub-back-to-tabs.yaml

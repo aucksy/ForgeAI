@@ -3,7 +3,7 @@
 // After it goes through, the same words are a new question.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[], lost: 0 }));
+const h = vi.hoisted(() => ({ sent: [] as Record<string, unknown>[], lost: 0, connected: true }));
 
 vi.mock('@/lib/fetchTimeout', () => ({
   fetchWithTimeout: async (_url: string, init: { body: string }) => {
@@ -15,6 +15,7 @@ vi.mock('@/lib/fetchTimeout', () => ({
     return new Response(JSON.stringify({ ok: true, id: 7, answer: 'Tap Workout, then Start.', ai: true }), { status: 201 });
   },
 }));
+vi.mock('@react-native-community/netinfo', () => ({ default: { fetch: async () => ({ isConnected: h.connected }) } }));
 vi.mock('@/lib/helpHistoryStore', () => ({ useHelpHistory: { getState: () => ({ add: async () => undefined, settle: async () => undefined }) } }));
 vi.mock('@/db', () => ({ getMeta: async () => 'install-12345678', setMeta: async () => undefined }));
 vi.mock('@/db/writeQueue', () => ({ enqueueWrite: async (fn: () => Promise<void>) => fn() }));
@@ -31,6 +32,7 @@ const ID = /^[A-Za-z0-9]{16}-[0-9a-f]{8}$/;
 beforeEach(() => {
   h.sent.length = 0;
   h.lost = 0;
+  h.connected = true;
 });
 
 describe('R-946 help questions are saved once', () => {
@@ -56,6 +58,18 @@ describe('R-946 help questions are saved once', () => {
     expect(h.sent[2]!.replyKey).toBe(h.sent[0]!.replyKey);
     expect(ids[3]).not.toBe(ids[0]);
     expect(h.sent[3]!.replyKey).not.toBe(h.sent[0]!.replyKey);
+  });
+
+  it('R-1145: with no internet the words name the internet, and the second send keeps its once id', async () => {
+    h.lost = 2;
+    h.connected = false;
+    expect(await sendFeedback('Can I pause my plan?', { screen: 'settings' })).toEqual({
+      ok: false,
+      words: "Couldn't send. Check your internet and try again. Your message is still here.",
+    });
+    h.connected = true;
+    expect((await sendFeedback('Can I pause my plan?', { screen: 'settings' })).ok).toBe(true);
+    expect(h.sent[2]!.once).toBe(h.sent[0]!.once);
   });
 
   it('different words are a different question', async () => {

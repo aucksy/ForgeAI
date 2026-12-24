@@ -94,7 +94,7 @@ describe('the questions', () => {
     expect(askErrorWords(' TOO_MANY ')).toBe(ASK_WORDS.errTooMany);
     expect(askErrorWords('NOT_TRAINER')).toBe(ASK_WORDS.errTrainer);
     expect(askErrorWords('INVALID')).toBe(ASK_WORDS.errEmpty);
-    expect(askErrorWords(undefined)).toBe(ASK_WORDS.failedOffline);
+    expect(askErrorWords(undefined, 'offline')).toBe(ASK_WORDS.failedOffline);
   });
   it('times read like a person says them', () => {
     const now = new Date(2026, 10, 4, 18, 0).getTime();

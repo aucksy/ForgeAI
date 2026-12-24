@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
-import { ACCOUNT_WORDS, copyFailureWords, copyStatusLine } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, bringBackFailureWords, copyFailureWords, copyStatusLine } from '@/cloud/accountWords';
 import { parseStoredAccount, parseTooLong } from '@/cloud/accountMeta';
 import { onboardingFromProfile } from '@/store/accountStore';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
@@ -46,7 +46,7 @@ describe('the status line', () => {
     expect(copyStatusLine({ ...S, full: true, tooLong }, when)).toBe(ACCOUNT_WORDS.full);
     expect(copyStatusLine({ ...S, lastAt: 5, tooLong: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
     // R-1132: a full bring-back still to come: never "saved", also with a too-long workout; what waits is named first.
-    expect(copyStatusLine({ ...S, lastAt: 5, mergePending: 'offline', tooLong }, when)).toBe(`${copyFailureWords('offline')} Last saved: at 5.`);
+    expect(copyStatusLine({ ...S, lastAt: 5, mergePending: 'offline', tooLong }, when)).toBe(`${bringBackFailureWords('offline')} Last saved: at 5.`);
     expect(copyStatusLine({ ...S, mergePending: 'soon' }, when)).toBe(ACCOUNT_WORDS.notCopiedYet);
     expect(copyStatusLine({ ...S, waiting: 2, mergePending: 'offline' }, when)).toBe(ACCOUNT_WORDS.notSavedYet(2));
     expect(copyStatusLine({ ...S, lastAt: 5, mergePending: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
@@ -61,13 +61,21 @@ describe('the status line', () => {
     for (const f of ['offline', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const) {
       expect(copyFailureWords(f).length).toBeGreaterThan(10);
     }
-    expect(copyFailureWords('offline')).toMatch(/safe on this phone/);
+    expect(copyFailureWords('offline')).toBe('Could not reach MettleUp. Your workouts are safe on this phone. Check your internet, or try again in a few minutes.');
+  });
+
+  it('R-1145: a bring-back with no answer never says that the workouts are on this phone; other failures keep their line', () => {
+    expect(bringBackFailureWords('offline')).toBe('Could not reach MettleUp to bring your workouts back. Check your internet, or try again in a few minutes.');
+    expect(ACCOUNT_WORDS.bringBackFailed).toBe('Could not bring your workouts back. Try again in a few minutes.');
+    for (const line of [bringBackFailureWords('offline'), ACCOUNT_WORDS.bringBackFailed]) expect(line).not.toMatch(/on this phone/);
+    for (const f of ['signed-out', 'not-ready', 'full', 'refused', 'demo'] as const) expect(bringBackFailureWords(f)).toBe(copyFailureWords(f));
   });
 
   it('never a banned word', () => {
     const lines = [
       ...Object.values(ACCOUNT_WORDS).map((v) => (typeof v === 'function' ? String((v as (n: never) => string)(2 as never)) : v)),
       ...(['offline', 'signed-out', 'not-ready', 'full', 'refused', 'demo'] as const).map(copyFailureWords),
+      bringBackFailureWords('offline'),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(lines), b.word).toBe(false);
     expect(lines).not.toMatch(/\bsync|\bcloud\b/i);

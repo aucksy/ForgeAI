@@ -22,6 +22,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { termsPaused } from './termsReask';
 import { askErrorWords, type AskChoices, type AskQuestion } from './askTrainer';
+import { failedSend } from './gym';
 import { hasGymNoteStandIn } from './gymNoteStandIn';
 import {
   apiAskChoices,
@@ -380,7 +381,7 @@ export async function sendAskQuestion(link: GymLink, staffId: string | null, tex
       return { ok: false, words: askErrorWords(r.message), code: 'NO_PLAN' };
     }
     if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ask] the question was not accepted', r.error.kind, r.message ?? '');
-    return { ok: false, words: askErrorWords(r.message) };
+    return { ok: false, words: askErrorWords(r.message, failedSend(r)) };
   } catch (e) {
     console.warn('[ask] sending failed', e);
     return { ok: false, words: askErrorWords(undefined) };

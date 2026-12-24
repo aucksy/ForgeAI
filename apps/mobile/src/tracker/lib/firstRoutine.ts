@@ -143,5 +143,5 @@ export const CARD_WORDS = {
   title: 'Make your first routine',
   line: 'A routine is the list of exercises you do on one day. We will help you make one in 4 short steps.',
   go: 'Make a routine',
-  skip: 'Skip for now',
+  skip: 'Skip',
 } as const;

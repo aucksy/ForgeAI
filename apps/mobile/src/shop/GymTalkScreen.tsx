@@ -112,7 +112,8 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
   const [toKey, setToKey] = useState<RecipientKey>('owner');
 
   const fetchAll = useCallback(
-    async (byPull: boolean) => {
+    // The questions that the gym answered with; null when they were not read (R-1145, takeBack).
+    async (byPull: boolean): Promise<AskQuestion[] | null> => {
       if (byPull) setPulling(true);
       // R-1136: the phone's list BEFORE the read: a reply that lands during the read keeps its pop-up.
       const shown = await shownPopupIds();
@@ -132,7 +133,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         const missing = talkKnownMissing() && askServerKnownMissing();
         setLoad((old) => (missing ? { state: 'missing' } : old.state === 'ready' ? old : { state: 'failed' }));
         if (!missing && byPull) setNote({ ok: false, words: TALK_WORDS.failedRead });
-        return;
+        return null;
       }
       setLoad((old) => {
         // The first read picks the member's own trainer; later reads keep the member's pick.
@@ -148,6 +149,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         if (ask) void clearReadPopups('trainer', ask.list.filter((q) => q.answeredAt).map((q) => q.id), shown);
       }
       if (byPull && (!talk || !ask) && !(talkKnownMissing() || askServerKnownMissing())) setNote({ ok: false, words: TALK_WORDS.failedRead });
+      return ask?.list ?? null;
     },
     [link],
   );
@@ -235,8 +237,9 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
     setNote(null);
     const ok = await withdrawAskQuestion(link, q.id);
     busy.current = false;
-    if (!ok) setNote({ ok: false, words: ASK_WORDS.failedOffline });
-    await fetchAll(false);
+    // R-1145: read first, speak second: a take-back whose answer was lost may have worked.
+    const list = await fetchAll(false);
+    if (!ok && !list?.some((x) => x.id === q.id && x.withdrawn)) setNote({ ok: false, words: ASK_WORDS.takeBackFailed });
   };
 
   const replaced = (t: TalkThread): void => {
@@ -412,7 +415,7 @@ function GymMessages({ link, start }: { link: GymLink; start: MessageSide }) {
         {items.length === 0 ? <Text style={smallStyle()}>{TALK_WORDS.empty}</Text> : null}
         {items.map((it) =>
           it.kind === 'talk' ? (
-            <ThreadCard key={it.id} t={it.thread} now={now} link={link} onChanged={replaced} />
+            <ThreadCard key={it.id} t={it.thread} now={now} link={link} onChanged={replaced} onLook={() => void fetchAll(false)} />
           ) : it.question === open && side === 'trainer' ? null : (
             <AskCard key={it.id} q={it.question} now={now} onTakeBack={it.question === open ? () => void takeBack(it.question) : undefined} />
           ),
@@ -465,7 +468,8 @@ function AskCard({ q, now, onTakeBack }: { q: AskQuestion; now: number; onTakeBa
   );
 }
 
-function ThreadCard({ t, now, link, onChanged }: { t: TalkThread; now: number; link: GymLink; onChanged: (t: TalkThread) => void }) {
+/** `onLook`: read the conversations again, after a reply with no clear answer (R-1145). */
+function ThreadCard({ t, now, link, onChanged, onLook }: { t: TalkThread; now: number; link: GymLink; onChanged: (t: TalkThread) => void; onLook: () => void }) {
   const [open, setOpen] = useState(false);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
@@ -495,6 +499,7 @@ function ThreadCard({ t, now, link, onChanged }: { t: TalkThread; now: number; l
       onChanged(r.thread);
     } else {
       setNote({ ok: false, words: r.words });
+      if (r.look) onLook();
     }
   };
 

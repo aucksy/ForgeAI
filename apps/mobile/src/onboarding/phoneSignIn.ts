@@ -21,7 +21,7 @@ import { parseGymBrand, type GymBrand } from '@forgeai/theme';
 
 import { emptyDraft, GYM_NAME_MAX, type OnboardingDraft } from '@/onboarding/form';
 import type { CheckProblem, FoundGym } from '@/shop/findGym';
-import { checkProblemWords } from '@/shop/findGym';
+import { checkProblemWords, NO_ANSWER_WORDS } from '@/shop/findGym';
 
 /**
  * The whole flow. R-587 (owner, 15 Nov 2026: "we can keep the primary method as phone number login, but we can keep
@@ -296,10 +296,11 @@ export function signInProblemWords(p: CheckProblem): string {
 }
 
 /** The words for a search the gym server refused. PURE. */
-export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'] | 'OFFLINE'): string {
+export function signInFindWords(p: Exclude<SignInAnswer, { ok: true }>['problem'] | 'OFFLINE' | 'NO_ANSWER'): string {
   if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
   if (p === 'TOO_MANY') return 'You searched too many times. Tap Start again.';
   if (p === 'OFFLINE') return 'Your phone is not connected to the internet. Connect, then try again.';
+  if (p === 'NO_ANSWER') return NO_ANSWER_WORDS;
   return 'That did not work. Try again.';
 }
 

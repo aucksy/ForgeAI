@@ -13,6 +13,7 @@ import { enqueueWrite } from '@/db/writeQueue';
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
 import { OnceBook } from '@/lib/onceId';
 import { useHelpHistory } from '@/lib/helpHistoryStore';
+import { whyNoAnswer } from '@/lib/noAnswer';
 import { keepOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
 import { savedPushFrom } from '@/shop/pushPlan';
@@ -35,9 +36,12 @@ export const FEEDBACK_MAX = 2000;
 const SENDER_KEY = 'feedback_sender';
 
 export const FEEDBACK_WORDS = {
-  intro: 'Ask a question and get an answer at once. Or tell us what works, what is hard, or what you want next. Tap Speak and talk, or type.',
+  intro:
+    'Ask a question. You often get an answer in a few seconds. If not, the MettleUp team replies under "Your questions". Or tell us what works, what is hard, or what you want next. Tap Speak and talk, or type.',
   placeholder: 'Type here, or tap Speak',
   sent: 'Thanks! We read every message.',
+  /** R-1145: saved, and no quick answer came. */
+  sentNoAnswer: 'Thanks! We read every message. When we reply, you see it under "Your questions".',
   solved: 'Did this solve it?',
   yes: 'Yes',
   no: 'No',
@@ -48,9 +52,12 @@ export const FEEDBACK_WORDS = {
   aiPrivacy:
     'When you send, Claude, an AI from Anthropic (USA), may read your message and which screen you are on, to write a quick answer. We never send it your name or phone number.',
   empty: 'Write something first.',
+  /** R-1145: only when the phone has no internet (lib/noAnswer.ts). */
   offline: "Couldn't send. Check your internet and try again. Your message is still here.",
   /** R-946 (owner-approved 9 Dec 2026): no answer came back, so it may have been saved; sending again is safe (once id). */
   notConfirmed: 'We could not confirm this was sent. Try again.',
+  /** R-1145: a box answered with a fault. */
+  serverTrouble: 'MettleUp has a problem right now. Your message is still here. Try again in a few minutes.',
 } as const;
 
 /** The help box's answer: `id` is the saved message (for "Did this solve it?"), `ai` false = the plain thanks. */
@@ -76,7 +83,17 @@ export function feedbackAnswer(status: number, body: unknown): FeedbackResult {
     return { ok: true };
   }
   const error = body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string' ? (body as { error: string }).error : '';
-  return { ok: false, words: status >= 400 && status < 500 && error ? error : FEEDBACK_WORDS.offline };
+  if (status >= 400 && status < 500 && error) return { ok: false, words: error };
+  // R-1145: a box answered, so the internet works. Below 400 it is not our box (a Wi-Fi sign-in page): not confirmed.
+  return { ok: false, words: status >= 400 ? FEEDBACK_WORDS.serverTrouble : FEEDBACK_WORDS.notConfirmed };
+}
+
+/**
+ * R-1145: the reply that answers her question. The help box sends its plain thanks the same way when it has no answer
+ * (deploy/panel/help.js NO_ANSWER): that is none, so the words after Send are `sentNoAnswer`. PURE.
+ */
+export function quickAnswer(reply: HelpReply | undefined): HelpReply | undefined {
+  return reply && !reply.ai && reply.text.startsWith(FEEDBACK_WORDS.sent.slice(0, -1)) ? undefined : reply;
 }
 
 /** The install id being made right now (R-452 review: two first asks at once made two ids, and the replies
@@ -315,6 +332,6 @@ async function sendToBoxes(
   } catch (e) {
     console.warn('[feedback] could not send', e);
     // R-946: no box answered; the question may have been saved. Sending again carries the same once id.
-    return { ok: false, words: FEEDBACK_WORDS.notConfirmed };
+    return { ok: false, words: (await whyNoAnswer()) === 'offline' ? FEEDBACK_WORDS.offline : FEEDBACK_WORDS.notConfirmed };
   }
 }

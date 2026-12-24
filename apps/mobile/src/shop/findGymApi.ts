@@ -14,6 +14,7 @@
  * the proof of a found gym, so `claimIfJoined` is left with the joins that do not go through onboarding/gymFirstApi.ts.
  */
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
+import { whyNoAnswer } from '@/lib/noAnswer';
 import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
@@ -47,7 +48,7 @@ export const findGyms: typeof apiFindGyms = (...a) => apiFindGyms(...a);
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
   if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
-  if (!r) return { ok: false, problem: 'OFFLINE' };
+  if (!r) return { ok: false, problem: (await whyNoAnswer()) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
   if (start) return { ok: true, start };
   const problem = checkProblemFrom(r.status, r.body);

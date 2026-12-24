@@ -53,6 +53,8 @@ export const ACCOUNT_WORDS = {
   bringBack: 'Bring back my workouts',
   broughtBack: (workouts: number): string =>
     workouts === 0 ? 'Everything was already on this phone.' : `${workouts} ${workouts === 1 ? 'workout' : 'workouts'} brought back to this phone.`,
+  /** R-1145: the bring-back stopped on the phone itself (not the internet, not our server). */
+  bringBackFailed: 'Could not bring your workouts back. Try again in a few minutes.',
   signOut: 'Sign out',
   signOutTitle: 'Sign out of MettleUp?',
   signOutBody: 'Your workouts stay on this phone. New workouts are not saved on MettleUp until you sign in again.',
@@ -117,7 +119,7 @@ export function copyStatusLine(
   }
   if (s.mergePending) {
     // R-1132: what is new here waits for the saved copy to come back; how much is not known, so no count and no "saved".
-    const line = s.mergePending === 'offline' ? copyFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
+    const line = s.mergePending === 'offline' ? bringBackFailureWords('offline') : ACCOUNT_WORDS.notCopiedYet;
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
   if (s.tooLong) {
@@ -142,8 +144,14 @@ export function copyFailureWords(f: SendFailure | 'demo'): string {
       return 'Something on this phone could not be saved on MettleUp. Your workouts are safe here. Please try again later.';
     case 'offline':
     default:
-      return 'No internet right now. Your workouts are safe on this phone. Try again when you are online.';
+      return 'Could not reach MettleUp. Your workouts are safe on this phone. Check your internet, or try again in a few minutes.';
   }
+}
+
+/** A bring-back that failed. The phone can be new and empty, so the line never says that the workouts are on it (R-1145). PURE. */
+export function bringBackFailureWords(f: SendFailure | 'demo'): string {
+  if (f === 'offline') return 'Could not reach MettleUp to bring your workouts back. Check your internet, or try again in a few minutes.';
+  return copyFailureWords(f);
 }
 
 /** An error the member reads (`message`) with the technical reason kept for the log only. */

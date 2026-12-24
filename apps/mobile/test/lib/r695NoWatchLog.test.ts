@@ -60,14 +60,14 @@ describe('R-695: the switch is gone from the phone app', () => {
 
   it('after Send, Help and feedback shows the plain sent line, or nothing when the reply shows below', () => {
     const page = read('src/app/settings/feedback.tsx');
-    expect(page).toContain('setNote(r.reply ? null : { ok: true, words: FEEDBACK_WORDS.sent })');
+    expect(page).toContain('setNote(shown ? null : { ok: true, words: FEEDBACK_WORDS.sentNoAnswer })');
     // The rows that share the page stay: the message box, Send, Your questions and the button switch.
     for (const kept of ['<FeedbackComposer', 'label="Send"', '<HelpQuestions', 'FEEDBACK_BUTTON_WORDS.switchTitle']) expect(page).toContain(kept);
   });
 
   it.fails('after Send, the Feedback sheet shows the sent line with the reply, and no second line', () => {
     const sheet = read('src/components/feedback/FeedbackButton.tsx');
-    expect(sheet).toContain('setNote({ ok: true, words: FEEDBACK_WORDS.sent, reply: r.reply })');
+    expect(sheet).toContain('setNote({ ok: true, words: quick ? FEEDBACK_WORDS.sent : FEEDBACK_WORDS.sentNoAnswer, reply: quick })');
     expect(sheet).not.toMatch(/logNote|setLogNote/);
   });
 });

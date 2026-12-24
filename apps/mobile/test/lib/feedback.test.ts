@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deviceLine, FEEDBACK_URLS, FEEDBACK_WORDS, feedbackAnswer, HELP_URLS, postToBox, sendToHelp } from '@/lib/feedback';
+import { deviceLine, FEEDBACK_URLS, FEEDBACK_WORDS, feedbackAnswer, HELP_URLS, postToBox, quickAnswer, sendToHelp } from '@/lib/feedback';
 
 describe('Send feedback (launch H7)', () => {
   it('names the phone the way it tells about itself', () => {
@@ -9,11 +9,23 @@ describe('Send feedback (launch H7)', () => {
     expect(deviceLine(undefined, 'ios')).toBe('ios');
   });
 
-  it('thanks on 201; passes on the box\'s own plain words for a refusal; offline words otherwise', () => {
+  it('thanks on 201; passes on the box\'s own plain words for a refusal; a server fault says so otherwise', () => {
     expect(feedbackAnswer(201, { ok: true })).toEqual({ ok: true });
     expect(feedbackAnswer(429, { error: 'Too many messages today. Try again tomorrow.' })).toEqual({ ok: false, words: 'Too many messages today. Try again tomorrow.' });
-    expect(feedbackAnswer(503, { error: 'Could not save. Try again.' })).toEqual({ ok: false, words: FEEDBACK_WORDS.offline });
-    expect(feedbackAnswer(400, null)).toEqual({ ok: false, words: FEEDBACK_WORDS.offline });
+    expect(feedbackAnswer(503, { error: 'Could not save. Try again.' })).toEqual({ ok: false, words: FEEDBACK_WORDS.serverTrouble });
+    expect(feedbackAnswer(400, null)).toEqual({ ok: false, words: FEEDBACK_WORDS.serverTrouble });
+    // A Wi-Fi sign-in page answers 200: it is not our box, so nothing is confirmed.
+    expect(feedbackAnswer(200, null)).toEqual({ ok: false, words: FEEDBACK_WORDS.notConfirmed });
+  });
+
+  it('the plain thanks of the help box is no quick answer; an answer from the help pages is one', () => {
+    const thanks = { id: 9, text: 'Thanks! We read every message and reply as soon as we can.', ai: false };
+    const pages = { id: 9, text: 'Tap Workout, then Start.', ai: false };
+    const ai = { id: 9, text: 'Tap Workout, then Start.', ai: true };
+    expect(quickAnswer(thanks)).toBeUndefined();
+    expect(quickAnswer(undefined)).toBeUndefined();
+    expect(quickAnswer(pages)).toBe(pages);
+    expect(quickAnswer(ai)).toBe(ai);
   });
 
   it('member words never say volume, PR or session', () => {

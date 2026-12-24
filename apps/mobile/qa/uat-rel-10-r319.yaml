@@ -127,7 +127,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Strong doesn’t export saved routines\\. After your workouts come in, we build your routines from the workouts you repeat most\\.$"
+      FIND: "^Strong doesn’t export saved routines\\. After your workouts come in, we build routines from the workouts you did 3 times or more\\.$"
 - assertNotVisible: "^Have a Hevy routine link\\?$"
 - takeScreenshot: rel-74-import-strong-steps
 - back

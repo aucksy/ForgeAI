@@ -54,10 +54,11 @@ export default function FeedbackPage() {
       setText('');
       setInput('typed');
       if (log === 'sent') watchLog.setOn(false);
-      // The answer itself shows in Your questions below (it is kept there).
+      // An AI answer shows in Your questions below; any other reply does not (lib/helpHistory.ts settleQuestion).
+      const shown = r.reply?.ai === true;
       if (log === 'failed') setNote({ ok: false, words: WATCH_LOG_WORDS.notSent });
-      else if (log === 'sent') setNote({ ok: true, words: r.reply ? WATCH_LOG_WORDS.sent : `${FEEDBACK_WORDS.sent} ${WATCH_LOG_WORDS.sent}` });
-      else setNote(r.reply ? null : { ok: true, words: FEEDBACK_WORDS.sent });
+      else if (log === 'sent') setNote({ ok: true, words: shown ? WATCH_LOG_WORDS.sent : `${FEEDBACK_WORDS.sentNoAnswer} ${WATCH_LOG_WORDS.sent}` });
+      else setNote(shown ? null : { ok: true, words: FEEDBACK_WORDS.sentNoAnswer });
     } else {
       setNote({ ok: false, words: r.words });
     }

@@ -93,7 +93,19 @@
     "PROGRESS.md",
     "openspec/changes/words-match-what-happened/tasks.md",
     "openspec/changes/words-match-what-happened/review.md",
-    "openspec/changes/words-match-what-happened/verify.md"
+    "openspec/changes/words-match-what-happened/verify.md",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/src/lib/feedbackButton.ts",
+    "apps/mobile/test/lib/feedbackOnce.test.ts",
+    "apps/mobile/test/lib/r695NoWatchLog.test.ts",
+    "apps/mobile/test/shop/gymMessages.test.ts",
+    "apps/mobile/test/tracker/r320Widgets.test.ts",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/test/shop/r1145NumberSearch.test.ts"
   ],
   "screens": [
     "Settings",

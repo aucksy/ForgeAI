@@ -21,16 +21,72 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 
+vi.mock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: null }) } }));
+
+import { UNLINKED_TEXT } from '@/shop/gym';
 import { apiTalkSend, apiTalkSendTo } from '@/shop/gymApi';
+import { TALK_WORDS } from '@/shop/gymTalk';
+import { refreshTalkUnread, replyTalk, resetGymTalkForTests, sendTalk, sendTalkTo, useGymTalk } from '@/shop/gymTalkSync';
+import type { GymLink } from '@/shop/types';
 
 const thread = { id: 't1', kind: 'question', createdAt: 1765274400000, messages: [{ id: 'm1', text: 'hello', at: 1765274400000 }] };
 const ok = { data: { ok: true, thread }, error: null, status: 200 };
 const lost = { data: null, error: { message: 'Failed to fetch' }, status: 0 };
+/** The app's own time limit cut the call off. */
+const slow = { data: null, error: { message: 'AbortError: The operation was aborted' }, status: 0 };
+const refused = (message: string) => ({ data: null, error: { message, code: 'P0001' }, status: 400 });
+const linkOf = (memberKey: string): GymLink => ({ memberId: 'm1', memberKey }) as unknown as GymLink;
 const ID = /^[A-Za-z0-9]{16}-[0-9a-f]{8}$/;
 
 beforeEach(() => {
   h.calls.length = 0;
   h.answers.length = 0;
+  resetGymTalkForTests();
+});
+
+describe('R-1145 the words match why a message was not confirmed', () => {
+  it('no internet names the internet', async () => {
+    h.answers.push(lost, lost);
+    expect(await sendTalk(linkOf('w-1'), 'question', false, 'Hi')).toEqual({ ok: false, words: TALK_WORDS.failedOffline });
+    expect(await sendTalkTo(linkOf('w-1'), 'question', false, 'Hi', 'owner', null)).toEqual({ ok: false, words: TALK_WORDS.failedOffline });
+  });
+
+  it('no answer in time says so, and the second try carries the same once id', async () => {
+    h.answers.push(slow, ok);
+    expect(await sendTalk(linkOf('w-2'), 'question', false, 'Hi')).toEqual({ ok: false, words: TALK_WORDS.failedNoAnswer });
+    expect((await sendTalk(linkOf('w-2'), 'question', false, 'Hi')).ok).toBe(true);
+    expect(h.calls[0].args.p_once).toMatch(ID);
+    expect(h.calls[1].args.p_once).toBe(h.calls[0].args.p_once);
+  });
+
+  it('a removed member, a refusal that the app does not know, and a known one', async () => {
+    h.answers.push(refused('BAD_KEY'), refused('NEW_WORD'), refused('TOO_MANY'));
+    expect(await sendTalk(linkOf('w-3'), 'question', false, 'Hi')).toEqual({ ok: false, words: UNLINKED_TEXT });
+    expect(await sendTalk(linkOf('w-3'), 'question', false, 'Hi')).toEqual({ ok: false, words: TALK_WORDS.failedUnsure });
+    expect(await sendTalk(linkOf('w-3'), 'question', false, 'Hi')).toEqual({ ok: false, words: TALK_WORDS.errTooMany });
+  });
+
+  it('"Write back" with no clear answer: look first', async () => {
+    h.answers.push(slow, refused('NEW_WORD'));
+    expect(await replyTalk(linkOf('w-4'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.replyUnsure, look: true });
+    expect(await replyTalk(linkOf('w-4'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.replyUnsure, look: true });
+  });
+
+  it('"Write back" that certainly did not go: its own line, and no look', async () => {
+    h.answers.push(refused('THREAD_FULL'), refused('BAD_KEY'), lost);
+    expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.full });
+    expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: UNLINKED_TEXT });
+    expect(await replyTalk(linkOf('w-5'), 't1', 'Hi')).toEqual({ ok: false, words: TALK_WORDS.failedOffline });
+  });
+
+  it('the unread count stays when it cannot be read', async () => {
+    h.answers.push({ data: { ok: true, unread: 2 }, error: null, status: 200 }, lost, slow);
+    for (let i = 0; i < 3; i++) {
+      expect(await refreshTalkUnread(linkOf('w-6'), { force: true })).toBe('live');
+      expect(useGymTalk.getState().unread).toBe(2);
+    }
+    expect(h.calls).toHaveLength(3);
+  });
 });
 
 describe('R-946 message to the gym is sent once', () => {

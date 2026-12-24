@@ -44,6 +44,13 @@ export function bootFailureFrom(e: unknown): BootFailure {
   return { stage, storageFull: isStorageFull(e), detail: `${label} the database failed: ${messageOf(e)}` };
 }
 
+/** What the page says once her data file is saved: one file, or the file and its companion. PURE. */
+export function bootFileWords(files: number): string {
+  return files === 2
+    ? 'Keep both files together, with the same names. If you need help, write to contact@mettleup.fit. Send the files only if MettleUp asks you for them.'
+    : 'Keep this file somewhere safe. If you need help, write to contact@mettleup.fit. Send the file only if MettleUp asks you for it.';
+}
+
 const STILL_HERE = 'Your workouts are still on this phone. Tap Try again.';
 
 /** Title and main line for the error screen. */

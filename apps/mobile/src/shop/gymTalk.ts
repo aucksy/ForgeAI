@@ -15,6 +15,7 @@
  */
 
 import { ONCE_STILL_SAVING_WORDS } from '../lib/onceId';
+import { UNLINKED_TEXT, type SendMiss } from './gym';
 
 /** Longest message (the server's limit). */
 export const TALK_MAX = 1000;
@@ -121,7 +122,13 @@ export const TALK_WORDS = {
   pushNote: 'Turn on "Messages from my gym" in Settings to get a notification when your gym replies.',
   notReady: 'Messaging your gym is not ready yet. Please check again later.',
   failedOffline: 'Could not send. Check your internet and try again.',
-  failedRead: 'Could not load your messages. Check your internet and pull down to try again.',
+  /** R-1145: the phone reached a server, and no answer came in time. */
+  failedNoAnswer: 'Your gym did not answer, so we could not confirm that this was sent. Try again in a few minutes.',
+  /** R-1145: a refusal that this app does not know, or a fault at the gym server. */
+  failedUnsure: 'Something went wrong, so we could not confirm that this was sent. Try again in a few minutes, or ask at the front desk.',
+  /** R-1145: "Write back" has no once-only id, so she looks first: a second one could reach the gym too. */
+  replyUnsure: 'We could not confirm that this was sent. Pull down, and look at the conversation before you send it again.',
+  failedRead: 'Could not load your messages. Pull down to try again.',
   errEmpty: 'Please type your message first.',
   errTooMany: 'You have sent a lot of messages today. Please try again tomorrow.',
   errAnon: 'Only feedback can be sent without your name.',
@@ -256,8 +263,8 @@ export function talkRowSub(unread: number): string {
   return unread > 0 ? TALK_WORDS.rowReplied(unread) : TALK_WORDS.rowSub;
 }
 
-/** The server's refusal, in the member's words (anything else: check the internet). PURE. */
-export function talkErrorWords(message: string | undefined): string {
+/** A refusal that this app knows, in the member's words; null for any other. PURE. */
+export function talkRefusal(message: string | undefined): string | null {
   const m = (message ?? '').trim();
   if (m === 'INVALID') return TALK_WORDS.errEmpty;
   if (m === 'TOO_MANY') return TALK_WORDS.errTooMany;
@@ -268,7 +275,17 @@ export function talkErrorWords(message: string | undefined): string {
   if (m === 'NOT_TRAINER') return TALK_WORDS.errNotTrainer;
   // R-946 (0142): the first try of this same message (same once id) is still saving on the gym server.
   if (/\bSTILL_SAVING\b/.test(m)) return ONCE_STILL_SAVING_WORDS;
-  return TALK_WORDS.failedOffline;
+  // R-1145: the gym removed her.
+  if (m === 'BAD_KEY') return UNLINKED_TEXT;
+  return null;
+}
+
+/** The words for a message that was not confirmed: the refusal, else the line of `why` (R-1145, gym.ts failedSend). PURE. */
+export function talkErrorWords(message: string | undefined, why: SendMiss = 'unsure'): string {
+  const known = talkRefusal(message);
+  if (known) return known;
+  if (why === 'offline') return TALK_WORDS.failedOffline;
+  return why === 'noAnswer' ? TALK_WORDS.failedNoAnswer : TALK_WORDS.failedUnsure;
 }
 
 /** How many threads have a reply not read yet. PURE. */

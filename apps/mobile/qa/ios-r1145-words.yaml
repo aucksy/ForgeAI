@@ -1,0 +1,147 @@
+# iPhone only. R-1145 (openspec words-match-what-happened, task 4.2). Run by ios.yml, trial name ios-r1145-words, on the big
+# iPhone. The Android twin is uat-r1145-words.yaml.
+# The demo member reads: the first line of Help and feedback (01), the early badge (02), Calisthenics in the ready programs
+# (03), the machine steps in pounds: the sheet (04) and the row (05). Automatic and kilograms again at the end.
+# No step for "Messages from my gym": the iPhone's Settings show that switch only after iphone-gym-alerts.
+# Pages are opened by their links. Pictures ios-r1145-words-*.png. No gym, no network. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 120000
+# in-view: Skip sits in the first screen's fixed top row; an install without that screen has none
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
+    timeout: 60000
+    optional: true
+- runFlow: sub-other-ways.yaml
+- scrollUntilVisible:
+    element: "Load demo data instead"
+    timeout: 30000
+- tapOn: "Load demo data instead"
+- extendedWaitUntil:
+    visible: "(?i)load demo"
+    timeout: 60000
+- tapOn: "(?i)^load demo$"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 90000
+# ================================================================ Help and feedback: the first line
+- openLink: "mettleup://settings/feedback"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Help and feedback$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Ask a question[.] You often get an answer in a few seconds[.] If not, the MettleUp team replies under .Your questions.[.].*'
+- takeScreenshot: ios-r1145-words-01-help
+# ================================================================ the early badge
+- openLink: "mettleup://badges"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Badges$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*Start 5 workouts between 4 and 7 in the morning[.].*'
+- takeScreenshot: ios-r1145-words-02-early-badge
+# ================================================================ Calisthenics in the ready programs
+- openLink: "mettleup://programs"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Find a plan$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Calisthenics, .*'
+- tapOn: "^Calisthenics, .*"
+# in-view: the text stands right under the title of the page just opened
+- extendedWaitUntil:
+    visible: '^Hard body-weight skills with a pull-up bar, a low bar for rows and two sturdy chairs for dips[.] Four days a week: Pull, Push and Legs take turns[.]$'
+    timeout: 20000
+- takeScreenshot: ios-r1145-words-03-calisthenics
+# ================================================================ machine steps in pounds
+- openLink: "mettleup://settings/units"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^lb, miles$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^lb, miles$'
+- tapOn: "^lb, miles$"
+- openLink: "mettleup://settings/plates"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Machine and cable steps, .*Change$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Machine and cable steps, .*Change$'
+- tapOn: "^Machine and cable steps, .*Change$"
+# in-view: the sheet opens over the page
+- extendedWaitUntil:
+    visible: '^Automatic, recommended[.] .*'
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^In pounds, 2[.]5 kg counts as 5 lb and 5 kg counts as 10 lb for the . and . buttons and the warm-up sets[.] The suggested weights follow the weights you log[.] Barbells and dumbbells keep their own steps[.]$'
+- takeScreenshot: ios-r1145-words-04-steps-sheet-pounds
+- scrollUntilVisible:
+    element: "^2[.]5 kg[.] .*"
+    direction: UP
+    timeout: 15000
+# in-view: a row of the sheet just opened
+- tapOn: "^2[.]5 kg[.] .*"
+# in-view: the row that opened the sheet, at the top of the page
+- extendedWaitUntil:
+    visible: '^Machine and cable steps, 2[.]5 kg[.] Change$'
+    timeout: 15000
+# An iPhone reads the row as one label, without its line: the line "... steps of 5 lb ..." is read in the picture.
+- takeScreenshot: ios-r1145-words-05-steps-row-pounds
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Machine and cable steps, .*Change$'
+- tapOn: "^Machine and cable steps, .*Change$"
+# in-view: the sheet opens over the page
+- extendedWaitUntil:
+    visible: '^Automatic, recommended[.] .*'
+    timeout: 15000
+# in-view: a row of the sheet just opened
+- tapOn: "^Automatic, recommended[.] .*"
+# in-view: the row that opened the sheet, at the top of the page
+- extendedWaitUntil:
+    visible: '^Machine and cable steps, Automatic[.] Change$'
+    timeout: 15000
+- openLink: "mettleup://settings/units"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^kg, km$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^kg, km$'
+- tapOn: "^kg, km$"
+- openLink: "mettleup://settings/plates"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Machine and cable steps, Automatic[.] Change$"
