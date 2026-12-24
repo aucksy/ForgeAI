@@ -110,6 +110,31 @@ class UnusedEntries(unittest.TestCase):
         self.assertEqual(s.unused_entries({"Dips": "why"}, {"Dips"}, []), [])
 
 
+class WordsAreLookedUpOnce(unittest.TestCase):
+    """R-1174: a set of all words answers first, and each phrase is looked up one time; the answers stay."""
+
+    def test_four_words_in_the_wrong_order_are_refused(self):
+        self.assertFalse(s.present("one two three four", " four x three x two x one "))
+
+    def test_three_words_that_stand_apart_still_pass(self):
+        self.assertTrue(s.present("one two three", " three x two x one "))  # two cuts are allowed
+
+    def test_a_word_is_a_whole_word(self):
+        self.assertFalse(s.present("rest", " resting arrest "))
+        self.assertTrue(s.present("rest", " rest "))
+
+    def test_words_at_the_edge_count_only_with_a_space_on_both_sides(self):
+        self.assertEqual(s._word_set("a b c"), {"b"})
+        self.assertEqual(s._word_set(" a b "), {"a", "b"})
+
+    def test_a_second_look_comes_from_the_memory(self):
+        s.present.cache_clear()
+        c = s.corpus_words(["Start workout"])
+        self.assertTrue(s.present("start workout", c))
+        self.assertTrue(s.present("start workout", c))
+        self.assertEqual((s.present.cache_info().hits, s.present.cache_info().misses), (1, 1))
+
+
 class ShownText(unittest.TestCase):
     # R-1099 (TF-174, 20 Dec 2026): F438 removed "Start empty workout", but the words stayed in code comments and in
     # an old What's new note that names the button in quotes, so 5 old parts that look for it passed this check.

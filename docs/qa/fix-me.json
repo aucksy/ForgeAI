@@ -45,13 +45,18 @@
     51450433821,
     51452773880,
     51454862323,
-    51459419807
+    51459419807,
+    51461732350,
+    51463602358,
+    51465778973,
+    51465901289,
+    51467759416
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
    "green_dates": [],
-   "last_flaky_at": "2026-12-23T23:03:14Z"
+   "last_flaky_at": "2026-12-23T23:53:40Z"
   },
   {
    "kind": "panel",
@@ -185,15 +190,15 @@
    "first_seen": "2026-12-23",
    "last_seen": "2026-12-23",
    "runs": [
-    51445788946
+    51445788946,
+    51463602358,
+    51467759416
    ],
    "sha": "3832e50e46bcb55a714b74508f36c20b9d31193e",
    "why": "FLAKY bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
    "group": null,
-   "green_dates": [
-    "2026-12-23"
-   ],
-   "last_flaky_at": "2026-12-23T21:47:10Z"
+   "green_dates": [],
+   "last_flaky_at": "2026-12-23T23:53:40Z"
   },
   {
    "kind": "panel",
@@ -203,7 +208,8 @@
    "first_seen": "2026-12-23",
    "last_seen": "2026-12-23",
    "runs": [
-    51452773880
+    51452773880,
+    51465901289
    ],
    "sha": "08ba210c9a7550e278b1ea33c57b761b13f2a086",
    "why": "FLAKY bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
@@ -211,7 +217,41 @@
    "green_dates": [
     "2026-12-23"
    ],
-   "last_flaky_at": "2026-12-23T22:25:01Z"
+   "last_flaky_at": "2026-12-23T23:42:07Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "runs": [
+    51463602358
+   ],
+   "sha": "b54803f41e76c4c49bac0b6de2fa0a3357d9fa27",
+   "why": "FLAKY hq-system-uat.spec.mjs > R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is closed",
+   "group": null,
+   "green_dates": [
+    "2026-12-23"
+   ],
+   "last_flaky_at": "2026-12-23T23:28:06Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "runs": [
+    51467759416
+   ],
+   "sha": "6a4dc4d40cc4fcd49c2aa9c87e86a77138bc62fa",
+   "why": "FLAKY invite-button-uat.spec.mjs > R-1190 the invite button: on every page, above the AI Assistant, one tap to the QR poster",
+   "group": null,
+   "green_dates": [],
+   "last_flaky_at": "2026-12-23T23:53:40Z"
   }
  ],
  "protected_reds": [
@@ -1370,17 +1410,10 @@
    "51265564125.2",
    "51303562844.1",
    "51437837853.1",
-   "51437841480.1"
+   "51437841480.1",
+   "51437834032.1"
   ],
   "panel": [
-   "50023432690.1",
-   "50024447904.1",
-   "50026849551.1",
-   "50031684105.1",
-   "50033258086.1",
-   "50036722698.1",
-   "50036833067.1",
-   "50037168346.1",
    "50038254916.1",
    "50039437217.1",
    "50042666698.1",
@@ -2372,7 +2405,15 @@
    "51450433821.1",
    "51452773880.1",
    "51454862323.1",
-   "51459419807.1"
+   "51459419807.1",
+   "51454862323.2",
+   "51461732350.1",
+   "51463602358.1",
+   "51465778973.1",
+   "51465901289.1",
+   "51467759416.1",
+   "51467763712.1",
+   "51468361133.1"
   ]
  }
 }
