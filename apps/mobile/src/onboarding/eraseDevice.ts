@@ -325,7 +325,7 @@ function deviceSteps(): EraseStep[] {
           for (const k of OFFER_STORAGE_KEYS) await AsyncStorage.removeItem(k);
           // R-86: the gym's automatic reminders: cancelled on Android and their kept answers forgotten.
           const { forgetGymReminders } = await import('@/shop/gymReminders');
-          await forgetGymReminders();
+          await forgetGymReminders({ erase: true });
           // Which gym plans already made a folder (a deleted one never comes back): a fresh start forgets.
           const { GYM_PLANS_KNOWN_KEY } = await import('@/tracker/services/gymPlansSync');
           await AsyncStorage.removeItem(GYM_PLANS_KNOWN_KEY);

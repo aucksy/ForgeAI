@@ -40,6 +40,7 @@ import { useGymShop } from '@/shop/gymStore';
 import {
   GYM_REMINDERS_JOINED_KEY,
   GYM_REMINDERS_KEY,
+  GYM_REMINDERS_SENT_KEY,
   GYM_REMINDER_STORAGE_KEYS,
   cancelGymReminders,
   forgetGymReminders,
@@ -156,12 +157,12 @@ describe('gym reminders on the phone', () => {
     expect(days()).toHaveLength(1);
   });
 
-  it('leaving the gym cancels every one and forgets what was kept', async () => {
+  it('leaving the gym cancels every one and forgets what was kept, except which one-offs came (R-1144)', async () => {
     await syncGymReminders();
     useGymShop.setState({ link: null });
     await forgetGymReminders();
     expect(days()).toEqual([]);
-    for (const k of GYM_REMINDER_STORAGE_KEYS) expect(mem.has(k)).toBe(false);
+    for (const k of GYM_REMINDER_STORAGE_KEYS) if (k !== GYM_REMINDERS_SENT_KEY) expect(mem.has(k)).toBe(false);
     // A sync after leaving sets nothing (and asks nothing).
     api.calls = [];
     await syncGymReminders();
