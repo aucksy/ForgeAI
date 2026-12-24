@@ -6,14 +6,33 @@
  *     restored profile skips the welcome screen. (Real SQLite, an old release's schema.)
  *  2. The (still hidden) Google Drive backup keeps 5 dated copies and never lets an empty phone
  *     back up over a real history. (The pure rules behind it.)
+ *  3. "Restore from Google Drive" ends on a line that is silent, with true words (R-1142).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+/** What never answers in this test: Google's silent sign-in, or Google's key. */
+const google = vi.hoisted(() => ({ silent: null as 'signInSilently' | 'getTokens' | null }));
+
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: { googleWebClientId: '123-abc.apps.googleusercontent.com' } } } }));
+vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
+// AsyncStorage and the legacy file system share one stub module (vitest.config.ts): both shapes here.
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  documentDirectory: 'file:///docs/',
+  cacheDirectory: 'file:///cache/',
+  getInfoAsync: async () => ({ exists: false }),
+  readDirectoryAsync: async () => [],
+  deleteAsync: async () => undefined,
+  default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+}));
+vi.mock('@/backup/backupIo', () => ({ deviceBackupIo: { cacheDir: 'file:///cache/', docDir: 'file:///docs/', remove: () => undefined } }));
 vi.mock('@react-native-google-signin/google-signin', () => ({
-  GoogleSignin: {},
+  GoogleSignin: {
+    configure: () => undefined,
+    signInSilently: () => (google.silent === 'signInSilently' ? new Promise(() => undefined) : Promise.resolve({ type: 'success' })),
+    getTokens: () => (google.silent === 'getTokens' ? new Promise(() => undefined) : Promise.resolve({ accessToken: 'tok' })),
+  },
   isErrorWithCode: () => false,
   statusCodes: {},
 }));
@@ -90,5 +109,77 @@ describe('Google Drive backup keeps 5 copies and refuses an empty overwrite (DS-
     expect(refuseEmptyOverwrite(5, file(3, 412))).toBeNull();
     expect(refuseEmptyOverwrite(0, null)).toBeNull();
     expect(refuseEmptyOverwrite(0, file(3, 0))).toBeNull();
+  });
+});
+
+describe('"Restore from Google Drive" on a line that is silent (R-1142)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    google.silent = null;
+  });
+
+  const folder = () => new Response(JSON.stringify({ files: [{ id: 'folder-1', name: 'MettleUp' }] }), { status: 200 });
+
+  /** Taps Restore and tells how it ended: still busy just before 15 seconds, over just after. */
+  async function tapRestore(): Promise<{ end: unknown; busyBefore: boolean; busyAfter: boolean }> {
+    const { useBackup } = await import('@/store/backupStore');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let end: unknown = 'still waiting';
+    void useBackup
+      .getState()
+      .checkForBackup()
+      .then(
+        (found) => {
+          end = found;
+        },
+        (e: unknown) => {
+          end = e;
+        },
+      );
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(14_900);
+    const busyBefore = useBackup.getState().busy;
+    await vi.advanceTimersByTimeAsync(200);
+    return { end, busyBefore, busyAfter: useBackup.getState().busy };
+  }
+
+  async function expectNoInternetWords(got: { end: unknown; busyBefore: boolean; busyAfter: boolean }): Promise<void> {
+    const { DRIVE_NO_INTERNET, DriveError } = await import('@/cloud/backupWords');
+    expect(got.busyBefore).toBe(true);
+    expect(got.end instanceof DriveError).toBe(true);
+    expect((got.end as Error).message).toBe(DRIVE_NO_INTERNET);
+    expect(got.busyAfter).toBe(false);
+  }
+
+  it('Drive never answers: the words say no internet, the row is free again, and the next tap works', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', () => {
+      calls += 1;
+      return new Promise(() => undefined);
+    });
+    await expectNoInternetWords(await tapRestore());
+    expect(calls).toBe(1);
+    vi.useRealTimers();
+    // The line is back; this Drive holds the folder and no backup in it.
+    vi.stubGlobal('fetch', async () => folder());
+    const { useBackup } = await import('@/store/backupStore');
+    expect(await useBackup.getState().checkForBackup()).toEqual({ found: false });
+  });
+
+  it('Drive starts to answer and then stops half-way: the same words', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, headers: new Headers(), text: () => new Promise(() => undefined), json: () => new Promise(() => undefined) }));
+    await expectNoInternetWords(await tapRestore());
+  });
+
+  it.each([['signInSilently'], ['getTokens']] as const)('Google never answers %s: the same words, never "sign in again", and nothing is sent', async (step) => {
+    google.silent = step;
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => {
+      calls += 1;
+      return folder();
+    });
+    await expectNoInternetWords(await tapRestore());
+    expect(calls).toBe(0);
   });
 });
