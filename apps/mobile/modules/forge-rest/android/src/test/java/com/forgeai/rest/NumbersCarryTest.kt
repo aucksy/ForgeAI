@@ -30,7 +30,7 @@ class NumbersCarryTest {
     val input = c.getJSONObject("input")
     val type = table.getJSONObject("exercises").getJSONObject(input.getString("exercise")).optString("logType", "weight_reps")
     return JSONObject()
-      .put("wOn", type == "weight_reps" || type == "weighted")
+      .put("wOn", type in listOf("weight_reps", "weighted", "assisted"))
       .put("rOn", type != "time")
       .put("w", w ?: JSONObject.NULL)
       .put("r", r?.toLong() ?: JSONObject.NULL)
@@ -119,7 +119,7 @@ class NumbersCarryTest {
   @Test
   fun theNextSetTakesTheNumbersThatWereUsed() {
     val list = cases().filter { it.has("from") }
-    assertEquals(32, list.size)
+    assertEquals(33, list.size)
     allAsInTheTable(list)
   }
 
