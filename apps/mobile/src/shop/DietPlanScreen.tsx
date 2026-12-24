@@ -9,12 +9,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import { EmptyState, Screen } from '@/components/ui';
+import { EmptyState, LoadError, Screen } from '@/components/ui';
 import { tinyDateWithYear } from '@/lib/date';
 import { color, radius, space, type } from '@/theme/tokens';
 import { readGymDiets, syncGymDiets } from '@/tracker/services/gymBodySync';
 
-import { DIET_DOCTOR_LINE, dietProblemWords, dietTargetsWords, type GymDietPlan, type GymDietsCopy, type GymProblem } from './gymBody';
+import { DIET_DOCTOR_LINE, dietProblemWords, dietTargetsWords, type GymDietPlan } from './gymBody';
+import { DIET_VIEW_START, dietRound, type DietView } from './dietRound';
 import { freshNumber, useGymFresh } from './gymFresh';
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
@@ -32,8 +33,7 @@ export function DietPlanScreen() {
 function GymDiet() {
   const router = useRouter();
   const link = useGymShop((s) => s.link);
-  const [copy, setCopy] = useState<GymDietsCopy | null | undefined>(undefined);
-  const [problem, setProblem] = useState<GymProblem | null>(null);
+  const [{ copy, problem, failed }, setView] = useState<DietView>(DIET_VIEW_START);
   const [pulling, setPulling] = useState(false);
   const running = useRef(false);
 
@@ -47,19 +47,9 @@ function GymDiet() {
         let force = byPull;
         do {
           n = freshNumber('diet_plan');
-          const kept = await readGymDiets(link);
-          setCopy((c) => (c === undefined ? kept : c));
-          const r = await syncGymDiets(link, { force });
+          const now = force;
+          await dietRound({ read: () => readGymDiets(link), ask: () => syncGymDiets(link, { force: now }), show: setView });
           force = false;
-          if (r.kind === 'fresh') {
-            setCopy(r.copy);
-            setProblem(null);
-          } else if (r.kind === 'problem') {
-            setProblem(r.problem);
-          } else {
-            // Read again: another page may have kept a newer copy meanwhile.
-            setCopy(await readGymDiets(link));
-          }
           // R-1136: a pop-up about a change landed during this read: one more round.
         } while (freshNumber('diet_plan') !== n);
       } finally {
@@ -98,6 +88,8 @@ function GymDiet() {
         ) : plans.length === 0 ? (
           problem ? (
             <EmptyState icon="meal" title={dietProblemWords(problem, gymName).title} body={dietProblemWords(problem, gymName).body} />
+          ) : failed ? (
+            <LoadError what="your diet plan" onRetry={() => void refresh(true)} />
           ) : (
             <EmptyState icon="meal" title="No diet plan yet" body={`When your trainer at ${gymName} sends you a diet plan, it shows here by itself. Ask them if you'd like one.`} />
           )

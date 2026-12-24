@@ -121,13 +121,16 @@ export async function readGymDiets(link: GymLink | null): Promise<GymDietsCopy |
   }
 }
 
+/** The newest ask for the diet plans ended with no answer (no internet, no answer in time, a server error). */
+let dietsFailed = false;
+
 export type DietSync =
   /** The gym answered: its plans now (possibly none). */
   | { kind: 'fresh'; copy: GymDietsCopy }
   /** The gym needs one check-in at the desk first (or the like). */
   | { kind: 'problem'; problem: GymProblem }
-  /** Not asked (too soon), offline, or the server has no diet plans yet: keep showing the kept copy. */
-  | { kind: 'kept' };
+  /** Not asked (too soon), offline, or the server has no diet plans yet: keep showing the kept copy. `failed`: the newest ask found no answer. */
+  | { kind: 'kept'; failed?: true };
 
 /** Ask the gym for its diet plans and keep them. */
 export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean; now?: number } = {}): Promise<DietSync> {
@@ -136,15 +139,18 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
   if (!hasFeature(link, 'trainerPlans')) return { kind: 'kept' };
   const now = opts.now ?? Date.now();
   const no = due('diets', link, now, opts.force, freshWanted('diet_plan'));
-  if (no === null) return { kind: 'kept' };
+  // Too soon after an ask that failed (the Gym tab's own, too): still no answer.
+  if (no === null) return dietsFailed ? { kind: 'kept', failed: true } : { kind: 'kept' };
   const n = freshNumber('diet_plan');
   try {
     const r = await apiGymDiets(link.memberKey);
     if (overtaken('diets', no)) return { kind: 'kept' };
     if (!r.ok) {
       if (quietFail('diet plans', 'diets', r)) freshCovered('diet_plan', n);
-      return { kind: 'kept' };
+      dietsFailed = !('missing' in r);
+      return dietsFailed ? { kind: 'kept', failed: true } : { kind: 'kept' };
     }
+    dietsFailed = false;
     if (!r.data.ok) {
       freshCovered('diet_plan', n);
       return { kind: 'problem', problem: r.data.problem };
@@ -155,13 +161,14 @@ export async function syncGymDiets(link: GymLink | null, opts: { force?: boolean
     return { kind: 'fresh', copy };
   } catch (e) {
     console.warn('[ForgeErr] gym diet plans: saving', e);
-    return { kind: 'kept' };
+    return { kind: 'kept', failed: true };
   }
 }
 
 /** Leaving the gym: its diet plans go (the measurements stay: they are about the member's own body). */
 export async function forgetGymDiets(): Promise<void> {
   lastAsked.delete('diets');
+  dietsFailed = false;
   await AsyncStorage.removeItem(GYM_DIETS_KEY);
 }
 
@@ -169,4 +176,5 @@ export async function forgetGymDiets(): Promise<void> {
 export function resetGymBodySyncForTests(): void {
   lastAsked.clear();
   newest.clear();
+  dietsFailed = false;
 }

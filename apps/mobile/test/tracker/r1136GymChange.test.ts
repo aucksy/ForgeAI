@@ -67,6 +67,7 @@ vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async 
 vi.mock('@/tracker/services/workoutFolders', () => ({ forgetWorkoutFolders: () => undefined }));
 
 import { alertTapPath } from '@/lib/alertRoute';
+import { DIET_VIEW_START, dietRound, type DietView } from '@/shop/dietRound';
 import { freshNumber, gymSaidChanged, planTapGym, resetGymFreshForTests, useGymFresh } from '@/shop/gymFresh';
 import { gymPlanFromRow, type GymPlan } from '@/shop/gymPlans';
 import { useGymShop } from '@/shop/gymStore';
@@ -244,7 +245,7 @@ describe('the workout plans obey the mark (D3)', () => {
 
 const day = (dateISO: string, waistCm: number) => ({ dateISO, byName: 'Ravi', values: { waist: waistCm } });
 const measuresAre = (...days: unknown[]) => ({ ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', days } });
-const dietsAre = (title: string) => ({ ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', plans: [{ id: 'd1', title }] } });
+const dietsAre = (title: string) => ({ ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', plans: [{ id: 'd1', title, goal: null, kcal: null, proteinG: null, meals: [{ name: 'Lunch', time: null, items: ['Dal'] }], notes: null, byName: null, updatedAt: 0 }] } });
 const kept = (key: string): string => mem.get(key) ?? '';
 
 describe.each([
@@ -336,6 +337,69 @@ describe('the open page reads again (D4)', () => {
     expect(src).not.toContain('freshWanted');
     // An error never leaves the pull spinner or the page busy.
     expect(refresh).toContain('} finally {\n        running.current = false;\n        setPulling(false);');
+  });
+});
+
+describe('the Diet plan page while it asks the gym', () => {
+  const PROBLEM = { ok: true, data: { ok: false, problem: 'NO_PHONE', gymName: 'QA UAT Gym' } };
+  /** What the page shows: `now` is the view, `seen` every view it had. */
+  const page = () => {
+    const p = { now: DIET_VIEW_START, seen: [] as DietView[] };
+    const round = (now = T0) =>
+      dietRound({ read: () => readGymDiets(LINK), ask: () => syncGymDiets(LINK, { now }), show: (next) => p.seen.push((p.now = next(p.now))) });
+    return Object.assign(p, { round });
+  };
+  const titles = (v: DietView) => v.copy?.plans.map((x) => x.title) ?? v.copy;
+
+  it('nothing kept: "Loading" stays until the gym answers, then the plan shows', async () => {
+    const slow = later();
+    gym.next.diets = [slow.answer];
+    const p = page();
+    const one = p.round();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(p.now.copy).toBeUndefined();
+    slow.land(dietsAre('New diet'));
+    await one;
+    expect(p.seen.map(titles)).toEqual([['New diet']]);
+  });
+  it('a kept copy shows at once, and stays with no internet', async () => {
+    gym.now.diets = dietsAre('Old diet');
+    await syncGymDiets(LINK, { now: T0 - 20 * MIN });
+    gym.now.diets = OFFLINE;
+    const p = page();
+    await p.round();
+    expect([p.seen.map(titles), p.now.failed]).toEqual([[['Old diet'], ['Old diet']], false]);
+  });
+  it.each([['no internet', OFFLINE], ['a server error', SERVER]])('nothing kept and %s: "Couldn\'t load", never "No diet plan yet" and never an endless "Loading"', async (_what, answer) => {
+    gym.now.diets = answer;
+    const p = page();
+    await p.round();
+    expect(p.now).toEqual({ copy: null, problem: null, failed: true });
+    // The page opened again 1 minute later, too soon to ask a server that failed.
+    const q = page();
+    await q.round(T0 + MIN);
+    expect([q.now.copy, q.now.failed]).toEqual([null, true]);
+    // Then the gym answers that there is none.
+    gym.now.diets = { ok: true, data: { ok: true, gymId: 'g1', gymName: 'QA UAT Gym', plans: [] } };
+    await q.round(T0 + 20 * MIN);
+    expect([titles(q.now), q.now.failed]).toEqual([[], false]);
+  });
+  it('nothing kept and "see the desk": that line shows, no "Loading"', async () => {
+    gym.now.diets = PROBLEM;
+    const p = page();
+    await p.round();
+    expect(p.now).toEqual({ copy: null, problem: 'NO_PHONE', failed: false });
+  });
+  it('an older server with no diet plans: "No diet plan yet"', async () => {
+    gym.now.diets = { ok: false, missing: true };
+    const p = page();
+    await p.round();
+    expect(p.now).toEqual({ copy: null, problem: null, failed: false });
+  });
+  it('the page uses this round and has a line for each end', () => {
+    const src = read('shop/DietPlanScreen.tsx');
+    expect(src).toContain('await dietRound({ read: () => readGymDiets(link), ask: () => syncGymDiets(link, { force: now }), show: setView });');
+    expect(src).toMatch(/copy === undefined \? \([\s\S]*Loading…[\s\S]*problem \? \([\s\S]*failed \? \(\s*<LoadError what="your diet plan"[\s\S]*No diet plan yet/);
   });
 });
 
