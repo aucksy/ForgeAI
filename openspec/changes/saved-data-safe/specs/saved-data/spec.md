@@ -71,6 +71,10 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** this phone makes its first copy after the update
 - **THEN** its workouts, body weight and rest times stay on it
 
+#### Scenario: the phone is erased while a copy is still reading
+- **WHEN** a member erases the phone, or signs out, while the saved copy is still being read or sent
+- **THEN** that copy stops: it writes nothing on the phone and sends nothing more, and after the next sign-in the phone copies as always
+
 #### Scenario: a workout that grew too long
 - **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
 - **THEN** the phone keeps its long version

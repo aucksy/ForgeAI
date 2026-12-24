@@ -19,6 +19,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
+import { noteErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { PLAN_NAME } from '@/db/seed/plan';
 import { SEED_PROFILE } from '@/db/seed/profile';
@@ -400,7 +401,11 @@ export async function completeOnboarding(input: OnboardingInput): Promise<void> 
 
 /** The database and the files the app keeps for it. Used by erase and by loading the demo. */
 async function wipeDatabaseAndFiles(keep: readonly string[] = KEPT_META_KEYS): Promise<void> {
-  await enqueueWrite(() => getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep)));
+  await enqueueWrite(async () => {
+    await getDb().withExclusiveTransactionAsync((tx) => wipe(tx, keep));
+    // R-1132: a slow job that began before this writes nothing any more (db/eraseMark.ts).
+    noteErased();
+  });
   // Phase 3: progress photos are files in the app's storage. The rows went in the wipe;
   // the pictures go now, so nothing private outlives an erase.
   await deleteAllProgressPhotoFiles().catch(() => undefined);

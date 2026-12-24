@@ -20,12 +20,14 @@ import { wakeWaitingCopies } from '@/cloud/copyLocal';
 import type { ServerItem } from '@/cloud/copyPlan';
 import {
   bringBackCopy,
+  copySitting,
   copyNow,
   copyStatus,
   forgetCopyStamp,
   pullCopy,
   restoreMarks,
   setCopyPaused,
+  settleBringBack,
   stopWatchingCloudCopy,
   watchCloudCopy,
   type CopyStatus,
@@ -226,7 +228,11 @@ export const useAccount = create<AccountState>()((set, get) => ({
       watchCloudCopy();
       forgetCopyStamp();
       copyAfter = true;
+      // R-1132: this sign-in on this phone. An erase or a sign-out from here on ends it: nothing more is written.
+      const sitting = await copySitting();
+      const ended = async (): Promise<boolean> => sitting === null || (await copySitting()) !== sitting;
       const pulled = await pullCopy();
+      if (await ended()) return { kind: 'cancelled' };
       if (!pulled.ok) {
         // Signed in; the bring-back is still pending, so the copy tries it again before sending anything.
         const note = copyFailureWords(pulled.failure);
@@ -240,7 +246,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
         await refreshScreens();
         return { kind: 'signed-in', broughtBack: 0, setUp: !(await hasMemberProfile()), name: account.name, note: null, nameParts: googleParts() };
       }
-      const first = await bringBackCopy(Date.now, pulled.data);
+      const first = await bringBackCopy(Date.now, pulled.data, { sitting });
+      if (await ended()) return { kind: 'cancelled' };
       if (!first.ok) {
         const note = copyFailureWords(first.failure);
         set({ note });
@@ -270,7 +277,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
           await useOnboarding.getState().complete(onboardingFromProfile(profile));
           // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
           (await import('@/onboarding/connectGym')).takeWelcomeDone();
-          const again = await bringBackCopy(Date.now, pulled.data);
+          const again = await bringBackCopy(Date.now, pulled.data, { sitting });
           if (again.ok) broughtBack += again.result.workouts;
         } else if (!profile) {
           setUp = !(await hasMemberProfile());
@@ -282,7 +289,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
         if (profile && !(await hasMemberProfile())) set({ welcomeProfile: onboardingFromProfile(profile) });
       }
       // The server copy is in: from now on the phone's newer edits may go up.
-      await setMeta(MERGE_PENDING_KEY, '');
+      await settleBringBack(sitting);
       await refreshScreens();
       const note = setUp && broughtBack === 0 ? ACCOUNT_WORDS.welcomeNothing : ACCOUNT_WORDS.broughtBack(broughtBack);
       set({ note });
@@ -323,11 +330,10 @@ export const useAccount = create<AccountState>()((set, get) => ({
     let ok = false;
     try {
       forgetCopyStamp();
-      const r = await bringBackCopy();
+      const r = await bringBackCopy(Date.now, undefined, { settles: true });
       const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : copyFailureWords(r.failure);
       if (r.ok) {
         ok = true;
-        await setMeta(MERGE_PENDING_KEY, '');
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
         await wakeWaitingCopies().catch((e: unknown) => console.warn('[account] could not wake the waiting changes', e));
         await refreshScreens();
@@ -396,12 +402,13 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
   setCopyPaused(true);
   try {
     forgetCopyStamp();
+    const sitting = await copySitting();
     const pulled = await pullCopy();
     if (!pulled.ok) {
       console.warn(`[account] restore after a restart: the copy could not be read (${pulled.failure}); tried again later`);
       return;
     }
-    const first = await bringBackCopy(Date.now, pulled.data);
+    const first = await bringBackCopy(Date.now, pulled.data, { sitting });
     if (!first.ok) {
       console.warn(`[account] restore after a restart: nothing came back (${first.failure}); tried again later`);
       return;
@@ -413,9 +420,9 @@ export async function finishRestoreAfterRelaunch(): Promise<void> {
       await useOnboarding.getState().complete(onboardingFromProfile(profile));
       // R-782: a member brought back from their copy is not new: no "connect your gym" screen.
       (await import('@/onboarding/connectGym')).takeWelcomeDone();
-      await bringBackCopy(Date.now, pulled.data);
+      await bringBackCopy(Date.now, pulled.data, { sitting });
     }
-    await setMeta(MERGE_PENDING_KEY, '');
+    await settleBringBack(sitting);
     await refreshScreens();
   } catch (e) {
     console.warn('[account] restore after a restart failed; the bring-back is tried again before the next copy', e);

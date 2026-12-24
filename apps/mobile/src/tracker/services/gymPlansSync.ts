@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { hasFeature } from '@forgeai/theme';
 
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
 import type { GymPlan } from '@/shop/gymPlans';
@@ -92,6 +93,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   if (running) return running;
   lastAsked = { key: link.memberKey, at: now };
   const id = ++runId;
+  const mark = eraseMark();
   const mine: Promise<boolean> = (async () => {
     try {
       const r = await apiGymPlans(link.memberKey);
@@ -107,6 +109,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       // "See the desk" answers (no check-in yet, a name that doesn't match): nothing to save.
       if (!r.data.ok) return false;
       const { gymId, gymName, plans } = r.data;
+      stopIfErased(mark); // R-1132: erased while the gym answered: its plans are not for the empty phone
       // F148: the trainer's video links in every plan sent now (a link taken off goes too).
       await saveTrainerVideos('plans', plans.flatMap((p) => p.videos));
       const folders = await listFolders();
@@ -121,6 +124,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         const { plan, before } = step;
         const { routines } = await resolveSharedRoutines(plan.file);
         if (routines.every((x) => x.exercises.length === 0)) continue;
+        stopIfErased(mark);
         const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
         await saveImportedFolder(before, before ? before.name : plan.name, routines, { ...(before?.settings ?? {}), fromGym }, { follow: false, todayISO: todayISO() });
         known.add(gymPlanKey(gymId, plan.id));

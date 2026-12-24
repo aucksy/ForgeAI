@@ -18,6 +18,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta } from '@/db';
 import { exportSnapshot, parseSnapshot, replaceAllInTransaction } from '@/cloud/snapshot';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isAlreadyHere } from '@/tracker/services/hevyImport';
 import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
@@ -32,6 +33,8 @@ export interface SafetyCopy {
   meta: Record<string, string | null>;
   /** The workouts in the copy (absent on a copy made by an older version: nothing is carried). */
   sessionIds?: string[];
+  /** R-1132: the erase mark when the copy was made: after an erase it is never put back. */
+  mark?: number;
 }
 
 type Tx = Pick<SQLiteDatabase, 'runAsync' | 'getAllAsync' | 'getFirstAsync'>;
@@ -58,8 +61,9 @@ export async function writeDemoMeta(tx: Pick<SQLiteDatabase, 'runAsync'>, meta: 
 }
 
 export async function takeSafetyCopy(): Promise<SafetyCopy> {
+  const mark = eraseMark();
   const json = await exportSnapshot();
-  return { json, meta: await readDemoMeta(), sessionIds: snapshotSessionIds(json) };
+  return { mark, json, meta: await readDemoMeta(), sessionIds: snapshotSessionIds(json) };
 }
 
 /** Index of the `]` or `}` closing the array/object opened at `open`, or -1. Skips strings. PURE. */
@@ -185,6 +189,7 @@ export async function restoreSafetyCopy(
   // in between and lost.
   await enqueueWrite(() =>
     getDb().withExclusiveTransactionAsync(async (tx) => {
+      if (copy.mark !== undefined) stopIfErased(copy.mark);
       let newer: string[] = [];
       if (copy.sessionIds) {
         const now = await tx.getAllAsync<{ id: string }>('SELECT id FROM workout_sessions');

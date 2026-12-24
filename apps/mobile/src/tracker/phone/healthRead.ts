@@ -21,6 +21,7 @@
  * Shown on the Health Connect page only; nothing is stored.
  */
 import { getDb } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { fmtInt } from '@/lib/format';
 import { todayISO } from '@/lib/date';
@@ -250,6 +251,7 @@ export async function readHealthWeights(opts: { force?: boolean; now?: number } 
 }
 
 async function readOnce(now: number): Promise<WeightReadResult> {
+  const mark = eraseMark();
   const n = phoneNative();
   if (!n?.healthReadWeights || n.healthStatus() !== 'available') return { kind: 'off' };
   const demo = await isDemoData().catch((e: unknown) => {
@@ -270,6 +272,7 @@ async function readOnce(now: number): Promise<WeightReadResult> {
   const records = got;
   try {
     const added = await enqueueWrite(async () => {
+      stopIfErased(mark); // R-1132: erased while the weights were read
       const cur = usePhonePrefs.getState();
       const today = todayISO();
       const offs = records.map((r) => recordDay(r.timeMs, r.offsetSec, phoneOffsetAt(r.timeMs)));

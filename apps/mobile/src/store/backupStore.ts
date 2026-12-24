@@ -25,12 +25,12 @@ import { PlainError, RestoredUntidyError } from '@/cloud/backupWords';
 import {
   describeSnapshot,
   exportSnapshot,
-  importSnapshot,
   parseSnapshot,
   replaceAllInTransaction,
   type BackupInfo,
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { clearDemoFlag } from '@/onboarding/db/dataActions';
 import { readDemoMeta, writeDemoMeta } from '@/onboarding/db/importSafety';
@@ -369,6 +369,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
     const found = get().found;
     if (!found) return false; // already applied / cleared — caller must not claim success
     set({ busy: true });
+    const mark = eraseMark();
     try {
       const env = found.json ? parseSnapshot(found.json) : null;
       // DS-10: a safety copy of this phone first. If it can't be saved, nothing is replaced.
@@ -406,7 +407,10 @@ export const useBackup = create<BackupState>()((set, get) => ({
       await forgetCatalogSync().catch(() => undefined);
       if (env) {
         // One transaction: a failed restore changes nothing (and the safety copy is kept).
-        await importSnapshot(env);
+        await enqueueWrite(async () => {
+          stopIfErased(mark); // R-1132: the phone was erased while the copy of its data was written
+          await getDb().withExclusiveTransactionAsync((tx) => replaceAllInTransaction(tx, env));
+        });
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
         // records too). What it adds beside the database goes into the safety copy, for Undo.
@@ -455,6 +459,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
     const uri = safetyUri();
     if (!uri) return false;
     set({ busy: true });
+    const mark = eraseMark();
     try {
       const file = await readSafetyFile();
       if (!file) {
@@ -466,6 +471,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       // The data and its demo flags in ONE queued transaction: what was a demo is a demo again.
       await enqueueWrite(() =>
         getDb().withExclusiveTransactionAsync(async (tx) => {
+          stopIfErased(mark);
           await replaceAllInTransaction(tx, env);
           await writeDemoMeta(tx, file.meta ?? {});
         }),

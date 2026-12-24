@@ -26,6 +26,7 @@ import type { LocalItem, MergeApply, MergePlan } from '@/cloud/copyPlan';
 import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb } from '@/db';
+import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { completeOnboarding, countOwnWorkouts, hasMemberProfile } from '@/onboarding/db/dataActions';
@@ -420,6 +421,7 @@ export async function restoreBackup(
   o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void },
 ): Promise<RestoreResult> {
   const { file } = opened;
+  const mark = eraseMark();
   // Room first: nothing is written (not even a new phone's profile) when the photos would not fit.
   const bring = await photosToBring(file, mode);
   const needBytes = bring.reduce((s, p) => s + (opened.entries.get(p.file)?.size ?? 0), 0);
@@ -428,10 +430,10 @@ export async function restoreBackup(
   const madeProfile = !(await hasMemberProfile());
   await ensureProfileFor(file);
   try {
-    return await restoreWithProfile(io, opened, mode, o, bring);
+    return await restoreWithProfile(io, opened, mode, o, bring, mark);
   } catch (e) {
     // A new phone's restore that failed: back to the welcome screen as it was (no "Member" left behind).
-    if (madeProfile) {
+    if (madeProfile && mark === eraseMark()) {
       await enqueueWrite(() => getDb().runAsync('DELETE FROM user_profile').then(() => undefined)).catch((err: unknown) =>
         console.warn('[backup] the profile made for a failed restore could not be removed', err),
       );
@@ -454,6 +456,7 @@ async function restoreWithProfile(
   mode: RestoreMode,
   o: { settings: SettingsIo; onProgress?: (p: RestoreProgress) => void },
   bring: BackupPhoto[],
+  mark: number,
 ): Promise<RestoreResult> {
   const { file } = opened;
 
@@ -504,6 +507,8 @@ async function restoreWithProfile(
   let outcome: DbOutcome;
   try {
     outcome = await enqueueWrite(async () => {
+      // R-1132: the phone was erased while the photos were unpacked: nothing is put back (the catch removes them).
+      stopIfErased(mark);
       let r: DbOutcome | null = null;
       await getDb().withExclusiveTransactionAsync(async (tx) => {
         r = await restoreInTransaction(tx, file, mode, placed);
