@@ -142,6 +142,10 @@ After Done on a set that asks for the effort, the watch SHALL ask "How hard was 
 - WHEN he taps Done on a warm-up set and "Track RPE" is on
 - THEN no question shows, and the set leaves at once
 
+#### Scenario: no effort question after a timed or distance set
+- WHEN he taps Done on a set with no box on the watch (a plank) and "Track RPE" is on
+- THEN no question shows, the set leaves at once, and he can rate it on the phone
+
 #### Scenario: the wrist goes down during the effort question
 - WHEN the watch app stops being active while the question is open
 - THEN the question closes, and the set leaves at once with no effort
