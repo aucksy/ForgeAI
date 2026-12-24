@@ -89,7 +89,7 @@ const session = (who: string, n = 1, seconds = 3600): Record<string, unknown> =>
   token_type: 'bearer',
   expires_in: seconds,
   expires_at: Math.floor(Date.now() / 1000) + seconds,
-  user: { id: ID[who], aud: 'authenticated', email: `${who}@example.com`, app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' },
+  user: { id: ID[who], aud: 'authenticated', email: `${who}@example.com`, app_metadata: {}, user_metadata: {}, created_at: new Date(0).toISOString() },
 });
 
 let sent: { url: string; auth: string }[] = [];
@@ -236,7 +236,7 @@ describe('signing out', () => {
       targets: { calorieTarget: 2000, proteinTargetG: 100, carbsTargetG: 250, fatTargetG: 60 },
     });
     const { createSession } = await import('@/db/repos/workoutRepo');
-    await createSession({ dateISO: '2026-07-01', dayType: 'push', source: 'manual', startedAt: 1, endedAt: 2 });
+    await createSession({ dateISO: new Date().toISOString().slice(0, 10), dayType: 'push', source: 'manual', startedAt: 1, endedAt: 2 });
     h.person = 'b';
     let refused = false;
     await (await account()).signInWithGoogle().catch(() => (refused = true));

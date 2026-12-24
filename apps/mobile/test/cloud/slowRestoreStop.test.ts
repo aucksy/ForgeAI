@@ -99,7 +99,10 @@ const MEMBER: OnboardingInput = {
   targets: { calorieTarget: 2500, proteinTargetG: 140, carbsTargetG: 300, fatTargetG: 70 },
 };
 const SAFETY = 'file:///docs/forgeai-before-restore.json';
-const T = Date.UTC(2026, 8, 1, 1, 30);
+const DAY = 86_400_000;
+/** 90 days before this run, so no date here grows old. */
+const T = Math.floor(Date.now() / DAY) * DAY - 90 * DAY + 1.5 * 3600_000;
+const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 let db: RealDb;
 
@@ -127,7 +130,7 @@ async function phone(name: string | null): Promise<void> {
   if (name) await (await import('@/onboarding/db/dataActions')).completeOnboarding({ ...MEMBER, name });
 }
 const workout = (id: string): void => {
-  db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES ('${id}', '2026-09-01', ${T}, ${T + 3600_000}, 'push', 'manual')`);
+  db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES ('${id}', '${dayOf(T)}', ${T}, ${T + 3600_000}, 'push', 'manual')`);
 };
 /** With a set, so the restore works its record out again (a queued job of its own). */
 const withSet = (id: string): void => {
@@ -153,7 +156,7 @@ const ended = (p: Promise<unknown>): Promise<'done' | 'stopped'> => p.then(() =>
 async function found(): Promise<void> {
   await phone('Drive Owner');
   workout('w-a');
-  db.raw.run(`INSERT INTO progress_photos (id, date_iso, uri, created_at) VALUES ('pp-1', '2026-09-02', 'file:///docs/progress-photos/pp-1.jpg', ${T})`);
+  db.raw.run(`INSERT INTO progress_photos (id, date_iso, uri, created_at) VALUES ('pp-1', '${dayOf(T + DAY)}', 'file:///docs/progress-photos/pp-1.jpg', ${T})`);
   h.io.put('file:///docs/progress-photos/pp-1.jpg', fakePicture(7, 5000));
   await (await store()).getState().backupNow();
   await phone('Before Restore');
@@ -283,7 +286,7 @@ describe('a backup file put on the phone and an erase', () => {
   async function opened(name: string | null) {
     await phone('Drive Owner');
     withSet('w-a');
-    db.raw.run(`INSERT INTO progress_photos (id, date_iso, uri, created_at) VALUES ('pp-1', '2026-09-02', 'file:///docs/progress-photos/pp-1.jpg', ${T})`);
+    db.raw.run(`INSERT INTO progress_photos (id, date_iso, uri, created_at) VALUES ('pp-1', '${dayOf(T + DAY)}', 'file:///docs/progress-photos/pp-1.jpg', ${T})`);
     h.io.put('file:///docs/progress-photos/pp-1.jpg', fakePicture(7, 5000));
     await (await store()).getState().backupNow();
     await phone(name);

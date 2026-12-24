@@ -89,7 +89,9 @@ const MEMBER: OnboardingInput = {
   bodyWeightKg: null,
   targets: { calorieTarget: 2700, proteinTargetG: 135, carbsTargetG: 370, fatTargetG: 75 },
 };
-const T = Date.UTC(2026, 9, 1, 6);
+const DAY = 86_400_000;
+/** 90 days before this run, so no date here grows old. */
+const T = Math.floor(Date.now() / DAY) * DAY - 90 * DAY + 6 * 3600_000;
 
 let db: RealDb;
 const count = (table: string): number => db.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`)[0].n;
@@ -102,7 +104,7 @@ async function phone(setUp: boolean): Promise<void> {
 }
 const workout = (id: string, day: number): void => {
   const at = T + day * 86_400_000;
-  db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES ('${id}', '2026-10-0${day + 1}', ${at}, ${at + 3600_000}, 'push', 'manual')`);
+  db.raw.run(`INSERT INTO workout_sessions (id, date_iso, started_at, ended_at, day_type, source) VALUES ('${id}', '${new Date(at).toISOString().slice(0, 10)}', ${at}, ${at + 3600_000}, 'push', 'manual')`);
   db.raw.run(`INSERT INTO set_entries (id, session_id, exercise_id, set_number, weight_kg, reps, is_warmup) SELECT 's-${id}', '${id}', id, 1, 90, 5, 0 FROM exercises WHERE name = 'Barbell Bench Press'`);
 };
 const soon = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
@@ -131,10 +133,15 @@ beforeEach(() => {
 });
 
 describe('the import of a workout file', () => {
+  /** A day in the words of the file ("1 Oct 2026"): `n` days after T. */
+  const day = (n: number): string => {
+    const d = new Date(T + n * DAY);
+    return `${d.getUTCDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  };
   const CSV = [
     'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe',
-    'Push,"1 Oct 2026, 06:00","1 Oct 2026, 07:00",,Bench Press (Barbell),,,0,normal,80,5,,,',
-    'Push,"2 Oct 2026, 06:00","2 Oct 2026, 07:00",,Bench Press (Barbell),,,0,normal,82.5,5,,,',
+    `Push,"${day(0)}, 06:00","${day(0)}, 07:00",,Bench Press (Barbell),,,0,normal,80,5,,,`,
+    `Push,"${day(1)}, 06:00","${day(1)}, 07:00",,Bench Press (Barbell),,,0,normal,82.5,5,,,`,
   ].join('\n');
 
   for (const erased of [false, true]) {
