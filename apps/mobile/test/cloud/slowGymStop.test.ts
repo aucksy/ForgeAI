@@ -79,6 +79,13 @@ vi.mock('@/shop/gymApi', () => {
     apiMembership: ask('membership'),
     apiGymTimings: ask('hours'),
     apiDeskRead: ask('desk'),
+    apiBoardPush: ask('board'),
+    apiMachineBusy: ask('machines'),
+    apiMachinePush: ask('starts'),
+    apiOffers: ask('offers'),
+    apiOfferDays: ask('dates'),
+    apiJoinOffer: ask('offerJoin'),
+    apiLeaveOffer: ask('offerLeave'),
     apiLeaveQuietly: async (key: string) => {
       h.left.push(key);
       return true;
@@ -92,6 +99,17 @@ vi.mock('@/tracker/services/historyFeed', async (orig) => {
     getHistoryPage: async (...a: Parameters<typeof real.getHistoryPage>) => {
       const r = await real.getHistoryPage(...a);
       await step('history');
+      return r;
+    },
+  };
+});
+vi.mock('@/tracker/services/volumeService', async (orig) => {
+  const real = (await orig()) as typeof import('@/tracker/services/volumeService');
+  return {
+    ...real,
+    getSessionTotalsBetween: async (...a: Parameters<typeof real.getSessionTotalsBetween>) => {
+      const r = await real.getSessionTotalsBetween(...a);
+      await step('totals');
       return r;
     },
   };
@@ -435,6 +453,28 @@ describe('the plans of the gym', () => {
     expect(await gone()).toEqual({ g1: true, g2: false });
   });
 
+  it('the first read of the new gym fails while the relabel still waits: the next read comes after the relabel', async () => {
+    await newGym();
+    const plans = h.answers['plans key-2'];
+    h.answers['plans key-2'] = { ok: false, error: { kind: 'offline' } };
+    const g = hold();
+    const old = ask(LINK);
+    await g.reached;
+    h.gate = null;
+    (await shop()).getState().setLink(OTHER);
+    const { retireGymFolders } = await import('@/tracker/services/gymPlansSync');
+    const label = retireGymFolders();
+    const offline = ask(OTHER);
+    await soon();
+    h.answers['plans key-2'] = plans;
+    const next = ask(OTHER);
+    await soon();
+    g.open();
+    await Promise.all([old, label, offline, next]);
+    expect(await ask(OTHER)).toBeDefined();
+    expect(await gone()).toEqual({ g2: false });
+  });
+
   it('two looks in the same gym share one read', async () => {
     const { syncGymPlans } = await import('@/tracker/services/gymPlansSync');
     expect(await during(() => Promise.all([syncGymPlans(LINK), syncGymPlans(LINK, { force: true })]), null)).toEqual([true, true]);
@@ -692,6 +732,63 @@ describe('the shares with the gym', () => {
       await back();
       expect(await mates('start')).toBe('sent');
       expect(h.asked).toEqual(['mates key-1']);
+    });
+  }
+});
+
+describe('the leaderboard, the busy machines and the offer of the gym', () => {
+  const OFFER_KEPT = 'forgeai-offer-kept';
+  const board = async () => (await import('@/shop/leaderboardSync')).pushBoard('workout');
+  const machines = async () => (await import('@/shop/machineBusySync')).syncMachines(LINK, 'workout');
+  const offer = async () => (await import('@/shop/offerActions')).syncOfferDates(LINK);
+  const reread = async () => (await import('@/shop/offerActions')).rereadKeptOffer(LINK);
+  const ready = async (): Promise<void> => {
+    (await import('@/tracker/phone/phonePrefs')).usePhonePrefs.setState({ shareMachineUse: true });
+    const terms = await import('@/shop/termsReask');
+    terms.setTermsPaused(false);
+    terms.setUnder18Hold(false);
+    h.answers['board key-1'] = { ok: true, data: true };
+    h.answers['machines key-1'] = { ok: true, data: { on: true, keys: ['leg_press'], machines: [] } };
+    h.answers['starts key-1'] = { ok: true, data: true };
+    const { offersFromRow } = await import('@/shop/offer');
+    const o = { id: 'o-1', title: 'Workout offer', workouts: 10, windowDays: 30, rewardDays: 3, minMinutes: 20, minSets: 6, joinUntil: '2026-11-30', countAppCheckins: true, open: true };
+    const me = { joinedOn: '2026-11-01', windowEndsOn: '2026-11-30', counted: 0, days: [], left: false, earned: false, given: false, givenDays: null, newEnd: null, undone: false };
+    h.answers['offers key-1'] = { ok: true, data: offersFromRow({ ok: true, gymName: 'Iron Temple', offer: o, me, canJoin: 'JOINED' }) };
+  };
+
+  it('nothing happens: the totals and the starts go, and the offer is kept', async () => {
+    await ready();
+    expect(await board()).toBe('sent');
+    expect((await during(machines, null))?.on).toBe(true);
+    expect((await during(offer, null)).kind).toBe('answer');
+    expect(h.store.has(OFFER_KEPT)).toBe(true);
+    expect(h.asked).toEqual(['board key-1', 'machines key-1', 'starts key-1', 'offers key-1']);
+    h.store.delete(OFFER_KEPT);
+    await during(reread, null);
+    expect(h.store.has(OFFER_KEPT)).toBe(true);
+  });
+
+  for (const [what, end] of ENDS) {
+    it(`${what} while the totals are read: they do not go`, async () => {
+      await ready();
+      h.after.totals = end;
+      expect(await board()).toBe('failed');
+      expect(h.asked).toEqual([]);
+    });
+    it(`${what} while the gym says which machines it has: no workout start goes`, async () => {
+      await ready();
+      await during(machines, end);
+      expect(h.asked).toEqual(['machines key-1']);
+    });
+    it(`${what} while the gym sends its offer: it is not kept`, async () => {
+      await ready();
+      expect(await during(offer, end)).toEqual({ kind: 'stale' });
+      expect(h.store.has(OFFER_KEPT)).toBe(false);
+    });
+    it(`${what} while the background read of the offer waits: it is not kept`, async () => {
+      await ready();
+      await during(reread, end);
+      expect(h.store.has(OFFER_KEPT)).toBe(false);
     });
   }
 });
