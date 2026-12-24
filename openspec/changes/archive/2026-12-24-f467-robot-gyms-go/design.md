@@ -91,9 +91,11 @@
 
 ## Risk taken
 
-A gym made by the website demo or by the panel's "turn on the shop" is deleted after 7 hours when its name is exactly one of
+A gym made by the panel's "turn on the shop" is deleted after 7 hours when its name is exactly one of
 the 12 robot names and no real phone is in the places the rules read. The rules do not read the phones on shop orders
 or in gym_challenge_hits. Such a name ("QA UAT Gym") is not one a real gym picks, so no rule is added for it.
+
+The website demo does not carry this risk: its name is fixed (Iron Temple Fitness) and the rules skip a gym marked as a demo.
 
 ## Impact map
 

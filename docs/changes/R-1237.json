@@ -1,0 +1,80 @@
+{
+  "id": "R-1237",
+  "title": "The two websites say what is true today: where data is kept, who gets a message, who looked",
+  "lane": "light",
+  "family": "privacy words are hand-typed, not derived from data flows (M02)",
+  "findings": [
+    "openspec/changes/website-says-today",
+    "FN-B-words-web-pages-01",
+    "FN-A3-website-1-05",
+    "FN-A3-website-1-06",
+    "FN-A3-website-2-01"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/public/member-site/index.html",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "docs/changes/R-1237.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/gaps.json",
+    "openspec/changes/website-says-today"
+  ],
+  "screens": [
+    "Website for gyms",
+    "Website for members"
+  ],
+  "neighbour_screens": [
+    "Privacy notice"
+  ],
+  "touches": [
+    "none"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/website-says-today/proposal.md, root cause; docs/designs/R-631-words.md section 5 read line by line against the live pages"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/website-says-today/review.md: 13 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/accessWords.test.ts, block R-1237: the old words are red, the new ones green"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/website-says-today/review.md: 13 finds, all answered",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

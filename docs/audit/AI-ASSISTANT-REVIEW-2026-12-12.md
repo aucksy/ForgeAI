@@ -149,3 +149,7 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - R-1112 (23 Dec 2026): two suggested prompts now say "Next workout" and "What should I lift next?". The offline coach
   (localCoach.ts isTodaysWorkout) also takes the exact text "next workout", so that button still opens the plan. The
   coach is switched off, so no member sees this yet.
+- 23 Dec 2026, R-1186 (desk-money-true): "who owes", the member card and today's ideas leave out money for a plan that has
+  not started and show it apart as "Booked, not started"; a renewed member is not "ending" and the card says when the next
+  plan starts; "this week" is now "in the next 7 days". Answered on the device; nothing new is sent to any AI.
+- 24 Dec 2026, R-1186: the help texts that the help AI reads may be 46,500 letters together (before: 45,000). No new data goes to it.

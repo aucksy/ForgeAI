@@ -60,27 +60,47 @@ export function localCss(faces, base = BASE) {
 
 const isWoff2 = (bytes) => bytes.length > 1000 && bytes[0] === 0x77 && bytes[1] === 0x4f && bytes[2] === 0x46 && bytes[3] === 0x32;
 
+/** The waits between two tries of a download, in ms. One lost answer of Google stopped a whole test run (TF-260, 24 Dec 2026). */
+export const WAITS = [2_000, 5_000, 10_000];
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** One download, read to its end by `read`. No answer, 429 or 5xx is tried again; any other answer is final. */
+async function download(fetchImpl, url, what, read, waits, pause) {
+  for (let i = 0; ; i++) {
+    let problem;
+    try {
+      const res = await fetchImpl(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30_000) });
+      if (res.ok) return await read(res);
+      problem = new Error(`${what} answered ${res.status}`);
+      if (res.status !== 429 && res.status < 500) throw Object.assign(problem, { final: true });
+    } catch (e) {
+      if (e?.final) throw e;
+      problem = e;
+    }
+    if (i >= waits.length) throw problem;
+    console.warn(`[fonts] ${what}: ${problem instanceof Error ? problem.message : String(problem)}; I try again in ${waits[i] / 1000} s`);
+    await pause(waits[i]);
+  }
+}
+
 /**
  * Make the copy in outDir. Keeps an existing copy unless force. strict (a build): any failure throws, so a site
  * is never deployed with missing letters. Not strict (the dev server on a laptop): a failure only warns and
  * returns false; pages then show the device's own letters. A failed run leaves no half copy.
  */
-export async function selfHostFonts({ outDir = OUT_DIR, fetchImpl = globalThis.fetch, strict = true, force = false } = {}) {
+export async function selfHostFonts({ outDir = OUT_DIR, fetchImpl = globalThis.fetch, strict = true, force = false, pause = sleep } = {}) {
   if (!force && existsSync(join(outDir, 'fonts.css'))) return true;
   const work = `${outDir}.tmp-${process.pid}-${Date.now()}`;
+  const waits = strict ? WAITS : []; // a dev server without internet starts at once
   try {
-    const res = await fetchImpl(FONT_CSS_URL, { headers: { 'user-agent': UA } });
-    if (!res.ok) throw new Error(`Google Fonts answered ${res.status}`);
-    const faces = pickFaces(await res.text());
+    const faces = pickFaces(await download(fetchImpl, FONT_CSS_URL, 'Google Fonts', (r) => r.text(), waits, pause));
     if (faces.length === 0) throw new Error('Google Fonts sent no font rules we keep');
     mkdirSync(work, { recursive: true });
     const done = new Set();
     for (const f of faces) {
       const name = fontFileName(f.url);
       if (done.has(name)) continue;
-      const r = await fetchImpl(f.url, { headers: { 'user-agent': UA } });
-      if (!r.ok) throw new Error(`font file ${name}: ${r.status}`);
-      const bytes = new Uint8Array(await r.arrayBuffer());
+      const bytes = new Uint8Array(await download(fetchImpl, f.url, `font file ${name}`, (r) => r.arrayBuffer(), waits, pause));
       if (!isWoff2(bytes)) throw new Error(`font file ${name} is not a woff2 font`);
       writeFileSync(join(work, name), bytes);
       done.add(name);

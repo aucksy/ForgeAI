@@ -28,7 +28,7 @@
 
 import type { Member, Membership, MemberState, Payment, Visit } from '../types';
 import { atRiskList, hourHistogram, isRegisterInUse, type AtRiskRow } from './attendance';
-import { duesByMember, duesLedger, type MemberDueRow } from './collections';
+import { lateMembers, type MemberDueRow } from './collections';
 import { addDays, dateISOFromEpoch, diffDays, formatDay, formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { sumPaise, type Paise } from './money';
 import { isPassMember } from './passMembers';
@@ -213,7 +213,8 @@ export interface RenewalRow {
  * already renewed early is not "due" (the coverage-chain rule of membership.ts): calling someone who
  * has paid is the most annoying thing a gym can do. One row per member: if their plan ran out twice in
  * a long window, the later time is the one that counts. Archived members are left out, like the
- * roster. Soonest first.
+ * roster. Soonest first. R-1186 (owner, R-852 Q3): a later plan that is booked is a renewal too, after any gap; a
+ * member who came back after a gap in the past stays in a list of past days.
  */
 export function renewalsDue(
   members: readonly Member[],
@@ -232,7 +233,7 @@ export function renewalsDue(
     for (const t of live) {
       if (t.endsOn < w.from || t.endsOn > w.to) continue;
       const next = addDays(t.endsOn, 1);
-      const renewed = live.some((o) => o !== t && o.startsOn <= next && o.endsOn > t.endsOn);
+      const renewed = live.some((o) => o !== t && (o.startsOn <= next || o.startsOn > today) && o.endsOn > t.endsOn);
       if (renewed) continue;
       if (pick === null || t.endsOn > pick.endsOn) pick = t;
     }
@@ -243,7 +244,11 @@ export function renewalsDue(
 
 // ---------------------------------------------------------------- money owed
 
-/** The day a term was first owed: its start, or the day it was written down if that came first. */
+/**
+ * The day a term was first in the records: its start, or the day it was written down if that came first. R-1186
+ * (owner, R-852 Q2): a plan written down before it starts is owed from its first day, not from the day it was written
+ * down (`owedSince` in membership.ts), so its money joins the line on the day it is due.
+ */
 function owedFrom(m: Membership): DateISO {
   const recorded = m.createdAt > 0 ? dateISOFromEpoch(m.createdAt) : m.startsOn;
   return recorded < m.startsOn ? recorded : m.startsOn;
@@ -253,7 +258,7 @@ function owedFrom(m: Membership): DateISO {
  * Who owed the gym at the end of `day`, oldest debt first: the Money -> Dues list (duesLedger, one row
  * per member, archived members included: archiving someone does not cancel what they owe), read with
  * only the terms that existed by then and the receipts dated on or before it. On today it IS the dues
- * list, so the tile, its list and the "Fees due" tile always agree.
+ * list (what is due now, without the plans that have not started), so every "Fees due" always agrees.
  */
 export function owedListOn(
   members: readonly Member[],
@@ -261,13 +266,11 @@ export function owedListOn(
   payments: readonly Payment[],
   day: DateISO,
 ): MemberDueRow[] {
-  return duesByMember(
-    duesLedger(
-      members,
-      memberships.filter((m) => owedFrom(m) <= day),
-      payments.filter((p) => p.paidOn <= day),
-      day,
-    ),
+  return lateMembers(
+    members,
+    memberships.filter((m) => owedFrom(m) <= day),
+    payments.filter((p) => p.paidOn <= day),
+    day,
   );
 }
 

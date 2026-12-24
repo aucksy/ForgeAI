@@ -34,6 +34,8 @@ import { WorkoutPlanSheet } from '../../ui/screens/WorkoutPlans';
 import type { WorkoutPlanDraft } from '../../types';
 import { CardFrame, CardHead, Chip, body, quiet, say } from './parts';
 import { DayField } from '../../ui/DayField';
+import { HeldMoneyLine, HeldMoneyMark, RefusedMemberNote } from '../../ui/offline';
+import { normalizePhone } from '../../logic/members';
 
 type DraftCard = Extract<CardModel, { kind: 'draft' }>;
 
@@ -353,6 +355,7 @@ function AnswerRowView({ row, ctl }: { row: AnswerRow; ctl: CardControls }) {
     <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
       <b style={{ fontFamily: font.body, fontWeight: 700, fontSize: 15, color: color.ink, overflowWrap: 'anywhere' }}>{row.label}</b>
       {row.detail ? <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{say(row.detail)}</span> : null}
+      {row.memberId ? <HeldMoneyMark memberId={row.memberId} /> : null}
     </span>
   );
   return (
@@ -918,6 +921,9 @@ function ChangeView({ turnId, card, dr, data, ctl, title }: { turnId: string; ca
       {editing ? <EditFields dr={dr} data={data} set={set} /> : null}
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
         <Checks dr={dr} data={data} card={card} />
+        {/* R-1183: money taken here and refused by the server, before the same money is taken once more. */}
+        {dr.tool === 'record_payment' || dr.tool === 'renew' ? <HeldMoneyLine memberId={dr.memberId} /> : null}
+        {dr.tool === 'add_member' ? <RefusedMemberNote phone={normalizePhone(dr.form.dialCode, dr.form.phone)?.e164 ?? null} /> : null}
         <ConfirmButton turnId={turnId} card={card} dr={dr} data={data} ctl={ctl} appCount={null} />
         <Button variant="ghost" full onClick={() => setEditing((e) => !e)}>
           {editing ? t('Done changing') : t('Change something')}

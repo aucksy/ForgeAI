@@ -746,7 +746,19 @@ export function needsLines(d, now = Date.now()) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown)];
+  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+}
+
+/** R-1238: what is down now, from /api/needs outage { keys, names, since } (deploy/hq/outageAlarm.js, which also tells the owner). PURE. */
+export function outageLines(o) {
+  if (!o || !Array.isArray(o.keys) || !o.keys.length || !o.names || !when(o.since)) return [];
+  return [{
+    key: 'outage',
+    n: 1,
+    tone: 'bad',
+    words: `MettleUp is down since ${when(o.since)}: ${o.names}. Members or gyms may not be able to use it now. Tell Claude: outage, ${o.keys.join(', ')}.`,
+    href: '#needs',
+  }];
 }
 
 // F551 (R-1223): "Verify with WhatsApp" stopped (deploy/hq/whatsappAlarm.js, which also emails the owner).
@@ -972,6 +984,55 @@ export function pushDownLines(p) {
   }];
 }
 
+// R-1236 (audit C-24): the nightly deletion of old records failed two nights in a row or more (deploy/hq/cleanupWatch.js).
+const CLEANUP_PARTS = {
+  server: 'old sign-in history, support looks and HQ log lines',
+  web: 'old feedback, leads and AI counts',
+  keep: 'old gym and member records past their time in the privacy notice',
+  door: 'old door machine visits',
+  ai: 'old AI requests',
+  tests: 'our own test gyms',
+  codes: 'old crash reports and WhatsApp codes',
+};
+
+/** From /api/needs cleanup: { failed, nights, since } or { silentSince }. PURE. */
+export function cleanupLines(c) {
+  const silent = when(c && c.silentSince);
+  if (silent) {
+    return [{ key: 'cleanup', n: 1, tone: 'warn', words: `The nightly clean-up has not come to its end since ${silent}. Old records may stay longer than our privacy notice promises. Tell Claude: nightly clean-up, stopped.`, href: '#needs' }];
+  }
+  const parts = c && Array.isArray(c.failed) ? c.failed.filter((p) => Object.hasOwn(CLEANUP_PARTS, p)) : [];
+  if (!parts.length || !when(c.since) || !(Number(c.nights) > 1)) return [];
+  return [{
+    key: 'cleanup',
+    n: 1,
+    tone: 'warn',
+    words: `The nightly clean-up has not worked for ${Number(c.nights)} nights in a row (since ${when(c.since)}). Not deleted: ${parts.map((p) => CLEANUP_PARTS[p]).join('; ')}. `
+      + `They stay longer than our privacy notice promises. Tell Claude: nightly clean-up, ${parts.join(', ')}.`,
+    href: '#needs',
+  }];
+}
+
+const AI_COST_PARTS = [
+  ['assist', 'AI Assistant', 'request'],
+  ['columns', 'Matching the columns of member lists', 'read'],
+  ['help', 'Answers to help questions', 'answer'],
+  ['english', 'English helper in HQ', 'use'],
+];
+
+/** R-1236 (audit D-60): this month's AI cost on System, from /api/system aiCost: { total, rows: [{ name, words }] }; a part that could not be read says so. PURE. */
+export function aiCostRows(cost) {
+  const c = cost || {};
+  const read = AI_COST_PARTS.filter(([key]) => c[key]);
+  return {
+    total: `${read.length < AI_COST_PARTS.length ? 'at least' : 'about'} ${rupeesExact(read.reduce((n, [key]) => n + (Number(c[key].rupees) || 0), 0))}`,
+    rows: AI_COST_PARTS.map(([key, name, one]) => ({
+      name,
+      words: c[key] ? `about ${rupeesExact(c[key].rupees)}, ${count(c[key].calls, one)}${c[key].failed ? `, ${c[key].failed} failed` : ''}` : 'could not be read right now',
+    })),
+  };
+}
+
 /** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */
 export function roomSystemLines(record) {
   const at = when(record && record.at);
@@ -988,7 +1049,7 @@ export function roomSystemLines(record) {
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
   return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -1003,7 +1064,7 @@ export function needsRose(before, now) {
   if (!before || !now) return [];
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }

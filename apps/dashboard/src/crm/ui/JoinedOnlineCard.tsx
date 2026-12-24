@@ -22,7 +22,7 @@ import { useJoinPayOn } from '../gympage/pagesOpen';
 import { takerOf } from '../auth/permissions';
 import { t } from '../lang/lang';
 import { formatDay, formatDayShort } from '../logic/dates';
-import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
+import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, joinSince, openJoinPays, paidWhileClosing, type JoinPayState } from '../logic/joinPay';
 import { findDuplicatePhone, formatPhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { selfJoinOf, trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
@@ -38,7 +38,7 @@ import { joinOpenStep } from '../logic/openRequest';
 import { HANDS } from './landOn';
 import { useOffline } from './offlineContext';
 import { formIsOpen, type JoinToOpen } from './openRequest';
-import { closeJoinPays, PaidSummary, RequestSheet } from './forms/MemberSheet';
+import { closeJoinPays, PaidSummary, RequestSheet, sellAlsoAfterDesk } from './forms/MemberSheet';
 import { MakeMemberFlow } from './screens/Enquiries';
 import { DECLINE_WORDS, moneyToGiveBack } from '../logic/decline';
 
@@ -180,6 +180,11 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
     // Payment sweep (R-542): a UPI payment nobody confirmed, or a payment that is not the plan's amount, is asked first.
     const ask = approveQuestion(s);
     if (ask && !window.confirm(approveWords(ask, enquiry.name))) throw new Error(t('Nothing was saved.'));
+    // R-1182: the desk added them and sold a plan by hand after they joined: asked before one more plan is sold.
+    const member = linked ?? findDuplicatePhone(snapshot.members, person.phone);
+    if (!sellAlsoAfterDesk({ member, since: joinSince(s.pay.createdAt, enquiry.createdAt), memberships: snapshot.memberships, today: crm.today, ownRequestId: `pay-${s.pay.id}` })) {
+      throw new Error(t('Nothing was saved.'));
+    }
     setError(null);
     try {
       return await approveJoin(crm, key, takerOf(session), enquiry, s.pay, join, person, linked);

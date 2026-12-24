@@ -1,0 +1,50 @@
+# Verify: outage-check-on-time (F559, F564, R-1228)
+
+Fresh verifier (did not build it), 24 Dec 2026, 05:00 to 05:11 India time, on commit 298ce97c1. Each named test was opened and read, and found green in the log.
+
+Short names for the proof:
+
+- **CI** = run 51460357725, commit b65e07d1b. Since then only a comment (invite.ts), one news line tag (whatsNew.ts) and notes changed; nothing in deploy/hq, apps/hq, supabase or scripts. Red in it: one test in "panel" (R-1013, words of a comment) and one in "check" (the phone tag of a news line). Nothing else is red. The tag test is green here now; the words of the comment were read against the test (it cannot run here, a package is missing).
+- **alarm** = deploy/hq/outageAlarm.test.mjs. **watch** = scripts/watch/watch.test.mjs.
+- **own run** = a small test file of the verifier, run here on 24 Dec 2026 against the real code with made-up servers. It is not in the repo.
+
+| # | Scenario | Proof | Result |
+|---|---|---|---|
+| 1 | A part stops | alarm "a part stops: asked twice in each check"; "the words" (name, since when, what to tell Claude) | PASS |
+| 2 | The join page opens but cannot find gyms | alarm "F564 the join page" (page opens without a gym answer = bad) | PASS |
+| 3 | A part that fails now and then | alarm "3 bad of the 6 newest" (email at the third bad check) | PASS |
+| 4 | Two parts, one bad check each | alarm "two parts, one bad check each" | PASS |
+| 5 | One bad check only | alarm "two bad in a row tell" (row gone after 6 good); own run: the entry in the store is gone, no email | PASS |
+| 6 | A slow first answer | alarm "a slow first answer" (wait of 5000 ms is checked in "a part stops") | PASS |
+| 7 | A big fault after a small one | alarm "a big fault after a small one" | PASS |
+| 8 | It stays broken | alarm "it stays broken": 150 bad checks, one reminder after 24 hours | PASS |
+| 9 | It works again | alarm "works again after 2 good in a row"; "a part stops" (30 minutes, to the first good check) | PASS |
+| 10 | A second stop in the evening | alarm "a second stop within 2 hours", second part | PASS |
+| 11 | A second stop within 2 hours | the same test, first part: the email goes at exactly 2 hours | PASS |
+| 12 | The email could not be sent | alarm "Cloudflare refuses the email", for "is down" and for "works again" | PASS |
+| 13 | KV does not answer | alarm "KV does not answer" and "written first, then sent". Pop-ups: own run, a whole minute with KV refusing everything: 19 pop-ups went, no email | PASS |
+| 14 | The gym server hangs | alarm "the gym server hangs before the pop-ups" (2 cases, with a short wait); the 20 seconds read in deploy/hq/worker.js (OUTAGE_WAIT_MS) | PASS |
+| 15 | A test by hand | alarm "a test by hand" | PASS |
+| 16 | Still works: the pop-ups of the same minute | alarm "the pop-ups of that minute go before the check"; own run: the worst minute (all parts bad, pop-ups without end) uses 44 outside calls, 50 are free | PASS |
+| 17 | Still works: the read log | readLogAlert.test "the every-minute run notes a failed pull at :03"; alarm "it runs in the minutes that end in 8 only" | PASS |
+| 18 | Still works: the WhatsApp alarm | whatsappAlarm.test "the every-minute run: at :05" and "its own switch". The switch is "off" in wrangler.jsonc today, as planned | PASS |
+| 19 | Still works: the backup's status | own run: the same answer with and without the outage entry | PASS |
+| 20 | Still works: GitHub's outage issue | watch "an outage opens one issue" and "GitHub's timer and the job's condition hold the same text". That GitHub starts it by the new timer is a live look (task 2.3) | PASS |
+| 21 | Still works: the public read gives no gym | supabase/tests/security.sql check 5: a visitor reads no row of any table | PASS |
+
+## Live later
+
+| Look | What it proves |
+|---|---|
+| Task 2.1: the log line with all 5 parts "ok" in two minutes that end in 8 | The real addresses give the answers that the check wants |
+| Task 2.2: both TEST emails are in his Inbox | Cloudflare really sends the email |
+| Task 2.3: a run of "Watch" started by GitHub's timer, job not skipped | The new timer text works |
+
+## Finds
+
+1. Low. HQ's System page still says "Errors and outages: Not connected yet. App errors and site outages will show here." (picture hq-system-4-sign-out-phone). After this change outages are watched and emailed. Smallest fix: say there that outages come by email.
+2. Low. No test in the repo covers the store entry going away (row 5), the pop-ups with KV down (row 13), or the number of calls in the worst minute (row 16). They hold today, by the own run.
+
+## Counts
+
+21 scenarios: 21 PASS, 0 NOT PROVEN, 0 LIVE LATER. Three live looks above stay open.

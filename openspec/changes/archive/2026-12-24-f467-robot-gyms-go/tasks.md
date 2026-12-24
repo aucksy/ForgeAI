@@ -83,7 +83,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 - [x] 4.4 Live read after the first two timed runs: status and run time from cron.job_run_details for mettleup-robot-gyms (each under
   60 s), the number of gyms named "QA ..." over 14 hours old whatever the rules say (0 wanted, each one explained), both kept
   gyms there, and the number of hq_gyms rows with isTest false and a name starting "QA " (0). Proof: dated reads quoted in verify.md.
-- [ ] 4.5 Live read after the next 21:30 UTC copy: /backup/status lastRunOk true, with bytes and readMs from the KV status.
+- [x] 4.5 Live read after the next 21:30 UTC copy: /backup/status lastRunOk true, with bytes and readMs from the KV status.
   Proof: dated read quoted in verify.md.
 
 ## 5. Records and closing
@@ -92,12 +92,12 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   naming 0172, 0174 and scripts/ci/test_test_gym_mark.py; F-server-323 and F-server-208 name 0174; F-server-505's name says it deletes gyms with the test
   mark, not gyms by name. Proof: the system map test
   passes in CI.
-- [ ] 5.2 docs/OWNER-INBOX.md row F467: "what done looks like" says what design D3 and D4 do; status follows the live reads.
+- [x] 5.2 docs/OWNER-INBOX.md row F467: "what done looks like" says what design D3 and D4 do; status follows the live reads.
   D:/Brain/Dev-Framework/gap-register.md: the row from the proposal's Root cause. D:/Brain/Dev-Framework/misses-log.md: the
   proposed stage fix on the morning yes list. Proof: the three rows exist (test by reading them back).
 - [x] 5.3 F463 is archived (openspec/changes/archive/2026-12-23-f463-backup-in-time) and its task 6.3 points here. Proof: read
   back on main 23 Dec 2026.
-- [ ] 5.4 A fresh agent runs openspec-verify-change and writes verify.md with one row per scenario. Proof: PASS on every row.
-- [ ] 5.5 Archive on the latest origin/main and push. Proof: openspec/specs/test-gyms/spec.md is on main.
+- [x] 5.4 A fresh agent runs openspec-verify-change and writes verify.md with one row per scenario. Proof: PASS on every row.
+- [x] 5.5 Archive on the latest origin/main and push. Proof: openspec/specs/test-gyms/spec.md is on main.
 
 ## Open from build

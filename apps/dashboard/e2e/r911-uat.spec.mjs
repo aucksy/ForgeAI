@@ -8,7 +8,8 @@
 //         the Google Play link 2 s after a tap that left the page in front, "Become a member" only for an open gym.
 //  R911-2 the other states: iPhone ("iPhone app coming soon"), computer (QR + Google Play with the gym), wrong link, the gym
 //         server not answering (Join still works), each in English and Hinglish, at 390 px and on a computer.
-//  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym.
+//  R911-3 the check-in poster page and the app page: one language, the switch, the check-in Play link carries the gym; an
+//         iPhone sees how to get the app from TestFlight or the App Store (R-1239, F595).
 //  R911-4 (F480, R-1220) a phone whose browser asks for computer pages, a scanner's own view, and who must keep the old page.
 // The page words and links are pinned word for word in deploy/panel/linkPages.test.mjs.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -309,6 +310,41 @@ test('R911-3 the check-in poster page and the app page: one language, the switch
     await expectOneLanguage(ip, lang, 'check-in, iPhone');
     await shot(ip, `checkin-iphone-${lang}`);
     await i.close();
+
+    // R-1239 (F595): with a way to get the iPhone app (TestFlight today, the App Store later): the steps, the button, then the desk.
+    for (const [shop, iphone, button] of [['testflight', TF, lang === 'en' ? 'Get MettleUp with TestFlight' : 'TestFlight se MettleUp install karein'], ['appstore', 'https://apps.apple.com/app/id1', lang === 'en' ? 'Get MettleUp on the App Store' : 'App Store se MettleUp install karein']]) {
+      const n = await as(browser, UA.iphone);
+      const opened = await serve(n, { device: 'ios', iphone });
+      const np = await n.newPage();
+      await np.goto('https://app.mettleup.fit/c/QA0002');
+      await pick(np);
+      await see(np.getByRole('link', { name: button, exact: true }));
+      await expect(np.locator('#download')).toHaveAttribute('href', iphone);
+      await expect(np.locator('#step3')).toContainText('QA0002');
+      await see(np.locator('#notandroid'));
+      expect((await np.locator('#notandroid').boundingBox()).y, 'the desk stands under the steps').toBeGreaterThan((await np.locator('#download').boundingBox()).y);
+      await see(np.locator('#have-app'));
+      await expect(np.locator('#desk-line')).not.toContainText(/coming soon|jald aa raha/);
+      await expect(np.locator('#open')).toBeHidden();
+      await expect(np.locator('#noapp-card')).toBeHidden();
+      await expect(np).toHaveURL('https://app.mettleup.fit/c/QA0002');
+      expect(opened, 'nothing opens by itself').toEqual([]);
+      await expectOneLanguage(np, lang, `check-in, iPhone, ${shop}`);
+      await expectFitsPhone(np, `check-in, iPhone, ${shop}`);
+      await shot(np, `checkin-iphone-${shop}-${lang}`);
+      await n.close();
+    }
+    // A computer: only the desk, and no word about an iPhone app.
+    const w = await as(browser, UA.windows, { viewport: COMPUTER, touch: false });
+    await serve(w, { device: 'other', iphone: TF });
+    const wp = await w.newPage();
+    await wp.goto('https://app.mettleup.fit/c/QA0002');
+    await pick(wp);
+    await see(wp.locator('#notandroid'));
+    await expect(wp.locator('#getapp')).toBeHidden();
+    await expect(wp.locator('#desk-line')).not.toContainText('iPhone');
+    await shot(wp, `checkin-computer-${lang}`);
+    await w.close();
 
     // The app page on an iPhone and a computer.
     const gi = await as(browser, UA.iphone);

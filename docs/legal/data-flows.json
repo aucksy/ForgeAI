@@ -36,6 +36,7 @@
       { "host": "maps.app.goo.gl", "in": ["apps/dashboard/src/crm/ui/screens/WebPage.tsx"], "kind": "example", "why": "Example text in the gym page form (what a maps link looks like)." },
       { "host": "youtu.be", "in": ["apps/dashboard/src/crm/ui/screens/WorkoutPlans.tsx"], "kind": "example", "why": "Example text in the workout plan form (what a video link looks like)." },
       { "host": "example.invalid", "in": ["apps/mobile/src/shop/mateQaSample.ts"], "kind": "example", "why": "Made-up photo addresses inside the QA-only stand-in gym mate (R-862), in test builds only. A '.invalid' address can never be reached and nothing is ever sent to it." },
+      { "host": "fcm.googleapis.com", "in": ["deploy/hq/alarmPhoneFixture.mjs"], "kind": "example", "why": "R-1238: a made-up phone address in the test helper for HQ alarm alerts. Only tests load the file; it answers the call itself and nothing is sent." },
       { "host": "business.phonepe.com", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own PhonePe dashboard, opened when he taps it." },
       { "host": "dashboard.payu.in", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own PayU dashboard, opened when he taps it." },
       { "host": "dashboard.razorpay.com", "in": ["apps/dashboard/src/crm/pay/payWords.ts"], "kind": "link", "why": "The gym owner's own Razorpay dashboard, opened when he taps it." },

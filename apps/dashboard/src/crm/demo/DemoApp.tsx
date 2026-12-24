@@ -33,7 +33,8 @@ export function DemoApp({ hasOwnGym }: DemoInfo) {
   const data = useMemo(() => {
     const today = todayISO();
     const showcase = buildShowcase(today);
-    const server = makeDemoServer(showcase, today);
+    const data = new LocalCrmData({ store: memoryStore(), seed: () => showcase.snapshot });
+    const server = makeDemoServer(showcase, today, undefined, () => data.load());
     if (/(^|[?&])as=desk(&|$)/.test(window.location.search)) server.setRole('staff');
     serveDemo(server);
     // Set up your gym: the sample gym HAS its staff and its timings, so those steps are ticked from the start (the
@@ -41,7 +42,7 @@ export function DemoApp({ hasOwnGym }: DemoInfo) {
     // so the menu said 3/7 on Today and 4/7 a few screens later.
     tickGetStarted(showcase.snapshot.gym.gymId, 'staff');
     tickGetStarted(showcase.snapshot.gym.gymId, 'timings');
-    return new LocalCrmData({ store: memoryStore(), seed: () => showcase.snapshot });
+    return data;
   }, []);
   const info = useMemo<DemoInfo>(() => ({ hasOwnGym }), [hasOwnGym]);
   // The sidebar and the phone's top bar sit under the banner (ui/AppShell.tsx reads this).

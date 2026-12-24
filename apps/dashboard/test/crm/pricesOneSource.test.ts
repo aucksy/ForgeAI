@@ -102,6 +102,9 @@ describe('prices: one list, every place agrees', () => {
     expect(one).toEqual(['add_enquiry', 'add_expense', 'add_member', 'draft_message', 'extend', 'record_payment', 'renew']);
     expect(new Set(one.map((n) => TOOL_CREDITS[n]))).toEqual(new Set([1]));
     expect(TOOL_CREDITS.draft_workout_plan).toBe(3);
+    // The diet plan is not made yet (helpArticles: "It cannot write diet plans yet"), so no page names its price.
+    expect(TOOLS.filter((t) => t.kind === 'content').map((t) => t.name).sort()).toEqual(['draft_diet_plan', 'draft_workout_plan']);
+    expect(text('deploy/panel/helpArticles.js')).toContain('It cannot write diet plans yet. ');
     const about = text('apps/dashboard/public/about.html');
     const sheet = text('apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx');
     expect(about).toContain('<tr><td>Sends a message, or saves a member, renewal, plan extension, payment, enquiry or expense</td><td>1</td></tr>');
