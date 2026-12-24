@@ -397,8 +397,8 @@ export const ALL_HELP_ARTICLES = [
       '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). ' +
       '2. "Waiting for your reply" lists them, the longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
-      // F444: pop-ups now reach iPhones too (iphone-gym-alerts); shortened from the design line to fit 120 words.
-      'Your reply pops up on the member\'s Android phone or iPhone with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. ' +
+      // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone, and on iPhones after 6 January 2027, with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -412,10 +412,10 @@ export const ALL_HELP_ARTICLES = [
       'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab of the MettleUp app. ' +
       '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
-      '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
-      // F444: pop-ups now reach iPhones too (iphone-gym-alerts); shortened from the design line to fit 120 words.
-      'Your reply pops up on the member\'s Android phone or iPhone with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
-      'Feedback sent without a name shows as "A member (name hidden)", but you can still reply to it.',
+      '3. When it is settled, tap "Mark as done". If the member writes again, it moves back to "Waiting for a reply". ' +
+      // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone, and on iPhones after 6 January 2027, with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
+      'Feedback sent without a name shows as "A member (name hidden)", but you can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
   {

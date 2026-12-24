@@ -138,7 +138,7 @@ export const REASK_WORDS = {
   changed: [
     'The app reminds you of the day a gym fee is due, and never the amount. You can switch these reminders off.',
     'The notice now says what we keep if you use the free month of MettleUp Plus or buy it from Apple or Google Play. It also says who checks the purchase and how long we keep this record.',
-    'The notice now also covers the iPhone app. Nothing has changed in what we collect or share.',
+    'The notice now also covers the iPhone app.',
     // R-917 (owner yes to the notice lines, 5 Dec 2026): the 5 Dec changes, in the notice's own words, shortened.
     'If you are not signed in yet, verifying your gym membership with one WhatsApp message also signs you in to MettleUp with that number, so your workouts are backed up.',
     'When you join a gym, the three optional features start switched on. You can switch each one off before you tap "Join gym", or later in Settings.',
@@ -148,7 +148,7 @@ export const REASK_WORDS = {
     'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
     'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
     // F444 (iphone-gym-alerts, design D10 / R14): the notice's line on iPhone pop-ups.
-    'Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple\'s push service makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
+    'After 6 January 2027, gym pop-ups can reach iPhones, if you allow notifications and "Messages from my gym". Apple\'s push service then makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',

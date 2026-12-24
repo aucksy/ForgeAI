@@ -1490,8 +1490,9 @@ jobs:
       # toApns, deploy/hq/push.js and apns.js, so the shape is the one the server sends) goes in with
       # `xcrun simctl push`: (1) with MettleUp open, judged from the app's log line "[ForgeGymPush] gym pop-up with the
       # app in front: shown" (a test runner cannot see Apple's banner over the app; the same way R-720 reads
-      # "[ForgeRest]"); (2) after ios-f444-gym-push-home.yaml (Home), and ios-f444-gym-push-tap.yaml taps Apple's
-      # pop-up and must land on the gym's Messages page (route /shop/inbox from the push's `body` dictionary, D9).
+      # "[ForgeRest]"); (2) after ios-f444-gym-push-home.yaml (Home), and ios-f444-gym-push-page.yaml opens the
+      # pop-up's route as a link and must land on the gym's Messages page (/shop/inbox, D9). It does not tap the pop-up.
+      # Either push command failing fails the step; the banner over the home screen is read from picture 07b.
       # The big iPhone at normal text. Trial only (join group).
       - name: F444 gym pop-up on iPhone (Maestro)
         id: f444
@@ -1547,7 +1548,9 @@ jobs:
             xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/shots/ios-f444-open-app-push.mp4" >/dev/null 2>&1 &
             rec=$!
             sleep 2
-            xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-open.json"; echo "simctl push (app open) exit $?"
+            xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-open.json"; rc=$?
+            echo "simctl push (app open) exit $rc"
+            [ $rc -eq 0 ] || { echo "::error::simctl push (app open) failed (exit $rc)"; bad=1; }
             for i in 1 2 3; do
               sleep 1
               xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-06b-open-app-push-$i.png" >/dev/null 2>&1 || true
@@ -1564,25 +1567,27 @@ jobs:
             if [ "${shown:-0}" -eq 0 ]; then
               echo "::error::no '[ForgeGymPush] gym pop-up with the app in front: shown' line after the open-app push (see f444-app-log.txt)"; bad=1
             fi
-            # (2) Home, the second push, then the tap.
+            # (2) Home, the second push, then the page it names.
             if run_f444 ios-f444-gym-push-home; then
-              # Try-out 1 (run 50726288575): the push went out before the tap flow started (Maestro's driver takes
-              # minutes to start), Apple's banner had gone, and a swipe did not open Notification Centre. Now the tap
-              # flow starts first and waits for the banner; the push goes out once the flow's log shows its first
-              # step ("F444 push now", a check that passes at once); try-out 2: at once (the flow taps the banner by place).
-              rm -f "$OUT/maestro-ios-f444-gym-push-tap.log"
+              # Try-out 1 (run 50726288575): the push went out before the flow started (Maestro's driver takes minutes to
+              # start) and Apple's banner had gone. Now the flow starts first; the push goes out once the flow's log
+              # shows its first step ("F444 push now", a check that passes at once).
+              rm -f "$OUT/maestro-ios-f444-gym-push-page.log"
               (
                 for i in $(seq 1 600); do
-                  grep -q "F444 push now" "$OUT/maestro-ios-f444-gym-push-tap.log" 2>/dev/null && break
+                  grep -q "F444 push now" "$OUT/maestro-ios-f444-gym-push-page.log" 2>/dev/null && break
                   sleep 1
                 done
-                xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; echo "simctl push (home) exit $?"
+                xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; rc=$?
+                echo "simctl push (home) exit $rc"
                 sleep 1
                 xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-07b-home-push.png" >/dev/null 2>&1 || true
+                exit $rc
               ) &
               pusher=$!
-              run_f444 ios-f444-gym-push-tap
-              wait "$pusher" || true
+              run_f444 ios-f444-gym-push-page
+              wait "$pusher"; rc=$?
+              [ $rc -eq 0 ] || { echo "::error::simctl push (home) failed (exit $rc)"; bad=1; }
             fi
           fi
           # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).

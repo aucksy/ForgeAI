@@ -269,11 +269,11 @@ class PointAllowed(unittest.TestCase):
 
     def test_the_f444_banner_tap_passes_and_any_other_point_is_refused(self):
         line = '      point: "50%, 8%"'
-        ok, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-tap.yaml", ["- tapOn:", line]))
+        ok, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-page.yaml", ["- tapOn:", line]))
         self.assertEqual(ok, [])
         bad, _ = T.check_diff(diff_of("apps/mobile/qa/ios-other.yaml", ["- tapOn:", line]))
         self.assertEqual(len(bad), 1)
-        bad2, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-tap.yaml", ["- tapOn:", '      point: "50%, 9%"']))
+        bad2, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-page.yaml", ["- tapOn:", '      point: "50%, 9%"']))
         self.assertEqual(len(bad2), 1)
 
 

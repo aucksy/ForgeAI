@@ -12,6 +12,7 @@ import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 import { fetchWithTimeout } from '@/lib/fetchTimeout';
 import { OnceBook } from '@/lib/onceId';
+import { onIphone } from '@/lib/onIphone';
 import { useHelpHistory } from '@/lib/helpHistoryStore';
 import { keepOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
@@ -217,9 +218,20 @@ function newHelpKey(): string {
   }
 }
 
-/** This phone's push address, if it saved one with its gym (shop/pushToken.ts), for "the team replied". */
+/**
+ * This phone's push address, if it saved one with its gym (shop/pushToken.ts), for "the team replied". F444: an iPhone
+ * with "Messages from my gym" off takes no pop-ups, so it sends none (the app shows the reply when it opens). With the
+ * switch on, the iPhone registers with Apple again if that was missed; the question does not wait for it.
+ */
 async function pushAddress(): Promise<string> {
   try {
+    if (onIphone()) {
+      const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
+      if (!usePhonePrefs.getState().gymMessagesOn) return '';
+      void import('@/shop/pushToken')
+        .then((m) => m.syncPushToken())
+        .catch((e: unknown) => console.warn('[feedback] push address not renewed', e));
+    }
     const raw = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
     return savedPushFrom(raw ? (JSON.parse(raw) as unknown) : null)?.token ?? '';
   } catch (e) {

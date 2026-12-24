@@ -224,7 +224,7 @@ describe('R-908 G5: a failed save keeps the sheet open', () => {
   });
   it('the sheet closes only after a kept tick; otherwise it shows the app line and Continue tries again', () => {
     const screen = src('app/terms-changed.tsx');
-    expect(screen).toContain("if (ok) close('continue');");
+    expect(screen).toMatch(/if \(ok\) \{\s*close\('continue'\);/);
     expect(screen).toContain('else setSaveFailed(true);');
     expect(screen).toContain('REASK_WORDS.saveFailed');
     expect(screen).toContain('testID="terms-changed-save-failed"');
@@ -253,7 +253,7 @@ describe('R-908 G5: a switch hidden on this sheet is saved OFF', () => {
     expect(choiceToSave(c, shownFeatures({ os: 'android', machinesOn: true }))).toEqual(c);
   });
   it('the sheet saves choiceToSave of the switches it shows', () => {
-    expect(src('app/terms-changed.tsx')).toContain('agreeFromReask(inGym ? choiceToSave(choice, features) : null)');
+    expect(src('app/terms-changed.tsx')).toMatch(/const saved = inGym \? choiceToSave\(choice, features\) : null;\s*const ok = await agreeFromReask\(saved\);/);
   });
 });
 

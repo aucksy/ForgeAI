@@ -49,6 +49,7 @@ function fakeNotifications(granted: boolean, token: string) {
     getPermissionsAsync: vi.fn(async () => ({ granted, status: granted ? 'granted' : 'denied', canAskAgain: !granted })),
     getDevicePushTokenAsync: vi.fn(async () => ({ type: h.plat.OS, data: token })),
     registerTaskAsync: vi.fn(async () => undefined),
+    unregisterForNotificationsAsync: vi.fn(async () => undefined),
     addPushTokenListener: vi.fn(() => ({ remove: () => undefined })),
   };
 }
@@ -116,6 +117,58 @@ describe('F444 D7: the iPhone saves its address', () => {
     expect(h.cleared).toHaveBeenCalledWith('k1', APPLE);
   });
 
+  it('switch turned off without internet: the iPhone stops taking pop-ups at once, the server is told later', async () => {
+    const { m, fake } = await load('ios');
+    await m.syncPushToken();
+    expect(fake.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+    h.switchOn = false;
+    h.cleared.mockResolvedValueOnce({ ok: false, error: { kind: 'OFFLINE' } } as never);
+    await m.syncPushToken();
+    expect(fake.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    await m.syncPushToken(); // back online
+    expect(h.cleared).toHaveBeenCalledTimes(2);
+    await m.syncPushToken(); // done: nothing more to stop
+    expect(fake.unregisterForNotificationsAsync).toHaveBeenCalledTimes(2);
+    h.switchOn = true;
+    await m.syncPushToken(); // on again: the address is read (which registers the iPhone) and saved
+    expect(h.saved).toHaveBeenCalledTimes(2);
+  });
+
+  it('left the gym while the gym server cannot be told: the iPhone stops, the next gym starts it again; Android never', async () => {
+    const { m, fake } = await load('ios');
+    await m.stopIphonePopups();
+    expect(fake.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    await m.syncPushToken(); // in the next gym: the address is read again, which registers the iPhone
+    expect(h.saved).toHaveBeenCalledWith('k1', APPLE, 'ios');
+    fake.unregisterForNotificationsAsync.mockRejectedValue(new Error('no'));
+    await expect(m.stopIphonePopups()).resolves.toBeUndefined();
+    const android = await load('android', true, 'fcm:token-1234567890');
+    await android.m.stopIphonePopups();
+    expect(android.fake.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+  });
+
+  it('NEGATIVE: Android never unregisters when the switch goes off (help replies use the same address)', async () => {
+    const { m, fake } = await load('android', true, 'fcm:token-1234567890');
+    await m.syncPushToken();
+    h.switchOn = false;
+    await m.syncPushToken();
+    expect(h.cleared).toHaveBeenCalledTimes(1);
+    expect(fake.unregisterForNotificationsAsync).not.toHaveBeenCalled();
+  });
+
+  it('Apple refused once: the library repeats its failure, so the next try asks the iPhone itself', async () => {
+    const { m, fake } = await load('ios');
+    const own = vi.fn(async () => APPLE);
+    m.setAddressModuleForTests({ getDevicePushTokenAsync: own });
+    fake.getDevicePushTokenAsync.mockRejectedValue(new Error('no connection'));
+    await m.syncPushToken();
+    expect(h.saved).not.toHaveBeenCalled();
+    expect(own).not.toHaveBeenCalled();
+    await m.syncPushToken();
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(h.saved).toHaveBeenCalledWith('k1', APPLE, 'ios');
+  });
+
   it('still works: Android saves its Google address as android and gets its channel and task ready', async () => {
     const { m, fake } = await load('android', true, 'fcm:token-1234567890');
     await m.syncPushToken();
@@ -157,6 +210,7 @@ describe('the iPhone listener (each read of the address also calls it)', () => {
     phone.address = '1e'.repeat(32);
     phone.heard({ data: phone.address });
     await vi.waitFor(() => expect(h.saved).toHaveBeenLastCalledWith('k1', '1e'.repeat(32), 'ios'));
+    await new Promise((r) => setTimeout(r, 50)); // the last answers of this phone never reach the next test
   });
 
   it('still works: a new Google address on Android is saved', async () => {
@@ -168,7 +222,7 @@ describe('the iPhone listener (each read of the address also calls it)', () => {
   });
 });
 
-describe('F444 R2: the start on both phones\', () => {
+describe('F444 R2: the start on both phones', () => {
   const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
   it('noticeTaskSync starts the push address sync on iPhone too; the background check stays Android-only', () => {
     const s = src('shop/noticeTaskSync.ts');

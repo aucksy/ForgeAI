@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PLAN_GATE_ON } from '@forgeai/theme';
 
 import { eraseMark } from '@/db/eraseMark';
+import { onIphone } from '@/lib/onIphone';
 import { uuid } from '@/lib/uuid';
 import { prefetchGymLogo } from '@/theme/logoPrefetch';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -582,5 +583,8 @@ export async function leaveGym(): Promise<void> {
   if (!link) return;
   const told = await leaveOnServer(link.memberKey);
   // A join in the meantime owns the card now: its words win.
-  if (!told && !useGymShop.getState().link) useGymShop.getState().setNotice(leavePendingText(link.gymName));
+  if (told || useGymShop.getState().link) return;
+  useGymShop.getState().setNotice(leavePendingText(link.gymName));
+  // F444: the gym server does not know yet, so it could still send. Apple shows a pop-up without asking the app.
+  if (onIphone()) await import('./pushToken').then((m) => m.stopIphonePopups()).catch((e: unknown) => console.warn('[ForgeErr] leave: stopping pop-ups', e));
 }

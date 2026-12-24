@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   app: { currentState: 'active' as string, addEventListener: () => ({ remove: () => undefined }) },
   live: null as unknown,
   sync: vi.fn(async () => undefined),
+  gymId: 'g1' as string | null,
+  switchOn: true,
 }));
 
 vi.mock('react-native', () => ({ Platform: h.plat, AppState: h.app }));
@@ -22,6 +24,12 @@ vi.mock('@/tracker/store/trackerPrefsStore', () => ({
 vi.mock('@/shop/gymPopup', () => ({ frontPushPost: () => null, gymPopupPlan: () => null }));
 vi.mock('@/tracker/phone/liveWorkout', () => ({ liveWorkout: () => h.live }));
 vi.mock('@/shop/pushToken', () => ({ syncPushToken: h.sync }));
+vi.mock('@/shop/gymStore', () => ({
+  useGymShop: { persist: { hasHydrated: () => true }, getState: () => ({ link: h.gymId ? { gymId: h.gymId } : null }) },
+}));
+vi.mock('@/tracker/phone/phonePrefs', () => ({
+  usePhonePrefs: { persist: { hasHydrated: () => true }, getState: () => ({ gymMessagesOn: h.switchOn }) },
+}));
 
 function fakeNotifications(perm: { granted: boolean; canAskAgain: boolean; status: string }) {
   return {
@@ -57,6 +65,8 @@ async function load(os: 'ios' | 'android', perm = NEVER_ASKED) {
 beforeEach(() => {
   h.sync.mockClear();
   h.live = null;
+  h.gymId = 'g1';
+  h.switchOn = true;
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -118,10 +128,14 @@ describe('F444 D6: the ask', () => {
   });
 });
 
-describe('F444 R6: the "Notifications are off" hint', () => {
-  it("iPhone: shows after \"Don't Allow\"; not before the first ask; not when allowed", async () => {
+describe('F444 R6: the row under the switch', () => {
+  // Review 24 Dec 2026: "never asked" gave null, so a member who joined with the switch on saw no row and was not asked.
+  it("iPhone: shows after \"Don't Allow\" and when never asked (the tap then asks); not when allowed", async () => {
     expect(await (await load('ios', SAID_NO)).m.gymNoticesBlocked()).toBe(true);
-    expect(await (await load('ios', NEVER_ASKED)).m.gymNoticesBlocked()).toBe(null);
+    const never = await load('ios', NEVER_ASKED);
+    expect(await never.m.gymNoticesBlocked()).toBe(true);
+    expect(await never.m.canAskForGymNotices()).toBe(true);
+    expect(never.fake.requestPermissionsAsync).not.toHaveBeenCalled();
     expect(await (await load('ios', ALLOWED)).m.gymNoticesBlocked()).toBe(false);
   });
   it('Android: as before (notificationsGranted)', async () => {
@@ -176,6 +190,26 @@ describe('F444 D8 / R9: the iPhone shows a gym pop-up with the app open', () => 
     expect(freshNumber('diet_plan')).toBe(before + 1);
   });
 
+  it('NEGATIVE: the switch is off, another gym, or no gym: no banner', async () => {
+    const show = await handler();
+    const reply = { aps: {}, body: { kind: 'gym-message', route: '/shop/talk', push: 'gym_reply', gymId: 'g1' } };
+    expect((await show(reply)).shouldShowBanner).toBe(true);
+    h.switchOn = false;
+    expect((await show(reply)).shouldShowBanner).toBe(false);
+    h.switchOn = true;
+    h.gymId = 'g2';
+    expect((await show(reply)).shouldShowBanner).toBe(false);
+    h.gymId = null;
+    expect((await show(reply)).shouldShowBanner).toBe(false);
+  });
+
+  it("the MettleUp team's reply shows with no gym and the switch off (it comes from no gym)", async () => {
+    const show = await handler();
+    h.gymId = null;
+    h.switchOn = false;
+    expect((await show({ kind: 'gym-message', route: '/settings/feedback', push: 'help_reply' })).shouldShowBanner).toBe(true);
+  });
+
   it('NEGATIVE: anything that is not a gym, rest or hold alert still shows nothing', async () => {
     const show = await handler();
     expect((await show({ kind: 'something-else' })).shouldShowBanner).toBe(false);
@@ -221,6 +255,12 @@ describe('F444 D9: the tap opens the page the pop-up names', () => {
 
 describe('F444 2.1 / R5: who calls which ask', () => {
   const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
+  it('the row says "tap" to a member who was never asked, and "off" to one who said no', () => {
+    const settings = src('components/settings/GymSettings.tsx');
+    expect(settings).toContain("return onIphone() && (await canAskForGymNotices()) ? 'ask' : 'off';");
+    expect(settings).toContain("title={row === 'ask' ? NOTICE_ASK_TITLE : NOTICE_BLOCKED_TITLE}");
+    expect(settings).toContain("sub={row === 'ask' ? NOTICE_ASK_SUB : NOTICE_BLOCKED_SUB}");
+  });
   it('the gym messages moments ask through ensureGymNoticePermission; the reminders switch keeps ensureAlertPermission', () => {
     expect(src('shop/gymMessagesAsk.ts')).toContain('await ensureGymNoticePermission();');
     expect(src('shop/gymMessagesAsk.ts')).not.toContain('await ensureAlertPermission()');

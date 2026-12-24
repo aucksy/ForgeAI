@@ -374,7 +374,7 @@ IOS_TRIAL = {
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-r1136-undo": ["ios-r1136-undo.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
-    "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-tap.yaml"],
+    "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-page.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],

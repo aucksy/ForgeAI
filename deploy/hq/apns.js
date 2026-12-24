@@ -20,9 +20,12 @@ const STEP_S = 2400;
 const DEAD_REASONS = new Set(['BadDeviceToken', 'Unregistered', 'DeviceTokenNotForTopic']);
 const TOKEN_REASONS = new Set(['ExpiredProviderToken', 'InvalidProviderToken']);
 
-/** An iPhone address: the 64 hex characters Apple gives (D2). Google's are long and hold ':'. PURE. */
+/**
+ * An iPhone address: whole bytes in hex, 64 characters today (D2). Apple says that the length can change, so up to 200
+ * are taken: a longer one sent to Google would be called dead and deleted. Google's are long and hold ':'. PURE.
+ */
 export function isApnsAddress(t) {
-  return typeof t === 'string' && /^[0-9a-f]{64}$/i.test(t);
+  return typeof t === 'string' && /^(?:[0-9a-f]{2}){32,100}$/i.test(t);
 }
 
 function p8ToDer(pem) {
@@ -33,7 +36,7 @@ function p8ToDer(pem) {
   return out;
 }
 
-let kept = null; // { kid, iat, jwt }
+let kept = null; // { kid, step, jwt: the PROMISE of the token }
 
 /** Tests only. */
 export function forgetApnsToken() {
@@ -42,14 +45,25 @@ export function forgetApnsToken() {
 
 /**
  * Apple's signed token (D4): ES256, header {alg, kid}, claims {iss: team, iat}. Kept for its 40-minute step.
- * -> the token, or null when the key or its id is missing or not a key. `fresh` signs again in the same step.
+ * -> the token, or null when the key or its id is missing or not a key. The signing PROMISE is kept, not its result:
+ * each signature is random, so six phones that ask at once would otherwise show Apple six tokens, and Apple refuses
+ * many new tokens in a short time. `fresh` (Apple refused the kept one) signs again with the time now, not the step's.
  */
 export async function apnsToken(env, now = Date.now(), { fresh = false } = {}) {
   const kid = String(env.APNS_KEY_ID || '').trim();
   const p8 = env.APNS_KEY_P8;
   if (!kid || !p8) return null;
-  const iat = Math.floor(now / 1000 / STEP_S) * STEP_S;
-  if (!fresh && kept && kept.kid === kid && kept.iat === iat) return kept.jwt;
+  const step = Math.floor(now / 1000 / STEP_S) * STEP_S;
+  if (!fresh && kept && kept.kid === kid && kept.step === step) return kept.jwt;
+  const mine = { kid, step, jwt: signToken(kid, p8, fresh ? Math.floor(now / 1000) : step) };
+  kept = mine;
+  const jwt = await mine.jwt;
+  if (!jwt && kept === mine) kept = null; // not a key: nothing to keep
+  return jwt;
+}
+
+/** -> the signed token, or null when `p8` is not a key. Never throws. */
+async function signToken(kid, p8, iat) {
   let key;
   try {
     key = await crypto.subtle.importKey('pkcs8', p8ToDer(p8), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
@@ -60,9 +74,7 @@ export async function apnsToken(env, now = Date.now(), { fresh = false } = {}) {
   const claims = b64url(JSON.stringify({ iss: APNS_TEAM, iat }));
   // WebCrypto's ECDSA signature is already the raw r||s form a JWT needs.
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(`${head}.${claims}`));
-  const jwt = `${head}.${claims}.${b64url(new Uint8Array(sig))}`;
-  kept = { kid, iat, jwt };
-  return jwt;
+  return `${head}.${claims}.${b64url(new Uint8Array(sig))}`;
 }
 
 function ttlSeconds(ttl) {
@@ -161,14 +173,17 @@ export async function sendApns(env, address, fcm, { fetchImpl = fetch, now = Dat
     const dead = status === 410 || (status === 400 && DEAD_REASONS.has(reason));
     if (dead && host === DEFAULT_HOST) return { dead: true, calls };
     // R8 + review fix: one new token and one retry per RUN, not per address, so a refused key never pushes a run past
-    // the Worker's call cap (a group of 10 iPhones would otherwise retry 10 times at once).
-    if (status === 403 && TOKEN_REASONS.has(reason) && attempt === 0 && !run.appleRetried) {
+    // the Worker's call cap (a group of 6 iPhones would otherwise retry 6 times at once).
+    const tokenRefused = status === 403 && TOKEN_REASONS.has(reason);
+    if (tokenRefused && !run.appleRetried) {
       run.appleRetried = true;
       jwt = await apnsToken(env, now, { fresh: true });
+      run.appleNew = jwt;
       if (jwt) continue;
     }
-    // R8: a key Apple keeps refusing must not eat the run's budget meant for Android.
-    if (status === 403) run.appleStopped = true;
+    // R8: a key Apple keeps refusing must not eat the run's budget meant for Android. Review 24 Dec 2026: the phones
+    // sent to together with the first one were refused with the OLD token; that says nothing about the new one.
+    if (status === 403 && !(tokenRefused && run.appleNew !== jwt)) run.appleStopped = true;
     console.warn(`[push] apple ${status} ${reason}`);
     return { failed: true, status, reason, calls };
   }

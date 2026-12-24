@@ -38,12 +38,15 @@ function fakeApple(answers = [{ status: 200 }]) {
   return { fetchImpl, calls };
 }
 
-test('an Apple address is 64 hex characters; a Google address is not', () => {
+test('an Apple address is 64 to 200 hex characters, whole bytes; a Google address is not', () => {
   assert.equal(isApnsAddress(IPHONE), true);
   assert.equal(isApnsAddress('0123456789ABCDEF'.repeat(4)), true);
   assert.equal(isApnsAddress(ANDROID), false);
   assert.equal(isApnsAddress('a'.repeat(63)), false);
   assert.equal(isApnsAddress('a'.repeat(65)), false);
+  assert.equal(isApnsAddress('0f'.repeat(80)), true);
+  assert.equal(isApnsAddress('0f'.repeat(100)), true);
+  assert.equal(isApnsAddress('0f'.repeat(101)), false);
   assert.equal(isApnsAddress(null), false);
 });
 
@@ -67,6 +70,24 @@ test("Apple's token is kept in its 40-minute step and made again in the next one
   assert.equal(await apnsToken(ENV, t0 + 30 * 60 * 1000), a);
   const b = await apnsToken(ENV, t0 + 41 * 60 * 1000);
   assert.notEqual(b, a);
+});
+
+test('six phones that ask at the same time share one token', async () => {
+  const all = await Promise.all(Array.from({ length: 6 }, () => apnsToken(ENV, NOW)));
+  assert.equal(new Set(all).size, 1);
+  const { fetchImpl, calls } = fakeApple([{ status: 200 }]);
+  const run = {};
+  await Promise.all(Array.from({ length: 6 }, () => sendApns(ENV, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl, run })));
+  assert.deepEqual([...new Set(calls.map((c) => c.init.headers.authorization))], [`bearer ${all[0]}`]);
+});
+
+test('a new token after a refusal carries the time now, and is the one kept', async () => {
+  const now = Date.UTC(2026, 11, 21, 10, 7, 13);
+  const old = await apnsToken(ENV, now);
+  const next = await apnsToken(ENV, now, { fresh: true });
+  assert.equal(JSON.parse(b64urlDecode(next.split('.')[1])).iat, Math.floor(now / 1000));
+  assert.notEqual(next, old);
+  assert.equal(await apnsToken(ENV, now), next);
 });
 
 test('no key or no key id: no token', async () => {
@@ -231,6 +252,26 @@ test('review fix NEGATIVE: BadDeviceToken from the SANDBOX host never deletes th
     const r = await sendApns({ ...ENV, APNS_HOST: 'api.sandbox.push.apple.com' }, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl });
     assert.equal(r.dead, undefined);
     assert.equal(r.failed, true);
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test('six iPhones get the 403 together and the new token works: the run goes on for the next iPhones', async () => {
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    const old = `bearer ${await apnsToken(ENV, NOW)}`;
+    // Apple refuses the old token, always, and takes the new one.
+    const fetchImpl = async (_url, init) => init.headers.authorization === old
+      ? new Response(JSON.stringify({ reason: 'ExpiredProviderToken' }), { status: 403 })
+      : new Response('', { status: 200 });
+    const run = {};
+    const send = () => sendApns(ENV, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl, run });
+    const group = await Promise.all(Array.from({ length: 6 }, send));
+    assert.equal(group.filter((r) => r.ok).length, 1, 'one retry a run');
+    assert.equal(run.appleStopped, undefined);
+    assert.deepEqual(await send(), { ok: true, calls: 1 });
   } finally {
     console.warn = warn;
   }

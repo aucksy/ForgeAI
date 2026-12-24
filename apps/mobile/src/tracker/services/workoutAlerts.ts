@@ -313,6 +313,22 @@ export function iphoneGymBanner(
   return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: !workoutOpen, shouldSetBadge: false };
 }
 
+/** F444: is this pop-up from the gym this phone is in, with "Messages from my gym" on? Not known (starting up): yes. */
+async function iphoneGymWanted(data: unknown): Promise<boolean> {
+  try {
+    const [{ useGymShop }, { usePhonePrefs }, { gymPushWanted }] = await Promise.all([
+      import('@/shop/gymStore'),
+      import('../phone/phonePrefs'),
+      import('@/shop/pushPlan'),
+    ]);
+    if (!useGymShop.persist.hasHydrated() || !usePhonePrefs.persist.hasHydrated()) return true;
+    return gymPushWanted(data, { gymId: useGymShop.getState().link?.gymId ?? null, switchOn: usePhonePrefs.getState().gymMessagesOn });
+  } catch (e) {
+    console.warn('[ForgeErr] gym push: reading the gym and the switch', e);
+    return true;
+  }
+}
+
 async function setupIphoneAlerts(): Promise<void> {
   const n = NI();
   if (!n) return;
@@ -326,6 +342,7 @@ async function setupIphoneAlerts(): Promise<void> {
         // F444: a pop-up from the gym shows with the app open too (Android does the same).
         const gym = iphoneGymBanner(data, liveWorkout() != null);
         if (gym) {
+          if (!(await iphoneGymWanted(data))) return none;
           // R-1136: a changed plan or new measurements: the page that shows them reads the gym again, as on Android
           // (noticeAlertsRun.onPushArrived, which an iPhone does not run).
           void import('@/shop/gymFresh')
@@ -489,8 +506,9 @@ export async function canAskForGymNotices(): Promise<boolean> {
 }
 
 /**
- * F444 (R6): are this phone's notifications off for MettleUp (the "Notifications are off" hint)? iPhone: Apple's
- * answer was no (never asked yet is not "off"). Android: notificationsGranted. Null = unknown.
+ * F444 (R6): can no gym pop-up show on this phone now (the row under the switch)? iPhone: Apple's answer was no, or the
+ * member was never asked (review 24 Dec 2026: a join asks nothing, so without the row she never learns of it; the row
+ * then says "tap", canAskForGymNotices). Android: notificationsGranted. Null = unknown.
  */
 export async function gymNoticesBlocked(): Promise<boolean | null> {
   if (!onIphone()) {
@@ -498,7 +516,7 @@ export async function gymNoticesBlocked(): Promise<boolean | null> {
     return g == null ? null : !g;
   }
   const p = await iphoneAlertPermission();
-  return p == null || p.granted == null ? null : !p.granted;
+  return p == null ? null : p.granted !== true;
 }
 
 /**

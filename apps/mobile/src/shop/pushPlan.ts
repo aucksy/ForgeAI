@@ -146,6 +146,18 @@ export function pushOnGymChannel(raw: unknown): boolean {
 }
 
 /**
+ * F444 (review 24 Dec 2026): may the iPhone show this gym pop-up over the open app? Only from the gym this phone is in
+ * and with "Messages from my gym" on; a push can still arrive after the switch went off without internet. The MettleUp
+ * team's reply to a help question comes from no gym and always shows. PURE.
+ */
+export function gymPushWanted(raw: unknown, now: { gymId: string | null; switchOn: boolean }): boolean {
+  if (noteKindFromTap(raw) === 'help_reply') return true;
+  if (!now.gymId || !now.switchOn) return false;
+  const from = gymIdFromTap(raw);
+  return !from || from === now.gymId;
+}
+
+/**
  * R-1136: the gym that a tapped or arrived push names (deploy/hq/push.js puts gymId beside `push`): the same walk as
  * noteKindFromTap, the `gymId` text of the record that holds `push`. '' when it names none. PURE.
  */

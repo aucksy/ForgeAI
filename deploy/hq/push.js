@@ -12,6 +12,8 @@
 // roles/firebasemessaging.admin). `npx wrangler secret put FCM_SERVICE_ACCOUNT` from deploy/hq.
 // Without it (or without migration 0038 on the gym server) every run stops at once, quietly, with
 // one line in the log; nothing is claimed, so nothing is lost and nothing is sent twice later.
+// F444, review 24 Dec 2026: with Apple's key here, a missing or REFUSED Google key skips only the Google addresses;
+// iPhones still get their pop-ups. When Google only does not answer, nothing is claimed: the next minute tries again.
 //
 // HOW. The Worker signs a short JWT with the service account's private key (RS256), swaps it at
 // Google for an access token (kept ~55 minutes), then asks the gym server for the next due job's
@@ -24,7 +26,7 @@
 // run; what is left is sent by the next run (a minute later, or the next send).
 
 import { rpc } from './db.js';
-import { isApnsAddress, sendApns } from './apns.js';
+import { apnsToken, isApnsAddress, sendApns } from './apns.js';
 import { notePushRun } from './pushHealth.js';
 import { PUSH_WAIT_MS } from './webpush.js';
 
@@ -261,6 +263,7 @@ async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
     const r = await sendApns(env, t, message, { fetchImpl, now: nowMs, run });
     return { t, outcome: r.ok ? 'sent' : r.dead ? 'dead' : r.skipped ? 'skipped' : 'retry', calls: r.calls, apple: true };
   }
+  if (run.googleOff) return { t, outcome: 'skipped', calls: 0 };
   try {
     const res = await fetchImpl(url, {
       method: 'POST',
@@ -274,9 +277,32 @@ async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
   }
 }
 
-/** R8: each call past the one counted per phone (Apple's one retry) comes off the run's budget. */
-function extraCalls(results) {
-  return results.reduce((n, r) => n + Math.max(0, (r.calls || 0) - 1), 0);
+/** R8: the outside calls of one group, off the run's budget (Apple's one retry counts; a skipped phone costs none). */
+function callsOf(results) {
+  return results.reduce((n, r) => n + (r.calls || 0), 0);
+}
+
+/**
+ * Firebase refused our pass. Without Apple's key the run stops, as before. With it: a kept pass is asked for again once
+ * (it may only be old); refused again, or it was new already, the Google addresses are skipped from here on and iPhones
+ * go on. -> { token, calls, stop }. Never throws.
+ */
+async function afterGoogleRefusal(env, sa, fetchImpl, now, run) {
+  forgetAccessToken();
+  const goOn = Boolean(await apnsToken(env, now()));
+  if (goOn && !run.googleNew) {
+    run.googleNew = true;
+    try {
+      return { token: (await accessToken(sa, { fetchImpl, now: now() })).token, calls: 1, stop: false };
+    } catch (e) {
+      console.error('[push]', e instanceof Error ? e.message : 'error');
+      run.googleOff = true;
+      return { calls: 1, stop: false };
+    }
+  }
+  console.error(`[push] Firebase refused our access token; ${goOn ? 'only iPhones get pop-ups in this run' : 'stopped this run'}`);
+  run.googleOff = true;
+  return { calls: 0, stop: !goOn };
 }
 
 // ------------------------------------------------------------------ the access token (kept)
@@ -306,7 +332,9 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
   }
   if (!res.ok || typeof body.access_token !== 'string') {
     // Google's own words (never the key): "invalid_grant", "unauthorized_client", ...
-    throw new Error(`Google refused the service account (${res.status} ${String(body.error || '').slice(0, 60)})`);
+    const e = new Error(`Google refused the service account (${res.status} ${String(body.error || '').slice(0, 60)})`);
+    e.refused = [400, 401, 403].includes(res.status); // our key; anything else is Google's own trouble
+    throw e;
   }
   const life = Math.max(60, Math.min(Number(body.expires_in) || 3600, 3600)) * 1000;
   kept = { email: sa.email, token: body.access_token, until: now + Math.min(TOKEN_KEEP_MS, life - 5 * 60 * 1000) };
@@ -354,37 +382,44 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
 async function runOnce(env, fetchImpl, now, spent = 0) {
   const started = now();
   let late = false;
-  if (!env.FCM_SERVICE_ACCOUNT) {
-    warnOnce('secret', '[push] FCM_SERVICE_ACCOUNT is not set: no phone pop-ups are sent (the app still checks every ~15 minutes)');
-    return { skipped: 'no-secret' };
-  }
+  let noGoogle = ''; // why the Google addresses are skipped from the start (pushHealth.js reads it as `skipped`)
   const sa = readServiceAccount(env.FCM_SERVICE_ACCOUNT);
-  if (!sa) {
+  if (!env.FCM_SERVICE_ACCOUNT) {
+    warnOnce('secret', '[push] FCM_SERVICE_ACCOUNT is not set: no Android pop-ups are sent (the app still checks every ~15 minutes)');
+    noGoogle = 'no-secret';
+  } else if (!sa) {
     warnOnce('bad-secret', '[push] FCM_SERVICE_ACCOUNT is not a service-account JSON key (client_email, private_key, project_id)');
-    return { skipped: 'bad-secret' };
+    noGoogle = 'bad-secret';
   }
+  if (noGoogle && !(await apnsToken(env, now()))) return { skipped: noGoogle };
   if (!env.SUPABASE_URL || !env.SUPABASE_HQ_KEY) {
     warnOnce('db', '[push] SUPABASE_URL or SUPABASE_HQ_KEY is not set');
     return { skipped: 'no-db' };
   }
   // `spent`: outside calls this run made before the pop-ups (worker.js everyMinute's feeds).
   let budget = Math.max(3, Math.min(Number(env.PUSH_SUBREQUESTS) || 45, 990) - (Number(spent) || 0));
-  // The access token FIRST: with a refused key nothing is claimed (so nothing is lost).
+  // The access token FIRST: when Google does not answer, nothing is claimed (so nothing is lost).
   let token;
   let fresh = false;
-  try {
-    const t = await accessToken(sa, { fetchImpl, now: now() });
-    token = t.token;
-    fresh = t.fetched;
-    if (t.fetched) budget -= 1;
-  } catch (e) {
-    console.error('[push]', e instanceof Error ? e.message : 'error');
-    return { skipped: 'google' };
+  if (!noGoogle) {
+    try {
+      const t = await accessToken(sa, { fetchImpl, now: now() });
+      token = t.token;
+      fresh = t.fetched;
+    } catch (e) {
+      console.error('[push]', e instanceof Error ? e.message : 'error');
+      if (!(e && e.refused) || !(await apnsToken(env, now()))) return { skipped: 'google' };
+      noGoogle = 'google';
+    }
+    if (fresh || noGoogle) budget -= 1;
   }
-  const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false, ...(fresh ? { fresh } : {}) }; // fresh: pushHealth.js
-  const url = `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send`;
-  const run = {}; // F444: Apple's per-run state (stop after a second token refusal; one missing-key line)
-  let refused = false;
+  // fresh, skipped: pushHealth.js
+  const out = { ...(noGoogle ? { skipped: noGoogle } : {}), jobs: 0, sent: 0, dead: 0, failed: 0, left: false, ...(fresh ? { fresh } : {}) };
+  const url = sa ? `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send` : '';
+  // F444: one run's state. Apple: stop after the new token is refused, one missing-key line. Google: `googleOff` skips
+  // its addresses, `googleNew` = this run's pass is new.
+  const run = { googleOff: Boolean(noGoogle), googleNew: fresh };
+  let stopped = false;
   while (budget >= 3 && !(late = now() - started > CLAIM_MS)) {
     const max = Math.min(100, budget - 2); // one call to ask, one to drop dead addresses
     let page;
@@ -406,9 +441,9 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
     let stop = false;
     for (let i = 0; i < tokens.length; i += PARALLEL) {
       const group = tokens.slice(i, i + PARALLEL);
-      budget -= group.length;
       const results = await Promise.all(group.map((t) => sendTo(env, fetchImpl, url, token, fcmMessage(page, t), t, run, now())));
-      budget -= extraCalls(results);
+      budget -= callsOf(results);
+      let auth = false;
       for (const r of results) {
         if (r.outcome === 'sent') {
           out.sent += 1;
@@ -417,7 +452,14 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
           out.dead += 1;
           dead.push(r.t);
         } else out.failed += 1;
-        if (r.outcome === 'auth') stop = true;
+        if (r.outcome === 'auth') auth = true;
+      }
+      if (auth) {
+        const next = await afterGoogleRefusal(env, sa, fetchImpl, now, run);
+        if (run.googleOff) out.refused = true; // R-1234: pushHealth.js tells the owner
+        token = next.token;
+        budget -= next.calls;
+        stop = next.stop;
       }
       if (stop) break;
     }
@@ -430,18 +472,15 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
       budget -= 1;
     }
     if (stop) {
-      forgetAccessToken();
-      console.error('[push] Firebase refused our access token; stopped this run');
-      refused = true;
+      stopped = true;
       break;
     }
     if (budget < 3) out.left = true;
   }
-  if (refused) out.refused = true; // R-1234: pushHealth.js tells the owner
   if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
-  if (!refused && !out.left && budget >= 3) {
-    const notes = await sendNotes(env, fetchImpl, token, url, budget, run, now);
+  if (!stopped && !out.left && budget >= 3) {
+    const notes = await sendNotes(env, sa, fetchImpl, token, url, budget, run, now);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
     if (notes.apple) out.apple = (out.apple || 0) + notes.apple;
@@ -455,7 +494,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
 }
 
 /** The 0054 notes, within what is left of the run's call budget. Never throws. */
-async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () => Date.now()) {
+async function sendNotes(env, sa, fetchImpl, token, url, budget, run, now) {
   const out = { notes: 0, sent: 0, dead: 0, failed: 0, left: false };
   while (budget >= 3) {
     let page;
@@ -478,9 +517,9 @@ async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () 
     let stop = false;
     for (let i = 0; i < sends.length && !stop; i += PARALLEL) {
       const group = sends.slice(i, i + PARALLEL);
-      budget -= group.length;
       const results = await Promise.all(group.map(({ n, t }) => sendTo(env, fetchImpl, url, token, fcmNoteMessage(n, t), t, run, now())));
-      budget -= extraCalls(results);
+      budget -= callsOf(results);
+      let auth = false;
       for (const r of results) {
         if (r.outcome === 'sent') {
           out.sent += 1;
@@ -489,7 +528,14 @@ async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () 
           out.dead += 1;
           dead.push(r.t);
         } else out.failed += 1;
-        if (r.outcome === 'auth') stop = true;
+        if (r.outcome === 'auth') auth = true;
+      }
+      if (auth) {
+        const next = await afterGoogleRefusal(env, sa, fetchImpl, now, run);
+        if (run.googleOff) out.refused = true; // R-1234: pushHealth.js tells the owner
+        token = next.token;
+        budget -= next.calls;
+        stop = next.stop;
       }
     }
     out.notes += notes.length;
@@ -501,12 +547,7 @@ async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () 
       }
       budget -= 1;
     }
-    if (stop) {
-      forgetAccessToken();
-      console.error('[push] Firebase refused our access token; stopped this run');
-      out.refused = true;
-      return out;
-    }
+    if (stop) return out;
     if (budget < 3) out.left = true;
   }
   return out;

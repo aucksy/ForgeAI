@@ -38,7 +38,9 @@ export function agreementWords(agreed: boolean): string | null {
 // R-1082 1b desk-adds-missing-member (owner yes 18 Dec 2026; panel live 21 Dec, owner yes "Yes do it"; legal words are
 // Claude's call): "Ask the desk to add me" sends the member's name and verified number to the gym, the join photo stays
 // as the member photo, plus 1a's TestFlight lines; notice dated 21 Dec, the panel deploy day (tasks.md 3.7).
-export const TERMS_AGREED_VERSION = '2026-12-24';
+// F444 (iphone-gym-alerts, review 24 Dec 2026): 25 Dec, apart from the 24 Dec notice of the third batch, so a member
+// who ticked that one is asked about Apple's code too. On the release day it moves to that day (tasks.md 5.8).
+export const TERMS_AGREED_VERSION = '2026-12-25';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

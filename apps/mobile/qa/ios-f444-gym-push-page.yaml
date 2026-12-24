@@ -1,6 +1,7 @@
 # iPhone F444 (task 4.3; spec "The iPhone shows and opens the pop-up like Android"). Part 3 of 3, run by
-# .github/workflows/ios.yml after ios-f444-gym-push-home.yaml, with MettleUp in the background. No launchApp: MettleUp
-# must open from Apple's pop-up itself.
+# .github/workflows/ios.yml after ios-f444-gym-push-home.yaml, with MettleUp in the background. It opens the page
+# that the pop-up names, by the same route as a link; it does NOT tap the pop-up (try-out 4 below; review 24 Dec 2026: the
+# name said "tap"). ios.yml fails the step when the push command itself fails. The real tap: his iPhone (tasks.md 5.4 L3).
 # Try-out 1 (run 50726288575): the push went out before this flow started (Maestro's driver takes minutes), Apple's
 # banner had gone, and a swipe from the top did not open Notification Centre. Try-out 2 (run 50738668931): the banner
 # showed (picture ios-f444-big-07b-home-push) but Maestro cannot see it: Apple's banner is not in the screen tree, so

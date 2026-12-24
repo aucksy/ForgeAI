@@ -11,6 +11,9 @@ export const NOTICE_CHANNEL_DESCRIPTION = 'News from your gym: a holiday, new ti
 export const NOTICE_SWITCH_TITLE = 'Messages from my gym';
 export const NOTICE_BLOCKED_TITLE = 'Notifications are off for MettleUp';
 export const NOTICE_BLOCKED_SUB = "No message from your gym can pop up. Turn them on in your phone's settings.";
+/** F444: the same row on an iPhone that was never asked: the tap opens Apple's question. */
+export const NOTICE_ASK_TITLE = 'Messages from your gym do not pop up yet';
+export const NOTICE_ASK_SUB = 'Tap here, then tap "Allow". Your iPhone then shows them.';
 
 /** The longest line a pop-up shows before it is cut. */
 export const NOTICE_BODY_MAX = 120;

@@ -14,7 +14,7 @@
 # The flow ends with MettleUp open on the Reminders page: ios.yml then sends the gym's Apple-shaped push
 # (xcrun simctl push) and judges the open-app banner from the app's log line "[ForgeGymPush] gym pop-up with the app
 # in front: shown" (a test runner cannot see Apple's banner over an open app). Part 2: ios-f444-gym-push-home.yaml
-# (Home). Part 3: ios-f444-gym-push-tap.yaml (tap the pop-up -> the gym's Messages page).
+# (Home). Part 3: ios-f444-gym-push-page.yaml (the pop-up's route -> the gym's Messages page).
 # Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -108,6 +108,11 @@ appId: com.mettleup.app
 # NEGATIVE: Apple said yes, so no "notifications are off" line under the switch (R6), and no second Apple question.
 # in-view: the Reminders page, unscrolled; the line would sit right under the switch
 - assertNotVisible: "^Notifications are off for MettleUp.*"
+# in-view: the same place; the row that asks a member who was never asked is gone too (R16)
+- extendedWaitUntil:
+    notVisible:
+      id: "gym-messages-blocked"
+    timeout: 10000
 # in-view: the same place; an iPhone has no switch for one kind of alert, so no line about one (R-1136)
 - assertNotVisible:
     id: "alert-kind-gym-messages"

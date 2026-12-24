@@ -252,7 +252,7 @@ def named_hit(line: str, labels: dict | None, choices: dict | None = None) -> li
 
 # (flow file name, the tap line stripped) -> why no text or id can reach it. Testing chat only.
 POINT_ALLOWED = {
-    ("ios-f444-gym-push-tap.yaml", 'point: "50%, 8%"'):
+    ("ios-f444-gym-push-page.yaml", 'point: "50%, 8%"'):
         "F444 (21 Dec 2026): Apple's push banner is outside the app and not in Maestro's screen tree on iOS 26; "
         "the flow passes only when the gym's Messages page opens (testing chat, ratchet 14 -> 15)",
 }

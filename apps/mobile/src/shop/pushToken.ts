@@ -49,6 +49,45 @@ export function setPushNotificationsForTests(m: unknown): void {
   mod = m as NotificationsModule | null;
 }
 
+/** The iPhone's own module behind expo-notifications, null when it is not there. */
+interface AddressModule {
+  getDevicePushTokenAsync: () => Promise<string>;
+}
+let addressMod: AddressModule | null | undefined;
+function addressModule(): AddressModule | null {
+  if (addressMod !== undefined) return addressMod;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const core = require('expo-modules-core') as { requireOptionalNativeModule: (n: string) => unknown };
+    addressMod = (core.requireOptionalNativeModule('ExpoPushTokenManager') as AddressModule | null) ?? null;
+  } catch (e) {
+    console.warn('[ForgeErr] gym push: no address module', e);
+    addressMod = null;
+  }
+  return addressMod;
+}
+
+/** Tests only: the iPhone's address module to use. */
+export function setAddressModuleForTests(m: unknown): void {
+  addressMod = m as AddressModule | null;
+}
+
+/**
+ * The library keeps a failed read and hands the same failure back on every later call, until the app restarts. So after
+ * Apple refused once in this run, the iPhone asks its own module. (No answer yet is no failure: the library waits on.)
+ */
+let libraryFailed = false;
+async function readAddress(n: NotificationsModule): Promise<unknown> {
+  const own = Platform.OS === 'ios' && libraryFailed ? addressModule() : null;
+  if (own) return own.getDevicePushTokenAsync();
+  try {
+    return (await n.getDevicePushTokenAsync()).data;
+  } catch (e) {
+    libraryFailed = true;
+    throw e;
+  }
+}
+
 /** The platform the server stores with the address: Apple's or Google's (0038 accepts both). */
 function platformNow(): 'android' | 'ios' {
   return Platform.OS === 'ios' ? 'ios' : 'android';
@@ -76,6 +115,20 @@ async function getReady(n: NotificationsModule): Promise<void> {
   taskRegistered = true;
 }
 
+/**
+ * F444: this iPhone stops taking pop-ups from any server, also without internet; the next read of the address starts them
+ * again. Used while the gym server cannot be told: the switch went off, or the member left the gym (gymActions.leaveGym).
+ * Android does nothing here: its own code decides about each pop-up. Never throws.
+ */
+export async function stopIphonePopups(): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  try {
+    await N()?.unregisterForNotificationsAsync();
+  } catch (e) {
+    console.warn('[ForgeErr] gym push: the iPhone did not stop taking pop-ups', e);
+  }
+}
+
 /** The server has no 0038 yet: asked once per run, not on every sync. */
 let serverMissing = false;
 
@@ -93,16 +146,20 @@ export function syncPushToken(): Promise<void> {
     // iPhone (D7): "allowed" is Apple's answer, read without asking (the same reading as iphoneAlertPermission).
     const allowed = link && switchOn ? (await n.getPermissionsAsync()).granted === true : false;
     const saved = await readSaved();
+    // F444 (review 24 Dec 2026): Apple shows a pop-up without asking the app, so without internet the switch would stop
+    // nothing until the server hears of it. The iPhone itself stops taking pop-ups at once; switching on reads the
+    // address again, and that read registers the iPhone again.
+    if (link && !switchOn && saved) await stopIphonePopups();
     let token: string | null = null;
     if (link && switchOn && allowed) {
       await getReady(n).catch((e: unknown) => console.warn('[ForgeErr] gym push: getting ready', e));
       try {
         // Review fix: Apple may never answer without a network; never hold the sync chain (and a later clear) for it.
-        const t = await Promise.race([
-          n.getDevicePushTokenAsync(),
+        const address = await Promise.race([
+          readAddress(n),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error('no push address in 15 s')), 15_000)),
         ]);
-        token = typeof t.data === 'string' && t.data ? t.data : null;
+        token = typeof address === 'string' && address ? address : null;
       } catch (e) {
         console.warn('[ForgeErr] gym push: no push address from Firebase or Apple', e);
       }

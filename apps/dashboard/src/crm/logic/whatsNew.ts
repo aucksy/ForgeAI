@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // F444 (iphone-gym-alerts, design R13): owners hear at least 7 days before that Apple will carry their messages too, as the
+    // data agreement promises. This deploy goes out on or before 30 Dec 2026; later: move the date in every place named in
+    // tasks.md 5.7. This id becomes the deploy day. It tells of a new company, not of something that works now, so it needs no phone proof.
+    id: '2026-12-25',
+    lines: [
+      {
+        text: 'After 6 January 2027, Apple will carry your messages, offers and replies to members who use Apple phones, as Google does for Android phones today. Your data agreement names Apple too. You do not need to do anything.',
+      },
+    ],
+  },
+  {
     // The evening deploy of 24 Dec 2026: needs 0189 live and HQ deployed first (EVENING-DEPLOY). If it goes out on a later day, this id
     // becomes that day. Words: member-words.
     id: '2026-12-24c',
@@ -1049,7 +1060,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
     // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
     // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
-    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone live reads (design D13 step 3).
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone app is out for members (design D13 step 5).
     // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
     id: 'pending-iphone-gym-alerts',
     lines: [
