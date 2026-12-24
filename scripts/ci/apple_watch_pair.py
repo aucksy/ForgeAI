@@ -8,6 +8,8 @@ Parts, each with its own result line at the end:
   2 closed  the iPhone app is closed, the watch logs a set, then the iPhone app opens
   3 away    the iPhone is off, the watch logs three sets, then the iPhone starts
   4 both    the watch logs 20 sets while the iPhone ticks and unticks another row; both must still answer after it
+  5 rest    "+15s" and the orange line of the real rest page move and end the iPhone's rest (R-1167, task B.13)
+  6 gone    a set for a workout that the iPhone no longer has: the watch says so, also after it is started again
 and the answers P3, P4 and P6 of design.md section 6.
 
 What proves a part: the app's own saved workout and its table watch_sets, read from a COPY of the iPhone's database, and
@@ -61,7 +63,8 @@ from pathlib import Path
 PHONE_ID = "com.mettleup.app"
 WATCH_ID = "com.mettleup.app.watchkitapp"
 QA = Path(__file__).resolve().parents[2] / "apps" / "mobile" / "qa"
-PARTS = ["1 near", "2 closed", "3 away", "4 both"]
+PARTS = ["1 near", "2 closed", "3 away", "4 both", "5 rest", "6 gone"]
+REST_S = 120
 DRAFT_KEY = "activeWorkoutDraft"
 NO_TALK = "the simulators of this Mac do not pass messages"
 ROW_A = "Link Row A"
@@ -217,6 +220,20 @@ def two_row_workout(draft: dict, now: int, rows: int = 30) -> dict:
     b["sets"][0].update(done=True, doneAt=now)
     out["exercises"] = [a, b]
     return out
+
+
+def with_rest(draft: dict, now: int) -> dict:
+    """The workout of part 4 with a rest after each set."""
+    out = two_row_workout(draft, now)
+    for ex in out["exercises"]:
+        ex["restSec"] = REST_S
+    return out
+
+
+def pages(other: list[str], kind: str) -> list[str]:
+    """What the lines `page <kind> ...` of the watch say, in their order."""
+    start = f"page {kind} "
+    return [line[len(start):] for line in other if line.startswith(start)]
 
 
 def talk(watch_log: str, phone_heard: bool) -> dict:
@@ -487,12 +504,15 @@ class Mac:
 
     def watch_rows(self) -> list[str]:
         """The next rows as the watch has them on its disk."""
-        file = self.folder(self.watch, WATCH_ID) / "Library" / "Application Support" / "apple-watch-link" / "phone-state.json"
+        return [r["setKey"] for r in (self.watch_file("phone-state.json").get("workout") or {}).get("rows", [])]
+
+    def watch_file(self, name: str) -> dict:
+        """A file of the link on the watch; {} = not there."""
+        file = self.folder(self.watch, WATCH_ID) / "Library" / "Application Support" / "apple-watch-link" / name
         try:
-            state = json.loads(file.read_text(encoding="utf-8"))
+            return json.loads(file.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return []
-        return [r["setKey"] for r in (state.get("workout") or {}).get("rows", [])]
+            return {}
 
     # ---- the iPhone's own files
 
@@ -780,6 +800,65 @@ class Mac:
         return (f"{len(met)} ticks (and as many unticks) of the iPhone fell between the 20 sets of the watch; "
                 f"{at_once} of 20 answers came while the watch app stayed open")
 
+    def press(self, name: str) -> tuple[int, dict]:
+        """One button of the real rest page: (the end of the rest before it, the iPhone's state after it)."""
+        heard = self.watch_file("phone-state.json").get("restHeard")
+        self.command(name)
+        done = self.wait(f"the watch has pressed {name}", 180,
+                         lambda: [x for x in self.log()["other"] if x.startswith(("pressed ", "no ", "the set page "))])
+        ends = pages(self.log()["other"], "rest")
+        if not done or not done[0].startswith("pressed ") or not ends:
+            raise Bad(f"the watch did not get to its rest page: {self.text()[-400:]!r}")
+        if not self.wait("the iPhone has settled the button", 60,
+                         lambda: self.watch_file("phone-state.json").get("restHeard") not in (None, heard)):
+            raise Bad(f"the iPhone did not take '{name}' of the watch in 60 s; the watch has: "
+                      f"{self.watch_file('phone-state.json').get('rest')}")
+        self.picture(f"5-{name}")
+        return int(ends[0]), self.watch_file("phone-state.json")
+
+    def rest(self) -> str:
+        self.change_draft(lambda d: with_rest(d, max(int(time.time() * 1000), int(d["startedAt"]) + 1)))
+        self.open_phone()
+        self.command("listen")
+        if not self.wait("the watch has the rows of this part", 180, lambda: "aw_b_2" in self.watch_rows()):
+            raise Bad(f"the changed workout did not reach the watch in 180 s; it has {self.watch_rows()[:3]}")
+        before, state = self.press("restPlus")
+        now = (state.get("rest") or {}).get("endsAt")
+        if now is None or abs(now - before - 15_000) > 2000:
+            raise Bad(f"the rest was to end at {before + 15_000} after '+15s'; the iPhone says {now}")
+        off = now - before - 15_000
+        _, state = self.press("restEnd")
+        if state.get("rest"):
+            raise Bad(f"the watch ended the rest, and the iPhone still has one: {state['rest']}")
+        return f"the iPhone's rest moved by 15 s ({off:+d} ms) and then ended"
+
+    def gone(self) -> str:
+        """The draft goes while the iPhone app is closed and the watch still shows its next set."""
+        self.open_workout()
+        self.close_phone()
+        db = sqlite3.connect(self.database(), timeout=20)
+        try:
+            with db:
+                db.execute("DELETE FROM meta WHERE key = ?", (DRAFT_KEY,))
+        finally:
+            db.close()
+        logged = self.log_sets("logNext", 1, 240)
+        self.open_phone()
+        said = self.answers_for(logged, LATE_S).get(logged[0])
+        if said not in ("noWorkout", "kept"):
+            raise Bad(f"the workout of {logged[0]} is gone from the iPhone, and the watch got the answer {said!r}")
+        titles = []
+        for look in (1, 2):
+            self.command("look")
+            found = self.wait("the watch shows a message", 60, lambda: pages(self.log()["other"], "message"))
+            self.picture(f"6-gone-{look}")
+            if not found or "Not saved" not in found[0]:
+                raise Bad(f"look {look}: the watch does not say that the set was not saved: {self.log()['other'][-5:]}")
+            titles.append(found[0])
+        if not self.watch_file("notices.json"):
+            raise Bad("the watch shows the message but keeps no file of it")
+        return f"the answer is '{said}', and the watch says '{titles[0]}' before and after a new start"
+
     def sizes(self) -> None:
         """P6. The iPhone's message is made long by the name of the workout."""
         self.command("sizes")
@@ -965,7 +1044,7 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     mac = Mac(Path(argv[1]).resolve(), Path(argv[2]).resolve())
-    flows = {"1 near": mac.near, "2 closed": mac.closed, "3 away": mac.away, "4 both": mac.both}
+    flows = {"1 near": mac.near, "2 closed": mac.closed, "3 away": mac.away, "4 both": mac.both, "5 rest": mac.rest, "6 gone": mac.gone}
     try:
         mac.set_up()
         mac.hello()

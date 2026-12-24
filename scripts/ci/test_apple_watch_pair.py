@@ -84,6 +84,19 @@ class Ticks(unittest.TestCase):
         self.assertEqual((a["restSec"], a["previousSets"], new["startedAt"]), (0, [], 1000))
         self.assertEqual(len(old["exercises"]), 1)
 
+    def test_the_workout_of_part_5_has_a_rest_after_each_set(self):
+        old = workout(one("a"), one("b"))
+        new = P.with_rest(old, 2000)
+        self.assertEqual([e["restSec"] for e in new["exercises"]], [P.REST_S, P.REST_S])
+        self.assertEqual(P.ticked(new), {"aw_b_1"})
+        self.assertNotIn(P.ROW_A, [e["name"] for e in old["exercises"]])
+
+    def test_the_pages_of_the_watch(self):
+        other = P.read_log("LINKTEST page set aw_b_2\nLINKTEST page rest 1798141234567\nLINKTEST pressed restPlus\n"
+                           "LINKTEST page message Not saved\n")["other"]
+        self.assertEqual((P.pages(other, "rest"), P.pages(other, "message")), (["1798141234567"], ["Not saved"]))
+        self.assertIn("pressed restPlus", other)
+
 
 class Logs(unittest.TestCase):
     text = ("LINKTEST session active=true reachable=true companion=true\nLINKTEST ping fast 0 reply\n"

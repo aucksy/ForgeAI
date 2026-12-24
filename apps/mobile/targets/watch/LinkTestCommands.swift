@@ -5,11 +5,18 @@ import WatchConnectivity
 /// `-linkTest logNext` logs the next set, `logThree` the next three, `logTwenty` twenty with 1.5 seconds between them.
 /// `listen` logs no set and only writes down what arrives. `ping` and `sizes` ask Apple's session itself, past our
 /// engine, whether a message gets through: so a silent pair of simulators is never taken for a fault of the link.
+/// `restPlus`, `restEnd` and `look` run the real pages: Done, Skip, then "+15s" or the orange line; `look` only watches.
 enum LinkTestCommands {
   static let name: String? = {
     let arguments = ProcessInfo.processInfo.arguments
     guard let index = arguments.firstIndex(of: "-linkTest"), index + 1 < arguments.count else { return nil }
     return arguments[index + 1]
+  }()
+
+  /// False = the pages for members run, as without the launch argument.
+  static let hasOwnPage: Bool = {
+    guard let name else { return false }
+    return !["restPlus", "restEnd", "look"].contains(name)
   }()
 
   static func runFromLaunch() {
@@ -25,6 +32,12 @@ enum LinkTestCommands {
       return
     case "sizes":
       Task.detached { await ping([16_384, 60_000, 65_536]) }
+      return
+    case "restPlus", "restEnd":
+      Task { @MainActor in await rest(isEnd: name == "restEnd") }
+      return
+    case "look":
+      Task { @MainActor in await look() }
       return
     default: return LinkTestLog.write("unknown command \(name)")
     }
@@ -80,6 +93,68 @@ enum LinkTestCommands {
       }
       LinkTestLog.write("waiting \(session.waitingCount ?? -1)")
       if gap > 0 { await pause(gap) }
+    }
+  }
+
+  // MARK: The real pages (plan apple-watch-screens, task B.13)
+
+  /// One button of the rest page. When no rest is in front, a set is logged first, as a member does it.
+  @MainActor
+  private static func rest(isEnd: Bool) async {
+    guard let first = await page(["set", "rest"], within: 90) else { return LinkTestLog.write("no next set") }
+    if case .set = first {
+      await pause(1500)  // Done does nothing in the first moments of the page.
+      guard case .set(let set) = face else { return LinkTestLog.write("the set page went away: \(words(face))") }
+      WatchModel.shared.done(set)
+      await pause(1200)
+      if case .effort = face { WatchModel.shared.effort(nil) }
+      LinkTestLog.write("logged \(set.row.setKey) \(set.row.label)")
+    }
+    guard let before = await page(["rest "], within: 15) else {
+      return LinkTestLog.write("no rest page: \(words(face))")
+    }
+    LinkTestLog.write("page \(words(before))")
+    await pause(8000)  // The phone ticks the row and starts the same rest.
+    if isEnd { WatchModel.shared.endRest() } else { WatchModel.shared.plus15() }
+    LinkTestLog.write("pressed \(isEnd ? "restEnd" : "restPlus")")
+    await look()
+  }
+
+  /// Writes down each new page for one minute.
+  @MainActor
+  private static func look() async {
+    var was = ""
+    for _ in 0..<60 {
+      let now = words(face)
+      if now != was { LinkTestLog.write("page \(now)") }
+      was = now
+      await pause(1000)
+    }
+  }
+
+  @MainActor
+  private static var face: WatchFace { WatchModel.shared.face(at: Date(), dim: false) }
+
+  /// The first page whose words start with one of `kinds`.
+  @MainActor
+  private static func page(_ kinds: [String], within seconds: Int) async -> WatchFace? {
+    for _ in 0..<(seconds * 2) {
+      let now = face
+      if kinds.contains(where: { words(now).hasPrefix($0) }) { return now }
+      await pause(500)
+    }
+    return nil
+  }
+
+  private static func words(_ face: WatchFace) -> String {
+    switch face {
+    case .set(let set): return "set \(set.row.setKey)"
+    case .effort: return "effort"
+    case .rest(let rest): return "rest \(rest.endsAt)"
+    case .restOver: return "over"
+    case .message(let message): return "message \(message.title)"
+    case .question: return "question"
+    case .news: return "news"
     }
   }
 

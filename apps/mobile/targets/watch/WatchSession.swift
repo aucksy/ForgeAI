@@ -166,7 +166,7 @@ final class WatchSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   /// `answered`: the sets that a message of the phone answered, also none of them; nil = no message came.
   private func pageChanged(_ answered: [AnsweredSet]? = nil) {
     Task { @MainActor in
-      if LinkTestCommands.name == nil {
+      if !LinkTestCommands.hasOwnPage {
         WatchModel.shared.heard(answered)
       } else {
         LinkTestModel.shared.refresh()
