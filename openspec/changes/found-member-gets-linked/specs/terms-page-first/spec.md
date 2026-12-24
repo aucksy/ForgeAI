@@ -33,6 +33,10 @@ While "We've updated our terms" is open, no gym page opens over it. It is answer
 - **WHEN** the app tried to open the terms page and it is not on the screen after 3 seconds
 - **THEN** the waiting gym page opens
 
+#### Scenario: the app went to the welcome meanwhile
+- **WHEN** a gym code waits behind the terms page and the app moves to the welcome
+- **THEN** no page opens over the welcome, and the code is kept
+
 #### Scenario: a verify page that waited
 - **WHEN** the phone closed the app during a WhatsApp check, and the next start has new terms
 - **THEN** the verify page opens after the terms page

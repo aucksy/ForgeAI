@@ -14,7 +14,10 @@
   "dark": false,
   "file_boundary": [
     "apps/mobile/src/shop/gymLinkOwed.ts",
+    "apps/mobile/src/shop/findGym.ts",
     "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/InviteScreen.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/src/shop/gymAddedYouApi.ts",
     "apps/mobile/src/shop/termsFirst.ts",
     "apps/mobile/src/shop/termsTickRun.ts",
@@ -24,7 +27,9 @@
     "apps/mobile/src/app/_layout.tsx",
     "apps/mobile/src/app/+native-intent.tsx",
     "apps/mobile/test/shop/gymLinkOwed.test.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
     "apps/mobile/test/shop/findGymClaimNote.test.ts",
+    "apps/mobile/test/onboarding/r1055QaNotOnListProof.test.ts",
     "apps/mobile/test/shop/gymAddedYou.test.ts",
     "apps/mobile/test/shop/termsFirst.test.ts",
     "apps/mobile/test/shop/termsSheetOnce.test.ts",
@@ -62,7 +67,7 @@
   "iphone": {
     "machine_tag": "",
     "tag": "same code",
-    "why": "shared TypeScript; only Android can also repeat the added-you link while the app is closed",
+    "why": "shared TypeScript; both phones try again only while the app is open",
     "parity": "",
     "real_iphone": []
   },
