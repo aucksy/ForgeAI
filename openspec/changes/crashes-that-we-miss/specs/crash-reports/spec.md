@@ -32,11 +32,19 @@ The app SHALL save each report on the phone before it sends it, and SHALL delete
 
 #### Scenario: the server is busy or down
 - **WHEN** the server answers 429 or 5xx, or gives no answer
-- **THEN** the report stays, the app sends no other report in that run, and the next start tries again
+- **THEN** the report stays, the app sends no other waiting report in that run, and the next start tries again
 
 #### Scenario: the server refuses for good
 - **WHEN** the server answers 400 or 413
 - **THEN** the report is deleted and never sent again
+
+#### Scenario: two different crashes with the same words
+- **WHEN** two crashes have the same message but another place or another app version
+- **THEN** both reports are kept and sent
+
+#### Scenario: a report is never sent twice at the same time
+- **WHEN** the phone part hands over a report while waiting reports are being sent
+- **THEN** each report goes out once, and at most 5 waiting reports go out in one run
 
 #### Scenario: limits on the phone
 - **WHEN** there are more than 10 kinds, or a report is older than 30 days
@@ -63,7 +71,11 @@ The app SHALL report at the next start an uncaught Java or Kotlin error, a deep 
 
 #### Scenario: a crash on iPhone
 - **WHEN** iPhone hands over a crash report after a start
-- **THEN** it goes out as "iphone/native", or "iphone/frozen" for Apple's code 0x8badf00d
+- **THEN** it goes out as "iphone/native", or "iphone/frozen" for Apple's code 0x8badf00d, in small or capital letters or as 2343432205
+
+#### Scenario: Apple hands over a report while the app reads the last one
+- **WHEN** a new report comes between reading and deleting
+- **THEN** both reports go out
 
 #### Scenario: an older Android
 - **WHEN** the phone has Android 10 or older
@@ -140,7 +152,7 @@ A report SHALL hold only kind, class or signal name, on screen or background, co
 
 #### Scenario: the notice says it
 - **WHEN** a visitor opens the live privacy page before the app version is released
-- **THEN** section 4D says, in English and Hindi, that a report can wait on the phone and that a freeze is reported
+- **THEN** section 4D says, in English and Hindi, that a report can wait on the phone and that a freeze is reported, and the list of keeping times says up to 30 days on the phone
 
 #### Scenario: still works: legal pages and data list agree
 - **WHEN** the notice changes
@@ -153,13 +165,21 @@ The daily check SHALL alert for a new kind, a kind that came back in a newer ver
 - **WHEN** a closed kind has a report from a newer version after it was closed
 - **THEN** the alert opens again with one comment
 
+#### Scenario: the same crash in the next version, places that move
+- **WHEN** an "iphone/..." crash, or a deep Android crash without a function name, comes in a newer version
+- **THEN** a new alert opens, and it says that this can be the same crash
+
+#### Scenario: a newer version crashes while the alert is open
+- **WHEN** an open kind has reports from a newer version, and the owner closes the alert after that check
+- **THEN** later reports from that version open nothing
+
 #### Scenario: an old version still crashes after the repair
 - **WHEN** a closed kind has reports only from the same or an older version
 - **THEN** nothing happens
 
 #### Scenario: a crash spreads
-- **WHEN** an open kind reaches 10, 50, 250 or 1000 reports in 2 days
-- **THEN** one comment for each step
+- **WHEN** an open kind reaches 5, 25, 100 or 500 reports in 2 days
+- **THEN** one comment for each step, and it says "at least"
 
 #### Scenario: the check cannot run
 - **WHEN** the key is missing or the list is not private
@@ -187,6 +207,10 @@ The crash link SHALL work only in a build with the test word, and its reports SH
 #### Scenario: a planned crash in a phone test
 - **WHEN** part u1139 crashes the app on purpose
 - **THEN** the test stays green, and the live list has no new row
+
+#### Scenario: a real crash on a test phone
+- **WHEN** the app crashes in any cloud phone test (Device QA, conditions, journeys, store pictures, iPhone)
+- **THEN** the live list has no new row and no alert opens
 
 #### Scenario: still works: a real crash turns a test red
 - **WHEN** the app crashes in a phone test with another process number

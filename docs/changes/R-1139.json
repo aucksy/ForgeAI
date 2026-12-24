@@ -46,6 +46,9 @@
     ".github/workflows/ios-release.yml",
     ".github/workflows/ios.yml",
     ".github/workflows/qa-device.yml",
+    ".github/workflows/qa-conditions.yml",
+    ".github/workflows/qa-journeys.yml",
+    ".github/workflows/store-shots.yml",
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
     "docs/legal/data-flows.json",
@@ -78,8 +81,8 @@
       "evidence": "openspec/changes/crashes-that-we-miss/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/crashes-that-we-miss/review.md"
     },
     "G3_tests_first": {
       "done": false,

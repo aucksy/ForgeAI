@@ -15,7 +15,7 @@
 | The phone part crashes, or the app freezes until it is closed | We never know | We get a report at the next start |
 | Android closes the app on screen because memory is full | We never know | We get a report (Android 11 and newer) |
 | The member swipes the app away | No report | No report. It is not a crash |
-| A crash that we repaired comes back, or hits many phones | No new alert | The daily check opens the old alert again, or adds a note |
+| A crash that we repaired comes back, or hits many phones | No new alert | The daily check opens the old alert again, or adds a note. On iPhone, and for some deep Android crashes, a crash that comes back opens a NEW alert in each app version, because the code places move in every build |
 
 **Who sees what**
 
@@ -35,7 +35,7 @@
 
 **What a report holds:** the kind of crash, the place in our code, the screen label and the app version. Never the crash's own message from the phone part, because it can hold something that a member typed. The phone model is not sent today, and stays not sent.
 
-**What stays unseen:** a phone-part freeze or deep crash on Android 10 and older; an iPhone that closes the app because memory is full; the watch apps; a crash so early that our code never runs (it waits until a start works). Google's and Apple's own crash pages show part of these.
+**What stays unseen:** a phone-part freeze or deep crash on Android 10 and older; a frozen app that the member swipes away; an iPhone, and some Android phones, that close the app because memory is full; an error in the screen code before our reporter has loaded; the watch apps. A crash so early that our code never runs waits until a start works. Google's and Apple's own crash pages show part of these.
 
 **What the cloud cannot prove:** Apple gives crash reports only on a real iPhone. The cloud iPhone proves our reading of Apple's format, not the delivery by Apple.
 
@@ -102,7 +102,7 @@ Removals: none.
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: my find (audit row D-67)
-- Critic review: pending
+- Critic review: done 24 Dec 2026, goldfish-critic (review.md): 6 must-fix and 8 should points, all answered there and in this plan
 - Preview: no: a member sees and does nothing different
 - No new design: no screen, card, pop-up or word in the app changes; the test page exists only in test builds
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
