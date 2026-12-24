@@ -47,6 +47,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1175 watch-kept-sets (openspec/changes/watch-kept-sets; Android phone and Wear OS watch, NOT on main yet):
   "A set logged on the watch is no longer lost when the phone app closes in the middle of saving it."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1166 apple-watch-foundation (openspec/changes/apple-watch-foundation; iPhone and Apple Watch, NOT on main yet, switched off
+  with METTLEUP_WATCH): a set goes from an Apple Watch to the iPhone. No member sees it, so it has no line in What's new.
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."
