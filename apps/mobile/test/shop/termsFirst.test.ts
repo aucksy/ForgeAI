@@ -13,7 +13,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 vi.mock('expo-linking', () => ({ getLinkingURL: () => null, clearInitialURL: () => undefined }));
 
 import { redirectSystemPath } from '@/app/+native-intent';
-import { peekPendingInvite, pendingInviteFrom, setPendingCheckIn, setPendingInvite, takePendingCheckIn } from '@/shop/pendingInvite';
+import { peekPendingInvite, pendingInviteFrom, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { afterTermsPage, resetTermsFirst, termsPageCount, termsPageOpening, termsPageUp, whenTermsPageCloses } from '@/shop/termsFirst';
 
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8').replace(/\r\n/g, '\n');
@@ -81,6 +81,21 @@ describe('what waits for the terms page (D8)', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(termsPageUp()).toBe(true);
     expect(ran).toEqual([]);
+  });
+
+  it('the 300 ms after it closed count as up: a page that comes then waits its turn, and a gym link is held', async () => {
+    termsPageCount(1);
+    wait('a');
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(termsPageUp()).toBe(true);
+    wait('b');
+    expect(ran).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(ran).toEqual(['a', 'b', 'listener']);
+    expect(termsPageUp()).toBe(false);
+    wait('c');
+    expect(ran).toEqual(['a', 'b', 'listener', 'c']);
   });
 
   it('up again within 300 ms (the app is drawn again): it goes on waiting', async () => {
@@ -157,6 +172,93 @@ describe('a link while the terms page is open (D9)', () => {
     expect(link('mettleup://workout')).toBe('mettleup://workout');
     expect(link('https://example.com/j/RAMS01')).toBe('https://example.com/j/RAMS01');
     expect(peekPendingInvite()).toBeNull();
+  });
+});
+
+/** The layout's own lines, run for real with the real waiting codes; only the screens and the stores are made up. */
+describe('the terms page closes, then one page opens (the code of app/_layout.tsx runs)', () => {
+  let status = 'ready';
+  let pushed: string[] = [];
+  let openWaitingInvite: () => string | null;
+  const link = (path: string): string => redirectSystemPath({ path, initial: false });
+  const start = (): void => {
+    status = 'ready';
+    pushed = [];
+    const layout = src('app/_layout.tsx');
+    const cut = (from: string, to: string): string => {
+      const at = layout.indexOf(from);
+      const end = layout.indexOf(to, at);
+      expect(at).toBeGreaterThan(0);
+      expect(end).toBeGreaterThan(at);
+      return layout.slice(at, end + to.length);
+    };
+    const code = [cut('let playInviteWaits = false;', '\n}\n'), cut('function openPlayInvite(', '\n}\n'), cut('whenTermsPageCloses(() => {', '\n});')]
+      .join('\n')
+      .replace(/\): (string \| null|void) \{/g, ') {')
+      .replace(/\(e: unknown\)/g, '(e)');
+    const parts: Record<string, unknown> = {
+      termsPageUp,
+      whenTermsPageCloses,
+      pendingInviteFrom,
+      takePendingInvite,
+      takePendingCheckIn,
+      workoutOpen: () => false,
+      router: { push: (p: string) => void pushed.push(p) },
+      useGymFirst: { getState: () => ({ held: null, joined: null }) },
+      useOnboarding: { getState: () => ({ status }) },
+      isJoinPage: () => false,
+      pathNow: '/workout',
+      playCodeToGymTab: async () => true,
+    };
+    openWaitingInvite = (new Function(...Object.keys(parts), `${code}\nreturn openWaitingInvite;`) as (...a: unknown[]) => () => string | null)(...Object.values(parts));
+  };
+
+  it('a gym link that waited opens one time, also when the start step waited too', async () => {
+    start();
+    termsPageCount(1);
+    expect(link('https://app.mettleup.fit/j/RAMS01')).toBe('');
+    afterTermsPage(() => void openWaitingInvite());
+    expect(openWaitingInvite()).toBeNull();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pushed).toEqual([]);
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pushed).toEqual(['/j/RAMS01']);
+    expect(peekPendingInvite()).toBeNull();
+  });
+
+  it('a gym link tapped in the 300 ms after the page closed: one page', async () => {
+    start();
+    termsPageCount(1);
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(link('mettleup://j/RAMS01')).toBe('');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pushed).toEqual(['/j/RAMS01']);
+  });
+
+  it('a check-in poster that waited opens; with nothing waiting no page opens', async () => {
+    start();
+    termsPageCount(1);
+    link('https://app.mettleup.fit/c/RAMS01');
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(pushed).toEqual(['/c/RAMS01']);
+    termsPageCount(1);
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pushed).toEqual(['/c/RAMS01']);
+  });
+
+  it('the app moved to the welcome: no page opens, and the code waits', async () => {
+    start();
+    termsPageCount(1);
+    link('https://app.mettleup.fit/j/RAMS01');
+    status = 'welcome';
+    termsPageCount(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pushed).toEqual([]);
+    expect(peekPendingInvite()).toBe('RAMS01');
   });
 });
 

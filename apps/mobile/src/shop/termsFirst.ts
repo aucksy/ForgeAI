@@ -26,9 +26,9 @@ function stopClosed(): void {
   closedTimer = null;
 }
 
-/** On screen, or about to be. */
+/** On screen, about to be, or closed less than 300 ms ago: until then what waited has not opened yet. */
 export function termsPageUp(): boolean {
-  return opening || copies > 0;
+  return opening || copies > 0 || closedTimer !== null;
 }
 
 function safely(run: () => void): void {
