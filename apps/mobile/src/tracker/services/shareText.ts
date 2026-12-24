@@ -185,7 +185,7 @@ export function workoutText(data: SessionSummaryData): string {
   if (data.easyWeek) out.push('This was a planned easier week.');
   out.push(`Weights are in ${weightUnitOf()}.`);
 
-  const notes = cleanNote(shownNotes(s.title, s.notes));
+  const notes = cleanNote(shownNotes(s));
   if (notes) {
     out.push('');
     out.push(...noteLines('Workout notes', notes, ''));
