@@ -82,7 +82,7 @@ review before any member saw them.
 - apps/mobile: welcome account wait gets a 15-second limit with a way out (F394); a shared iPhone "Done" bar on
   every phone-number pad (I22); a new routine's editor shows "Save routine" first (F420); the older "Skip for now"
   finishes like the held join (G27); new words for a busy network (F465).
-- deploy/panel: member verify and the web join page allow 60 starts an hour per network address; the member path
+- deploy/panel: member verify and the web join page allow 200 starts an hour per network address (60 until 24 Dec 2026); the member path
   answers a new error `BUSY_HERE` past that; owner PIN reset and gym sign-up keep 10 an hour; web join sends allow
   100 a day per address, not 10 (F465).
 - apps/dashboard: help questions and the sender id are kept per gym and person, and every sign-out path clears them;
