@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { KG_PER_LB, setDisplayUnits } from '@/lib/units';
 import { computeProgressionTarget, targetLine, type ProgSession, type ProgSetType, type WeightJump } from '@/tracker/engine/progression';
+import { setW } from '@/tracker/components/setRowLayout';
 import type { Exercise } from '@/types/models';
 
 afterEach(() => setDisplayUnits('metric'));
@@ -225,11 +226,11 @@ describe('C3-13: an extra set beyond the routine never blocks progress', () => {
 });
 
 describe('C3-14: the reason names the weight the line shows', () => {
-  it('135 lb history shown in kg: the reason says 60 kg, never 61.23', () => {
+  it('135 lb history shown in kg: the reason says 60 kg, and the previous weight as PREVIOUS shows it', () => {
     const t = run(ex(), [three(135 * KG_PER_LB, 10, '2026-10-03')]);
-    expect(t.reason).not.toContain('61.23');
-    // R-660 L: the rack weight, and last time's weight as PREVIOUS shows it (one decimal).
-    expect(t.reason).toMatch(/^60 kg is the nearest weight to your previous 61\.2 kg\./);
+    // R-660 L: the rack weight, and last time's weight as PREVIOUS shows it (R-1147: 2 decimals in kilos).
+    expect(t.reason).toMatch(/^60 kg is the nearest weight to your previous 61\.23 kg\./);
+    expect(setW(135 * KG_PER_LB, 'metric')).toBe('61.23');
   });
 });
 

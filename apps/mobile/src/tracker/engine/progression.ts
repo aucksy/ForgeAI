@@ -538,6 +538,8 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   const sessions = all.slice(0, RULE_WINDOW);
   const L = sessions[0];
   const w = L.mainWeight;
+  // R-1147: the words name the weight as it is stored, as PREVIOUS shows it: 135 lb is 61.23 kg (`w` is rounded: 61.24).
+  const previousText = targetKgText(L.mainSets[0].weightKg);
   const repsList = L.mainSets.map((s) => s.reps).join(', ');
   const lowestReps = Math.min(...L.mainSets.map((s) => s.reps));
   const topReps = Math.max(...L.mainSets.map((s) => s.reps));
@@ -1065,7 +1067,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       return withDrop(
         `Reps fell under ${min} in ${count} in a row, so a step back to ${targetKgText(down)}.`,
         marked(
-          out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${prevKgText(w)}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
+          out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${previousText}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
           { extra: b.extra },
         ),
       );
@@ -1091,7 +1093,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   // the why names the rack weight. Heavier (17.6 lb -> 20 lb): a step up, so fewer reps, as rule 2 plans them.
   if (!assisted && !bodyweightOnly && w > 0 && !nearSame(same, w)) {
     const kit = exercise.equipment === 'dumbbell' ? 'dumbbell' : 'weight';
-    const near = `${targetKgText(same)} is the nearest ${kit} to your previous ${prevKgText(w)}.`;
+    const near = `${targetKgText(same)} is the nearest ${kit} to your previous ${previousText}.`;
     if (same < w) {
       const goals = again ?? plus;
       return out('R5', same, Math.max(...goals), `${near} Aim for ${goals.join(', ')}.`, null, goals, max);
@@ -1892,11 +1894,6 @@ function sameWeight(a: number, b: number): boolean {
  */
 function nearSame(a: number, b: number): boolean {
   return Math.abs(a - b) <= 0.02 * Math.max(Math.abs(a), Math.abs(b)) + 1e-9;
-}
-
-/** R-660 (K): a past weight as the PREVIOUS column shows it (90 kg in lb: "198.4 lb"). PURE. */
-function prevKgText(kg: number): string {
-  return targetKgText(kg);
 }
 
 function round3(n: number): number {
