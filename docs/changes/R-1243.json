@@ -74,16 +74,41 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "this commit"
+      "evidence": "Built: run 51493449420 had one red, one Hinglish verb form in the new text (the test was right), repaired; landing run 51497537245 on 76bfecd3f"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": []
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/review.md: fresh critic (9 finds, all repaired) and fresh verifier with the pictures of run 51493449420, 24 Dec 2026",
+      "feel_findings": [
+        {
+          "screen": "AI credits sheet",
+          "what": "\"Work that you do yourself is free\" does not say \"without the AI\"",
+          "status": "fixed",
+          "fix": "The sentence says \"Work that you do yourself, without the AI, is free.\""
+        },
+        {
+          "screen": "HQ Needs you",
+          "what": "\"Tap one to open it\" above a line that opens nothing",
+          "status": "fixed",
+          "fix": "\"Tap one with an arrow to open it.\" when only some lines open a page"
+        },
+        {
+          "screen": "HQ Needs you",
+          "what": "The outage text stands two times",
+          "status": "not_a_problem",
+          "why": "The red box stands at the top of every HQ page, so that an outage is seen from any page; the list holds all work."
+        },
+        {
+          "screen": "Check-in poster page (/c/<code>)",
+          "what": "The page on a computer does not say to scan with a phone",
+          "status": "not_a_problem",
+          "why": "It says that the front desk can check the person in. A poster is scanned with a phone; a computer sees this page only by a typed address."
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/new-screens-say-the-next-step/verify.md (fresh verifier, 24 Dec 2026, 08:29): 11 of 13 pass; the other 2 were repaired after it: the mixed list in HQ (hq-system-uat.spec.mjs, R-1234) and the scenario about a failed help answer (brokenBody.test.mjs). Run 51497537245"
     },
     "G7_delivered": {
       "done": false,
