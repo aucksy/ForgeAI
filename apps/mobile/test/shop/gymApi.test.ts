@@ -62,10 +62,13 @@ describe('apiClaimPhone: the join is gone (F475)', () => {
       h.answers.push(a);
       expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'OFFLINE' });
     }
-    for (const a of [noFunction, broken, ok(null), ok({ error: 'BAD_KEY' })]) {
+    for (const a of [noFunction, broken, ok(null)]) {
       h.answers.push(a);
       expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'OTHER' });
     }
+    // R-1140: a refusal in the answer that this app does not know is UNKNOWN (never tried again), and never GONE.
+    h.answers.push(ok({ error: 'BAD_KEY' }));
+    expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'UNKNOWN' });
   });
 });
 
