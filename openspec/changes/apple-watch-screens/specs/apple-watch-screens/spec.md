@@ -92,6 +92,10 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 - WHEN a hold or a distance set has no time and no distance yet
 - THEN Done is grey and does nothing, and the watch says "Log this set on your phone"
 
+#### Scenario: a hold with no time while the phone is away
+- WHEN the phone is out of reach, the next set is a hold with no time, and two sets with boxes stand behind it
+- THEN the watch shows the first of these two sets and Done saves it, and the hold stays open on the phone
+
 #### Scenario: Done saves the set that he saw
 - WHEN set 2 is ticked on the phone while the watch still shows set 2, and he taps Done in that moment
 - THEN the watch hands over set 2 with the numbers of set 2, never set 3
@@ -99,6 +103,10 @@ When the phone or the watch's own list names a set, the watch SHALL show its wei
 #### Scenario: a late second tap
 - WHEN he double-taps "Skip", an effort number or "OK", and the next set opens under his finger
 - THEN no set is logged: Done does nothing in the first second after its set appeared
+
+#### Scenario: a number changes under his finger
+- WHEN the phone changes the weight, the reps or the unit of the set on the page, and he taps Done less than 1 second later
+- THEN nothing is logged; his next tap saves the numbers that he sees
 
 #### Scenario: Done with no rest after it
 - WHEN rest is "Off", or the next set is a drop set, and he taps Done
@@ -142,6 +150,14 @@ After Done on a set that asks for the effort, the watch SHALL ask "How hard was 
 #### Scenario: he answers, skips or waits
 - WHEN he taps 8, taps "Skip", or does nothing for 4 seconds
 - THEN the set leaves with effort 8, or with no effort, and the rest shows
+
+#### Scenario: a double tap on Done
+- WHEN he double-taps Done on a set that asks for the effort
+- THEN the question stays open: a tap in its first half second does nothing
+
+#### Scenario: a double tap on an effort number
+- WHEN he double-taps "8" and the rest page opens under his finger, with "−15s" at that place
+- THEN the set leaves with effort 8, and the rest keeps its length on the watch and on the phone
 
 #### Scenario: no effort question after a warm-up
 - WHEN he taps Done on a warm-up set and "Track RPE" is on
@@ -189,6 +205,18 @@ The rest screen SHALL show Apple's clock, the exercise name with clear space und
 #### Scenario: a rest button that arrives with its set
 - WHEN he taps Done and then "+15s" with the phone away, and both reach the phone in one message
 - THEN the phone ticks the set, starts its rest and makes it 15 seconds longer, one time
+
+#### Scenario: +15s when the first end is already over on the phone
+- WHEN he taps "+15s" with 1 second left, or he taps it with the phone away and the phone comes back after the first end of the rest
+- THEN the rest runs to its new end on the watch and on the phone, and the phone alerts at the new end
+
+#### Scenario: the same set on both sides
+- WHEN he ticks a set on the phone, taps Done for the same set on the watch 5 seconds later, and then taps "+15s"
+- THEN the set is saved one time, both sides count the same rest, and it is 15 seconds longer on both
+
+#### Scenario: the iPhone app starts again during a rest
+- WHEN iOS ended the iPhone app during a rest and the app starts again
+- THEN the rest on the watch goes on to its end, and "+15s", "−15s" and the orange line still reach the phone
 
 #### Scenario: -15s near the end
 - WHEN he taps "−15s" two times with 5 seconds left

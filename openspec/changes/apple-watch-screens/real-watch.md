@@ -9,6 +9,7 @@ A cloud watch has no arm, no wet finger and no dim screen. These points stay unp
 | 3 | Keep the wrist down until the rest ends | The dim page says "Rest over", at most a few seconds late | design.md section 6, `dimMoments` |
 | 4 | Turn the crown slowly for 10 steps, then fast | One click for each new number. A small turn does not jump over a number | design.md section 5, "how much turn one step needs" |
 | 5 | Raise the wrist and turn the crown at once | The first 0.7 seconds change nothing | design.md section 5, point 4 |
+| 5b | After a rest, when the next set opens: turn the crown and tap nothing before | The reps change at the first turn | code-review.md find 12: the crown belongs to the page also when the page comes back |
 | 6 | With a wet finger: tap the weight box, tap Done, tap +15s | Each tap does its own thing the first time | Size of the buttons |
 | 7 | Give the watch to a person who does not know the app, in a rest. Ask: "End the rest." | The person taps the orange line without help | The orange line can be found |
 | 8 | Put the iPhone in another room, log 2 sets, come back | "Saved on your watch" while away. Then both sets are on the phone, one time each | The link on real Bluetooth |

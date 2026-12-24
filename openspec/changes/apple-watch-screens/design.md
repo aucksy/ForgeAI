@@ -297,7 +297,7 @@ One look. Look A and look B left the code: `SetFace.moved`, `EffortFace.moved`, 
 ## 4c. The live pages (part B) keep round 3 (his yes: "1A 2A", 24 Dec 2026, 20:43)
 - **The look is finished.** The approved look = SCREENS, the fonts, `WatchWords.swift`, `LogRules.swift` and `WatchFace.swift` of commit 2953d71c4, and the sheets `apple-watch-round3-46mm.png` and `apple-watch-round3-40mm.png` of run 51607566257. Part B joins them to live numbers. It changes no size, no place, no colour and no word on a page of the two sheets.
 - **Words come only from `WatchWords`.** Where sections 1 to 8 still say "Next: set 2 of 3, 60 kg × 8", "Set 2 of 4", "Warm-up 1 of 2" or "final set", that is history. Live: `restLine` ("Next: 60 kg × 8", before a warm-up "Warm-up: 20 kg × 10", without numbers "Next set" or "Next: warm-up", with no set left "End rest") and `kindOfSet` ("Warm-up", "Drop set", ""). No page says which set of how many it is.
-- The list of a message page keeps "Bench Press, set 2: 62.5 kg × 8": there he must know which set is missing. It names no total.
+- The list of a message page keeps "Bench Press, set 2: 62.5 kg × 8": there he must know which set is missing. It names no total. The second place is W25 with one set: "Open your phone to add Bench Press, set 3." (review of 24 Dec 2026, find 11).
 - The steps are decided one time when a rest starts (`RestFace.steps`). Until step 4 `heart` and `steps` are nil on each live page.
 - **The rest page with a long name keeps its 6 lines** (W50; the question of 24 Dec, 20:44: can it be 5?). Its lines are the name (2), the countdown, "Next", the previous workout and the steps. Each one is a thing that he asked for, so 5 lines means that one of them goes. The page keeps equal air and touches nothing on both sizes. It stays.
 - **Where part B is built:** branch `build/apple-watch-live` = the picture branch joined with the link branch (`build/apple-watch-phone`, R-1166). It does not wait for the landing of the link. **It lands after it:** first the Android watch batch, then `apple-watch-foundation`, then this change as one straight line on the newest main.
@@ -355,11 +355,14 @@ The screen is dim when `@Environment(\.isLuminanceReduced)` is true. SE 2 has no
 | 11 | Else | W27 | When a workout starts |
 
 **Phone away during a workout:** no page is in the way. The boxes, Done and the rest go on. That is the job of the link.
+**A set that only the phone can log** (a hold with no time, a distance with no number; find 3): while `phoneNear` is false, the watch passes over it when a set that it can log stands behind it. When none stands behind it, or when the phone is near, it shows with "Log this set on your phone". The phone keeps the set open, so nothing is lost.
+**No exercise in the workout** (find 9): the phone says it with one optional field, `workout.empty` = true. The watch does not read it out of a sentence.
 There is no "exercise done" page: row 7 opens the first set of the next exercise, with "New exercise" by the rule of `LogFlow.named` / `newExercise` [CODE].
 
 **Done.**
 - The page gives back what it drew: `done(shown:w:r:now:)` with the workout, the row and the unit of the `SetFace`. A message that comes between drawing and tap cannot move the set to another row.
-- Done does nothing in the first second after the set page appeared or its set changed. So the second tap of a double tap on "Skip", on an effort number or on "OK" never logs a set.
+- Done does nothing in the first second after the set page appeared or its set changed. So the second tap of a double tap on "Skip", on an effort number or on "OK" never logs a set. "Changed" = another set, another unit, or another number that the boxes open with (find 8). His own turn of the crown is no change.
+- The effort question takes no tap in its first 500 ms (find 7): "Skip" stands where Done was. 500 and not 1000, because the question is open for only 4 seconds.
 - No effort question after a warm-up: `WatchEngine.done` asks only when `row.askEffort` is true and `row.warm` is false.
 - No effort question after a set with no box (`wOn` and `rOn` both false: a plank): the phone cannot keep that answer yet (row F511). The Android watch has the same rule since 24 Dec 2026 (R-1170, X8).
 - Done is grey, with the words of the third line, when a number is missing, and for a row with no box and `open` true (a hold with no time, a distance with no number).
@@ -367,24 +370,40 @@ There is no "exercise done" page: row 7 opens the first set of the next exercise
 **The phone is near** = `WCSession.isReachable`. `WatchSession.swift` puts it into `WatchPages.phoneNear` when the session starts and each time Apple says that it changed.
 **"Workout saved"** counts from the moment when the watch gets the first message with a new `ended.id` and `how` = "saved", while the message before it held that workout open. It is kept in memory only: after a new start the page does not show.
 
-**The rest.**
-1. Two sources: the phone's `rest`, and the watch's own rest, which starts at Done when `row.rest` is above 0. The later `startedAt` counts. When both began within 1 second of each other they are the same rest: the phone's end counts. A rest that began before one that already counted never comes back (the phone's stored message may still hold it).
-2. **His button counts more than the phone** for the rest it names, until the phone has heard it. For 3 seconds after the tap only the button counts: the phone needs up to 2 seconds. After that the newest phone message that came after the tap counts, and the button is forgotten. Two messages do not count: one whose end is an end from before his taps (the phone has not heard the button yet), and one with no rest while the set of that rest is still in the outbox. With the phone away the button stays too.
-3. A phone message with no rest ends the watch's own rest only when that set has left the outbox. So a message that was on its way at Done ends nothing. A message in which that workout is not open any more ends the rest and the button at once: he finished during the rest.
-4. The rest ran out by itself when its end passed on the watch, or when a message with no rest came less than 1 second before its end or after it. Only then "Rest over" shows. When the phone or his tap ended it earlier, the boxes open at once.
+**The rest** (points 1 to 5, the buttons and the table are the version of 24 Dec 2026, 22:45, after the fresh review `code-review.md`, finds 1, 4, 5 and 6; it replaces the first version, which guessed from the time and from old ends what the phone had heard).
+
+The phone says two things more in `PhoneState`, both optional and both only while a workout is open and no lock is on:
+- `restHeard` (text): the id of the newest rest button that the phone has settled (done, or decided that nothing is to do).
+- `restOver` (ms): no rest runs, and this is the start of the newest rest that the phone knows is over (`startedAt` of the rest timer, which stays after the end). After a new start of the iPhone app the timer knows nothing, so the field is absent.
+
+No phone app without these fields was ever given out: the link and these pages leave the house together.
+
+1. Two sources: the phone's `rest`, and the watch's own rest, which starts at Done when `row.rest` is above 0. The later `startedAt` counts. When both began less than 1900 ms apart they are the same rest: the phone's end counts. (1900: two rests of the watch never begin closer than 2 seconds, because the rest page and the set page both refuse taps in their first second. So the two clocks may differ by almost 2 seconds.) A rest that began before one that already counted never comes back (the phone's stored message may still hold it).
+2. **His button counts more than the phone** for the rest it names, until the phone's newest message has `restHeard` = the id of that button. Then the phone's rest counts and the button is forgotten. A newer rest of the phone also ends it. No clock and no old ends are looked at.
+3. A phone message ends the watch's rest only when it says so: no `rest`, and `restOver` is the start of this rest or a later one. "No rest" alone is no proof: the set may be on its way, or the iPhone app has just started again. A message in which that workout is not open any more ends the rest and the button at once: he finished during the rest.
+4. The rest ran out by itself when its end passed on the watch, or when the message of point 3 came less than 1 second before its end or after it. Only then "Rest over" shows. When the phone or his tap ended it earlier, the boxes open at once.
 5. The own rest, the newest button and the start of the newest rest go into `rest.json` through `LinkStorage`, at Done and at each button. After a new start the rest is there again, and a button that the phone has not heard goes to `askRest` again. A file with a rest that is over counts as empty.
+6. **The same set ticked on both sides:** the answer to the set of the own rest is `already` or `differs`, and the message has a `rest`. Then the phone's rest is the rest of that set: the own rest takes its `startedAt`, and its end too when no button waits. A waiting button gets the new `startedAt` and a new id and is asked again. `newestStart` becomes that start.
 
-**-15s, +15s, the orange line** act on the watch at once.
+**-15s, +15s, the orange line** act on the watch at once, but not in the first second after the rest page came: a double tap on an effort number must not change the rest (find 2).
 - +15s: the new end = the larger of the end and now, plus 15 seconds. -15s: the end minus 15 seconds, but at least now + 1 second. Start = the smaller of start and new end, so a countdown never has its end before its start. The orange line: the end = now, and the boxes open.
-- They go to the phone as one new field of `WatchState`: `restAsk { id, startedAt, endsAt, at }`. `startedAt` = the first start of that rest, `endsAt` = the wanted end, never "15 more", so a repeat changes nothing. The watch sends the newest one only, in each message, until the phone has heard it (point 2) or a newer rest starts. It does not stop at the end of the rest: the orange line sets the end to now, and the phone must still hear it. An older phone ignores the field.
-- The phone looks at it **after the sets of the same message are settled**, because the rest of a set starts only when the set is ticked:
+- They go to the phone as one new field of `WatchState`: `restAsk { id, startedAt, endsAt, at }`. `startedAt` = the first start of that rest, `endsAt` = the wanted end, never "15 more", so a repeat changes nothing. `endsAt` not after `at` = he wants no rest any more; the phone decides this by these two numbers of the same clock, never by its own clock (find 5). The watch sends the newest one only, in each message, until point 2 forgets it. It does not stop at the end of the rest: the phone must still hear the orange line.
+- The phone looks at it **after the sets of the same message are settled**, because the rest of a set starts only when the set is ticked. "Same" = less than 1900 ms apart. "Known" = the timer's `startedAt`, or the Done time of a ticked set of the open workout, is the same as `startedAt` of the button. The first line that is true counts:
 
-| On the phone | What it does | The id counts as used |
+| On the phone | What it does | `restHeard` |
 |---|---|---|
-| A rest runs that began within 1 second of `startedAt`, and the wanted end is still to come | `addSec(difference)` | Yes |
-| The same, and the wanted end has passed | `skip()` | Yes |
-| No rest runs, or an older one, and the wanted end is still to come | Waits. Looks again at the next message and when a rest starts | No |
-| A newer rest runs, or no such rest runs and the wanted end has passed | Nothing | Yes |
+| The set of that rest still waits here | Waits | No |
+| A rest runs that is the same: he wants no rest, or the wanted end has passed | `skip()` | Yes |
+| The same, and the wanted end is still to come | `addSec(difference)` | Yes |
+| A newer rest runs | Nothing | Yes |
+| No rest runs, and he wants no rest | `skip()`: it also takes back an alert that iOS still holds from before a new start of the app | Yes |
+| The wanted end has passed | Nothing | Yes |
+| A set was ticked later than that rest began | Nothing: he is further | Yes |
+| The rest is known: it ran out here a moment ago, or its set came when its time was already over, or the iPhone app was started again | Starts the same rest again: from `startedAt` to the wanted end | Yes |
+| Else | Waits. Looks again at the next message and when a rest starts | No |
+
+After each line with "Yes" the phone sends its state again, also when nothing changed.
+- **A rest started again** (`restartRest` in `tickFollowUp.ts`) has the same label and the same Done on its card as after the tick of its set, and it belongs to that set: when he unticks the set, the rest goes.
 
 **When the app stops being active** (wrist down, another app): `scenePhase` is not `.active` -> `WatchPages.leaveScreen(now:)` calls `setEffort(id:rpe: nil)` for the open question. Reason: watchOS may pause the app, and the 4-second timer pauses with it; the set would leave late. It is safe on the disk in every case.
 
