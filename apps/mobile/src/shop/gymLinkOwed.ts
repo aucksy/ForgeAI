@@ -27,6 +27,8 @@ export type LinkStep = 'linked' | 'again' | 'gone' | 'notOnList' | 'stop';
 /** Why an owed link is over: 'ended' = its time, its gym or its person is gone. */
 export type OwedEnd = 'ended' | Exclude<LinkStep, 'linked' | 'again'>;
 type ClaimResult = { ok: true } | { ok: false; problem: string };
+/** Another person is signed in now: nothing is sent, and the tries stop. */
+const NOT_HERS: ClaimResult = { ok: false, problem: 'UNKNOWN' };
 
 let owed: Owed | null = null;
 let endTimer: ReturnType<typeof setTimeout> | null = null;
@@ -111,8 +113,17 @@ function stopTimer(): void {
   endTimer = null;
 }
 
+/** Goes up at each forgetOwed: she signed out, left, or a newer try took over. */
+let forgotten = 0;
+
+/** A caller notes this before its call: when it changed, the late answer keeps nothing. */
+export function owedRun(): number {
+  return forgotten;
+}
+
 /** The owed link is forgotten, with no word to the page. Its outbox item is dropped at its next try. */
 export function forgetOwed(): void {
+  forgotten += 1;
   owed = null;
   stopTimer();
 }
@@ -221,7 +232,9 @@ async function sendWithProof(memberId: string, link: GymLink | null): Promise<Ou
     return 'drop';
   }
   const key = link.memberKey;
-  const step = isQaProof(mine.proof) ? qaStep() : await tryLink(key, () => apiClaimPhone(key, mine.proof), true);
+  // Looked at again after the membership read: a proof that is not hers any more never goes in.
+  const claim = async (): Promise<ClaimResult> => (owed === mine && mine.person === ends.personNow() ? apiClaimPhone(key, mine.proof) : NOT_HERS);
+  const step = isQaProof(mine.proof) ? qaStep() : await tryLink(key, claim, true);
   // Her own tap took over, or it was forgotten, while the gym answered: this answer shows nothing.
   if (owed !== mine) return 'drop';
   const now = await gymNow();
@@ -248,11 +261,12 @@ async function sendWithProof(memberId: string, link: GymLink | null): Promise<Ou
 async function sendWithAccount(d: OwedData, link: GymLink | null): Promise<OutboxSendResult> {
   if (link?.memberId !== d.memberId) return 'drop';
   const { getStoredAccount } = await import('@/cloud/accountMeta');
-  const person = (await getStoredAccount())?.userId;
-  if (!person || person !== d.person) return 'drop';
+  const hers = async (): Promise<boolean> => d.person !== null && (await getStoredAccount())?.userId === d.person;
+  if (!(await hers())) return 'drop';
   const key = link.memberKey;
-  const step = await tryLink(key, () => apiPhoneAccountClaim(key), true);
-  if ((await gymNow())?.memberId !== d.memberId) return 'drop';
+  // The server links the number of the account that is signed in at that moment, so the account is read again.
+  const step = await tryLink(key, async () => ((await hers()) ? apiPhoneAccountClaim(key) : NOT_HERS), true);
+  if ((await gymNow())?.memberId !== d.memberId || !(await hers())) return 'drop';
   if (step === 'again') return 'retry';
   if (step !== 'linked') {
     console.log(TAG, `no more tries (${step})`);

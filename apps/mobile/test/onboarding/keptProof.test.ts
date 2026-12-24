@@ -180,7 +180,7 @@ import { keptNumberFill, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { becomeButton } from '@/shop/comeBack';
 import { setQaJoinProofBuild, setQaPlanBuild } from '@/plan/memberPlanStore';
 import { QA_PROOF, type FoundGym } from '@/shop/findGym';
-import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, noteQaProof, proofWaiting, rememberFound, setQaFind } from '@/shop/findGymApi';
+import { claimIfJoined, forgetFound, foundForJoin, keepLooseProof, looseProof, noteQaProof, proofWaiting, rememberFound, setQaFind } from '@/shop/findGymApi';
 import { useGymShop } from '@/shop/gymStore';
 import { sendGymLink } from '@/shop/gymLinkOwed';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
@@ -1480,6 +1480,43 @@ describe('R-1140: the gym did not answer the link', () => {
       srv.claim = { ok: true };
       expect(await sendGymLink(owed())).toBe(out ? 'drop' : 'sent');
     }
+  });
+
+  it('she signs out during the first call: nothing is kept, also when no page of hers is open', async () => {
+    for (const left of [false, true]) {
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      mem.clear();
+      signedInAs(null);
+      srv.duringClaim = () => {
+        if (left) clearJoined();
+        forgetFound();
+      };
+      await lost();
+      expect(looseProof()).toBeNull();
+      expect(keptProof('IRONPA')).toBeNull();
+      expect(await sendGymLink(owed(null))).toBe('drop');
+      expect(useGymFirst.getState().error).not.toBe(GYM_FIRST_WORDS.keepTrying);
+      expect(srv.claims).toEqual(['p1']);
+      srv.claims.length = 0;
+    }
+  });
+
+  it('two joins in a row: the late answer of gym 1 leaves the link and the line of gym 2 alone', async () => {
+    const TWO = '9876500103';
+    srv.duringClaim = async () => {
+      srv.duringClaim = () => undefined;
+      clearJoined();
+      useGymShop.setState({ link: null });
+      keepLooseProof('p2', TWO);
+      await join(TWO, { code: 'OTHER1' });
+    };
+    await lost();
+    expect(srv.claims).toEqual(['p1', 'p2']);
+    expect(useGymFirst.getState()).toMatchObject({ ...KEPT, held: { code: 'OTHER1' } });
+    srv.claim = { ok: true };
+    expect(await sendGymLink({ ...owed(), memberId: 'm-OTHER1', gymId: 'gym-OTHER1' })).toBe('sent');
+    expect(srv.claims).toEqual(['p1', 'p2', 'p2']);
   });
 
   it('keepTryingShown: only a finished join with this line; the join page ends it when it closes', async () => {

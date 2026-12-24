@@ -17,7 +17,7 @@ import { isQaJoinProofBuild, noteFoundGym } from '@/plan/memberPlanStore';
 
 import { apiClaimPhone, apiFindGyms } from './gymApi';
 import { checkProblemFrom, checkStartFrom, checkStatusFrom, QA_PROOF, type CheckProblem, type CheckStart, type CheckStatus, type FoundGym } from './findGym';
-import { forgetOwed, oweWithProof, setQaLateClaim, tryLink } from './gymLinkOwed';
+import { forgetOwed, oweWithProof, owedRun, setQaLateClaim, tryLink } from './gymLinkOwed';
 import type { GymLink } from './types';
 
 export const CHECK_BASE = 'https://app.mettleup.fit/api/phone-code/inbound';
@@ -222,8 +222,12 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
   try {
     // This proof is newer than the one of an owed link.
     forgetOwed();
+    const run = owedRun();
+    const person = signedInAs();
     const step = await tryLink(link.memberKey, () => apiClaimPhone(link.memberKey, p.proof), false);
-    if (step === 'again') {
+    // She signed out, another account came, or a newer join took over meanwhile: the late answer keeps nothing. With no
+    // account before, her own sign-in may have landed (WelcomePhone lets it go on after 20 seconds): that is still her.
+    if (step === 'again' && run === owedRun() && (person === null || person === signedInAs())) {
       taken = { proof: p.proof, gym: p.gym };
       loose = p.mobile ? { proof: p.proof, mobile: p.mobile, at: p.at, person: signedInAs() } : null;
       oweWithProof({ proof: p.proof, at: p.at, link, person: signedInAs() });
