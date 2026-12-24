@@ -16,7 +16,7 @@ import { saleDefaults, validateSale } from '../logic/selling';
 import { workoutPlanProblem } from '../logic/workoutPlans';
 import type { DietDraft } from '../logic/dietPlans';
 import { appIdsOf, appPhones, withoutApp } from '../logic/audience';
-import { calmNudge, capProblem, draftProblem, sendAtFromLocal, type MessageKind, type SentMessage } from '../shop/messages';
+import { calmNudge, capProblem, draftProblem, standsApart, sendAtFromLocal, type MessageKind, type SentMessage } from '../shop/messages';
 import type { ExpenseCategory, MemberView, Membership, PaymentMethod, Plan, WorkoutPlanDraft } from '../types';
 import { membersInGroup, pickMember, type AnswerData, type AnswerRow, type FollowUp } from './answer';
 import { bestMatch, matchMember } from './match';
@@ -45,6 +45,15 @@ interface DraftBase {
   credits: number;
 }
 
+/** R-1201 (D5): the amount of a money box whose text cannot be read. checkDraft refuses it, so it is never saved. */
+export const UNREAD_AMOUNT = -1;
+export const UNREAD_AMOUNT_WORDS = 'This amount cannot be read. Type it like 1500 or 1499.50.';
+
+interface MoneyDraftBase extends DraftBase {
+  /** R-1201: what was typed in the money box of this card, kept so that the box shows it again. Never saved. */
+  amountText?: string;
+}
+
 export interface MessageDraftA extends DraftBase {
   tool: 'draft_message';
   group: MemberGroup;
@@ -66,7 +75,7 @@ export interface MessageDraftA extends DraftBase {
   day: string;
 }
 
-export interface AddMemberDraft extends DraftBase {
+export interface AddMemberDraft extends MoneyDraftBase {
   tool: 'add_member';
   form: MemberFormDraft;
   /** Null = add the member without selling a plan. */
@@ -78,7 +87,7 @@ export interface AddMemberDraft extends DraftBase {
   method: PaymentMethod;
 }
 
-export interface RenewDraft extends DraftBase {
+export interface RenewDraft extends MoneyDraftBase {
   tool: 'renew';
   memberId: string;
   planId: string | null;
@@ -90,7 +99,7 @@ export interface RenewDraft extends DraftBase {
   method: PaymentMethod;
 }
 
-export interface PaymentDraft extends DraftBase {
+export interface PaymentDraft extends MoneyDraftBase {
   tool: 'record_payment';
   memberId: string;
   /** The open due it pays (their oldest unpaid plan). */
@@ -113,7 +122,7 @@ export interface EnquiryDraftA extends DraftBase {
   form: EnquiryFormDraft;
 }
 
-export interface ExpenseDraftA extends DraftBase {
+export interface ExpenseDraftA extends MoneyDraftBase {
   tool: 'add_expense';
   spentOn: DateISO;
   amountP: Paise;
@@ -194,6 +203,21 @@ function findPlan(name: string, months: number, plans: readonly Plan[]): Plan | 
 
 /** The member's terms, in the order the store keeps them. */
 const termsOf = (memberId: string, memberships: readonly Membership[]) => memberships.filter((m) => m.memberId === memberId);
+
+/**
+ * R-1201 (D4): the draft after he picks another plan on the card: price and joining fee by the rule of the Sell form
+ * (no joining fee for a member who had a plan). The day, the money received and the way of paying stay. PURE.
+ */
+export function pickedPlan<T extends AddMemberDraft | RenewDraft>(dr: T, planId: string, d: PlanData): T {
+  const { snapshot: s, today } = d;
+  const plan = s.plans.find((p) => p.id === planId && p.active);
+  if (!plan) return { ...dr, planId: null, priceP: 0, joiningFeeP: 0 };
+  const sale =
+    dr.tool === 'renew'
+      ? saleDefaults(termsOf(dr.memberId, s.memberships), plan, today, s.payments.filter((p) => p.memberId === dr.memberId))
+      : saleDefaults([], plan, today, []);
+  return { ...dr, planId: plan.id, priceP: sale.priceP, joiningFeeP: sale.joiningFeeP };
+}
 
 /** Phone digits for the form: "+91 98290 11111" -> dial "+91", "9829011111". */
 function phoneParts(raw: string): { dialCode: string; phone: string } {
@@ -540,6 +564,9 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
   const warnings: Line[] = [];
   const { snapshot: s, today } = d;
 
+  // R-1201: one line for an amount that cannot be read, in place of the other lines about the same box.
+  const unread = (field: 'collectNowP' | 'amountP') => problems.push(problem(field, UNREAD_AMOUNT_WORDS));
+
   const saleCheck = (planId: string | null, memberId: string | null, startsOn: DateISO, priceP: Paise, joiningFeeP: Paise, collectNowP: Paise) => {
     const plan = s.plans.find((p) => p.id === planId && p.active);
     if (!plan) {
@@ -589,10 +616,11 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       if (!reach) problems.push(problem('group', 'This group could not be found. Pick another.'));
       else if (reach.group.length === 0 && !reach.everyone) problems.push(problem('group', 'Nobody is in this group right now.'));
       const goesInApp = reach ? reach.everyone || (reach.appIds?.length ?? 0) > 0 : false;
-      if (goesInApp) {
+      // R-1251: a personal message to one member is not in the gym's 10; the server has the last word (0198).
+      if (goesInApp && !standsApart(dr.kind, reach?.everyone ? null : reach?.appIds, !!dr.sendAt, d.sent)) {
         const cap = capProblem(dr.kind, d.sent, d.now, at);
         if (cap) problems.push(problem('kind', cap));
-        const calm = calmNudge(d.sent, d.now, at);
+        const calm = calmNudge(d.sent, d.now, at, dr.kind, !reach?.everyone && reach?.appIds?.length === 1);
         if (calm) warnings.push(line(calm));
       }
       break;
@@ -605,20 +633,23 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
         const same = findDuplicatePhone(s.members, v.value.phone);
         if (same) problems.push(problem('phone', '{name} already has this mobile number.', { name: same.fullName }));
       }
-      if (dr.planId) saleCheck(dr.planId, null, dr.startsOn, dr.priceP, dr.joiningFeeP, dr.collectNowP);
+      if (dr.planId) saleCheck(dr.planId, null, dr.startsOn, dr.priceP, dr.joiningFeeP, Math.max(0, dr.collectNowP));
       else if (dr.collectNowP > 0) problems.push(problem('planId', 'Pick a plan for the money received.'));
+      if (dr.collectNowP < 0) unread('collectNowP');
       break;
     }
     case 'renew': {
       const v = findView(dr.memberId, d);
       if (!v || v.member.archived) problems.push(problem('memberId', 'This member is not on your list.'));
-      saleCheck(dr.planId, dr.memberId, dr.startsOn, dr.priceP, dr.joiningFeeP, dr.collectNowP);
+      saleCheck(dr.planId, dr.memberId, dr.startsOn, dr.priceP, dr.joiningFeeP, Math.max(0, dr.collectNowP));
+      if (dr.collectNowP < 0) unread('collectNowP');
       break;
     }
     case 'record_payment': {
       const v = findView(dr.memberId, d);
       if (!v) problems.push(problem('memberId', 'This member is not on your list.'));
-      if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
+      if (dr.amountP < 0) unread('amountP');
+      else if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
       const due = duesByMember(duesLedger(s.members, s.memberships, s.payments, today)).find((r) => r.member.id === dr.memberId);
       if (!due || !dr.membershipId) problems.push(problem('memberId', 'This member owes nothing. Sell a plan to take money.'));
       else {
@@ -643,7 +674,8 @@ export function checkDraft(dr: Draft, d: PlanData): DraftCheck {
       break;
     }
     case 'add_expense': {
-      if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
+      if (dr.amountP < 0) unread('amountP');
+      else if (!(dr.amountP > 0)) problems.push(problem('amountP', 'The amount must be more than ₹0.'));
       if (!isValidDateISO(dr.spentOn)) problems.push(problem('spentOn', 'The date looks wrong. Pick it again.'));
       else if (dr.spentOn > today) problems.push(problem('spentOn', 'The date cannot be in the future.'));
       else if (diffDays(dr.spentOn, today) > EXPENSE_BACK_DAYS) problems.push(problem('spentOn', 'The date is more than a year ago. Check it.'));

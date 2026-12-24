@@ -1170,6 +1170,11 @@ export class FakeServer {
         this.messages.unshift(m);
         return m;
       }
+      case 'owner_withdraw_message': {
+        const m = this.messages.find((x) => x.id === args.p_message);
+        if (m) m.withdrawn = true;
+        return null;
+      }
       case 'owner_messages':
         return this.messages;
       case 'owner_app_members':

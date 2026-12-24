@@ -43,7 +43,7 @@ import {
   minDate,
   type DateISO,
 } from './dates';
-import { coverageEndsOn, EXPIRING_WINDOW_DAYS, nextBookedStart } from './membership';
+import { coverageEndsOn, coverageStartsOn, EXPIRING_WINDOW_DAYS, freezesOf, nextBookedStart } from './membership';
 import { isPassMember } from './passMembers';
 import { gymTerms } from './pt';
 
@@ -145,6 +145,12 @@ export const MIN_COVERED_DAYS = 7;
  */
 export const RECENT_VISIT_GRACE_DAYS = 1;
 
+/**
+ * R-1201: a first visit after this many days or more away means "back again". Only then do later visits end a freeze that
+ * was given by hand: a member who trains as usual and falls ill, or travels next week, has not come back from anything.
+ */
+export const BACK_AFTER_DAYS = 8;
+
 // ---------------------------------------------------------------- profile
 
 export interface AttendanceProfile {
@@ -172,6 +178,12 @@ export interface AttendanceProfile {
   tenureDays: number;
   /** The hour they usually train (0–23), or null when unknown. */
   usualHour: number | null;
+  /** R-1201: the days away that count (`awayFacts`). `daysSinceVisit` stays the true number, for every sentence. */
+  awayDaysN: number;
+  /** R-1201: a freeze runs, and they did not come today or yesterday. */
+  onFreeze: boolean;
+  /** R-1201: covered days inside the window that lie in a freeze. */
+  freezeDaysInWindowN: number;
 }
 
 /** Distinct visit days, most recent first. A day is a day however many scans it saw. */
@@ -307,6 +319,90 @@ export function isRegisterInUse(
   return false;
 }
 
+/** R-1201: one freeze as it really ran. `byVisit`: a visit ended it, so on the day `end` itself it is over. */
+interface FreezeRun {
+  from: DateISO;
+  end: DateISO;
+  byVisit: boolean;
+}
+
+/**
+ * R-1201 (design D1, steps 2 and 3): the freezes that count today, oldest first, each with the day it ended or will end.
+ * `days`: the visit days, newest first, none after today. PURE.
+ */
+function freezeRuns(gym: readonly Membership[], days: readonly DateISO[], today: DateISO, start: DateISO | null): FreezeRun[] {
+  const rows = gym
+    // A plan that ended before a gap: its freeze says nothing about the plan that runs now.
+    .filter((m) => !m.cancelled && !(start !== null && m.endsOn < start))
+    .flatMap((plan) => freezesOf(plan).map((freeze) => ({ plan, freeze })))
+    .filter(({ freeze }) => freeze.from <= today && dateISOFromEpoch(freeze.at) <= today)
+    .sort((a, b) => a.freeze.from.localeCompare(b.freeze.from) || a.freeze.at - b.freeze.at);
+  if (rows.length === 0) return [];
+
+  const visits = [...days].reverse();
+  const out: FreezeRun[] = [];
+  /** The last day of the freezes by hand so far: the next one, given before that day, goes on after it. */
+  let handEnd: DateISO | null = null;
+  for (const { plan, freeze } of rows) {
+    const { from, app } = freeze;
+    const to: DateISO = !app && handEnd !== null && from < handEnd ? addDays(freeze.to, diffDays(from, handEnd)) : freeze.to;
+
+    // A pause from the app has its own first day, so every later visit counts. By hand, only visits from the day he came back.
+    let countFrom: DateISO | null = addDays(from, 1);
+    if (!app) {
+      const lookFrom = addDays(from, -diffDays(from, to));
+      const back = visits.find((d, i) => d >= lookFrom && i > 0 && diffDays(visits[i - 1]!, d) >= BACK_AFTER_DAYS);
+      countFrom = back === undefined ? null : maxDate(back, countFrom);
+    }
+    const second = countFrom === null ? undefined : visits.filter((d) => d >= countFrom!)[1];
+
+    const last = minDate(to, coverageEndsOn(gym, from) ?? plan.endsOn);
+    const byVisit = second !== undefined && second <= last;
+    const end: DateISO = byVisit ? second! : last;
+    if (end < from) continue;
+    out.push({ from, end, byVisit });
+    if (!app) handEnd = handEnd === null ? end : maxDate(handEnd, end);
+  }
+  return out;
+}
+
+export interface AwayFacts {
+  awayDaysN: number;
+  onFreeze: boolean;
+  freezeDaysInWindowN: number;
+}
+
+/**
+ * R-1201 (design D1): the ONE rule for "how long away". Not the days since the last visit alone: a freeze is not staying
+ * away, and a new plan after a gap starts a new count. `days`: all visit days, newest first, none after today. PURE.
+ */
+export function awayFacts(member: Pick<Member, 'joinedOn'>, memberships: readonly Membership[], days: readonly DateISO[], today: DateISO): AwayFacts {
+  // PT packs count only when they are all the member has (logic/pt.ts).
+  const gym = gymTerms(memberships);
+  const start = coverageStartsOn(gym, today);
+  const runs = freezeRuns(gym, days, today, start);
+  const isOver = (f: FreezeRun): boolean => (f.byVisit ? today >= f.end : today > f.end);
+
+  const lastVisit = days[0] ?? null;
+  const running = runs.some((f) => !isOver(f));
+  let countFrom = lastVisit ?? member.joinedOn;
+  if (start !== null) countFrom = maxDate(countFrom, start);
+  for (const f of runs) if (isOver(f)) countFrom = maxDate(countFrom, f.end);
+
+  let freezeDaysInWindowN = 0;
+  if (runs.length > 0) {
+    for (let i = 0; i < RHYTHM_WINDOW_DAYS; i += 1) {
+      const day = addDays(today, -i);
+      if (runs.some((f) => f.from <= day && day <= f.end) && isCoveredOn(memberships, day)) freezeDaysInWindowN += 1;
+    }
+  }
+  return {
+    awayDaysN: running ? 0 : Math.max(0, diffDays(countFrom, today)),
+    onFreeze: running && (lastVisit === null || diffDays(lastVisit, today) > RECENT_VISIT_GRACE_DAYS),
+    freezeDaysInWindowN,
+  };
+}
+
 /** Everything the risk bands and the member's attendance strip are derived from. */
 export function attendanceProfile(
   member: Member,
@@ -347,6 +443,7 @@ export function attendanceProfile(
     weeklyRate: coveredDaysN === 0 ? 0 : (coveredRecentN * 7) / coveredDaysN,
     tenureDays: Math.max(0, diffDays(member.joinedOn, today)),
     usualHour: usualHourOf(visits.filter((v) => sample.has(v.visitedOn))),
+    ...awayFacts(member, memberships, allDays.filter((d) => d <= today), today),
   };
 }
 
@@ -394,6 +491,8 @@ export interface PatternSummary {
  * What a member's own page should say about their training — including "we cannot
  * tell", which is a different thing from "they are fine".
  *
+ * R-1201: a member on a freeze, or not back yet after a freeze or a gap, is `ok` for the list and still not "Training".
+ *
  * `riskBandFor` returns `ok` for three different situations, and only one of them is
  * good news. A member who lapsed two months ago and has never once checked in came
  * back `ok` and was shown a green **Training** pill, sitting directly above the line
@@ -402,6 +501,10 @@ export interface PatternSummary {
  */
 export function patternSummary(profile: AttendanceProfile, band: RiskBand): PatternSummary {
   if (profile.coveredDaysN === 0) return { label: 'No plan running', tone: 'muted' };
+  if (profile.onFreeze) return { label: 'On a freeze', tone: 'muted' }; // member-words
+  if (band === 'ok' && profile.daysSinceVisit !== null && profile.daysSinceVisit >= absenceThreshold(profile)) {
+    return { label: 'Not back yet', tone: 'muted' }; // member-words
+  }
   if (band !== 'ok') return { label: RISK_LABEL[band], tone: BAND_TONE[band] };
   if (profile.totalVisitsN === 0) return { label: 'Never checked in', tone: 'muted' };
   return { label: RISK_LABEL.ok, tone: BAND_TONE.ok };
@@ -464,18 +567,23 @@ export function riskBandFor(profile: AttendanceProfile): RiskBand {
     return 'ok';
   }
 
+  // R-1201: a freeze runs, or it (or a gap between two plans) ended less than a week ago: give them that week again.
+  if (profile.awayDaysN < (profile.daysSinceVisit ?? profile.tenureDays) && profile.awayDaysN + 1 < MIN_COVERED_DAYS) {
+    return 'ok';
+  }
+
   if (
     profile.tenureDays <= SETTLING_IN_DAYS &&
-    profile.totalVisitsN < expectedSettlingVisits(profile.coveredDaysN)
+    profile.totalVisitsN < expectedSettlingVisits(profile.coveredDaysN - profile.freezeDaysInWindowN)
   ) {
     return 'settling_in';
   }
 
-  // Past the first month and still never once through the door.
-  if (profile.daysSinceVisit === null) return 'gone_quiet';
+  // Never once through the door: in the first month they have not settled in, after it they have gone quiet.
+  if (profile.daysSinceVisit === null) return profile.tenureDays <= SETTLING_IN_DAYS ? 'settling_in' : 'gone_quiet';
 
-  if (profile.daysSinceVisit >= goneQuietThreshold(profile)) return 'gone_quiet';
-  if (profile.daysSinceVisit >= absenceThreshold(profile)) return 'slipping';
+  if (profile.awayDaysN >= goneQuietThreshold(profile)) return 'gone_quiet';
+  if (profile.awayDaysN >= absenceThreshold(profile)) return 'slipping';
   return 'ok';
 }
 

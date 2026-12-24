@@ -1,0 +1,83 @@
+{
+  "id": "R-1251",
+  "title": "Praise to one member and challenge prize messages no longer use the gym's 10 messages a day",
+  "lane": "full",
+  "family": "D-75: a new sender uses an old shared limit",
+  "findings": [
+    "FN-L8-panel-screens-2-01",
+    "FN-B-words-server-database-2-01"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST); the live database step needs his own yes",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/assistant/plan.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/MessagesSection.tsx",
+    "apps/dashboard/src/crm/shop/messages.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "apps/dashboard/test/crm/messages.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "docs/changes/R-1251.json",
+    "openspec/changes/praise-has-its-own-limit",
+    "supabase/migrations/0198_praise_own_limit.sql",
+    "supabase/tests/0198_praise_own_limit.sql"
+  ],
+  "screens": [
+    "Training progress",
+    "Messages"
+  ],
+  "neighbour_screens": [
+    "Challenges"
+  ],
+  "touches": [
+    "notifications"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server and gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/praise-has-its-own-limit/design.md: the newest version of every function that writes or counts gym_messages was read (0025, 0042, 0047, 0048, 0091, 0106, 0140, 0173)"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0198_praise_own_limit.sql and apps/dashboard/test/crm/messages.test.ts, block R-1251: written; not run yet, red-before is task 3.3"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

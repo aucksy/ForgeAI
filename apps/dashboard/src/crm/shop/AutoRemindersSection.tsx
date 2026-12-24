@@ -23,8 +23,10 @@ import {
   type ReminderSettings,
   type RemindersAnswer,
 } from '../logic/autoReminders';
+import { ownReminders } from '../logic/ownForms';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { useCrm } from '../store';
+import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, EmptyState, ErrorBanner, SectionTitle, TextField, Toast, color, font, space } from '../ui/kit';
 import * as api from './api';
 import { noteAutoReminders } from './birthdayAuto';
@@ -56,6 +58,8 @@ export function AutoRemindersSection() {
   const [answer, setAnswer] = useState<RemindersAnswer | null>(null);
   const [draft, setDraft] = useState<ReminderSettings | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
+  /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
+  const [tried, setTried] = useState<ReminderSettings[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +70,7 @@ export function AutoRemindersSection() {
       setAnswer(a);
       setDraft(a.settings);
       setTexts(textsOf(a.settings));
+      setTried([]);
       // R-608: the AI Assistant's birthday idea and Today's "Messages to send" follow the birthday switch at once.
       if (key) noteAutoReminders(key, a);
     },
@@ -103,7 +108,7 @@ export function AutoRemindersSection() {
       <Card>
         <EmptyState
           title="Automatic reminders need your gym online"
-          body="Members' phones read your choices from the server. Put your gym's records online first (Settings → Staff & sign-in)."
+          body="Members' phones read your choices from the server. Put your gym's records online first (Settings → Sign-in & data)."
         />
       </Card>
     );
@@ -143,14 +148,18 @@ export function AutoRemindersSection() {
     else if (draft[c.key].on) errors[c.key] = p.error;
   }
   const invalid = Object.keys(errors).length > 0;
-  const changed = !sameReminderSettings(next, answer.settings);
+  const changed = !sameReminderSettings(next, answer.settings) || tried.length > 0;
 
   const save = async () => {
     if (!key || busy || invalid) return;
     setBusy(true);
     setError(null);
     try {
-      take(await api.saveAutoReminders(key, next));
+      // Only what was changed here goes on top of the newest settings (R-1205).
+      const newest = await api.getAutoReminders(key);
+      if (!newest.canEdit) throw new Error('no answer for the reminders');
+      setTried([...tried, next]);
+      take(await api.saveAutoReminders(key, ownReminders(answer.settings, next, newest.settings, tried)));
       setToast("Saved. Members' phones pick this up the next time they open MettleUp.");
       window.clearTimeout(toastTimer.current);
       toastTimer.current = window.setTimeout(() => setToast(null), 4000);
@@ -171,6 +180,7 @@ export function AutoRemindersSection() {
           Members with the MettleUp app get these on their phone at 9:30 am, never more than one a day. Their phone sets them, so they cost
           nothing. Members can turn them off in the app.
         </p>
+        <AppReachLine get />
         <p style={{ ...quiet, marginTop: space.sm }}>
           {onCount(draft)} of {REMINDER_CASES.length} on
           {answer.updatedByName && answer.updatedAt ? ` · last changed by ${answer.updatedByName}` : ' · the usual ones'}

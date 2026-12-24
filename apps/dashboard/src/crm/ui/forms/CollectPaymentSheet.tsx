@@ -194,10 +194,15 @@ export function CollectPaymentSheet({
   if (owing.length === 0) {
     return (
       <Sheet title="Collect payment" onClose={onClose}>
-        <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-          <strong style={{ color: color.ink }}>{view.member.fullName}</strong>{' '}
-          has no dues. Every membership is fully paid.
-        </p>
+        {/* R-1202: the last due was not surely saved (the internet dropped): that is said, never "no dues". */}
+        {error ? (
+          <ErrorBanner>{error}</ErrorBanner>
+        ) : (
+          <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            <strong style={{ color: color.ink }}>{view.member.fullName}</strong>{' '}
+            has no dues. Every membership is fully paid.
+          </p>
+        )}
       </Sheet>
     );
   }

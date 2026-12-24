@@ -6,7 +6,7 @@
 // 17 Oct 2026, 10:00 am India time.
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, open, openApp, secondPhone, sheet, signIn, startOnlineGym, toast } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, open, openApp, secondPhone, see, sheet, signIn, startOnlineGym, toast } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -26,8 +26,9 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await expect(main).toContainText('Start from');
   await main.getByRole('button', { name: /^Morning and evening/ }).tap();
 
-  // What members see right now (Saturday 10:00 am, open 5-11 am).
-  await expect(main.getByText(/^Right now members see:/)).toContainText('Right now members see: Open now · closes 11:00 am');
+  // R-1202: nothing is saved yet, so the page says what members will see (Saturday 10:00 am, open 5-11 am).
+  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('members see: Open now · closes 11:00 am');
+  await expect(main).not.toContainText('Right now members see:');
   await expectFitsPhone(page, 'in the timings editor');
 
   // ---- Sunday closed; Monday closes at 10:30 and is copied to Tuesday to Saturday.
@@ -36,7 +37,7 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   await day(page, 'Monday').getByLabel('Monday closes', { exact: true }).fill('10:30');
   await day(page, 'Monday').getByRole('button', { name: 'Copy Monday to Tue to Sat' }).tap();
   await expect(day(page, 'Saturday')).toContainText('5:00 am to 10:30 am, 4:00 pm to 10:00 pm');
-  await expect(main.getByText(/^Right now members see:/)).toContainText('Closes soon · 10:30 am');
+  await expect(main.getByText(/^Not saved yet\. After you save, members see:/)).toContainText('Closes soon · 10:30 am');
 
   // ---- Two times that overlap: refused in plain words, then fixed.
   await day(page, 'Wednesday').getByLabel('Wednesday opens again').fill('10:00');
@@ -76,6 +77,8 @@ test('J70 gym timings: the owner sets morning and evening, a closed Sunday, a ho
   expect(sent.special).toEqual([{ date: '2026-11-08', kind: 'closed', ranges: [], note: 'Diwali' }]);
   expect(sent.note).toBe('Ladies batch 11 am to 12 pm');
   await expect(main).toContainText('Last saved 17 Oct 2026 by Ramesh Sharma.');
+  await see(main.getByText(/^Right now members see:/));
+  await expect(main).not.toContainText('Not saved yet');
   // Nothing changed since: Save waits, and says why right under the button (R-584).
   await expect(main.getByRole('button', { name: 'Saved' })).toBeDisabled();
   await expect(main).toContainText('These timings are saved (17 Oct 2026) and members see them. Change any time above to save again.');

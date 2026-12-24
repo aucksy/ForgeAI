@@ -74,6 +74,8 @@ import { isPassMember, passCompanyOfVisit } from '../../logic/passMembers';
 import { t } from '../../lang/lang';
 import { PassVisitsScreen } from './PassVisits';
 import { DayField } from '../DayField';
+import { MessagedMark } from '../MessagedMark';
+import { useMessageMarks } from '../../shop/messageMarks';
 
 type Tab = 'register' | 'risk';
 
@@ -623,7 +625,11 @@ function RegisterRowView({
         )}
       </span>
       {view !== null && planWarn && <Pill tone={stateTone(view.state)}>{STATE_LABEL[view.state]}</Pill>}
-      {pass && <Pill tone="good">{t('{company} visit', { company: pass })}</Pill>}
+      {pass && (
+        <Pill tone="good" wrap>
+          {t('{company} visit', { company: pass })}
+        </Pill>
+      )}
       {view !== null && view.dueNowP > 0 && (
         <Pill tone="warn">{`${formatINR(view.dueNowP)} due`}</Pill>
       )}
@@ -755,6 +761,8 @@ function HourBars({ hours }: { hours: { hour: number; countN: number }[] }) {
 
 function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
   const { snapshot, today } = useCrm();
+  // R-1199: this list reads who opened WhatsApp for whom; "Message" opens an empty chat, so it has no kind.
+  const { noteOpened } = useMessageMarks();
   const [band, setBand] = useState<RiskBand | 'all'>('all');
 
   const rows = useMemo(
@@ -801,12 +809,12 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
       <Card>
         {registerUsed ? (
           <EmptyState
-            title="Everybody is training"
-            body="Every member with a running plan is coming as usual."
+            title="Nobody is losing the habit"
+            body="Every member with a running plan is coming as usual, or is on a freeze."
             action={<Button onClick={() => navigate('/attendance')}>Back to the register</Button>}
           />
         ) : (
-          // NOT "everybody is training" — that would be a claim, and this gym has
+          // NOT "nobody is losing the habit" — that would be a claim, and this gym has
           // given us no evidence for it either way.
           <EmptyState
             title="Start checking members in"
@@ -873,7 +881,7 @@ function AtRisk({ onToast }: { onToast: (msg: string) => void }) {
         ) : (
           <div style={{ display: 'grid', gap: space.sm, marginTop: space.md }}>
             {shown.map((row) => (
-              <RiskCard key={row.member.id} row={row} today={today} />
+              <RiskCard key={row.member.id} row={row} today={today} onMessage={() => noteOpened(row.member.id, 'other')} />
             ))}
           </div>
         )}
@@ -903,7 +911,7 @@ function tileTone(band: RiskBand): 'good' | 'warn' | 'critical' | undefined {
   return tone === 'muted' ? undefined : tone;
 }
 
-function RiskCard({ row, today }: { row: AtRiskRow; today: string }) {
+function RiskCard({ row, today, onMessage }: { row: AtRiskRow; today: string; onMessage: () => void }) {
   const { member, profile } = row;
   return (
     <div
@@ -936,12 +944,14 @@ function RiskCard({ row, today }: { row: AtRiskRow; today: string }) {
               </Pill>
             )}
           </Row>
+          <MessagedMark memberId={member.id} />
         </div>
         <a
           href={`https://wa.me/${phoneDigits(member.phone)}`}
           target="_blank"
           rel="noreferrer"
           title={`WhatsApp ${formatPhone(member.phone)}`}
+          onClick={onMessage}
           style={{
             fontFamily: font.body,
             fontSize: 12,

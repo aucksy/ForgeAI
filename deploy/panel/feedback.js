@@ -33,7 +33,7 @@ export const STOP_HERE = 'This message was not sent, because too many came from 
 export const STOP_ALL = 'This message was not sent, because we got too many messages today. Try again tomorrow, or email contact@mettleup.fit.';
 
 /**
- * The newest rows by id. A day holds at most 1,000 messages and 2,000 crash reports, so a count of the last 24 hours
+ * The newest rows by id. A day holds at most 1,000 messages, 2,000 crash reports and 250 emails (deploy/mail), so a count of the last 24 hours
  * reads at most these 4,000 rows, never the whole year.
  */
 export const NEWEST_ROWS = 'id > (SELECT COALESCE(MAX(id), 0) FROM feedback) - 4000';
@@ -148,11 +148,12 @@ const IS_DELETE = "source = 'admin' AND screen = 'settings/delete-request'";
 const COUNT_KEEP_MS = 60_000;
 const counted = new WeakMap(); // env.WEB -> { until, all, deletes }
 
+/** Messages and delete requests of the last 24 hours. Emails to contact@ (R-1196, deploy/mail) have their own limits. */
 async function dayCounts(env, now) {
   const kept = counted.get(env.WEB);
   if (kept && now.getTime() < kept.until && now.getTime() >= kept.until - COUNT_KEEP_MS) return kept;
   const row = await env.WEB.prepare(
-    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'`,
+    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}' AND source <> 'email'`,
   )
     .bind(dayBefore(now))
     .first();
@@ -196,7 +197,8 @@ async function stopFor(env, ipHash, isDelete, now) {
  * running copy of this Worker has its own memory. -> D1's answer (no row changed = stopped).
  */
 function saveMessage(db, { at, v, ipHash, since, isDelete }) {
-  const day = `FROM feedback WHERE ${NEWEST_ROWS} AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}'`;
+  // Emails to contact@ (R-1196) have their own limits, as in dayCounts.
+  const day = `FROM feedback WHERE ${NEWEST_ROWS} AND at > ?11 AND status <> 'crash' AND screen <> '${CALL_ME_SCREEN}' AND source <> 'email'`;
   const byDay = `(SELECT CASE WHEN n < ${BUSY_FROM} THEN ${PER_ADDRESS} WHEN n < ${ALL_PER_DAY} THEN ${FIRST_WHEN_BUSY} ELSE 0 END FROM (SELECT COUNT(*) AS n ${day} AND NOT (${IS_DELETE})))`;
   const most = isDelete
     ? `${DELETE_PER_ADDRESS} AND (SELECT COUNT(*) ${day} AND ${IS_DELETE}) < ${DELETE_PER_DAY}`

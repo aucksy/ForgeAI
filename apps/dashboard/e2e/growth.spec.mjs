@@ -64,9 +64,10 @@ test('J-G1 owner: Your growth from Today and More; six numbers; Excel file; the 
   expect(file.suggestedFilename()).toMatch(/^[a-z0-9-]+-growth-2026-10-17\.csv$/);
   const lines = readFileSync(await file.path(), 'utf8').replace(/^﻿/, '').trim().split(/\r\n/);
   expect(lines[0]).toBe(
-    'Month,Part,Month finished,Money collected (INR),Active members at month end,New members,Plans ended,Renewed,Members lost,Still within 15 days,Renewal rate (%),Check-ins,Visits per member',
+    'Month,Part,Month finished,Money collected (INR),Active members at month end,New members,Plans ended,Renewed,Members lost,Still within 15 days,Renewal rate (%),Check-ins,Visits per member,Final',
   );
   expect(lines.length).toBeGreaterThan(12);
+  expect(lines.at(-1)).toMatch(/,Not yet$/); // R-1202: October is not final yet
   expect(lines.at(-1)).toMatch(/^Oct 2026,Since MettleUp,"?No, so far"?,/);
   await expect(toast(page)).toContainText('Downloaded');
 

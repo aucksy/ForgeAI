@@ -515,8 +515,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No plans are ending soon, and no plan ended in the last {days} days.': 'Koi plan jaldi khatam nahi ho raha, aur pichhle {days} din mein koi plan khatam nahi hua.',
   'No membership': 'Koi membership nahi',
   'Losing the habit': 'Aana kam ho gaya',
-  'Everybody is training': 'Sab aa rahe hain',
-  'Every member with a running plan is coming as usual.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain.',
+  'Nobody is losing the habit': 'Kisi ka aana kam nahi hua',
+  'Every member with a running plan is coming as usual, or is on a freeze.': 'Jinka plan chal raha hai, woh sab roz ki tarah aa rahe hain, ya unka freeze chal raha hai.',
   'Start checking members in': 'Members ka check-in shuru karo',
   'After a few days of check-ins, this fills in by itself.': 'Kuch din ke check-in ke baad yeh apne aap bhar jayega.',
   'Money to collect': 'Lene wala paisa',
@@ -1195,6 +1195,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Save it to': 'Kis plan mein save karna hai',
   '{plan} from {day}, {due} due': '{plan}, {day} se, {due} baaki',
   'Only {due} is due on this plan, so {extra} is extra: give it back to them.': 'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai: woh unhe wapas do.',
+  'Only {due} is due on this plan, so {extra} is extra. They also owe money on another plan, so do not give it back yet.':
+    'Is plan par sirf {due} baaki hai, isliye {extra} zyada hai. Unke doosre plan par bhi paisa baaki hai, isliye abhi wapas mat do.',
   'Save {amount} as a receipt': '{amount} receipt mein save karo',
   'Save {amount}': '{amount} save karo',
   'Clear this line': 'Yeh line hatao',
@@ -1483,10 +1485,24 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wale {wa} members WhatsApp par ready hain.',
   'Sent to {app} in the app.': 'App mein {app} ko bheja.',
   'Goes out {when} to {app} in the app.': 'App mein {app} ko {when} ko jayega.',
-  'Goes out {when} to {app} in the app. 1 member does not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
-    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
-  'Goes out {when} to {app} in the app. {wa} members do not have the app. Use the WhatsApp button below to write to them now, or write to them yourself that day.':
-    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai. Neeche ke WhatsApp button se unhe abhi likho, ya us din khud likho.',
+  'Goes out {when} to {app} in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”.':
+    'App mein {app} ko {when} ko jayega. Bina app wale 1 member ko WhatsApp par bhej sakte hain. Neeche ka button abhi dabao, ya us din Messages aur offers mein “Sent in the app” ke neeche.',
+  'Goes out {when} to {app} in the app. {wa} members without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”.':
+    'App mein {app} ko {when} ko jayega. Bina app wale {wa} members ko WhatsApp par bhej sakte hain. Neeche ka button abhi dabao, ya us din Messages aur offers mein “Sent in the app” ke neeche.',
+  'Goes out {when} to {app} in the app. 1 member without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.':
+    'App mein {app} ko {when} ko jayega. Bina app wale 1 member ko WhatsApp par bhej sakte hain. Neeche ka button abhi dabao, ya us din Messages aur offers mein “Sent in the app” ke neeche, sirf isi phone ya computer par.',
+  'Goes out {when} to {app} in the app. {wa} members without the app can get it on WhatsApp. Use the button below now, or that day in Messages & offers, under “Sent in the app”, on this phone or computer only.':
+    'App mein {app} ko {when} ko jayega. Bina app wale {wa} members ko WhatsApp par bhej sakte hain. Neeche ka button abhi dabao, ya us din Messages aur offers mein “Sent in the app” ke neeche, sirf isi phone ya computer par.',
+  'This message was cancelled or taken back, so there is no WhatsApp button any more.':
+    'Yeh message cancel hua ya wapas le liya gaya, isliye ab WhatsApp button nahi hai.',
+  'None of these members has the MettleUp app or a full mobile number, so this message cannot reach them.':
+    'In members mein se kisi ke paas MettleUp app ya poora mobile number nahi hai, isliye yeh message un tak nahi pahunchega.',
+  '{x} of {n} done on WhatsApp. This counts only what was sent from this phone or computer.':
+    'WhatsApp par {n} mein se {x} ko bheja. Yeh ginti sirf isi phone ya computer se bheje hue messages ki hai.',
+  'Only the app message goes out by itself. You send the WhatsApp ones from your own phone.':
+    'Sirf app wala message apne aap jayega. WhatsApp wale aap apne phone se bhejte hain.',
+  'Some members of this group may not have the app. To send it to them on WhatsApp, write the message again above and pick the group.':
+    'Is group ke kuch members ke paas app shayad nahi hai. Unhe WhatsApp par bhejne ke liye, message upar phir se likho aur group chuno.',
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
@@ -1610,6 +1626,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Tap a plan above, or tap “No plan now” to add them without a plan.': 'Upar ek plan chuno, ya bina plan ke add karne ke liye “Abhi koi plan nahi” dabao.',
   'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
+  // R-1201: a money box of the assistant whose text cannot be read (assistant/plan.ts UNREAD_AMOUNT_WORDS).
+  'This amount cannot be read. Type it like 1500 or 1499.50.': 'Yeh amount padha nahi gaya. Aise likho: 1500 ya 1499.50.',
   'The date cannot be in the future.': 'Date aage ki nahi ho sakti.',
   'The date is more than a year ago. Check it.': 'Date ek saal se zyada purani hai. Check karo.',
   'The date looks wrong. Pick it again.': 'Date galat lag rahi hai. Phir se chuno.',
@@ -2142,6 +2160,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'This plan is paid in full': 'Is plan ka poora pay ho gaya',
   'Still due on this plan': 'Is plan par abhi baaki',
   'Still due on their other plans': 'Unke doosre plans par abhi baaki',
+  // R-1203: money owed on an old plan, in a renewal request, the renew form and the assistant's renew card.
+  'Still due on {plan}': '{plan} par abhi baaki',
+  'They still owe {amount} on {plan}.': '{plan} par unke {amount} abhi baaki hain.',
+  'They still owe {amount} on {n} other plans.': '{n} doosre plans par unke {amount} abhi baaki hain.',
+  '{plan} (from {day})': '{plan} ({day} se)',
+  '(not part of this payment)': '(is payment mein shamil nahi)',
   'Booked, not started': 'Book hua, shuru nahi hua',
   'To take this money, save this plan first. Then tap "Collect payment" on their page.':
     'Yeh paisa lene ke liye pehle yeh plan save karein. Phir unke page par "Collect payment" dabayein.',
@@ -2202,6 +2226,20 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{amount} by {method}': '{amount}, {method} se',
   '{due} still due': '{due} abhi baaki',
   '{plan}, from {day}': '{plan}, {day} se',
+  // R-1250 (24 Dec 2026): the "MettleUp access" card on Help and feedback. Words: member-words.
+  'Day to day, MettleUp support sees only your gym’s totals (how many members, check-ins and money in all) and the owner’s own name and number, never a member’s name or number. MettleUp support can read your records when you let them, for one hour at most. In an emergency, such as a data leak or a legal order, MettleUp can open them itself for up to one hour, only to read them, never to change them. You then get an alert in the bell at once. The list below shows each of these emergencies and its reason.':
+    'Roz ke kaam mein MettleUp support sirf aapke gym ke total dekhta hai (kul kitne members, check-ins aur paisa) aur owner ka apna naam aur number, kisi member ka naam ya number kabhi nahi. Jab aap permission dete hain, tab MettleUp support aapke records padh sakta hai, zyada se zyada ek ghante ke liye. Emergency mein, jaise data leak ya legal order, MettleUp khud records ek ghante tak khol sakta hai, sirf padhne ke liye, badalne ke liye kabhi nahi. Tab aapko bell mein turant alert milta hai. Neeche ki list mein aisi har emergency aur uski wajah dikhti hai.',
+  'Let MettleUp support look (1 hour)': 'MettleUp support ko dekhne do (1 ghanta)',
+  'Let MettleUp support look?': 'MettleUp support ko dekhne dein?',
+  'MettleUp support can read your members, plans, receipts, check-ins, shop orders and staff list for the next hour, to help with what you asked. They cannot change anything. It closes by itself after an hour, and what they looked at is listed here.':
+    'Aapki madad ke liye MettleUp support agle ek ghante tak aapke members, plans, receipts, check-ins, shop orders aur staff list padh sakta hai. Woh kuch badal nahi sakte. Ek ghante baad yeh apne aap band ho jata hai, aur unhone kya dekha, woh yahan list mein dikhta hai.',
+  'Yes, for 1 hour': 'Haan, 1 ghante ke liye',
+  'Close it now': 'Abhi band karo',
+  'MettleUp access is not switched on for your gym yet.': 'MettleUp access abhi aapke gym ke liye on nahi hai.',
+  'MettleUp support has not opened your records in the last 2 years.': 'Pichhle 2 saal mein MettleUp support ne aapke records nahi khole hain.',
+  'The person who runs MettleUp’s systems can also read or change records without support access. Those reads and changes are not in this list. Automatic work by our servers, and looks at the nightly backup copy, are not in this list either.':
+    'MettleUp ke systems chalane wala support access ke bina bhi records padh ya badal sakta hai. Aisa padhna ya badalna is list mein nahi dikhta. Hamare servers ka automatic kaam aur raat ki backup copy ko dekhna bhi is list mein nahi dikhta.',
+  'This list shows only the newest entries. There may be older ones.': 'List mein sirf sabse nayi entries hain. Isse purani entries bhi ho sakti hain.',
   // F484: under the button that sends a receipt on WhatsApp (ui/useReceiptLink.ts RECEIPT_SEND_WORDS).
   'Making the receipt link…': 'Receipt ka link ban raha hai…',
   'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.':
@@ -2216,4 +2254,89 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Yeh receipt abhi doosre desk par cancel hui hai. Ise member ko mat dijiye.',
   'There is no internet. “{label}” comes back when you are connected.':
     'Internet nahi hai. Internet aane par “{label}” button wapas aa jaayega.',
+  // desk-day-fixes (24 Dec 2026): the import's new plans, a member who is back, the next call, the sign-out question.
+  'New plans from this file:':
+    'Is file se naye plans:',
+  'Rows with no plan name get the plan “Imported plan”: {length}':
+    'Jin rows mein plan ka naam nahi hai, unhe “Imported plan” milega: {length}',
+  '{branch}, rows with no plan name get the plan “Imported plan”: {length}':
+    '{branch}, jin rows mein plan ka naam nahi hai, unhe “Imported plan” milega: {length}',
+  'and {n} more':
+    'aur {n}',
+  'If a length is wrong, correct the plan name in your file and choose the file again.':
+    'Agar length galat hai, to file mein plan ka naam theek karein aur file dobara chunein.',
+  'We could not read the length of the new plans. After the import, open the Plans page and correct any length that is wrong.':
+    'Naye plans ki length nahi padhi ja saki. Import ke baad Plans page kholein aur jo length galat hai, use theek karein.',
+  '{name} is archived. When you save this plan, they come back to your Members list.':
+    '{name} archived hain. Yeh plan save karne par woh aapki Members list mein wapas aa jayenge.',
+  '{name} is back in your Members list.':
+    '{name} aapki Members list mein wapas hain.',
+  'The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.':
+    'Plan save ho gaya hai, par {name} abhi bhi archived hain. Unka page kholein aur “Restore member” dabayein.',
+  '{name} is archived but has a plan. When the internet is on, tap “Restore member”.':
+    '{name} archived hain, par unke paas plan hai. Internet aane par “Restore member” dabayein.',
+  'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.':
+    '{name} se baat karne ya message bhejne ke baad, agli call ka din chunein. Ek tap se save ho jata hai. Agar woh join karna chahte hain, ya unhone mana kar diya, to Cancel dabayein aur unke naam ke paas ke buttons use karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first, so that you can come back by yourself. Without a PIN, ask an owner for a new sign-in code.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein, taaki aap khud wapas aa sakein. PIN ke bina, owner se naya sign-in code maangein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first. Without a PIN, tap “Forgot your PIN?” on the sign-in page and verify with WhatsApp to come back.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein. PIN ke bina wapas aane ke liye, sign-in page par “PIN bhool gaye?” dabayein aur WhatsApp se verify karein.',
+  'You have no PIN yet. Tap Cancel and set your PIN first, so that you can come back by yourself. Without a PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
+    'Aapka PIN abhi nahi hai. Cancel dabayein aur pehle PIN set karein, taaki aap khud wapas aa sakein. PIN ke bina, aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, ask an owner for a new sign-in code.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to owner se naya sign-in code maangein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, tap “Forgot your PIN?” on the sign-in page and verify with WhatsApp.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to sign-in page par “PIN bhool gaye?” dabayein aur WhatsApp se verify karein.',
+  'Your gym stays online. To come back, sign in with your mobile number and your PIN. If your PIN does not work, or you have no PIN, you need a sign-in code from another owner, or from another device where you are signed in. Stuck? Email MettleUp at contact@mettleup.fit.':
+    'Aapka gym online rehta hai. Wapas aane ke liye, apne mobile number aur PIN se sign in karein. Agar PIN kaam na kare, ya PIN nahi hai, to aapko doosre owner se, ya kisi aur device se jahan aap sign in hain, sign-in code chahiye. Dikkat ho to MettleUp ko contact@mettleup.fit par email karein.',
+  // R-1199: who opened WhatsApp for a member (logic/messageMarks.ts).
+  '{name} opened WhatsApp: {kind}, {when}': '{name} ne WhatsApp khola: {kind}, {when}',
+  '{name} opened WhatsApp, {when}': '{name} ne WhatsApp khola, {when}',
+  'WhatsApp opened: {kind}, {when}': 'WhatsApp khola gaya: {kind}, {when}',
+  'WhatsApp opened, {when}': 'WhatsApp khola gaya, {when}',
+  // R-1200: who gets the gym's alerts (logic/webPush.ts), and a changed number of an app member (logic/numberChange.ts).
+  'No phone or computer of your gym gets alerts now. You will see a new question or request only when you open the admin app.':
+    'Abhi aapke gym ke kisi phone ya computer par alerts nahi aate. Naya sawaal ya request aapko tabhi dikhega jab aap admin app kholenge.',
+  'This device gets the alerts of your other gym or branch. Turn on alerts on another phone or computer for this gym.':
+    'Is device par aapke doosre gym ya branch ke alerts aate hain. Is gym ke liye kisi aur phone ya computer par alerts chalu karein.',
+  'While the admin app is open, this device still makes a sound for new alerts.':
+    'Admin app khula ho toh is device par naye alerts ki awaaz phir bhi aati hai.',
+  '{name} uses the MettleUp app with the old number. After you save, their plan and its alerts stop in the app until they verify the new number there.':
+    '{name} purane number se MettleUp app use karte hain. Save karne ke baad app mein unka plan aur uske alerts band ho jaayenge, jab tak woh app mein naya number verify nahi karte.',
+  'Not saved. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
+  yesterday: 'kal',
+  // R-1202: an update while the tab stands open, how many joined in the app, AI credits on Help.
+  'MettleUp was updated. Save what you are doing, then reload this page.':
+    'MettleUp ka naya version aa gaya hai. Pehle apna kaam save karo, phir yeh page reload karo.',
+  Reload: 'Reload karo',
+  'Something on this page is not saved. Reload now? It will be lost.':
+    'Is page par kuch save nahi hua hai. Abhi reload karein? Woh chala jayega.',
+  'The page could not be reloaded. Check the internet and try again.':
+    'Page reload nahi ho paya. Internet check karke phir try karo.',
+  'The file was not made, because a part of this page did not load. Check the internet, reload this page, then try again.':
+    'File nahi bani, kyunki is page ka ek hissa load nahi hua. Internet check karo, page reload karo, phir try karo.',
+  'This is not about your file. A part of this page did not load. Check the internet, reload this page, then pick the file again.':
+    'Aapki file ki wajah se nahi hua. Is page ka ek hissa load nahi hua. Internet check karo, page reload karo, phir file dobara chuno.',
+  'Showing the first 50. Type more of the name or number.':
+    'Pehle 50 dikh rahe hain. Naam ya number thoda aur likho.',
+  'Nobody has joined your gym in the MettleUp app yet, so nobody sees this now. Open “Invite members” (on a phone, under More).':
+    'Abhi tak koi MettleUp app mein aapke gym se nahi juda, isliye yeh kisi ko nahi dikhta. “Invite members” kholo (phone par More mein).',
+  '1 member has joined your gym in the MettleUp app.':
+    '1 member MettleUp app mein aapke gym se juda hai.',
+  '{n} members have joined your gym in the MettleUp app.':
+    '{n} members MettleUp app mein aapke gym se jude hain.',
+  '1,000 or more':
+    '1,000 ya zyada',
+  'They can see this.':
+    'Unhe yeh dikh sakta hai.',
+  'They get these if reminders are on in their app.':
+    'Agar unki app mein reminders on hain, toh unhe yeh milte hain.',
+  'Ask for credits':
+    'Credits maango',
+  'Please add AI credits to our gym. How many we want: ':
+    'Hamare gym mein AI credits jod do. Kitne chahiye: ',
+  'We have your message about AI credits.':
+    'AI credits ke baare mein aapka message mil gaya hai.',
 };

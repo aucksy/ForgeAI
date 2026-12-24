@@ -52,6 +52,7 @@ import { DueDaySheet } from '../forms/DueDaySheet';
 import { dueState, stillDueLine, weekdayDay } from '../../logic/feeDue';
 import { ExtendMembershipSheet } from '../forms/ExtendMembershipSheet';
 import { useAuth, useCan } from '../../auth/AuthProvider';
+import { useCloseFeeAsk } from '../../pay/useDeskPay';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { AppNumberNote, appUnconfirmedPillText, useAppSplit } from '../AppMemberNote';
 import { JoinedNote, SavedScreen, useJustJoined } from '../JoinedNote';
@@ -105,6 +106,7 @@ import { monthOfDay, passCompanyOf, passCompanyOfVisit } from '../../logic/passM
 import { t } from '../../lang/lang';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { discountOf } from '../../logic/receiptDoc';
+import { boughtAfterArchive } from '../../logic/selling';
 
 /** R-579: the member page's button that sends the smart app link on WhatsApp (help articles name it). */
 export const SHARE_APP_LINK = 'Share app link'; // member-words
@@ -139,6 +141,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
   // Staff (front desk) can sell, collect and check in, but cannot cancel, freeze or void (permissions.ts).
   const allowed = useCan();
   const online = Boolean(useAuth().session?.online);
+  // R-1199: a cancelled plan's "please pay" request leaves the member's app too.
+  const closeFeeAsk = useCloseFeeAsk();
   const canCancel = allowed('cancelMembership');
   const canFreeze = allowed('freeze');
   const canVoid = allowed('voidReceipt');
@@ -495,6 +499,15 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       {/* R-978: just joined (any way in): the same note, receipt and optional WhatsApp message. */}
       <JoinedNote done={joined.done} memberId={member.id} stillDueP={joinedDueP} />
 
+      {/* desk-day-fixes: a plan sold after he was archived, and he could not be restored (no internet, no answer). */}
+      {boughtAfterArchive(member, memberships, today) && (
+        <Card style={{ marginBottom: space.lg, borderColor: color.warning }}>
+          <div role="note" data-testid="archived-with-plan" style={{ fontFamily: font.body, fontSize: 14, color: color.ink }}>
+            {t('{name} is archived but has a plan. When the internet is on, tap “Restore member”.', { name: member.fullName })}
+          </div>
+        </Card>
+      )}
+
       {/* R-916: added from an app entry whose number is not confirmed yet: the next step, and "Separate them". */}
       <AppNumberNote member={member} split={appSplit} />
 
@@ -519,7 +532,11 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
               {!member.appUserId && appSplit.unconfirmed.has(member.id) && <Pill tone="accent">{appUnconfirmedPillText()}</Pill>}
               {/* #41: may train at every branch (set on the member's form by an owner). */}
               {member.allBranches && <Pill tone="muted">Every branch</Pill>}
-              {passCompany && <Pill tone="accent">{passCompany}</Pill>}
+              {passCompany && (
+                <Pill tone="accent" wrap>
+                  {passCompany}
+                </Pill>
+              )}
               <WaitingPill id={member.id} />
             </Row>
             <div style={{ marginTop: space.sm, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
@@ -586,7 +603,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <StatTile
           label="Last visit"
           value={view.lastVisitOn ? relativeDay(view.lastVisitOn, today) : 'never'}
-          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 ? 'critical' : undefined}
+          tone={view.daysSinceVisit !== null && view.daysSinceVisit >= 14 && !profile?.onFreeze ? 'critical' : undefined}
           sub={view.lastVisitOn ? formatDay(view.lastVisitOn) : 'No check-ins yet'}
         />
         {/* C7-33: a plan paid ahead says when it starts, not the days to its end. */}
@@ -854,15 +871,14 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
             setSelling(false);
             setSellPlanId(undefined);
           }}
-          onSold={(result) =>
-            flash(
-              result.payment
-                ? result.payment.offline
-                  ? `Membership saved on this device. Receipt ${result.payment.receiptNo}. It goes online when the internet is back.`
-                  : `Membership saved. Receipt ${result.payment.receiptNo}.`
-                : 'Membership saved. No money taken yet.',
-            )
-          }
+          onSold={(result, back) => {
+            const saved = result.payment
+              ? result.payment.offline
+                ? `Membership saved on this device. Receipt ${result.payment.receiptNo}. It goes online when the internet is back.`
+                : `Membership saved. Receipt ${result.payment.receiptNo}.`
+              : 'Membership saved. No money taken yet.';
+            flash(back === 'back' ? `${saved} ${t('{name} is back in your Members list.', { name: member.fullName })}` : saved);
+          }}
         />
       )}
       {collecting && (
@@ -879,6 +895,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           onConfirm={async (reason) => {
             // C7-26: a failure is shown inside the sheet (it used to land on the page behind it).
             await cancelMembership(cancelling.id, reason);
+            closeFeeAsk(cancelling.id);
             setCancelling(null);
             flash('Membership cancelled.');
           }}

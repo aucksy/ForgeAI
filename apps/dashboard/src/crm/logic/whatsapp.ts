@@ -26,7 +26,7 @@ import { formatINR } from './money';
 import { methodLabel } from './payments';
 import { isPtMembership } from './pt';
 import { ASK_THE_DESK, discountWords, extensionWords, overpaidWords, payByLineOf, termAsSold } from './receiptDoc';
-import { longerPlanOffer, renewAmountP } from './renewOffer';
+import { longerPlanOffer, renewAmountP, type LongerPlanOffer } from './renewOffer';
 import { payLines, validUpiId } from './upiPay';
 import type { Membership, MemberView, Payment, Plan } from '../types';
 
@@ -54,17 +54,27 @@ function upiFor(gym: GymWords, amountP: number | null, note: string, lang: 'en' 
   return payLines({ upiId: gym.upiId, payee: payee(gym), amountP, note }, lang) ?? [];
 }
 
+/** The longer plan in words. R-1201 (D6): the saving names the plan it compares with, or is left out when it cannot. */
+function longerPlanLine(offer: LongerPlanOffer, lang: 'en' | 'hi'): string {
+  const { months, fromMonths, savingP } = offer;
+  const price = formatINR(offer.priceP);
+  if (lang === 'hi') {
+    const take = `या ${months} महीने का प्लान ${price} में लें।`;
+    if (savingP === null) return take;
+    const than = fromMonths === 1 ? 'हर महीने फ़ीस देने' : `हर बार ${fromMonths} महीने का प्लान लेने`;
+    return `${take} ${than} के मुक़ाबले ${formatINR(savingP)} की बचत।`;
+  }
+  const take = `Or take the ${months}-month plan for ${price}`;
+  if (savingP === null) return `${take}.`;
+  const than = fromMonths === 1 ? 'over paying month by month.' : `over renewing your ${fromMonths}-month plan each time.`;
+  return `${take} and save ${formatINR(savingP)} ${than}`;
+}
+
 /** The renewal lines: the gym's longer plan when it saves money, then how to pay for a renewal. */
 function renewLines(v: MemberView, gym: GymWords, lang: 'en' | 'hi'): string[] {
   const out: string[] = [];
   const offer = longerPlanOffer(v, gym.plans);
-  if (offer) {
-    out.push(
-      lang === 'hi'
-        ? `या ${offer.months} महीने का प्लान ${formatINR(offer.priceP)} में लें। हर महीने फ़ीस देने के मुक़ाबले ${formatINR(offer.savingP)} की बचत।`
-        : `Or take the ${offer.months}-month plan for ${formatINR(offer.priceP)} and save ${formatINR(offer.savingP)} over paying month by month.`,
-    );
-  }
+  if (offer) out.push(longerPlanLine(offer, lang));
   const amount = renewAmountP(v, gym.plans);
   out.push(...upiFor(gym, amount, `${greetingName(v.member.fullName)} renewal`.trim(), lang));
   return out;
@@ -164,12 +174,17 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
   const plan = v.current?.planName ? planWord(v.current.planName) : 'membership';
   const sign = signLine(gym, 'en');
   switch (kind) {
-    case 'fees':
+    case 'fees': {
+      // desk-day-fixes: "or on UPI" only when the message can carry the UPI lines (a gym with no UPI ID cannot take it).
+      const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en');
       return [
-        `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk or on UPI.`,
-        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en'),
+        upi.length > 0
+          ? `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk or on UPI.`
+          : `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk.`,
+        ...upi,
         sign,
       ];
+    }
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'today' : `on ${formatDay(end)}`;
@@ -217,12 +232,16 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
   const plan = v.current?.planName ? `आपका ${planWord(v.current.planName)} प्लान` : 'आपका प्लान';
   const sign = signLine(gym, 'hi');
   switch (kind) {
-    case 'fees':
+    case 'fees': {
+      const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi');
       return [
-        `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`,
-        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi'),
+        upi.length > 0
+          ? `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`
+          : `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।`,
+        ...upi,
         sign,
       ];
+    }
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'आज' : `${formatDayHi(end)} को`;

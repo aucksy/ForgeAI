@@ -107,7 +107,8 @@ export async function handleProxy(request, url, env, fetchImpl = fetch) {
  */
 // R-533: 'owner_answer_question' too, so a reply from the gym reaches the member's phone at once (it waited for HQ's
 // next minute before).
-export const PUSH_RPCS = ['owner_send_message', 'owner_save_offer', 'owner_answer_question'];
+// R-1251: 'owner_confirm_challenge_reward' too: giving a prize sends the winner a message.
+export const PUSH_RPCS = ['owner_send_message', 'owner_save_offer', 'owner_answer_question', 'owner_confirm_challenge_reward'];
 export function wantsPush(request, url, status) {
   if (request.method !== 'POST' || status < 200 || status >= 300) return false;
   const m = /^\/sb\/rest\/v1\/rpc\/([a-z_]+)\/?$/.exec(url.pathname);

@@ -79,9 +79,9 @@ describe('messages with the UPI ID', () => {
     ]);
   });
 
-  it('without a UPI ID the fee reminder is exactly as before', () => {
+  it('without a UPI ID the fee reminder names the front desk only', () => {
     expect(buildMessage('fees', view({ outstandingP: 150000 }), { name: 'Iron Temple' }, TODAY)).toBe(
-      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk or on UPI.\n– Iron Temple',
+      'Hi Rahul, ₹1,500 of your fees is due. Please pay at the front desk.\n– Iron Temple',
     );
   });
 
@@ -119,6 +119,52 @@ describe('renewal price and the longer plan', () => {
   });
 });
 
+// R-1201 (D6): the sum compares with the member's own plan, so the words must name that plan.
+describe('the saving names the member’s own plan', () => {
+  const on = (id: string, over: Partial<MemberView> = {}) => view({ current: { ...view().current!, planId: id }, ...over });
+  const quarter = { ...gym, plans: [plan('p3', 3, 400000), plan('p12', 12, 1400000)] };
+  const four = [plan('p4', 4, 400000), plan('p6', 6, 500000)];
+
+  it('a 3-month plan: "over renewing your 3-month plan each time"', () => {
+    const line = 'Or take the 12-month plan for ₹14,000 and save ₹2,000 over renewing your 3-month plan each time.';
+    expect(buildMessage('ending', on('p3'), quarter, TODAY)).toContain(line);
+    const ended = buildMessage('ended', on('p3', { state: 'expired' }), quarter, TODAY);
+    expect(ended).toContain(line);
+    expect(ended).not.toContain('month by month');
+  });
+
+  it('Hindi and both name the 3-month plan too', () => {
+    const line = 'या 12 महीने का प्लान ₹14,000 में लें। हर बार 3 महीने का प्लान लेने के मुक़ाबले ₹2,000 की बचत।';
+    const hi = buildMessage('ending', on('p3'), quarter, TODAY, 'hi');
+    expect(hi).toContain(line);
+    expect(hi).not.toContain('हर महीने');
+    const both = buildMessage('ending', on('p3'), quarter, TODAY, 'both');
+    expect(both).toContain(line);
+    expect(both).toContain('over renewing your 3-month plan each time.');
+  });
+
+  it('lengths that do not fit: the offer stays with its price and no saving', () => {
+    const t = buildMessage('ending', on('p4'), { ...gym, plans: four }, TODAY);
+    expect(t.split('\n')).toContain('Or take the 6-month plan for ₹5,000.');
+    expect(t).not.toContain('save');
+    const hi = buildMessage('ending', on('p4'), { ...gym, plans: four }, TODAY, 'hi');
+    expect(hi.split('\n')).toContain('या 6 महीने का प्लान ₹5,000 में लें।');
+    expect(hi).not.toContain('बचत');
+  });
+
+  it('a 4-month member with a 6-month and an 8-month plan on sale is offered the same plan as before', () => {
+    // The 6-month plan saves ₹1,000 and the 8-month plan ₹500: the 6-month plan won before, and it wins now.
+    expect(longerPlanOffer(on('p4'), [...four, plan('p8', 8, 750000)])).toMatchObject({ months: 6, priceP: 500000, fromMonths: 4, savingP: null });
+    // With a cheaper 8-month plan that one wins, and its saving can be named.
+    expect(longerPlanOffer(on('p4'), [...four, plan('p8', 8, 600000)])).toMatchObject({ months: 8, fromMonths: 4, savingP: 200000 });
+  });
+
+  it('still works: a 1-month plan says "over paying month by month", with the same amounts', () => {
+    expect(longerPlanOffer(view(), PLANS)).toMatchObject({ months: 12, fromMonths: 1, savingP: 600000 });
+    expect(buildMessage('ending', view(), gym, TODAY, 'hi')).toContain('या 12 महीने का प्लान ₹12,000 में लें। हर महीने फ़ीस देने के मुक़ाबले ₹6,000 की बचत।');
+  });
+});
+
 describe('came in today with an ended plan or fees due', () => {
   const visit = (memberId: string, visitedOn = TODAY) => ({ id: `${memberId}${visitedOn}`, gymId: 'g', memberId, visitedOn, checkedInAt: 1, source: 'app' }) as Visit;
   it('lists ended plans first, then dues; ignores paid-up members and other days', () => {
@@ -153,7 +199,8 @@ describe('Monday summary', () => {
           { amountP: 70000, paidOn: '2026-11-02', voided: false },
         ] as never,
         memberships: [],
-        members: [{ joinedOn: '2026-10-30' }, { joinedOn: '2026-10-01' }] as never,
+        // R-1202: an archived member is not counted, as in Today's numbers.
+        members: [{ joinedOn: '2026-10-30' }, { joinedOn: '2026-10-01' }, { joinedOn: '2026-10-29', archived: true }] as never,
         visits: [{ visitedOn: '2026-10-27' }, { visitedOn: '2026-11-02' }] as never,
         enquiries: [],
       },

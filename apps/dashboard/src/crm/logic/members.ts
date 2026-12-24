@@ -15,7 +15,9 @@
 import { onlyDigits } from '@forgeai/theme';
 import type { Member, MemberDraft } from '../types';
 import { isValidDateISO, type DateISO } from './dates';
-import { BATCH_MAX, memberBatch, normalizeBatch } from './batches';
+import { BATCH_MAX, batchKey, memberBatch, normalizeBatch } from './batches';
+import { ownChanges } from './ownChanges';
+import { passCompanyOf } from './passMembers';
 
 export const DEFAULT_DIAL_CODE = '+91';
 const NAME_MAX = 80;
@@ -258,6 +260,49 @@ export function memberToForm(m: Member): MemberFormDraft {
   };
 }
 
+/** The boxes of "Edit member", each tidied as validateMember saves it. A number that is not whole stays as typed. PURE. */
+function tidyMemberForm(f: MemberFormDraft) {
+  return {
+    fullName: normalizeName(f.fullName),
+    phone: normalizePhone(f.dialCode, f.phone)?.e164 ?? `${f.dialCode} ${f.phone}`,
+    email: f.email.trim() || null,
+    gender: f.gender === 'male' || f.gender === 'female' || f.gender === 'other' ? f.gender : null,
+    dateOfBirth: f.dateOfBirth.trim() || null,
+    address: f.address.trim() || null,
+    emergencyName: normalizeName(f.emergencyName) || null,
+    emergencyPhone: f.emergencyPhone.trim() ? (normalizePhone(DEFAULT_DIAL_CODE, f.emergencyPhone)?.e164 ?? f.emergencyPhone) : null,
+    joinedOn: f.joinedOn,
+    notes: f.notes.trim() || null,
+    batch: normalizeBatch(f.batch),
+  } satisfies Partial<MemberDraft>;
+}
+
+/**
+ * member-edit-own-fields: what "Edit member" saves: only the details this person changed since the form opened
+ * (ownChanges.ts). `opened` is the member at that moment, `value` what validateMember made of the boxes now. A detail that
+ * is the same after tidying (an extra space) is not in the answer. A box emptied on purpose is there as null.
+ * `allBranches`: only when this person may set it. `tried`: the details an earlier tap on "Save changes" sent from this
+ * open form; they are sent again, as the form shows them. PURE.
+ */
+export function memberEditPatch(
+  opened: Member,
+  value: MemberFields,
+  now: { allBranches?: boolean; passCompany: string | null },
+  tried: readonly (keyof MemberDraft)[] = [],
+): Partial<MemberDraft> {
+  const was: Partial<MemberDraft> = {
+    ...tidyMemberForm(memberToForm(opened)),
+    allBranches: opened.allBranches === true,
+    passCompany: passCompanyOf(opened),
+  };
+  // The form saves the gym's own spelling of a batch: the same batch spelled another way was not changed here.
+  if (batchKey(was.batch) === batchKey(value.batch)) was.batch = value.batch;
+  const shown: Partial<MemberDraft> = { ...value, ...now };
+  const out = ownChanges(was, shown);
+  for (const k of tried) if (k in shown) Object.assign(out, { [k]: shown[k] });
+  return out;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
@@ -360,6 +405,23 @@ export function findDuplicatePhone(
 // ---------------------------------------------------------------- search
 
 /**
+ * Is what the desk typed part of this stored number? One rule for every page that finds a person by number
+ * (desk-day-fixes, 24 Dec 2026: "098765 43210" pasted from a phone found nobody). Fewer than 3 digits never match.
+ * A 0, +91 or 0091 in front does not matter. "0123" and "0987" look for these 4 digits only: receipt numbers end like this, and "123"
+ * would find people who have nothing to do with it. PURE.
+ */
+export function numberHit(stored: string, query: string): boolean {
+  const d = onlyDigits(query);
+  if (d.length < 3) return false;
+  const has = onlyDigits(stored);
+  const tries = [d];
+  if (/^0[6-9]\d{4,}$/.test(d)) tries.push(d.slice(1));
+  if (d.length >= 12 && d.startsWith('00')) tries.push(d.slice(2));
+  if (d.length >= 11) tries.push(d.slice(-10));
+  return tries.some((x) => has.includes(x));
+}
+
+/**
  * Does this member match what the owner typed? Matches on name (any word prefix)
  * and on phone digits, so both "riya" and the last four digits of a number find
  * the same person — the two things a front desk actually searches by.
@@ -368,8 +430,7 @@ export function matchesQuery(member: Member, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
 
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && phoneDigits(member.phone).includes(digits)) return true;
+  if (numberHit(member.phone, q)) return true;
 
   const name = member.fullName.toLowerCase();
   if (name.includes(q)) return true;

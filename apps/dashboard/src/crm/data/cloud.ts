@@ -1378,9 +1378,11 @@ export class CloudCrmData implements CrmData {
         const changes = diffSnapshots(before, await copy.load()).filter((c) => c.k !== 'gym');
         // Nothing new (the same check-in again, the same press again): what is on screen is the answer.
         if (changes.length === 0) return result;
-        const baseValues: Record<string, unknown> | undefined = extra.patch && baseMember
-          ? Object.fromEntries(Object.keys(extra.patch).map((k) => [k, (baseMember as unknown as Record<string, unknown>)[k] ?? null]))
-          : undefined;
+        const valuesOf = (m: Record<string, unknown>) => Object.fromEntries(Object.keys(extra.patch ?? {}).map((k) => [k, m[k] ?? null]));
+        const baseValues = extra.patch && baseMember ? valuesOf(baseMember as unknown as Record<string, unknown>) : undefined;
+        // An earlier save of this member that got no answer can still reach the gym, or never: what it holds is kept too.
+        const sentBefore = extra.patch ? this.pending?.changes.find((c) => c.k === 'member' && c.id === memberId)?.d : undefined;
+        const sentValues = isRecordObject(sentBefore) ? valuesOf(sentBefore) : undefined;
         const person = this.opts.person;
         const item: OutboxItem = {
           id: newPushId(),
@@ -1389,7 +1391,7 @@ export class CloudCrmData implements CrmData {
           memberId: memberId || (changes.find((c) => c.k === 'member')?.id ?? ''),
           records: changes,
           ...(kind === 'sale' && baseMember ? { memberName: baseMember.fullName } : {}),
-          ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues } : {}) } : {}),
+          ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues, ...(sentValues ? { sentValues } : {}) } : {}) } : {}),
           ...(extra.money ? { takenBy: person ? { staffId: person.staffId, name: person.name } : null } : {}),
         };
         const got = taken as { key: string; seq: number } | null;
@@ -1581,11 +1583,15 @@ export class CloudCrmData implements CrmData {
     // R-1189: the same answer to the same request that failed before (closed, or joined) and lands now: it is done. Without
     // this the row went away with no word, because the card of a last request leaves with it.
     const answer = patch.status === 'lost' || patch.status === 'joined' ? patch.status : null;
+    // desk-day-fixes: the same new day tapped again after no answer is that same save, not a second one.
+    const day = patch.status === undefined && typeof patch.followUpOn === 'string' ? patch.followUpOn : null;
+    const isIt = (e: { status?: unknown; followUpOn?: unknown } | null): boolean =>
+      (answer !== null && e?.status === answer) || (day !== null && e?.status === 'open' && e.followUpOn === day);
     return this.run((d) => d.updateEnquiry(id, patch), {
       lateSaveIsSafe: patch.status === 'joined',
       sameAnswer: {
-        waits: (p) => answer !== null && p.changes.some((c) => c.k === 'enquiry' && c.id === id && (c.d as { status?: unknown } | null)?.status === answer),
-        done: (now) => now.enquiries.find((e) => e.id === id && e.status === answer),
+        waits: (p) => p.changes.some((c) => c.k === 'enquiry' && c.id === id && isIt(c.d as { status?: unknown; followUpOn?: unknown } | null)),
+        done: (now) => now.enquiries.find((e) => e.id === id && isIt(e)),
       },
     });
   }
@@ -1601,11 +1607,11 @@ export class CloudCrmData implements CrmData {
   withdrawWorkoutPlan(id: string) {
     return this.run((d) => d.withdrawWorkoutPlan(id));
   }
-  extendMembership(id: string, days: number, reason: string) {
-    return this.run((d) => d.extendMembership(id, days, reason));
+  extendMembership(id: string, days: number, reason: string, pause?: { from: DateISO; to: DateISO }) {
+    return this.run((d) => d.extendMembership(id, days, reason, pause));
   }
-  markPauseByHand(membershipId: string, requestId: string) {
-    return this.run((d) => d.markPauseByHand(membershipId, requestId));
+  markPauseByHand(membershipId: string, requestId: string, pause?: { from: DateISO; to: DateISO }) {
+    return this.run((d) => d.markPauseByHand(membershipId, requestId, pause));
   }
 
   moveMembershipStart(id: string, newStart: DateISO) {

@@ -10,6 +10,7 @@
  * R-950 B1 + B4 (code review, 10 Dec 2026): an approved renewal said paid by UPI is saved with one tap (Save payment),
  * with the payment's own once-only id, so a retry or a second desk never saves it twice; once saved by hand it only
  * offers Done. "Nothing to collect" is said only when the money covers what the sold plan costs now.
+ * R-1203 (F384): a renewal also says what the member still owes on an old plan, as the renew form does.
  * R-1182: the desk may have done the request by hand on the member's page already. Approve and Decline first send and
  * read everything again; then the row asks before a second sale or a second pause ("Yes, close the request").
  */
@@ -43,6 +44,7 @@ import {
   renewApproveNote,
   renewDoneAction,
   renewDoneNote,
+  renewOldDues,
   renewPayFor,
   renewPayLine,
   saidReceipt,
@@ -52,6 +54,9 @@ import {
   type RenewPayState,
 } from '../logic/renewPay';
 import { diffDays } from '../logic/dates';
+import { oldDueTotalP } from '../logic/membership';
+import { oldDueLine } from '../logic/oldDueWords';
+import { boughtAfterArchive, bringBackAfterSale } from '../logic/selling';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
@@ -60,6 +65,8 @@ import { savedReceipt } from '../pay/saveOnline';
 import { decidePlanRequest } from '../shop/planRequestApi';
 import { useNeedsYou } from './NeedsYou';
 import { useCrm } from '../store';
+import { t } from '../lang/lang';
+import type { Member } from '../types';
 import { HeldMoneyLine } from './offline';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 
@@ -78,10 +85,12 @@ export function PlanRequestsCard() {
   const role = useRole();
   const taker = takerOf(session);
   const canFreeze = useCan()('freeze');
-  const { snapshot, today, freshSnapshot, extendMembership, markPauseByHand, sellMembership, recordPayment } = useCrm();
+  const { snapshot, today, freshSnapshot, extendMembership, markPauseByHand, sellMembership, setMemberArchived, recordPayment } = useCrm();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
+  // desk-day-fixes: the plan is saved from the request, but this member could not be brought back to the Members list.
+  const [stillArchived, setStillArchived] = useState<string | null>(null);
   // The question takes the place of the button that was tapped, so the focus goes to its first button, once.
   const askBox = useRef<HTMLDivElement | null>(null);
   const focused = useRef<Question | null>(null);
@@ -160,7 +169,7 @@ export function PlanRequestsCard() {
     }
   };
 
-  if (!key || ((!rows || rows.length === 0) && left.length === 0)) return null;
+  if (!key || ((!rows || rows.length === 0) && left.length === 0 && stillArchived === null)) return null;
 
   // R-950 B4: what the plan Approve would sell costs now (price + joining fee), for the note before Approve.
   const dueNow = (r: PlanRequestRow): number | null => {
@@ -194,22 +203,32 @@ export function PlanRequestsCard() {
     return { row, now };
   };
 
+  /** An archived member with a new plan is back on the Members list; when that fails, the card says what to tap. */
+  const backOnList = async (member: Member): Promise<void> => {
+    if ((await bringBackAfterSale(member, setMemberArchived)) === 'still-archived') setStillArchived(member.fullName);
+  };
+
   const approve = async (r: PlanRequestRow, now: CrmSnapshot, sellAnyway: boolean): Promise<void> => {
     try {
       let membershipId: string;
+      let back: Member | undefined;
       if (r.kind === 'freeze') {
         const plan = planFreeze(r, now.memberships);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's freeze tool: the same write as the member page's "Freeze / extra days".
-        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason);
+        if (!plan.alreadyDone) await extendMembership(plan.membershipId, plan.days, plan.reason, plan.pause);
         membershipId = plan.membershipId;
       } else {
         const plan = planRenewal(r, now, today, role === 'staff' ? 'staff' : 'owner', taker);
         if (!plan.ok) return setProblem({ id: r.id, text: plan.problem });
         // F81's sell tool, nothing collected (paid at the desk); the request id makes it once only.
         membershipId = plan.alreadyDone ? plan.membershipId : (await sellMembership(sellAnyway ? { ...plan.input, sellAnyway: true } : plan.input)).membership.id;
+        const member = now.members.find((m) => m.id === r.rosterId);
+        // A plan sold earlier: somebody may have archived him on purpose since.
+        if (member && (!plan.alreadyDone || boughtAfterArchive(member, now.memberships, today))) back = member;
       }
       await decidePlanRequest(key, r.id, 'approved', membershipId);
+      if (back) await backOnList(back);
       // R-950: paid online: the receipts sweep makes that payment the new plan's receipt now, not in 5 minutes.
       if (r.kind === 'renew' && renewPayFor(r.id, pays).kind === 'paid') sweepSoon(0);
       await load();
@@ -237,6 +256,7 @@ export function PlanRequestsCard() {
   const answer = async (r: PlanRequestRow, how: 'approve' | 'decline', asked = false): Promise<void> => {
     setBusy(r.id);
     setProblem(null);
+    setStillArchived(null);
     try {
       const read = await readAgain(r);
       if (!read) return setQuestion(null);
@@ -257,9 +277,12 @@ export function PlanRequestsCard() {
   const closeDone = async (r: PlanRequestRow, q: Question): Promise<void> => {
     setBusy(r.id);
     setProblem(null);
+    setStillArchived(null);
     try {
-      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id);
+      if (r.kind === 'freeze') await markPauseByHand(q.plan.id, r.id, r.from && r.to ? { from: r.from, to: r.to } : undefined);
       await decidePlanRequest(key, r.id, 'approved', q.plan.id);
+      const member = r.kind === 'renew' ? snapshot.members.find((m) => m.id === r.rosterId) : undefined;
+      if (member && boughtAfterArchive(member, snapshot.memberships, today)) await backOnList(member);
       setQuestion(null);
       await load();
       // R-1182 (D7): the list now names the plan sold by hand, so money paid online becomes that plan's receipt.
@@ -279,6 +302,11 @@ export function PlanRequestsCard() {
     <Card pad={space.lg} style={{ marginBottom: space.md }}>
       <SectionTitle>{W.title}</SectionTitle>
       <div style={{ display: 'flex', flexDirection: 'column', gap: space.md }}>
+        {stillArchived !== null && (
+          <div role="status" data-testid="request-still-archived" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
+            {t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: stillArchived })}
+          </div>
+        )}
         {(rows ?? []).map((r) => {
           const money = r.kind === 'renew' ? renewPayFor(r.id, pays) : ({ kind: 'none' } as const);
           const moneyLine = renewPayLine(money);
@@ -286,6 +314,8 @@ export function PlanRequestsCard() {
           const sold = r.status === 'approved' ? soldPlanOf(payOf(money), r.membershipId, snapshot.memberships, snapshot.payments) : null;
           const doneAction = r.status === 'approved' ? renewDoneAction(money, sold) : null;
           const saidPay = payOf(money);
+          const oldDues = renewOldDues(r, snapshot.memberships, snapshot.payments, today);
+          const oldLine = oldDueLine(oldDues, r.planName);
           const pending = r.status === 'pending';
           const q = pending && question?.id === r.id ? question : null;
           // A few days (a day pass) seldom answers a request for another plan: the bright button is then the sale.
@@ -309,7 +339,11 @@ export function PlanRequestsCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary }}>{staff === 'given' ? ASK.pauseStaffGiven : ASK.pauseStaff}</div>
                 ) : null}
                 {r.status !== 'pending' ? (
-                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold))}</div>
+                  <div style={{ fontFamily: font.body, fontSize: 12, color: r.status === 'approved' ? color.goodText : color.inkSecondary }}>{decidedLine(r, renewDoneNote(money, sold, oldDueTotalP(oldDues)))}</div>
+                ) : null}
+                {/* R-1203: the last line, because the line above can say "look at what they still owe below". */}
+                {oldLine ? (
+                  <div data-testid="plan-request-old-due" style={{ fontFamily: font.body, fontSize: 13, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>{oldLine}</div>
                 ) : null}
               </div>
               {doneAction && saidPay ? (

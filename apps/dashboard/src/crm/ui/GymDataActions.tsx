@@ -16,9 +16,12 @@ import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { downloadGymData, lastDownloadWords } from '../logic/gymExport';
 import { sendFeedback } from '../logic/feedback';
+import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../logic/panelUpdate';
+import { t } from '../lang/lang';
 import { useCrm } from '../store';
 import { downloadTextFile } from './download';
 import { Button, Card, SectionTitle, Sheet, color, font, space } from './kit';
+import { ReloadButton } from './UpdateLine';
 
 export const DELETE_WORDS = {
   ask: 'Delete our gym from MettleUp',
@@ -56,7 +59,7 @@ export function DownloadDataCard() {
   const gymId = snapshot.gym.gymId;
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState(() => readLastDownload(gymId));
-  const [note, setNote] = useState<{ ok: boolean; words: string } | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; words: string; reload?: boolean } | null>(null);
 
   const download = async () => {
     setBusy(true);
@@ -69,7 +72,10 @@ export function DownloadDataCard() {
       setNote({ ok: true, words: 'Downloaded: an Excel file and a full copy.' });
     } catch (e) {
       console.warn('[gym export] failed', e);
-      setNote({ ok: false, words: 'Could not make the file. Try again.' });
+      if (e instanceof PartNotLoadedError) {
+        setNote({ ok: false, words: t(UPDATE_WORDS.fileNotMade), reload: true });
+        void checkForUpdate(true);
+      } else setNote({ ok: false, words: 'Could not make the file. Try again.' });
     } finally {
       setBusy(false);
     }
@@ -91,6 +97,11 @@ export function DownloadDataCard() {
         <p role="status" style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: note.ok ? color.goodText : color.criticalText }}>
           {note.words}
         </p>
+      )}
+      {note?.reload && (
+        <div style={{ marginTop: space.sm }}>
+          <ReloadButton />
+        </div>
       )}
     </Card>
   );

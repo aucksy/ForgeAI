@@ -1,0 +1,81 @@
+{
+  "id": "R-1203",
+  "title": "Money owed on an old plan is said in every way to renew",
+  "lane": "standard",
+  "family": "The same job done in two ways: the renew form told the old money, the request card and the assistant did not (proposal.md, Root cause)",
+  "findings": [
+    "F384",
+    "openspec/changes/old-dues-said"
+  ],
+  "approved_by": "No yes of the owner names this card. Row F384 (12 Dec 2026) says it needs his yes; the lane manager started it as a clear fault that is live. The panel deploy needs his yes.",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/desk-money-true.spec.mjs",
+    "apps/dashboard/e2e/desk-request-parts.spec.mjs",
+    "apps/dashboard/src/crm/assistant/ui/Cards.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/membership.ts",
+    "apps/dashboard/src/crm/logic/oldDueWords.ts",
+    "apps/dashboard/src/crm/logic/renewPay.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/SaveOnlinePayment.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
+    "apps/dashboard/test/crm/oldDuesSaid.test.ts",
+    "apps/dashboard/test/crm/renewPay.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1203.json",
+    "docs/system-map/**",
+    "openspec/changes/old-dues-said/**"
+  ],
+  "screens": [
+    "Today, Requests from the app",
+    "Renew membership form",
+    "AI Assistant, renew card"
+  ],
+  "neighbour_screens": [
+    "Add member form",
+    "Dues",
+    "Member page"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "design.md; words in cards that exist, no new screen"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Written before the code (commit f0dfcaeab); not run yet, so red with the old text is not proven"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "Written; no cloud run yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

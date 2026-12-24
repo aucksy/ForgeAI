@@ -28,8 +28,9 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
-import { bookedForMember, dueNowForMember, endDateForPlan } from '../../logic/membership';
-import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
+import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
+import { oldDueLabel } from '../../logic/oldDueWords';
+import { bringBackAfterSale, discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
@@ -43,6 +44,7 @@ import { upiReceiptNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { HeldMoneyLine } from '../offline';
+import { useOffline } from '../offlineContext';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
@@ -114,7 +116,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   );
 
   // R-1186: this sale is not saved yet, so these are always the member's other plans. Both are 0 for a new person.
-  const otherDueP = useMemo(() => dueNowForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDues = useMemo(() => oldDuesOf(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherDueP = oldDueTotalP(otherDues);
   const otherBookedP = useMemo(() => bookedForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
 
   // R-1097: the add-member form passes pickFirst false: no plan is picked unless the member picked one in the app.
@@ -292,7 +295,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     reference, setReference,
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
-    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDueP, otherBookedP,
+    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
     upiTo, problem, setProblem, warned, check, input,
   };
 }
@@ -758,6 +761,9 @@ export function SalePaymentFields({
   );
 }
 
+/** R-1203 (F384): "Still due on Starter" for one old plan, "Still due on their other plans" for more. */
+const otherDueWords = (sale: Sale): string => oldDueLabel(sale.otherDues, sale.plan?.name ?? null) ?? t(SALE_WORDS.otherPlansDue);
+
 /**
  * R-1186: the member still owes on other plans, so "Nothing due" would be wrong. This plan first, then the money that
  * is due now on the others, then the money for a plan that has not started.
@@ -767,7 +773,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
   const row = (testId: string, label: string, value: string | null, ink: string) => (
     <div data-testid={testId}>
       <Row>
-        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1 }}>{label}</span>
+        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{label}</span>
         {value !== null && <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: ink }}>{value}</span>}
       </Row>
     </div>
@@ -781,7 +787,7 @@ function OtherPlansDue({ sale }: { sale: Sale }) {
           : null}
       {otherDueP > 0 && (
         <>
-          {row('sale-other-due', t(SALE_WORDS.otherPlansDue), formatINR(otherDueP), color.warning)}
+          {row('sale-other-due', otherDueWords(sale), formatINR(otherDueP), color.warning)}
           <div style={hintStyle}>{t(SALE_WORDS.otherPlansHint)}</div>
         </>
       )}
@@ -841,10 +847,11 @@ export function SellMembershipSheet({
   /** R-513: open on this start day (the one picked on the "Become a member" page); the usual day otherwise. */
   initialStartsOn?: string;
   onClose: () => void;
-  /** Handed the sale, including the receipt when money was taken at the counter. */
-  onSold?: (result: SellMembershipResult) => void;
+  /** Handed the sale, including the receipt when money was taken at the counter, and if an archived member came back. */
+  onSold?: (result: SellMembershipResult, back: BackOnList) => void;
 }) {
-  const { sellMembership, prepareOffline } = useCrm();
+  const { sellMembership, setMemberArchived, prepareOffline } = useCrm();
+  const { offline } = useOffline();
   // Offline front desk (review SHOULD 5): the first money sheet opened online gives this device its
   // own receipt series, so it can take payments if the internet goes later.
   useEffect(() => prepareOffline(), [prepareOffline]);
@@ -870,7 +877,9 @@ export function SellMembershipSheet({
     sale.setProblem(null);
     try {
       const result = await sellMembership(sale.input(view.member.id, taker));
-      onSold?.(result);
+      // The sale first, then the list: a failed sale never brings somebody back.
+      const back = await bringBackAfterSale(view.member, setMemberArchived);
+      onSold?.(result, back);
       onClose();
     } catch (e) {
       sale.setProblem({ field: 'plan', message: e instanceof Error ? e.message : 'Could not save this membership.' });
@@ -955,6 +964,12 @@ export function SellMembershipSheet({
     >
       {/* R-1183: a plan or money taken here that the server refused: said before the desk sells it again. */}
       <HeldMoneyLine memberId={view.member.id} style={{ marginBottom: space.md }} />
+      {/* desk-day-fixes: not offline, because he cannot be restored then (the member's page says it after the sale). */}
+      {view.member.archived && !offline && (
+        <p data-testid="sell-brings-back" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+          {t('{name} is archived. When you save this plan, they come back to your Members list.', { name: view.member.fullName })}
+        </p>
+      )}
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>
@@ -995,7 +1010,7 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
-                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={t(SALE_WORDS.otherPlansDue)} value={formatINR(sale.otherDueP)} />}
+                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={otherDueWords(sale)} value={formatINR(sale.otherDueP)} />}
                 {sale.otherBookedP > 0 && <CheckRow testId="r978-check-other-booked" label={t(SALE_WORDS.otherPlansBooked)} value={formatINR(sale.otherBookedP)} />}
               </div>
             </>

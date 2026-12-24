@@ -164,6 +164,24 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // other-forms-own-fields (R-1205), part 2: waits only for its own panel deploy.
+      'pending-other-forms-own-fields',
+      // other-forms-own-fields (R-1205), part 1: waits only for its own panel deploy.
+      'pending-own-web-page',
+      // owner-forms-own-fields (R-1204): waits only for its own panel deploy.
+      'pending-owner-forms-own-fields',
+      // old-dues-said (R-1203): waits only for its own panel deploy.
+      'pending-old-dues-said',
+      // desk-small-truths (R-1202): waits only for its own panel deploy.
+      'pending-desk-small-truths',
+      // desk-alerts-reach-someone (R-1200): waits for its own panel deploy (its first line also for 0197).
+      'pending-desk-alerts',
+      // desk-lists-and-amounts (R-1201): waits only for its own panel deploy.
+      'pending-desk-lists-and-amounts',
+      // member-told-right (R-1199): waits for 0196 and its own panel deploy.
+      'pending-member-told-right',
+      // desk-day-fixes (R-1198): waits only for its own panel deploy.
+      'pending-desk-day-fixes',
       // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
       'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
@@ -178,6 +196,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-play-link-gym-code',
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
+      // member-edit-own-fields (R-829, part A): waits only for its own panel deploy.
+      'pending-member-edit-own-fields',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
