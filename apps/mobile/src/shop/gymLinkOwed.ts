@@ -1,0 +1,253 @@
+/**
+ * R-1140 (D-69): a gym link that got no clear answer is owed, and tried again. The waits, the return to the front and
+ * the return of the internet are the outbox's own (lib/outbox.ts); this file only says what one try is.
+ *
+ * Two routes: 'proof' (her WhatsApp proof) and 'account' (the number of her MettleUp account). The kept work holds the
+ * way, the member's id, the gym's id and the account's id, never a number or a proof. The proof itself stays in memory
+ * for its 15 minutes, so after a closed app a 'proof' item has nothing to send and is dropped.
+ *
+ * Each repeat reads the membership from the server first: the try before may have landed with its answer lost.
+ * findGymApi.ts and onboarding/gymFirstApi.ts import this file, so it must not import them. Never throws.
+ */
+import { keepOutbox, type OutboxSendResult } from '@/lib/outbox';
+
+import { failedRead } from './gym';
+import { apiClaimPhone, apiMembership, apiPhoneAccountClaim } from './gymApi';
+import type { GymLink } from './types';
+
+const TAG = '[gym-link]';
+const KIND = 'gym-link';
+const PROOF_MS = 15 * 60 * 1000;
+
+type OwedData = { route: 'proof' | 'account'; memberId: string; gymId: string; person: string | null };
+type Owed = { proof: string; at: number; link: GymLink; person: string | null };
+export type LinkStep = 'linked' | 'again' | 'gone' | 'notOnList' | 'stop';
+/** Why an owed link is over: 'ended' = its time, its gym or its person is gone. */
+export type OwedEnd = 'ended' | Exclude<LinkStep, 'linked' | 'again'>;
+type ClaimResult = { ok: true } | { ok: false; problem: string };
+
+let owed: Owed | null = null;
+let endTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** gymFirstApi.ts registers these: the page's part, and who is signed in now. */
+let ends: { linked: (link: GymLink, proof: string) => void; over: (link: GymLink, why: OwedEnd, proof: string) => void; personNow: () => string | null } = {
+  linked: () => undefined,
+  over: () => undefined,
+  personNow: () => null,
+};
+export function whenOwedEnds(e: typeof ends): void {
+  ends = e;
+}
+
+const words = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+// ------------------------------------------------------------------ one try
+
+/** Is she linked now? One read of the membership from the server. */
+export async function readLink(key: string): Promise<'linked' | 'notLinked' | 'over' | 'gone' | 'noAnswer'> {
+  try {
+    const m = await apiMembership(key);
+    if (!m.ok) {
+      if ('missing' in m) return 'notLinked';
+      return failedRead(m) === 'gone' ? 'gone' : 'noAnswer';
+    }
+    if (m.data.ok) return 'linked';
+    return m.data.problem === 'GYM_NOT_ONLINE' ? 'over' : 'notLinked';
+  } catch (e) {
+    console.warn(TAG, 'the membership could not be read', words(e));
+    return 'noAnswer';
+  }
+}
+
+/** One try. `readFirst`: a repeat, so the membership is read before the claim, never after it. */
+export async function tryLink(key: string, claim: () => Promise<ClaimResult>, readFirst: boolean): Promise<LinkStep> {
+  if (readFirst) {
+    const r = await readLink(key);
+    if (r === 'linked' || r === 'gone') return r;
+    if (r === 'over') return 'stop';
+    if (r === 'noAnswer') return 'again';
+  }
+  let a: ClaimResult;
+  try {
+    a = await claim();
+  } catch (e) {
+    console.warn(TAG, 'the try failed', words(e));
+    return 'again';
+  }
+  if (a.ok) return 'linked';
+  switch (a.problem) {
+    case 'GONE':
+    case 'BAD_KEY':
+      return 'gone';
+    case 'NOT_ON_ROSTER':
+      return 'notOnList';
+    case 'BAD_PROOF':
+    case 'OFFLINE': {
+      const lost = a.problem === 'OFFLINE';
+      if (readFirst) return lost ? 'again' : 'stop';
+      // The claim may have landed and only its answer was lost, or the proof was used by a try that landed.
+      const r = await readLink(key);
+      if (r === 'linked' || r === 'gone') return r;
+      return lost || r === 'noAnswer' ? 'again' : 'stop';
+    }
+    case 'OTHER':
+    case 'other':
+    case 'TOO_MANY':
+    case 'NO_SECRET':
+    case 'SUSPENDED':
+      return 'again';
+    default:
+      // NAME_MISMATCH, and on purpose each word that this app does not know: never a repeat.
+      return 'stop';
+  }
+}
+
+// ------------------------------------------------------------------ what is owed
+
+function stopTimer(): void {
+  if (endTimer) clearTimeout(endTimer);
+  endTimer = null;
+}
+
+/** The owed link is forgotten, with no word to the page. Its outbox item is dropped at its next try. */
+export function forgetOwed(): void {
+  owed = null;
+  stopTimer();
+}
+
+function end(why: OwedEnd): void {
+  const o = owed;
+  forgetOwed();
+  if (!o) return;
+  console.log(TAG, `no more tries (${why})`);
+  try {
+    ends.over(o.link, why, o.proof);
+  } catch (e) {
+    console.warn(TAG, 'the end could not be shown', words(e));
+  }
+}
+
+function keep(data: OwedData, start: boolean): void {
+  void (async () => {
+    // One item for each key: the two routes never overwrite each other.
+    await keepOutbox(KIND, `${data.route}:${data.memberId}`, data);
+    // On the welcome nobody has started the outbox yet.
+    if (start) (await import('@/lib/outboxSenders')).startOutbox();
+  })().catch((e: unknown) => console.warn(TAG, 'the owed link could not be kept', words(e)));
+}
+
+/** The try with her WhatsApp proof got no clear answer: tried again until the proof is 15 minutes old. */
+export function oweWithProof(o: { proof: string; at: number; link: GymLink; person: string | null }): void {
+  const left = o.at + PROOF_MS - Date.now();
+  if (left <= 0) return;
+  stopTimer();
+  owed = { proof: o.proof, at: o.at, link: o.link, person: o.person };
+  endTimer = setTimeout(() => end('ended'), left);
+  keep({ route: 'proof', memberId: o.link.memberId, gymId: o.link.gymId, person: o.person }, true);
+}
+
+/** The same proof signed her in to her account after the failure: the owed link stays hers. */
+export function proofSignedIn(proof: string, person: string): void {
+  if (owed?.proof === proof) owed.person = person;
+}
+
+/** The try with the number of her account got no clear answer (gymAddedYouApi.ts, only after a tap on its card). */
+export function oweWithAccount(link: GymLink, person: string): void {
+  keep({ route: 'account', memberId: link.memberId, gymId: link.gymId, person }, false);
+}
+
+// ------------------------------------------------------------------ the outbox's sender
+
+function owedData(d: unknown): OwedData | null {
+  if (!d || typeof d !== 'object') return null;
+  const o = d as Partial<OwedData>;
+  if (o.route !== 'proof' && o.route !== 'account') return null;
+  if (typeof o.memberId !== 'string' || typeof o.gymId !== 'string') return null;
+  if (o.person !== null && typeof o.person !== 'string') return null;
+  return { route: o.route, memberId: o.memberId, gymId: o.gymId, person: o.person };
+}
+
+/** The phone's gym now; undefined = the kept gym has not loaded in 5 seconds. */
+async function gymNow(): Promise<GymLink | null | undefined> {
+  const { useGymShop } = await import('./gymStore');
+  if (!useGymShop.persist.hasHydrated()) {
+    const loaded = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => {
+        unsub();
+        resolve(false);
+      }, 5000);
+      const unsub = useGymShop.persist.onFinishHydration(() => {
+        clearTimeout(timer);
+        unsub();
+        resolve(true);
+      });
+    });
+    if (!loaded) return undefined;
+  }
+  return useGymShop.getState().link ?? null;
+}
+
+async function sendWithProof(memberId: string, link: GymLink | null): Promise<OutboxSendResult> {
+  const mine = owed;
+  // Nothing in memory (the app was closed, or it was forgotten): there is no proof to send.
+  if (!mine || mine.link.memberId !== memberId) return 'drop';
+  if (link?.memberId !== memberId || Date.now() - mine.at >= PROOF_MS || mine.person !== ends.personNow()) {
+    end('ended');
+    return 'drop';
+  }
+  const key = link.memberKey;
+  const step = await tryLink(key, () => apiClaimPhone(key, mine.proof), true);
+  // Her own tap took over, or it was forgotten, while the gym answered: this answer shows nothing.
+  if (owed !== mine) return 'drop';
+  const now = await gymNow();
+  if (owed !== mine) return 'drop';
+  if (now?.memberId !== memberId) {
+    end('ended');
+    return 'drop';
+  }
+  if (step === 'again') return 'retry';
+  if (step !== 'linked') {
+    end(step);
+    return 'drop';
+  }
+  forgetOwed();
+  console.log(TAG, 'linked by a later try');
+  try {
+    ends.linked(now, mine.proof);
+  } catch (e) {
+    console.warn(TAG, 'the link could not be shown', words(e));
+  }
+  return 'sent';
+}
+
+async function sendWithAccount(d: OwedData, link: GymLink | null): Promise<OutboxSendResult> {
+  if (link?.memberId !== d.memberId) return 'drop';
+  const { getStoredAccount } = await import('@/cloud/accountMeta');
+  const person = (await getStoredAccount())?.userId;
+  if (!person || person !== d.person) return 'drop';
+  const key = link.memberKey;
+  const step = await tryLink(key, () => apiPhoneAccountClaim(key), true);
+  if ((await gymNow())?.memberId !== d.memberId) return 'drop';
+  if (step === 'again') return 'retry';
+  if (step !== 'linked') {
+    console.log(TAG, `no more tries (${step})`);
+    return 'drop';
+  }
+  // No card, as when the first try links her.
+  console.log(TAG, 'linked by a later try');
+  return 'sent';
+}
+
+/** The outbox asks for one more try (lib/outboxSenders.ts). */
+export async function sendGymLink(data: unknown): Promise<OutboxSendResult> {
+  const d = owedData(data);
+  if (!d) return 'drop';
+  try {
+    const link = await gymNow();
+    if (link === undefined) return 'retry';
+    return d.route === 'proof' ? await sendWithProof(d.memberId, link) : await sendWithAccount(d, link);
+  } catch (e) {
+    console.warn(TAG, 'the try failed', words(e));
+    return 'retry';
+  }
+}
