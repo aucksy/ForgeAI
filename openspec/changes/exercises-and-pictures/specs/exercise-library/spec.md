@@ -6,13 +6,15 @@ The built-in list of exercises in the member app: its rows, names, search words,
 first set-up, at an app update and at a restore, and what the other surfaces show of it.
 
 User states that do not apply: unverified, verified, paused, request pending, plan expired. The library is the same for every
-member, with or without a gym. Counts below assume the T-bar picture is ready; without it read 421, 19 and 29 (design D9).
+member, with or without a gym. Counts below assume the T-bar picture is ready; without it read the table in design D9.
+An "own exercise" is one the member made in the "New exercise" form, or one that a plan or routine file made for them. A row from an
+import or from the chat coach has no muscles saved, so it is not an own exercise.
 
 ## ADDED Requirements
 
 ### Requirement: The library is bundled with the app (today)
-Every library exercise SHALL come with the app itself, with a fixed key, name, muscles, equipment, way of logging and three
-written steps, and SHALL work without internet and without an account.
+Every library exercise SHALL come with the app itself, with a fixed key, name, muscles, equipment, way of logging and two to
+four written steps, and SHALL work without internet and without an account.
 
 #### Scenario: still works: exercise list
 - **WHEN** a member opens Profile, then "Exercises", signed in, signed out or offline
@@ -34,6 +36,15 @@ link older rows in one database step, then store the new version. A member's own
 #### Scenario: the app is closed in the middle of the library update
 - **WHEN** the phone closes the app before the step has finished
 - **THEN** nothing of the step is kept, the stored version stays 2, and the next start does the whole step again
+
+#### Scenario: the library update fails
+- **WHEN** the library update ends with an error at the start of the app
+- **THEN** the app opens as usual with the old list, the error is logged as "[ForgeErr] library update failed", and the next start
+  tries again
+
+#### Scenario: the release run checks the library update
+- **WHEN** the release run updates a release with library version 2 to a build with version 3, and "Pendulum Squat" is not found
+- **THEN** the check "library" is FAIL and the release is not published
 
 #### Scenario: a second start changes nothing
 - **WHEN** the app starts again after the library update to version 3
@@ -60,11 +71,13 @@ The library SHALL have 422 exercises: the 402 of today with unchanged keys and n
 - **THEN** a repeated key, or a name that differs only in capital letters, stops the generator with an error
 
 ### Requirement: An update from library version 2 to 3 keeps everything the member has
-The update SHALL add the new exercises and SHALL NOT change any workout, set, favourite, routine or own exercise.
+The update SHALL add the new exercises and SHALL NOT change any workout, set, routine or own
+exercise, or any rest time, records start date, hidden exercise or "never give me" list.
 
-#### Scenario: update with 500 workouts, favourites, routines and own exercises
-- **WHEN** a phone with library version 2, 500 workouts, 5 favourites, 6 routines and 3 own exercises gets the new app
-- **THEN** all sets, favourites, routines and own exercises are the same as before, the 20 new exercises are in the list, and
+#### Scenario: update with 500 workouts, routines, own exercises and exercise settings
+- **WHEN** a phone with library version 2, 500 workouts, 6 routines, 3 own exercises, 5 rest times, 2 records
+  start dates, 3 hidden exercises and 2 exercises on the "never give me" list gets the new app
+- **THEN** all sets, routines, own exercises and these settings are the same as before, the 20 new exercises are in the list, and
   the stored version is 3
 
 #### Scenario: an own exercise with a new library name, same phone
@@ -72,8 +85,13 @@ The update SHALL add the new exercises and SHALL NOT change any workout, set, fa
 - **THEN** their own exercise keeps its name, muscles and 12 sets, no second "Pendulum Squat" is added, and the other 19 are
   added
 
+#### Scenario: swap to a name the member already has
+- **WHEN** a member with an own "Pendulum Squat", or "pendulum squat" in small letters, picks Pendulum Squat in a swap list in a
+  workout, in a routine or in the plan builder
+- **THEN** their own exercise is used, no second one is added, no "Could not swap" message shows, and the saved plan has the exercise
+
 #### Scenario: an imported exercise with a new library name
-- **WHEN** a "Pendulum Squat" came from a Hevy import, not from the member's own form, and the member updates
+- **WHEN** a "Pendulum Squat" came from a Hevy import or from the chat coach, not from the member's own form, and the member updates
 - **THEN** it becomes the library exercise and keeps its history
 
 ### Requirement: The name repair never undoes the library update
@@ -90,8 +108,12 @@ the name is taken, the row SHALL get "<name> 2", then "<name> 3". The library up
 - **THEN** the own exercise is unchanged with 5 sets, the repaired row is "Plate-Loaded T-Bar Row 2" with 3 sets, the other 19
   new exercises are added, and the stored version is 3
 
+#### Scenario: a repaired exercise that counts for both sides
+- **WHEN** a phone holds a linked row named "single_arm_machine_row" with one set of 20 kg x 10, and the app updates
+- **THEN** the row is named "Single-Arm Machine Row", and the set counts as 400 kg, as on a phone that always had the new version
+
 #### Scenario: negative: other names are left alone
-- **WHEN** a row is an own exercise, or an import gave it a name such as "Pull Up"
+- **WHEN** a row is an own exercise, also one named exactly "pendulum_squat", or an import gave it a name such as "Pull Up"
 - **THEN** the repair changes neither its name nor its facts
 
 ### Requirement: A copy or plan from another phone still opens
@@ -99,11 +121,16 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
 
 #### Scenario: restore from an old cloud copy on a new phone
 - **WHEN** a member restores a copy made with library version 2 on a new phone that has version 3
-- **THEN** all workouts are back, the 422 library exercises are there once each, and favourites and routines are back
+- **THEN** all workouts are back, the 422 library exercises are there once each, and routines are back
 
-#### Scenario: restore joins an own exercise with a library name
-- **WHEN** that copy holds an own "Pendulum Squat" with 12 sets
+#### Scenario: restore from the cloud copy or a new backup file joins an own exercise
+- **WHEN** that cloud copy, or a new backup file, holds an own "Pendulum Squat" with 12 sets
 - **THEN** the 12 sets are in the history of the library "Pendulum Squat" and no second one is made
+
+#### Scenario: restore from an old-style backup file keeps an own exercise
+- **WHEN** a member restores an old-style backup file that holds an own "Pendulum Squat" with 12 sets
+- **THEN** it stays their own exercise with 12 sets, no second "Pendulum Squat" is made, and the other 421 library exercises are
+  there once each
 
 #### Scenario: an older app gets a gym plan with a new exercise
 - **WHEN** a phone with library version 2 opens a gym plan that names "Pendulum Squat"
@@ -124,7 +151,7 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
 
 #### Scenario: negative: an exercise without pictures
 - **WHEN** a member opens Iso-Lateral Chest Press or V-Squat Machine
-- **THEN** the page shows the three steps and no picture frame
+- **THEN** the page shows the written steps and no picture frame
 
 #### Scenario: the weight in the picture is in the steps
 - **WHEN** a member opens Weighted Russian Twist, whose picture shows a kettlebell
@@ -206,6 +233,25 @@ The other screens and surfaces SHALL show a new exercise by its name, and SHALL 
 #### Scenario: still works: routines
 - **WHEN** a member opens a routine made before the update, and adds a new exercise to it
 - **THEN** the old exercises are unchanged and the new one is saved in the routine
+
+#### Scenario: still works: live workout card picture
+- **WHEN** a workout is open and the member looks at the live workout card on the lock screen
+- **THEN** Smith Machine Romanian Deadlift shows its small picture, Pendulum Squat shows the card without a picture and without an
+  error, and Barbell Bench Press shows the same picture as before
+
+#### Scenario: still works: In use screen
+- **WHEN** a member opens the In use screen during a rest
+- **THEN** it says "Machine" for Plate-Loaded T-Bar Row, "Cable" for Neutral-Grip Lat Pulldown and "EZ bar" for EZ Bar Upright Row,
+  and the same words as before for old exercises
+
+#### Scenario: still works: import with "Same as?"
+- **WHEN** a member imports a Hevy or Strong file that has "Pendulum Squat (Machine)" and "Seated Cable Row - V Grip (Cable)"
+- **THEN** the import suggests Pendulum Squat for the first and Seated Cable Row for the second, and nothing is joined before the member
+  says yes
+
+#### Scenario: still works: guess on the New exercise form
+- **WHEN** a member types "pendulum squat" or "Wall Plank Hold" in the New exercise form
+- **THEN** the form guesses quads and machine for the first, and abs, bodyweight and time for the second, as before
 
 #### Scenario: still works: Android watch
 - **WHEN** a workout with a new exercise is open on the phone and a watch is connected
