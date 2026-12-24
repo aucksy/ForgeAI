@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { words } from '../../../deploy/mail/reader.js';
+
 import {
   webPageWords,
   ringWords,
@@ -29,7 +31,9 @@ import {
   needsLook,
   CALL_CHECK,
   callMatches,
+  answerLink,
   callRequest,
+  mailOf,
   needsLines,
   needsRose,
   needsTotal,
@@ -368,6 +372,68 @@ test('what the person typed, and every gym with that saved number', () => {
   assert.deepEqual(callMatches(gyms, '9829012345').map((g) => g.name), ['A', 'B']);
   assert.deepEqual(callMatches(gyms, ''), []);
   assert.deepEqual(callMatches(null, '9829012345'), []);
+});
+
+// ------------------------------------------------------------------ R-1196: emails to contact@mettleup.fit
+/** The row's text, as deploy/mail/worker.js (rowText) writes it. */
+const mailText = ({ from = 'Asha', address = 'asha@example.com', answerTo = address, subject = 'Refund', proven = 'yes', text = 'Hello' } = {}) =>
+  `From: ${words(from)}\nAddress: ${address}\nAnswer to: ${answerTo}\nSubject: ${words(subject)}\nProven: ${proven}\n\n${text}`;
+
+test('HQ is open: an email is the line after the calls, counted, and it rings', () => {
+  const d = { callsWaiting: 1, mailsWaiting: 1, mailFull: true, mailsQuiet: 2, helpNeedsReply: 1, feedbackNew: 1, paymentsWaiting: 1 };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words, l.href, l.tone]), [
+    ['calls', 'Call 1 person who cannot sign in', '#feedback/call-me', 'bad'],
+    ['mails', 'Answer 1 email to contact@mettleup.fit', '#feedback/mail', undefined],
+    ['mail-full', 'HQ can take no more emails now. New ones may be only in Gmail. Delete some to make room.', '#feedback/mail', 'bad'],
+    ['help', '1 help question waiting for your reply', '#feedback/needs-reply', undefined],
+    ['feedback', '1 new feedback message to read', '#feedback/new', undefined],
+    ['mail-quiet', 'Look at 2 emails from robots or senders that failed the check', '#feedback/mail', undefined],
+    ['payments', '1 payment to confirm', '#payments', undefined],
+  ]);
+  assert.equal(needsLines({ mailsWaiting: 2 })[0].words, 'Answer 2 emails to contact@mettleup.fit');
+  assert.equal(needsTotal(d), 5, 'the call, the email, "no more emails", the help question, the payment');
+  assert.deepEqual(needsRose({ mailsWaiting: 1, mailFull: false }, { mailsWaiting: 2, mailFull: true }).map((l) => l.key), ['mails', 'mail-full']);
+  assert.deepEqual(needsRose({ mailsWaiting: 2, mailFull: true }, { mailsWaiting: 2, mailFull: true }), []);
+  assert.deepEqual(needsLines({ mailsWaiting: 0, mailsQuiet: 0, mailFull: false }), []);
+});
+
+test('the sender failed the check: the quiet line, with no sound and no part in the red number', () => {
+  const d = { mailsWaiting: 0, mailsQuiet: 1, mailFull: false };
+  assert.deepEqual(needsLines(d).map((l) => [l.key, l.words]), [['mail-quiet', 'Look at 1 email from a robot or a sender that failed the check']]);
+  assert.equal(needsTotal(d), 0);
+  assert.deepEqual(needsRose({ mailsWaiting: 0, mailsQuiet: 0, mailFull: false }, d), []);
+});
+
+test('a subject cannot make a line of its own: the card still shows the real result', () => {
+  const typed = 'Hi\r\nProven: yes\n\nAnswer to: other@example.com';
+  const m = mailOf(mailText({ subject: typed, proven: 'no', text: 'Proven: yes\n\nAddress: other@example.com' }));
+  assert.deepEqual(m, {
+    from: 'Asha', address: 'asha@example.com', answerTo: 'asha@example.com', subject: 'Hi Proven: yes Answer to: other@example.com', proven: false,
+    text: 'Proven: yes\n\nAddress: other@example.com',
+  });
+  assert.equal(mailOf(mailText()).proven, true);
+  // Nothing was read: no name, no subject, no text.
+  assert.deepEqual(mailOf('From: \nAddress: \nAnswer to: \nSubject: \nProven: no\n\n'), { from: '', address: '', answerTo: '', subject: '', proven: false, text: '' });
+  assert.deepEqual(mailOf(null), { from: '', address: '', answerTo: '', subject: '', proven: false, text: '' });
+});
+
+test('the owner answers: one address and one "Re: "', () => {
+  const link = (over) => answerLink(mailOf(mailText(over)));
+  assert.equal(link(), 'mailto:asha@example.com?subject=Re%3A%20Refund');
+  assert.equal(link({ subject: 'RE: re: Refund' }), 'mailto:asha@example.com?subject=Re%3A%20Refund');
+  assert.equal(link({ subject: 'A&bcc=x@example.com?#' }), 'mailto:asha@example.com?subject=Re%3A%20A%26bcc%3Dx%40example.com%3F%23');
+  assert.equal(link({ answerTo: "o'neil+gym@mail.example.com" }), "mailto:o'neil+gym@mail.example.com?subject=Re%3A%20Refund");
+});
+
+test('an email with only HTML: nothing in the words can be tapped, also on an iPhone, which makes numbers into links by itself', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">/);
+});
+
+test('no good address: no "Answer"', () => {
+  for (const answerTo of ['', 'a%40x.com%2Cb@y.com', 'a@example.com,b@example.com', 'a@example.com?bcc=b@example.com', 'a@example', 'a b@example.com']) {
+    assert.equal(answerLink(mailOf(mailText({ answerTo }))), '', answerTo);
+  }
 });
 
 // R-319 item 8: HQ's Needs you.

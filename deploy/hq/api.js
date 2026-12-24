@@ -35,12 +35,14 @@ import {
   ASSIST_LIMIT_MAX,
   checkMessage,
   cleanReply,
+  deleteMail,
   deleteRequestsInFeedback,
   getHelpQuestion,
   helpTotal,
   getLead,
   indiaDay,
   listFeedback,
+  MAIL_LIST,
   listLeads,
   listMessages,
   monthStart,
@@ -275,7 +277,10 @@ export async function handleApi(request, env, who, deps = {}) {
     if (route === 'GET /api/feedback') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);
       await log('view_feedback');
-      return json(200, { rows: await listFeedback(env.WEB, { status: q.get('status') }) });
+      // R-1196: up to 600 emails can wait. One more is asked for than shown, so the page can say that some are missing.
+      const mail = q.get('status') === 'mail';
+      const rows = await listFeedback(env.WEB, { status: q.get('status'), limit: mail ? MAIL_LIST + 1 : 200 });
+      return json(200, mail ? { rows: rows.slice(0, MAIL_LIST), more: rows.length > MAIL_LIST } : { rows });
     }
 
     // R-319 item 8: HQ's "Needs you" (the page asks every minute). Counts only; a part that cannot be
@@ -310,6 +315,9 @@ export async function handleApi(request, env, who, deps = {}) {
       }
       return json(200, {
         callsWaiting: web ? web.callsWaiting : null,
+        mailsWaiting: web ? web.mailsWaiting : null,
+        mailsQuiet: web ? web.mailsQuiet : null,
+        mailFull: web ? web.mailFull : null,
         leadsNew: web ? web.leadsNew : null,
         feedbackNew: web ? web.feedbackNew : null,
         helpNeedsReply: web ? web.helpNeedsReply : null,
@@ -502,6 +510,14 @@ export async function handleApi(request, env, who, deps = {}) {
       if (!Number.isInteger(b.id) || typeof b.status !== 'string') return refuse('BAD_REQUEST');
       await log('feedback_status', null, null, { id: b.id, status: b.status });
       return (await setFeedbackStatus(env.WEB, b.id, b.status, text(b.note, 500), now)) ? json(200, { ok: true }) : refuse('GONE');
+    }
+
+    // R-1196: an email to contact@ goes from HQ (the copy in Gmail stays). The log holds its id only.
+    if (route === 'POST /api/mail/delete') {
+      if (!env.WEB) return refuse('NO_WEB_DB', 503);
+      if (!Number.isInteger(b.id)) return refuse('BAD_REQUEST');
+      await log('mail_delete', null, null, { id: b.id });
+      return (await deleteMail(env.WEB, b.id)) ? json(200, { ok: true }) : refuse('GONE');
     }
 
     // R-319 item 10: the owner's reply to a help question. Saved beside the question (the app reads it
