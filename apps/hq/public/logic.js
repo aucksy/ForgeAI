@@ -1252,3 +1252,9 @@ export function webTotalWords(web) {
     leads: [`${Number(l.new) || 0} new`, `${Number(l.all) || 0} in all (won leads stay; others are deleted after 12 months)`],
   };
 }
+
+/** R-1248: where a demo request came from, after the line of its day; '' when the gym found the page by itself. PURE. */
+export function leadFrom(source) {
+  const words = { 'member-referral': ' · from a member’s shared link', 'paper-en': ' · from the English pamphlet', 'paper-hi': ' · from the Hinglish pamphlet' };
+  return Object.hasOwn(words, source) ? words[source] : '';
+}

@@ -22,7 +22,7 @@ Short names for the proof:
 | 9 | The email could not be sent | mail "written first, then sent" and "the email is refused and the way back fails one time" | PASS |
 | 10 | Still works: pop-ups go first | mail "the pop-ups of that minute go first"; own run: the worst minute that ends in 7 uses 43 outside calls, 50 are free | PASS |
 | 11 | Still works: storage line | deploy/hq/room.test.mjs (15 tests), hq.test "storage line" (3 tests) | PASS |
-| 12 | Still works: Needs you | words "Needs you: lines in order of urgency, one number, the tab title, and what rose": the number, and what must ring. No test plays the sound or shows the pop-up of an open HQ page. The commits did not change that code | NOT PROVEN (sound and pop-up) |
+| 12 | Still works: Needs you | The number and what must ring: apps/hq/test/logic.test.mjs "Needs you: lines in order of urgency". The pop-up of an open HQ page: apps/dashboard/e2e/hq-system-uat.spec.mjs "R-1238: our website is down" (one pop-up when something new comes in), green in CI run 51563104224. Missing: the sound; no test sees that `beep()` plays | NOT PROVEN (sound only) |
 
 ## Live later
 
@@ -43,3 +43,7 @@ Short names for the proof:
 
 - HQ version 569e347d (24 Dec 2026, 11:59 IST), from 3358059ff
 - A real one, no test: at 12:08:02 IST HQ sent "help, leads" (help questions and leads wait); 2 of 2 devices took it and Cloudflare says "Delivered".
+
+## Third look (24 Dec 2026, a fresh verifier, on commit 0bdc680be)
+
+- Row 12: the pop-up is proven now, the sound is not. To close: in that browser test, put a stand-in for AudioContext in the page and expect one start.

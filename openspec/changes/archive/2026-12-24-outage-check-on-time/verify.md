@@ -28,7 +28,7 @@ Short names for the proof:
 | 16 | Still works: the pop-ups of the same minute | alarm "the pop-ups of that minute go before the check"; own run: the worst minute (all parts bad, pop-ups without end) uses 44 outside calls, 50 are free. In full: deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
 | 17 | Still works: the read log | readLogAlert.test "the every-minute run notes a failed pull at :03"; alarm "it runs in the minutes that end in 8 only". In full: deploy/hq/readLogAlert.test.mjs, deploy/hq/outageAlarm.test.mjs; green in run 51501110120 | PASS |
 | 18 | Still works: the WhatsApp alarm | whatsappAlarm.test "the every-minute run: at :05" and "its own switch". The switch is "off" in wrangler.jsonc today, as planned. In full: deploy/hq/whatsappAlarm.test.mjs; green in run 51501110120 | PASS |
-| 19 | Still works: the nightly backup's status | own run: the same answer with and without the outage entry | PASS |
+| 19 | Still works: the nightly backup's status | deploy/hq/backup.test.mjs "/backup/status says the same with and without the entry of the outage alarm in the same store (R-1228)": the same answer before and after, and the entry is not touched; green in CI run 51563104224 | PASS |
 | 20 | Still works: GitHub's outage issue | watch "an outage opens one issue" and "GitHub's timer and the job's condition hold the same text". That GitHub starts it by the new timer is a live look (task 2.3). In full: scripts/watch/watch.test.mjs; green in run 51501110120 | PASS |
 | 21 | Still works: the public read gives no gym | supabase/tests/security.sql check 5: a visitor reads no row of any table. In full: supabase/tests/security.sql; green in run 51501110120 | PASS |
 
@@ -58,3 +58,7 @@ Short names for the proof:
 ## Full test names (24 Dec 2026, Websites chat)
 
 - "In full" in a row writes out the short name of the list at the top; the judgement of the fresh verifier is not changed. Run 51501110120 is the full green run of 3358059ff, the build that is live. In its log I found each of these test files, or for deploy/hq and scripts the titles of their tests.
+
+## Third look (24 Dec 2026, a fresh verifier, on commit 0bdc680be)
+
+- Row 19 names its test now. The judgement is the same.
