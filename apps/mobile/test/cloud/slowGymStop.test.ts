@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   /** Run once, right after that step of a job. */
   after: {} as Record<string, (() => Promise<void>) | undefined>,
   started: [] as (string | null)[],
+  /** The member keys that the gym was told have left. */
+  left: [] as string[],
 }));
 const step = async (name: string): Promise<void> => {
   const f = h.after[name];
@@ -68,7 +70,14 @@ vi.mock('@/shop/gymApi', () => {
     apiTrainerShare2: ask('trainer2'),
     apiTrainerShare: ask('trainer1'),
     apiMateShare: ask('mates'),
-    apiLeaveQuietly: async () => false,
+    apiJoin: ask('join'),
+    apiProducts: ask('products'),
+    apiAutoReminders: ask('reminders'),
+    apiMembership: ask('membership'),
+    apiLeaveQuietly: async (key: string) => {
+      h.left.push(key);
+      return true;
+    },
   };
 });
 vi.mock('@/tracker/services/historyFeed', async (orig) => {
@@ -183,6 +192,7 @@ beforeEach(async () => {
   h.gate = null;
   h.after = {};
   h.started = [];
+  h.left = [];
   db = await bootRealApp();
   await (await import('@/onboarding/db/dataActions')).completeOnboarding(MEMBER);
   await accountIs('user-1');
@@ -400,6 +410,30 @@ describe('the plans of the gym', () => {
   }
 });
 
+describe('joining a gym', () => {
+  const NEW = { ...OTHER, memberKey: 'key-new', memberId: 'm-new' } as GymLink;
+  const join = async () => {
+    (await shop()).getState().unlink(null);
+    h.answers['join STEEL2'] = { ok: true, data: NEW };
+    return (await import('@/shop/gymActions')).joinGym('STEEL2', 'Asha');
+  };
+
+  for (const [what, end] of [['nothing happens', null], ['the backup sign-in finishes', () => accountIs('user-2')]] as [string, Hook | null][]) {
+    it(`${what} while the gym answers: the phone is in the gym`, async () => {
+      expect(await during(join, end)).toBeNull();
+      expect((await shop()).getState().link?.memberKey).toBe('key-new');
+      expect(h.left).toEqual([]);
+    });
+  }
+
+  it('the phone is erased while the gym answers: it is in no gym, and the gym is told', async () => {
+    expect(await during(join, erase)).toBe("Couldn't join just now. Try again.");
+    expect((await shop()).getState().link).toBeNull();
+    await soon();
+    expect(h.left).toEqual(['key-new']);
+  });
+});
+
 describe('the shares with the gym', () => {
   const JOIN_DAY = 'forgeai-gym-join-day';
   const SINCE = 'forgeai-gym-share-since';
@@ -416,13 +450,13 @@ describe('the shares with the gym', () => {
     terms.setUnder18Hold(false);
   };
 
-  beforeEach(async () => {
+  const ready = async (): Promise<void> => {
     await switchesOn();
     for (const key of ['key-1', 'key-2']) {
       h.answers[`joinDay ${key}`] = { ok: true, data: '2026-01-05' };
       for (const what of ['trainer3', 'trainer2', 'trainer1', 'mates']) h.answers[`${what} ${key}`] = OK;
     }
-  });
+  };
   const back = async (): Promise<void> => {
     await switchesOn(); // an erase puts them off
     (await shop()).getState().setLink(LINK);
@@ -430,6 +464,7 @@ describe('the shares with the gym', () => {
   };
 
   it('nothing happens: both go once, the start date is kept, and the next look waits', async () => {
+    await ready();
     expect([await during(trainers, null), await mates()]).toEqual(['sent', 'sent']);
     expect(JSON.parse(h.store.get(JOIN_DAY) ?? '{}')).toEqual({ memberId: 'm1', day: '2026-01-05' });
     expect([await trainers('start'), await mates('start')]).toEqual(['throttled', 'throttled']);
@@ -437,6 +472,7 @@ describe('the shares with the gym', () => {
   });
 
   it('nothing happens, and an older gym server: the shorter shares go in turn', async () => {
+    await ready();
     h.answers['trainer3 key-1'] = MISSING;
     h.answers['trainer2 key-1'] = MISSING;
     expect(await trainers()).toBe('sent');
@@ -445,6 +481,7 @@ describe('the shares with the gym', () => {
 
   for (const [what, end] of ENDS) {
     it(`${what} while the share for the trainers is made: nothing goes, no start date is kept, and the next look sends`, async () => {
+      await ready();
       expect(await during(trainers, end)).toBe('failed');
       expect(h.asked).toEqual(['joinDay key-1']);
       expect([h.store.has(JOIN_DAY), h.store.has(SINCE)]).toEqual([false, false]);
@@ -453,6 +490,7 @@ describe('the shares with the gym', () => {
     });
     for (const [older, first] of [['12-month', ['trainer3']], ['recent-workouts', ['trainer3', 'trainer2']]] as const) {
       it(`${what} while the gym says that it has no ${older} share: no shorter one goes`, async () => {
+        await ready();
         for (const x of first) h.answers[`${x} key-1`] = MISSING;
         h.gate = async () => {
           // `end` comes in the answer to the last of `first`.
@@ -465,6 +503,7 @@ describe('the shares with the gym', () => {
       });
     }
     it(`${what} while the share for the gym mates is made: nothing goes, and the next look sends`, async () => {
+      await ready();
       expect(await mates()).toBe('sent');
       h.asked = [];
       h.after.history = end;

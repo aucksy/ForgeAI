@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PLAN_GATE_ON } from '@forgeai/theme';
 
+import { eraseMark } from '@/db/eraseMark';
 import { uuid } from '@/lib/uuid';
 import { prefetchGymLogo } from '@/theme/logoPrefetch';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -146,9 +147,16 @@ export async function joinGym(rawCode: string, rawName: string): Promise<ActionW
   const name = cleanMemberName(rawName);
   if (code.length !== JOIN_CODE_LENGTH) return `The code has ${JOIN_CODE_LENGTH} letters and numbers. Check it with the front desk.`;
   if (!name) return joinErrorText({ kind: 'EMPTY' });
+  const mark = eraseMark();
   const r = await apiJoin(code, name, await joinIdNow(code));
   if (!r.ok) return joinErrorText(r.error);
   await forgetJoinId();
+  // R-1132: erased while the gym answered: the phone stays in no gym, and the gym is told, as the erase does for a
+  // gym that the phone was in. Only the erase is looked at: a backup sign-in may still finish while someone joins.
+  if (mark !== eraseMark()) {
+    void leaveOnServer(r.data.memberKey).catch((e: unknown) => console.warn('[ForgeErr] join: telling the gym after an erase', e));
+    return joinErrorText({ kind: 'other' });
+  }
   // The logo starts downloading now, while the opening is still being laid out (D13).
   prefetchGymLogo(r.data.brand?.logoUrl);
   useGymShop.getState().setLink(r.data);
