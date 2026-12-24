@@ -32,7 +32,7 @@ A sentence on these screens MUST be true today, and MUST say what the reader can
 
 #### Scenario: an HQ line has no page of its own
 - WHEN "Needs you" shows it
-- THEN it is no link and has no arrow, and the page does not say "Tap one to open it"
+- THEN it is no link and has no arrow; with other lines the page says "Tap one with an arrow to open it", and with none it says nothing about a tap
 
 #### Scenario: the help AI answers with a broken text
 - WHEN the answer is not JSON
@@ -54,6 +54,6 @@ A sentence on these screens MUST be true today, and MUST say what the reader can
 - WHEN a line of "Needs you" has a page
 - THEN it is a link with an arrow
 
-#### Scenario: still works: a person gets the help pages when the AI fails
+#### Scenario: still works: a person gets an answer when the help AI fails
 - WHEN the help AI does not give an answer
-- THEN the person gets the help pages
+- THEN the message is saved, and the person reads the same words as before this change

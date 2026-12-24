@@ -63,7 +63,7 @@ test('R-1243 (D-92): the help AI answers with a text that is not JSON: the log s
   const fetchImpl = async () => new Response(BROKEN, { status: 200, headers: { 'content-type': 'application/json' } });
   const ask = new Request('https://x/api/help', { method: 'POST', body: JSON.stringify({ source: 'member', text: 'hi', sender: 'install-12345678' }), headers: { 'CF-Connecting-IP': '1.2.3.4' } });
   const { status, log } = await logOf(() => handleHelp(ask, e, new Date(), { fetchImpl }));
-  assert.equal(status, 201, 'the message is saved, and the person still gets the help pages');
+  assert.equal(status, 201, 'the message is saved, as with every failed answer');
   assert.match(log, /\[help\] Claude call failed SyntaxError: the answer was not JSON/);
   assert.doesNotMatch(log, /Asha|98765/);
 });

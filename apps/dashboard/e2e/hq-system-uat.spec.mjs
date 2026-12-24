@@ -201,7 +201,7 @@ test('R-1234 HQ: failed jobs and pop-ups that do not leave: two lines in Needs y
   await page.goto(`${HQ}/#needs`);
   await see(page.locator('#main').getByText('Last time: 10 Dec 2026, 09:40 (3 times in 24 hours).'));
   await see(page.locator('#main').getByText('Pop-ups do not reach members\u2019 phones since 10 Dec 2026, 09:00: Google does not accept our key, or Google is down.'));
-  await expect(page.locator('#main .lead')).toHaveText('2 things to do. Tap one to open it.');
+  await expect(page.locator('#main .lead')).toHaveText('2 things to do. Tap one with an arrow to open it.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(360);
   await shot(page, '7-needs-phone');
   await page.setViewportSize({ width: 1280, height: 900 });

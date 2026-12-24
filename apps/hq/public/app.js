@@ -1086,6 +1086,13 @@ const needsBox = (l) => {
   return l.href === '#needs' ? ['div', { class: `${kind} still` }] : ['a', { class: kind, href: l.href }];
 };
 
+/** Every line opens a page: "Tap one". Some do: the arrow says which. None: no words. */
+const tapWords = (lines) => {
+  const open = lines.filter((l) => l.href !== '#needs').length;
+  if (!open) return '';
+  return open === lines.length ? ' Tap one to open it.' : ' Tap one with an arrow to open it.';
+};
+
 async function needsPage(withLoading = true) {
   if (withLoading) loading();
   if (!needsData || withLoading) await refreshNeeds();
@@ -1095,7 +1102,7 @@ async function needsPage(withLoading = true) {
     h('div', { class: 'hero' },
       h('h1', {}, 'Needs you'),
       h('p', { class: 'lead' }, total
-        ? `${count(total, 'thing')} to do.${lines.some((l) => l.href !== '#needs') ? ' Tap one to open it.' : ''}`
+        ? `${count(total, 'thing')} to do.${tapWords(lines)}`
         : lines.length ? 'Nothing to do. Only new feedback to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
     lines.length
       ? h('div', { class: 'stack' }, lines.map((l) => h(...needsBox(l),

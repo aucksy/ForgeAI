@@ -181,7 +181,7 @@ export function CreditsSheet({ wallet, onClose, plansOn, assistKey }: { wallet: 
           {plansOn ? <PriceRow label={t('Workout plan saved')} price={t('{n} credits', { n: 3 })} /> : null}
           {/* R-1243: the rows alone read as if every message or member costs a credit, and a big message many. */}
           <p style={{ ...quiet, color: color.inkSecondary, marginTop: 4 }}>
-            {t('Work that you do yourself is free. One message uses 1 credit, for any number of members.')}
+            {t('Work that you do yourself, without the AI, is free. One message uses 1 credit, for any number of members.')}
           </p>
         </section>
 

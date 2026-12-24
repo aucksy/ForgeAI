@@ -9,9 +9,13 @@
 5. S3, repaired: step 3 uses the app's own scanner too.
 6. S3, repaired: steps for the installed HQ app.
 7. S3, repaired: a browser that can never do it says so; "Try again" shows that HQ works on it.
-8. S3, left as it is: "Tap one to open it" with one line that opens and one that does not; the arrow shows which one. The critic calls it acceptable.
+8. S3, repaired after the fresh verifier named it too: "Tap one with an arrow to open it."
 9. Repaired: the line in the AI review document.
 
 ## Own look, 08:10
 
 The test of a line without a page, of the broken answer and of the poster page were run on the laptop. The browser tests run in the cloud.
+
+## Fresh verifier, 24 Dec 2026, 08:29: 11 of 13 pass, 2 not proven, no serious find
+
+Repaired: the mixed list in HQ (find 8), and the scenario about a failed help answer, which said more than the product does. "Work that you do yourself" now also says "without the AI".
