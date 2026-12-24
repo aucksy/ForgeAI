@@ -165,7 +165,7 @@ export default {
     if (storeArt) return playBundle(request, storeArt[1], storeArt[2], 'image/png');
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
     if (url.pathname === '/api/call-me') return handleCallMe(request, env);
-    if (url.pathname === '/api/help') return handleHelp(request, env);
+    if (url.pathname === '/api/help') return handleHelp(request, env, undefined, { later: (job) => ctx?.waitUntil(job) });
     if (url.pathname === '/api/help/rate') return handleHelpRate(request, env);
     // R-319 item 10: the answer and the team's reply, for the app that asked (its install id + secret).
     if (url.pathname === '/api/help/replies') return handleHelpReplies(request, env);
@@ -173,10 +173,10 @@ export default {
     if (url.pathname === '/api/crash') return handleCrash(request, env);
     if (url.pathname === '/api/hq-news') return handleHqNews(request, env);
     if (url.pathname === '/api/ai/match-columns') return handleMatchColumns(request, env);
-    if (url.pathname === '/api/assist') return handleAssist(request, env);
-    if (url.pathname === '/api/assist/rewrite') return handleAssistRewrite(request, env);
+    if (url.pathname === '/api/assist') return handleAssist(request, env, { later: (job) => ctx?.waitUntil(job) });
+    if (url.pathname === '/api/assist/rewrite') return handleAssistRewrite(request, env, { later: (job) => ctx?.waitUntil(job) });
     if (url.pathname === '/api/assist/voice') return handleAssistVoice(request, env);
-    if (url.pathname === '/api/assist/plan') return handleAssistPlan(request, env);
+    if (url.pathname === '/api/assist/plan') return handleAssistPlan(request, env, { later: (job) => ctx?.waitUntil(job) });
     // F79 (R-328): online payments for gyms (pay.js). Off ("not switched on yet") until 0011 is applied.
     if (url.pathname.startsWith('/api/pay/')) return handlePay(request, env, url);
     // Billing step 3: a gym owner buys a MettleUp plan online; forwarded to the HQ Worker (billing.js). Off until HQ is set up.

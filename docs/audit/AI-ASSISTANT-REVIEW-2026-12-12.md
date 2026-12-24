@@ -179,3 +179,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1203: the renew card has one more row when the member owes money now on another plan: "Still due on their other
   plans", the amount, and "(not part of this payment)". The panel makes the row on the device from its own records, with the same
   function as the renew form. The price in credits is the same. No new data goes to any AI.
+- 25 Dec 2026, R-1263: after each question of Help and of the AI Assistant the server counts if the AI service answered, and why not (key,
+  credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
+  gym. No test question is sent. No new data goes to any AI.

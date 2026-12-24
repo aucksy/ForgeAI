@@ -887,7 +887,7 @@ export function needsLines(d, now = Date.now()) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href, tone, subject]) => ({ key, n: Number(n), words: words(Number(n)), href, ...(tone ? { tone } : {}), ...(subject ? { subject: subject(Number(n)) } : {}) }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
+  return [...outageLines(d && d.outage), ...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...aiLines(d && d.ai), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown), ...cleanupLines(d && d.cleanup)];
 }
 
 /** R-1245: an alert that the push company took longer ago than this says nothing about this browser any more. */
@@ -922,6 +922,41 @@ export function outageLines(o) {
     n: 1,
     tone: 'bad',
     words: `MettleUp is down since ${when(o.since)}: ${o.names}. Members or gyms may not be able to use it now. Tell Claude: outage, ${o.keys.join(', ')}.`,
+    href: '#needs',
+  }];
+}
+
+// R-1263: the AI service stopped (deploy/hq/aiAlarm.js, which also tells the owner).
+const AI_WHY = {
+  credit: 'its credit is used up, or a spending limit is reached',
+  key: 'the AI service does not accept our key',
+  model: 'the AI service does not know the AI model that we use',
+  busy: 'the AI service says that it gets too many questions now',
+  down: 'the AI service has a fault or does not answer in time',
+};
+
+const AI_PART = {
+  assist: { name: 'the AI Assistant', hurt: 'Gym owners cannot use the AI Assistant.' },
+  help: { name: 'Help', hurt: 'In Help, people get no AI answer.' },
+};
+const aiWait = (cause) => `This can end by itself. If this line is still here after 2 hours, tell Claude: ai alarm, ${cause}.`;
+const AI_NEXT = { credit: 'Only you can repair the credit: add credit or raise the limit on platform.claude.com.', busy: aiWait('busy'), down: aiWait('down') };
+
+/** The AI's line for the top of every HQ page and for Needs you, from /api/needs ai { why: "assist:key+help:busy", since }; none while it works. PURE. */
+export function aiLines(a) {
+  const list = String((a && a.why) || '').split('+').map((w) => w.split(':'));
+  if (!list.every(([part, cause]) => Object.hasOwn(AI_PART, part) && Object.hasOwn(AI_WHY, cause)) || !when(a.since)) return [];
+  const causes = [...new Set(list.map(([, cause]) => cause))];
+  const why = causes.length > 1 ? list.map(([part, cause]) => `${AI_WHY[cause]} (${AI_PART[part].name})`) : [AI_WHY[causes[0]]];
+  return [{
+    key: 'ai',
+    n: 1,
+    tone: 'bad',
+    words: [
+      `The AI does not answer in ${list.map(([part]) => AI_PART[part].name).join(' and in ')} since ${when(a.since)}: ${why.join('; ')}.`,
+      ...list.map(([part]) => AI_PART[part].hurt),
+      ...causes.map((c) => AI_NEXT[c] || `Tell Claude: ai alarm, ${c}.`),
+    ].join(' '),
     href: '#needs',
   }];
 }
@@ -1214,7 +1249,7 @@ export function roomSystemLines(record) {
 export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
   return [d.callsWaiting, d.mailsWaiting, d.mailFull, d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, aiLines(d.ai).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length, cleanupLines(d.cleanup).length, outageLines(d.outage).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -1229,7 +1264,7 @@ export function needsRose(before, now) {
   if (!before || !now) return [];
   // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
   const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'ai', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down', 'cleanup', 'outage'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ calls: 'callsWaiting', mails: 'mailsWaiting', 'mail-full': 'mailFull', help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.key !== 'mail-quiet' && l.n > was(l.key));
 }
