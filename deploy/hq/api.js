@@ -192,6 +192,9 @@ async function webPart(what, fn) {
   }
 }
 
+// How HQ made sure that it is the owner: a call to the saved number, or a video call.
+const HOW_SURE = ['call', 'video'];
+
 /**
  * handleApi(request, env, who, { fetchImpl, now, clientIp }) -> Response.
  * who = { email, authAt } (verified in worker.js).
@@ -652,7 +655,18 @@ export async function handleApi(request, env, who, deps = {}) {
     if (route === 'POST /api/gym/reset-signin') {
       if (!fresh) return refuse('FRESH', 401);
       if (!isUuid(b.gymId) || (b.staffId != null && !isUuid(b.staffId))) return refuse('BAD_REQUEST');
-      return json(200, await db('hq_reset_owner_signin', { p_gym: b.gymId, p_staff: b.staffId ?? null, p_called: b.called === true }));
+      // R-1188: how HQ made sure ('call' or 'video'). A page opened before that sends none: it asked for the call.
+      const how = b.how === undefined ? 'call' : b.how;
+      if (!HOW_SURE.includes(how)) return refuse('BAD_REQUEST');
+      return json(200, await db('hq_reset_owner_signin', { p_gym: b.gymId, p_staff: b.staffId ?? null, p_called: b.called === true, p_how: how }));
+    }
+
+    // R-1188: an owner who was removed in the last 30 days is an owner again. { error: 'ALREADY' } = back already.
+    if (route === 'POST /api/gym/restore-owner') {
+      if (!fresh) return refuse('FRESH', 401);
+      if (!isUuid(b.gymId) || !isUuid(b.staffId)) return refuse('BAD_REQUEST');
+      if (!HOW_SURE.includes(b.how)) return refuse('CONFIRM_CALL');
+      return json(200, await db('hq_restore_owner', { p_gym: b.gymId, p_staff: b.staffId, p_how: b.how }));
     }
 
     if (route === 'POST /api/gym/sign-out-all') {

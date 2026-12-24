@@ -127,7 +127,7 @@
           "screen": "Exercise page",
           "what": "The heading says \"Previous · Today\" when the workout is of the same day",
           "status": "fixed",
-          "fix": "Commit 6d7e46381 shows the date instead. It is on the branch build/train-2 and NOT on main. Card R-1149 holds it and stays open until its phone picture is right. The gym panel does not ship this page."
+          "fix": "Commit 6d7e46381 shows the date instead. Card R-1149 holds the commit and stays open until its phone picture is right. The gym panel does not ship this page."
         },
         {
           "screen": "Muscle sheet",

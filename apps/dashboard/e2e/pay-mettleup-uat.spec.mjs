@@ -53,7 +53,7 @@ const PRICE = {
 };
 
 // Server functions of 0061-0064 (NOT live): the deployed build must never ask for them.
-const NOT_LIVE_FNS = ['owner_billing', 'owner_receipt', 'owner_gym_state', 'gym_has_feature', 'gym_state', 'phone_code_has_account', 'staff_reset_pin_with_proof'];
+const NOT_LIVE_FNS = ['owner_billing', 'owner_receipt', 'owner_gym_state', 'gym_has_feature', 'gym_state', 'phone_code_has_account', 'staff_reset_pin_with_proof', 'staff_ask_new_pin'];
 
 const go = (page, path) =>
   page.evaluate((p) => {

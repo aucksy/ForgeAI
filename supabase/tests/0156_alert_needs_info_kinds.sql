@@ -21,6 +21,9 @@ declare
 begin
   -- 1. fee_due is news; nothing else moved (pin_reset stays a job).
   checks := checks + 1; fails := fails || pg_temp.t1003_is('1fee', public._alert_needs('fee_due', '/money/dues'), 'info');
+  -- 0193: a question about a new PIN and an owner who is back are news too.
+  checks := checks + 1; fails := fails || pg_temp.t1003_is('1newPin', public._alert_needs('new_pin_ask', '/'), 'info');
+  checks := checks + 1; fails := fails || pg_temp.t1003_is('1ownerBack', public._alert_needs('owner_back', '/settings/people'), 'info');
   checks := checks + 1; fails := fails || pg_temp.t1003_is('1pin', public._alert_needs('pin_reset', '/staff'), 'action');
   checks := checks + 1; fails := fails || pg_temp.t1003_is('1paid', public._alert_needs('paid_online', '/money'), 'info');
   checks := checks + 1; fails := fails || pg_temp.t1003_is('1question', public._alert_needs('member_question', '/messages'), 'action');

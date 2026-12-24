@@ -23,11 +23,13 @@
 // PRIVACY, as phoneCode.js: D1 keeps keyed hashes of the number, the code and the id, never the number or the
 // code. Only a verified row holds the number, encrypted, until the proof is handed out (then it is emptied).
 // Logs never hold the number (only its last 2 digits), the code or the message text.
-// LIMITS: the same as asking for a code (phoneCode.js limitFor, counted in phone_code_asks): per number 1 a minute,
-// 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with WhatsApp and the Become
-// a member page: purposes 'member' and 'join', F465). Codes last 10 minutes; a verified one never works again.
+// LIMITS (the numbers of phoneCode.js LIMITS, counted in phone_code_asks): per number AND network address together, for
+// each purpose, 1 a minute, 3 an hour, 5 a day; per network address 10 an hour (200 an hour for members verifying with
+// WhatsApp and the Become a member page: purposes 'member' and 'join', F465). An address is its network form
+// (callerNet). There is no limit for a number alone (R-1188): a message to us costs nothing. Codes last 10 minutes; a
+// verified one never works again.
 
-import { CODE_MINUTES, GRAPH_VERSION, MAX_WRONG, PURPOSES, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
+import { CODE_MINUTES, GRAPH_VERSION, LIMITS, MAX_WRONG, callerNet, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
 import { markRobot } from './robotPhones.mjs';
 
 export const WA_PREFIX = 'MettleUp code';
@@ -208,20 +210,35 @@ async function start(request, env, now) {
   // an hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
   // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
   const members = purpose === 'member' || purpose === 'join';
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const ik = await ipKey(secret, members ? `members:${ip}` : ip);
+  const net = callerNet(request.headers.get('CF-Connecting-IP') || 'unknown');
+  const ik = await ipKey(secret, members ? `members:${net}` : net);
+  // The tries count for the number, the purpose and the address together (LIMITS above).
+  const askKey = await phoneKey(secret, `${purpose}|${phone}|${net}`);
   try {
-    const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
-    const ipTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE ip_key = ? AND at > ?').bind(ik, now - HOUR).all()).results.map((r) => Number(r.at));
-    // BUSY_HERE says "this network", so it never reads as a fault of the person's own number.
-    const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: members });
-    if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
-    // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
-    if (members && ipTimes.length >= 30) console.warn(`[phone-inbound] busy address: ${ipTimes.length} member starts this hour`);
+    // The limits stand in the same step that writes the ask, so asks in the same moment cannot all pass (as R-1184).
     // sent stays 0: a message TO us costs nothing, so the paid daily cap does not count it.
-    await env.WEB.prepare('INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) VALUES (?, ?, ?, 0)').bind(now, pk, ik).run();
-    // A new tap replaces any waiting one for this number and purpose.
-    await env.WEB.prepare(`UPDATE phone_inbound SET state = 'dead' WHERE phone_key = ? AND purpose = ? AND state IN ${LIVE}`).bind(rowKey, purpose).run();
+    const ins = await env.WEB.prepare(
+      'INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) SELECT ?1, ?2, ?3, 0' +
+        ' WHERE (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?4) < ?5' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?6) < ?7' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?8) < ?9' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE ip_key = ?3 AND at > ?6) < ?10',
+    )
+      .bind(now, askKey, ik, now - MIN, LIMITS.perMinute, now - HOUR, LIMITS.perHour, now - DAY, LIMITS.perDay, members ? LIMITS.perIpHourMembers : LIMITS.perIpHour)
+      .run();
+    const written = Number(ins?.meta?.changes ?? 0) === 1;
+    const timesOf = async (column, key, since) =>
+      (await env.WEB.prepare(`SELECT at FROM phone_code_asks WHERE ${column} = ? AND at > ?`).bind(key, since).all()).results.map((r) => Number(r.at));
+    if (!written) {
+      // Only now the times are read, to choose the words. BUSY_HERE says "this network", so it never reads as a fault of the number.
+      const over = limitFor({ phoneTimes: await timesOf('phone_key', askKey, now - DAY), ipTimes: await timesOf('ip_key', ik, now - HOUR) }, now, { members, busyCode: members }) ?? { error: 'TOO_SOON', retryAfter: 60 };
+      return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
+    }
+    // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
+    if (members) {
+      const earlier = (await timesOf('ip_key', ik, now - HOUR)).length - 1;
+      if (earlier >= 30) console.warn(`[phone-inbound] busy address: ${earlier} member starts this hour`);
+    }
     // The code finds the row when the message arrives, so no two live rows share one.
     let code = null;
     let ck = null;
@@ -353,7 +370,7 @@ export const REPLY = {
 };
 /** R-1185: the answer says what the code opened, and what to do if you did not ask for it. */
 export const VERIFIED = {
-  pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, someone else may set it. Then open app.mettleup.fit now, tap "Forgot your PIN?" and set a new PIN yourself. If that does not work, or you are signed out again, write to us at contact@mettleup.fit.',
+  pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, open app.mettleup.fit where you are signed in and tap "No, stop it". Or tap "Forgot your PIN?" there and set a new PIN yourself. If that does not work, write to us at contact@mettleup.fit.',
   signup: 'Your number is verified. Go back to the MettleUp page to set up your gym. If you did not ask for this, write to us at contact@mettleup.fit.',
   member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not start this yourself, someone else can open your gym membership and any saved workouts. Write to us now at contact@mettleup.fit.',
   join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
@@ -404,10 +421,13 @@ async function oneMessage(env, secret, from, text, now, log, seen = {}) {
         }
         return 'none';
       }
-      const wrong = Number(row.wrong_msgs) + 1;
-      await env.WEB.prepare(`UPDATE phone_inbound SET wrong_msgs = ?, state = ? WHERE id_key = ? AND state IN ${LIVE}`)
-        .bind(wrong, wrong >= MAX_WRONG ? 'dead' : 'wrong_number', row.id_key)
-        .run();
+      // Counted in the statement: messages at the same moment are each counted.
+      const counted = await env.WEB.prepare(
+        `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ? THEN 'dead' ELSE 'wrong_number' END WHERE id_key = ? AND state IN ${LIVE} RETURNING wrong_msgs`,
+      )
+        .bind(MAX_WRONG, row.id_key)
+        .first();
+      const wrong = Number(counted?.wrong_msgs ?? row.wrong_msgs);
       log.warn(`[phone-inbound] code sent from a different number (${wrong} of ${MAX_WRONG}) from=${tail(from)}`);
       return 'wrong_number';
     }
