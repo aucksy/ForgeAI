@@ -156,7 +156,21 @@ export const ALL_HELP_ARTICLES = [
       '"Dues" shows "Who has dues" and for how long. Tap "Collect" to take a payment. Money for a plan that has not started shows apart until its first day, or its pay-by day. ' +
       '"Download Excel file" saves the list. ' +
       '"Cancel receipt" undoes a wrong payment and puts the amount back in dues. "Show cancelled receipts" lists them.',
-    screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx', 'apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
+    screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx'],
+  },
+  {
+    // F484 (openspec/changes/receipt-link-on-whatsapp). A short title and no new name in double quotes: HQ's rewrite
+    // instructions carry every title and name, and must stay under 9,000 letters (deploy/hq/english.test.mjs).
+    id: 'send-a-receipt',
+    who: 'owner',
+    title: 'Send a receipt',
+    text:
+      'Open the receipt and tap "Send on WhatsApp". The member gets a private link that opens this receipt on any phone or computer for 90 days. ' +
+      'If money is due and your UPI ID is saved, they can pay from there. The link always shows what is paid and due now. ' +
+      'If you sent it to a wrong number, correct the number on the member\'s page: the old link stops at once. ' +
+      'Send receipts from a computer that only your gym uses, because the link stays in its browser history.',
+    screens: ['apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
+    unreleased: 'F484: the link works only after 0177 is live; delete this line in the panel deploy after that step.',
   },
   {
     id: 'check-in-at-the-desk',
@@ -438,7 +452,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'See a member\'s workout progress on their page',
     text:
       'Open Members and tap a member. The "Progress" card shows, for the owner and the member\'s own trainer: ' +
-      'kg lifted each week for 12 weeks (a line), workouts each week, best lifts with the day, new bests in the last 30 days, and their recent workouts with each exercise\'s best set. ' +
+      'their workouts each week, a line of the "Strength score" of each main exercise with its best set, and their recent workouts. "How is this worked out?" explains the score. ' +
       'It shows only while the member has "Share my workouts with my trainers" switched on in their app. Body weight, photos and notes are never shared. ' +
       'A line like "No new best in 6 weeks" is only for staff: it suggests a good time to offer personal training. ' +
       'For every workout, use "Full workout history" on the same page.',

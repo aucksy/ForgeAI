@@ -291,6 +291,12 @@ describe('a reprint says the dates as sold, then any free days (22 Oct 2026)', (
     expect(extensionWords({ days: 2, reason: 'Freeze', from: '2026-10-25', to: '2026-10-27' })).toBe('Extended free by 2 days (freeze) to 27 Oct 2026');
   });
 
+  it('F484: free words of the desk (the AI Assistant saves them as they are) never stand on a receipt', () => {
+    for (const reason of ['dengue fever', 'Dengue - in hospital', 'illness', ''])
+      expect(extensionWords({ days: 2, reason, from: '2026-10-25', to: '2026-10-27' })).toBe('Extended free by 2 days to 27 Oct 2026');
+    expect(extensionWords({ days: 2, reason: 'Gift - extra days', from: '2026-10-25', to: '2026-10-27' })).toBe('Extended free by 2 days (gift) to 27 Oct 2026');
+  });
+
   it('a chain that does not add up prints today\'s dates as before, never a guess', () => {
     // The end was moved some other way after the note: the note no longer leads to today's end.
     const moved = makeMembership({ ...term, endsOn: '2026-11-30', notes: '+3 days (Gift - extra days): 2026-10-25 -> 2026-10-28' });

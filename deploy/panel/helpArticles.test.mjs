@@ -20,9 +20,10 @@ const BANNED = ['volume', 'PR', 'session'];
 const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
 
 // R-319: the library grows with the app (every new screen gets an article or a reason). The real limit is the prompt
-// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars).
-test('12 to 80 articles, each with an id, who, title and text (and optional screens)', () => {
-  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 80, `${ALL_HELP_ARTICLES.length} articles`);
+// size (MAX_TOTAL_CHARS below); this count is only a sanity bound. Raised 60 -> 80 for F56 (12 Nov 2026, 35,548 chars),
+// 80 -> 90 for F484 (24 Dec 2026).
+test('12 to 90 articles, each with an id, who, title and text (and optional screens)', () => {
+  assert.ok(ALL_HELP_ARTICLES.length >= 12 && ALL_HELP_ARTICLES.length <= 90, `${ALL_HELP_ARTICLES.length} articles`);
   const allowed = new Set(['id', 'who', 'title', 'text', 'screens', 'unreleased', 'onlyWhen']);
   for (const a of ALL_HELP_ARTICLES) {
     for (const k of Object.keys(a)) assert.ok(allowed.has(k), `${a.id}: unknown key ${k}`);
@@ -220,4 +221,11 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
 test('the article "Forgot your PIN" names every way back in', () => {
   const a = ALL_HELP_ARTICLES.find((x) => x.id === 'forgot-pin');
   for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
+});
+
+// F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
+test('no help that is live names the private link of a receipt before it works', () => {
+  assert.ok(ALL_HELP_ARTICLES.some((a) => a.id === 'send-a-receipt'), 'delete this test when the article goes live');
+  for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
+  assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
 });
