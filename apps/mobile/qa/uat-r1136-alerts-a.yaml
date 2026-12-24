@@ -1,0 +1,167 @@
+# Part u1136b, 1 of 4, R-1136 (openspec alerts-and-changes-in-time, D15 flow 2): the member of a test gym, with every alert on.
+# Run by run-device-qa.sh with a fresh test gym "QA UAT Gym" (qa/uat_gym.py; CODE, PHONE).
+#  - mettleup://qa-gym-note?step=2 (test builds only) sends one pop-up of the gym: the phone makes the kind of alert
+#    "Messages from your gym" only with its first alert, and flow b switches that kind off.
+#  - Reminders: "Messages from my gym" is on and nothing says that the phone blocks it; "Workout reminders" is switched on.
+#  - Settings: the Reminders row says "Reminders on" and the time.
+# Ends on Settings, app open. The next flows are b (the kind off and on), c (all alerts off) and d (Undo).
+# Starts from a fresh install. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ a member of the test gym
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the big line at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# The join of sub-join-gym.yaml, with this flow's own number (from the reserved list) in the place of its fixed one.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- runFlow: sub-gym-none.yaml
+- scrollUntilVisible:
+    element: "^Join your gym$"
+    timeout: 20000
+- runFlow: sub-open-code-box.yaml
+- scrollUntilVisible:
+    element: "Gym code"
+    timeout: 20000
+# in-view: brought on screen by the step above
+- tapOn: "Gym code"
+- inputText: "${CODE}"
+- runFlow:
+    when:
+      notVisible: "^${CODE}$"
+    commands:
+      # in-view: the same box, nothing scrolled since
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${CODE}"
+# in-view: the box just typed in
+- assertVisible: "^${CODE}$"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "^Join with this code$"
+    timeout: 15000
+- tapOn: "^Join with this code$"
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "${PHONE}"
+- runFlow: sub-after-join.yaml
+# in-view: the card is the Workout tab's one notice, at its top
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 5000
+    optional: true
+# in-view: the same card at the top of the tab
+- runFlow:
+    when:
+      visible:
+        id: "workout-verified-note"
+    commands:
+      # in-view: the close button of that card
+      - tapOn:
+          id: "workout-verified-close"
+      - extendedWaitUntil:
+          notVisible:
+            id: "workout-verified-note"
+          timeout: 10000
+- openLink: "mettleup://qa-plan?find=off"
+# ================================================================ the first pop-up of the gym makes its kind
+- openLink: "mettleup://qa-gym-note?step=2"
+# in-view: the pop-up drops over the top of the app for some seconds; one that has gone already is fine
+- extendedWaitUntil:
+    visible: "^Your gym changed your workout plan: QA Plan[.].*"
+    timeout: 6000
+    optional: true
+- extendedWaitUntil:
+    notVisible: "^Your gym changed your workout plan: QA Plan[.].*"
+    timeout: 30000
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+# ================================================================ Reminders: both switches on
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Reminders"
+# Off on a new phone.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^A quiet reminder on your usual training days, at your usual time[.]$"
+# Two "Workout reminders" on the page: the title (a tap does nothing) and its switch (named after it). Tap one; when the
+# line still reads "off", tap the other (the same steps as v0270-i.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Workout reminders$"
+# in-view: brought on screen by the step above
+- tapOn:
+    text: "^Workout reminders$"
+    index: 0
+# in-view: the line of the same row
+- extendedWaitUntil:
+    notVisible: "^A quiet reminder on your usual training days, at your usual time[.]$"
+    timeout: 3000
+    optional: true
+# in-view: the line of the same row, one tap ago
+- runFlow:
+    when:
+      visible: "^A quiet reminder on your usual training days, at your usual time[.]$"
+    commands:
+      # in-view: the switch of the same row
+      - tapOn:
+          text: "^Workout reminders$"
+          index: 1
+- extendedWaitUntil:
+    notVisible: "^A quiet reminder on your usual training days, at your usual time[.]$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Next: .*[.] None on a day you already trained or while a workout is open[.]$"
+# The title is not a switch, so only the switch itself can be "checked".
+# below: this switch is the last one of the page
+- scrollUntilVisible:
+    element:
+      text: "^Messages from my gym$"
+      checked: true
+    centerElement: true
+    timeout: 20000
+# The kind is there and on: no line about it. Flow b sees the line come.
+# in-view: the line would stand right under the switch that the step above brought to the middle, or to the page's end
+- assertNotVisible:
+    id: "alert-kind-gym-messages"
+# ================================================================ Settings says "Reminders on" and the time
+# One Back from a page of Settings.
+- back
+# The Reminders page is gone when its last switch is. Back leaves Settings where it was, so sub-see below looks both ways.
+- extendedWaitUntil:
+    notVisible: "^Messages from my gym$"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^(Reminders, )?Reminders on, \d{1,2}:\d\d (am|pm)$'

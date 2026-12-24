@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2453,6 +2453,7 @@ part_uat() {
   part_u1140
   part_u580
   part_u1136a
+  part_u1136b
   part_u791
   part_u438
   part_u444
@@ -3102,6 +3103,53 @@ part_u1136a() {
   python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136a gym] /' | tee -a "$OUT/timeline.txt"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-0*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-0*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1136A: $(find "$OUT/uat-release" -name 'rel-r1136-0*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1136 (alerts-and-changes-in-time, task 5.1; D15 flow 2): what the phone allows. Four flows on one phone, in this order:
+#   a  a member of a fresh "QA UAT Gym" (slot N; the number is used by no other flow), reminders on, one gym pop-up
+#   b  "Messages from your gym" switched off on the phone's own page of that kind: the Reminders page says so; on again
+#   c  all alerts off (pm revoke): Settings says "Reminders on, but your phone blocks them"
+#   d  "Set removed" waits for the finger, Undo brings the set back
+# No adb command switches ONE kind of alert off (`cmd notification` has none), so the phone's page is opened here and the
+# flow taps its switch. Whatever happens, the permission is given back; a red b also clears the app's data, which makes
+# every kind new again. Runs alone with only=u1136b. Pictures rel-r1136-b*.png.
+part_u1136b() {
+  local rc=0 bred=0 setup code opened
+  mkdir -p "$OUT/uat-release"
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500138 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u1136b gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -z "$code" ]; then
+    log "PART U1136B FAILED: the test gym could not be made (uat_gym.py setup)"; rc=1
+  elif ! uat_flow uatr1136ba uat-r1136-alerts-a.yaml -e "CODE=$code" -e "PHONE=9876500138"; then
+    rc=1
+  else
+    adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+    opened=$(adb shell am start -W -a android.settings.CHANNEL_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE "$PKG" --es android.provider.extra.CHANNEL_ID gym-messages 2>&1 | tr -d '\r')
+    log "u1136b: the phone's page of gym-messages: $(echo "$opened" | tr '\n' ' ' | cut -c1-240)"
+    uat_flow uatr1136bb uat-r1136-alerts-b.yaml || { rc=1; bred=1; }
+    adb shell am force-stop com.android.settings >/dev/null 2>&1 || true
+    if [ "$rc" = 0 ]; then
+      adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1136b-revoke.txt" 2>&1 || true
+      sleep 2
+      if [ "$(uat_notif)" = "false" ]; then
+        uat_flow uatr1136bc uat-r1136-alerts-c.yaml || rc=1
+      else
+        log "PART U1136B FAILED: the notification permission could not be taken away ($(tr -d '\r' < "$OUT/u1136b-revoke.txt"))"; rc=1
+      fi
+      adb shell pm clear-permission-flags "$PKG" android.permission.POST_NOTIFICATIONS user-set user-fixed >/dev/null 2>&1 || true
+      adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/u1136b-grant.txt" 2>&1 || true
+      [ "$(uat_notif)" = "true" ] || { log "PART U1136B FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/u1136b-grant.txt"))"; rc=1; }
+    fi
+    uat_flow uatr1136bd uat-r1136-alerts-d.yaml || rc=1
+    [ "$bred" = 0 ] || { adb shell pm clear "$PKG" >/dev/null 2>&1 || true; log "u1136b: flow b was red, so the app's data is cleared (the kind of alert may still be off)"; }
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136b gym] /' | tee -a "$OUT/timeline.txt"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-b*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-b*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1136B: $(find "$OUT/uat-release" -name 'rel-r1136-b*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6127,6 +6175,7 @@ qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
 qa_runs u1140 && ! qa_runs uat && { upart u1140 part_u1140; }
 qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
 qa_runs u1136a && ! qa_runs uat && { upart u1136a part_u1136a; }
+qa_runs u1136b && ! qa_runs uat && { upart u1136b part_u1136b; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }

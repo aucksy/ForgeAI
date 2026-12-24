@@ -372,6 +372,7 @@ IOS_TRIAL = {
     "ios-r1142": ["ios-slow-line.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
+    "ios-r1136-undo": ["ios-r1136-undo.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],

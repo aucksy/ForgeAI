@@ -1,0 +1,38 @@
+# Part u1136b, 3 of 4, R-1136 (D15 flow 2, step 5): the phone blocks ALL alerts of the app. run-device-qa.sh has just taken
+# the permission away (pm revoke, which also closes the app) and gives it back after this flow, also when it is red.
+# "Workout reminders" is on since flow a: the Settings row must not promise a time, but say
+# "Reminders on, but your phone blocks them" (picture 03). Pictures rel-r1136-b*.png. Never clears the app.
+appId: com.mettleup.app
+---
+# launchApp grants every permission unless told not to (trap 21).
+- launchApp:
+    permissions:
+      notifications: deny
+- tapOn:
+    text: "Wait"
+    optional: true
+# Reminders are on, so the app may ask for the permission again: this member refuses (as in phase6-i2.yaml).
+# in-view: the phone's own question, in front of everything, or the tab bar pinned at the bottom
+- extendedWaitUntil:
+    visible: "(?i)^don.t allow$|^Profile$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "(?i)^don.t allow$"
+    commands:
+      - tapOn: "(?i)^don.t allow$"
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- runFlow: sub-settings-open.yaml
+- runFlow:
+    when:
+      visible: "(?i)^don.t allow$"
+    commands:
+      - tapOn: "(?i)^don.t allow$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^(Reminders, )?Reminders on, but your phone blocks them$"
+- takeScreenshot: rel-r1136-b3-settings-phone-blocks

@@ -162,7 +162,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1142",  # R-1142: a check-in and a how-to on a stalled line (trial only)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
-         "ios-r1136-gym-change"]  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-undo"]  # R-1136: Undo after a removed set, and Reminders on an iPhone (trial only)
 
 
 class Workflow(unittest.TestCase):
