@@ -43,6 +43,11 @@ read-only files of git on Windows); `setUp` copies the folder with `shutil.copyt
 copy in `work/.git/config`, as text with forward slashes, with no git start. Each test still has repos of its own. `tearDown` removes read-only files
 too (`onerror`: make it writable, try again). `CodeRecords.setUp` stays: its second commit goes on the copy.
 
+**Two files (24 Dec 2026, 07:26).** The push check also runs each changed test file alone, with 120 seconds (`TEST_TIMEOUT`). The one file took 67 s on a
+quiet laptop and 120 s or more beside other work, so the push was refused. The classes `RoundNumber`, `WholeAndroid`, `CodeRecords` and
+`CodeInputs` (14 tests) now stand in `test_tryout_results_rounds.py`; it takes `Repo`, `git` and `write` from the first file, which keeps
+the other 13. 32 s and 45 s. Same 27 tests; the new file has its own line in the tools step.
+
 ## D3. The step becomes two steps that run side by side
 
 `prepush_fast.py` runs 4 steps at the same time (`WORKERS`), but the 27 lines of one step one after another. The step keeps its name and
@@ -51,7 +56,8 @@ the lines that check phone flows; a second step directly after it gets the lines
 - Stays, in this order: test_stale_flow_words, test_selector_check, test_tap_lint, test_flow_syntax, test_step_reads,
   test_lint_files, `selector_check.py --all`, test_r951_doing_now_labels.
 - New step "Phone-run tools self-tests (R-1174)": test_tryout_workflow, test_called_rights, test_tryout_plan, test_tryout_copy,
-  test_tryout_soften, test_tryout_ios, test_tryout_mask, test_tryout_report, test_tryout_results, test_tryout_imports,
+  test_tryout_soften, test_tryout_ios, test_tryout_mask, test_tryout_report, test_tryout_results,
+  test_tryout_results_rounds, test_tryout_imports,
   test_tryout_soft_specs, test_tryout_journeys, test_app_key, test_ios_switches, test_ios_tool_died, test_kept_app,
   test_cache_budget, test_tool_pins, test_versions_note.
 - Both have the same `if:` line and the same `READS:` as the step today, so each line runs after the same changes as before. A test in
