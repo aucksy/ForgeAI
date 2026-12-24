@@ -1,0 +1,101 @@
+{
+ "id": "R-1270",
+ "framework": 3,
+ "title": "An erase on the phone also clears the watch",
+ "lane": "full",
+ "family": "A list of the copies that the phone keeps itself; nobody asked who else holds a copy (COPY-NOT-NAMED-IN-ERASE)",
+ "findings": [
+  "openspec/changes/erase-clears-the-watch",
+  "FN-L4-watch-app-01"
+ ],
+ "touches": [
+  "watch",
+  "member_data",
+  "settings"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "There is no Apple Watch app in the member app yet, so nothing is sent on an iPhone. The one shared TypeScript change does nothing there: the native part has no clearWatch.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member erases all data on the phone. The phone says \"Everything erased.\", but the watch still holds the gym's colour, the times of the workout, its screen diary and sometimes one set. With the change the watch forgets them within 5 seconds, or when it is near the phone again, and a new workout is never touched.",
+ "screens": [
+  "Watch: Start a workout on your phone"
+ ],
+ "neighbour_screens": [
+  "Phone: Erase all data",
+  "Phone: Start over on this phone",
+  "Watch: next set",
+  "Watch: rest timer",
+  "Watch: How hard was it?"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLink.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutStarted.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/AmbientDiag.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkRuleTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/ClearWatchTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/src/tracker/services/restCard.ts",
+  "apps/mobile/src/onboarding/eraseDevice.ts",
+  "apps/mobile/src/onboarding/store/onboardingStore.ts",
+  "apps/mobile/test/fixtures/watch-link-contract.json",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "apps/mobile/test/tracker/notifAudit.test.ts",
+  "apps/mobile/test/onboarding/",
+  "openspec/changes/erase-clears-the-watch/",
+  "docs/system-map/features.json",
+  "PROGRESS.md",
+  "docs/changes/R-1270.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/erase-clears-the-watch/proposal.md (root cause)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/erase-clears-the-watch/design.md; no new design: no screen and no word changes"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/erase-clears-the-watch/review.md (goldfish-critic two times, 25 Dec 2026: 10 finds, then 7 finds with no serious one; all answered in the plan)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
