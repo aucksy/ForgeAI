@@ -144,7 +144,6 @@ workout-photos-close-photo  # R-874 batch 1 (4 Dec 2026, workout screens): named
 workout-photos-photo-open  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 workout-photos-remove  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 workout-photos-remove-photo  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
-workout-prefs-card-button  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 workout-prefs-card-default-rest-change  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 workout-prefs-card-muscles-you-asked-to-skip-bring-them-bac  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 workout-prefs-card-reps-to-aim-for-change  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it

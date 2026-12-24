@@ -3117,7 +3117,7 @@ part_u1136a() {
 # flow taps its switch. Whatever happens, the permission is given back; a red b also clears the app's data, which makes
 # every kind new again. Runs alone with only=u1136b. Pictures rel-r1136-b*.png.
 part_u1136b() {
-  local rc=0 bred=0 setup code opened
+  local QA_ONE_TRY_PART=u1136b rc=0 bred=0 setup code opened
   mkdir -p "$OUT/uat-release"
   setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500138 2>&1)
   echo "$setup" | grep '^::add-mask::' || true
@@ -6082,7 +6082,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 u1136b ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {

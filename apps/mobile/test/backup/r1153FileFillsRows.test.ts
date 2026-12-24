@@ -44,6 +44,11 @@ vi.mock('expo-file-system/legacy', async () => {
   });
 });
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '0.57.0', extra: {} } } }));
+vi.mock('expo-sharing', () => ({ isAvailableAsync: async () => false, shareAsync: async () => undefined }));
+vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: {}, isErrorWithCode: () => false, statusCodes: {} }));
+// The whole start of the app loads the coach chat and the dashboard; both pull in phone-only code.
+vi.mock('@/store/chatStore', () => ({ useChat: { getState: () => ({ load: async () => undefined }) } }));
+vi.mock('@/store/dashboardStore', () => ({ useDashboard: { getState: () => ({ refresh: async () => undefined }) } }));
 vi.mock('@/backup/backupIo', () => ({
   deviceBackupIo: new Proxy(
     {},

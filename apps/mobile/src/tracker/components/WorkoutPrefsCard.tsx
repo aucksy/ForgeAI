@@ -86,7 +86,6 @@ function StepButton({ sign, label, disabled, onPress, testID }: { sign: '−' | 
         borderColor: color.borderStrong,
         opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
-      testID="workout-prefs-card-button"
     >
       {sign === '+' ? (
         <Icon name="plus" size={20} color={color.ink} />
