@@ -1,6 +1,6 @@
 // R-1201 (openspec desk-lists-and-amounts, part B): "who has not come for a while" and the days of a freeze. Day 0 is the
 // day the freeze is given. The numbered examples are the table in design.md. Made-up people only.
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { atRiskList, attendanceProfile, awayFacts, patternSummary, riskBandFor, visitDays } from '../../src/crm/logic/attendance';
 import { audienceMembers } from '../../src/crm/logic/audience';
@@ -9,6 +9,15 @@ import { buildMemberView, freezesOf } from '../../src/crm/logic/membership';
 import { stoppedComingOn } from '../../src/crm/logic/ownerNumbers';
 import type { Freeze, Member, Membership, Visit } from '../../src/crm/types';
 import { makeMember, makeMembership, makeVisit } from './fixtures';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const DAY0 = '2026-12-01';
 const D = (n: number): string => addDays(DAY0, n);

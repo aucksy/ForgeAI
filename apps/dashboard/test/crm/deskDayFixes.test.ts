@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { searchAcross } from '../../src/crm/branches/logic';
 import { emptySnapshot } from '../../src/crm/data/local';
@@ -22,6 +22,15 @@ import { buildMessage } from '../../src/crm/logic/whatsapp';
 import { NewPlans, type PreviewPlan } from '../../src/crm/ui/screens/ImportMembers';
 import type { MemberView } from '../../src/crm/types';
 import { makeMember, makeMembership, makePayment } from './fixtures';
+
+// The code under test can read the real clock, so this file stands on one day (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-24T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 afterEach(() => vi.restoreAllMocks());
 
