@@ -1,5 +1,9 @@
 package com.forgeai.rest
 
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -138,6 +142,39 @@ class WearWireTest {
     assertTrue(!known.getBoolean("open") && !known.has("watch"))
   }
 
+  // ------------------------------------------------------------------ R-1172: "Complete set" in the rest notification
+  @Test
+  fun theRestRowCarriesTheChangedNumbers() {
+    val target = RestCard.DoneTarget(42L, "a", "a2", true, null, """{"w":62.5,"r":8,"unit":"kg"}""")
+    val sent = WearWire.restRow(target, "Bench Press, set 2", 90_000L)
+    // The watch sends the row back as it is.
+    val d = WearWire.parseDone(bytes(sent))
+    assertNotNull(d)
+    assertEquals(42L, d!!.workout)
+    assertEquals("a", d.exKey)
+    assertEquals("a2", d.setKey)
+    assertEquals("Bench Press, set 2", d.label)
+    assertEquals(90_000L, d.endsAt)
+    assertNull("not the numbers of the plan", d.values)
+    val log = JSONObject(d.log!!)
+    assertEquals(62.5, log.getDouble("w"), 1e-9)
+    assertEquals(8L, log.getLong("r"))
+    assertEquals("kg", log.getString("unit"))
+  }
+
+  @Test
+  fun theRestRowIsTheOneOfToday() {
+    fun today(values: Any, label: Any): String =
+      JSONObject().put("workout", 42L).put("exKey", "a").put("setKey", "a2").put("open", false)
+        .put("values", values).put("label", label).put("endsAt", 90_000L).toString()
+    val target = RestCard.DoneTarget(42L, "a", "a2", false, "60|8||")
+    assertEquals(today("60|8||", "Bench Press, set 2"), WearWire.restRow(target, "Bench Press, set 2", 90_000L))
+    assertEquals(today(JSONObject.NULL, JSONObject.NULL), WearWire.restRow(target.copy(values = null), null, 90_000L))
+    // No numbers, or no set: no "Complete set".
+    assertEquals("", WearWire.restRow(RestCard.DoneTarget(42L, "a", "a2", true, null), "Bench Press, set 2", 90_000L))
+    assertEquals("", WearWire.restRow(null, "Bench Press, set 2", 90_000L))
+  }
+
   // ------------------------------------------------------------------ watch logging (3 Nov 2026)
   @Test
   fun theNextSetsBoxesAreReadForTheWatch() {
@@ -274,6 +311,41 @@ class WearWireTest {
     box.takeDue()
     box.offer("/forge/rest", mapOf("endsAt" to 0L))
     assertEquals(1, box.takeDue().size)
+  }
+
+  /**
+   * R-1172 M1: two threads send the same path. The first one is stopped after it took its item and before its number:
+   * the second one, with the newer content, must wait for it, or the older content gets the higher number.
+   */
+  @Test(timeout = 5_000L)
+  fun theNewerContentGetsTheHigherNumber() {
+    val box = WearOutbox()
+    val seq = AtomicLong(0L)
+    val puts = Collections.synchronizedList(ArrayList<Pair<Long, Any?>>())
+    val taken = CountDownLatch(1)
+    val goOn = CountDownLatch(1)
+    fun put(item: WearOutbox.Item) {
+      puts.add(Pair(seq.incrementAndGet(), item.values["endsAt"]))
+    }
+    box.offer("/forge/rest", mapOf("endsAt" to 100L))
+    val first = Thread {
+      box.sendDue { item ->
+        taken.countDown()
+        goOn.await(4L, TimeUnit.SECONDS)
+        put(item)
+      }
+    }
+    first.start()
+    taken.await()
+    box.offer("/forge/rest", mapOf("endsAt" to 200L))
+    val second = Thread { box.sendDue { item -> put(item) } }
+    second.start()
+    // It waits for the first one now (without the lock it would be over, with the lower number).
+    while (second.isAlive && second.state != Thread.State.BLOCKED) Thread.sleep(5L)
+    goOn.countDown()
+    first.join()
+    second.join()
+    assertEquals(listOf<Pair<Long, Any?>>(Pair(1L, 100L), Pair(2L, 200L)), puts.toList())
   }
 
   @Test

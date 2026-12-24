@@ -4,7 +4,9 @@ import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -127,5 +129,37 @@ class NumbersCarryTest {
     val list = cases().filter { !it.has("from") }
     assertEquals(listOf("back-off", "typed", "own drop set", "warm-up", "hold"), list.map { it.getString("about") })
     allAsInTheTable(list)
+  }
+
+  private fun case(about: String): JSONObject = cases().first { it.getString("about") == about }
+
+  /** N11: "Complete set" in the watch's rest notification gets the numbers that the next set shows. */
+  @Test
+  fun theButtonGetsTheChangedNumbers() {
+    for ((about, w, r) in listOf(Triple("C1", 62.5, 8L), Triple("corrected", 57.5, 8L))) {
+      val n = next(case(about))
+      assertTrue("$about: he sees the numbers before he saves them", n.open)
+      assertNull("$about: not the numbers of the plan", n.values)
+      assertNotNull("$about: the button has numbers", n.log)
+      val log = JSONObject(n.log!!)
+      assertEquals(about, w, log.getDouble("w"), 1e-9)
+      assertEquals(about, r, log.getLong("r"))
+      assertEquals(about, "kg", log.getString("unit"))
+    }
+    // Reps only: the numbers name no weight.
+    val reps = JSONObject(next(case("C12")).log!!)
+    assertFalse(reps.has("w"))
+    assertEquals(41L, reps.getLong("r"))
+  }
+
+  @Test
+  fun aSetThatStaysAsPlannedGivesTheButtonNothingNew() {
+    for (about in listOf("C5", "back-off")) {
+      val c = case(about)
+      val n = next(c)
+      assertNull(about, n.log)
+      assertFalse(about, n.open)
+      assertEquals(about, c.getJSONObject("plan").getString("values"), n.values)
+    }
   }
 }

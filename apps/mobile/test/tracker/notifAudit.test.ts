@@ -59,7 +59,7 @@ vi.mock('@/tracker/services/restCard', async (orig) => {
     },
   };
 });
-vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }) }));
+vi.mock('@/tracker/services/restDoneRun', () => ({ rowFill: () => ({ weightKg: 72.5, reps: 8 }), rowCarry: null }));
 vi.mock('@/tracker/services/liveCardImage', () => ({ liveCardImage: () => null }));
 vi.mock('@/tracker/services/workoutSounds', () => ({ playWorkoutSound: () => undefined }));
 vi.mock('@/lib/haptics', () => ({ success: () => undefined }));

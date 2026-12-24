@@ -193,8 +193,17 @@ object RestCard {
   /**
    * The row the card's Done ticks. [open]: the row has nothing to save, so Done opens the app.
    * [values]: the row's grey hint when the card was posted (the app compares it at the tap).
+   * [log] (R-1172, app closed): the numbers that the set before this one changed ([OfflinePlan.Next]), as a Done from
+   * the watch has them (JSON); the watch's "Complete set" logs them. Null = none.
    */
-  data class DoneTarget(val workout: Long, val exKey: String, val setKey: String, val open: Boolean, val values: String?)
+  data class DoneTarget(
+    val workout: Long,
+    val exKey: String,
+    val setKey: String,
+    val open: Boolean,
+    val values: String?,
+    val log: String? = null,
+  )
 
   /** A Done tap as kept for the app ([at] = when it was tapped). */
   data class PendingDone(
@@ -278,13 +287,14 @@ object RestCard {
   fun setDoneTarget(ctx: Context, t: DoneTarget?) {
     val e = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
     if (t == null) {
-      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues")
+      e.remove("doneWorkout").remove("doneEx").remove("doneSet").remove("doneOpen").remove("doneValues").remove("doneLog")
     } else {
       e.putLong("doneWorkout", t.workout)
         .putString("doneEx", t.exKey)
         .putString("doneSet", t.setKey)
         .putBoolean("doneOpen", t.open)
         .putString("doneValues", t.values)
+        .putString("doneLog", t.log) // null takes the old one away
     }
     e.apply()
   }
@@ -345,7 +355,7 @@ object RestCard {
     val set = p.getString("doneSet", null) ?: return null
     val workout = p.getLong("doneWorkout", 0L)
     if (workout <= 0L) return null
-    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null))
+    return DoneTarget(workout, ex, set, p.getBoolean("doneOpen", false), p.getString("doneValues", null), p.getString("doneLog", null))
   }
 
   /**

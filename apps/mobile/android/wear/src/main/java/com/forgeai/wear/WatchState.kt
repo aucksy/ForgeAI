@@ -306,6 +306,12 @@ object WatchState {
         Log.i(TAG, "rest item for a rest that ended here already: no second buzz")
         return
       }
+      // R-1172: they ended this rest here, and the phone's answer to an earlier "-15" comes after it. A later end ("+15"
+      // on the phone) or another start is a rest to count down.
+      if (RestText.sameEnd(startedAt, endsAt, p.getLong("skipStart", 0L), p.getLong("skipEnd", 0L))) {
+        Log.i(TAG, "rest item for a rest that they ended here: ignored")
+        return
+      }
       val r = Rest(if (startedAt in 1L..endsAt) startedAt else now, endsAt, next, ringThroughDnd, done)
       if (endsAt <= now) {
         // Reached the watch already over (it was out of range).
@@ -488,10 +494,11 @@ object WatchState {
     publish(ctx)
   }
 
-  /** Watch logging: Skip on the watch's rest timer (the phone is told too). */
+  /** Watch logging: Skip on the watch's rest timer (the phone is told too). R-1172: which rest it was stays known ([onRest]). */
   @Synchronized
   fun skipRest(ctx: Context) {
-    if (read(ctx).rest == null) return
+    val cur = read(ctx).rest ?: return
+    prefs(ctx).edit().putLong("skipStart", cur.startedAt).putLong("skipEnd", cur.endsAt).commit()
     saveRest(ctx, null)
     RestAlerts.restCleared(ctx)
     publish(ctx)

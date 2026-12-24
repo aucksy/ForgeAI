@@ -88,17 +88,22 @@ export interface WatchOpts {
   rpe?: boolean;
 }
 
+/** A weight as the watch's box shows it: in the member's unit, kg to 0.01 and lb to 0.1. PURE. */
+export function boxWeight(kg: number, units: UnitSystem): number {
+  const dp = units === 'imperial' ? 10 : 100;
+  return Math.round(kgToShown(kg, units) * dp) / dp;
+}
+
 /** The row's boxes for the watch (`WatchEntry`); rest 0 until the plan fills it. PURE. */
 export function watchEntry(ex: DraftExercise, s: DraftSet, fill: SetFill | null, units: UnitSystem, opts: WatchOpts = {}): WatchEntry {
   const lt = ex.logType ?? 'weight_reps';
   const shown = shownValues(s, fill, lt);
   const wOn = hasWeight(lt);
   const rOn = hasReps(lt);
-  const dp = units === 'imperial' ? 10 : 100;
   return {
     wOn,
     rOn,
-    w: wOn && shown.weightKg != null ? Math.round(kgToShown(shown.weightKg, units) * dp) / dp : null,
+    w: wOn && shown.weightKg != null ? boxWeight(shown.weightKg, units) : null,
     r: rOn && shown.reps != null ? Math.round(shown.reps) : null,
     unit: weightUnitOf(units),
     step: weightStepShown(ex.incrementKg, units),

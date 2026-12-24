@@ -62,4 +62,25 @@ class RestCardNoteTest {
     assertFalse("nothing keeps the card away", RestCard.restUp(ctx))
     assertEquals("the card of the new workout shows", "Squat", title(WorkoutCard.ID))
   }
+
+  /** R-1172 (openspec watch-numbers-carry), N11: the numbers of "Complete set" are kept with the rest, and never too long. */
+  @Test
+  fun theButtonKeepsItsNumbersWithTheRest() {
+    val log = """{"w":62.5,"r":8,"unit":"kg"}"""
+    val changed = RestCard.DoneTarget(1_000_000L, "a", "s2", true, null, log)
+    RestCard.setDoneTarget(ctx, changed)
+    assertEquals(changed, RestCard.doneTarget(ctx))
+    assertEquals(log, RestCard.doneTarget(ctx)?.log)
+    // The next one has the numbers of the plan.
+    val planned = RestCard.DoneTarget(1_000_000L, "a", "s3", false, "60|8||")
+    RestCard.setDoneTarget(ctx, planned)
+    assertEquals(planned, RestCard.doneTarget(ctx))
+    assertNull(RestCard.doneTarget(ctx)?.log)
+    // No row takes the numbers away too.
+    RestCard.setDoneTarget(ctx, changed)
+    RestCard.setDoneTarget(ctx, null)
+    assertNull(RestCard.doneTarget(ctx))
+    RestCard.setDoneTarget(ctx, planned)
+    assertNull(RestCard.doneTarget(ctx)?.log)
+  }
 }

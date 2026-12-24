@@ -585,6 +585,24 @@ internal object WearWire {
   }
 
   /**
+   * The rest's Done row for the watch; "" = none: no row, or one with no numbers. R-1172: changed numbers ride along
+   * as `log` ([parseDone] reads them back when he taps "Complete set"). PURE.
+   */
+  fun restRow(t: RestCard.DoneTarget?, label: String?, endsAt: Long): String {
+    if (t == null || (t.open && t.log == null)) return ""
+    val row = JSONObject()
+      .put("workout", t.workout)
+      .put("exKey", t.exKey)
+      .put("setKey", t.setKey)
+      .put("open", t.open)
+      .put("values", t.values ?: JSONObject.NULL)
+      .put("label", label ?: JSONObject.NULL)
+      .put("endsAt", endsAt)
+    t.log?.let { row.put("log", JSONObject(it)) }
+    return row.toString()
+  }
+
+  /**
    * The row a /forge/act/done message carries: the JSON the phone itself sent in /forge/rest or
    * /forge/workout ({workout, exKey, setKey, open, values, label, endsAt?}), sent back unchanged.
    * Null = it cannot be logged (no data, not JSON, no workout / exercise / set, or an "open" row
@@ -643,6 +661,14 @@ internal class WearOutbox {
     for (i in due) inFlight[i.path] = i.token
     return due
   }
+
+  private val sendLock = Any()
+
+  /**
+   * R-1172: taking an item, its number and its put are one step, so newer content has the higher number. [send] only
+   * starts a put. Inside it no lock of [OfflineTick], [RestCard] or [WorkoutCard] may be asked for: a caller can hold one.
+   */
+  fun sendDue(send: (Item) -> Unit) = synchronized(sendLock) { for (item in takeDue()) send(item) }
 
   @Synchronized
   fun sent(item: Item) {
