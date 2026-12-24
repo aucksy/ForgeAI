@@ -518,6 +518,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Triple("drop-set", nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 5 · drop", "40 kg × 10", "40 kg × 10")), LogUi()),
       Triple("long-name", nextSet(long, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")), after(long, "Set 1 of 3")),
       Triple("no-previous", nextSet(n = NextSet("Set 2 of 4", "", "20 kg × 16")), LogUi()),
+      // A first set after a set with no rest: "Saved" stands over "Set weight and reps first" for 2 seconds.
+      Triple("empty-boxes", nextSet(e = empty, n = firstTime).copy(row = openRow), LogUi()),
     )
     for ((name, snap, ui) in cases) for (ambient in listOf(false, true)) {
       val file = "L71-saved-$name"
@@ -525,14 +527,24 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       shot("$file$dim", Shot(snap, ui.copy(savedAt = now - 600L), whole = listOf("exercise", "savedLine")), ambient)
       assertEquals("${size.name}-$file$dim", "Saved", TextFit.shown["savedLine"])
       assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of the previous line", TextFit.shown["previous"])
-      val nameTop = TextFit.box.getValue("exercise").top
+      assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of what is missing", TextFit.shown["missing"])
+      val nameTop =TextFit.box.getValue("exercise").top
       val boxTop = TextFit.box.getValue("weightValue").top
       shot("$file-gone$dim", Shot(snap, ui.copy(savedAt = now - 2_000L)), ambient)
       assertNull("${size.name}-$file$dim: \"Saved\" goes after 2 seconds", TextFit.shown["savedLine"])
-      assertEquals("${size.name}-$file$dim: the previous line is back", name != "no-previous", TextFit.shown["previous"] != null)
+      assertEquals("${size.name}-$file$dim: the previous line is back", name != "no-previous" && name != "empty-boxes", TextFit.shown["previous"] != null)
+      assertEquals("${size.name}-$file$dim: what is missing is back", if (name == "empty-boxes") "Set weight and reps first" else null, TextFit.shown["missing"])
       assertEquals("${size.name}-$file$dim: the name moves", nameTop, TextFit.box.getValue("exercise").top, 1f)
       assertEquals("${size.name}-$file$dim: the boxes move", boxTop, TextFit.box.getValue("weightValue").top, 1f)
     }
+  }
+
+  /** N8: the tip for a new member gives its line to "Saved" for 2 seconds, then it is back. The tip shows only bright. */
+  @Test fun savedThenTheTip() {
+    val tipSet = nextSet(n = firstSet)
+    shot("L71-saved-tip", Shot(tipSet, LogUi(savedAt = now - 600L), tip = true, whole = listOf("exercise", "savedLine"), absent = listOf("dialTip", "previous")), ambient = false)
+    assertEquals("Saved", TextFit.shown["savedLine"])
+    shot("L71-saved-tip-gone", Shot(tipSet, LogUi(savedAt = now - 2_000L), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("savedLine", "previous")), ambient = false)
   }
 
   /** N7: the rest ends at another exercise: "Rest over" says it, by the rule of the page of the boxes. */

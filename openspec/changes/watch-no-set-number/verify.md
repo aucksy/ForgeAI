@@ -16,7 +16,7 @@ Short names: **T** = watch unit tests of wear-build, `Class.test`. **P** = pictu
 | 6 | N5 the rest screen | WatchLayout `restNext` | T WatchLayoutTest.theOrangeLineNamesTheNextSetWithItsNumbers, WatchWordPicksTest.theRestScreenSaysWhichSetIsNext, RestTapTest.aScreenReaderHearsTheNextSetOneTime, WatchLogRenderTest.restDropSet; P L07, L50, L70 | WAITS: next run |
 | 7 | N6 the next set has no numbers | WatchLayout `restLine` | T WatchLayoutTest.theOrangeLineNamesTheNextSetWithoutNumbers, WatchLogRenderTest.restNextSetWithoutNumbers; P L60 | WAITS: next run |
 | 8 | N7 rest over | LogScreens `RestOverScreen` | T WatchLogRenderTest.restOver, restOverNewExercise; P L09, L72 | WAITS: next run |
-| 9 | N8 Done with no rest | `SavedChip` in `NextSetScreen`, WatchLog `showSaved` (unchanged) | T WatchLogRenderTest.savedWithNoRest, WatchLogTest.savedNeverShowsAfterNotSaved, SetSenderTest (the late second tap, unchanged); P L71 | WAITS: next run |
+| 9 | N8 Done with no rest | `SavedChip` in `NextSetScreen`, WatchLog `showSaved` (unchanged) | T WatchLogRenderTest.savedWithNoRest, WatchLogRenderTest.savedThenTheTip, WatchLogTest.savedNeverShowsAfterNotSaved, SetSenderTest.aLateAnswerShowsTheNextSetsNumbers (a late answer after OK), aRefusedSetNeverSaysSaved, aLateAnswerLeavesTheNextQuestionOpen, SetSenderTest (the late second tap, unchanged); P L71 | WAITS: next run |
 | 10 | N9 the alert of the watch | RestText `nextLine`, `withoutNumber` | T RestTextTest.nextLine | WAITS: next run |
 | 11 | N10 the pictures | Task 4.1, not done yet | The 11 pictures, read by eye | WAITS: next run |
 | 12 | N11 the dim screen | The same functions, `ambient` | T WatchLogRenderTest, each `-ambient` picture; W D-dim-heart of wear-build | WAITS: next run |

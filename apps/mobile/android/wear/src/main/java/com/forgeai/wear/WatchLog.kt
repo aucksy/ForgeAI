@@ -506,6 +506,17 @@ object LogFlow {
     held = null,
   )
 
+  /**
+   * Can the phone's next set still be its answer to the set that went? On its way, on "Not saved", and after OK on it
+   * while its key is kept ([notSaved], no answer in time). R-1177: two equal sets look the same, so the late answer
+   * after OK says "Saved" too, and a second Done does not log a set that nobody lifted. PURE.
+   */
+  fun awaits(ui: LogUi): Boolean = when (ui.phase) {
+    LogPhase.SENDING, LogPhase.NOT_SAVED -> true
+    LogPhase.IDLE -> ui.sentKey.isNotEmpty()
+    LogPhase.EFFORT -> false
+  }
+
   /** Saved. R-1164: the numbers of the set that is saved now go (a late "Saved" after [notSaved] leaves none behind). */
   fun confirmed(ui: LogUi, now: Long): LogUi = ui.copy(
     phase = LogPhase.IDLE,

@@ -961,8 +961,7 @@ class SetSenderTest {
   private fun phoneSpoke() {
     val s = snap()
     s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
-    val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
-    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
+    if (LogFlow.awaits(ui) && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
   }
 
   private fun assertBoxes(key: String, w: Double, r: Int) {
@@ -1017,11 +1016,40 @@ class SetSenderTest {
       setTwoComes(62.5, 6)
       assertBoxes("new-2", 62.5, 6)
       assertNull(ui.sentSet)
-      if (!okFirst) {
-        assertEquals("\"Not saved\" turns into \"Saved\"", clock, ui.savedAt)
-        assertFalse("set 1's numbers are gone", ui.edited)
-      }
+      assertEquals("\"Saved\" comes, also after OK (okFirst = $okFirst)", clock, ui.savedAt)
+      assertFalse("set 1's numbers are gone", ui.edited)
+      // R-1177: his finger comes to Done again, because he read "Not saved": set 2 is not logged.
+      clock += LogMath.DONE_WAKE_MS - 1L
+      sender.doneTapped()
+      assertEquals("a late tap opens nothing (okFirst = $okFirst)", LogPhase.IDLE, ui.phase)
     }
+  }
+
+  /** R-1177, negative: a set that can never arrive (the phone refused it) gets no "Saved" when he logs it on the phone. */
+  @Test
+  fun aRefusedSetNeverSaysSaved() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    ui = LogFlow.notSaved(ui, clock)
+    ok()
+    setTwoComes(62.5, 6)
+    assertBoxes("new-2", 62.5, 6)
+    assertEquals("no \"Saved\"", 0L, ui.savedAt)
+  }
+
+  /** R-1177: a late answer for set 1 does not close the effort question of the next Done. */
+  @Test
+  fun aLateAnswerLeavesTheNextQuestionOpen() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+    setTwoComes(62.5, 6)
+    assertEquals("the question stays", LogPhase.EFFORT, ui.phase)
   }
 
   /** F9: a number typed on the phone after "Not saved" wins for that box; the other box keeps his. */

@@ -20,9 +20,9 @@ The dim screens say the same as the bright ones. The number boxes and the Done b
 
 **My view:** build it. The watch shows less, and the numbers that you lift stand out more.
 
-**What you lose:** the watch does not say any more that the next set is the final one. The phone still shows it. Two equal sets look the same on the watch. The phone shows which one it is.
+**What you lose:** the watch does not say any more that the next set is the final one. The phone still shows it. Two equal sets look the same on the watch. With no rest between them, "Saved" shows for 2 seconds after Done. If you look later than that, the watch does not tell you if the set was taken. The phone shows it.
 
-**Cost:** 15 tasks. In the cloud: 3 watch runs, 1 test run, and 1 run for the main code. No money, no database, no new screen or setting.
+**Cost:** 16 tasks. In the cloud: 3 watch runs, 1 test run, and 1 run for the main code. No money, no database, no new screen or setting.
 
 **Questions:** none.
 
