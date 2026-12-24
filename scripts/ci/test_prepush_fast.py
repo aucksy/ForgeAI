@@ -546,12 +546,13 @@ class ACrashNeverMeansYes(unittest.TestCase):
     def go(self, ref, **patches):
         """(exit code, printed text) of one push whose parts are replaced by `patches`."""
         base = {"find_node": lambda: "", "cached": lambda key: False, "remember": lambda key: None,
-                "cache_key": lambda *a: "k", "run_steps": lambda *a, **k: ([], []), "run_syntax": lambda *a: [],
-                "run_extra": lambda *a, **k: [], "run_alone": lambda *a: ([], []),
+                "cache_key": lambda *a: "k", "run_steps": lambda *a, **k: ([], []), "run_syntax": lambda *a, **k: [],
+                "run_extra": lambda *a, **k: [], "run_alone": lambda *a, **k: ([], []),
                 "unknown_hold": lambda *a: None, "git": self.calm, "must_git": self.calm}
         base.update(patches)
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.multiple(pf, **base):
+        with contextlib.redirect_stdout(out), mock.patch.multiple(pf, **base), \
+                mock.patch.object(pf.quick_check, "missing_proof", lambda *a, **k: ("not asked in a test", None)):  # R-1252
             rc = pf.guarded_push({"sha": self.sha, "ref": ref, "remote_sha": ZERO}, sys.executable, fetch=False)
         return rc, out.getvalue()
 

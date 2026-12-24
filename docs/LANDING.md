@@ -37,6 +37,14 @@ or changed test file alone. When this check itself crashes (a full laptop), a pu
 moves (R-1222). Turn it on once per clone: `git config core.hooksPath scripts/githooks` (the ForgeAI
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
+**The quick checks in the cloud (R-1252, 24 Dec 2026, a trial):** `python scripts/ci/quick_check.py <topic>` sends your
+commit to `check/<topic>`. Only the quick checks run there, on a cloud machine: the same ones as before a push to land/. No
+phone, no Mac and no build starts. Run it in the background. It prints PASS and the push command, or what failed. After a
+PASS, the same commit goes to land/ without a second check on the laptop. For another branch say so first: `--to try`,
+`--to build` or `--to lab` (a few checks are stricter there). A changed commit, or main joined in, needs a new check. Without a green check the push still works: the checks then run on the laptop, as before. A
+push to main and a release branch always run them on the laptop. `check/` is public: a fix that must stay secret until it
+is live does not go there. The minutes of each upload: `python scripts/ci/quick_check.py --report`.
+
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
 due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
 land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test

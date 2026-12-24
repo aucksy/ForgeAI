@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""The quick checks in the cloud instead of on the laptop (R-1252; owner, 24 Dec 2026: "if you do believe the quick
+cloud checks will be faster, go ahead ... if you can decrease the load on the laptop, I'm happy").
+
+Why: on 24 Dec 2026 the checks before a push took 4 to 25 minutes on the full laptop, one push at a time for five
+chats; the same checks take about a minute on a cloud machine. R-993 put them before the push because a fault of
+seconds was found only inside the whole round. That stays: a commit is still checked BEFORE it goes to land/.
+
+  1. python scripts/ci/quick_check.py <topic>      pushes HEAD to check/<topic> (and nowhere else; with --to try, build
+     or lab: check/try/<topic> and so on, because a few checks are stricter there than for land/). The laptop hook
+     checks only that the branch is not behind main (behind_main.py); no phone, no Mac, no build starts.
+  2. .github/workflows/quick-check.yml runs `prepush_fast.py --cloud <topic>` there: the laptop's own check_push(),
+     as for a push to land/<topic> (or try/, build/, lab/), but strict (a crash, a time-out or an unknown range is red). When it is clean it
+     prints a note with the commit and the base it was checked on.
+  3. This prints PASS and the push command, or what failed. It never pushes to land/ itself: the chat types that push,
+     so every laptop guard that reads push commands still sees it.
+  4. On that push the hook (prepush_fast.check_push) asks missing_proof(): only a green newest quick check of this exact
+     commit on this exact base, made for this kind of branch, skips the local steps. Red, cancelled, running, another
+     commit, an old base, another kind, no internet, no gh: the checks run on the laptop, as before. A push to main or a release branch never uses it.
+
+THE REPOSITORY IS PUBLIC, and so is check/. A fix that must stay secret until it is live does not go here.
+
+Run it in the background (it only sleeps between looks). Exit 0 = PASS, 1 = red, 2 = not pushed, 3 = no answer.
+    python scripts/ci/quick_check.py <topic> [--to land|try|build|lab]
+    python scripts/ci/quick_check.py --report [YYYY-MM-DD]      minutes of each upload of a day, laptop and cloud
+Self-test: python3 -m unittest discover -s scripts/ci -p 'test_quick_check.py'
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+REPO = "aucksy/ForgeAI"
+WORKFLOW = ".github/workflows/quick-check.yml"
+JOB = "quick"
+CHECK = "check/"
+HEADS = "refs/heads/"
+TARGETS = ("land/", "try/", "build/", "lab/")
+TITLE = "quick-check proof"
+NOTE = re.compile(r"^sha=([0-9a-f]{40}) base=([0-9a-f]{40})$")
+TOPIC = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+GIVE_UP = 15 * 60  # seconds without an answer
+LOG = os.environ.get("MU_UPLOAD_LOG") or "D:/Brain/Projects/mettleup-manager/upload-log.jsonl"
+
+
+# ---------------------------------------------------------------- the proof (read by the hook)
+
+def may_use_proof(ref):
+    """PURE. Which pushes may skip the local steps on a green quick check. Never main, never a release branch."""
+    if not ref.startswith(HEADS):
+        return False
+    branch = ref[len(HEADS):]
+    return branch.startswith(TARGETS) and not branch.startswith("land/release")
+
+
+def check_branch(to, topic):
+    """PURE. The check/ branch for a push to <to><topic>."""
+    return CHECK + ("" if to == "land/" else to) + topic
+
+
+def pushed_as(branch):
+    """PURE. The branch that a check/ branch stands for: check/x -> land/x, check/lab/x -> lab/x; None = no check/ branch,
+    or a release (never checked for a skip)."""
+    if not branch.startswith(CHECK):
+        return None
+    topic = branch[len(CHECK):]
+    target = topic if topic.startswith(TARGETS[1:]) else "land/" + topic
+    return target if may_use_proof(HEADS + target) else None
+
+
+def kind_of(branch):
+    """PURE. 'land/', 'try/', 'build/', 'lab/' or None. A check for one kind is no proof for another: for land/ the check
+    only lists the journeys that a change reaches (the landing robot runs them); for the others it is red on them."""
+    return next((t for t in TARGETS if (branch or "").startswith(t)), None)
+
+
+def proof_note(sha, base):
+    return f"::notice title={TITLE}::sha={sha} base={base}"
+
+
+def gh_path():
+    """gh, also when the hook's PATH does not hold it."""
+    found = shutil.which("gh")
+    if found:
+        return found
+    cand = os.path.join(os.environ.get("ProgramFiles", ""), "GitHub CLI", "gh.exe")
+    return cand if os.path.isfile(cand) else "gh"
+
+
+def gh_text(path, timeout=20):
+    r = subprocess.run([gh_path(), "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip()[-200:] or f"gh error {r.returncode}")
+    return r.stdout
+
+
+def gh(path):
+    return json.loads(gh_text(path))
+
+
+def newest_run(sha, kind, get=gh):
+    """The newest quick check of exactly this commit for this kind of branch, or None."""
+    runs = get(f"repos/{REPO}/actions/runs?head_sha={sha}&per_page=100")["workflow_runs"]
+    mine = [r for r in runs
+            if r.get("head_sha") == sha and r.get("event") == "push"
+            and str(r.get("path") or "").split("@")[0] == WORKFLOW
+            and kind and kind_of(pushed_as(str(r.get("head_branch") or ""))) == kind
+            and (r.get("head_repository") or {}).get("full_name") == REPO]
+    return max(mine, key=lambda r: (r["created_at"], r["id"]), default=None)
+
+
+def quick_job(run, get=gh):
+    jobs = get(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+    return next((j for j in jobs if j.get("name") == JOB), None)
+
+
+def missing_proof(sha, base, kind, get=gh):
+    """(None, run id) when a green quick check proves this commit on this base for this kind of branch, else (why not,
+    None). Never raises: whatever goes wrong here means the checks run on the laptop."""
+    try:
+        run = newest_run(sha, kind, get)
+        if run is None:
+            return f"no quick check of this commit for {kind}", None
+        if run.get("status") != "completed":
+            return f"quick check {run['id']} still runs", None
+        if run.get("conclusion") != "success":
+            return f"quick check {run['id']} is {run.get('conclusion')}", None
+        job = quick_job(run, get)
+        if job is None or job.get("conclusion") != "success":
+            return f"quick check {run['id']} has no green '{JOB}' job", None
+        notes = [NOTE.match(str(a.get("message") or "").strip())
+                 for a in get(f"repos/{REPO}/check-runs/{job['id']}/annotations?per_page=100")
+                 if a.get("title") == TITLE]
+        proofs = [m.groups() for m in notes if m]
+        if (sha, base) in proofs:
+            return None, run["id"]
+        if any(s == sha for s, _ in proofs):
+            return f"quick check {run['id']} started from another point of main", None
+        return f"quick check {run['id']} left no proof for this commit", None
+    except Exception as e:  # noqa: BLE001 no answer is never a yes
+        return f"GitHub gave no answer ({type(e).__name__}: {str(e)[:120]})", None
+
+
+# ---------------------------------------------------------------- the upload log (this laptop only)
+
+def log_row(**row):
+    """One line in the upload log. Only where the log's folder exists; it never stops a push."""
+    try:
+        if os.path.isdir(os.path.dirname(LOG)):
+            with open(LOG, "a", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(row) + "\n")
+    except OSError:
+        pass
+
+
+def uploads(rows, up_at):
+    """PURE. [(branch, minutes, 'laptop'|'cloud', 'up'|'refused')] from log rows, oldest first. A cloud upload starts at
+    the first check/ push of its commit. up_at(row) = when GitHub had it (seconds), or None: then the end of the checks."""
+    first = {}
+    for r in rows:
+        if r["branch"].startswith(CHECK):
+            first[r["sha"]] = min(r["start"], first.get(r["sha"], r["start"]))
+    out = []
+    for r in sorted(rows, key=lambda r: r["start"]):
+        if r["branch"].startswith(CHECK) and r["result"] == "clean":
+            continue  # half an upload: its second push is the row that counts
+        start = first.get(r["sha"], r["start"]) if r["where"] == "cloud" else r["start"]
+        end = (up_at(r) if r["result"] == "clean" else None) or r["end"]
+        out.append((r["branch"], round((end - start) / 60, 1), r["where"],
+                    "up" if r["result"] == "clean" else "refused"))
+    return out
+
+
+def arrived(row, get=gh):
+    """When GitHub had this push: the start of its first run on that branch, or None (a branch that starts nothing)."""
+    try:
+        runs = get(f"repos/{REPO}/actions/runs?head_sha={row['sha']}&per_page=100")["workflow_runs"]
+        t = [datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")).timestamp() for r in runs
+             if r.get("head_branch") == row["branch"] and r.get("event") == "push"]
+        return min((x for x in t if x >= row["start"]), default=None)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def report(day):
+    try:
+        with open(LOG, encoding="utf-8") as f:
+            rows = [json.loads(ln) for ln in f if ln.strip()]
+    except OSError:
+        rows = []
+    rows = [r for r in rows if time.strftime("%Y-%m-%d", time.localtime(r["start"])) == day]
+    out = uploads(rows, arrived)
+    print("| Branch | Minutes | Checked on | Result |\n|---|---|---|---|")
+    for b, m, w, res in out:
+        print(f"| {b} | {m} | {w} | {res} |")
+    for w in ("laptop", "cloud"):
+        ups = [m for _, m, x, res in out if x == w and res == "up"]
+        refused = sum(1 for _, _, x, res in out if x == w and res == "refused")
+        print(f"{w}: {len(ups)} up"
+              + (f", middle {statistics.median(ups)} minutes, longest {max(ups)}" if ups else "")
+              + f"; {refused} refused")
+    return 0
+
+
+# ---------------------------------------------------------------- the command
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 0:
+        raise RuntimeError(f"git {args[0]}: {r.stderr.strip()[-300:]}")
+    return r.stdout.strip()
+
+
+def failed_part(log):
+    """PURE. The part of the job's log that names the faults (the times in front of each line are cut)."""
+    lines = [re.sub(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ", "", ln) for ln in log.splitlines()]
+    at = next((i for i, ln in enumerate(lines) if "the push is stopped" in ln or "CRASHED" in ln), None)
+    if at is not None:
+        end = next((i for i in range(at, len(lines)) if lines[i].startswith("##[error]")), len(lines))
+        return "\n".join(lines[at:end][:120])
+    err = next((i for i, ln in enumerate(lines) if ln.startswith("##[error]")), len(lines))
+    return "\n".join(lines[max(0, err - 30):err + 1])
+
+
+def wait(sha, kind, get=gh, sleep=time.sleep, now=time.time):
+    """The finished run of this commit, or None after GIVE_UP seconds. A lost connection is asked again."""
+    end = now() + GIVE_UP
+    while now() < end:
+        try:
+            run = newest_run(sha, kind, get)
+            if run and run.get("status") == "completed":
+                return run
+        except Exception as e:  # noqa: BLE001
+            print(f"  (GitHub gave no answer, I ask again: {type(e).__name__})", flush=True)
+        sleep(10)
+    return None
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+    if argv[:1] == ["--report"]:
+        return report(argv[1] if len(argv) > 1 else time.strftime("%Y-%m-%d"))
+    to = "land/"
+    if "--to" in argv:
+        i = argv.index("--to")
+        to = (argv[i + 1] if i + 1 < len(argv) else "").rstrip("/") + "/"
+        del argv[i:i + 2]
+    if len(argv) != 1 or not TOPIC.match(argv[0]) or argv[0].startswith("release") or to not in TARGETS:
+        print("usage: python scripts/ci/quick_check.py <topic> [--to land|try|build|lab]   (never a release)")
+        return 2
+    topic = argv[0]
+    branch = check_branch(to, topic)
+    if pushed_as(branch) != to + topic:
+        print(f"{topic!r} is no name for this: leave out land/, try/, build/ or lab/ (use --to)")
+        return 2
+    sha = git("rev-parse", "HEAD")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        print("NOTE: this folder has changes that are not committed; only the commit is checked.")
+    print(f"Quick check of {sha[:9]} on {branch} (public, like every branch of this repository)", flush=True)
+    start = time.time()
+    # The + is for this branch only: a repaired commit replaces the one before. The hook runs (never --no-verify).
+    if subprocess.run(["git", "push", "origin", f"+{sha}:{HEADS}{branch}"]).returncode != 0:
+        print("NOT PUSHED: the reason is above.")
+        return 2
+    print(f"  up after {time.time() - start:.0f} s; I look for the answer every 10 s", flush=True)
+    run = wait(sha, to)
+    took = (time.time() - start) / 60
+    if run is None:
+        print(f"NO ANSWER after {took:.0f} minutes. Push as before: the checks then run on the laptop.")
+        return 3
+    if run.get("conclusion") == "success":
+        why, _ = missing_proof(sha, git("merge-base", "refs/remotes/origin/main", sha), to)
+        print(f"PASS in {took:.1f} minutes (run {run['id']}). Now push, with nothing changed:\n"
+              f"  git push origin {sha}:{HEADS}{to}{topic}")
+        if why:
+            print(f"NOTE: that push will still run the checks on the laptop: {why}.")
+        return 0
+    log_row(start=start, end=time.time(), branch=branch, sha=sha, where="cloud", result="refused")
+    print(f"RED after {took:.1f} minutes: {run.get('conclusion')} (run {run['id']}). Repair, commit, run this again. "
+          f"Not a fault of your change (a lost connection)? gh run rerun {run['id']}, then run this again.")
+    try:
+        print(failed_part(gh_text(f"repos/{REPO}/actions/jobs/{quick_job(run)['id']}/logs", 60)))
+    except Exception as e:  # noqa: BLE001
+        print(f"  (its log cannot be read: {type(e).__name__}); gh run view {run['id']} --log-failed")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
