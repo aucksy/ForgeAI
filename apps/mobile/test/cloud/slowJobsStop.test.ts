@@ -441,6 +441,96 @@ describe('a phone with someone\u2019s own data asks before another account is us
     expect(count('workout_sessions')).toBe(1);
   });
 
+  /** The weights on this phone: [date, kg]. */
+  const phoneWeights = (): [string, number][] => db.all<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight ORDER BY date_iso').map((r) => [r.date_iso, r.weight_kg]);
+  /** An account whose copy holds a profile, one workout and one weight on an older day. */
+  const accountWithOlderWeight = async (): Promise<FakeServer> => {
+    await phone({ member: { ...MEMBER, name: 'Second Name', bodyWeightKg: null } });
+    await workout(T, [[BENCH, 80, 5]]);
+    run("INSERT INTO body_weight(id, date_iso, weight_kg) VALUES('b1', '2026-10-01', 61)");
+    const server = new FakeServer();
+    await (await signIn(server)).copyNow('first', { force: true });
+    expect(server.live('b')).toHaveLength(1);
+    vi.resetModules();
+    return server;
+  };
+  const copyWith = async (server: FakeServer, times = 2): Promise<void> => {
+    const sync = await import('@/cloud/copySync');
+    sync.setCopyApi(server.api);
+    for (let i = 0; i < times; i++) await sync.copyNow('in', { force: true });
+  };
+
+  it('let in after the set-up, its own weight is on an older day: the account is unchanged and the phone shows only its weight', async () => {
+    const server = await accountWithOlderWeight();
+    const before = JSON.stringify([...server.rows.values()]);
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    await copyWith(server);
+    expect(JSON.stringify([...server.rows.values()])).toBe(before);
+    expect(phoneWeights()).toEqual([['2026-10-01', 61]]);
+  });
+
+  it('the read of the account fails: the set-up weight stays until a read works', async () => {
+    const server = await accountWithOlderWeight();
+    const before = JSON.stringify([...server.rows.values()]);
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    server.getFail = 'offline';
+    await copyWith(server);
+    expect(phoneWeights().map((w) => w[1])).toEqual([78]);
+    server.getFail = null;
+    await copyWith(server);
+    expect(phoneWeights()).toEqual([['2026-10-01', 61]]);
+    expect(JSON.stringify([...server.rows.values()])).toBe(before);
+  });
+
+  it('a weight typed in after the sign-in, before the read, stays and is saved', async () => {
+    const server = await accountWithOlderWeight();
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    run('UPDATE body_weight SET weight_kg = 62');
+    await copyWith(server);
+    expect(phoneWeights().map((w) => w[1])).toEqual([61, 62]);
+    expect(server.live('b')).toHaveLength(2);
+  });
+
+  it('an account with no profile online, the same account again, and a first sign-in keep the set-up weight and save it', async () => {
+    // Another account, nothing saved online.
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    const empty = new FakeServer();
+    await copyWith(empty);
+    expect([phoneWeights().map((w) => w[1]), empty.live('b').length, empty.live('u').length]).toEqual([[78], 1, 1]);
+    // The same account again; its copy already has a profile and an older weight.
+    let server = await accountWithOlderWeight();
+    await phone();
+    await first();
+    expect(await next(ACCOUNT.userId)).toBe('in');
+    await copyWith(server);
+    expect([phoneWeights().map((w) => w[1]), server.live('b').length]).toEqual([[61, 78], 2]);
+    vi.resetModules();
+    // A phone that never had an account.
+    server = await accountWithOlderWeight();
+    await phone();
+    await first();
+    await copyWith(server);
+    expect([phoneWeights().map((w) => w[1]), server.live('b').length]).toEqual([[61, 78], 2]);
+  });
+
+  it('another account signs in with no internet, then the first one again: the first one keeps its set-up weight', async () => {
+    const server = await accountWithOlderWeight();
+    await phone();
+    await first();
+    expect(await next()).toBe('in');
+    expect(await next(ACCOUNT.userId)).toBe('in');
+    await copyWith(server);
+    expect([phoneWeights().map((w) => w[1]), server.live('b').length]).toEqual([[61, 78], 2]);
+  });
+
   it('what a new phone has by itself never refuses: the library and an empty "My Routines"', async () => {
     await bare();
     // The names routineRepo.ensureActivePlanId and folderRepo.myRoutinesFolderId give their empty folders.

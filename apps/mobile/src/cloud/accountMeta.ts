@@ -35,6 +35,33 @@ export const MERGE_PENDING_KEY = 'cloud_copy_merge_pending';
 /** R-1132 D3: the pack.ts SET_DETAIL_VERSION this phone last brought its copy back with. */
 export const COPY_DETAIL_KEY = 'cloud_copy_detail';
 
+/**
+ * R-1132: another account signed in on a phone that holds only someone's set-up answers: the ONE set-up body weight, as
+ * JSON {user, of, day, kg}. `user` = the account that signed in, `of` = the account whose set-up it was. The bring-back
+ * takes that weight away when `user` has a profile online, and clears this. '' or missing = nothing to take away.
+ */
+export const SETUP_WEIGHT_KEY = 'cloud_copy_setup_weight';
+
+export interface SetupWeight {
+  user: string;
+  of: string;
+  day: string;
+  kg: number;
+}
+
+/** SETUP_WEIGHT_KEY's value, or null when there is none or it is unreadable. PURE. */
+export function parseSetupWeight(raw: string | null | undefined): SetupWeight | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<SetupWeight> | null;
+    if (!v || typeof v.user !== 'string' || typeof v.of !== 'string' || typeof v.day !== 'string' || typeof v.kg !== 'number') return null;
+    return { user: v.user, of: v.of, day: v.day, kg: v.kg };
+  } catch {
+    // quiet: unreadable = nothing is taken away
+    return null;
+  }
+}
+
 /** What is too long for the account: all of it (`n`) and the workouts in it (`w`). */
 export interface TooLong {
   n: number;

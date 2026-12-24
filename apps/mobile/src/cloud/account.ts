@@ -20,9 +20,20 @@ import Constants from 'expo-constants';
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { getMeta, setMeta } from '@/db';
+import { getDb, getMeta, setMeta } from '@/db';
 
-import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
+import {
+  LAST_ACCOUNT_LOOK_KEY,
+  LAST_USER_KEY,
+  MERGE_PENDING_KEY,
+  NEEDS_SIGN_IN_KEY,
+  ownerDecision,
+  parseSetupWeight,
+  setStoredAccount,
+  SETUP_WEIGHT_KEY,
+  type SetupWeight,
+  type StoredAccount,
+} from './accountMeta';
 import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
@@ -163,7 +174,10 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     if ((await countOwnWorkouts()) === 0) throw new AccountError(otherPersonNoWorkouts(otherPersonWords), REFUSED_OTHER_PERSON);
     throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON);
   }
-  if (decision === 'clear') await clearCopyTables();
+  if (decision === 'clear') {
+    await clearCopyTables();
+    if (last) await noteSetupWeight(last, account.userId);
+  }
   // Bring the server copy back before anything on the phone is sent (cleared only by a bring-back that works).
   await setMeta(MERGE_PENDING_KEY, '1');
   await setMeta(LAST_USER_KEY, account.userId);
@@ -187,6 +201,22 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
     .then((m) => m.followOwnedAfterAccountChange())
     .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-in', e));
   return account;
+}
+
+/**
+ * R-1132: another account is let in on a phone that holds only the set-up answers of `last`. Its one body weight is
+ * noted here; the bring-back takes it away once it has read that the new account has a profile online (copySync.ts).
+ * The account whose set-up it was comes back first: nothing is taken away.
+ */
+async function noteSetupWeight(last: string, next: string): Promise<void> {
+  const { isDemoData } = await import('@/onboarding/db/dataActions');
+  const rows = await getDb().getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight LIMIT 2');
+  const one = rows.length === 1 && !(await isDemoData()) ? rows[0] : null;
+  // Still the weight of an earlier note (that account's bring-back never worked): still the set-up of the same account.
+  const before = parseSetupWeight(await getMeta(SETUP_WEIGHT_KEY));
+  const of = one && before && before.day === one.date_iso && before.kg === one.weight_kg ? before.of : last;
+  const note: SetupWeight | null = one && of !== next ? { user: next, of, day: one.date_iso, kg: one.weight_kg } : null;
+  await setMeta(SETUP_WEIGHT_KEY, note ? JSON.stringify(note) : '');
 }
 
 /**

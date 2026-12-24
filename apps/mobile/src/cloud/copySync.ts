@@ -52,9 +52,11 @@ import {
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
+  parseSetupWeight,
   parseTooLong,
   RESTORE_ASK_KEY,
   type RestoreMark,
+  SETUP_WEIGHT_KEY,
   type TooLong,
 } from './accountMeta';
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
@@ -329,6 +331,24 @@ export async function pullCopy(): Promise<CopyAnswer<ServerItem[]>> {
 }
 
 /**
+ * R-1132: the set-up weight that another account's sign-in found here (accountMeta.ts SETUP_WEIGHT_KEY). This account
+ * has a profile online: the weight goes before the two are joined, so it is never sent. No profile online: it stays.
+ * A weight that the member changed since then stays too. Only with the account really read, inside the queued job.
+ */
+async function dropOtherSetupWeight(server: readonly ServerItem[]): Promise<void> {
+  const raw = await getMeta(SETUP_WEIGHT_KEY);
+  if (!raw) return;
+  const note = parseSetupWeight(raw);
+  const hasProfile = server.some((s) => s.kind === 'u' && s.data != null);
+  await getDb().withTransactionAsync(async () => {
+    if (note && hasProfile && note.user === (await getStoredAccount())?.userId) {
+      await getDb().runAsync('DELETE FROM body_weight WHERE date_iso = ? AND weight_kg = ?', [note.day, note.kg]);
+    }
+    await setMeta(SETUP_WEIGHT_KEY, '');
+  });
+}
+
+/**
  * Bring the server copy into this phone (see the file note). The caller clears MERGE_PENDING_KEY
  * when this worked; the next scan then sends what the phone has that is newer.
  *
@@ -366,6 +386,7 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     // R-1132: a copy that is still reading stops when the phone is erased or the sign-in changes.
     if ((await copySitting()) !== sitting) return null;
     const db = getDb();
+    if (!opts.detailOnly) await dropOtherSetupWeight(server);
     // Read here, inside the job: a delete made while the copy was being read counts too.
     plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
     const done = await applyExclusive(plan);
