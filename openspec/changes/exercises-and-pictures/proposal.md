@@ -1,4 +1,4 @@
-# exercises-and-pictures: 20 new exercises and 29 more pictures (tracker F597, F603; part 1 of 3)
+# exercises-and-pictures: 20 new exercises and pictures for 30 (tracker F597, F603; part 1 of 3)
 
 ## Owner summary
 
@@ -112,7 +112,7 @@ only, and the T-bar fallback.
 ## Out of scope
 
 - Part 2: 24 own drawings (13 older exercises and 11 of the new ones).
-- Part 3: the 40 older exercises that still have no picture.
+- Part 3: the 40 older exercises that still have no current picture.
 - The other 67 exercises of F597.
 - The trainers' list and the "busy machines" count for the 20. One small later change, when at least 80% of active phones
   have the new version. The main manager decides from the version count.

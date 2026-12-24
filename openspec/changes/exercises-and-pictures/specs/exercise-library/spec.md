@@ -143,7 +143,8 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
 
 ### Requirement: Exercises show how to do them with start and end pictures
 30 more exercises SHALL show pictures: the 21 older and 8 new ones listed in design D5, and the Plate-Loaded T-Bar Row. 358 of
-422 exercises then have a picture. Every other exercise SHALL show its written steps and no empty picture frame.
+422 exercises then have a picture. Of the other 64, the 25 older ones with the old grey line drawing SHALL keep it,
+and 39 SHALL show their written steps and no empty picture frame.
 
 #### Scenario: a new picture pair
 - **WHEN** a member opens Smith Machine Romanian Deadlift
