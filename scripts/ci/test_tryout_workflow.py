@@ -88,15 +88,15 @@ class BuildCheckIgnoresLab(unittest.TestCase):
         self.push = on(load("ci.yml"))["push"]
 
     def test_branches_key(self):
-        self.assertEqual(self.push["branches"], ["**", "!lab/**", "!try/**"])
+        self.assertEqual(self.push["branches"], ["**", "!lab/**", "!try/**", "!check/**"])
         self.assertNotIn("branches-ignore", self.push)
 
     def test_shared_branches_still_match(self):
-        for b in ("main", "land/x", "preview/x", "plan/c12-x"):
+        for b in ("main", "land/x", "build/x", "preview/x", "plan/c12-x"):
             self.assertTrue(branch_matches(self.push["branches"], b), b)
 
     def test_lab_and_try_do_not(self):
-        for b in ("lab/x", "try/x", "lab/a/b"):
+        for b in ("lab/x", "try/x", "lab/a/b", "check/x"):
             self.assertFalse(branch_matches(self.push["branches"], b), b)
 
 
