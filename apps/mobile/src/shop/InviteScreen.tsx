@@ -60,7 +60,7 @@ import {
   startJoinVerify,
   useGymFirst,
 } from '@/onboarding/gymFirstApi';
-import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
+import { heldRoute, JOIN_QUIET_WORDS, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan, listCardLeft } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
@@ -251,6 +251,8 @@ export function InviteScreen() {
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
   // verify-tap-answers (D2): what is drawn: the join page until the app has left. Back and the effects read `progress`.
   const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });
+  // One wait, one title (design check, 24 Dec 2026): "Join <gym>", as on the join page before it and on the welcome page.
+  const heldTitle = shownProgress && !switching && look.state === 'found' ? JOIN_QUIET_WORDS.title(look.gym.gymName) : undefined;
 
   // join-one-journey A4 (S16): the phone closed the app while WhatsApp was open: the join she started for THIS gym comes
   // back once, with its waiting card, and goes on by itself. Not over a fresh Find my gym proof.
@@ -491,7 +493,7 @@ export function InviteScreen() {
   }, [standing, link]);
 
   return (
-    <Screen title={(quietVerified || quietFresh) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
+    <Screen title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
       {look.state === 'loading' || !hydrated || opening ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
@@ -505,7 +507,7 @@ export function InviteScreen() {
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
       ) : shownProgress && look.state === 'found' ? (
-        <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />
+        <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} title={heldTitle} />
       ) : quietVerified && code ? (
         <JoinQuiet
           code={code}

@@ -28,6 +28,7 @@ export function PayQr({ text, label, px = 220 }: { text: string; label: string; 
   return (
     <svg
       role="img"
+      data-pay-qr=""
       aria-label={label}
       width={px}
       height={px}

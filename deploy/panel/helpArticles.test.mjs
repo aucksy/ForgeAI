@@ -116,7 +116,7 @@ test('R-1180: "Needs you", the bell and the join alert say what opens, and that 
   assert.ok(text('bell-to-do-list').includes(desk));
   assert.ok(text('needs-you-alerts').includes("A tap on a line opens that person's request. If several people wait, it shows their list."));
   const join = text('alerts-when-someone-joins');
-  for (const w of ['within about 2 minutes', 'also if you chose "Once a day"', 'if their phone number is on your member list', 'every 10 minutes', 'open the person in Members']) {
+  for (const w of ['you get one alert, even if you chose "Once a day"', 'on your member list, it comes within about 2 minutes', 'waits about 5 minutes', 'only the alert for that request', 'every 10 minutes']) {
     assert.ok(join.includes(w), `the join alert article misses ${w}`);
   }
   assert.equal(matchPages('alert when someone joins my gym', 'admin')[0].id, 'alerts-when-someone-joins');
@@ -168,4 +168,10 @@ test('F220: the messaging articles name the real screens and buttons, and the ru
   assert.match(who, /Trainers never see feedback or complaints\./);
   assert.match(member, /Trainers never see feedback or a complaint\./);
   assert.doesNotMatch(who, /no Complaints button/);
+});
+
+// R-1194: the article names each way back in, with the words of the buttons on the sign-in page.
+test('the article "Forgot your PIN" names every way back in', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'forgot-pin');
+  for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
 });

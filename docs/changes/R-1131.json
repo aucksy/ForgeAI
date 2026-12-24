@@ -170,7 +170,10 @@
     "apps/mobile/test/shop/deskAskFront.test.ts",
     "apps/mobile/src/shop/inviteLanding.ts",
     "apps/mobile/test/shop/inviteLanding.test.ts",
-    "apps/mobile/test/shop/d24Freshness.test.ts"
+    "apps/mobile/test/shop/d24Freshness.test.ts",
+    "apps/mobile/src/onboarding/joinVerified.ts",
+    "apps/mobile/test/onboarding/plusWords.test.ts",
+    "apps/mobile/test/onboarding/verifyTapPages.test.ts"
   ],
   "screens": [
     "Welcome",

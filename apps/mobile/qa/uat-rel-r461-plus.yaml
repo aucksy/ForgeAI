@@ -393,7 +393,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^No gym on MettleUp has 98765 00461 on its member list\\..*"
+      FIND: "^No gym on MettleUp has 98765.00461 on its member list\\..*"
 - runFlow:
     file: sub-see.yaml
     env:

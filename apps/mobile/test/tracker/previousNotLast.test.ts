@@ -160,6 +160,7 @@ describe('R-1112 review: the muscle sheet age line', () => {
   const last = new Map<Muscle, string>([['chest', '2026-12-20']]);
   it('says when, "not trained yet" for a muscle never trained, and nothing when the days are not read', () => {
     expect(trainedText(last, 'chest', '2026-12-23')).toBe('trained 3 days ago');
+    expect(trainedText(last, 'chest', '2026-12-20')).toBe('trained less than a day ago'); // the same day: never "today"
     expect(trainedText(last, 'calves', '2026-12-23')).toBe('not trained yet');
     expect(trainedText(null, 'chest', '2026-12-23')).toBeNull();
   });

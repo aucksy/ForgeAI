@@ -205,6 +205,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "(?i)^Erase and start fresh$"
     timeout: 15000
+- takeScreenshot: rel-r1131-6b-erase-question
 # in-view: the button of Android's own question, in front of the page
 - tapOn: "(?i)^Erase and start fresh$"
 # in-view: the title at the top of the sign-in screen, behind Android's question

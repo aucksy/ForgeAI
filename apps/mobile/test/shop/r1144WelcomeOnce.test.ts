@@ -152,6 +152,35 @@ describe('R-1144: a gym welcomes a phone one time', () => {
     expect(welcomes()).toEqual(['2026-10-21']);
   });
 
+  // F599: at least 3 alerts, two of them on one day. One app may show one, whatever the hours of the joins are.
+  it.each([
+    ['early and in the evening, the same member entry', 6, 18, {}],
+    ['early and in the evening, a new member entry', 6, 18, { memberId: 'm2', memberKey: 'k2' }],
+    ['at noon and in the evening, the same member entry', 12, 18, {}],
+    ['at noon and in the evening, a new member entry', 12, 18, { memberId: 'm2', memberKey: 'k2' }],
+  ] as const)('two joins on one day, %s: one alert in all the days after it', async (_name, first, second, over) => {
+    let shown = 0;
+    const passed = () => {
+      for (const [id, v] of [...set]) {
+        if (v.date > Date.now()) continue;
+        if (v.body.startsWith('Welcome to ')) shown++;
+        set.delete(id);
+      }
+    };
+    at(20, first);
+    await join();
+    at(20, second);
+    passed();
+    await leave();
+    await join(over);
+    for (const day of [21, 22, 23]) {
+      at(day, 18);
+      passed();
+      await syncGymReminders();
+    }
+    expect(shown).toBe(1);
+  });
+
   it('another gym welcomes the phone too, and the first gym never again', async () => {
     await join();
     at(21, 18);

@@ -527,7 +527,10 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
   } finally {
     running = false;
     // R-1132: someone signed in while this copy still ran; their own copy joined this one, so it starts now.
-    const after = await copySitting().catch(() => null);
+    const after = await copySitting().catch((e: unknown) => {
+      console.warn('[copy] who is signed in could not be read after the copy', e);
+      return null;
+    });
     if (sitting && after && after !== sitting) copySoon('signed in meanwhile', 1000, { force: true });
   }
 }

@@ -1,0 +1,94 @@
+{
+  "id": "R-1194",
+  "title": "\"Ask MettleUp to call me\" on the sign-in page, for an owner with no way in (late mail to contact@)",
+  "lane": "standard",
+  "family": "SILENT-DOOR: a way to reach us that nobody sees at once",
+  "findings": [
+    "main manager, 24 Dec 2026, 04:44 IST",
+    "openspec/changes/call-me-to-sign-in"
+  ],
+  "approved_by": "main manager, 24 Dec 2026, 04:44 IST, under the night rule of the owner (23 Dec 2026, 22:20 IST): \"you're going to have to take all the decisions tonight\". The live deploy needs his own yes",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/auth/CallMe.tsx",
+    "apps/dashboard/src/crm/auth/callAsk.ts",
+    "apps/dashboard/src/crm/auth/ForgotPin.tsx",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/auth/signin.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm",
+    "apps/dashboard/e2e/r1194-call-me-uat.spec.mjs",
+    "apps/dashboard/e2e/r448-uat.spec.mjs",
+    "apps/hq/public",
+    "apps/hq/test",
+    "deploy/hq",
+    "deploy/panel/callMe.js",
+    "deploy/panel/callMe.test.mjs",
+    "deploy/panel/feedback.js",
+    "deploy/panel/worker.js",
+    "deploy/panel/helpArticles.js",
+    "scripts/feedback.py",
+    "scripts/feedback_inbox.py",
+    "docs/legal/data-flows.json",
+    "docs/system-map",
+    "docs/changes/R-1194.json",
+    "openspec/changes/call-me-to-sign-in"
+  ],
+  "screens": [
+    "Gym panel > Sign in > Forgot your PIN? > Other ways back in",
+    "HQ > Needs you",
+    "HQ > Feedback > Asks for a call"
+  ],
+  "neighbour_screens": [
+    "Gym panel > Forgot your PIN? with WhatsApp",
+    "HQ > Feedback"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the gym panel only (a web page); no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md, Impact map; every reader of the feedback table was looked at (critic find 5)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/call-me-to-sign-in/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/call-me-to-sign-in/review.md: 4 A, 6 B, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/callMe.test.mjs, deploy/hq/hq.test.mjs, needsMail.test.mjs, apps/hq/test/logic.test.mjs, test/crm/callAsk.test.ts, e2e/r1194-call-me-uat.spec.mjs: the route and the button are not in the old code"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

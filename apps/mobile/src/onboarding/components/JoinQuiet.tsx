@@ -154,6 +154,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
   const keptMobile = host === 'app' && !verified && code ? (keptProof(code)?.mobile ?? null) : null;
   // The line "You do not need WhatsApp again" and the button "Join <gym>": on both hosts, by the rule of the join itself.
   const noWhatsApp = !verified && !!code && !joinAsksWhatsApp(code, number);
+  // Design check, 24 Dec 2026: a verified number is not asked to verify again: the title is "Join <gym>". It changes one
+  // way only, so the page does not jump while she types another number.
+  const [joinFace, setJoinFace] = useState(noWhatsApp);
+  if (noWhatsApp && !joinFace) setJoinFace(true);
   useEffect(() => {
     const fill = keptNumberFill(useGymFirst.getState().number, verified?.mobile ?? keptMobile);
     if (fill) setVerifyNumber(fill);
@@ -428,7 +432,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
         )}
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }} testID={head ? 'join-quiet-back-title' : undefined}>
           {/* R-1081 F399 (D3): not verified, not back: "Verify your gym membership..." (iPhone: no Plus words, L8). */}
-          {head ? head.title : verified ? W.title(gym.gymName) : plus.verifyTitle}
+          {head ? head.title : verified || joinFace ? W.title(gym.gymName) : plus.verifyTitle}
         </WholeWordsText>
         {head ? (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-back-line">
@@ -440,7 +444,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
             <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verified}</Text>
             {W.verifiedPost}
           </Text>
-        ) : (
+        ) : joinFace && !plus.verifyAccent ? null : (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
             {plus.verifyLeadPre(gym.gymName)}
             {plus.verifyAccent ? <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verifyAccent}</Text> : null}
@@ -653,7 +657,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
         {/* D1: "Verify later" never joins (the old join-first link is gone). */}
         {!verified && onLater ? (
           <View style={{ alignItems: 'center' }}>
-            <TextLink label={JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName, { first: first.trim(), last: last.trim() })} testID="join-quiet-later" />
+            <TextLink label={noWhatsApp ? JOIN_VERIFIED_WORDS.joinLater : JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName, { first: first.trim(), last: last.trim() })} testID="join-quiet-later" />
           </View>
         ) : null}
       </View>
