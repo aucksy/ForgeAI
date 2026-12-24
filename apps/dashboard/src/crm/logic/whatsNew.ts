@@ -91,7 +91,7 @@ export function provenLinesOnly<E extends { lines: readonly Pick<AdminNewsLine, 
 }
 
 export interface AdminNewsEntry {
-  /** The day it went live, YYYY-MM-DD. Also what "seen" remembers. */
+  /** The day it went live, YYYY-MM-DD, and a letter from b on for a later deploy of the same day. Also what "seen" remembers. */
   id: string;
   lines: readonly AdminNewsLine[];
 }
@@ -101,6 +101,69 @@ export interface AdminNewsEntry {
  * R-765: a line about one kind of phone carries deviceFix and shows nowhere until proof records a real test on it.
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
+  {
+    // The second panel deploy of 24 Dec 2026 (the night of 23-24 Dec): needs 0179, 0182 and, right after it, 0192 live. The letter
+    // keeps it apart from the update of that morning, so a browser that saw that one shows this one too. Words: member-words.
+    id: '2026-12-24b',
+    lines: [
+      // R-1182 (0182)
+      {
+        text: 'When you renew a member on their page, their renewal request from the app now closes by itself.',
+      },
+      {
+        text: 'If you already did what a request asks for, "Approve" asks you before it adds anything a second time.',
+      },
+      // R-1183
+      {
+        text: 'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" now say so on that device.',
+      },
+      // R-1186
+      {
+        text: '"Fees due" no longer counts a plan that has not started. This is also true in "Your numbers" and in the Monday summary, so these numbers can go down. The money is not lost.',
+      },
+      {
+        text: 'Today and Dues now show that money apart, as "Booked, not started". It counts as due when the plan starts, or on its pay-by day.',
+        go: { label: 'Open Dues', path: '/money/dues' },
+      },
+      {
+        text: 'When you renew a member who still owes money on another plan, the form now shows that amount before you save.',
+      },
+      {
+        text: 'A member who already bought their next plan no longer shows as expiring, also when the new plan starts some days later.',
+      },
+      {
+        // R-1192 (F587, view-receipt-button).
+        text: 'Each payment in Money and on a member’s page now has “View receipt”. From there you can print the receipt or send it on WhatsApp.',
+        go: { label: 'Open Money', path: '/money' },
+      },
+      // R-1190 (F586)
+      {
+        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+      // R-1189 (F582, F583)
+      {
+        text: 'When you open a request to join, the form now starts at the step that needs you.',
+      },
+      {
+        text: "A tap on an alert about a request now opens that request, also when the admin app was open for days.",
+      },
+      // R-1191 (F588)
+      {
+        text: 'You can now remove a news line from “Latest from your members” on the Today page: tap the X on that line.',
+      },
+      // R-1235 (F569, 0192)
+      {
+        text: 'When you pay for your MettleUp plan by UPI or bank transfer, owners now get an alert as soon as MettleUp confirms the payment, or says that it could not. Before, you had to open “Pay MettleUp” to see the answer.',
+        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
+      },
+      // R-1224 (F552, 0179)
+      {
+        text: 'You now get an alert in the bell at once if MettleUp opens your records in an emergency. It says for how many minutes, and “MettleUp access” shows the reason. Before, you had to open that list to see it.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
   {
     // R-1220 (F480; owner, 23 Dec 2026: "which really broke the QR journey"): the gym link pages ask the phone itself.
     // Words: openspec/changes/phone-in-computer-mode, tasks.md 2.7.
@@ -415,7 +478,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         go: { label: 'Open Members', path: '/members' },
       },
       {
-        text: 'Your gym’s link now shows the right page on any phone or computer. On Android it opens the app or Google Play. On an iPhone it says the iPhone app is coming soon. On a computer it shows a QR code.',
+        text: 'Your gym’s link now shows the right page on any phone or computer. On Android it opens the app or Google Play. On an iPhone it opens TestFlight, Apple’s free app, to get MettleUp. On a computer it shows a QR code.',
         // R-765 (A-62): never opened on a real iPhone, so it waits until it is.
         deviceFix: { on: 'iPhone' },
       },
@@ -873,9 +936,9 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
 /** The most updates the card lists at once (the member app's "last three updates"). */
 export const SHOWN_UPDATES = 3;
 
-/** "28 Oct 2026" from "2026-10-28". PURE. */
+/** "28 Oct 2026" from "2026-10-28" (and from "2026-10-28b", the second update of that day). PURE. */
 export function newsDay(id: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(id);
+  const m = /^(\d{4})-(\d{2})-(\d{2})[b-z]?$/.exec(id);
   if (!m) return id;
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${Number(m[3])} ${months[Number(m[2]) - 1] ?? ''} ${m[1]}`;
@@ -965,26 +1028,6 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
-    // R-1235 (F569): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0192 is live. Words: member-words.
-    id: 'pending-payment-answer-alert',
-    lines: [
-      {
-        text: 'When you pay for your MettleUp plan by UPI or bank transfer, owners now get an alert as soon as MettleUp confirms the payment, or says that it could not. Before, you had to open “Pay MettleUp” to see the answer.',
-        go: { label: 'Open Pay MettleUp', path: '/settings/mettleup' },
-      },
-    ],
-  },
-  {
-    // R-1224 (F552): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0179 is live. Words: member-words.
-    id: 'pending-opened-records-alert',
-    lines: [
-      {
-        text: 'You now get an alert in the bell at once if MettleUp opens your records in an emergency. It says for how many minutes, and “MettleUp access” shows the reason. Before, you had to open that list to see it.',
-        go: { label: 'Open Help and feedback', path: '/feedback' },
-      },
-    ],
-  },
-  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',
@@ -996,47 +1039,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
-    // R-1190 (F586, invite-button-always-there): moves to ADMIN_NEWS at the first admin panel deploy with the button.
-    // Words: member-words, 24 Dec 2026.
-    id: 'pending-invite-button',
-    lines: [
-      {
-        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
-        go: { label: 'Open Invite members', path: '/settings/invite' },
-      },
-    ],
-  },
-  {
     // R-1193 (F480, invite-iphone-words): moves to ADMIN_NEWS at the first admin panel deploy with the new words.
     id: 'pending-iphone-link',
     lines: [
       {
-        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again.',
+        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again. The check-in poster shows an iPhone how to get the app too.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },
-      },
-    ],
-  },
-  {
-    // R-1191 (F588, news-line-close): moves to ADMIN_NEWS at the first admin panel deploy with the X. Words: member-words.
-    id: 'pending-news-line-close',
-    lines: [
-      {
-        text: 'You can now remove a news line from “Latest from your members” on the Today page: tap the X on that line.',
-      },
-    ],
-  },
-  {
-    // R-1189 (F582 and F583; owner, 23 Dec 2026: "did not really take me to the desired place, but just on the today
-    // section"): moves to ADMIN_NEWS at its own admin panel deploy; it waits for nothing else. Words: member-words.
-    id: 'pending-desk-side',
-    lines: [
-      {
-        text: 'When you open a request to join, the form now starts at the step that needs you.',
-      },
-      {
-        text: "A tap on an alert about a request now opens that request, also when the admin app was open for days.",
       },
     ],
   },
@@ -1119,54 +1129,6 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     lines: [
       {
         text: 'Your gym’s link page is simpler: one language at a time, and no code to type.',
-      },
-    ],
-  },
-  {
-    // R-1182 (request-done-by-hand 4.1), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
-    // 0182 is live (the first line is not true before it). Words: the table in the change's design.md.
-    id: 'pending-request-done-by-hand',
-    lines: [
-      {
-        text: 'When you renew a member on their page, their renewal request from the app now closes by itself.',
-      },
-      {
-        text: 'If you already did what a request asks for, "Approve" asks you before it adds anything a second time.',
-      },
-    ],
-  },
-  {
-    // R-1183 (offline-money-said 3.1), 23 Dec 2026: moves to ADMIN_NEWS with the first admin panel deploy that ships it (no
-    // migration). Words: the table in the change's design.md.
-    id: 'pending-offline-money-said',
-    lines: [
-      {
-        text: 'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" now say so on that device.',
-      },
-    ],
-  },
-  {
-    // R-1186 (desk-money-true 5.1), 23 Dec 2026: moves to ADMIN_NEWS with the first admin panel deploy that ships it (no
-    // migration). Words: the table in the change's design.md.
-    id: 'pending-desk-money-true',
-    lines: [
-      {
-        text: '"Fees due" no longer counts a plan that has not started. This is also true in "Your numbers" and in the Monday summary, so these numbers can go down. The money is not lost.',
-      },
-      {
-        text: 'Today and Dues now show that money apart, as "Booked, not started". It counts as due when the plan starts, or on its pay-by day.',
-        go: { label: 'Open Dues', path: '/money/dues' },
-      },
-      {
-        text: 'When you renew a member who still owes money on another plan, the form now shows that amount before you save.',
-      },
-      {
-        text: 'A member who already bought their next plan no longer shows as expiring, also when the new plan starts some days later.',
-      },
-      {
-        // R-1192 (F587, view-receipt-button).
-        text: 'Each payment in Money and on a member’s page now has “View receipt”. From there you can print the receipt or send it on WhatsApp.',
-        go: { label: 'Open Money', path: '/money' },
       },
     ],
   },

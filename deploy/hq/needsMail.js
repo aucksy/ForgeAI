@@ -12,7 +12,7 @@
 // The email holds counts only: no name, no number, no question.
 
 import { faultLines, needsLines, newGymsToCheck, STORAGE_CHECK_ACTOR } from '../../apps/hq/public/logic.js';
-import { sendAlarmMail } from './alarmMail.js';
+import { NEEDS_TAG, tellOwner } from './alarmPhones.js';
 import { rpc } from './db.js';
 import { pushDown } from './pushHealth.js';
 import { roomRecord } from './room.js';
@@ -40,7 +40,7 @@ export function needsMailOn(env) {
 }
 
 /** Is it night in India? PURE. */
-function night(nowMs) {
+export function night(nowMs) {
   const hour = new Date(nowMs + 330 * 60 * 1000).getUTCHours();
   return hour >= NIGHT.from || hour < NIGHT.to;
 }
@@ -112,8 +112,8 @@ export async function runNeedsMail(env, { fetchImpl = fetch, now = Date.now(), w
       pushAt: down ? down.since : before.pushAt,
       mailedAt: now,
     });
-    if (await sendAlarmMail(env, needsMail(lines, rose))) {
-      console.log('[needs-mail] email sent:', rose.join(', '));
+    if (await tellOwner(env, needsMail(lines, rose), { fetchImpl, now, tag: NEEDS_TAG })) {
+      console.log('[needs-mail] told:', rose.join(', '));
       return;
     }
     await wait(1100); // KV takes one write a second for one key

@@ -535,7 +535,7 @@ test('the read log line stays as before beside the WhatsApp line; both are on to
   assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
   assert.equal(needsTotal(d), 2);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /const lines = \[\.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
+  assert.match(app, /const lines = \[\.\.\.outageLines\(d && d\.outage\), \.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
 });
 
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.
