@@ -158,7 +158,7 @@ export const ALL_HELP_ARTICLES = [
       'At the desk: 1. Tap Visits. 2. Under "Check someone in", type a name or the last 4 digits of the mobile number. 3. Tap "Check in". ' +
       'You can also open the member\'s page and tap "Check in". ' +
       'Members can check themselves in: 1. In Visits, tap "Check-in QR". 2. Tap "Print poster" or "Download picture" and put it where members walk in. ' +
-      'A member scans it with the MettleUp app. The app finds them by their mobile number, so that number must be in your Members list. ' +
+      'A member scans it. A phone without the app sees how to get it. The app finds them by their mobile number, so that number must be in your Members list. ' +
       'App check-ins show in the register with an "App" tag. Two scans in one day count as one visit. ' +
       'The "Losing the habit" tab lists members who stopped coming.',
     screens: ['apps/dashboard/src/crm/ui/screens/Attendance.tsx', 'apps/dashboard/src/crm/shop/CheckInQrScreen.tsx'],

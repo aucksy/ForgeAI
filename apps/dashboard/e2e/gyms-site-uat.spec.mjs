@@ -10,6 +10,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { see } from './support.mjs';
+
 const PUB = new URL('../public/', import.meta.url);
 const CSP = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL('_headers', PUB), 'utf8'))[1];
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', css: 'text/css' };
@@ -265,3 +267,30 @@ for (const [name, path, sel, en, hi] of [
     expect(errors).toEqual([]);
   });
 }
+
+test('G6 R-1237: the member website on an iPhone says how to get the app; on Android it says nothing about it', async ({ browser }) => {
+  const UA = {
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36',
+  };
+  for (const [phone, userAgent] of Object.entries(UA)) {
+    const context = await browser.newContext({ userAgent, viewport: { width: 360, height: 800 } });
+    const page = await context.newPage();
+    const errors = await serve(page);
+    await page.goto('https://gyms.mettleup.fit/member-site/index.html');
+    const notes = page.locator('.note.ios');
+    await expect(notes).toHaveCount(2);
+    if (phone === 'android') await expect(notes.first()).toBeHidden();
+    else {
+      for (const [lang, words] of [['en', 'You are on an iPhone. The MettleUp iPhone app is a test version for now.'], ['hi', 'आप iPhone पर हैं।']]) {
+        if (lang === 'hi') await page.locator('#lang').click();
+        for (const n of await notes.all()) await expect(n).toContainText(words);
+        await see(notes.first());
+        await noSideways(page);
+        await page.screenshot({ path: `${DIR}/r1237-member-iphone-${lang}.png` });
+      }
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+});

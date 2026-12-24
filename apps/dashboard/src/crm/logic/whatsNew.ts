@@ -415,7 +415,7 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         go: { label: 'Open Members', path: '/members' },
       },
       {
-        text: 'Your gym’s link now shows the right page on any phone or computer. On Android it opens the app or Google Play. On an iPhone it says the iPhone app is coming soon. On a computer it shows a QR code.',
+        text: 'Your gym’s link now shows the right page on any phone or computer. On Android it opens the app or Google Play. On an iPhone it opens TestFlight, Apple’s free app, to get MettleUp. On a computer it shows a QR code.',
         // R-765 (A-62): never opened on a real iPhone, so it waits until it is.
         deviceFix: { on: 'iPhone' },
       },
@@ -1011,7 +1011,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     id: 'pending-iphone-link',
     lines: [
       {
-        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again.',
+        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again. The check-in poster shows an iPhone how to get the app too.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
         // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
         deviceFix: { on: 'iPhone' },

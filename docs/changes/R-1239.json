@@ -1,0 +1,82 @@
+{
+  "id": "R-1239",
+  "title": "The check-in poster shows an iPhone how to get the app",
+  "lane": "standard",
+  "family": "a page that says \"coming soon\" about something that is there",
+  "findings": [
+    "openspec/changes/checkin-poster-iphone",
+    "F595"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/assistant/planExecute.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/changes/R-1239.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "openspec/changes/checkin-poster-iphone"
+  ],
+  "screens": [
+    "Check-in poster page (/c/<code>)"
+  ],
+  "neighbour_screens": [
+    "Gym link page (/j/<code>)",
+    "App page (/app)"
+  ],
+  "touches": [
+    "join"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "a web page; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/checkin-poster-iphone/proposal.md: \"Invite members\" (R-1193) and this page; the public website waits for the App Store (order of 24 Dec 2026, 04:13)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/checkin-poster-iphone/design.md; the card of the Android page with other words"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/checkin-poster-iphone/review.md: 9 finds, all answered"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/linkPages.test.mjs: 27 pass on the laptop, 3 need the cloud"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

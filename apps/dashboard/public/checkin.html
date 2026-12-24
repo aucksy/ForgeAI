@@ -63,14 +63,16 @@
     <div class="card hide" id="getapp">
       <h2 data-t="getTitle"></h2>
       <ol>
-        <li data-t="step1"></li>
-        <li data-t="step2"></li>
-        <li data-t="step3"></li>
+        <li id="step1"></li>
+        <li id="step2"></li>
+        <li id="step3"></li>
       </ol>
       <div class="gap"></div>
-      <a class="btn ghost" id="download" href="/app" data-t="download"></a>
+      <a class="btn ghost" id="download" href="/app"></a>
       <!-- F480: a scanner's own view in which Google Play did not open. -->
       <p class="note late hide" id="by-hand"></p>
+      <!-- R-1239: an iPhone with the app sees this page only inside another app (Instagram, a scanner). -->
+      <p class="note late hide" id="have-app" data-t="haveApp"></p>
     </div>
 
     <!-- An iPhone or a computer: the front desk, once. -->
@@ -116,6 +118,14 @@
       byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then open the app and type your gym code {code} to join your gym.',
       noappTitle: 'Check in without the app',
       noappLine: 'The front desk can check you in.',
+      tf1: 'Tap the button below. It opens TestFlight, Apple\'s free app for apps that are not in the App Store yet. MettleUp needs iOS 18 or later.',
+      tf2: 'If you do not have TestFlight yet, install it first. Then come back here and tap the button again. In TestFlight, install MettleUp.',
+      tfGet: 'Get MettleUp with TestFlight',
+      as1: 'Tap the button below to open MettleUp in the App Store. It needs iOS 18 or later.',
+      as2: 'In the App Store, tap "Get" to install MettleUp.',
+      asGet: 'Get MettleUp on the App Store',
+      apple3: 'Open MettleUp and finish the first steps. Tap "Gym", tap "Type a gym code", and type your gym code {code}. Then scan this poster again with your camera to check in.',
+      haveApp: 'Do you have MettleUp already? Scan the poster with the Camera app. MettleUp then opens by itself.',
       deskTitle: 'Check in at the front desk',
       deskLineSoon: 'The iPhone app is coming soon. The front desk can check you in today.',
       deskLine: 'The front desk can check you in today.',
@@ -138,6 +148,14 @@
       byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir app kholein aur apna gym join karne ke liye gym code {code} type karein.',
       noappTitle: 'Bina app ke check in karein',
       noappLine: 'Gym ka front desk aapka check in kar dega.',
+      tf1: 'Neeche diye button par tap karein. Isse TestFlight khulega. Yeh Apple ka free app hai, un apps ke liye jo abhi App Store mein nahi hain. MettleUp ke liye iOS 18 ya usse naya chahiye.',
+      tf2: 'Agar aapke paas TestFlight nahi hai, to pehle use install karein. Phir yahan wapas aakar button par dobara tap karein. TestFlight mein MettleUp install karein.',
+      tfGet: 'TestFlight se MettleUp install karein',
+      as1: 'App Store mein MettleUp kholne ke liye neeche diye button par tap karein. Iske liye iOS 18 ya usse naya chahiye.',
+      as2: 'App Store mein "Get" par tap karke MettleUp install karein.',
+      asGet: 'App Store se MettleUp install karein',
+      apple3: 'MettleUp kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, aur apna gym code {code} type karein. Phir check in karne ke liye apne camera se yeh poster dobara scan karein.',
+      haveApp: 'Kya MettleUp pehle se aapke phone mein hai? Poster ko Camera app se scan karein. MettleUp apne aap khul jayega.',
       deskTitle: 'Front desk par check in karein',
       deskLineSoon: 'iPhone app jald aa raha hai. Aaj gym ka front desk aapka check in kar dega.',
       deskLine: 'Aaj gym ka front desk aapka check in kar dega.',
@@ -280,7 +298,9 @@
   var android = kind === 'android';
   var APP = window.__APP__ || {};
   var inApp = inOwnView(APP, kind, navigator.userAgent, !!window.chrome);
-  var STORE = typeof APP.appStore === 'string' && /^https:\/\/apps\.apple\.com\//.test(APP.appStore) ? APP.appStore : '';
+  // R-1239 (F595): where an iPhone gets the app, as on the gym's link: the App Store once it is set, else TestFlight.
+  var IPHONE = kind === 'ios' && typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
+  var STEPS = !IPHONE ? ['step1', 'step2', 'step3', 'download'] : /^https:\/\/apps\./.test(IPHONE) ? ['as1', 'as2', 'apple3', 'asGet'] : ['tf1', 'tf2', 'apple3', 'tfGet'];
   var noApp = /[?&]noapp=1/.test(location.search);
   // MettleUp (R-105): set when the MettleUp app was not on the phone; the older ForgeAI app is tried next.
   var tryOld = /[?&]try=old/.test(location.search);
@@ -312,8 +332,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
     // The gym code only here: Google Play did not open, so the app cannot get the gym from it (F480).
     $('by-hand').textContent = t('byHand', { code: gym ? gym.joinCode : '' });
-    // "The iPhone app is coming soon" only while the iPhone app is not in the App Store.
-    $('desk-line').textContent = t(STORE ? 'deskLine' : 'deskLineSoon');
+    ['step1', 'step2', 'step3', 'download'].forEach(function (id, i) { $(id).textContent = t(STEPS[i], { code: gym ? gym.joinCode : '' }); });
+    // "The iPhone app is coming soon" only on an iPhone, and only while there is no way to get it.
+    $('desk-line').textContent = t(kind === 'ios' && !IPHONE ? 'deskLineSoon' : 'deskLine');
     // textContent only: a gym's name is never read as HTML.
     var title = bad ? t('badTitle') : gym ? t('title', { gym: gym.gymName }) : t('start');
     $('title').textContent = title;
@@ -364,8 +385,10 @@
     drawWords();
     // Chrome may want a tap for this one; then the button does it.
     if (android && tryOld && !noApp && !inApp) location.replace(oldApp);
-    if (!android) { show('open', false); show('noapp-card', false); show('notandroid', true); }
+    if (!android) show('notandroid', true);
     else if (noApp) getAppFirst();
+    // An iPhone without the app (with it, the poster opens the app and not this page): how to get it, then the desk.
+    if (IPHONE) { getAppFirst(); show('have-app', true); $('download').href = IPHONE; }
     if (inApp) armOwnView(g.joinCode);
   }
 
@@ -395,10 +418,13 @@
   }
 
   drawWords();
+  // Not Android: the app button is for Android only, so it never stands there while the gym is still read.
+  if (!android) { show('open', false); show('noapp-card', false); }
   if (!code) { render(null); return; }
   if (window.__GYM__ !== undefined) { render(window.__GYM__); return; }
-  fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })
-    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+  var slow = new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, 10000); });
+  Promise.race([slow, fetch(API, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) })
+    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })])
     .then(function (g) { render(g && g.gymName ? g : null); })
     .catch(function () { show('found', false); show('offline', true); });
 })();

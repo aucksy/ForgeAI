@@ -173,12 +173,16 @@ function phonePage() {
   return new Function(...Object.keys(g), `${phoneText('join.html')}; return { phoneKind, inOwnView, playAppLinks };`)(...Object.values(g));
 }
 
+const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const UA_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 const X11_NAME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36';
 /**
  * The page's WHOLE script in the made-up browser, with its own times and addresses: an Android phone whose browser says that
  * it is a computer. chrome false = a scanner's own view. `tap(id)` returns true when the page itself stopped the link.
  */
-function openPage(file, path, { chrome = false, focus = true, ua = X11_NAME, app = {} } = {}) {
+function openPage(file, path, opts = {}) {
+  const { chrome = false, focus = true, ua = X11_NAME, platform = 'Linux armv81', app = {} } = opts;
+  const gym = 'gym' in opts ? opts.gym : { gymName: 'Shakti Gym', joinCode: 'QA0002' };
   const b = madeUpBrowser({ focus });
   const html = page(file);
   const els = {};
@@ -203,11 +207,11 @@ function openPage(file, path, { chrome = false, focus = true, ua = X11_NAME, app
   const went = [];
   const url = new URL(path, 'https://app.mettleup.fit');
   const location = { pathname: url.pathname, search: url.search, origin: url.origin, host: url.host, replace: (a) => went.push(a), set href(a) { went.push(a); } };
-  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: { gymName: 'Shakti Gym', joinCode: 'QA0002' } });
+  Object.assign(b.globals.window, { chrome: chrome ? {} : undefined, matchMedia: () => ({ matches: true }), __APP__: app, __GYM__: gym });
   const g = {
     ...b.globals,
     location,
-    navigator: { userAgent: ua, platform: 'Linux armv81', maxTouchPoints: 5, language: 'en-IN', languages: ['en-IN'] },
+    navigator: { userAgent: ua, platform, maxTouchPoints: 5, language: 'en-IN', languages: ['en-IN'] },
     screen: { width: 412, height: 915 },
     localStorage: { getItem: () => null, setItem() {} },
     fetch: () => new Promise(() => {}),
@@ -398,6 +402,45 @@ test('F480 the other taps: their own addresses and times (D7, D9, D10)', () => {
   p.at(3200);
   assert.equal(p.shown('by-hand'), true, 'how to install by hand, in place of leaving the page');
   assert.deepEqual(p.went, []);
+});
+
+test('R-1239 (F595) the check-in page on an iPhone: how to get the app, with the gym code, then the desk; nothing opens by itself', () => {
+  const TF = 'https://testflight.apple.com/join/g6kf32E3';
+  const STORE = 'https://apps.apple.com/app/id1';
+  const open = (iphone, ua = UA_IPHONE) => openPage('checkin.html', '/c/QA0002', { ua, app: { iphone } });
+  let p = open(TF);
+  assert.deepEqual(['getapp', 'notandroid', 'noapp-card', 'open'].map(p.shown), [true, true, false, false]);
+  assert.equal(p.els.download.href, TF);
+  assert.equal(p.els.download.textContent, 'Get MettleUp with TestFlight');
+  assert.match(p.els.step1.textContent, /TestFlight, Apple's free app/);
+  assert.match(p.els.step2.textContent, /come back here and tap the button again/, 'a TestFlight that is new is empty: the link must be tapped again');
+  assert.match(p.els.step3.textContent, /"Type a gym code", and type your gym code QA0002\. Then scan this poster again/);
+  assert.equal(p.shown('have-app'), true);
+  assert.equal(p.els['desk-line'].textContent, 'The front desk can check you in today.');
+  assert.deepEqual(p.went, []);
+  p = open(STORE);
+  assert.equal(p.els.download.href, STORE);
+  assert.equal(p.els.download.textContent, 'Get MettleUp on the App Store');
+  assert.doesNotMatch(['step1', 'step2', 'step3'].map((id) => p.els[id].textContent).join(' '), /TestFlight/);
+  // No way to get it yet, or a wrong address: the old line, and no steps.
+  for (const none of ['', undefined, 'https://evil.example/join/x', 'https://testflight.apple.com.evil.example/join/x']) {
+    p = open(none);
+    assert.equal(p.shown('getapp'), false);
+    assert.equal(p.els['desk-line'].textContent, 'The iPhone app is coming soon. The front desk can check you in today.');
+  }
+  // An iPad and an iPhone in computer mode call themselves a Macintosh: touch gives them away.
+  p = openPage('checkin.html', '/c/QA0002', { ua: UA_MAC, platform: 'MacIntel', app: { iphone: TF } });
+  assert.deepEqual([p.shown('getapp'), p.els.download.href], [true, TF]);
+  // A wrong poster, and a gym server that does not answer: the page of before, no steps, and never the Android button.
+  p = openPage('checkin.html', '/c/QA0002', { ua: UA_IPHONE, app: { iphone: TF }, gym: null });
+  assert.deepEqual([p.shown('none'), p.shown('found')], [true, false]);
+  p = openPage('checkin.html', '/c/QA0002', { ua: UA_IPHONE, app: { iphone: TF }, gym: undefined });
+  assert.deepEqual(['open', 'noapp-card', 'getapp'].map(p.shown), [false, false, false], 'while the gym is still read');
+  // Android keeps Google Play, also when the server names the iPhone's address.
+  p = openPage('checkin.html', '/c/QA0002?noapp=1', { app: { iphone: TF } });
+  assert.match(p.els.step1.textContent, /Google Play/);
+  assert.equal(p.shown('have-app'), false);
+  assert.match(p.els.download.href, /^https:\/\/play\.google\.com|^market:|^intent:/);
 });
 
 test('F480 a scanner\'s own view never points at the https address of Google Play, also after the help opened', () => {
@@ -612,7 +655,7 @@ test('R-911 the WhatsApp and search preview of the gym link: "Join <gym> on Mett
   }
 });
 
-test('R-911 the check-in page is told the visitor\'s kind and the stores (its iPhone line follows the App Store)', async () => {
+test('R-911 the check-in page is told the visitor\'s kind and the stores (an iPhone sees where to get the app)', async () => {
   const rt = runtime();
   try {
     await get('/c/QA0002', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1');
@@ -622,7 +665,7 @@ test('R-911 the check-in page is told the visitor\'s kind and the stores (its iP
   }
 });
 
-test('R-1080 F398 the TestFlight link reaches iPhones only from /j/ and /app: the check-in page still draws, still "App Store coming soon"', async () => {
+test('R-1239 (F595) an iPhone that scans the check-in poster gets the page, with the TestFlight link in it; the gym link goes straight there', async () => {
   const rt = runtime();
   const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1';
   const tfEnv = { ...env, IPHONE_TEST_URL: 'https://testflight.apple.com/join/g6kf32E3' };
@@ -631,7 +674,7 @@ test('R-1080 F398 the TestFlight link reaches iPhones only from /j/ and /app: th
     const res = await worker.fetch(new Request('https://app.mettleup.fit/c/QA0002', { headers: { 'User-Agent': iphone } }), tfEnv, { waitUntil() {} });
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('Location'), null);
-    assert.ok(rt.seen.appended.some((x) => x.startsWith('<script>window.__APP__=') && x.includes('"device":"ios"') && x.includes('"appStore":""')));
+    assert.ok(rt.seen.appended.some((x) => x.startsWith('<script>window.__APP__=') && x.includes('"device":"ios"') && x.includes('"appStore":""') && x.includes('"iphone":"https://testflight.apple.com/join/g6kf32E3"')));
     const join = await worker.fetch(new Request('https://app.mettleup.fit/j/QA0002', { headers: { 'User-Agent': iphone } }), tfEnv, { waitUntil() {} });
     assert.equal(join.status, 302);
     assert.equal(join.headers.get('Location'), 'https://testflight.apple.com/join/g6kf32E3');
