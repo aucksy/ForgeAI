@@ -48,6 +48,7 @@ import {
   dropHeldJoin,
   holdSwitch,
   joinedPageClosed,
+  keepTryingShown,
   letGoIfGone,
   keptProof,
   keptProofEnds,
@@ -372,6 +373,8 @@ export function InviteScreen() {
       // F475: off the "no longer joined" card: the phone lets that gym go, as "Skip for now" does.
       if (mine && !redrawn) letGoIfGone();
       if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+      // R-1140: the join is finished and only the link is owed: it ends here as with Back, and the tries go on.
+      if (mine && !redrawn && keepTryingShown()) clearJoined();
     };
   }, [code]);
 
