@@ -93,7 +93,7 @@ def resolve(pts, chart, P, N, S, E):
     return out
 
 
-def pictures(primary, secondary, P, N, S, E, border=.0011, fibre=.0008):
+def pictures(primary, secondary, P, N, S, E, border=float(os.environ.get("FA_BORDER", .0018)), fibre=.0008):
     """(trunk picture, arm picture), float (h, w, 3), first row = lowest y"""
     lit = {MUSCLE_OF[k]: c for c, ks in ((0, primary), (1, secondary)) for k in ks if k in MUSCLE_OF}; res = []
     for chart, B in (("trunk", TR), ("arm", AR)):

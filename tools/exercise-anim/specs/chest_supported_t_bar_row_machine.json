@@ -4,12 +4,12 @@
  "style": "muscle",
  "primary": [
   "upper_back",
-  "lats"
+  "lower_traps"
  ],
  "secondary": [
+  "lats",
   "rear_delts",
-  "biceps",
-  "lower_traps"
+  "biceps"
  ],
  "grip_fit": {
   "r": 0.016,
