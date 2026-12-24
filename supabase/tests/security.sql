@@ -104,6 +104,8 @@ declare
     'member_not_on_list','member_relink','member_join_ticket','self_join_ticket',
     -- 0167 R-1082: "Ask the desk to add me" (checks the member key itself via _member; acts only on her own proven pending number at her own gym, limited to 3 asks a day).
     'member_ask_desk',
+    -- 0190 R-1135: the photo with that request, to send and to remove (each checks the member key itself via _member; only her own open request at her own gym, 5 pictures a day; neither ever answers with a photo).
+    'member_desk_photo','member_desk_photo_remove',
     -- 0148 R-950: the join photo for the admin app's Enquiries (checks the owner or staff key first; answers only that gym's own enquiry's photo, or nothing).
     'owner_join_photo',
     -- 0155 R-1000: "Set up your gym" ticks kept with the gym (read: any key of the gym; save: the OWNER key only, a desk key gets OWNER_ONLY; step names and yes/no values only).

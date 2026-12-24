@@ -91,6 +91,20 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
      `coalesce(m.roster_id, _sure_roster(m.gym_id, _norm_phone(m.checkin_phone), m.name, true))`.
 9. `keep_rules` row `join_photos`: 30 days stays; `notice_line` becomes the new row of the notice (E1).
 
+**Decided in the build of N (24 Dec 2026), where the text above was silent:**
+
+- A photo whose length is not a multiple of four is `BAD_PHOTO` too: the copy for the member record is decoded later and must not fail.
+- A key that nobody has raises `BAD_KEY`, as in every member call. `member_desk_photo_remove` also answers `NO_GYM` after she left.
+- `member_desk_photo` looks again if she left after it got the gym's lock, so a photo is never stored for a member who just left.
+- `_desk_photo_drop` returns at once, without the gym's lock, for a member who never asked the desk: most people who leave.
+  It clears `photoAt` on all her open requests (after a reinstall there can be two), not only on the newest.
+- `photoAt` is the clock at that moment, not the start of the call: it always changes, so the panel reads again.
+- Trigger 6 is `_desk_photo_on_request`, trigger 5 `_desk_photo_on_left`. Both and `_desk_photo_drop` write a caught error down with
+  `_fault` (0191), whichever of the two files is live first.
+- In `member_account_delete` a photo that cannot be deleted stops the delete, and she can try again: never "deleted" with a photo left.
+- "Safe to run twice" is proven in CI: the test names the file in `-- RERUN:`, and `scripts/ci/db_checks.sh` runs it again first.
+- 0125, 0167 or 0175 run again bring back an old body: run N again after them.
+
 ## The desk's form: the order of the calls
 
 `ConvertFlow` gives `MemberFormSheet` two new values, only for a desk request: `enquiryId` and `serverCopiesPhoto`.

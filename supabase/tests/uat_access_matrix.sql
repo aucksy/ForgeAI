@@ -184,6 +184,23 @@ begin
      $q$update public.profiles set role = 'owner' where id = {PMA}$q$,
      $q$(select role from public.profiles where id = {PMA}) = 'owner'$q$,
      'pMemberA=deny:PERM'),
+    -- 0190 (R-1135): the photo with "Ask the desk to add me": her own key only; a gym's key never sends or removes one.
+    ('member', 'C (photo with the desk request)', 'member_desk_photo',
+     $q$with e as (insert into public.crm_records(gym_id, kind, id, data, version)
+         select m.gym_id, 'enquiry', 'a-ask', jsonb_build_object('name', 'UAT App A', 'status', 'open', 'deskAsk', jsonb_build_object('at', 1, 'appMember', m.member_id::text)), 1
+           from public.gym_members m where m.key_hash = public._hash_key('uat-am-member-a') returning gym_id, id)
+       select count(*) from e$q$,
+     $q$select public.member_desk_photo({K}, '/9j/' || repeat('A', 396))$q$,
+     $q$exists (select 1 from public.join_photos where gym_id = {GA} and enquiry_id = 'a-ask')$q$,
+     'memberA=allow anon=deny:BAD_KEY deskA=deny:BAD_KEY ownerA=deny:BAD_KEY ownerB=deny:BAD_KEY'),
+    ('member', 'D (photo with the desk request)', 'member_desk_photo_remove',
+     $q$with e as (insert into public.crm_records(gym_id, kind, id, data, version)
+         select m.gym_id, 'enquiry', 'a-ask', jsonb_build_object('name', 'UAT App A', 'status', 'open', 'deskAsk', jsonb_build_object('at', 1, 'appMember', m.member_id::text)), 1
+           from public.gym_members m where m.key_hash = public._hash_key('uat-am-member-a') returning gym_id, id)
+       insert into public.join_photos(gym_id, enquiry_id, photo) select e.gym_id, e.id, '/9j/' || repeat('A', 396) from e$q$,
+     $q$select public.member_desk_photo_remove({K})$q$,
+     $q$not exists (select 1 from public.join_photos where gym_id = {GA} and enquiry_id = 'a-ask')$q$,
+     'memberA=allow anon=deny:BAD_KEY deskA=deny:BAD_KEY ownerA=deny:BAD_KEY ownerB=deny:BAD_KEY'),
     -- ======================================================== plan
     ('plan', 'C', 'crm_push', null,
      $q$select public.crm_push({K}, {V}, '[{"k":"plan","id":"x-plan","d":{"name":"Free","priceP":0}}]'::jsonb)$q$,

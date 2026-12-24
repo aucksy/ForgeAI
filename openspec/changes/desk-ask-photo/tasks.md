@@ -21,7 +21,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
 
 ## A. Database (supabase)
 
-- [ ] A1 Test first: `supabase/tests/<N>_desk_ask_photo.sql`, in the form of `0167_desk_ask.sql`. Cases:
+- [x] A1 (written; CI has not run it yet) Test first: `supabase/tests/<N>_desk_ask_photo.sql`, in the form of `0167_desk_ask.sql`. Cases:
   - **Calls:** a photo with an open request is stored and `photoAt` is set; the same photo again counts nothing; the 6th different
     photo of a day = TOO_MANY and the 5th stays; 80,001 characters, a PNG and empty text = BAD_PHOTO; no request = NO_REQUEST;
     closed = DECLINED; joined = JOINED for send and remove, and `gym_member_photos` is unchanged; `noPhoto` = NO_PHOTO; the gym's
@@ -34,7 +34,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
     "Become a member" request with a photo is untouched; a forced error in the copy keeps the desk's save AND the request photo.
   - **Answers:** `member_ask_desk` has `photo` false, then true, null with `noPhoto`; `askedAt` is the same in a second ask of the same
     request and new in a new request; `member_membership` has `deskAsk.photo`; all other answers are the same as before.
-- [ ] A2 `supabase/migrations/<N>_desk_ask_photo.sql`: design.md "Database step N", points 1 to 9; proof: test A1, run two times.
+- [x] A2 (written, NOT live; CI has not run it yet) `supabase/migrations/<N>_desk_ask_photo.sql`: design.md "Database step N", points 1 to 9; proof: test A1, run two times.
   Head: what, why, "NOT APPLIED LIVE", undo.
 - [ ] A3 Run again in CI: tests 0032, 0043, 0125, 0136, 0144, 0151, 0165, 0167, 0169, 0951, `supabase/tests/security.sql` and
   `supabase/tests/uat_access_matrix.sql` (add the 2 member functions to the lists of both), the restore drill.

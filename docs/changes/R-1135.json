@@ -64,10 +64,11 @@
     "docs/qa/live-db-changes.txt",
     "docs/release/live-db.json",
     "docs/system-map/features.json",
+    "scripts/ci/db_checks.sh",
     "scripts/ci/qa_shards.py",
     "scripts/ci/release_areas.json",
-    "supabase/migrations/N_desk_ask_photo.sql",
-    "supabase/tests/N_desk_ask_photo.sql",
+    "supabase/migrations/0190_desk_ask_photo.sql",
+    "supabase/tests/0190_desk_ask_photo.sql",
     "supabase/tests/security.sql",
     "supabase/tests/uat_access_matrix.sql"
   ],
