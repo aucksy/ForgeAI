@@ -14,6 +14,7 @@ import { useCrm } from '../../store';
 import { formatDay } from '../../logic/dates';
 import { computeEndDate } from '../../logic/membership';
 import { formatINR, parseCount, parseRupeeInput } from '../../logic/money';
+import { durationLabel } from '../../logic/planLength';
 import { starterPlans } from '../../data/demo';
 import { t } from '../../lang/lang';
 import { cleanTrainer, isPtPlan, PT_MAX_SESSIONS, ptPlanLine } from '../../logic/pt';
@@ -246,12 +247,6 @@ function PlanRow({
       {edit}
     </div>
   );
-}
-
-function durationLabel(unit: DurationUnit, count: number): string {
-  if (unit === 'day') return count === 1 ? t('1 day') : t('{n} days', { n: count });
-  if (count === 12) return t('12 months (1 year)');
-  return count === 1 ? t('1 month') : t('{n} months', { n: count });
 }
 
 function PlanSheet({

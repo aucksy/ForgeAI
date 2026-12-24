@@ -15,7 +15,7 @@ import { useCrm } from '../../store';
 import { formatDay, relativeDay } from '../../logic/dates';
 import { compareByAttention, STATE_LABEL, stateTone } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
-import { emptyMembersCase, formatPhone, initials, matchesQuery } from '../../logic/members';
+import { emptyMembersCase, formatPhone, initials, matchesQuery, numberHit } from '../../logic/members';
 import { isPtMembership, ptEndingMemberIds } from '../../logic/pt';
 import { activeBatches, ALL_BATCHES, countWithoutBatch, inBatch, listBatches, memberBatch, NO_BATCH } from '../../logic/batches';
 import type { MemberState, MemberView } from '../../types';
@@ -597,8 +597,7 @@ function MemberCardBody({ view, today, appText }: { view: MemberView; today: str
 function matchesAppQuery(m: AppMember, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && (m.phone ?? '').replace(/\D/g, '').includes(digits)) return true;
+  if (numberHit(m.phone ?? '', q)) return true;
   return m.name.toLowerCase().includes(q);
 }
 

@@ -360,6 +360,23 @@ export function findDuplicatePhone(
 // ---------------------------------------------------------------- search
 
 /**
+ * Is what the desk typed part of this stored number? One rule for every page that finds a person by number
+ * (desk-day-fixes, 24 Dec 2026: "098765 43210" pasted from a phone found nobody). Fewer than 3 digits never match.
+ * A 0, +91 or 0091 in front does not matter. "0123" and "0987" look for these 4 digits only: receipt numbers end like this, and "123"
+ * would find people who have nothing to do with it. PURE.
+ */
+export function numberHit(stored: string, query: string): boolean {
+  const d = onlyDigits(query);
+  if (d.length < 3) return false;
+  const has = onlyDigits(stored);
+  const tries = [d];
+  if (/^0[6-9]\d{4,}$/.test(d)) tries.push(d.slice(1));
+  if (d.length >= 12 && d.startsWith('00')) tries.push(d.slice(2));
+  if (d.length >= 11) tries.push(d.slice(-10));
+  return tries.some((x) => has.includes(x));
+}
+
+/**
  * Does this member match what the owner typed? Matches on name (any word prefix)
  * and on phone digits, so both "riya" and the last four digits of a number find
  * the same person — the two things a front desk actually searches by.
@@ -368,8 +385,7 @@ export function matchesQuery(member: Member, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
 
-  const digits = q.replace(/\D/g, '');
-  if (digits.length >= 3 && phoneDigits(member.phone).includes(digits)) return true;
+  if (numberHit(member.phone, q)) return true;
 
   const name = member.fullName.toLowerCase();
   if (name.includes(q)) return true;

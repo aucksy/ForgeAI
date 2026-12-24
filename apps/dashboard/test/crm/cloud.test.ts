@@ -15,6 +15,7 @@ import {
 } from '../../src/crm/data/cloud';
 import { emptySnapshot, normalizeSnapshot } from '../../src/crm/data/local';
 import { rowsToRecords } from '../../src/crm/data/savedCopy';
+import { LATE_SAVE_WORDS } from '../../src/crm/logic/deskAsk';
 import type { MemberDraft, PlanDraft } from '../../src/crm/types';
 import { openTerm } from './fixtures';
 
@@ -488,5 +489,42 @@ describe('createMembers online (the import)', () => {
     await deskA.createMember(many(1, 5)[0]!);
     await expect(deskB.createMembers(many(10))).rejects.toBeInstanceOf(DuplicatePhoneError);
     expect((await new CloudCrmData('k', server).load()).members).toHaveLength(1);
+  });
+});
+
+describe('desk-day-fixes: a new day for an enquiry whose first save got no answer', () => {
+  const start = async () => {
+    const server = new FakeServer();
+    const desk = new CloudCrmData('k', server, { wait: async () => undefined });
+    const draft = { name: 'Kiran', phone: '+919829011114', source: 'walk-in', interest: null, notes: null, followUpOn: TODAY };
+    const kiran = await desk.createEnquiry(draft as unknown as Parameters<typeof desk.createEnquiry>[0]);
+    const saves = server.pushes;
+    server.offline = 3; // the push and both resends never reach the server
+    await expect(desk.updateEnquiry(kiran.id, { followUpOn: '2026-10-17' })).rejects.toThrow(/internet/);
+    const day = async () => (await new CloudCrmData('k', server).load()).enquiries.find((e) => e.id === kiran.id)?.followUpOn;
+    expect(await day()).toBe(TODAY);
+    return { server, desk, kiran, saves, day };
+  };
+
+  it('the save gets no answer and the desk taps the same day again', async () => {
+    const { server, desk, kiran, saves, day } = await start();
+    await expect(desk.updateEnquiry(kiran.id, { followUpOn: '2026-10-17' })).resolves.toMatchObject({ id: kiran.id, followUpOn: '2026-10-17' });
+    expect(await day()).toBe('2026-10-17');
+    expect(server.pushes).toBe(saves + 1);
+  });
+
+  it('the save gets no answer and the desk taps another day', async () => {
+    const { desk, kiran, day } = await start();
+    await expect(desk.updateEnquiry(kiran.id, { followUpOn: '2026-10-15' })).rejects.toThrow(LATE_SAVE_WORDS);
+    expect(await day()).toBe('2026-10-17');
+    await desk.updateEnquiry(kiran.id, { followUpOn: '2026-10-15' });
+    expect(await day()).toBe('2026-10-15');
+  });
+
+  it('the page sent the first save by itself, then the same day is tapped: no error', async () => {
+    const { desk, kiran, day } = await start();
+    await desk.refresh();
+    expect(await day()).toBe('2026-10-17');
+    await expect(desk.updateEnquiry(kiran.id, { followUpOn: '2026-10-17' })).resolves.toMatchObject({ followUpOn: '2026-10-17' });
   });
 });

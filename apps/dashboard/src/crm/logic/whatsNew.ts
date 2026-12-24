@@ -1061,6 +1061,15 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-day-fixes (R-1198): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: member-words.
+    id: 'pending-desk-day-fixes',
+    lines: [
+      { text: 'An Excel import now shows each new plan with its length before you add the list.' },
+      { text: 'An archived member who buys a plan is back in your Members list.' },
+      { text: 'After you tap Call or WhatsApp on an enquiry, pick a day to call again.' },
+    ],
+  },
+  {
     // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
     // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
     id: 'pending-receipt-link',

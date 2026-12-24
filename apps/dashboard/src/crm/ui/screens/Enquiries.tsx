@@ -46,6 +46,7 @@ import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
 import { deskAskBeforeSave, deskAskOf, markEnquiryJoined, markJoinedLater } from '../../logic/deskAsk';
 import { OFFLINE_SAVE_WORDS } from '../../data/cloud';
+import { useOffline } from '../offlineContext';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
 import { usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
 import {
@@ -139,6 +140,9 @@ export function EnquiriesScreen({
   const [query, setQuery] = useState(find ?? '');
   const [adding, setAdding] = useState(Boolean(startAdding));
   const [rescheduling, setRescheduling] = useState<Enquiry | null>(null);
+  // desk-day-fixes: the "Call again" box opened by itself, after a tap on Call or WhatsApp.
+  const [afterContact, setAfterContact] = useState(false);
+  const { offline } = useOffline();
   const [converting, setConverting] = useState<Enquiry | null>(null);
   // R-978: Decline on a request (app or web page), with its reason, note and the money tick.
   const [declining, setDeclining] = useState<Enquiry | null>(null);
@@ -360,7 +364,18 @@ export function EnquiriesScreen({
               today={today}
               gymName={snapshot.gym.name}
               onConvert={() => setConverting(e)}
-              onReschedule={() => setRescheduling(e)}
+              onReschedule={() => {
+                setAfterContact(false);
+                setRescheduling(e);
+              }}
+              onContacted={
+                asksNextDay(e, today) && !offline
+                  ? () => {
+                      setAfterContact(true);
+                      setRescheduling(e);
+                    }
+                  : undefined
+              }
               onLost={() => void markLost(e)}
               onDecline={() => setDeclining(e)}
               onReopen={() => void reopen(e)}
@@ -383,7 +398,7 @@ export function EnquiriesScreen({
       )}
 
       {adding && <AddEnquirySheet onClose={() => setAdding(false)} />}
-      {rescheduling && <FollowUpSheet enquiry={rescheduling} onClose={() => setRescheduling(null)} />}
+      {rescheduling && <FollowUpSheet enquiry={rescheduling} afterContact={afterContact} onClose={() => setRescheduling(null)} />}
       {declining && (
         <DeclineFlow
           enquiry={declining}
@@ -537,6 +552,16 @@ function EmptyEnquiries({ filter, total, action }: { filter: EnquiryFilter; tota
 
 // ---------------------------------------------------------------- one row
 
+/**
+ * desk-day-fixes: after a call to a person who is due, the page asks for the next day. Not for a request from the app or
+ * the web page (Approve and Decline are its next step), nor for "Ask the desk to add me". PURE.
+ */
+function asksNextDay(e: Enquiry, today: string): boolean {
+  if (e.status !== 'open' || selfJoinOf(e) !== null || deskAskOf(e) !== null) return false;
+  const bucket = enquiryBucket(e, today);
+  return bucket === 'overdue' || bucket === 'today';
+}
+
 function EnquiryRow({
   enquiry: e,
   first,
@@ -545,6 +570,7 @@ function EnquiryRow({
   gymName,
   onConvert,
   onReschedule,
+  onContacted,
   onLost,
   onDecline,
   onReopen,
@@ -563,6 +589,8 @@ function EnquiryRow({
   gymName: string;
   onConvert: () => void;
   onReschedule: () => void;
+  /** Call or WhatsApp was tapped for a person who is due: ask for the next day. */
+  onContacted?: () => void;
   onLost: () => void;
   /** R-978: Decline, for a "Become a member" request (app or web page) in place of "Not interested". */
   onDecline: () => void;
@@ -723,13 +751,14 @@ function EnquiryRow({
         {/* F208: a visitor who only chatted left no number: nothing to call yet. */}
         {!numberless && (
           <>
-            <a href={`tel:+${phoneDigits(e.phone)}`} style={linkButton} aria-label={`Call ${e.name}`}>
+            <a href={`tel:+${phoneDigits(e.phone)}`} onClick={onContacted} style={linkButton} aria-label={`Call ${e.name}`}>
               Call
             </a>
             <a
               href={whatsAppHref(followUpMessage(e, { name: gymName }), e.phone)}
               target="_blank"
               rel="noreferrer"
+              onClick={onContacted}
               style={linkButton}
               aria-label={`WhatsApp ${e.name}`}
             >
@@ -1011,9 +1040,10 @@ function QuickPicks({ today, value, onPick }: { today: string; value: string; on
 
 // ---------------------------------------------------------------- follow-up date
 
-function FollowUpSheet({ enquiry, onClose }: { enquiry: Enquiry; onClose: () => void }) {
+function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: Enquiry; afterContact?: boolean; onClose: () => void }) {
   const { today, updateEnquiry } = useCrm();
-  const [custom, setCustom] = useState(enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
+  // After a call the box starts empty: today's date would change nothing.
+  const [custom, setCustom] = useState(!afterContact && enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -1054,7 +1084,12 @@ function FollowUpSheet({ enquiry, onClose }: { enquiry: Enquiry; onClose: () => 
       }
     >
       <p style={{ margin: `${space.sm}px 0 0`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-        Pick a day. One tap saves it.
+        {afterContact
+          ? t(
+              'After you contact {name}, pick a day to call again. One tap saves it. If they want to join, or they said no, tap Cancel and use the buttons beside their name.',
+              { name: enquiry.name },
+            )
+          : 'Pick a day. One tap saves it.'}
       </p>
       <div style={{ ...actionsGrid, marginTop: space.md }}>
         {followUpPicks(today).map((p) => (
