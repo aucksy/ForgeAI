@@ -53,8 +53,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -469,7 +472,14 @@ private fun DoneButton(px: Px, ambient: Boolean, enabled: Boolean, onClick: () -
       .border(px.dp(2f), line, CircleShape)
       .then(if (enabled && !ambient) Modifier.clickable(onClick = onClick) else Modifier)
       // R-674 item 11: the check mark had no spoken name.
-      .semantics { contentDescription = WatchCopy.DONE }
+      .semantics {
+        contentDescription = WatchCopy.DONE
+        // R-1179: a grey Done is still a button for a screen reader, one that is off. The dim screen has no buttons.
+        if (!ambient) {
+          role = Role.Button
+          if (!enabled) disabled()
+        }
+      }
       .testTag("done"),
     contentAlignment = Alignment.Center,
   ) {
@@ -631,7 +641,8 @@ private fun NextSetScreen(
     val saved = LogFlow.showSaved(ui, now)
     val lh = if (tight) 1.1f else 1.25f
     // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
-    val tipHere = LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)
+    // R-1179: it gives its line to "Saving…", as Previous does, so nothing moves.
+    val tipHere = !sending && LogMath.showsTip(dialTip, card.setLabel, e, adjust, ambient)
     // R-674 e: a grey Done says what it needs ("Set reps first"). The line sits here, over the boxes it names:
     // under the round Done the screen's edge would cut it.
     // Review fix: the missing line wins over "Turn the crown" (the pick now stays, so a grey Done would otherwise
@@ -640,6 +651,7 @@ private fun NextSetScreen(
     val need = if (sending) null else LogMath.missing(e, w, r) ?: LogMath.onPhone(snap)
     val hint = adjust != Adjust.NONE && !ambient
     val sub = when {
+      sending -> WatchCopy.SAVING
       need != null -> need
       hint -> LogMath.crownHint(adjust, e)
       tipHere -> ""
@@ -658,7 +670,8 @@ private fun NextSetScreen(
       }
       KindLine(px, isNew, kind, small, lh, if (ambient) ink.grey else ink.acc, ink.ink, ink.grey)
       if (tipHere && !(saved && sub.isEmpty())) {
-        Line(WatchCopy.DIAL_TIP, px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 360f, tag = "dialTip", minSize = 14f)
+        // R-1179: 392 px, because the glass has 405 px at the highest place of this line.
+        Line(WatchCopy.dialTip(e), px, small, FontWeight.SemiBold, ink.ink, lineHeight = lh, maxWidth = 392f, tag = "dialTip", minSize = 14f)
       }
       if (saved) {
         // The chip stands out of its line a little, so nothing moves when it comes and goes: its own box is 0 high.
@@ -669,8 +682,9 @@ private fun NextSetScreen(
           }
         }
       } else if (sub.isNotEmpty()) {
-        val loud = hint || need != null
-        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = lh, tabular = true, maxWidth = 360f, tag = if (need != null) "missing" else "previous")
+        val loud = !sending && (hint || need != null)
+        val tag = if (sending) "saving" else if (need != null) "missing" else "previous"
+        Line(sub, px, small, if (loud) FontWeight.Bold else FontWeight.Medium, if (loud) ink.acc else ink.grey, lineHeight = lh, tabular = true, maxWidth = 360f, tag = tag)
       } else if (!tipHere) {
         // The empty last line: the name stays where it is when words come.
         EmptyLine(px, small, lh)

@@ -276,14 +276,21 @@ object WatchCopy {
   const val TICK_IT_ON_YOUR_PHONE = "Log this set on your phone"
   const val OK = "OK"
   const val SAVED = "Saved"
+  /** R-1179: over the boxes from Done until the phone answers, when no rest runs. */
+  const val SAVING = "Saving…"
   const val SKIP = "Skip"
   const val HOW_HARD = "How hard was it?"
   const val EFFORT_SCALE = "6 easy · 10 max"
   /** R-674 item 11: the watch has a crown, not a dial; the step size is left out (he sees it change). */
   const val TURN_THE_CROWN = "Turn the crown"
 
-  /** R-455: the one-time tip on the first set of an exercise, in place of "Previous ..." ([LogMath.showsTip]). */
-  const val DIAL_TIP = "Tap a number, then turn the crown"
+  /** R-1179: the one-time tip on the first set of an exercise. The crown changes the reps at once (R-455), so it stands first. */
+  const val DIAL_TIP = "Turn the crown for reps, tap for weight"
+  const val DIAL_TIP_REPS = "Turn the crown to change the reps"
+  const val DIAL_TIP_WEIGHT = "Turn the crown to change the weight"
+
+  /** The tip for the boxes that this set has, as [LogMath.crownPick] turns them. PURE. */
+  fun dialTip(e: SetEntry): String = if (e.wOn && e.rOn) DIAL_TIP else if (e.rOn) DIAL_TIP_REPS else DIAL_TIP_WEIGHT
   /** R-873: over the boxes and on "Rest over", on the first set of an exercise that comes after another one ([LogFlow.newExercise]). */
   const val NEW_EXERCISE = "New exercise"
   const val NEXT = "Next"

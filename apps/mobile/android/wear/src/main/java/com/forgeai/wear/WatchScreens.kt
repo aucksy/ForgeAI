@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1177,32 +1178,45 @@ internal fun PermissionScreen(
       tag = "reason",
     )
     // Ambient: no fills, the button an outline with accent text, and no taps.
-    Box(
-      Modifier
-        .padding(top = px.dp(8f))
-        .height(px.dp(52f))
-        .widthIn(min = px.dp(184f))
-        .clip(Pill)
-        .background(if (ambient) Color.Transparent else pal.accent)
-        .border(px.dp(2f), pal.accent, Pill)
-        .then(if (ambient) Modifier else Modifier.clickable(onClick = onAllow))
-        .padding(horizontal = px.dp(28f))
-        .testTag("allow"),
-      contentAlignment = Alignment.Center,
+    // R-1179: both are as wide as the wider one ("Open settings" is wider than 184 px), so they look like two buttons.
+    Column(
+      Modifier.width(IntrinsicSize.Max),
+      verticalArrangement = Arrangement.spacedBy(px.dp(8f)),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
-      Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
-    }
-    Box(
-      Modifier
-        .height(px.dp(46f))
-        .clip(Pill)
-        .then(if (ambient) Modifier else Modifier.clickable(onClick = onNotNow))
-        .padding(horizontal = px.dp(24f))
-        .testTag("notNow"),
-      contentAlignment = Alignment.Center,
-    ) {
-      Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+      Box(
+        Modifier
+          .padding(top = px.dp(8f))
+          .height(px.dp(52f))
+          .widthIn(min = px.dp(184f))
+          .fillMaxWidth()
+          .clip(Pill)
+          .background(if (ambient) Color.Transparent else pal.accent)
+          .border(px.dp(2f), pal.accent, Pill)
+          .then(if (ambient) Modifier else Modifier.clickable(onClick = onAllow))
+          .padding(horizontal = px.dp(28f))
+          .testTag("allow"),
+        contentAlignment = Alignment.Center,
+      ) {
+        // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so.
+        Line(if (alarmOnly && !heartRate) WatchCopy.OPEN_SETTINGS else WatchCopy.ALLOW, px, 20f, FontWeight.Bold, if (ambient) pal.accent else Color.Black)
+      }
+      // R-1179: a button of its own, quieter than the one over it, with 24 px free between the two for a wet finger.
+      Box(
+        Modifier
+          .padding(top = px.dp(16f))
+          .height(px.dp(52f))
+          .widthIn(min = px.dp(184f))
+          .fillMaxWidth()
+          .clip(Pill)
+          .border(px.dp(2f), pal.done, Pill)
+          .then(if (ambient) Modifier else Modifier.clickable(onClick = onNotNow))
+          .padding(horizontal = px.dp(24f))
+          .testTag("notNow"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)
+      }
     }
   }
 }

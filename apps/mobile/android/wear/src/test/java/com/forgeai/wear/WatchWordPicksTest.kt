@@ -24,6 +24,16 @@ class WatchWordPicksTest {
   @Test fun theTipNamesTheCrown() {
     // R-1179: the crown works with no tap (R-455), so it stands first.
     assertEquals("Turn the crown for reps, tap for weight", WatchCopy.DIAL_TIP)
+    // The tip names the number that a turn changes on this set: the rule of the crown itself.
+    val repsOnly = e.copy(wOn = false, w = null)
+    val weightOnly = e.copy(rOn = false, r = null)
+    assertEquals("Turn the crown for reps, tap for weight", WatchCopy.dialTip(e))
+    assertEquals(Adjust.REPS, LogMath.crownPick(e))
+    assertEquals("Turn the crown to change the reps", WatchCopy.dialTip(repsOnly))
+    assertEquals(Adjust.REPS, LogMath.crownPick(repsOnly))
+    assertEquals("Turn the crown to change the weight", WatchCopy.dialTip(weightOnly))
+    assertEquals(Adjust.WEIGHT, LogMath.crownPick(weightOnly))
+    for (tip in listOf(WatchCopy.DIAL_TIP, WatchCopy.DIAL_TIP_REPS, WatchCopy.DIAL_TIP_WEIGHT)) assertEquals(tip, 0, tip.indexOf("Turn the crown"))
   }
 
   @Test fun theRestScreenSaysWhichSetIsNext() {

@@ -11,10 +11,10 @@ Card R-1179. Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to 
 - [ ] 2.2 `apps/mobile/test/tracker/watchLogging.test.ts`: only when `apps/mobile/src/tracker/lib/memberStep.ts` exists in this branch (R-1143); when it does not, write "R-1143 is not in this branch" under "Open from build" and go on. One new case, no app code: a cable exercise with `incrementKg: 2.5` and three sets, `livePlan(w, hints(), 'metric', 90, undefined, { machineStep: 'kg5' })`: each step that has a `setKey` has `watch.entry.step` 5; negative: the same with `equipment: 'barbell'` has 2.5 on each. Proof: green in ci.yml, job `mobile`, with `r1143Step.test.ts` and `numbersCarry.test.ts` unchanged and green.
 
 ## 3. The watch app (apps/mobile)
-- [ ] 3.1 `WEAR/WatchLayout.kt` and `WEAR/LogScreens.kt`: point 2, the tip (Z6; still works: the other lines over the boxes). Proof: T5; pictures L23 and L49 on every watch size; L26, L27, L45, L47 and L48 unchanged and green.
-- [ ] 3.2 `WEAR/WatchLayout.kt` and `WEAR/LogScreens.kt`: point 3, "Saving…" (Z7; still works: "Saved" after "Saving…"). Proof: T6 with its negative; L67 and L71 unchanged and green.
-- [ ] 3.3 `WEAR/LogScreens.kt`, `DoneButton`: point 4 (Z8; still works: a grey Done with a number missing). Proof: T7; `doneIsGreyWhileASetIsOnItsWay` unchanged and green.
-- [ ] 3.4 `WEAR/WatchScreens.kt`, `PermissionScreen`: point 5 (Z9; still works: the questions). Proof: T8; WatchAsksTest unchanged and green; pictures 08, 09 and 21, bright and dim, on 384, 450 and 480 px.
+- [ ] 3.1 `WEAR/WatchLayout.kt` and `WEAR/LogScreens.kt`: point 2, the tip (Z6; still works: the other lines over the boxes). Proof: T5; pictures L23 and L49 on every watch size; L26, L27, L45, L47 and L48 unchanged and green. Built, waits for the run.
+- [ ] 3.2 `WEAR/WatchLayout.kt` and `WEAR/LogScreens.kt`: point 3, "Saving…" (Z7; still works: "Saved" after "Saving…"). Proof: T6 with its negative; L67 and L71 unchanged and green. Built, waits for the run.
+- [ ] 3.3 `WEAR/LogScreens.kt`, `DoneButton`: point 4 (Z8; still works: a grey Done with a number missing). Proof: T7; `doneIsGreyWhileASetIsOnItsWay` unchanged and green. Built, waits for the run.
+- [ ] 3.4 `WEAR/WatchScreens.kt`, `PermissionScreen`: point 5 (Z9; still works: the questions). Proof: T8; WatchAsksTest unchanged and green; pictures 08, 09 and 21, bright and dim, on 384, 450 and 480 px. Built, waits for the run.
 
 ## 4. The note on the phone (apps/mobile)
 - [ ] 4.1 `REST/RestWords.kt`, `REST/RestCard.kt` (`noteQueued`, `postNote`), `JS/restDone.ts` (`noteParts`), `JS/restDoneRun.ts` (`openOrNote`): point 6 (Z10; still works: the note and the live card). Proof: T9; the other cases of `RestCardNoteTest` unchanged and green.
@@ -30,3 +30,4 @@ Card R-1179. Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to 
 
 ## Open from build
 - 2.2: R-1143 is not in this branch (`apps/mobile/src/tracker/lib/memberStep.ts` does not exist). Answer: the case is not written here; the main chat adds it when R-1143 and this change are in one branch.
+- 3.4: "Open settings" (the Alarms page) is wider than 184 px (about 193 by the font's own widths), so "at least 184 px" alone would leave "Not now" narrower than the button over it, against Z9. Answer: both buttons stand in one column that is as wide as the wider one; on the other three pages both are 184 px, as planned.

@@ -235,6 +235,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     for (tag in whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     for (tag in absent) assertTrue("${file.name}: \"$tag\" is drawn but must not be", TextFit.cut[tag] == null)
     for (tag in s.present) assertTrue("${file.name}: \"$tag\" is not drawn but must be", TextFit.cut[tag] != null)
+    // R-1179: the tip names both boxes in one line, and stays big enough to read.
+    TextFit.size["dialTip"]?.let { assertTrue("${file.name}: the tip at $it px", it >= 17f) }
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
     noSetNumber(file.name)
   }
@@ -791,6 +793,18 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   private val firstSet = NextSet("Set 1 of 4", "20 kg × 15", "20 kg × 16")
 
   @Test fun dialTip() = both("L23-dial-tip", Shot(nextSet(n = firstSet), tip = true, clear = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")))
+
+  /** R-1179, Z6: a set with one box: the tip names that box, in one whole line. */
+  @Test fun dialTipForOneBox() {
+    val cases = listOf(
+      Triple("reps", entry.copy(wOn = false, w = null), "Turn the crown to change the reps"),
+      Triple("weight", entry.copy(rOn = false, r = null), "Turn the crown to change the weight"),
+    )
+    for ((name, e, words) in cases) {
+      shot("L23-dial-tip-$name", Shot(nextSet(e = e, n = firstSet), tip = true, whole = listOf("exercise", "dialTip"), absent = listOf("previous")), ambient = false)
+      assertEquals("${size.name}-$name", words, TextFit.shown["dialTip"])
+    }
+  }
 
   // The tip waits while a number is being changed (the dial's own line shows), and is gone after set 1.
   @Test fun dialTipGivesWayToTheDial() = both("L26-dial-tip-reps-selected", Shot(nextSet(n = firstSet), editing.copy(reps = 16, adjust = Adjust.REPS), tip = true, absent = listOf("dialTip")))

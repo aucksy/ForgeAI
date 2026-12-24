@@ -88,7 +88,7 @@ export function watchPatch(log: WatchLog, lt: LogType, kg: number | null = null)
    |---|---|---|
    | Free space between Allow and Not now | 8 px | 24 px (10 dp on 192 dp, 12 dp on 233 dp) |
    | From the middle of one to the middle of the other | 57 px | 76 px (32 dp / 39 dp) |
-   | Width | the words + 48 px | at least 184 px, as Allow |
+   | Width | the words + 48 px | the same as the button over it: 184 px, on the Alarms page about 193 px ("Open settings" is wider; both stand in one column with the width of the wider one) |
    | The page with "1 of 3" and two lines of reason | 89 to 379 px | 78 to 390 px |
 
    The lowest edge of the new pill is 177 px from the middle of the glass (the glass: 228), so it stays whole. No clock stands on this page. All parts over the gap move up 11 px.
