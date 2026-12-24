@@ -178,6 +178,38 @@ extension LogRules {
   }
 }
 
+// MARK: - An empty set takes the numbers of the set above (R-1164, as OfflinePlan.kt)
+
+extension LogRules {
+  /// The numbers of the set above while only the watch knows them, and their words ("60 kg × 8"). nil = nothing to
+  /// take. `waiting` = the sets that the phone has not answered; once it has, its own message brings the numbers.
+  static func takeAbove(
+    row: LinkRow, waiting: [WatchSet], workout: Int64, unit: String
+  ) -> (w: Double?, r: Int?, goal: String)? {
+    guard row.open, row.w == nil, row.r == nil, WatchWords.kindOfSet(row).isEmpty, let from = row.from else { return nil }
+    let same = waiting.filter { $0.workout == workout && $0.exKey == row.exKey && $0.setKey == from.setKey }
+    guard let above = same.last, above.unit == unit else { return nil }
+    let goal = words(from, w: above.w, r: above.r, unit: unit)
+    if goal.isEmpty { return nil }
+    return (w: row.wOn ? above.w : nil, r: row.rOn ? above.r : nil, goal: goal)
+  }
+
+  /// "" when there is no form, or when a number that it needs is missing.
+  private static func words(_ from: LinkFrom, w: Double?, r: Int?, unit: String) -> String {
+    guard let r, r > 0 else { return "" }
+    let namesWeight = (w ?? 0) > 0 || from.bare == nil
+    guard let form = namesWeight ? from.w : from.bare else { return "" }
+    if w == nil && form.contains("{w}") { return "" }
+    // As the app writes a weight: two decimals for kg, one for lb.
+    let parts: Double = unit == "lb" ? 10 : 100
+    let weight = ((w ?? 0) * parts).rounded() / parts
+    return form
+      .replacingOccurrences(of: "{reps}", with: r == 1 ? "1 rep" : "\(r) reps")
+      .replacingOccurrences(of: "{r}", with: "\(r)")
+      .replacingOccurrences(of: "{w}", with: WatchWords.num(weight))
+  }
+}
+
 // MARK: - "New exercise"
 
 extension LogRules {

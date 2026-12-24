@@ -137,6 +137,73 @@ final class LogRulesTests: XCTestCase {
     XCTAssertEqual(LogRules.fromPhone(edit, place: place(Make.row("s2", w: 70, r: 8))).w, 70)
   }
 
+  // MARK: The numbers of the set above
+
+  private let kilos = LinkFrom(setKey: "s1", w: "{w} kg × {r}", bare: nil)
+
+  private func empty(_ from: LinkFrom?) -> LinkRow {
+    Make.row("s2", w: nil, r: nil).with { $0.from = from }
+  }
+
+  private func take(_ row: LinkRow, unit: String = "kg", _ sets: [WatchSet]? = nil) -> (w: Double?, r: Int?, goal: String)? {
+    LogRules.takeAbove(row: row, waiting: sets ?? [Make.set("a", key: "s1")], workout: Make.workout, unit: unit)
+  }
+
+  // Scenario: an empty set takes the numbers of the set above. Red when: another set, exercise or workout is taken.
+  func testAnEmptySetTakesTheSetAbove() {
+    let taken = take(empty(kilos))
+    XCTAssertEqual(taken?.w, 60)
+    XCTAssertEqual(taken?.r, 8)
+    XCTAssertEqual(taken?.goal, "60 kg × 8")
+    XCTAssertEqual(WatchWords.restLine(next: empty(kilos), goal: taken?.goal ?? ""), "Next: 60 kg × 8")
+
+    XCTAssertNil(take(empty(kilos), [Make.set("a", key: "s0")]))
+    XCTAssertNil(take(empty(kilos).with { $0.exKey = "ex-2" }))
+    var old = Make.set("a", key: "s1")
+    old.workout = 5
+    XCTAssertNil(take(empty(kilos), [old]))
+    // A row with a number of its own keeps it.
+    XCTAssertNil(take(empty(kilos).with { $0.r = 10 }))
+  }
+
+  func testNothingIsTakenWhenTheUnitChanged() {
+    XCTAssertNil(take(empty(kilos), unit: "lb"))
+  }
+
+  func testADropSetAndAWarmUpTakeNothing() {
+    XCTAssertNil(take(empty(kilos).with { $0.warm = true }))
+    XCTAssertNil(take(empty(kilos).with { $0.set = "Set 3 of 3 · drop" }))
+  }
+
+  func testAnOldPhoneAppSendsNoFrom() throws {
+    let text = #"{"exKey":"ex-1","setKey":"s2","open":true,"wOn":true,"rOn":true}"#
+    let row = try LinkWire.read(LinkRow.self, text: text)
+    XCTAssertNil(row.from)
+    XCTAssertNil(take(row))
+    XCTAssertFalse(try LinkWire.text(row).contains("from"))
+    let new = try LinkWire.read(LinkRow.self, text: LinkWire.text(empty(kilos)))
+    XCTAssertEqual(new.from, kilos)
+  }
+
+  func testTheWordsOfEachKindOfSet() {
+    func goal(_ w: String?, _ bare: String?, weight: Double?, reps: Int? = 8, unit: String = "kg") -> String? {
+      var set = Make.set("a", key: "s1", w: weight)
+      set.r = reps
+      set.unit = unit
+      return take(empty(LinkFrom(setKey: "s1", w: w, bare: bare)), unit: unit, [set])?.goal
+    }
+    XCTAssertEqual(goal("{w} kg each × {r}", nil, weight: 22.5), "22.5 kg each × 8")
+    XCTAssertEqual(goal("{w} kg × {r}", nil, weight: 0), "0 kg × 8")
+    XCTAssertNil(goal("{w} kg × {r}", nil, weight: nil))
+    XCTAssertEqual(goal("+{w} kg × {r}", "{reps}", weight: 20), "+20 kg × 8")
+    XCTAssertEqual(goal("+{w} kg × {r}", "{reps}", weight: 0), "8 reps")
+    XCTAssertEqual(goal("{reps} with {w} kg assistance", "{reps}", weight: 20), "8 reps with 20 kg assistance")
+    XCTAssertEqual(goal(nil, "{reps}", weight: nil, reps: 1), "1 rep")
+    XCTAssertEqual(goal("{w} lb × {r}", nil, weight: 137.46, unit: "lb"), "137.5 lb × 8")
+    XCTAssertNil(goal(nil, nil, weight: 60))
+    XCTAssertNil(goal("{w} kg × {r}", nil, weight: 60, reps: nil))
+  }
+
   // MARK: What is missing
 
   func testDoneNeedsTheNumbersOfItsBoxes() {

@@ -170,10 +170,22 @@ struct LinkRow: Codable, Equatable, Sendable {
   var askEffort: Bool
   /// Seconds of rest after this set; 0 = none.
   var rest: Int
+  /// Only for an empty row: the set above, whose numbers it takes. An older phone app sends none.
+  var from: LinkFrom?
 
   enum CodingKeys: String, CodingKey {
     case exKey, setKey, label, title, set, last, goal, values, open, wOn, rOn, w, r, step, warm, wNeed, askEffort, rest
+    case from
   }
+}
+
+/// `PlanFrom` of livePlan.ts: the set above, and the two forms of its numbers in words.
+struct LinkFrom: Codable, Equatable, Sendable {
+  var setKey: String
+  /// "{w} kg × {r}": for a weight above 0, and for a set that always names its weight (`bare` is nil).
+  var w: String?
+  /// "{reps}": without a weight.
+  var bare: String?
 }
 
 extension LinkRow {
@@ -197,6 +209,7 @@ extension LinkRow {
     self.wNeed = box.value(.wNeed, or: false)
     self.askEffort = box.value(.askEffort, or: false)
     self.rest = box.value(.rest, or: 0)
+    self.from = box.maybe(.from)
   }
 }
 
