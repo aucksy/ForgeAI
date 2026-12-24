@@ -10,10 +10,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   FONT_CSS_URL,
   KEEP_SUBSETS,
+  WAITS,
   fontFileName,
   localCss,
   pickFaces,
   selfHostFonts,
+  type FontFetch,
 } from '../../scripts/selfHostFonts.mjs';
 import { readRepoFile } from './dataFlowsScan';
 
@@ -132,9 +134,44 @@ describe('R-631 D2: the build keeps a copy of the fonts, so pages never ask Goog
     expect(existsSync(join(out, 'fonts.css'))).toBe(false);
     await expect(selfHostFonts({ outDir: tempDir(), fetchImpl: fakeFetch('no fonts here').f, strict: true })).rejects.toThrow();
     const down = async () => ({ ok: false, status: 503, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) });
-    await expect(selfHostFonts({ outDir: tempDir(), fetchImpl: down, strict: true })).rejects.toThrow();
+    const waited: number[] = [];
+    const pause = async (ms: number) => void waited.push(ms);
+    await expect(selfHostFonts({ outDir: tempDir(), fetchImpl: down, strict: true, pause })).rejects.toThrow('Google Fonts answered 503');
+    expect(waited).toEqual(WAITS);
     // On a laptop with no internet, the dev server still starts (pages fall back to the phone's own letters).
     await expect(selfHostFonts({ outDir: tempDir(), fetchImpl: down, strict: false })).resolves.toBe(false);
+  });
+});
+
+// TF-260 (24 Dec 2026, run 51476121668): one lost answer ("fetch failed") stopped a part of the test run before its first test.
+describe('a download that fails for a moment is tried again', () => {
+  const pause = async () => undefined;
+
+  it('a lost answer, a 503 and a body that breaks off: the build still gets every font', async () => {
+    const out = tempDir();
+    const good = fakeFetch();
+    const seen = new Map<string, number>();
+    const shaky: FontFetch = async (url) => {
+      const n = (seen.get(url) ?? 0) + 1;
+      seen.set(url, n);
+      if (n === 1) throw new TypeError('fetch failed');
+      if (n === 2) return { ok: false, status: 503, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) };
+      if (n === 3) return { ok: true, status: 200, text: async () => Promise.reject(new Error('terminated')), arrayBuffer: async () => Promise.reject(new Error('terminated')) };
+      return good.f(url);
+    };
+    await expect(selfHostFonts({ outDir: out, fetchImpl: shaky, strict: true, pause })).resolves.toBe(true);
+    expect(existsSync(join(out, 'fonts.css'))).toBe(true);
+    expect([...seen.values()].every((n) => n === WAITS.length + 1)).toBe(true);
+  });
+
+  it('a clear "no" (404) is final: no second try', async () => {
+    let calls = 0;
+    const gone: FontFetch = async () => {
+      calls += 1;
+      return { ok: false, status: 404, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) };
+    };
+    await expect(selfHostFonts({ outDir: tempDir(), fetchImpl: gone, strict: true, pause })).rejects.toThrow('404');
+    expect(calls).toBe(1);
   });
 });
 

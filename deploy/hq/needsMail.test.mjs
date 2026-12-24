@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mock, test } from 'node:test';
 
 import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { withPhone } from './alarmPhoneFixture.mjs';
 import { ROOM_KEY } from './room.js';
 import { everyMinute } from './worker.js';
 
@@ -286,4 +287,21 @@ test('the pop-ups of that minute go first, with the calls of this job taken off 
     assert.deepEqual(order, now === T0 ? ['pop-up', 'look', 'look'] : ['pop-up']);
   }
   assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS);
+});
+
+test('R-1238: the phone rings beside the email, by the same rules: not again for the same questions, not by night', async () => {
+  const w = hq();
+  const rings = await withPhone(w);
+  w.ask();
+  await w.run(T0);
+  await w.run(T0 + 10 * MIN);
+  assert.deepEqual([w.mails.length, rings.length], [1, 1]);
+  w.lead();
+  await w.run(NIGHT);
+  assert.equal(rings.length, 1);
+  w.mailFails = true; // the email is refused, the phone takes it: told once, and the email is kept
+  await w.run(MORNING);
+  await w.run(MORNING + 10 * MIN);
+  assert.equal(rings.length, 2);
+  assert.match(JSON.parse(w.data.get('alarm/mail-waits'))[0].subject, /1 new lead/);
 });

@@ -348,7 +348,7 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   const gym = code ? await preview(code, ctx, kind.fn) : null;
   let rw = new HTMLRewriter();
   // R-579: the invite page shows each kind of phone its own way to the app (the visitor's kind and the stores).
-  // R-911: the check-in page too (its iPhone line follows the App Store).
+  // R-911: the check-in page too (R-1239: an iPhone sees where to get the app).
   const byDevice = kind === JOIN || kind === CHECKIN;
   const ua = request.headers.get('User-Agent');
   if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });

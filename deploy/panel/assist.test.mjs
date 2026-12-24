@@ -328,6 +328,9 @@ test(`a gym in its free trial (or unpaid, or before 0071) gets ${TRIAL_PER_DAY} 
     assert.equal((await go()).result.status, 429);
     e.WEB.sqlite.prepare("INSERT INTO assist_limits (gym_id, per_day, voice_minutes, set_at) VALUES ('gym-a', 25, 10, 'x')").run();
     assert.equal((await (await go()).result.json()).left, 4);
+    // R-1236: HQ set only the spoken minutes (-1 = no own number of requests): the trial gym is back on its normal 20.
+    e.WEB.sqlite.prepare("UPDATE assist_limits SET per_day = -1 WHERE gym_id = 'gym-a'").run();
+    assert.equal((await go()).result.status, 429);
   }
 });
 

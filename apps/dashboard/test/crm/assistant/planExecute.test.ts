@@ -229,6 +229,9 @@ describe('doing a confirmed task', () => {
     const both = await executeTask({ id: 't-later', drafts: [later('r-later', ['Preeti', 'Pooja'])] }, d, deps);
     expect(both.steps[0].words.text).toBe('Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.');
     expect(both.steps[0].words.vars).toMatchObject({ when: whenWords(Date.parse('2026-11-13T08:00:00+05:30')) });
+    const three = await executeTask({ id: 't-later-3', drafts: [later('r-later-3', ['Preeti', 'Pooja', 'Vikas'])] }, d, deps);
+    expect(three.steps[0].words.text).toBe('Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.');
+    expect(three.steps[0].words.vars).toMatchObject({ wa: 2 });
     const one = await executeTask({ id: 't-later-1', drafts: [later('r-later-1', ['Preeti'])] }, d, deps);
     expect(one.steps[0].words.text).toBe('Goes out {when} to {app} in the app.');
     const now = await executeTask({ id: 't-now', drafts: [{ ...later('r-now', ['Preeti']), sendAt: '' }] }, d, deps);

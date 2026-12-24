@@ -5,7 +5,7 @@ export interface FontResponse {
   text(): Promise<string>;
   arrayBuffer(): Promise<ArrayBuffer>;
 }
-export type FontFetch = (url: string, init?: { headers?: Record<string, string> }) => Promise<FontResponse>;
+export type FontFetch = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<FontResponse>;
 export interface FontFace {
   subset: string;
   block: string;
@@ -15,10 +15,11 @@ export const FONT_CSS_URL: string;
 export const KEEP_SUBSETS: Set<string>;
 export const OUT_DIR: string;
 export const BASE: string;
+export const WAITS: number[];
 export function pickFaces(css: string): FontFace[];
 export function fontFileName(url: string): string;
 export function localCss(faces: FontFace[], base?: string): string;
-export function selfHostFonts(opts?: { outDir?: string; fetchImpl?: FontFetch; strict?: boolean; force?: boolean }): Promise<boolean>;
+export function selfHostFonts(opts?: { outDir?: string; fetchImpl?: FontFetch; strict?: boolean; force?: boolean; pause?: (ms: number) => Promise<void> }): Promise<boolean>;
 export function selfHostFontsPlugin(): {
   name: string;
   configResolved(config: { command: string }): void;
