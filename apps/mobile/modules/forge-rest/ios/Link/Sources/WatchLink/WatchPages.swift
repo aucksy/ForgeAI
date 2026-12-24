@@ -255,7 +255,8 @@ final class WatchPages {
     }
     if LogRules.asksEffort(shown.row) {
       let line = WatchWords.numbers(w: w, r: r, row: shown.row, unit: shown.unit)
-      asking = Asking(id: set.id, at: set.at, line: line)
+      // `now`, not `set.at`: that one is read a moment later, and a question that starts after "now" is closed at once.
+      asking = Asking(id: set.id, at: now, line: line)
     } else {
       newestLeft(now)
     }

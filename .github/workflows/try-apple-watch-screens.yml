@@ -36,6 +36,13 @@ jobs:
           pip install --quiet pillow
           python3 -m unittest discover -s . -p 'test_watch_pictures.py'
 
+      # `swift build` stops at the first file with a fault. This one names every fault of the package in one go.
+      - name: Every fault of the package at once
+        run: |
+          if ! swiftc -typecheck -swift-version 6 -module-name WatchLink Sources/WatchLink/*.swift > "$RUNNER_TEMP/faults.log" 2>&1; then
+            { echo "The shared rules do not compile:"; grep -E "error:" "$RUNNER_TEMP/faults.log" | sort -u | head -60; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: The package compiles
         run: swift build
 
@@ -185,12 +192,12 @@ jobs:
         run: '[ -n "$CHECK" ] || { echo "::error::The real watch app does not compile: build-app.log"; exit 1; }'
 
   # Question P3 of the plan apple-watch-foundation with two empty apps: do a simulated iPhone and a simulated watch pass
-  # messages? It answers in about 15 minutes what the talk test (job `pair` of apple-watch.yml) needs 90 for, and it tells
+  # messages? It answers in 30 to 60 minutes what the talk test (job `pair` of apple-watch.yml) needs 2 hours for, and it tells
   # if the missing signature is the reason of a "no". An answer "no" is not red.
   talk-probe:
     name: talk-probe (do two simulated devices talk at all)
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 115
     env:
       OUT: ${{ github.workspace }}/talk-probe
     steps:

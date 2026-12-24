@@ -39,7 +39,13 @@ final class TestClock: LinkClock, @unchecked Sendable {
     self.time = time
   }
 
-  func now() -> Int64 { time }
+  /// So many ms pass at each look, as on a real watch: two looks in one tap do not give the same time.
+  var runs: Int64 = 0
+
+  func now() -> Int64 {
+    defer { time += runs }
+    return time
+  }
 
   func after(_ ms: Int64, _ work: @escaping @Sendable () -> Void) {
     planned.append((at: time + ms, work: work))

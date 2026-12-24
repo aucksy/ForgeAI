@@ -363,6 +363,7 @@ There is no "exercise done" page: row 7 opens the first set of the next exercise
 - The page gives back what it drew: `done(shown:w:r:now:)` with the workout, the row and the unit of the `SetFace`. A message that comes between drawing and tap cannot move the set to another row.
 - Done does nothing in the first second after the set page appeared or its set changed. So the second tap of a double tap on "Skip", on an effort number or on "OK" never logs a set. "Changed" = another set, another unit, or another number that the boxes open with (find 8). His own turn of the crown is no change.
 - The effort question takes no tap in its first 500 ms (find 7): "Skip" stands where Done was. 500 and not 1000, because the question is open for only 4 seconds.
+- The effort question starts at the time of the tap, never at `set.at`: the engine reads that one a moment later, and a question that starts after "now" would close at once (25 Dec 2026).
 - No effort question after a warm-up: `WatchEngine.done` asks only when `row.askEffort` is true and `row.warm` is false.
 - No effort question after a set with no box (`wOn` and `rOn` both false: a plank): the phone cannot keep that answer yet (row F511). The Android watch has the same rule since 24 Dec 2026 (R-1170, X8).
 - Done is grey, with the words of the third line, when a number is missing, and for a row with no box and `open` true (a hold with no time, a distance with no number).

@@ -242,6 +242,18 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.engine.waitingSets.first?.rpe, nil)
   }
 
+  // Red when: the question starts at the time of the save, which is read a moment after the tap: it then closes at once.
+  func testTheEffortQuestionStaysOpenOnAClockThatRuns() throws {
+    let desk = try Desk(asking)
+    desk.clock.runs = 1
+    try desk.log()
+    XCTAssertTrue(desk.asks)
+    desk.clock.pass(3000)
+    XCTAssertTrue(desk.asks)
+    desk.clock.pass(1000)
+    XCTAssertFalse(desk.asks)
+  }
+
   func testANoticeStaysUntilOK() throws {
     let desk = try Desk(four)
     let set = try desk.log()

@@ -1,4 +1,4 @@
-"""Question P3 of the plan apple-watch-foundation in about 15 minutes, without our app: do a simulated iPhone and a
+"""Question P3 of the plan apple-watch-foundation in 30 to 60 minutes, without our app: do a simulated iPhone and a
 simulated Apple Watch pass messages to each other on this Mac?
 
     watch_talk_probe.py <folder with unsigned/ and signed/> <folder for the results>
@@ -7,6 +7,9 @@ Each of the two folders holds ProbePhone.app and ProbeWatch.app (scripts/ci/watc
 own app is built in apple-watch.yml, `signed` with the "run on this Mac" signature. When the unsigned pair is silent, the
 signed one is asked on the same two devices, so the answer also tells if the signature is the reason.
 It never says red for an answer "no": the job is red only when no answer came at all.
+
+Patience is the point. In the first run (51647418991) the pair compared its lists of apps for 20 minutes after the start;
+until then the watch says active=false. The first message came 3 seconds before the probe gave up and wrote "NO".
 """
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ import apple_watch_pair as talk
 PHONE_ID = "com.mettleup.talkprobe"
 WATCH_ID = "com.mettleup.talkprobe.watchkitapp"
 ROADS = ("sure", "fast", "list")
-LISTEN_S = 240
+LISTEN_S = {"unsigned": 1500, "signed": 900}
 
 
 def crossed(log: str, other: str) -> list[str]:
@@ -67,7 +70,7 @@ class Probe(talk.Mac):
         return texts[0], texts[1]
 
     def ask(self, kind: str) -> str:
-        """Both apps on both devices, then up to 4 minutes for the sure road both ways."""
+        """Both apps on both devices, then the sure road both ways. The watch app starts anew every 2 minutes."""
         self.say(f"--- {kind}")
         phone_app, watch_app = self.app / kind / "ProbePhone.app", self.app / kind / "ProbeWatch.app"
         inside = phone_app / "Watch" / "ProbeWatch.app"
@@ -77,14 +80,13 @@ class Probe(talk.Mac):
             self.sim("terminate", udid, app_id, must=False)
             self.sim("uninstall", udid, app_id, must=False)
         self.sim("install", self.phone, str(phone_app), limit=600)
-        there = self.wait("the iPhone has put the watch app on the watch by itself", 45, lambda: self.sim(
-            "get_app_container", self.watch, WATCH_ID, "app", limit=60, must=False).strip(), every=5)
+        there = self.wait("the iPhone has put the watch app on the watch by itself", talk.PUT_S, lambda: self.sim(
+            "get_app_container", self.watch, WATCH_ID, "app", limit=60, must=False).strip(), every=10)
         if not there:
             self.sim("install", self.watch, str(watch_app), limit=600)
             self.say("the watch app is installed by hand")
-        self.open_app(self.watch, WATCH_ID)
         self.open_app(self.phone, PHONE_ID)
-        self.wait(f"{kind}: the sure road works both ways", LISTEN_S, lambda: answer(*self.logs()) == "YES", every=5)
+        self.listen(f"{kind}: the sure road works both ways", LISTEN_S[kind], lambda: answer(*self.logs()) == "YES")
         self.wait(f"{kind}: the fast road works both ways", 30, lambda: all("reply fast" in t for t in self.logs()), every=3)
         phone_log, watch_log = self.logs()
         self.keep(kind, phone_log, watch_log)
@@ -92,6 +94,16 @@ class Probe(talk.Mac):
         self.say(f"{kind}: {said}. iPhone -> watch: {crossed(watch_log, 'phone') or 'nothing'}. "
                  f"Watch -> iPhone: {crossed(phone_log, 'watch') or 'nothing'}.")
         return said
+
+    def listen(self, what: str, limit: float, look):
+        """A session that began before the lists were compared can stay silent, so the watch app starts anew."""
+        start = time.time()
+        while time.time() - start < limit and self.left() > 300:
+            self.open_app(self.watch, WATCH_ID)
+            if self.wait(what, 120, look, every=5):
+                self.say(f"  {what}: YES, {time.time() - start:.0f} s after the start of this question")
+                return True
+        return False
 
     def keep(self, tag: str, phone_log: str, watch_log: str) -> None:
         for side, text in (("iphone", phone_log), ("watch", watch_log)):
@@ -104,7 +116,7 @@ class Probe(talk.Mac):
         """P4: the iPhone app is closed. Does a message of the watch open it again?"""
         self.sim("terminate", self.phone, PHONE_ID, must=False)
         before = self.logs()[0].count(" start ")
-        woke = self.wait("a message of the watch opens the closed iPhone app", 90,
+        woke = self.wait("a message of the watch opens the closed iPhone app", 240,
                          lambda: self.logs()[0].count(" start ") > before, every=3)
         self.keep("closed", *self.logs())
         return "YES" if woke else "NO"
@@ -114,15 +126,14 @@ class Probe(talk.Mac):
         self.sim("shutdown", self.phone, limit=180, must=False)
         time.sleep(10)
         self.boot_both()
-        self.open_app(self.watch, WATCH_ID)
         self.open_app(self.phone, PHONE_ID)
         mark = time.time()
 
         def new(text: str) -> str:
             return "\n".join(line for line in text.splitlines() if float(line.split(" ", 1)[0]) > mark)
 
-        ok = self.wait("they talk again after the iPhone was off", LISTEN_S,
-                       lambda: answer(*(new(t) for t in self.logs())) == "YES", every=5)
+        ok = self.listen("they talk again after the iPhone was off", LISTEN_S["unsigned"],
+                         lambda: answer(*(new(t) for t in self.logs())) == "YES")
         self.keep("after-off", *self.logs())
         return "YES" if ok else "NO"
 
