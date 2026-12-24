@@ -76,8 +76,12 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **THEN** that copy stops: it writes nothing on the phone and sends nothing more, and after the next sign-in the phone copies as always
 
 #### Scenario: a phone with someone's own data and no workouts
-- **WHEN** a member signed out, the phone holds their profile, routines, body weight or own exercises but no workout, and another account signs in
-- **THEN** the sign-in is refused as with workouts, with the same choices; the same account is never refused, nor is a phone that only holds what every new phone has
+- **WHEN** a member signed out, the phone holds a routine, a second body weight, a measurement or an own exercise but no workout, and another account signs in
+- **THEN** the sign-in is refused as with workouts, with the same choices, and the refusal, the erase link and the erase sheet say "data", not "workouts"; the same account is never refused, nor is a phone that only holds what every new phone has
+
+#### Scenario: only the set-up answers are on the phone
+- **WHEN** a new member answered the set-up questions (a profile and at most one body weight), signed out, and signs in with another account
+- **THEN** the sign-in goes through, and the other account keeps its own name, weights and workouts
 
 #### Scenario: two phones imported the same history
 - **WHEN** the account holds each workout two times, once from each phone, and a bring-back runs
