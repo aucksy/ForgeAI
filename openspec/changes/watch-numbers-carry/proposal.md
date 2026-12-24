@@ -13,7 +13,7 @@
 
 **Is it in the live app?** Yes. The first row happens on a normal day. The others are rare. All were found by reading the code; no member told us.
 
-**What stays different with the phone app closed:** the weight is the one of the open app, except in a pyramid, where each set keeps its planned weight. The reps can be 1 or 2 lower than the open app would suggest (57.5 kg x 8 where the open app says x 9), because the open app adds reps to still reach the day's target. When the phone app opens, the watch gets its numbers within 2 seconds.
+**What stays different with the phone app closed:** the weight is the one of the open app, except in a pyramid, where each set keeps its planned weight. The reps can be 1 or 2 lower than the open app would suggest (57.5 kg x 8 where the open app says x 9), because the open app adds reps to still reach the day's target. In one rare case the difference is larger: a move without weight, with far fewer reps than planned (then the watch keeps the planned reps). When the phone app opens, the watch gets its numbers within 2 seconds.
 
 **Cost:** 14 small tasks, 2 watch runs and 2 phone runs in the cloud, no database, no money. No new screen and no new words.
 
@@ -55,7 +55,7 @@
 - **The effort of a plank (F511): left out, it stays a P3 row.** It is not a small change: the watch must ask again and send a set with only an effort, and on the phone four places take a set without numbers as "no numbers" (`WearWire.watchLog`, `parseWatchLog`, `OfflinePlan.canSave` with `place`, `fixLog`).
 - **The extra reps of the open app** to still reach the day's target, for the exact number. It needs the sums of the whole exercise in the native part (R-576), for one rep.
 - **A set stays with the phone until the app has saved it (F515): its own change, card R-1175.** Its three points: forget a set at once unless the answer is "tick" or "already"; no hold in `letOldGo` and on the way of an old workout; `decideQueuedTick` checks no hint and no age.
-- **The wrong hint in a pyramid down with the phone app open** (100 kg x 6 for each lighter set, in place of 90 kg x 8 and 80 kg x 10): tracker row F516.
+- **The wrong hint in a pyramid down with the phone app open** (100 kg x 6 for each lighter set, in place of 90 kg x 8 and 80 kg x 10): tracker row F516 (it comes from the owner's own rule of 5 Dec, R-698, so it is a question for him).
 - **The order of two calls that make the watch's item** (before the message is put away): the live card already has one lock for it.
 
 ## Gate
