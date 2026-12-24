@@ -9,11 +9,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { buildInsight } from '@/engine/insights';
-import { fmtInt } from '@/lib/format';
+import { fmtInt, shownDiff } from '@/lib/format';
+import { KG_PER_LB, kgToShown } from '@/lib/units';
 import { groupIntAs, groupingForLocale, phoneLocale } from '@/lib/numberFormat';
 import { scoreTiles } from '@/lib/features';
 import { streakText, weekStreak } from '@/lib/streak';
-import { liftsBeatingBest, liftsUpShort, liftsUpText, weightChange, weightChangeText, weightChangeTone } from '@/tracker/engine/headline';
+import { liftsBeatingBest, liftsUpShort, liftsUpText, weightChange, weightChangeShown, weightChangeText, weightChangeTone } from '@/tracker/engine/headline';
 import { exerciseRecords, paceRuleText, setRecordValue, type RecordSession } from '@/tracker/engine/records';
 import { biggestGain, monthNote, yearNote } from '@/tracker/engine/reports';
 import { finishAnswer } from '@/tracker/services/finishSummary';
@@ -251,5 +252,32 @@ describe('review: the report\'s start and end weights are the two weigh-ins the 
     expect(c.start).toBe(80);
     expect(c.end).toBe(78.5);
     expect(Math.round((c.end - c.start) * 10) / 10).toBe(c.change);
+  });
+});
+
+describe('A-32 (R-1147): a body weight change is the difference of the two weights that show', () => {
+  it('the report in pounds: 176.4 to 179.1 is +2.7', () => {
+    const c = { changeKg: 1.2, fromKg: 176.4 * KG_PER_LB, toKg: 179.1 * KG_PER_LB };
+    expect(weightChangeShown(c, 'imperial')).toBe(2.7);
+  });
+  it('still works: two weigh-ins in kilos', () => {
+    expect(weightChangeShown({ changeKg: 1.2, fromKg: 77.6, toKg: 78.8 }, 'metric')).toBe(1.2);
+  });
+  it('with only the change, as before', () => {
+    expect(weightChangeShown({ changeKg: 1.2 }, 'metric')).toBe(1.2);
+    expect(weightChangeShown({ changeKg: 1 }, 'imperial')).toBe(2.2);
+  });
+  it('the Body page and the report agree: 80.3 to 81.0 kg reads 177 and 178.6 lb, so +1.6', () => {
+    expect(weightChangeShown({ changeKg: 0.7, fromKg: 80.3, toKg: 81 }, 'imperial')).toBe(1.6);
+    expect(shownDiff(kgToShown(80.3, 'imperial'), kgToShown(81, 'imperial'))).toBe(1.6);
+  });
+  it('body sizes, and no change', () => {
+    expect(shownDiff(82, 80.5)).toBe(-1.5);
+    expect(shownDiff(80, 80)).toBe(0);
+  });
+  it('the Body page takes its change from shownDiff, the report from both weights', () => {
+    const src = (f: string): string => readFileSync(join(__dirname, '..', '..', 'src', f), 'utf8');
+    expect(src('app/measures/index.tsx')).toMatch(/const change = [^;]*shownDiff\(/);
+    expect(src('app/report/[period].tsx')).toMatch(/weightChangeShown\(\{ changeKg: change\.change, fromKg: change\.start, toKg: change\.end \}, units\)/);
   });
 });

@@ -34,8 +34,7 @@
  *
  * All weights kg. History is newest first, sessions BEFORE today, warm-ups excluded.
  */
-import { trimNum } from '@/lib/format';
-import { displayUnits, isImperial, kgToShown, roundToShownStep, stepFor, weightUnitOf } from '@/lib/units';
+import { displayUnits, fmtW, isImperial, roundToShownStep, stepFor } from '@/lib/units';
 import type { GymPlates } from '@/tracker/services/plateMath';
 import type { Exercise, OverloadTarget, UserProfile } from '@/types/models';
 
@@ -327,6 +326,8 @@ export function withEffort(t: ProgressionTarget, rir: number | null, reason: str
   if (rir == null || t.free || t.easy || t.action === 'start' || t.logType === 'time') return t;
   // R-660 (A): a step up already aims fewer reps at the heavier weight; an RPE on top would be a second brake.
   if (t.change === 'up') return t;
+  // D-38: a comeback after a long break already says to start lighter; "1 rep left" would say the opposite.
+  if (t.breakWeeks != null) return t;
   return { ...t, effortRpe: 10 - rir, reason: `${t.reason} ${reason}` };
 }
 
@@ -1436,8 +1437,7 @@ type LineInput = Pick<OverloadTarget, 'targetWeightKg' | 'targetRepsMin' | 'targ
  * it — 2 decimals in kg ("41.25 kg", never "41.3"), 1 in lb. PURE but for the member's units.
  */
 export function targetKgText(kg: number): string {
-  const u = displayUnits();
-  return `${trimNum(kgToShown(kg, u), u === 'imperial' ? 1 : 2)} ${weightUnitOf(u)}`;
+  return fmtW(kg, displayUnits());
 }
 
 export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetKgText): string {
@@ -1896,7 +1896,7 @@ function nearSame(a: number, b: number): boolean {
 
 /** R-660 (K): a past weight as the PREVIOUS column shows it (90 kg in lb: "198.4 lb"). PURE. */
 function prevKgText(kg: number): string {
-  return `${trimNum(kgToShown(kg), 1)} ${weightUnitOf(displayUnits())}`;
+  return targetKgText(kg);
 }
 
 function round3(n: number): number {

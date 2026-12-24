@@ -39,6 +39,12 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Phone runs not done yet.
   What's new draft: "When a message to your gym does not go through, the app now tells you if it is your internet or if the
   gym did not answer."
+- R-1147 (openspec/changes/names-and-numbers-agree; Android and iPhone, Health Connect is Android only): names and numbers
+  agree: true plates in the plate calculator, the same weight on each screen and picture, a fair monthly report for new
+  members, and a renamed workout keeps its new name in Health Connect. Phone runs not done yet. The help article "Ask an AI
+  app about your workouts" has one new sentence: it goes live with the next panel deploy after the app release.
+  What's new draft: "The plate calculator now shows each plate with its true weight, like 1.25 kg. Your weights read the same
+  on every screen and on the pictures that you share."
 - R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
 - R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
   routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number

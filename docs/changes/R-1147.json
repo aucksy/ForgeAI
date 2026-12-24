@@ -1,0 +1,118 @@
+{
+  "id": "R-1147",
+  "title": "Weights, reports and names read the same on each screen",
+  "lane": "standard",
+  "family": "A-32, D-38, C-59, D-50 (one number or one name is worked out in more than one place)",
+  "findings": [
+    "openspec/changes/names-and-numbers-agree",
+    "A-32",
+    "D-38",
+    "C-59",
+    "D-50"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/lib/format.ts",
+    "apps/mobile/src/tracker/components/unitText.ts",
+    "apps/mobile/src/tracker/components/setRowLayout.ts",
+    "apps/mobile/src/tracker/components/PlateCalcSheet.tsx",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/engine/bodyCheck.ts",
+    "apps/mobile/src/tracker/engine/headline.ts",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/tracker/engine/aiSummary.ts",
+    "apps/mobile/src/tracker/services/recordText.ts",
+    "apps/mobile/src/tracker/services/exerciseHeadline.ts",
+    "apps/mobile/src/tracker/services/exerciseWorkoutStats.ts",
+    "apps/mobile/src/tracker/services/liveRecords.ts",
+    "apps/mobile/src/tracker/services/exerciseStats.ts",
+    "apps/mobile/src/tracker/services/reportsService.ts",
+    "apps/mobile/src/tracker/services/aiSummaryService.ts",
+    "apps/mobile/src/tracker/lib/todayGoal.ts",
+    "apps/mobile/src/tracker/db/workoutNames.ts",
+    "apps/mobile/src/app/one-rep-max.tsx",
+    "apps/mobile/src/app/report/[period].tsx",
+    "apps/mobile/src/app/measures/index.tsx",
+    "apps/mobile/src/app/settings/ask-ai.tsx",
+    "apps/mobile/test/tracker/a32WeightWords.test.ts",
+    "apps/mobile/test/tracker/c59Rename.test.ts",
+    "apps/mobile/test/lib/d50NoUpgradeNews.test.ts",
+    "apps/mobile/test/db/d38NewMemberReportReal.test.ts",
+    "apps/mobile/test/tracker/phase3Numbers.test.ts",
+    "apps/mobile/test/tracker/engine/aiSummary.test.ts",
+    "apps/mobile/test/tracker/phase4Effort.test.ts",
+    "apps/mobile/test/tracker/r499NextGoal.test.ts",
+    "apps/mobile/test/tracker/unitsScreens.test.ts",
+    "apps/mobile/test/tracker/plateSetup.test.ts",
+    "apps/mobile/qa/uat-rel-r709-plates.yaml",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "openspec/changes/names-and-numbers-agree/proposal.md",
+    "openspec/changes/names-and-numbers-agree/design.md",
+    "openspec/changes/names-and-numbers-agree/tasks.md",
+    "openspec/changes/names-and-numbers-agree/review.md",
+    "openspec/changes/names-and-numbers-agree/verify.md",
+    "openspec/changes/names-and-numbers-agree/build-notes.md"
+  ],
+  "screens": [
+    "Workout",
+    "Plate calculator",
+    "1-rep max",
+    "Exercise page",
+    "Routine page",
+    "Share picture",
+    "Monthly report",
+    "Body",
+    "Ask an AI",
+    "Profile"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; only the rename to Health Connect is Android only, because an iPhone has no Health Connect",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/names-and-numbers-agree/proposal.md, Mentor view; design.md, Proof of each find in the code of today"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/names-and-numbers-agree/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/names-and-numbers-agree/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "openspec/changes/names-and-numbers-agree/tasks.md, section 1: each new test was red before the repair (test 1.8 guards what is true today)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "openspec/changes/names-and-numbers-agree/tasks.md, sections 2 to 5; build-notes.md"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

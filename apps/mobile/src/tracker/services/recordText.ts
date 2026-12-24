@@ -3,8 +3,8 @@
  * pop-up, the finish screen, the exercise page, Progress, the monthly report and the
  * share picture.
  */
-import { fmtInt, kgToDisplay, trimNum, weightUnit } from '@/lib/format';
-import { displayUnits } from '@/lib/units';
+import { trimNum, weightUnit } from '@/lib/format';
+import { displayUnits, fmtVol, wNum } from '@/lib/units';
 import type { UnitSystem } from '@/types/models';
 
 import { fmtDistance, fmtDuration, weightIsEach, type DistUnit, type LoadMode, type LogType } from '../engine/logTypes';
@@ -21,10 +21,10 @@ export interface RecordTextContext {
 
 /**
  * A set's weight as the set table and "Last time" rows print it: 2 decimals in kg ("61.25 kg",
- * C2-5, 16 Oct 2026 audit), 1 in lb. `dp` 1 for an estimate or a total.
+ * C2-5, 16 Oct 2026 audit), 1 in lb (`wNum`). `dp` 1 for an estimate or a total.
  */
-function kg(n: number, units: UnitSystem, dp: number = units === 'imperial' ? 1 : 2): string {
-  return `${trimNum(kgToDisplay(n, units), dp)} ${weightUnit(units)}`;
+function kg(n: number, units: UnitSystem, dp?: number): string {
+  return `${wNum(n, units, dp)} ${weightUnit(units)}`;
 }
 
 /** "each" when the typed weight is one of two dumbbells. */
@@ -67,7 +67,7 @@ export function recordValueText(hit: RecordHit, ctx: RecordTextContext): string 
       return `${kg(s.weightKg, units)}${each(hit, ctx)} × ${s.reps}`;
     }
     case 'best_session':
-      return sessionUnit(ctx.logType) === 'reps' ? `${Math.round(hit.value)} ${Math.round(hit.value) === 1 ? 'rep' : 'reps'}` : `${fmtInt(kgToDisplay(hit.value, units))} ${weightUnit(units)}`;
+      return sessionUnit(ctx.logType) === 'reps' ? `${Math.round(hit.value)} ${Math.round(hit.value) === 1 ? 'rep' : 'reps'}` : fmtVol(hit.value, units);
     case 'reps':
       return `${Math.round(hit.value)} ${Math.round(hit.value) === 1 ? 'rep' : 'reps'}`;
     case 'duration':
@@ -102,7 +102,7 @@ export function recordDetailText(hit: RecordHit, ctx: RecordTextContext): string
       return 'more weight for these reps';
     }
     case 'best_set':
-      return `${fmtInt(kgToDisplay(hit.value, units))} ${weightUnit(units)} in one set`;
+      return `${fmtVol(hit.value, units)} in one set`;
     case 'best_session':
       return 'in one workout';
     case 'reps':

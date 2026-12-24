@@ -202,6 +202,14 @@ describe('extra plates the member adds', () => {
     expect(addPlate(EMPTY_SETUP, 20, 'metric')).toBe('20 kg plates are already on the list.');
   });
 
+  it('62.5 kg on a 20 kg bar: 20 and 1.25 a side, never 1.3 (A-32, R-1147)', () => {
+    const r = computePlates(62.5, gymBarKg(EMPTY_SETUP, 'metric'), gymPlatesKg(EMPTY_SETUP, 'metric'));
+    expect(r.barKg).toBe(20);
+    expect(r.exact).toBe(true);
+    // Exactly as PlateCalcSheet.tsx calls it.
+    expect(r.perSide.map((p) => showW(p, 'metric', 2))).toEqual(['20', '1.25']);
+  });
+
   it('lb: an extra 1.25 lb plate makes 137.5 lb exact', () => {
     const s = ok(addPlate(EMPTY_SETUP, 1.25, 'imperial'));
     const before = computePlates(lb(137.5), lb(45), gymPlatesKg(EMPTY_SETUP, 'imperial'));

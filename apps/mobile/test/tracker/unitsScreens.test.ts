@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { trimNum } from '@/lib/format';
-import { KG_PER_LB } from '@/lib/units';
+import { KG_PER_LB, wNum } from '@/lib/units';
 import { emptyDraft, validateOnboarding } from '@/onboarding/form';
 import {
   distWord,
@@ -18,10 +17,11 @@ import {
 import { barOptionsKg, computePlates, defaultBarKg, platesKg } from '@/tracker/services/plateMath';
 
 describe('v0.27.0 screens: weights shown and typed', () => {
-  it('metric shows exactly what trimNum showed before', () => {
+  it('metric shows the one weight rule: up to 2 decimals (A-32, R-1147)', () => {
     for (const kg of [0, 1.25, 20, 62.5, 82.25, 100, 137.75]) {
-      expect(showW(kg, 'metric')).toBe(trimNum(kg));
+      expect(showW(kg, 'metric')).toBe(wNum(kg, 'metric'));
     }
+    expect(showW(1.25, 'metric')).toBe('1.25');
     expect(showWU(62.5, 'metric')).toBe('62.5 kg');
   });
 

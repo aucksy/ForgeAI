@@ -14,7 +14,7 @@
  * as "+95%". The 2 exercises left out of the goal were still inside the previous total too. Now it is
  * like for like: the SAME exercises on both sides, each one's previous being the very sets its Target
  * and its PREVIOUS column read (`lastSets`), and each one's goal never under its previous (R-351,
- * never-suggest-less-than-last-time), except in an easy week, which says so. A plan with more (or
+ * never-suggest-less-than-last-time), except in an easy week or after a long break (D-38), which say so. A plan with more (or
  * fewer) sets than the previous time says that too, so the difference is never a mystery.
  *  - An exercise with nothing to compare (new to the member, a different weight each set, a switch to
  *    another version, counted another way last time) is left out of BOTH numbers and named.
@@ -70,7 +70,7 @@ export function plannedSets(t: TargetIn): { sets: { weightKg: number; reps: numb
 /** A Target as the Up next answer hands it over (coachTargets adds `lastSets`). */
 export type GoalTarget = TargetIn &
   Pick<ProgressionTarget, 'exerciseId' | 'action'> &
-  Partial<Pick<ProgressionTarget, 'easy' | 'countingChanged' | 'targetRepsMax' | 'sameWeightKg' | 'otherRoutine'>> & {
+  Partial<Pick<ProgressionTarget, 'easy' | 'countingChanged' | 'targetRepsMax' | 'sameWeightKg' | 'otherRoutine' | 'breakWeeks'>> & {
     /** Last time's working sets of this exercise (warm-ups and drops out), in the Target's counting. */
     lastSets?: readonly KgSet[];
   };
@@ -92,6 +92,8 @@ export interface GoalPart {
   easy: boolean;
   /** R-660 (A): a heavier weight today plans a lower total on purpose (`kgPlan` lower 'up'): counted as planned. */
   lower?: boolean;
+  /** D-38: back after a long break (`breakWeeks`), so its lighter plan counts as it is. */
+  back?: boolean;
 }
 
 /** Each exercise's planned and previous sets, like for like (R-499). PURE. */
@@ -108,7 +110,7 @@ export function goalParts(targets: readonly GoalTarget[]): GoalPart[] {
     // R-660 D: a Target planned from another routine has no previous here: left out, like a first time.
     const counted =
       base.kgKnown && t.action !== 'start' && t.countingChanged !== true && t.otherRoutine !== true && last.length > 0 && lastISO != null;
-    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true, ...(card?.lower === 'up' ? { lower: true } : {}) };
+    return { exerciseId: t.exerciseId, planned, last, lastISO, counted, free: false, easy: t.easy === true, ...(card?.lower === 'up' ? { lower: true } : {}), ...(t.breakWeeks != null ? { back: true } : {}) };
   });
 }
 
@@ -139,12 +141,14 @@ export function todayGoalFrom(
   let plannedCounted = 0;
   let lastSets = 0;
   let newest: string | null = null;
+  let backLower = false;
   for (const p of parts) {
     if (!p.counted || p.lastISO == null) continue;
     const before = kgOf(p.exerciseId, p.last, p.lastISO);
     const next = kgOf(p.exerciseId, p.planned, today);
     // R-660 (A): a heavier-weight day counts its own lower target (the card's box shows the same number).
-    volumeKg += p.easy || p.lower ? next : Math.max(next, before);
+    volumeKg += p.easy || p.lower || p.back ? next : Math.max(next, before);
+    if (p.back && next < before) backLower = true;
     lastKg += before;
     plannedCounted += p.planned.length;
     lastSets += p.last.length;
@@ -158,6 +162,7 @@ export function todayGoalFrom(
     uncounted: parts.filter((p) => !p.counted && !p.free).length,
     easy: targets.some((t) => t.easy === true),
     setDiff: newest != null ? plannedCounted - lastSets : 0,
+    ...(backLower ? { afterBreak: parts.every((p) => !p.counted || p.back) ? ('all' as const) : ('some' as const) } : {}),
     last: anyLast
       ? {
           volumeKg: lastKg,
@@ -180,6 +185,8 @@ export interface TodayGoal {
   easy: boolean;
   /** R-499: planned working sets minus the previous time's, over the counted exercises (0 = the same). */
   setDiff?: number;
+  /** D-38: a counted exercise starts lighter after a long break: every counted one is back, or only some. */
+  afterBreak?: 'all' | 'some';
   /**
    * The previous time: `volumeKg` and `sets` = the counted exercises' previous sets (the same
    * exercises as the goal); `durationSec` = the routine's own previous run (0 = none). null = nothing
@@ -222,6 +229,9 @@ function noteOf(g: TodayGoal, mode: ProgressMode): string | null {
   if (mode === 'volume' && d !== 0 && !g.easy && g.volumeKg > 0) {
     const n = Math.abs(d);
     parts.push(`The plan has ${fmtInt(n)} ${d > 0 ? 'more' : 'fewer'} ${n === 1 ? 'set' : 'sets'} than previous.`);
+  }
+  if (mode === 'volume' && g.afterBreak && !g.easy && g.last != null && g.volumeKg < g.last.volumeKg - 0.5) {
+    parts.push(g.afterBreak === 'all' ? 'You had a long break, so this goal is lower to start with.' : 'Some exercises start lighter after a long break.');
   }
   if (g.easy && mode !== 'duration') parts.push('This is an easy week, so the goal is lower.');
   return parts.length > 0 ? parts.join(' ') : null;
