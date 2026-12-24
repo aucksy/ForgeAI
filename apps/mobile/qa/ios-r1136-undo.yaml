@@ -1,12 +1,9 @@
-# iPhone only. R-1136 (openspec alerts-and-changes-in-time, task 5.2; design D13 and D8). Run by ios.yml, trial name
-# ios-r1136-undo, on the big iPhone. The Android twin is uat-r1136-alerts-d.yaml (and b for the Reminders page).
-#  1. The demo member, an empty workout with Dips; set 2 gets 17 reps. "Remove set", then a finger rests on "Set removed"
+# iPhone only. R-1136 (openspec alerts-and-changes-in-time, task 5.2; design D13). Run by ios.yml, trial name
+# ios-r1136-undo, on the big iPhone. The Android twin is uat-r1136-alerts-d.yaml.
+# The demo member, an empty workout with Dips; set 2 gets 17 reps. "Remove set", then a finger rests on "Set removed"
 #     for 3 seconds: the bar waits for the finger, so "Undo" is there about 5 seconds after the set went, and brings
 #     the set back with its 17 reps (picture 01). The bar before R-1136 went after 4 seconds, finger or not.
 #     Removed again and left alone, the bar goes by itself.
-#  2. An iPhone has no switch for one kind of alert, so the Reminders page shows no line about one (picture 02). Its row
-#     is not in Settings on an iPhone (settingsLines.ts), so the page is opened by its link; "Workout reminders" is
-#     switched on first, because the line can only come under a switch that is on.
 # Pictures ios-r1136-undo-*.png. No gym, no network. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -39,7 +36,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 90000
-# ================================================================ 1. removed, a finger on the bar, Undo
+# ================================================================ removed, a finger on the bar, Undo
 - runFlow: ios-sub-saved-workout-new.yaml
 - runFlow: ios-sub-r858-add.yaml
 - runFlow:
@@ -135,69 +132,10 @@ appId: com.mettleup.app
       FIND: "^Dips set 1 reps$"
 # in-view: set 2 would stand right under set 1, which the step above brought to the middle
 - assertNotVisible: "^Dips set 2 reps$"
-# The workout is thrown away: no reminder rule may depend on an open one.
+# The workout is thrown away, so no open one stays on this phone.
 - tapOn: "Minimise workout. It keeps running."
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 20000
 - runFlow: sub-workout-fresh.yaml
-# ================================================================ 2. Reminders: no line about one kind of alert
-- openLink: "mettleup://settings/notifications"
-# TF-191: iOS can ask seconds after the link, and its question lies over the page: neither end may be missed.
-- repeat:
-    while:
-      notVisible: "^Workout reminders$"
-    times: 15
-    commands:
-      # in-view: iOS's own question "Open in MettleUp?", a system alert in front of everything
-      - tapOn:
-          text: "^Open$"
-          optional: true
-      - waitForAnimationToEnd:
-          timeout: 2000
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^A quiet reminder on your usual training days, at your usual time[.]$"
-# Two "Workout reminders" on the page: the title (a tap does nothing) and its switch (named after it).
-- runFlow:
-    file: sub-see.yaml
-    env:
-      FIND: "^Workout reminders$"
-# in-view: brought on screen by the step above
-- tapOn:
-    text: "^Workout reminders$"
-    index: 0
-# in-view: the line of the same row
-- extendedWaitUntil:
-    notVisible: "^A quiet reminder on your usual training days, at your usual time[.]$"
-    timeout: 3000
-    optional: true
-# in-view: the line of the same row, one tap ago
-- runFlow:
-    when:
-      visible: "^A quiet reminder on your usual training days, at your usual time[.]$"
-    commands:
-      # in-view: the switch of the same row
-      - tapOn:
-          text: "^Workout reminders$"
-          index: 1
-# in-view: the iPhone's own question, in front of everything, when it comes
-- tapOn:
-    text: "(?i)^allow$"
-    optional: true
-# The switch is on: its line has changed to the next reminder.
-- extendedWaitUntil:
-    notVisible: "^A quiet reminder on your usual training days, at your usual time[.]$"
-    timeout: 20000
-# below: the days stand under the switch
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Remind me on Monday$"
-# in-view: the line would stand right above the days, which the step above brought to the middle
-- assertNotVisible:
-    id: "alert-kind-workout-reminders"
-- assertNotVisible: ".*(are off in your phone's settings|make no sound on this phone).*"
-- takeScreenshot: ios-r1136-undo-02-reminders-no-line

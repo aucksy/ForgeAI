@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
 import { SettingRow, ToggleRow } from '@/components/settings/SettingRow';
+import { GOAL_FROM_PLAN } from '@/components/settings/settingsLines';
 import { Card, Icon, SheetRow } from '@/components/ui';
 import { todayISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
@@ -36,7 +37,7 @@ import { REST_SOUND_CHOICES, restSoundFootnote } from '../services/restSounds';
 import { previewRestSound } from '../services/workoutSounds';
 import { fmtRest } from '../services/restRules';
 import { moveOldQuiet } from '../services/balanceCheck';
-import { setEasyWeeks } from '../services/planState';
+import { readPlanGoal, setEasyWeeks } from '../services/planState';
 import {
   choiceDetail,
   choiceLabel,
@@ -95,14 +96,24 @@ function StepButton({ sign, label, disabled, onPress }: { sign: '−' | '+'; lab
   );
 }
 
-/** Weekly goal: [−]  3 a week  [+]. Off when below 1. */
-function WeeklyGoalStepper({ goal, onChange }: { goal: number | null; onChange: (next: number | null) => void }) {
+/**
+ * Weekly goal: [−]  3 a week  [+]. Off when below 1. R-1143: with no own goal (`own` null) the number of the followed
+ * plan (`planGoal`) shows in place of "Off", and − and + start from it. Below 1 the plan's number is back.
+ */
+function WeeklyGoalStepper({ own, planGoal, onChange }: { own: number | null; planGoal: number | null; onChange: (next: number | null) => void }) {
+  const goal = own ?? planGoal;
   const spoken = goal ? `${goal} ${goal === 1 ? 'workout' : 'workouts'} a week` : 'Off';
-  const down = () => onChange(stepWeeklyGoal(goal, -1));
-  const up = () => onChange(stepWeeklyGoal(goal, 1));
+  const step = (by: 1 | -1) => {
+    const next = stepWeeklyGoal(goal, by);
+    if (next !== goal) onChange(next);
+  };
+  const down = () => step(-1);
+  const up = () => step(1);
+  // Nothing is below "Off", nor below a plan's 1 a week.
+  const lowest = own == null && (goal == null || goal === 1);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <StepButton sign="−" label="Fewer workouts a week" disabled={goal == null} onPress={down} />
+      <StepButton sign="−" label="Fewer workouts a week" disabled={lowest} onPress={down} />
       <View
         accessible
         accessibilityRole="adjustable"
@@ -131,20 +142,39 @@ function WeeklyGoalStepper({ goal, onChange }: { goal: number | null; onChange: 
   );
 }
 
-/** Settings → Weekly goal: the member's own workouts-a-week goal (Up next on the Workout tab, the widget). */
+/**
+ * Settings → Weekly goal: the member's own workouts-a-week goal (Up next on the Workout tab, the widget). R-1143: with no
+ * own goal the Workout tab counts to the number of the followed plan, so this page shows that number and says so.
+ */
 export function WeeklyGoalCard() {
   const weeklyGoal = useTrackerPrefs((s) => s.weeklyGoal);
   const setWeeklyGoal = useTrackerPrefs((s) => s.setWeeklyGoal);
+  const [planGoal, setPlanGoal] = useState<number | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      readPlanGoal()
+        .then((g) => {
+          if (alive) setPlanGoal(g);
+        })
+        .catch((e: unknown) => console.warn('[ForgeErr] settings: the weekly goal of the plan could not be read', e));
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
   return (
     <Card style={{ paddingVertical: space.md }}>
       <WeeklyGoalStepper
-        goal={weeklyGoal}
+        own={weeklyGoal}
+        planGoal={planGoal}
         onChange={(next) => {
           setWeeklyGoal(next);
           void refreshWidgets();
         }}
       />
       <Text style={SECTION_LINE()}>Workouts a week. The Workout tab shows how many are left.</Text>
+      {weeklyGoal == null && planGoal != null ? <Text style={SECTION_LINE()}>{GOAL_FROM_PLAN}</Text> : null}
     </Card>
   );
 }

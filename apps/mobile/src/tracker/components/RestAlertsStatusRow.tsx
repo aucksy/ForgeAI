@@ -1,6 +1,6 @@
 /**
  * Profile → Workout: "Rest alerts: May be late — tap to fix" / "Off — notifications are blocked" /
- * "Silent — tap to fix" (Phase 2, packet D: D8, RT-01, RT-02; rest-alert audit 11 Oct 2026). One
+ * "One is off — tap to fix" / "Silent — tap to fix" (Phase 2, packet D: D8, RT-01, RT-02; rest-alert audit 11 Oct 2026). One
  * tap opens the Android page that fixes it; read again whenever the app comes back to the front.
  * Renders NOTHING while rest alerts work (owner: defaults that just work) and where the state
  * cannot be known (web, a build without the rest module).

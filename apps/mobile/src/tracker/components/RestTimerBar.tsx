@@ -7,7 +7,8 @@
  *  - RT-10: every button is at least 48 dp tall. (Oct 2026: the bar no longer wraps. It is ONE
  *    row at every text size, [−15] [Rest 0:20] [+15] [Skip]; labels and clock shrink to fit.)
  *  - RT-02: notifications blocked → a small "Alerts off" line under the bar, once per workout,
- *    that opens Android's notification settings.
+ *    that opens Android's notification settings. R-1136: only one rest alert blocked → "One rest alert is
+ *    off in your phone's settings", and its tap opens that alert's own page.
  *  - D8: a rest on a phone whose alerts would come late (no "Alarms & reminders") asks
  *    "Hear "Rest is over" on time" — Allow opens that Android page; "Not now" waits 7 days before
  *    asking again (0.56.1: the app no longer gets exact alarms at install, Google Play policy).
@@ -32,7 +33,7 @@ import { displayUnits } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { liveCardContent } from '../services/liveCard';
-import { EXACT_ASK, IPHONE_ALERTS_OFF, openFixFor, readAlertAccess, restAlertStatus, shouldAskExact } from '../services/restAlertAccess';
+import { EXACT_ASK, IPHONE_ALERTS_OFF, ONE_REST_ALERT_OFF, openFixFor, readAlertAccess, restAlertStatus, shouldAskExact, type RestAlertStatus } from '../services/restAlertAccess';
 import { rowFill } from '../services/restDoneRun';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { restAlertPrefsReady, useRestAlertPrefs } from '../store/restAlertPrefsStore';
@@ -106,18 +107,21 @@ function TimerBtn({ label, onPress, a11y }: { label: string; onPress: () => void
   );
 }
 
+/** Why the line under the bar shows: every alert is off, or only one of the rest alerts. */
+type AlertsOff = Extract<RestAlertStatus, 'off' | 'one-off'>;
+
 /**
- * RT-02 + D8: read the two Android switches when a rest starts. Shows the "Alerts off" line at
- * most once per workout, and asks about on-time alerts at most once every 7 days.
+ * RT-02 + D8: read the two Android switches when a rest starts. Shows the "Alerts off" line (all off, or R-1136 one
+ * rest alert off) at most once per workout, and asks about on-time alerts at most once every 7 days.
  */
 function useAlertChecks(endsAt: number | null): {
-  alertsOff: boolean;
+  alertsOff: AlertsOff | null;
   dismissAlertsOff: () => void;
   asking: boolean;
   answer: (allow: boolean) => void;
 } {
   const workoutStart = useActiveWorkout((s) => s.startedAt);
-  const [alertsOff, setAlertsOff] = useState(false);
+  const [alertsOff, setAlertsOff] = useState<AlertsOff | null>(null);
   const [asking, setAsking] = useState(false);
   const resting = endsAt != null;
 
@@ -129,15 +133,16 @@ function useAlertChecks(endsAt: number | null): {
       if (!live) return;
       const prefs = useRestAlertPrefs.getState();
       // R-1136: also when only the rest alert's own switch is off in the phone's settings.
-      if (restAlertStatus(a) === 'off') {
+      const status = restAlertStatus(a);
+      if (status === 'off' || status === 'one-off') {
         // Once per workout: the first rest shows it; later rests of the same workout do not.
         const key = workoutStart ?? 0;
         const first = prefs.alertsHintFor !== key;
         if (first) prefs.markAlertsHint(key);
-        setAlertsOff(first);
+        setAlertsOff(first ? status : null);
         return;
       }
-      setAlertsOff(false);
+      setAlertsOff(null);
       if (restAlertPrefsReady() && shouldAskExact(a, prefs.exactAskedAt, Date.now())) setAsking(true);
     });
     return () => {
@@ -146,8 +151,8 @@ function useAlertChecks(endsAt: number | null): {
   }, [resting, workoutStart]);
 
   return {
-    alertsOff: alertsOff && resting,
-    dismissAlertsOff: () => setAlertsOff(false),
+    alertsOff: resting ? alertsOff : null,
+    dismissAlertsOff: () => setAlertsOff(null),
     asking,
     answer: (allow) => {
       setAsking(false);
@@ -157,6 +162,12 @@ function useAlertChecks(endsAt: number | null): {
     },
   };
 }
+
+/** The two lines under the bar on Android: what each says, and what a screen reader reads for the whole row. */
+const ALERTS_OFF_WORDS: Record<AlertsOff, { text: string; a11y: string }> = {
+  off: { text: "Alerts off — your phone won't buzz when rest is over.", a11y: 'Rest alerts are off. Turn on notifications' },
+  'one-off': { text: ONE_REST_ALERT_OFF, a11y: `${ONE_REST_ALERT_OFF} Turn it on` },
+};
 
 const NO_LINES = { previous: null, next: null } as const;
 
@@ -362,17 +373,17 @@ export function RestTimerBar() {
       {checks.alertsOff ? (
         <Pressable
           onPress={() => {
-            openFixFor('off');
+            if (checks.alertsOff) openFixFor(checks.alertsOff);
             checks.dismissAlertsOff();
           }}
           accessibilityRole="button"
-          accessibilityLabel={onIphone() ? `${IPHONE_ALERTS_OFF} Turn on notifications` : 'Rest alerts are off. Turn on notifications'}
+          accessibilityLabel={onIphone() ? `${IPHONE_ALERTS_OFF} Turn on notifications` : ALERTS_OFF_WORDS[checks.alertsOff].a11y}
           style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md }}
           testID="rest-timer-bar-button-2"
         >
           <Icon name="volume" size={16} color={color.inkSecondary} />
           <Text style={{ flex: 1, fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-            {onIphone() ? IPHONE_ALERTS_OFF : "Alerts off — your phone won't buzz when rest is over."}{' '}
+            {onIphone() ? IPHONE_ALERTS_OFF : ALERTS_OFF_WORDS[checks.alertsOff].text}{' '}
             <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>Turn on</Text>
           </Text>
         </Pressable>

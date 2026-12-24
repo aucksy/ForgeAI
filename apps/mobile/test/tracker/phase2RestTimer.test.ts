@@ -230,7 +230,7 @@ describe('D8 / RT-02: rest alert status', () => {
     const { showAlertStatus } = await import('@/tracker/services/restAlertAccess');
     const ok = { notifications: true, exact: true } as const;
     expect(restAlertStatus({ ...ok, channel: 'silenced' })).toBe('silenced');
-    expect(restAlertStatus({ ...ok, channel: 'blocked' })).toBe('off');
+    expect(restAlertStatus({ ...ok, channel: 'blocked' })).toBe('one-off');
     expect(restAlertStatus({ ...ok, restricted: true })).toBe('held-back');
     expect(restAlertStatus({ ...ok, channel: 'ok', restricted: false })).toBe('on-time');
     expect(restAlertStatus({ ...ok, channel: null, restricted: null })).toBe('on-time');
@@ -239,7 +239,7 @@ describe('D8 / RT-02: rest alert status', () => {
     expect(restAlertStatus({ notifications: true, exact: false, channel: 'silenced' })).toBe('silenced');
     expect(showAlertStatus('on-time')).toBe(false);
     expect(showAlertStatus('unknown')).toBe(false);
-    for (const s of ['off', 'silenced', 'held-back', 'may-be-late'] as const) expect(showAlertStatus(s)).toBe(true);
+    for (const s of ['off', 'one-off', 'silenced', 'held-back', 'may-be-late'] as const) expect(showAlertStatus(s)).toBe(true);
   });
   it('[source-text check] 0.56.1 Play policy: NO USE_EXACT_ALARM anywhere in the phone app; an alarm-clock alarm first', () => {
     const fs = require('node:fs') as typeof import('node:fs');
