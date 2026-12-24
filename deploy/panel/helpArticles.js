@@ -630,6 +630,20 @@ export const ALL_HELP_ARTICLES = [
     ],
   },
   {
+    // R-1135 (F584): the page that opens after "Ask the desk to add me", and its card on the Gym tab.
+    id: 'photo-for-your-gym',
+    who: 'member',
+    unreleased: 'app 0.88.0: R-1135, "Add your photo" comes with this version; delete this line in that release',
+    title: 'Add a photo when you ask your gym to add you',
+    text:
+      'When you ask your gym to add you, you can add a clear, recent photo of your face, so the front desk knows it is you. ' +
+      "You can skip it. Only your gym's staff can see it. " +
+      'While your request waits, you can change or remove the photo on the Gym tab. ' +
+      'After your gym has added you, only the front desk can change or remove it. ' +
+      'If your gym does not add you, we delete it.',
+    screens: ['apps/mobile/src/app/desk-photo.tsx'],
+  },
+  {
     // R-1082 (1b desk-adds-missing-member): F425 "Ask the desk to add me" and F445 the Workout tab after the verify.
     // Not in join-your-gym: that article is at the 120-word cap, and these lines are true from app 0.86.0.
     id: 'verify-or-ask-the-desk',
