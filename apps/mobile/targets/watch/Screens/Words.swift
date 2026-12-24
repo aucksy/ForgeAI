@@ -9,6 +9,8 @@ struct Fact: Equatable, Sendable, Encodable {
   var tag: String
   /// "" = a box, a button or a symbol.
   var text: String
+  /// The words of each line, as they are drawn.
+  var lines: [String]
   var size: Double
   var room: Double
   var width: Double
@@ -46,7 +48,9 @@ extension View {
   /// For a shape or a symbol with no text of its own inside.
   func boxFact(_ tag: String, inside: String = "") -> some View {
     background(
-      FactProbe(fact: Fact(tag: tag, text: "", size: 0, room: 0, width: 0, cut: false, frame: [], inside: inside)))
+      FactProbe(
+        fact: Fact(
+          tag: tag, text: "", lines: [], size: 0, room: 0, width: 0, cut: false, frame: [], inside: inside)))
   }
 }
 
@@ -69,24 +73,97 @@ struct Fitter {
   var least: CGFloat
   var leastOfOne: CGFloat
   var room: CGFloat
+  /// The room for a text of one line.
+  var roomOfOne: CGFloat
+  /// True: the text is never tried on one line.
+  var neverOne: Bool
   var mostLines: Int
   /// The text after which two lines break; nil = at spaces.
   var breakAfter: String?
   var equalWidth: Bool
 
   func fit() -> Fit {
-    for size in sizes(from: self.size, to: leastOfOne) where fits([text], size) {
-      return result([text], size, cut: false)
+    if !neverOne {
+      for size in sizes(from: self.size, to: leastOfOne) where width(text, size) <= roomOfOne + 0.01 {
+        return result([text], size, cut: false)
+      }
     }
     if mostLines > 1 {
       for count in 2...mostLines {
         for size in sizes(from: sizeOfMany, to: least) {
           let lines = broken(at: size, most: count)
-          if lines.count <= count && fits(lines, size) { return result(lines, size, cut: false) }
+          if lines.count <= count && fits(lines, size) {
+            let isGiven = count == 2 && givenBreak != nil
+            return result(isGiven ? lines : balanced(lines, at: size), size, cut: false)
+          }
         }
       }
     }
     return result(shortened(broken(at: least, most: mostLines)), least, cut: true)
+  }
+
+  private var givenBreak: Range<String.Index>? {
+    guard let breakAfter else { return nil }
+    return text.range(of: breakAfter)
+  }
+
+  /// The same number of lines, broken at better places: the last line has two words or more when that is possible,
+  /// and of all such breaks the longest line is the shortest one.
+  private func balanced(_ lines: [String], at size: CGFloat) -> [String] {
+    if lines.count < 2 { return lines }
+    let parts = self.parts()
+    return bestBreak(parts, into: lines.count, at: size, lastMayBeOneWord: false)
+      ?? bestBreak(parts, into: lines.count, at: size, lastMayBeOneWord: true) ?? lines
+  }
+
+  /// nil = no break with this number of lines fits.
+  private func bestBreak(_ parts: [String], into count: Int, at size: CGFloat, lastMayBeOneWord: Bool) -> [String]? {
+    let end = parts.count
+    if count < 1 || end < count { return nil }
+    func line(_ from: Int, _ to: Int) -> String { parts[from..<to].joined(separator: " ") }
+    let none = CGFloat.infinity
+
+    // wide[from][to] = the width of the parts from `from` up to `to`, `none` when they do not fit in one line.
+    var wide = [[CGFloat]](repeating: [CGFloat](repeating: none, count: end + 1), count: end)
+    for from in 0..<end {
+      for to in (from + 1)...end {
+        let needed = width(line(from, to), size)
+        if needed > room + 0.01 { break }
+        wide[from][to] = needed
+      }
+    }
+
+    // longest[to] = the longest line of the best break of the first `to` parts; one more line in each round.
+    var longest = [CGFloat](repeating: none, count: end + 1)
+    longest[0] = 0
+    var starts: [[Int]] = []
+    for round in 1...count {
+      var next = [CGFloat](repeating: none, count: end + 1)
+      var start = [Int](repeating: 0, count: end + 1)
+      for to in round...end {
+        for from in (round - 1)..<to {
+          if round == count && to == end && !lastMayBeOneWord && line(from, to).split(separator: " ").count < 2 {
+            continue
+          }
+          let value = max(longest[from], wide[from][to])
+          if value < next[to] {
+            next[to] = value
+            start[to] = from
+          }
+        }
+      }
+      longest = next
+      starts.append(start)
+    }
+    if longest[end] == none { return nil }
+
+    var found: [String] = []
+    var to = end
+    for start in starts.reversed() {
+      found.insert(line(start[to], to), at: 0)
+      to = start[to]
+    }
+    return found
   }
 
   private func result(_ lines: [String], _ size: CGFloat, cut: Bool) -> Fit {
@@ -114,7 +191,7 @@ struct Fitter {
   }
 
   private func broken(at size: CGFloat, most: Int) -> [String] {
-    if most == 2, let breakAfter, let place = text.range(of: breakAfter) {
+    if most == 2, let place = givenBreak {
       return [WatchWords.trimmed(String(text[..<place.upperBound])), String(text[place.upperBound...])]
     }
     var lines: [String] = []
@@ -169,7 +246,8 @@ struct Words: View {
   init(
     _ tag: String, _ text: String, size: CGFloat, weight: Weight, color: Color, room: CGFloat, lines: Int = 1,
     least: CGFloat = Look.smallest, leastOfOne: CGFloat? = nil, sizeOfMany: CGFloat? = nil,
-    breakAfter: String? = nil, line: CGFloat = Look.loose, equalWidth: Bool = false, inside: String = ""
+    breakAfter: String? = nil, roomOfOne: CGFloat? = nil, neverOne: Bool = false, line: CGFloat = Look.loose,
+    equalWidth: Bool = false, inside: String = ""
   ) {
     self.tag = tag
     self.text = text
@@ -181,8 +259,8 @@ struct Words: View {
     self.inside = inside
     self.fit = Fitter(
       text: text, weight: weight, size: max(size, least), sizeOfMany: max(sizeOfMany ?? size, least), least: least,
-      leastOfOne: max(leastOfOne ?? least, least), room: room, mostLines: lines, breakAfter: breakAfter,
-      equalWidth: equalWidth
+      leastOfOne: max(leastOfOne ?? least, least), room: room, roomOfOne: roomOfOne ?? room, neverOne: neverOne,
+      mostLines: lines, breakAfter: breakAfter, equalWidth: equalWidth
     ).fit()
   }
 
@@ -202,8 +280,8 @@ struct Words: View {
     .background(
       FactProbe(
         fact: Fact(
-          tag: tag, text: text, size: Double(fit.size), room: Double(room), width: Double(fit.width),
-          cut: fit.cut || !Fonts.complete, frame: [], inside: inside)))
+          tag: tag, text: text, lines: fit.lines, size: Double(fit.size), room: Double(room),
+          width: Double(fit.width), cut: fit.cut || !Fonts.complete, frame: [], inside: inside)))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: text))
   }

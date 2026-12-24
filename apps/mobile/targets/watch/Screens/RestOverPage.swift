@@ -24,54 +24,74 @@ private struct RestOverBody: View {
   private var ink: Color { paint.dim ? paint.ink : .black }
   private var second: Color { paint.dim ? paint.grey : .black }
 
+  /// What comes next stands first: the exercise when it is another one, the set, its numbers. Then the old numbers.
   var body: some View {
+    let lines = self.lines
     VStack(spacing: 0) {
-      Words(
-        "restOver", WatchWords.restOver, size: screen.c(34), weight: paint.weight(.extrabold), color: ink, room: room)
-      Gap(screen.c(4))
-      if face.status.isEmpty {
-        if !face.setLine.isEmpty {
-          Words(
-            "set", face.setLine, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room)
-        }
-        if !face.previous.isEmpty {
-          Gap(screen.c(2))
-          Words(
-            "previous", face.previous, size: screen.c(14), weight: paint.weight(.semibold), color: second, room: room,
-            least: Look.smallestPrevious)
-        }
-        if !face.goal.isEmpty {
-          Gap(screen.c(4))
-          next
-        }
-      } else {
-        Words(
-          "status", face.status, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room, lines: 3)
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+        Gap(line.gap)
+        line.words
       }
     }
     .frame(width: screen.width, height: screen.room)
+    .offset(y: -lift(lines))
   }
 
-  /// "Next" and the numbers: one line, or two when the numbers are longer than 10 characters.
-  @ViewBuilder private var next: some View {
-    let word = Words(
-      "next", WatchWords.next, size: screen.c(15), weight: paint.weight(.bold), color: second, room: room)
-    if face.goal.count > 10 {
-      VStack(spacing: screen.c(1)) {
-        word
-        numbers(size: 26, room: room)
-      }
-    } else {
-      HStack(alignment: .firstTextBaseline, spacing: screen.c(6)) {
-        word
-        numbers(size: 30, room: room - word.fit.width - screen.c(6))
-      }
+  private struct Line {
+    /// The gap above it, in points.
+    var gap: CGFloat
+    var words: Words
+  }
+
+  private var lines: [Line] {
+    var all = [
+      Line(
+        gap: 0,
+        words: Words(
+          "restOver", WatchWords.restOver, size: screen.c(34), weight: paint.weight(.extrabold), color: ink,
+          room: room))
+    ]
+    if !face.status.isEmpty {
+      let status = Words(
+        "status", face.status, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room, lines: 3)
+      return all + [Line(gap: screen.c(4), words: status)]
     }
+    if !face.name.isEmpty {
+      let name = Words(
+        "name", face.name, size: screen.c(17), weight: paint.weight(.bold), color: ink, room: room, lines: 2)
+      all.append(Line(gap: screen.c(4), words: name))
+    }
+    if !face.setLine.isEmpty {
+      let set = Words("set", face.setLine, size: screen.c(16), weight: paint.weight(.bold), color: ink, room: room)
+      all.append(Line(gap: face.name.isEmpty ? screen.c(4) : 0, words: set))
+    }
+    if !face.goal.isEmpty {
+      let goal = Words(
+        "goal", face.goal, size: screen.c(face.goal.count > 10 ? 26 : 30), weight: paint.weight(.extrabold),
+        color: paint.dim ? paint.accent : .black, room: room)
+      all.append(Line(gap: screen.c(2), words: goal))
+    }
+    if !face.previous.isEmpty {
+      all.append(Line(gap: screen.c(4), words: previous))
+    }
+    return all
   }
 
-  private func numbers(size: CGFloat, room: CGFloat) -> Words {
+  private var previous: Words {
     Words(
-      "goal", face.goal, size: screen.c(size), weight: paint.weight(.extrabold),
-      color: paint.dim ? paint.accent : .black, room: room)
+      "previous", face.previous, size: screen.c(14), weight: paint.weight(.semibold), color: second, room: room,
+      least: Look.smallestPrevious)
+  }
+
+  /// The previous numbers are a long line at the bottom, where the edge line goes round the corner. The page goes up
+  /// from the middle as far as they need to stay 4 away from it, but not nearer than 2 to the band with the clock.
+  private func lift(_ lines: [Line]) -> CGFloat {
+    if !face.status.isEmpty || face.previous.isEmpty { return 0 }
+    let free = (screen.room - lines.reduce(0) { $0 + $1.gap + $1.words.height }) / 2
+    let old = previous.fit
+    // The letters stand on a line one fifth of their size above the bottom of their box.
+    let stands = free + old.size * 0.2
+    let needed = screen.edgeHeight(clearOf: (screen.width - old.width) / 2 - screen.c(4), thickness: 2)
+    return max(0, min(needed - stands, free - screen.c(2)))
   }
 }

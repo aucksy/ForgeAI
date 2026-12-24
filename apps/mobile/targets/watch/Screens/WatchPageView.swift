@@ -12,7 +12,6 @@ struct WatchActions {
   var restEnd: () -> Void = {}
   var messageOK: () -> Void = {}
   var link: () -> Void = {}
-  var questionNo: () -> Void = {}
   var questionYes: () -> Void = {}
   var newsOK: () -> Void = {}
 }
@@ -35,7 +34,7 @@ struct WatchPageView: View {
     case .message(let face):
       MessagePage(face: face, onOK: actions.messageOK, onLink: actions.link)
     case .question(let face):
-      QuestionPage(face: face, onNo: actions.questionNo, onYes: actions.questionYes)
+      QuestionPage(face: face, onYes: actions.questionYes)
     case .news(let face):
       NewsPage(face: face, onOK: actions.newsOK)
     }

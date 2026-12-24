@@ -34,7 +34,7 @@ struct SetFace: Equatable, Sendable {
   var isNew: Bool
   /// nil = nothing is drawn.
   var heart: Heart?
-  /// "Tap a number, then turn the crown" stands in the place of the previous numbers.
+  /// "Tap a number, turn the crown" stands in the place of the previous numbers.
   var tip: Bool = false
 }
 
@@ -70,11 +70,14 @@ struct RestFace: Equatable, Sendable {
 }
 
 struct RestOverFace: Equatable, Sendable {
+  /// The name of the next exercise when it is another one; "" = the same exercise goes on.
+  var name: String = ""
+  /// "Next: set 3 of 4", from `WatchWords.nextPlace`; "" = not known.
   var setLine: String
   var previous: String
   /// The numbers of the next set.
   var goal: String
-  /// "" = none; else it stands in place of the set line, the previous numbers and "Next".
+  /// "" = none; else it stands in place of the name, the set line, the numbers and the previous numbers.
   var status: String
   /// The share of the 5 seconds that is left, 1 down to 0.
   var left: Double
@@ -90,17 +93,16 @@ struct MessageFace: Equatable, Sendable {
   /// The page has an "OK" button.
   var ok: Bool
   var heart: Heart?
-  /// A small line under the text that he can tap, without its arrow; "" = none.
+  /// The words of a dark button under the text; "" = none.
   var link: String = ""
 }
 
 struct QuestionFace: Equatable, Sendable {
   var title: String
   var text: String
-  /// The smaller text under `text`.
+  /// The second text, under `text`, in the same size.
   var small: String
-  /// The words on the two buttons.
-  var no: String
+  /// The words on the one button.
   var yes: String
 }
 

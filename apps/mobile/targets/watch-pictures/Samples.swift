@@ -1,6 +1,6 @@
 import Foundation
 
-// The 41 faces of design.md section 9 (plan apple-watch-screens). The names are the names of the pictures. Only sample
+// The 42 faces of design.md section 9 (plan apple-watch-screens). The names are the names of the pictures. Only sample
 // numbers: nothing here comes from a member.
 
 enum Samples {
@@ -41,8 +41,13 @@ enum Samples {
       return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart))
 
     // MARK: Rest
-    case "W13-rest-a", "D13-rest":
+    case "W13-rest-a":
       return .rest(rest())
+    case "D13-rest":
+      // Apple's text stands still, but it shows the time that is gone (0:37 of 2:00), not the time that is left. In the
+      // middle of the rest both are 1:00, so the countdown and the edge line show the same moment. A text that runs
+      // would never give two equal pictures.
+      return .rest(rest(seconds: 60))
     case "W14-rest-b":
       // Our own clock stands beside Apple's here, so both must show the same time: this one picture takes the time of
       // its start. It stands still after that, as all the others do.
@@ -64,8 +69,13 @@ enum Samples {
     case "W21-rest-over", "D21-rest-over":
       return .restOver(
         RestOverFace(
-          setLine: "Set 3 of 4", previous: WatchWords.previous("60 kg × 8"), goal: "62.5 kg × 8", status: "",
-          left: 0.8))
+          setLine: WatchWords.nextPlace(nextSet), previous: WatchWords.previous(nextSet.last), goal: nextSet.goal,
+          status: "", left: 0.8))
+    case "W45-rest-over-new-exercise":
+      return .restOver(
+        RestOverFace(
+          name: otherExercise.title, setLine: WatchWords.nextPlace(otherExercise),
+          previous: WatchWords.previous(otherExercise.last), goal: otherExercise.goal, status: "", left: 0.8))
 
     // MARK: Messages
     case "W22-not-saved":
@@ -96,7 +106,7 @@ enum Samples {
       return .question(
         QuestionFace(
           title: WatchWords.vitalsTitle, text: WatchWords.vitalsText, small: WatchWords.vitalsSmall,
-          no: WatchWords.notNow, yes: WatchWords.allow))
+          yes: WatchWords.vitalsGoOn))
     case "W42-tip":
       return .set(benchPress(tip: true))
     case "W43-news":
@@ -118,8 +128,8 @@ enum Samples {
   private static let lockText =
     "The watch app is part of Plus. It is free if your gym uses MettleUp. Keep logging on your phone."
   private static let newsLines = [
-    "Your watch shows heart rate and steps while you rest.",
-    "Your sets stay on the watch when your phone is away.",
+    "Your watch can show heart rate and steps while you rest.",
+    "Phone away? The watch keeps your sets and sends them later.",
   ]
 
   /// 23 Dec 2025, one fixed moment.
@@ -151,6 +161,8 @@ enum Samples {
   }
 
   private static let nextSet = row("Bench Press", "Set 3 of 4", last: "60 kg × 8", goal: "62.5 kg × 8", w: 62.5, r: 8)
+  private static let otherExercise = row(
+    "Incline Dumbbell Press", "Set 1 of 3", last: "20 kg × 12", goal: "22.5 kg × 11", w: 22.5, r: 11)
 
   private static func rest(
     name: String = "Bench Press", now: Int64 = fixedNow, seconds: Int64 = 83, of total: Int64 = 120,

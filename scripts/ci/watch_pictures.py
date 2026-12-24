@@ -5,8 +5,8 @@
     python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder>
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
-(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 41 pictures of each. The app writes one line
-"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Six checks read
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 42 pictures of each. The app writes one line
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Seven checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
 Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
@@ -32,13 +32,15 @@ NAMES = FIRST + (
     "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done", "W27-nothing-open",
     "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
     "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
-    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link")   # these four for R-1168
+    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",   # these four for R-1168
+    "W45-rest-over-new-exercise")
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
 BOOT_LIMIT = 6 * 60
 READY_LIMIT = 40
-CUT, CLASH, EDGE, CLOCK, CORNER, INK = "cut", "clash", "edge", "clock", "corner", "ink"
+CUT, CLASH, EDGE, ALONE, CLOCK, CORNER, INK = "cut", "clash", "edge", "alone", "clock", "corner", "ink"
+FULL_PAGE_PART = "rest-over"           # in the name of each page that is orange from edge to edge
 
 
 # ---- the checks (PURE but for the picture; no simulator) -------------------------------------------------------------
@@ -117,6 +119,16 @@ def edge(facts: dict) -> list[str]:
     return found
 
 
+def alone(facts: dict) -> list[str]:
+    """A text of 4 words or more, on 2 lines or more, whose last line is one word."""
+    found = []
+    for f in texts(facts):
+        lines = f["lines"]
+        if len(lines) > 1 and len(lines[-1].split()) == 1 and len(f["text"].split()) >= 4:
+            found.append(f'{f["tag"]}: "{lines[-1]}" stands alone on the last line')
+    return found
+
+
 def clock(img, facts: dict) -> tuple[list[str], dict]:
     """Apple's clock: the bright pixels in the top right 45% of the band T that belong to nothing of ours."""
     grey, scale, band = luminance(img), img.width / facts["width"], facts["T"]
@@ -149,13 +161,13 @@ def corner(square, rounded) -> int:
 
 def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
     """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
-    finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), CLOCK: [], CORNER: [], INK: []}
+    finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), ALONE: alone(facts), CLOCK: [], CORNER: [], INK: []}
     finds[INK] = [f"nothing is drawn where {tag} should stand" for tag in no_ink(square, facts)]
     seen: dict = {"T": facts["T"], "clock": None}
-    if not name.endswith("rest-over"):
+    if FULL_PAGE_PART not in name:
         finds[CLOCK], seen = clock(square, facts)
     lost = corner(square, rounded) if rounded is not None else 0
-    if lost > 3 and not name.endswith("rest-over"):
+    if lost > 3 and FULL_PAGE_PART not in name:
         finds[CORNER] = [f"the round corner takes {lost} bright pixels away"]
     return {k: v for k, v in finds.items() if v}, seen, lost
 

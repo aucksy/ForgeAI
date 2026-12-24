@@ -12,11 +12,19 @@ enum Look {
   static let smallest: CGFloat = 12
   static let smallestPrevious: CGFloat = 10.5
 
-  // When a page does not fit, change these in this order and stop as soon as it fits (design.md section 3).
-  static let gapOverDone: CGFloat = 4 // -> 3
-  static let boxHeight: CGFloat = 50 // -> 46
-  static let doneHeight: CGFloat = 44 // -> 40
-  static let bottom: CGFloat = 8 // -> 6
+  /// The gap over Done, at least, and the bottom margin. They never get smaller.
+  static let gapOverDone: CGFloat = 4
+  static let bottom: CGFloat = 8
+
+  /// The set page takes the first of these that fits under its lines (design.md section 3): the height of the boxes,
+  /// the largest number in them, and the height of Done.
+  static let setSteps: [(box: CGFloat, number: CGFloat, done: CGFloat)] = [
+    (box: 50, number: 32, done: 44),
+    (box: 46, number: 30, done: 44),
+    (box: 42, number: 28, done: 44),
+    (box: 40, number: 26, done: 44),
+    (box: 40, number: 26, done: 40),
+  ]
 
   /// The bottom margin of a page with the edge line.
   static let bottomWithLine: CGFloat = 14
@@ -124,6 +132,8 @@ struct Paint {
   /// A round or wide button: filled when bright, only a line when dim.
   var buttonFill: Color { dim ? .clear : Color(rgb: 0x1C1C1C) }
   var buttonLine: Color { dim ? Color(rgb: 0x4A4A4A) : .clear }
+  /// "−15s" and "+15s": lighter than `grey`, so they do not look switched off.
+  var buttonGrey: Color { dim ? Color(rgb: 0x7A7A7A) : Color(rgb: 0xD0D0D0) }
 
   /// The mark on Done, when Done works and when it is grey.
   var doneFill: Color { dim ? .clear : Color(rgb: 0xF26B2A) }

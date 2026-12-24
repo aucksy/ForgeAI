@@ -13,8 +13,8 @@ import watch_pictures as wp
 PILLOW = importlib.util.find_spec("PIL") is not None
 
 
-def fact(tag, frame, text="", inside="", cut=False, room=200.0):
-    return {"tag": tag, "text": text, "size": 17.0, "room": room if text else 0, "width": frame[2] if text else 0,
+def fact(tag, frame, text="", inside="", cut=False, room=200.0, lines=None):
+    return {"tag": tag, "text": text, "lines": lines or ([text] if text else []), "size": 17.0, "room": room if text else 0, "width": frame[2] if text else 0,
             "cut": cut, "frame": frame, "inside": inside}
 
 
@@ -45,9 +45,20 @@ class Facts(unittest.TestCase):
         self.assertEqual(len(wp.edge(page(fact("name", [1, 50, 100, 20], "x")))), 1)
         self.assertEqual(len(wp.edge(page(fact("done", [80, 200, 47, 47.5])))), 1)
 
-    def test_41_names_each_one_time_his_two_first_and_the_four_of_r1168_last(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (41, 41, ("W13-rest-a", "W14-rest-b")))
-        self.assertEqual(wp.NAMES[-4:], ("W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link"))
+    def test_one_word_alone_on_the_last_line_is_found(self):
+        def found(*lines):
+            return len(wp.alone(page(fact("text1", [10, 50, 150, 36], " ".join(lines), lines=list(lines)))))
+        self.assertEqual(found("Keep logging on your", "phone."), 1)
+        self.assertEqual(found("Keep logging", "on your phone."), 0)
+        self.assertEqual(found("Keep logging on your phone."), 0, "one line")
+        self.assertEqual(found("Check", "strap"), 0, "fewer than 4 words")
+        self.assertEqual(found("Incline Dumbbell", "Press"), 0, "fewer than 4 words")
+        self.assertEqual(wp.alone(page(BOX)), [], "a box has no words")
+
+    def test_42_names_each_one_time_his_two_first_the_four_of_r1168_and_the_new_rest_over_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (42, 42, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-5:], ("W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link",
+                                           "W45-rest-over-new-exercise"))
 
     def test_only_a_whole_line_with_the_exact_name_counts(self):
         with tempfile.TemporaryDirectory() as d:
@@ -86,6 +97,7 @@ class Pixels(unittest.TestCase):
         finds, _, lost = wp.check("W01-next-set", page(), square, rounded)
         self.assertEqual((lost, list(finds)), (300, [wp.CORNER]))
         self.assertEqual(wp.check(wp.FULL_PAGE, page(), square, rounded)[0], {}, "the orange page is not a find")
+        self.assertEqual(wp.check("W45-rest-over-new-exercise", page(), square, rounded)[0], {}, "nor is the other one")
 
 
 if __name__ == "__main__":

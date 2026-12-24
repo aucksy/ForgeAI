@@ -14,7 +14,7 @@ PICS = `apps/mobile/targets/watch-pictures`, WEAR = the Wear OS app in `apps/mob
 | Heart rate on the set, effort and "Not saved" screens | Beside the time | Top left, on the line of Apple's clock | The clock has the right corner |
 | Done | Round, 128 px | A wide pill, 176 × 44 points, with the same check mark | It fills the flat bottom of the screen and is easier to hit |
 | Rest ring | Full circle | A line that follows the rounded edge, open at the top right for Apple's clock | A circle would take the width that the words need. A closed line would touch the clock |
-| "Next: ..." on the rest screen | One line | One line; on the 40 mm watch two lines, broken after the comma | 162 points are too narrow for it [MEASURED] |
+| "Next: ..." on the rest screen | One line | One line when 8 real points stay free to the edge line at both sides; else two lines, broken after the comma (always on the 40 mm watch) | 162 points are too narrow for it [MEASURED] |
 | Marks | Our own drawings | Apple's symbols `checkmark`, `heart.fill`, `heart`, `shoeprints.fill`, `iphone.slash`, `iphone`, `lock.fill` | They are on the watch already |
 | "Not saved" after 10 seconds with no answer | Yes | No. The set waits on the watch and goes later | The link keeps every set |
 | The line at the crown | Middle of the right edge | Right edge at 36% of the height | The crown sits there |
@@ -86,8 +86,18 @@ every line too. The font's own box is 1.37 × the size.) The `Text` stands in th
 
 W22, W26, W28, W29 and W30 have more than 35 points left on each size. The bold rows are the tightest ones.
 
-**When a page does not fit under the real T** (check "clash" or "edge" on W01 to W11, W32 or W33), change the numbers in `Look.swift` in this order, for all sizes, and stop as soon as it fits: the gap over Done 4 -> 3; the boxes 50 -> 46; Done 44 -> 40; the bottom margin 8 -> 6.
-With all four, W33 on 40 mm fits up to T = 38. If it still does not fit: on a page with a two-line name and a warm-up pill in two rows, "New exercise" is left out (Android leaves it out beside its small chip too). The effort page has room up to T = 42; above that its buttons go 38 -> 34. The countdown stays 46.
+**The real T** (run 51500423088): 40 on 40 mm, 53 on 46 mm, 56.5 on 49 mm. So the real rooms are 157, 195 and 200.5, and the table above is the sum from before.
+The pages of task A.14, measured with the font files and the real rooms (points needed / points left over; W33 and W42 with the bottom margin of 8, the others without it):
+
+| Page | 40 mm (room 157) | 46 mm (room 195) | 49 mm (room 200.5) |
+|---|---|---|---|
+| W33 long name + new exercise + warm-up | 155.9 / 1.1 (boxes 40, Done 40) | 190.2 / 4.8 | 193.0 / 7.5 |
+| W41 question | 152.2 / 4.8 (text 12, gaps 2, 3, 6, button 36, title 12.8) | 170.8 / 24.2 (text 13) | 173.5 / 27.0 (text 13.2) |
+| W42 tip (the same places as W01) | 135.6 / 21.4 | 172.4 / 22.6 | 174.9 / 25.6 |
+| W44 nothing open, with the link | 143.4 / 13.6 (with the symbol) | 152.6 / 42.4 (no symbol) | 154.8 / 45.7 (no symbol) |
+| W45 rest over, new exercise | 107.8 / 49.2 | 138.4 / 56.6 | 140.4 / 60.1 |
+
+**When a set page does not fit:** the page adds up the real heights of its lines and takes the first step that fits: boxes 50, 46, 42, 40 high with the numbers at most 32, 30, 28, 26; then Done 44 -> 40. The gap over Done is never less than 4 and the bottom margin stays 8. The countdown stays 46.
 
 **Text size.** Fixed sizes, made for the system's normal size. The text does not follow the member's text size setting. No large-text tests (his hard rule).
 
@@ -96,20 +106,19 @@ them apart. Load each file by its path: `CGDataProvider(url:)` -> `CGFont` -> `C
 
 **One part draws every text: `Words`.** Input: text, size (c), weight, colour, room (width), most lines, smallest size, smallest size for one line, place to break. It measures with `CTLineGetTypographicBounds`:
 1. One line, from the size (never under the smallest) down in steps of 0.5 points to the smallest size for one line.
-2. Else 2 lines, then 3, up to the most lines, from the size down to the smallest size. It breaks at the given place, else at spaces.
+2. Else 2 lines, then 3, up to the most lines, from the size down to the smallest size. It breaks at the given place, else at spaces: the last line never has one word alone when a break with the same number of lines gives it two words or more, and of all such breaks the longest line is the shortest one.
 3. Nothing fits: it draws at the smallest size and marks the text as cut.
-Each line is its own `Text` with `.fixedSize()`. So the system never writes "…" by itself. Smallest size: 12 points = Apple's minimum [SRC 5]; only "Previous workout ..." may go down to 10.5. In the tables, "12" = 12 real points on the watch, on all sizes.
+Each line is its own `Text` with `.fixedSize()`. So the system never writes "…" by itself. Smallest size: 12 points = Apple's minimum [SRC 5]; only "Previous workout ..." and the tip in its place may go down to 10.5. In the tables, "12" = 12 real points on the watch, on all sizes.
 
 **Words that do not fit** (all measured with the font file):
 
 | Words | At 12 points | Room on 40 mm | What we do |
 |---|---|---|---|
 | "Previous workout 62.5 kg × 8" (pounds: "137.5 lb × 10") | 158 (163) | 153, rest screen 150 | One line; the only text that may go down to 10.5 points. It shows at 10.9 on the 40 mm watch, 12 or more on all others. It is still larger than on his Android watch |
-| "Next: set 3 of 4, 62.5 kg × 8 ›" | 162 | 150 | Two lines on 40 mm, broken after the comma |
+| "Next: set 3 of 4, 62.5 kg × 8 ›" | 162 | 133 with 8 free at both sides | Two lines on 40 mm, broken after the comma; one line of 13 on 46 mm |
+| "Check strap" | 69 | 62 beside "6,420" | Two lines of 12 on 40 mm; they reach 6 points up over the number's box |
 | "New exercise" with the pill "Warm-up 1 of 2" | 180 with the pill | 153 | Two rows on 40 mm |
-| "Tap a number, then turn the crown" (step 4) | 195 | 153 | Not in this change. It needs 2 lines on every size |
-
-No word is changed.
+| "Tap a number, turn the crown" | 166 | 153 | One line in the place of "Previous": 145 wide at 10.5 on 40 mm, 13 on 46 mm |
 
 ## 4. The look of each screen (c)
 
@@ -124,11 +133,11 @@ Side margin 6 (8 on screens with the edge line, 10 on message pages). Bottom mar
 |---|---|
 | Exercise name | 2 under T; 19 XB white; one line down to 15 (never under 12), else two lines at 16; most 2 lines |
 | Set line | gap 2; 14 SB grey: "Set 2 of 4", "Set 3 of 3 · drop". A warm-up: "Warm-up 1 of 2" 14 B white in a pill, grey line 1, side space 7, 2 more above and below |
-| "New exercise" | In front of the set line, 14 B accent, then " · " grey; before the pill a gap of 6. The whole row has one size, from 14 down to 12 points; when it does not fit at 12, two rows at 14 (never under 12 points) with a gap of 2 |
-| Third line | gap 2; 14, its box stays there also when it is empty. The first that is true: "Log this set on your phone" (a row with no box and `open` true) SB accent; the missing words ("Set weight and reps first") SB accent; "Turn the crown" SB accent after a tap or a turn; else "Previous workout ..." M grey, down to 10.5 |
-| Boxes | gap 4; 50 high, corner 17, side space 9, at least 52 wide; number 32 XB white (28 when longer than 4 characters), unit 14 B grey; "×" 19 SB grey with 5 at each side. When both boxes are wider than the room, both numbers get smaller together, 1 step at a time, down to 22. The box that the crown would change (`outlined`) has the picked look, also before any tap |
-| Timed or distance set | In place of the boxes, in the same 50: "45 s" 26 XB white; "—" when it has no time or distance yet |
-| Done | At least 4 under the boxes; 176 × 44 pill at the bottom margin; accent, `checkmark` 20 B black. Grey (cannot log): `#1C1C1C`, mark `#6A6A6A` |
+| "New exercise" | In front of the set line, 14 B accent, then " · " grey; before the pill a gap of 6. The whole row has one size, from 14 down to 12 points; when it does not fit at 12, two rows at 14 (never under 12 points) with a gap of 2. The row with the pill stops 4 before the crown line, and as much at the left |
+| Third line | gap 2; 14, its box stays there also when it is empty. The first that is true: "Log this set on your phone" (a row with no box and `open` true) SB accent; the missing words ("Set weight and reps first") SB accent; "Turn the crown" SB accent after a tap or a turn; the tip "Tap a number, turn the crown" 13 SB white, down to 10.5, in the height of "Previous", so nothing moves; else "Previous workout ..." M grey, down to 10.5 |
+| Boxes | gap 4; 50 high (46, 42 or 40 when the lines above need the room, section 3), corner 17, side space 9, at least 52 wide; number 32 XB white (28 when longer than 4 characters), unit 14 B grey; "×" 19 SB grey with 5 at each side. When both boxes are wider than the room, both numbers get smaller together, 1 step at a time, down to 22. The box that the crown would change (`outlined`) has the picked look, also before any tap |
+| Timed or distance set | In place of the boxes, in the same height: "Goal" 13 M grey, and under it "45 s" 26 XB white; only "—" when it has no time or distance yet |
+| Done | At least 4 under the boxes; 176 × 44 pill (40 high only in the last step of section 3) at the bottom margin; accent, `checkmark` 20 B black. Grey (cannot log): `#1C1C1C`, mark `#6A6A6A` |
 | Crown line | Right edge, 3 wide, 40 long, middle at 36% of the height, 1.5 from the edge; accent at 40%, full after a tap or a turn; none on a timed set |
 
 **How hard was it?** Edge line, grey `#7A7A7A` 2, empties in 4 seconds. From the top: 2 under T "62.5 kg × 8" 14 SB grey; gap 1; "How hard was it?" 18 XB; gap 4; 2 rows of 4 buttons, each 44 × 38, corner 15, 3 between them both ways, number 17 B:
@@ -140,24 +149,24 @@ Side margin 6 (8 on screens with the edge line, 10 on message pages). Bottom mar
 | Edge line | 5 wide, its middle 4.5 from the edge, corner 0.26 × width. It starts at the right edge 6 under T, runs down, along the bottom, up the left side and ends in the middle of the top edge. Track `#242424`, accent for the part of the rest that is left; it empties toward its start |
 | Exercise name | The exercise of the NEXT set (its `title`), as on Android; Previous is the `last` of the same set. A row of 26 straight under T, so nothing moves when the pill comes; 17 B white, one line, in its middle. For 2 seconds after the answer "saved": a pill, 26 high, `checkmark` 13 accent + "Saved" 14 B. For 2 seconds after the set left with the phone not near (`phoneNear` false): the same pill with "Saved on your watch" |
 | Countdown | gap 1; 46 XB white, equal width numbers; 35 for "10:00" and longer, in the same height of 46 |
-| -15s, +15s | Circles of 40 at x 31 and 177, on the middle of the countdown, `#1C1C1C`, 13 SB grey; tap area 46 × 62 |
+| -15s, +15s | Circles of 40 at x 31 and 177, on the middle of the countdown, `#1C1C1C`, 13 SB `#D0D0D0`; tap area 46 × 62 |
 | Previous | gap 3; 14 M grey, down to 10.5 |
-| The orange line | gap 3; 15 B accent with " ›", one line down to 12, else 2 lines broken after ", ". White while a finger is on it. Tap area: full width, 8 more above and below, never over -15s / +15s or the numbers. It works from 1 second after it first shows |
-| Heart rate, steps | At the bottom margin, at least 4 under the orange line, middles at 62 and 146, each 84 wide: number 23 B white, 1 under it a mark 11 and "bpm" / "steps" 13 M grey. One alone: middle 104. "Check strap", "Reading…" 14 SB grey in place of the number |
+| The orange line | gap 3; 15 B accent with " ›", one line down to 12 when 8 real points stay free to the edge line at both sides, else 2 lines broken after ", ". The dim page has the size and the break of the bright one. White while a finger is on it. Tap area: full width, 8 more above and below, never over -15s / +15s or the numbers. It works from 1 second after it first shows |
+| Heart rate, steps | At the bottom margin, at least 4 under the orange line, middles at 62 and 146, each 84 wide: number 23 B white, 1 under it a mark 11 and "bpm" / "steps" 13 M grey. One alone: middle 104. "Check strap", "Reading…" 14 SB grey in place of the number, 12 from the steps and 4 from the edge line; when one line has no room: two lines of 12 real points that stand on the bottom of the number's box |
 
 All sets done while a rest runs (as on Android since 24 Dec 2026): the name row says "All sets done", "Tap Finish on your phone" 14 SB grey stands in place of Previous, then "End rest ›". "Add an exercise on your phone." can take 2 lines there, under the workout's name.
 The orange line follows the words of `WatchCopy.restLine` [CODE]: the next set with numbers; without numbers "Next: warm-up", "Next: final set", "Next: set 1 of 3"; else "End rest". On Apple Watch the next row is always known at once, so the wait of 3 seconds is not needed.
 
-**Rest over:** full accent, black text, edge line black 2 that empties in 5 seconds. "Rest over" 34 XB; gap 4; the set line 16 B; gap 2; Previous 14 SB, down to 10.5; gap 4; "Next" 15 B and the numbers 30 XB on one line with a gap of 6, or 26 XB on their own line with a gap of 1 when longer than 10 characters. When no set is left, the words of W26 stand in place of the set line, Previous and "Next": 16 B, most 3 lines. All in the middle of the room under T.
+**Rest over:** full accent, black text, edge line black 2 that empties in 5 seconds. "Rest over" 34 XB; gap 4; the name of the next exercise, only when it is another one, 17 B, most 2 lines; "Next: set 3 of 4" 16 B (the words of `WatchWords.nextPlace`, the same as in the orange line); gap 2; the numbers 30 XB, or 26 when longer than 10 characters; gap 4; Previous 14 SB, down to 10.5. When no set is left, the words of W26 stand in place of all these: 16 B, most 3 lines. All in the middle of the room under T; the page goes up from there only as far as Previous needs to stay 4 away from the round corner of the edge line. This order waits for his yes on both watches.
 
-**Message page** (one part for all the pages below): symbol 26 (grey; `iphone.slash` for "Not saved" and "Phone not connected", `iphone` for "Start a workout ...", `lock.fill`, `checkmark` accent), left out when the text needs more than 3 lines in all; gap 4; title 19 XB, one line down to 15, else 2 lines; gap 3; text 15 M
-grey, most 5 lines; gap 6; "OK" 100 × 40 pill where the table says so. Middle of the room under T. The locked page: one block for each sentence, each most 2 lines, gap 3 between them, no symbol when they need more than 3 lines together (on 40 mm it is 6 lines).
+**Message page** (one part for all the pages below): symbol 26 (grey; `iphone.slash` for "Not saved" and "Phone not connected", `iphone` for "Start a workout ...", `lock.fill`, `checkmark` accent), left out when the text needs more than 3 lines in all, or when the page does not fit with it and 8 free above and below; gap 4; title 19 XB, one line down to 15, else 2 lines; gap 3; text 15 M
+grey, most 5 lines, one size on all these pages (never under 12 real points, never smaller for a longer text); gap 6; "OK" 100 × 40 pill where the table says so. Middle of the room under T. The locked page: one block for each sentence, gap 3 between them, no symbol when they need more than 3 lines together (on 40 mm it is 6 lines).
 
 | Picture | Title | Text | OK button |
 |---|---|---|---|
 | W22 | Not saved | Log this set on your phone: 62.5 kg × 8 | Yes |
 | W23 | Not saved | This workout is no longer on your phone. Your set was 62.5 kg × 8. | Yes |
-| W24 | Already logged | You logged this set on your phone. We kept 60 kg × 8. | Yes |
+| W24 | Already logged | You logged this set on your phone. It stays at 60 kg × 8. | Yes |
 | W25 | Set waiting on phone | You finished this workout. Open your phone to add Bench Press, set 3. | Yes |
 | (part B) | Set waiting on phone | You deleted this set on your phone. Open your phone to add it back. | Yes |
 | (part B) | Weight needed | This set needs a weight. Add it on your phone. | Yes |
@@ -170,6 +179,12 @@ grey, most 5 lines; gap 6; "OK" 100 × 40 pill where the table says so. Middle o
 | W31 | the title the phone sends | the text the phone sends, one block for each sentence, most 4 | No |
 
 W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). W23, W24, W25, W29, the three pages marked "part B" and section 8: the member-words skill made them plainer than the first plan of `apple-watch-foundation`, design.md section 3 (24 Dec 2026, with Gemini): "Saved" stands only for a set that is in the workout, and each page says what he can do. "Saved on your watch" stays.
+
+**The link on a message page** (W44): under the text, gap 6, a dark button like "OK": "Turn on heart rate and steps" 14 B white, 40 high, corner 20, as wide as its words + 28; one line down to 12, else two lines and 44 high. No arrow.
+
+**The question** (W41): title "Heart rate and steps" 19 XB, down to 15; gap 3; "See your heart rate and steps while you rest. Apple will ask you next."; gap 4; "MettleUp stays open during your workout. Your watch runs one workout app at a time."; gap 8; one button "Continue", 176 × 40, corner 20, 16 B black on the accent. Both texts are M grey and have one size: the largest from 15 down to 12 real points that leaves 8 free under the button. When 12 is still too large (40 mm): the gaps 2, 3, 6; then the button 36 high; then 6 free under the button and the title smaller, down to 15. In the middle of the room; when it is short, the free room goes under the button first.
+
+**The news** (W43): title 19 XB, down to 15; gap 5; two texts 14 M grey, 5 between them, both in one size; gap 8; "Got it" 110 × 40, accent. "Your watch can show heart rate and steps while you rest." / "Phone away? The watch keeps your sets and sends them later."
 
 ## 5. The crown (part B)
 
@@ -277,7 +292,7 @@ An answer `noWorkout` or `unreadable` takes the set with its numbers out of the 
 | `kept`, finished | 3 sets waiting on phone | You finished this workout. Open your phone to add these sets. |
 | `kept`, removed | 3 sets waiting on phone | You deleted these sets on your phone. Open your phone to add them back. |
 | `kept`, weight | Weight needed | These sets need a weight. Add it on your phone. |
-| `differs` | 3 sets already logged | You logged these sets on your phone. We kept your phone's numbers. (the list has the phone's numbers) |
+| `differs` | 3 sets already logged | You logged these sets on your phone. Their numbers stay the same. (the list has the phone's numbers) |
 
 ## 9. The picture job (part A)
 
@@ -290,7 +305,7 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 
 **Start:** `simctl launch --terminate-running-process <udid> com.mettleup.watchpictures -picture W13-rest-a`. The app reads the name with `UserDefaults.standard.string(forKey: "picture")`.
 
-**The 41 pictures**
+**The 42 pictures**
 
 | Name | Shows |
 |---|---|
@@ -301,7 +316,7 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 | W05-new-exercise | Incline Dumbbell Press, "New exercise · Set 1 of 3", 22.5 kg, 11 |
 | W06-new-exercise-warm-up | Squat, "New exercise", pill "Warm-up 1 of 2" |
 | W07-drop-set | "Set 3 of 3 · drop" |
-| W08-timed-set | Plank, "45 s", no boxes |
+| W08-timed-set | Plank, "Goal" and "45 s", no boxes |
 | W09-weight-only / W10-reps-only | One box, picked |
 | W11-long-name-pounds | Single Arm Cable Lateral Raise With Rope, 137.5 lb, 10, Previous workout 137.5 lb × 10 |
 | W32-hold-no-time | Plank, Set 1 of 3, "—", "Log this set on your phone", grey Done |
@@ -313,10 +328,11 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 | W17-rest-saved / W18-rest-set-waits | The pill "Saved" / "Saved on your watch" |
 | W19-rest-next-no-numbers | "Next: set 1 of 3 ›" |
 | W20-rest-all-sets-done | "All sets done", "Tap Finish on your phone", "End rest ›" |
-| W21-rest-over | Set 3 of 4, Next 62.5 kg × 8 |
+| W21-rest-over | Next: set 3 of 4, 62.5 kg × 8, Previous workout 60 kg × 8 |
+| W45-rest-over-new-exercise | Incline Dumbbell Press, Next: set 1 of 3, 22.5 kg × 11, Previous workout 20 kg × 12; taken last |
 | W22 to W31 | The message pages of section 4: -not-saved, -workout-gone, -phone-has-other-numbers, -phone-kept-it, -all-sets-done, -nothing-open, -phone-not-connected, -phone-app-too-old, -workout-saved, -locked |
-| D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)` |
-| W41-question, W42-tip, W43-news, W44-nothing-open-with-link | The four pages for R-1168 (tasks.md A.13), taken last |
+| D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)`. D13 stands in the middle of the rest (1:00 of 2:00): Apple's text with `pauseTime` shows the time that is gone, not the time that is left (0:37 of 2:00 in run 51500423088), and there both are the same |
+| W41-question, W42-tip, W43-news, W44-nothing-open-with-link | The four pages for R-1168 (tasks.md A.13), taken before W45 |
 
 Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<size>.png`, 7 in a row with the name under each, and `sheet-options.png`: W13 and W14 side by side in all 3 sizes.
 
@@ -324,19 +340,20 @@ Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<s
 second try), then takes pictures until two in a row are the same and the check "ink" passes (most 6). So two equal black pictures from the start of the app never count. Else the picture is not kept and stands in the report as missing.
 Nothing moves in a picture: each face has a fixed `now`, and no page has a timeline of its own. Only Apple's clock can change; when the minute turns between two pictures, a third one settles it.
 
-**No cut text: 6 checks for each picture**, written to `report.md`:
+**No cut text: 7 checks for each picture**, written to `report.md`:
 
 | Check | Finds |
 |---|---|
 | cut | A text that `Words` marked as cut, or wider than its room |
 | clash | Two texts or boxes that overlap by more than 1 point (a number in its own box does not count) |
 | edge | A text or box nearer than 2 points to the edge of the screen |
-| clock | A text of ours that touches Apple's clock. The clock = the bright pixels in the top right 45% of the band T that belong to no text of ours. It also prints T and the clock's height and middle. W21 is left out: its whole page is orange |
+| alone | A text of 4 words or more, on 2 lines or more, whose last line is one word |
+| clock | A text of ours that touches Apple's clock. The clock = the bright pixels in the top right 45% of the band T that belong to no text of ours. It also prints T and the clock's height and middle. W21 and W45 are left out: their whole page is orange |
 | corner | Bright pixels that `simctl io <udid> screenshot --mask=ignored` has and `--mask=black` does not: something is cut by the round corner. When both pictures are always the same, the report says "corner: not proven" |
 | ink | A place where a text should stand and the picture is empty |
 
 **The check is tested too:** picture `X01-broken` has one text that is too long and two texts that overlap. The script must report "cut" and "clash" for it, or the job goes red with "the check is blind". X01 is in no contact sheet.
-A find in the 41 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
+A find in the 42 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
 
 ## 10. Cloud time (e unless marked)
 
@@ -346,7 +363,7 @@ A find in the 41 pictures never makes the job red. It stands in `report.md` and 
 | Build of the watch app (about 15 small files), while the first watch boots | 4 |
 | Rest of the first boot | 1 |
 | Boot of the 40 mm and the 49 mm watch, 4 each (an iPhone and a watch together took 7 [RUN]) | 8 |
-| 124 pictures (41 in 3 sizes, and X01 one time), 6 seconds each | 12 |
+| 127 pictures (42 in 3 sizes, and X01 one time), 6 seconds each | 12 |
 | Checks, sheets, upload | 2 |
 | **Together** | **29**; 34 when an iPhone must be paired; the job stops at 40 |
 

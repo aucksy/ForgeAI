@@ -21,6 +21,8 @@ enum WatchWords {
   static let done = "Done"
   static let repsLabel = "reps"
   static let weightLabel = "weight"
+  /// Over the time or distance of a set with no boxes.
+  static let goal = "Goal"
 
   // MARK: How hard was it?
 
@@ -47,7 +49,6 @@ enum WatchWords {
   // MARK: Rest over
 
   static let restOver = "Rest over"
-  static let next = "Next"
 
   // MARK: Messages
 
@@ -77,7 +78,7 @@ enum WatchWords {
   static let finishedMany = "You finished this workout. Open your phone to add these sets."
   static let deletedMany = "You deleted these sets on your phone. Open your phone to add them back."
   static let addTheWeights = "These sets need a weight. Add it on your phone."
-  static let alreadyLoggedMany = "You logged these sets on your phone. We kept your phone's numbers."
+  static let alreadyLoggedMany = "You logged these sets on your phone. Their numbers stay the same."
 
   // The rest after the final set: the place of the exercise name, and the line under the countdown.
   static let allSetsDoneShort = "All sets done"
@@ -86,12 +87,11 @@ enum WatchWords {
   // MARK: The question, the tip and the news
 
   static let vitalsTitle = "Heart rate and steps"
-  static let vitalsText = "See both as you rest. MettleUp stays on screen and saves workouts to Apple Health."
-  static let vitalsSmall = "Starting a workout stops other workout apps on your watch."
-  static let notNow = "Not now"
-  static let allow = "Allow"
-  static let showVitals = "Show heart rate and steps"
-  static let tapThenTurn = "Tap a number, then turn the crown"
+  static let vitalsText = "See your heart rate and steps while you rest. Apple will ask you next."
+  static let vitalsSmall = "MettleUp stays open during your workout. Your watch runs one workout app at a time."
+  static let vitalsGoOn = "Continue"
+  static let showVitals = "Turn on heart rate and steps"
+  static let tapThenTurn = "Tap a number, turn the crown"
   static let newsTitle = "New on your watch"
   static let gotIt = "Got it"
 }
@@ -109,10 +109,10 @@ extension WatchWords {
     numbers.isEmpty ? workoutGoneMany : "\(workoutGoneMany) Your set was \(numbers)."
   }
 
-  /// "You logged this set on your phone. We kept 60 kg × 8."
+  /// "You logged this set on your phone. It stays at 60 kg × 8."
   static func loggedOnPhone(_ numbers: String) -> String {
     let text = "You logged this set on your phone."
-    return numbers.isEmpty ? text : "\(text) We kept \(numbers)."
+    return numbers.isEmpty ? text : "\(text) It stays at \(numbers)."
   }
 
   /// "You finished this workout. Open your phone to add Bench Press, set 3."
@@ -199,9 +199,15 @@ extension WatchWords {
   static func restLine(next: LinkRow?, goal: String) -> String {
     guard let next else { return endRest }
     let numbers = trimmed(goal)
-    let place = placeOfSet(next)
+    let place = nextPlace(next)
     if place.isEmpty { return numbers.isEmpty ? endRest : "Next: \(numbers)" }
-    return numbers.isEmpty ? "Next: \(place)" : "Next: \(place), \(numbers)"
+    return numbers.isEmpty ? place : "\(place), \(numbers)"
+  }
+
+  /// "Next: set 3 of 4", "Next: final set", "Next: warm-up"; "" when its place is not known.
+  static func nextPlace(_ row: LinkRow) -> String {
+    let place = placeOfSet(row)
+    return place.isEmpty ? "" : "Next: \(place)"
   }
 
   private static func placeOfSet(_ row: LinkRow) -> String {

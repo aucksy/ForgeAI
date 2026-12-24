@@ -27,10 +27,13 @@ private struct RestPageBody: View {
 
   private var room: CGFloat { screen.width - screen.c(2 * Look.sideWithLine) }
 
+  /// The edge line of the bright page, in c.
+  private static let edgeThickness: CGFloat = 5
+
   var body: some View {
     EdgeLine(
       screen: screen, left: LogRules.shareLeft(now: face.now, startedAt: face.startedAt, endsAt: face.endsAt),
-      thickness: paint.dim ? 1.5 : 5, color: paint.accent, track: paint.track)
+      thickness: paint.dim ? 1.5 : Self.edgeThickness, color: paint.accent, track: paint.track)
 
     VStack(spacing: 0) {
       nameRow
@@ -144,7 +147,7 @@ private struct RestPageBody: View {
         Plate(
           tag: tag + "Box", width: screen.c(40), height: screen.c(40), corner: screen.c(20), fill: paint.buttonFill)
         Words(
-          tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.grey, room: screen.c(38),
+          tag, text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.buttonGrey, room: screen.c(38),
           inside: tag + "Box")
       }
       .frame(width: screen.c(46), height: screen.c(62))
@@ -177,7 +180,7 @@ private struct RestPageBody: View {
       // Nothing can be tapped on the dim screen, so there is no arrow and no "End rest".
       if !face.line.isEmpty && face.line != WatchWords.endRest {
         Gap(screen.c(3))
-        orangeWords(face.line, paint.accent)
+        dimOrangeWords
       }
     } else if !face.line.isEmpty {
       Gap(screen.c(3))
@@ -188,46 +191,69 @@ private struct RestPageBody: View {
       }
       .buttonStyle(
         OrangeLook(
-          words: { pressed in orangeWords(face.line + WatchWords.arrow, pressed ? .white : paint.accent) },
+          words: { pressed in orangeWords(pressed ? .white : paint.accent) },
           above: screen.c(hasMiddleText ? 8 : 3), below: screen.c(8)))
       .accessibilityLabel(Text(verbatim: WatchWords.endRestSpoken))
     }
   }
 
-  private func orangeWords(_ text: String, _ color: Color) -> Words {
+  /// The words of the bright page, always in its weight and with the arrow.
+  private func orangeWords(_ color: Color) -> Words {
     Words(
-      "next", text, size: screen.c(15), weight: paint.weight(.bold), color: color, room: room, lines: 2,
-      breakAfter: ", ")
+      "next", face.line + WatchWords.arrow, size: screen.c(15), weight: .bold, color: color, room: room, lines: 2,
+      breakAfter: ", ", roomOfOne: orangeRoomOfOne)
+  }
+
+  /// The dim page has no arrow and thinner letters, but the size and the break of the bright page: nothing jumps when
+  /// the wrist goes down.
+  private var dimOrangeWords: Words {
+    let bright = orangeWords(paint.accent).fit
+    return Words(
+      "next", face.line, size: bright.size, weight: paint.weight(.bold), color: paint.accent, room: room, lines: 2,
+      breakAfter: ", ", roomOfOne: orangeRoomOfOne, neverOne: bright.lines.count > 1)
+  }
+
+  /// One line only when 8 real points stay free between the words and the edge line, at both sides.
+  private var orangeRoomOfOne: CGFloat {
+    screen.width - 2 * (screen.c(EdgeShape.inset + Self.edgeThickness / 2) + 8)
   }
 
   // MARK: Heart rate and steps
 
   @ViewBuilder private var vitals: some View {
     if face.heart != nil || face.steps != nil {
-      let height = screen.c(24) + max(screen.c(13), Look.smallest) * Look.loose
+      let height = screen.c(24) + vitalLabelHeight
       ZStack {
         if let heart = face.heart {
           vital(
             "heart", heartWords(heart), mark: paint.dim ? "heart" : "heart.fill", markColor: paint.accent,
             label: WatchWords.bpm
           )
-          .position(x: screen.c(face.steps == nil ? 104 : 62), y: height / 2)
+          .position(x: heartMiddle, y: height / 2)
         }
         if let steps = face.steps {
           vital(
-            "steps", number("steps", WatchWords.count(steps)), mark: "shoeprints.fill", markColor: paint.grey,
+            "steps", stepsWords(steps), mark: "shoeprints.fill", markColor: paint.grey,
             label: WatchWords.steps
           )
-          .position(x: screen.c(face.heart == nil ? 104 : 146), y: height / 2)
+          .position(x: stepsMiddle, y: height / 2)
         }
       }
       .frame(width: screen.width, height: height)
     }
   }
 
+  private var heartMiddle: CGFloat { screen.c(face.steps == nil ? 104 : 62) }
+  private var stepsMiddle: CGFloat { screen.c(face.heart == nil ? 104 : 146) }
+  /// The height of the line with "bpm" and "steps".
+  private var vitalLabelHeight: CGFloat { max(screen.c(13), Look.smallest) * Look.loose }
+
   private func vital(_ tag: String, _ words: Words, mark: String, markColor: Color, label: String) -> some View {
-    VStack(spacing: screen.c(1)) {
-      words.frame(height: screen.c(23))
+    let box = screen.c(23)
+    return VStack(spacing: screen.c(1)) {
+      // Two lines of 12 points are higher than this box on the small watch: they stand on its bottom and reach up into
+      // the free space, never down onto the label.
+      words.frame(height: box, alignment: words.height > box ? .bottom : .center)
       HStack(spacing: screen.c(4)) {
         Mark(tag: tag + "Mark", name: mark, size: screen.c(11), color: markColor)
           .frame(height: screen.c(13))
@@ -253,11 +279,22 @@ private struct RestPageBody: View {
     }
   }
 
-  /// "Check strap" at 12 points needs 69 points; on the 40 mm watch 84c are 65. 96c still keep clear of the edge line
-  /// and of the steps.
+  private func stepsWords(_ steps: Int) -> Words { number("steps", WatchWords.count(steps)) }
+
+  /// "Check strap" and "Reading…" keep 12 to the steps and 4 to the edge line, which goes round the corner here. When
+  /// one line has no room for that: two lines of the smallest size.
   private func heartState(_ text: String) -> Words {
-    Words(
-      "heart", text, size: screen.c(14), weight: paint.weight(.semibold), color: paint.grey, room: screen.c(96))
+    let size = max(screen.c(14), Look.smallest)
+    // From the bottom edge of the glass up to the lowest point of the one line.
+    let height = screen.c(Look.bottomWithLine + 1 + 11.5) + vitalLabelHeight - size * Look.loose / 2
+    let left = screen.edgeInner(at: height, thickness: Self.edgeThickness) + screen.c(4)
+    var right = screen.width - left
+    if let steps = face.steps {
+      right = stepsMiddle - stepsWords(steps).fit.width / 2 - screen.c(12)
+    }
+    return Words(
+      "heart", text, size: size, weight: paint.weight(.semibold), color: paint.grey, room: screen.c(84), lines: 2,
+      sizeOfMany: Look.smallest, roomOfOne: 2 * min(heartMiddle - left, right - heartMiddle), line: Look.tight)
   }
 
   // MARK: Option B: our own clock

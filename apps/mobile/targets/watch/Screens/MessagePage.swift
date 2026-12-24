@@ -30,20 +30,25 @@ struct MessagePage: View {
 
   private func page(_ screen: Screen, _ paint: Paint) -> some View {
     let room = screen.width - screen.c(2 * Look.sideMessage)
+    // One size on all these pages: a long text takes more lines, never smaller letters.
+    let textSize = max(screen.c(15), Look.smallest)
     let blocks = face.blocks.enumerated().map { index, text in
       Words(
-        "text\(index + 1)", text, size: screen.c(15), weight: paint.weight(.medium), color: paint.grey, room: room,
-        lines: face.blocks.count > 1 ? 2 : 5)
+        "text\(index + 1)", text, size: textSize, weight: paint.weight(.medium), color: paint.grey, room: room,
+        lines: 5, least: textSize)
     }
     let textLines = blocks.reduce(0) { $0 + $1.fit.lines.count }
     let title = Words(
       "title", face.title, size: screen.c(19), weight: paint.weight(.extrabold), color: paint.ink, room: room,
       lines: 2, leastOfOne: screen.c(15))
     let link = linkWords(screen, paint, room)
+    let linkHeight = screen.c(link.fit.lines.count > 1 ? 44 : 40)
     let textHeight = blocks.reduce(title.height) { $0 + screen.c(3) + $1.height }
-    // With a link the symbol goes when the page has no room for it. The tap area may reach the bottom margin.
-    let withLink = screen.c(30) + textHeight + screen.c(6) + link.height + 2 * screen.c(Look.bottom)
-    let symbolFits = face.link.isEmpty || withLink <= screen.room
+    // The symbol goes when the page has no room for it.
+    let withLink = face.link.isEmpty ? 0 : screen.c(6) + linkHeight
+    let withOK = face.ok ? screen.c(6 + 40) : 0
+    let needed = screen.c(30) + textHeight + withLink + withOK + 2 * screen.c(Look.bottom)
+    let symbolFits = needed <= screen.room + 0.01
     return VStack(spacing: 0) {
       if face.symbol != .none && textLines <= 3 && symbolFits {
         Mark(
@@ -60,7 +65,7 @@ struct MessagePage: View {
       }
       if !face.link.isEmpty {
         Gap(screen.c(6))
-        linkButton(link, room)
+        linkButton(link, screen, paint, height: linkHeight)
       }
       if !face.list.isEmpty {
         Gap(screen.c(6))
@@ -73,21 +78,26 @@ struct MessagePage: View {
     }
   }
 
-  /// One line; the 40 mm watch needs two, because no text goes under Apple's 12 points. No arrow on the dim screen.
+  /// The words of the link: one line down to the smallest size, else two lines.
   private func linkWords(_ screen: Screen, _ paint: Paint, _ room: CGFloat) -> Words {
     Words(
-      "link", paint.dim ? face.link : face.link + WatchWords.arrow, size: screen.c(14), weight: paint.weight(.bold),
-      color: paint.accent, room: room, lines: 2)
+      "link", face.link, size: screen.c(14), weight: paint.weight(.bold), color: paint.ink,
+      room: room - screen.c(Self.linkSides), lines: 2, inside: "linkBox")
   }
 
-  /// The tap area is at least 40 points high and as wide as the text. It reaches over the gaps around the words and
-  /// takes no room of its own.
-  private func linkButton(_ words: Words, _ room: CGFloat) -> some View {
-    let height = max(40, words.height)
-    return Tap(face.link, action: onLink) {
-      words.frame(width: room, height: height)
+  /// The space left and right of the words in the link's button, together, in c.
+  private static let linkSides: CGFloat = 28
+
+  /// A dark button like "OK", as wide as its words.
+  private func linkButton(_ words: Words, _ screen: Screen, _ paint: Paint, height: CGFloat) -> some View {
+    Tap(face.link, action: onLink) {
+      ZStack {
+        Plate(
+          tag: "linkBox", width: words.fit.width + screen.c(Self.linkSides), height: height, corner: screen.c(20),
+          fill: paint.buttonFill, line: paint.buttonLine, lineWidth: screen.c(1))
+        words
+      }
     }
-    .padding(.vertical, (words.height - height) / 2)
   }
 
   private func list(_ screen: Screen, _ paint: Paint, _ room: CGFloat) -> some View {
