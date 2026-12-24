@@ -1,0 +1,110 @@
+# Design
+
+## A. The box
+
+A1. `apps/dashboard/src/crm/logic/guardian.ts` (new file, PURE):
+  - `isUnder18(dob, today)`: true up to the day before the 18th birthday (born 29 Feb: 1 March in a year without that day). Empty, wrong or future date: false.
+  - `guardianState({ dob, old, name, today, by })`, where `old` is null for a new member, or `{ dob, guardian }`. It returns `{ show, required, value }`:
+
+| Case | show | required | value |
+|---|---|---|---|
+| New member, not under 18 or no date | no | no | null |
+| New member, under 18, name typed | yes | yes | `{ name, on: today, by }` |
+| New member, under 18, box empty | yes | yes | null, and the save stops |
+| Edit, under 18 before and now, name not changed | yes | no | the old value, also when the date moved to another date under 18 |
+| Edit, under 18 before and now, new name typed | yes | no | `{ name, on: today, by }` |
+| Edit, under 18 before and now, box emptied | yes | no | null, and the calm line is back |
+| Edit, under 18 now, but before no date or an adult date | yes | yes | as for a new member |
+| Edit, the same date, now 18 by age | no | no | the old value stays: it is the proof for the time before |
+| Edit, the date was changed to an adult one | no | no | null |
+
+  - The name is cleaned with the same trim as `emergencyName`; 1 to 80 letters.
+A2. The rule does NOT go into `validateMember` and not into `addMember`: both also run for the Excel import and for edits, and a stop there stops a whole import. `MemberFormSheet.save()` works out the guardian error BEFORE the `if (!result.ok || passMissing)` return (line 288), and adds it to the same list of errors, so all wrong boxes are marked at once.
+A3. `apps/dashboard/src/crm/types.ts`: `Member.guardian?: { name: string; on: DateISO; by: string | null } | null`. It is inside the member record like `passCompany`: no database change. `by` = `takerOf(session).name`.
+A4. `apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx`: a `TextField` directly under the row of "Date of birth" (line 684). `TextField` has `error`, `aria-invalid` and `hint` already, so `ui/kit.tsx` does not change.
+  - It is hidden when `linked` or `savedMember` is set: that person is on the list, and the typed date is not saved.
+  - Error field name `guardianName`: `stepOfField` sends it to the last step by itself, and "More details" opens (lines 291 to 295).
+  - It works for every way into this form: add, enquiry, "Joined online", a request paid online, edit.
+A5. `apps/dashboard/src/crm/logic/importMembers.ts`, `under18InFile(rows, today)`: counts each person once: rows with status "add", and members on the list whose empty date is filled by this file (`fillBlanksPatch`). A second row of the same person does not count. `ImportMembers.tsx` shows one line above the rows, only when the count is 1 or more. No row is refused.
+A6. `apps/dashboard/src/crm/logic/gymExport.ts`: two columns at the end of the fixed ones: "Guardian who agreed", "Guardian agreed on".
+A7. `apps/dashboard/src/crm/ui/screens/MemberDetail.tsx` (line 770): under "Date of birth" of a member under 18, a `Detail` with label "Parent or guardian".
+
+### The words of the panel
+
+| Place | English | Hinglish |
+|---|---|---|
+| Label | Parent or guardian who agreed | Maata-pita ya guardian, jinhone haan kaha |
+| Hint, new member | This member is under 18. Ask a parent or guardian, then type their name. | Yeh member 18 saal se kam hai. Maata-pita ya guardian se poochhein, phir unka naam likhein. |
+| Hint, old member | This member is under 18. Type the name when a parent or guardian agrees. | Yeh member 18 saal se kam hai. Jab maata-pita ya guardian haan kahein, tab unka naam likhein. |
+| Error | Type the name of the parent or guardian who agreed. No parent here? Add this member when a parent or guardian agrees. | Haan kehne wale maata-pita ya guardian ka naam likhein. Abhi yahan koi nahi hai? Unki haan ke baad is member ko jodein. |
+| Import, 1 | 1 member in this file is under 18. Ask their parent or guardian, then add the name on the member's page. | Is file mein 1 member 18 saal se kam hai. Unke maata-pita ya guardian se poochhein, phir member ke page par naam likhein. |
+| Import, more | {n} members in this file are under 18. Ask a parent or guardian of each one, then add the name on the member's page. | Is file mein {n} members 18 saal se kam hain. Har ek ke maata-pita ya guardian se poochhein, phir member ke page par naam likhein. |
+| Member page, label | Parent or guardian | Maata-pita ya guardian |
+| Member page, yes | {name} agreed on {day} | {name} ne {day} ko haan kaha |
+| Member page, empty | Not asked yet. Add the name with "Edit". | Abhi poocha nahi. "Edit" se naam likhein. |
+
+## B. The join record
+
+B1. `supabase/migrations/0194_join_record_12_months.sql`: `_self_join_tidy(p_gym uuid) returns integer`, `security definer set search_path = public`:
+  - deletes rows of the gym with `trial = false` and `created_at < now() - interval '365 days'`;
+  - for rows with `trial = true` of the same age and `enquiry_id <> '-'`: sets `enquiry_id = '-'`. Number, gym and day stay;
+  - returns how many rows it changed (a second run returns 0).
+  - `revoke all on function ... from public, anon, authenticated`.
+  - Rule row: `('gym_self_joins','gym_fn',null,null,'_self_join_tidy', <the sentence of C2>)` with `on conflict (table_name) do update`. Only `hq_keep_rules_run()` calls it, after a good backup.
+  - File head: "NOT APPLIED LIVE", "Apply after: 0192", "Test:", "Undo:" (put the rule back to kind `linked`, drop the function; deleted rows come back only from the nightly backup). It also says: "Remove test member" finds a trial row by its enquiry; after 12 months such a row of a test gym stays. This is accepted: it holds only a number of a test gym.
+B2. `supabase/tests/0194_join_record_12_months.sql`: 364 days stays, 366 days goes, a trial row of 366 days stays without its enquiry, a second trial is still refused (TRIAL_USED), another gym is untouched, the enquiry itself stays, a second run returns 0, the rule names a function that exists, nobody signed in can call it.
+
+## C. The words of the notice
+
+English: `docs/legal/privacy.body.html`. Hindi: `docs/legal/privacy-hi.body.html`. The date at the top stays 21 Dec 2026.
+
+| Id | Place | English | Hindi |
+|---|---|---|---|
+| C1 | EN:274, HI:274, the whole paragraph | The MettleUp app is only for people aged 18 or over. If we learn that a person who uses the app is under 18, we delete their MettleUp account and what the app shares with their gym. A gym can have members under 18 on its own list. The gym must get a parent's or guardian's yes first. When the desk adds a member with a birth date under 18, MettleUp asks for this yes and keeps the name of the parent or guardian, the day, and who at the desk asked. A parent or guardian can ask the gym, or us at contact@mettleup.fit, to delete the child's details. | MettleUp ऐप सिर्फ़ 18 साल या उससे ज़्यादा उम्र के लोगों के लिए है। अगर हमें पता चले कि ऐप इस्तेमाल करने वाला कोई व्यक्ति 18 साल से कम है, तो हम उसका MettleUp खाता और ऐप से जिम को भेजी गई चीज़ें मिटा देते हैं। जिम की अपनी लिस्ट में 18 साल से कम उम्र के मेंबर हो सकते हैं। इसके लिए जिम को पहले माता-पिता या अभिभावक की हाँ लेनी होती है। जब डेस्क 18 साल से कम की जन्मतिथि वाला मेंबर जोड़ता है, तो MettleUp यह हाँ माँगता है और माता-पिता या अभिभावक का नाम, तारीख़, और डेस्क पर किसने पूछा, यह रखता है। माता-पिता या अभिभावक जिम से, या हमसे contact@mettleup.fit पर, बच्चे की जानकारी मिटाने को कह सकते हैं। |
+| C2 | EN:229, HI:229 | First cell: "Joining a gym online: the gym's enquiry (name and mobile number) and the join record (number and day). Numbers that started a gym's free trial of MettleUp". Second cell: "The enquiry: as long as the gym keeps it. The join record: 12 months. If the person asked the gym for a free trial, we then keep only the number, the gym and the day, while the gym uses MettleUp, so that each number gets one free trial. The numbers that started a gym's free trial of MettleUp: only while MettleUp offers free trials." | पहला खाना: "ऑनलाइन जिम से जुड़ना: जिम के पास आई पूछताछ (नाम और मोबाइल नंबर) और जुड़ने का रिकॉर्ड (नंबर और दिन)। वे नंबर जिनसे किसी जिम ने MettleUp का फ़्री ट्रायल शुरू किया"। दूसरा खाना: "पूछताछ: जब तक जिम उसे रखे। जुड़ने का रिकॉर्ड: 12 महीने। अगर व्यक्ति ने जिम से फ़्री ट्रायल माँगा था, तो उसके बाद हम सिर्फ़ नंबर, जिम और दिन रखते हैं, जब तक जिम MettleUp इस्तेमाल करे, ताकि हर नंबर को एक ही फ़्री ट्रायल मिले। वे नंबर जिनसे किसी जिम ने MettleUp का फ़्री ट्रायल शुरू किया: सिर्फ़ तब तक, जब तक MettleUp फ़्री ट्रायल देता है।" |
+| C3 | EN:172, HI:172, at the end | You also tick that you are 18 or older, and that you have no medical condition that stops you exercising or that you will tell the trainer. We keep only the time of each tick with the enquiry, never what your condition is. | आप यह भी टिक करते हैं कि आपकी उम्र 18 साल या उससे ज़्यादा है, और यह कि आपको ऐसी कोई बीमारी नहीं है जो कसरत करने से रोके, या आप ट्रेनर को बता देंगे। हम पूछताछ के साथ सिर्फ़ हर टिक का समय रखते हैं, आपकी बीमारी क्या है, यह कभी नहीं। |
+| C4 | EN:58 and EN:316; HI:58 (EN:316 is in the EU section, which is only in English) | After "nothing you log goes to our server": "nothing you log goes to our server for a backup. If you joined a gym in that older version, your gym still gets what the table in section 4B shows." | "...तब आपकी लिखी कोई चीज़ बैकअप के लिए हमारे सर्वर पर नहीं आती। अगर आप उस पुराने वर्ज़न में किसी जिम से जुड़े थे, तो आपके जिम को अब भी वह जाता है जो सेक्शन 4B की टेबल में लिखा है।" |
+| C5 | EN:58, EN:82, EN:41; the same lines in Hindi | EN:58 "and the app saves nothing on our server. Your gym's own list is separate (section 9)." EN:82 "If you are under 18, the app saves nothing on MettleUp's server." EN:41 "If you are under 18, the app keeps nothing and sends nothing;" | HI:58 "और ऐप हमारे सर्वर पर कुछ सेव नहीं करता। आपके जिम की अपनी लिस्ट अलग है (सेक्शन 9)।" HI:82 "अगर आपकी उम्र 18 साल से कम है, तो ऐप MettleUp के सर्वर पर कुछ सेव नहीं करता।" HI:41 "तो ऐप न कुछ रखता है, न कुछ भेजता है;" |
+| C6 | EN:84, HI:84 | When this notice changes in a way that needs your agreement, the app asks you to tick again. | जब इस सूचना में ऐसा बदलाव होता है जिसके लिए आपकी सहमति चाहिए, तो ऐप आपसे फिर से टिक करने को कहता है। |
+| C7 | EN:338 (English only) | The MettleUp app is only for people aged 18 or over, in every country. | none |
+| C8 | EN:343, HI:287 | Before a change that affects you, we tell you in the app. The date at the top is the version that you agree to. If we only correct the words, that date stays, and we write the correction here with its own date. | आप पर असर डालने वाले किसी बदलाव से पहले हम आपको ऐप में बताते हैं। ऊपर लिखी तारीख़ उस वर्ज़न की है जिससे आप सहमत होते हैं। अगर हम सिर्फ़ शब्द ठीक करते हैं, तो वह तारीख़ वही रहती है, और हम सुधार को उसकी अपनी तारीख़ के साथ यहाँ लिखते हैं। |
+| C9 | A new paragraph after EN:343 and HI:287, before "Last updated" | Corrected on 24 December 2026 (you do not need to agree again): section 9 says how a gym keeps a member under 18; section 6 gives the join record an end of 12 months; section 4 names the ticks on the online join page; section 4A says what an older version of the app still sends to your gym. | 24 दिसंबर 2026 को ठीक किया गया (आपको दोबारा सहमत होने की ज़रूरत नहीं है): सेक्शन 9 बताता है कि जिम 18 साल से कम उम्र के मेंबर को कैसे रखता है; सेक्शन 6 में जुड़ने के रिकॉर्ड की समय-सीमा 12 महीने है; सेक्शन 4 ऑनलाइन जुड़ने वाले पेज के टिक बताता है; सेक्शन 4A बताता है कि ऐप का पुराना वर्ज़न आपके जिम को अब भी क्या भेजता है। |
+
+The day in C9 is the day of the panel deploy that carries it; the builder writes that day, not the day of the build.
+
+C10. `docs/legal/data-agreement.body.html`, section 6, a new line after "Only import a member list you are allowed to use.": "Add a member under 18 only with a parent's or guardian's yes that you can prove. The law asks this of every gym. MettleUp keeps the name and the day when you add the member at the desk." At "Last updated": the day, then "What changed: section 6 says in plain words what the law already asks of a gym with members under 18. The version stays 12 Dec 2026, so nobody has to accept again." The old text follows as "Before that, 12 Dec 2026: ...". `TERMS_VERSION` stays.
+C11. `docs/legal/data-flows.json`:
+  - row `join-online` (924 to 939): `keep_for` "enquiry: as long as the gym keeps it; join record: 12 months, then for a trial only number, gym and day; trial_phones: while MettleUp offers free trials"; `how_deleted` "every night after the backup (0194 _self_join_tidy); with the gym"; `what` adds the time of the two ticks.
+  - row `gym-own-records`: `what` adds the name of the parent or guardian who agreed, the day and the staff name, for a member under 18.
+C12. `docs/legal/terms.body.html` stays: it speaks of the app.
+
+## Who sees what
+
+| Who | Sees |
+|---|---|
+| Desk, trainer with the right to add, owner | the box only for a date under 18; the line on the member's page |
+| Owner who imports a list | one line above the rows |
+| Member under 18 | nothing; the app still refuses them |
+| Parent | the notice says whom to ask |
+| Adult member | nothing new; no new tick in the app |
+| HQ | the nightly clean-up counts as before |
+
+## Other side
+
+| One side | The other side |
+|---|---|
+| The desk saves a child with a name | name, day and staff name stand in the member record, on the member's page and in the Excel download |
+| The night deletes a join record | the gym's enquiry and its payments stay |
+
+## Impact map
+
+| Journey | Effect | Still works |
+|---|---|---|
+| An adult is added with no birth date | none, no box | still works: an adult is added with no birth date (`apps/dashboard/e2e/r978-uat.spec.mjs`) |
+| An old member under 18 is edited | none, a calm line only | still works: an old member under 18 is edited (`apps/dashboard/test/crm/guardian.test.ts`) |
+| A list is imported | none for the rows, one line in the preview | still works: a list is imported (`apps/dashboard/test/crm/importMembers.test.ts`) |
+| An offline desk adds a member | none, the record carries one more value | still works: an offline desk adds a member (`apps/dashboard/test/crm/offlineDesk.test.ts`) |
+| A person asks for a second free trial | none | still works: a person asks for a second free trial (`supabase/tests/0088_join_trial.sql`) |
+| The nightly clean-up | none for the other rules, one more gym function | still works: the nightly clean-up (`supabase/tests/0136_keep_rules.sql`) |
+| Members see no new tick | none, the date of the notice stays | still works: members see no new tick (`apps/mobile/test/shop/termsReask.test.ts`) |
+| Owners are not asked again | none, the version of the agreement stays | still works: owners are not asked again (`apps/dashboard/test/crm/legalPages.test.ts`) |
