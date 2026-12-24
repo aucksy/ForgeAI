@@ -40,3 +40,11 @@ Judged against the join answers code (build/join-answers, 491281aa1) on 24 Dec 2
 
 Found while judging: an unknown refusal became OTHER in `claimAnswerFrom` and would be repeated: UNKNOWN is new (D2). She can leave the page during the new read: `stillOwed` then changes nothing on it (D5). One helper of keptProof.test.ts needs a new answer, because an OFFLINE claim keeps the proof now (1.5).
 The open item: later steps keep the refusals from using up the proof. Four steps after 0068 touch `member_claim_phone`, with exact text swaps: 0103 (the order by name), 0104 and 0105 (the remembered person), 0133 (the 12-month rule in both look-ups). None moves the one line that uses the proof, which stands after both refusals. After 0103 the two look-ups have the same filter, so NAME_MISMATCH is no longer answered; the app's rule for it stays for safety. `phone_account_claim` (0100) takes no proof. Read in the files, not in the live database.
+
+## Code review
+
+A fresh review of the build (24 Dec 2026) found one must, two should and four small points. All seven are repaired, each with a test (points 1, 2 and 4 to 7 were red first).
+1. Must: a late answer kept her number and proof again after a sign-out, another account or a second join. Now each caller compares `owedRun()` and the person before and after its call, and a repeat looks again right before its claim. One exception in `claimIfJoined`: nobody was signed in and a sign-in lands meanwhile, because the sign-in of WelcomePhone.tsx goes on after its 20 seconds.
+2. Should: with the 8 and 32 minute waits the tries stopped while the line promised more. Now a proof is tried at least every 2 minutes until its 15 minutes end, and a link that is kept again starts with the short waits; outbox.ts is not changed.
+3. Should: a test now runs the lines of app/_layout.tsx with the real waiting codes: the terms page closes, then one page opens.
+4. Small: a changed number asks for no second WhatsApp when a repeat linked her; the 300 ms after the terms page count as up; a good answer just after 15 minutes counts; a sign-out clears the "keep trying" line.
