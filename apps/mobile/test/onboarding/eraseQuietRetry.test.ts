@@ -116,7 +116,7 @@ describe('a failed step is tried once more, quietly', () => {
 });
 
 describe('the family guard: no result line names what was left', () => {
-  const STEP_NAMES = ['exercise-media', 'workout-photos', 'progress-photos', 'exports', 'cache', 'ai-keys', 'gym-link', 'member-account', 'drive-link', 'settings', 'shop', 'gym-shop', 'push-address', 'pending-pick', 'saved-keys'];
+  const STEP_NAMES = ['exercise-media', 'workout-photos', 'progress-photos', 'exports', 'cache', 'ai-keys', 'gym-link', 'member-account', 'drive-link', 'settings', 'shop', 'gym-shop', 'push-address', 'pending-pick', 'saved-keys', 'watch'];
   const RESULTS = [ERASE_WORDS.doneStartOver, ERASE_WORDS.doneDelete, ERASE_WORDS.doneErase, ERASE_WORDS.failed, ERASE_WORDS.accountNotDeleted];
 
   it('the result lines are the plain ones from the design', () => {

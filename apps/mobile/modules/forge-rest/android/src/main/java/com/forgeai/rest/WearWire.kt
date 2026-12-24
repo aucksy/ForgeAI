@@ -444,6 +444,9 @@ internal object WearWire {
   const val KEY_DIAG_LOG = "log"
   const val KEY_DIAG_AT = "at"
 
+  /** R-1270: the data on this phone was erased: the watch forgets its copy ([WearSync.clearWatch]; wear WatchSync.kt). */
+  const val PATH_CLEAR = "/forge/clear"
+
   /** The most diary text passed to the app per watch (the watch keeps about 150 lines, ~14 000). */
   const val MAX_DIAG_CHARS = 20_000
 
@@ -700,8 +703,8 @@ internal class WearOutbox {
   }
 
   /**
-   * Takes back what [encode] saved, unless it is older than [maxAgeMs] or this outbox already holds
-   * a newer state for the path. Bad text is ignored (nothing restored).
+   * Takes back what [encode] saved, unless it is older than [maxAgeMs] (a "forget" is always taken back) or this outbox
+   * already holds a newer state for the path. Bad text is ignored (nothing restored).
    */
   @Synchronized
   fun restore(json: String?, nowMs: Long, maxAgeMs: Long) {
@@ -709,11 +712,13 @@ internal class WearOutbox {
     try {
       val o = JSONObject(json)
       val at = o.optLong("at", 0L)
-      if (at <= 0L || nowMs - at > maxAgeMs || nowMs < at) return
+      // R-1270: a "forget" is never too old: it names the last number before the erase, so it cannot touch what came after.
+      val old = at <= 0L || nowMs - at > maxAgeMs || nowMs < at
       val items = o.optJSONObject("items") ?: return
       val paths = items.keys()
       while (paths.hasNext()) {
         val path = paths.next()
+        if (old && path != WearWire.PATH_CLEAR) continue
         if (latest.containsKey(path)) continue
         val m = items.optJSONObject(path) ?: continue
         val values = LinkedHashMap<String, Any>()

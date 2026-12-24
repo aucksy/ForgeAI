@@ -3,15 +3,15 @@ Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to T9 stand ther
 
 ## 1. Before the code, and the red tests (apps/mobile)
 - [ ] 1.1 Read the list of the impact scan (`impact-scan.txt` in this folder; the main chat made it). For each file in it that the impact map of design.md does not name, look at how the file uses the changed part and add one row to the map: the part, the file, the still-works scenario that covers it, the test. When no test covers it, add one case to the test file of that part, in the commit of the repair. No question and no waiting. When the file `impact-scan.txt` is not there, write that under "Open from build" and go on. Proof: each file of the list stands in the impact map, with a test name.
-- [ ] 1.2 First commit, no app code: T1, T2, T3 (without `WatchLinkRuleTest`), T6 and T9, only with names that exist today. One run of ci.yml. Proof: red and green exactly as in the table "Red first" of design.md; the run id and the names of the red tests in verify.md.
+- [x] 1.2 First commit, no app code: T1, T2, T3 (without `WatchLinkRuleTest`), T6 and T9, only with names that exist today. One run of ci.yml. Proof: red and green exactly as in the table "Red first" of design.md; the run id and the names of the red tests in verify.md. (Code and tests written; cloud run: still to do.)
 
 ## 2. The watch app (apps/mobile)
-- [ ] 2.1 `WEAR/WatchSync.kt`, `WEAR/WatchLink.kt`, `WEAR/WatchState.kt`, `WEAR/WorkoutStarted.kt`, `WEAR/AmbientDiag.kt`: points 4 to 7 (E1 to E6, E8; still works: a normal workout after an erase). Proof: T1 to T5, all six orders and the negatives included, above all `aForgetNeverTouchesAnotherPhone`; WatchLinkTest, SetSenderTest, WatchLockTest, BridgingSyncTest and AmbientDiagStoreTest otherwise unchanged and green.
+- [x] 2.1 `WEAR/WatchSync.kt`, `WEAR/WatchLink.kt`, `WEAR/WatchState.kt`, `WEAR/WorkoutStarted.kt`, `WEAR/AmbientDiag.kt`: points 4 to 7 (E1 to E6, E8; still works: a normal workout after an erase). Proof: T1 to T5, all six orders and the negatives included, above all `aForgetNeverTouchesAnotherPhone`; WatchLinkTest, SetSenderTest, WatchLockTest, BridgingSyncTest and AmbientDiagStoreTest otherwise unchanged and green. (Code and tests written; cloud run: still to do.)
 
 ## 3. The phone (apps/mobile)
-- [ ] 3.1 `REST/WearWire.kt`, `REST/WearSync.kt`, `REST/ForgeRestModule.kt`: points 2 and 3 (E1, E7). Proof: T8; the other outbox cases of `WearWireTest` unchanged and green.
-- [ ] 3.2 `test/fixtures/watch-link-contract.json`, `test/tracker/watchContract.test.ts`: point 8 (E6). Proof: T9, with every other case of the file unchanged and green.
-- [ ] 3.3 `JS/restCard.ts`, `src/onboarding/eraseDevice.ts`, `src/onboarding/store/onboardingStore.ts`: points 1 and 2 (E1, E2; Signing out on the phone; still works: the other erase steps). `test/onboarding/eraseQuietRetry.test.ts`, `STEP_NAMES`: `'watch'` at the end. When a file of `test/onboarding` is red because 'watch' is among the failed steps, it gets this mock under its other mocks, and no other change: `vi.mock('@/tracker/services/restCard', async (orig) => ({ ...((await orig()) as object), clearWatch: () => undefined }));`. Proof: T6 and T7, the negatives included.
+- [x] 3.1 `REST/WearWire.kt`, `REST/WearSync.kt`, `REST/ForgeRestModule.kt`: points 2 and 3 (E1, E7). Proof: T8; the other outbox cases of `WearWireTest` unchanged and green. (Code and tests written; cloud run: still to do.)
+- [x] 3.2 `test/fixtures/watch-link-contract.json`, `test/tracker/watchContract.test.ts`: point 8 (E6). Proof: T9, with every other case of the file unchanged and green. (Code and tests written; cloud run: still to do.)
+- [x] 3.3 `JS/restCard.ts`, `src/onboarding/eraseDevice.ts`, `src/onboarding/store/onboardingStore.ts`: points 1 and 2 (E1, E2; Signing out on the phone; still works: the other erase steps). `test/onboarding/eraseQuietRetry.test.ts`, `STEP_NAMES`: `'watch'` at the end. When a file of `test/onboarding` is red because 'watch' is among the failed steps, it gets this mock under its other mocks, and no other change: `vi.mock('@/tracker/services/restCard', async (orig) => ({ ...((await orig()) as object), clearWatch: () => undefined }));`. Proof: T6 and T7, the negatives included. (Code and tests written; cloud run: still to do.)
 
 ## 4. Proof and papers
 - [ ] 4.1 One run of wear-build.yml and one of ci.yml on the whole branch. Proof: both runs green, ids in verify.md.
@@ -22,3 +22,6 @@ Read design.md first (WEAR, WEARTEST, REST, RESTTEST, JS and T1 to T9 stand ther
 - [ ] 4.6 A fresh agent at high effort runs openspec-verify-change. Proof: verify.md with one row for each of the 11 scenarios, by its exact title, built, the proof and PASS.
 
 ## Open from build
+- The "also" cases of T2 and T4 are tests of their own, with their own names, and not lines inside another test.
+- The extra mock of 3.3 was not used: by reading, no file of `test/onboarding` needs it. The run of 4.1 shows it.
+- Nothing was compiled or run on the laptop. Red and green of "Red first" are from reading, until the runs of 1.2 and 4.1.

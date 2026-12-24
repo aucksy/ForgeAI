@@ -30,7 +30,7 @@ import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 
 import { bootFailureFrom, type BootFailure } from '../bootFailure';
 import { ERASED_NOTE_MS, type ErasedNote } from '../eraseWords';
-import { forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
+import { eraseWatchCopy, forgetPushRetryNote, keepEraseLeft, retryEraseLeft, retryForgetPushAddress } from '../eraseDevice';
 import { initMemberSchema } from '../db/memberSchema';
 import type { OnboardingInput } from '../form';
 import {
@@ -350,8 +350,14 @@ export const useOnboarding = create<OnboardingState>()((set, get) => ({
   erase: async (opts) => {
     set({ busy: true });
     try {
-      const failed = (await eraseAllData()) ?? [];
+      const failed = [...((await eraseAllData()) ?? [])];
       await resetInMemoryState();
+      // R-1270: after the rest and the workout are gone, so no open workout can reach the watch after its "forget".
+      // `resetInMemoryState` hides a workout that could not be closed: close it once more. Still open: no "forget" now
+      // (its next change would go to the watch again); the step counts as failed, as each other one.
+      const open = (): boolean => useActiveWorkout.getState().active;
+      if (open()) await useActiveWorkout.getState().discard().catch(() => undefined);
+      failed.push(...(open() ? ['watch'] : await eraseWatchCopy()));
       await clearPopUps();
       // v0.25.1: the body figure is the member's own choice — the next member on this phone
       // starts on the default figure, like a fresh install.

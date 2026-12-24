@@ -387,6 +387,31 @@ class WearWireTest {
     assertNotNull(bad.encode(0L))
   }
 
+  /** R-1270 (openspec erase-clears-the-watch), E7: a "forget" is taken back however old it is; every other state for 6 hours. */
+  @Test
+  fun aForgetIsNeverTooOld() {
+    val hour = 60L * 60_000L
+    val now = 1_766_500_000_000L
+    val forget = mapOf<String, Any>("upTo" to 41L, "upToLink" to "install-a", "at" to now - 7L * hour)
+    fun back(savedAt: Long): WearOutbox {
+      val box = WearOutbox()
+      box.offer("/forge/rest", mapOf("endsAt" to 0L))
+      box.offer("/forge/workout", mapOf("active" to false))
+      box.offer("/forge/clear", forget)
+      return WearOutbox().apply { restore(box.encode(savedAt), now, 6L * hour) }
+    }
+    for ((what, savedAt) in listOf("7 hours ago" to now - 7L * hour, "tomorrow, the clock went back" to now + 24L * hour)) {
+      val box = back(savedAt)
+      assertEquals(what, listOf("/forge/clear"), box.takeDue().map { it.path })
+      assertEquals(what, forget, box.pending("/forge/clear"))
+    }
+    assertEquals(
+      "5 hours ago: all, as before",
+      setOf("/forge/rest", "/forge/workout", "/forge/clear"),
+      back(now - 5L * hour).takeDue().map { it.path }.toSet(),
+    )
+  }
+
   @Test
   fun watchAccentIsSixDigitHexOrEmpty() {
     assertEquals("#1E3A8A", WearWire.watchAccent(" #1e3a8a "))

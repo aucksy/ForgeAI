@@ -289,6 +289,35 @@ object WearSync {
     }
   }
 
+  // ------------------------------------------------------------------ R-1270: the data on this phone was erased
+  /**
+   * R-1270: the member erased the data on this phone: the watch forgets its copy too. An item, not a message, so a watch
+   * that is away gets it later. The closed rest and the closed workout go first, without the start time and the gym's
+   * colour: they take the place of anything older that still waits. Then the counter gives one more number, `upTo`: every
+   * state up to it is from before the erase, and what comes after it is new, however late this item is sent. `upToLink`:
+   * the install whose counter gave that number; a "forget" that a backup brings to a new install is sent with the new
+   * install's `link`, and its number says nothing about the new install's states. Also for a locked watch. An older
+   * watch app does not know the path and ignores it.
+   */
+  fun clearWatch(ctx: Context) {
+    ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .remove(KEY_WORKOUT_START).remove("accent").commit()
+    restGone(ctx, false)
+    sendNextAgain()
+    workout(ctx, false, "")
+    val s = WearLink.next(ctx)
+    put(ctx, WearWire.PATH_CLEAR, linkedMapOf<String, Any>("upTo" to s.seq, "upToLink" to s.id, "at" to System.currentTimeMillis()))
+    // The phone's own copy of the screen diary ("Add my watch's screen log"): the next person on this phone must not send it.
+    try {
+      val uri = Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(WearWire.PATH_WATCH_DIAG).build()
+      Wearable.getDataClient(ctx.applicationContext).deleteDataItems(uri)
+        .addOnFailureListener { e -> Log.w(TAG, "watch diary copy not deleted", e) }
+    } catch (e: Exception) {
+      Log.w(TAG, "watch diary copy not deleted", e)
+    }
+    Log.i(TAG, "watch told to forget its copy")
+  }
+
   // ------------------------------------------------------------------ the free part (F56, R-461)
   /**
    * The words the watch shows on the free part of MettleUp Plus ([title], [text]); null / "" = open (as before).
