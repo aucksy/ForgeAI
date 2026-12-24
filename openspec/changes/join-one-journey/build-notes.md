@@ -34,3 +34,5 @@
   - The first try-out answers these guesses: 17 minutes on Android and up to 55 on the iPhone; that the iPhone asks about notifications only once ("Allow"); that the cold QR link opens the page after the once-only "Not now" (one restart at the start of phone 2 takes that question away first).
   - Part 11 of the flows, when it is red on "You're already in": the read at the front found the add while the test link's own page was on top of the join page, and the join page moves only when it is the one on the screen. Look at the time between the start of the app and the link `desk=in` first (over 60 seconds makes it possible).
   - Laptop checks on 24 Dec 2026: changed_words_guard.py names gymPaused.test.ts only; it was read, still holds (gym.ts got a new function, classifyRpcError did not change) and passes. flows_to_check.py --gate passes.
+- Repairs after the second review (24 Dec 2026):
+  - Stopping a running copy never takes longer than its limit (5 seconds for a dead account, 60 for "Delete my account"), also on a very slow network. When it could not stop, nothing is deleted or forgotten, and the copy goes on.

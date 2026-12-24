@@ -67,7 +67,7 @@ vi.mock('@react-native-google-signin/google-signin', () => ({
   statusCodes: {},
 }));
 
-import { forgetDeadAccount } from '@/cloud/account';
+import { deleteAccount, forgetDeadAccount } from '@/cloud/account';
 import { ACCOUNT_KEY, LAST_USER_KEY, MERGE_PENDING_KEY } from '@/cloud/accountMeta';
 import { ACCOUNT_STATE_MS, apiAccountState } from '@/cloud/copyApi';
 
@@ -173,6 +173,16 @@ describe('forgetDeadAccount: only a clear answer of the server', () => {
     says({ state: 'gone' });
     h.haltOk = false;
     expect(await forgetDeadAccount()).toBe(false);
+    expect(h.paused.at(-1)).toBe(false);
+    expectKept();
+  });
+});
+
+describe('"Delete my account" while a copy does not stop', () => {
+  it('negative: the server is not asked to delete, nothing on the phone is forgotten, and the copy goes on', async () => {
+    h.haltOk = false;
+    await expect(deleteAccount()).rejects.toThrow();
+    expect(h.asked).toEqual([]);
     expect(h.paused.at(-1)).toBe(false);
     expectKept();
   });
