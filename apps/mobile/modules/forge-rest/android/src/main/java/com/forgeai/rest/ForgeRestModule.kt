@@ -49,6 +49,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *  - restBell()                    — "native" (the app-open "Rest is over" rings itself, at
  *                                    notification volume), "hold" (Do Not Disturb holds it, and
  *                                    "Ring through" is off) or "app" (the app's own bell, as before).
+ * R-1161 (the watch follows the phone):
+ *  - setWatchOpen(on)              — "Open MettleUp on my watch"; setWatchWorkout(startedAt) — the live
+ *                                    workout's start time, just before showWorkoutCard / hideWorkoutCard.
  * F67 (Install the watch app from the phone), async:
  *  - watchAppState()               — "none" | "installed" | "missing" | "unknown" (WearSync.watchAppState);
  *  - installOnWatch()              — opens the watch's Play Store on MettleUp: "opened" | "installed" |
@@ -306,6 +309,20 @@ class ForgeRestModule : Module() {
       WearSync.setLock(c, title, text)
       // R-633 (A7): the watch switches between its locked screen and the workout at once, not at the next set.
       WearSync.resendWorkout(c)
+      true
+    }
+
+    // R-1161: "Open MettleUp on my watch" (Settings): the watch keeps it as its own setting (WearSync.settings).
+    Function("setWatchOpen") { on: Boolean ->
+      val c = ctx ?: return@Function false
+      WearSync.setOpenOnWatch(c, on)
+      true
+    }
+
+    // R-1161: the live workout's start time, called just before its card is posted (WearSync.settings).
+    Function("setWatchWorkout") { startedAt: Double ->
+      val c = ctx ?: return@Function false
+      WearSync.setWorkoutStart(c, startedAt.toLong())
       true
     }
 

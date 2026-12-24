@@ -13,8 +13,11 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "2c902beac"
+  ],
   "file_boundary": [
+    "apps/dashboard/e2e/alerts-uat.spec.mjs",
     "apps/dashboard/e2e/join-answer-bell.spec.mjs",
     "apps/dashboard/e2e/joinpay-uat.spec.mjs",
     "apps/dashboard/e2e/jointrial-uat.spec.mjs",
@@ -32,31 +35,50 @@
     "apps/dashboard/src/crm/lang/hinglish.ts",
     "apps/dashboard/src/crm/logic/deskAsk.ts",
     "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/logic/nextRequest.ts",
     "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/logic/webPush.ts",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/DeskAskCard.tsx",
     "apps/dashboard/src/crm/ui/InviteFab.tsx",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
     "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
     "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/NextRequestButton.tsx",
     "apps/dashboard/src/crm/ui/RequestLander.tsx",
     "apps/dashboard/src/crm/ui/alertTaps.ts",
     "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
     "apps/dashboard/src/crm/ui/forms/MemberSheet.tsx",
     "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/src/crm/ui/notice.ts",
     "apps/dashboard/src/crm/ui/openRequest.ts",
     "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
     "apps/dashboard/src/main.tsx",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
     "apps/dashboard/test/crm/alertTaps.test.ts",
     "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/nextRequest.test.ts",
+    "apps/dashboard/test/crm/notice.test.ts",
     "apps/dashboard/test/crm/offlineReview.test.ts",
     "apps/dashboard/test/crm/openRequest.test.ts",
     "apps/dashboard/test/crm/r978OneForm.test.ts",
     "apps/dashboard/test/crm/r995Steps.test.ts",
     "apps/dashboard/test/crm/webPush.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
     "docs/changes/R-1189.json",
     "docs/system-map/GAPS.md",
     "docs/system-map/features.json",
-    "docs/system-map/gaps.json"
+    "docs/system-map/gaps.json",
+    "supabase/migrations/0189_one_alert_for_a_new_person.sql",
+    "supabase/tests/0075_gym_alerts.sql",
+    "supabase/tests/0076_panel_web_push.sql",
+    "supabase/tests/0098_alerts_done_and_read.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/0151_reinstall_joins_up.sql",
+    "supabase/tests/0167_desk_ask.sql",
+    "supabase/tests/0189_one_alert_for_a_new_person.sql"
   ],
   "screens": [
     "Membership request form (admin panel)",
@@ -82,20 +104,21 @@
       "evidence": "goldfish-critic, 23 Dec 2026: 3 A, 7 B, 4 C findings, all answered in openspec/changes/desk-side-of-joining/review.md before any code; no second round"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "Section 1 (the tap), 23 Dec 2026, each run on the old code first: webPush.test.ts 11 of 41 red, alertTaps.test.ts 7 of 14 red on the missing wiring and words, openRequest.test.ts 2 of 39 red. Section 2 and the words, 24 Dec 2026, also red first: r995Steps.test.ts 14 of 31, r978OneForm.test.ts 2 of 35, 1 of 36 and 1 of 37 (the empty name box), whatsNew.test.ts 2 of 28; all green after. The browser test of task 3.2 is not written yet"
+      "done": true,
+      "evidence": "Section 1 (the tap), 23 Dec 2026, each run on the old code first: webPush.test.ts 11 of 41 red, alertTaps.test.ts 7 of 14 red on the missing wiring and words, openRequest.test.ts 2 of 39 red. Section 2 and the words, 24 Dec 2026, also red first: r995Steps.test.ts 14 of 31, r978OneForm.test.ts 2 of 35, 1 of 36 and 1 of 37 (the empty name box), whatsNew.test.ts 2 of 28; all green after. The browser test of task 3.2 is e2e/r1189-desk-side.spec.mjs"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "slice 1 on main as 2c902beac, 24 Dec 2026, 03:18 IST. Slice 1b and slice 2 (one alert) are not on main and are not claimed here"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/desk-side-of-joining/review.md, \"Fresh code review and fresh eyes, 24 Dec 2026\" (40 pictures of run 51427925281); each real find repaired or in the backlog",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/desk-side-of-joining/verify.md: 40 of 40 scenarios of slice 1 PASS. CI 51482600999 on 6d5ab1c87, all jobs green; private runs 51494566158 and 51497152960 for the 16 parts that no test touched before; pictures read, phone and computer. No real alert was tapped on a real device yet: that is the live look after the deploy (G7)"
     },
     "G7_delivered": {
       "done": false,

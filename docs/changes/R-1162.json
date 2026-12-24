@@ -1,0 +1,77 @@
+{
+ "id": "R-1162",
+ "title": "A rest that ended just before the watch app started again gives its one buzz: the watch no longer keeps it without a word",
+ "lane": "full",
+ "family": "The watch keeps a rest as a saved fact but only its alarm acts on the end: when the watch app starts again just after the end, the alarm is gone and nothing finishes the rest",
+ "findings": [
+  "openspec/changes/watch-and-phone-agree",
+  "OWNER-INBOX item 220"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestAlerts.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+  "scripts/ci/watch_dim_uat.sh",
+  "openspec/changes/watch-and-phone-agree/tasks.md",
+  "docs/changes/R-1162.json"
+ ],
+ "screens": [
+  "Watch: Rest over"
+ ],
+ "neighbour_screens": [
+  "Watch: rest timer",
+  "Watch: next set"
+ ],
+ "case": "A rest runs on the watch. The watch app restarts (a reboot, an update, or Android ended it) and the rest ended 2 seconds before it is back. The watch gives no buzz and keeps the rest that is over, so the member does not learn that his rest ended.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 4.5)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/design.md section 1 and section 5 (Restart)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/design.md section 5"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/review.md (goldfish-critic, 23 Dec 2026: 11 finds, all answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

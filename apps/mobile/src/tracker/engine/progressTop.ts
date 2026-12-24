@@ -324,7 +324,7 @@ export function rangeView<T extends { x: string }>(points: readonly T[], rangeDa
   const inRange = points.filter((p) => p.x >= from);
   if (inRange.length > 0 || points.length === 0) return { points: inRange, note: null };
   const last = points.slice(-FALLBACK_POINTS);
-  return { points: last, note: `Not done in the last ${rangeDays} days · last on ${dayText(last[last.length - 1].x, today)}` };
+  return { points: last, note: `Not done in the last ${rangeDays} days · previous: ${dayText(last[last.length - 1].x, today)}` };
 }
 
 // ---------------------------------------------------------------- records (PG-05, PG-06)

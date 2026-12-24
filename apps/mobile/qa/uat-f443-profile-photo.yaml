@@ -1,0 +1,171 @@
+# F443 / R-1110 (20 Dec 2026): the profile photo still works for a member after the expo-modules-core lock patch,
+# and the start-up photo check (R-917 / F325) keeps it across a force stop. Run by part u878 through the first step of
+# uat-rel-r878-c-photos.yaml (so the runner needs no change). Maestro's addMedia puts part D's two SAMPLE pictures in
+# the gallery first (adding them again is harmless). Steps: add a photo from the gallery, change it, force stop and open the
+# app again (the start check runs with a photo: it must stay), remove it, force stop and open again (the start check
+# runs with no photo: "Add a photo" stays). The crash scan of the part must hold no "profile photo: start check
+# failed", "already released" or "doesn't contain valid id" line. Pictures f443-*.
+appId: com.mettleup.app
+---
+- addMedia:
+    - "fixtures/sample-progress-1.png"
+    - "fixtures/sample-progress-2.png"
+# ---------------------------------------------------------------- start: no photo
+- openLink: forgeai://edit-profile
+# in-view: the round photo button at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^(Add a photo|Change your photo)$"
+    timeout: 20000
+# A photo left from an earlier part is removed first, so the add below starts from no photo.
+# in-view: the photo button at the top of the page, just waited for
+- runFlow:
+    when:
+      visible: "^Change your photo$"
+    commands:
+      - tapOn: "^Change your photo$"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Remove photo$'
+      - tapOn: "^Remove photo$"
+      # in-view: the photo button at the top of the page
+      - extendedWaitUntil:
+          visible: "^Add a photo$"
+          timeout: 20000
+- takeScreenshot: f443-a-no-photo
+# ---------------------------------------------------------------- add a photo from the gallery
+# in-view: the photo button at the top of the page
+- tapOn: "^Add a photo$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Choose from gallery$'
+- tapOn: "^Choose from gallery$"
+# in-view: Android's photo picker opens over the app
+- extendedWaitUntil:
+    visible: '(?i)photo taken on.*|^Albums$'
+    timeout: 20000
+- tapOn:
+    text: '(?i)photo taken on.*'
+    index: 0
+    optional: true
+- runFlow:
+    when:
+      visible: '^Albums$'
+    commands:
+      - tapOn:
+          id: '.*icon_thumbnail'
+          index: 0
+          optional: true
+# The app asks for a square photo: the picker's crop screen comes next; its Crop button keeps the square.
+# in-view: the crop screen's top bar, or the app again
+- extendedWaitUntil:
+    visible: '(?i)^crop$|^Change your photo$'
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: '(?i)^crop$'
+    optional: true
+- tapOn:
+    id: '.*crop_image_menu_crop'
+    optional: true
+# in-view: the photo button at the top of the page
+- extendedWaitUntil:
+    visible: "^Change your photo$"
+    timeout: 30000
+- assertNotVisible: "Couldn't change the photo"
+- takeScreenshot: f443-b-photo-added
+# ---------------------------------------------------------------- change it
+# in-view: the photo button at the top of the page
+- tapOn: "^Change your photo$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Remove photo$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Choose from gallery$'
+- tapOn: "^Choose from gallery$"
+# in-view: Android's photo picker opens over the app
+- extendedWaitUntil:
+    visible: '(?i)photo taken on.*|^Albums$'
+    timeout: 20000
+- tapOn:
+    text: '(?i)photo taken on.*'
+    index: 1
+    optional: true
+- runFlow:
+    when:
+      visible: '^Albums$'
+    commands:
+      - tapOn:
+          id: '.*icon_thumbnail'
+          index: 1
+          optional: true
+# in-view: the crop screen's top bar, or the app again
+- extendedWaitUntil:
+    visible: '(?i)^crop$|^Change your photo$'
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: '(?i)^crop$'
+    optional: true
+- tapOn:
+    id: '.*crop_image_menu_crop'
+    optional: true
+# in-view: the photo button at the top of the page
+- extendedWaitUntil:
+    visible: "^Change your photo$"
+    timeout: 30000
+- assertNotVisible: "Couldn't change the photo"
+- takeScreenshot: f443-c-photo-changed
+# ---------------------------------------------------------------- force stop: the start check keeps the photo
+- stopApp
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar of the app just opened
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: forgeai://edit-profile
+# in-view: the round photo button at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Change your photo$"
+    timeout: 20000
+- assertNotVisible: "^Add a photo$"
+- takeScreenshot: f443-d-photo-kept-after-restart
+# ---------------------------------------------------------------- remove it
+# in-view: the photo button at the top of the page
+- tapOn: "^Change your photo$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Remove photo$'
+- tapOn: "^Remove photo$"
+# in-view: the photo button at the top of the page
+- extendedWaitUntil:
+    visible: "^Add a photo$"
+    timeout: 20000
+- assertNotVisible: "Couldn't change the photo"
+- takeScreenshot: f443-e-photo-removed
+# ---------------------------------------------------------------- force stop: no photo comes back
+- stopApp
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the tab bar of the app just opened
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: forgeai://edit-profile
+# in-view: the round photo button at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Add a photo$"
+    timeout: 20000
+- assertNotVisible: "^Change your photo$"
+- takeScreenshot: f443-f-no-photo-after-restart
+- runFlow: sub-back-to-tabs.yaml

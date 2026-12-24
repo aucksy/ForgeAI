@@ -16,7 +16,6 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONObject
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * v0.46: tells the ForgeAI watch app (apps/mobile/android/wear) about the rest and the open
@@ -38,8 +37,10 @@ import java.util.concurrent.atomic.AtomicLong
  * reads it: it shows its Done / "Complete set" only when it is there, and sends it back unchanged in
  * a message (/forge/act/done, [WearActionService]) that the phone handles as a tap on its own card.
  *
- * seq only ever grows (the clock, or one more than the last), so the watch can drop a re-delivered
- * older item. Every put is urgent and fire-and-forget: nothing waits for it, nothing here throws,
+ * seq only ever grows (the clock, or one more than the last SAVED one, [WearLink]), so the watch can drop
+ * a re-delivered older item. R-1161: each item also carries `link` (this install's own text), and the
+ * workout item the two switches and the workout's start time ([settings]).
+ * Every put is urgent and fire-and-forget: nothing waits for it, nothing here throws,
  * and a phone without Google Play services (or without the Wear OS app) only logs. After the API
  * says it is not on this phone, the calls pause for [RETRY_MS] (C5-7: it was the whole process, so
  * one hiccup while Play services updated left the watch out of step until ForgeAI restarted).
@@ -68,11 +69,10 @@ object WearSync {
   /** C5-3: how often the watch question is asked again (it is asked at most per rest). */
   private const val PROBE_EVERY_MS = 60_000L
   private const val PREFS = "forgeai_wear_sync"
-  private const val MODE_NONE = "none"
-  private const val MODE_APP = "app"
-  private const val MODE_PLAIN = "plain"
-
-  private val lastSeq = AtomicLong(0L)
+  /** R-1161: "Open MettleUp on my watch" as last chosen; absent until the app has read the saved choice. */
+  private const val KEY_OPEN_ON_WATCH = "openOnWatch"
+  /** R-1161: when the newest live workout started (ms): its identity on the watch, as in [PATH_OPEN]. */
+  private const val KEY_WORKOUT_START = "workoutStart"
 
   /** Until when the Data Layer is taken as missing (0 = not missing). */
   @Volatile private var unavailableUntil = 0L
@@ -113,14 +113,6 @@ object WearSync {
   private const val FAIL_RETRY_MS = 30_000L
   /** A saved outbox older than this is dropped at a restart (the watch has moved on). */
   private const val OUTBOX_MAX_AGE_MS = 6L * 60L * 60_000L
-
-  private fun nextSeq(): Long {
-    while (true) {
-      val prev = lastSeq.get()
-      val next = maxOf(System.currentTimeMillis(), prev + 1L)
-      if (lastSeq.compareAndSet(prev, next)) return next
-    }
-  }
 
   private fun unavailable(): Boolean = System.currentTimeMillis() < unavailableUntil
 
@@ -205,7 +197,9 @@ object WearSync {
     val now = if (active) listOf<Any>(true, title, text, done, l.set, l.last, l.goal, accent, false) else listOf<Any>(false, "", "", "", "", "", "", accent, closedSaved)
     // Watch logging (3 Nov 2026): + the row's boxes (the watch's own Done and crown); compared too.
     val entry = if (active) l.entry else null
-    val key = now + listOf<Any>(entry?.toString() ?: "")
+    // R-1161: + the two switches and the workout's start time; an older watch app ignores them.
+    val settings = settings(ctx)
+    val key = now + listOf<Any>(entry?.toString() ?: "", settings)
     if (key == lastWorkout) {
       flush(ctx) // nothing new, but a state still waiting goes now if it can
       return
@@ -241,20 +235,82 @@ object WearSync {
       // R-674: the watch greys Done while this set has no weight (an older watch app ignores it).
       values["eWNeed"] = entry.wNeed
     }
+    values.putAll(settings)
     put(ctx, PATH_WORKOUT, values)
   }
 
   /** F56: the workout as a locked watch sees it (same item, only the words; an older watch app shows them too). */
   private fun workoutLocked(ctx: Context, title: String, text: String) {
     val accent = accent(ctx)
-    val key = listOf<Any>(true, title, text, "", "", "", "", accent, false, "locked")
+    val settings = settings(ctx)
+    val key = listOf<Any>(true, title, text, "", "", "", "", accent, false, "locked", settings)
     if (key == lastWorkout) {
       flush(ctx)
       return
     }
     lastWorkout = key
     Log.i(TAG, "watch next: locked")
-    put(ctx, PATH_WORKOUT, WearWire.lockedItem(title, text, accent))
+    put(ctx, PATH_WORKOUT, WearWire.lockedItem(title, text, accent) + settings)
+  }
+
+  // ------------------------------------------------------------------ R-1161: the switches and the workout's identity
+  /**
+   * R-1161: what every workout item carries beside the set: `ringThroughDnd` always, `openOnWatch` only once the
+   * app has read the saved choice (so the watch never gets "on" for a member who chose "off"), and `workoutStart`,
+   * the start time of the workout that the item opens, changes or closes. The watch keeps them as settings.
+   */
+  private fun settings(ctx: Context): Map<String, Any> {
+    val out = linkedMapOf<String, Any>("ringThroughDnd" to RestCard.ringThroughDnd(ctx))
+    try {
+      val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      if (p.contains(KEY_OPEN_ON_WATCH)) out["openOnWatch"] = p.getBoolean(KEY_OPEN_ON_WATCH, true)
+      val start = p.getLong(KEY_WORKOUT_START, 0L)
+      if (start > 0L) out["workoutStart"] = start
+    } catch (e: Exception) {
+      Log.w(TAG, "watch settings not read", e)
+    }
+    return out
+  }
+
+  /** R-1161: Settings: "Open MettleUp on my watch". Saved; during a workout a change goes to the watch at once. */
+  fun setOpenOnWatch(ctx: Context, on: Boolean) {
+    try {
+      val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      if (p.contains(KEY_OPEN_ON_WATCH) && p.getBoolean(KEY_OPEN_ON_WATCH, true) == on) return
+      p.edit().putBoolean(KEY_OPEN_ON_WATCH, on).apply()
+    } catch (e: Exception) {
+      Log.w(TAG, "watch open switch not saved", e)
+      return
+    }
+    settingsChanged(ctx)
+  }
+
+  /**
+   * R-1161: the live workout's start time, saved just before its card is posted, so every item about it names it
+   * (also one sent by [OfflineTick] with the app closed, and the one that closes it). Sends nothing by itself.
+   */
+  fun setWorkoutStart(ctx: Context, startedAt: Long) {
+    try {
+      ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        .putLong(KEY_WORKOUT_START, startedAt).apply()
+    } catch (e: Exception) {
+      Log.w(TAG, "workout start not saved for the watch", e)
+    }
+  }
+
+  /**
+   * R-1161: one of the two switches changed: the open workout goes to the watch again with the new value ([settings]
+   * is part of the "same as last time" key, so it is sent). Nothing when no workout is open: the next item has it.
+   */
+  fun settingsChanged(ctx: Context) {
+    val a = lastArgs ?: return
+    if (!a.active) return
+    try {
+      Log.i(TAG, "watch switch changed: workout sent again")
+      workout(ctx, a.active, a.title, a.text, a.done, a.lines, a.saved)
+    } catch (e: Exception) {
+      Log.w(TAG, "workout not sent again after a switch changed", e)
+    }
   }
 
   // ------------------------------------------------------------------ the free part (F56, R-461)
@@ -331,6 +387,11 @@ object WearSync {
    *     (watch locked, off the wrist, Wear OS refused), the watch shows a "Workout started" card with
    *     an icon on the watch face, and one tap opens the app (WorkoutStarted.kt).
    * Fire and forget: failures are only logged.
+   *
+   * R-1161: the capability's watches are asked at once, as before. Then every signal is read (WatchSignalRead, up
+   * to [FIRST_READ_MS]), and a connected watch that only the read finds (an older watch app, or a capability that
+   * does not answer) is asked too ([WearWire.openAlso]), while this workout is still the open one
+   * ([WearWire.openStill]; the app gives the workout's card and start time just before this call). No watch is asked twice.
    */
   fun openWatch(ctx: Context, startedAt: Long) {
     if (unavailable()) return
@@ -338,19 +399,48 @@ object WearSync {
     if (lock(ctx) != null) return
     val app = ctx.applicationContext
     val data = startedAt.toString().toByteArray(Charsets.UTF_8)
+    // Main thread only (both answers below come there), so it needs no lock.
+    val asked = HashSet<String>()
     try {
       Wearable.getCapabilityClient(app).getCapability(CAP_WATCH_APP, CapabilityClient.FILTER_REACHABLE)
-        .addOnSuccessListener { info ->
-          if (info.nodes.isEmpty()) Log.i(TAG, "no watch with the app to open")
-          for (node in info.nodes) {
-            Wearable.getMessageClient(app).sendMessage(node.id, PATH_OPEN, data)
-              .addOnFailureListener { e -> failed(e, "watch open message not sent") }
-            openRemote(app, node.id)
-          }
-        }
+        .addOnSuccessListener { info -> askToOpen(app, info.nodes.map { it.id }, asked, data) }
         .addOnFailureListener { e -> failed(e, "watch app not looked up to open") }
     } catch (e: Exception) {
-      Log.w(TAG, "watch app not opened", e)
+      Log.w(TAG, "watch app not looked up to open", e)
+    }
+    main.post {
+      WatchSignalRead(app, FIRST_READ_MS) { r ->
+        // The lock may have come meanwhile (F56), or this workout was closed or replaced: then no more watches are asked.
+        if (!WearWire.openStill(lastArgs?.active == true, workoutStart(app), startedAt)) {
+          Log.i(TAG, "watch not asked again to open: this workout is not the open one any more")
+        } else if (lock(app) == null) {
+          val seen = WearWire.watchesSeen(r.signals, System.currentTimeMillis())
+          askToOpen(app, WearWire.openAlso(seen, asked), asked, data)
+          if (asked.isEmpty()) Log.i(TAG, "no watch with the app to open (${WearWire.signalsWhy(r.signals, r.errs)})")
+        }
+      }.run()
+    }
+  }
+
+  /** R-1161: the start time that [setWorkoutStart] saved last; 0 = none, or not read. */
+  private fun workoutStart(ctx: Context): Long = try {
+    ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_WORKOUT_START, 0L)
+  } catch (e: Exception) {
+    Log.w(TAG, "workout start not read", e)
+    0L
+  }
+
+  /** R-1161: asks each of [nodes] that is not in [asked] yet to open MettleUp, and notes it there. */
+  private fun askToOpen(app: Context, nodes: List<String>, asked: MutableSet<String>, data: ByteArray) {
+    for (id in nodes) {
+      if (!asked.add(id)) continue
+      try {
+        Wearable.getMessageClient(app).sendMessage(id, PATH_OPEN, data)
+          .addOnFailureListener { e -> failed(e, "watch open message not sent") }
+      } catch (e: Exception) {
+        Log.w(TAG, "watch open message not sent", e)
+      }
+      openRemote(app, id)
     }
   }
 
@@ -760,7 +850,10 @@ object WearSync {
       try {
         val req = PutDataMapRequest.create(item.path)
         fill(req.dataMap, item.values)
-        req.dataMap.putLong("seq", nextSeq())
+        // R-1161: a counter that is saved, and this install's own text (WearLink).
+        val s = WearLink.next(app)
+        req.dataMap.putLong("seq", s.seq)
+        req.dataMap.putString("link", s.id)
         val data = req.asPutDataRequest().setUrgent()
         Wearable.getDataClient(app).putDataItem(data)
           .addOnSuccessListener {
@@ -809,12 +902,16 @@ object WearSync {
 
   private fun failed(e: Exception, what: String) {
     if (e is ApiException && e.statusCode == CommonStatusCodes.API_NOT_CONNECTED) {
-      // No Wear OS on this phone (or Play services is updating): pause, then try again.
-      unavailableUntil = System.currentTimeMillis() + RETRY_MS
-      Log.w(TAG, "Wear Data Layer not on this phone; watch sync paused for ${RETRY_MS / 1000} s")
+      pause()
     } else {
       Log.w(TAG, what, e)
     }
+  }
+
+  /** No Wear OS on this phone (or Play services is updating): pause, then try again. */
+  private fun pause() {
+    unavailableUntil = System.currentTimeMillis() + RETRY_MS
+    Log.w(TAG, "Wear Data Layer not on this phone; watch sync paused for ${RETRY_MS / 1000} s")
   }
 
   // ------------------------------------------------------------------ C5-3: which watch is there
@@ -824,7 +921,7 @@ object WearSync {
    * Read from the last [probeWatch]; unknown = no.
    */
   fun plainWatch(ctx: Context): Boolean =
-    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("watch", MODE_NONE) == MODE_PLAIN
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("watch", WearWire.MODE_NONE) == WearWire.MODE_PLAIN
 
   /**
    * Asks Wear OS (in the background, at most once a minute) which watch is there, for [plainWatch].
@@ -832,6 +929,8 @@ object WearSync {
    * as one connected watch lacks the ForgeAI app (its copy of the card would buzz), "app" when every
    * connected watch has it, "none" with no watch connected. Also asked when the app starts
    * (ForgeRestModule), so the first rest already has the answer.
+   * R-1161: "has the app" is the one rule of "Install on watch" and "Update on watch" ([WearWire.watchMode], every
+   * signal), not the capability alone; when Wear OS cannot say, the last saved answer stays.
    */
   fun probeWatch(ctx: Context) {
     // U-W2: also asked when the app starts and at every rest: a state still waiting goes now.
@@ -840,23 +939,18 @@ object WearSync {
     if (now - lastProbe < PROBE_EVERY_MS || unavailable()) return
     lastProbe = now
     val app = ctx.applicationContext
-    try {
-      Wearable.getNodeClient(app).connectedNodes
-        .addOnSuccessListener { nodes ->
-          if (nodes.isEmpty()) {
-            saveWatch(app, MODE_NONE)
-            return@addOnSuccessListener
-          }
-          Wearable.getCapabilityClient(app).getCapability(CAP_WATCH_APP, CapabilityClient.FILTER_REACHABLE)
-            .addOnSuccessListener { info ->
-              val withApp = info.nodes.map { it.id }.toSet()
-              saveWatch(app, if (nodes.any { it.id !in withApp }) MODE_PLAIN else MODE_APP)
-            }
-            .addOnFailureListener { e -> failed(e, "watch app not looked up") }
+    // WatchSignalRead works on the main thread only.
+    main.post {
+      WatchSignalRead(app, FIRST_READ_MS) { r ->
+        // As before: no Wear OS on this phone pauses the link for a while.
+        if (r.errs["nodes"] == CommonStatusCodes.API_NOT_CONNECTED.toString()) pause()
+        val mode = WearWire.watchMode(r.signals, System.currentTimeMillis())
+        if (mode != null) {
+          saveWatch(app, mode)
+        } else {
+          Log.i(TAG, "watch not known, the last answer stays (${WearWire.signalsWhy(r.signals, r.errs)})")
         }
-        .addOnFailureListener { e -> failed(e, "connected watches not read") }
-    } catch (e: Exception) {
-      Log.w(TAG, "watch not looked up", e)
+      }.run()
     }
   }
 

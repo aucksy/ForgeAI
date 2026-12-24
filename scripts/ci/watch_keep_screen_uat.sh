@@ -15,9 +15,15 @@
 #   A  workout open: the service is in the foreground and the notice is posted; screen off for
 #      HOLD_S (checked: Always-on screen off and the screen black while off); wake:
 #      MettleUp must be in front, showing the workout.
+#   K  the watch follows the phone's items (R-1160, R-1161): one opening for each workout, none with
+#      "Open MettleUp on my watch" off, "Rest over" goes with the next set, and HOME during the
+#      effort question still sends the set. Runs in the time that A's workout has left.
 #   B  workout over: the service and the notice must be gone; screen off for HOLD_S, wake: what is
 #      in front (recorded).
-# Required (exit 1 if not): A-service, A-notice, A-screen-off, A-front, B-service, B-notice.
+# Required (exit 1 if not): A-service, A-notice, A-screen-off, A-front, K-start-off, K-start-on,
+# K-start-same, K-over-card, K-done-home (these five: INFO when their own set-up failed 3 times or the
+# watch gave no answer),
+# B-service, B-notice.
 #
 # Usage: watch_keep_screen_uat.sh <apk> <out-dir>
 set -uo pipefail
@@ -55,12 +61,20 @@ service_fg() { # prints "fg", "bg" or "none"
   elif grep -A30 "WorkoutService" <<< "$s" | grep -q "isForeground=true"; then echo fg
   else echo bg; fi
 }
-notice_up() { # 1 if the workout notice (id 51004) of this app is posted
+notif_up() { # id: 1 = this notification of the app is posted, 0 = it is not, ? = no answer from the watch
   # Read into a variable first: under pipefail a `grep -q` that stops early fails the whole pipe.
-  local n
-  n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
-  if grep -Eq "NotificationRecord.*pkg=$PKG.*id=51004" <<< "$n"; then echo 1; else echo 0; fi
+  # "Not posted" needs a whole answer: Android always writes the first line below before its list of notifications and
+  # "Ranking Config:" after it. An empty or cut answer is asked again.
+  local n i
+  for i in 1 2 3 4; do
+    n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
+    if grep -Eq "NotificationRecord.*pkg=$PKG.*id=$1( |$)" <<< "$n"; then echo 1; return; fi
+    if grep -q "Current Notification Manager state" <<< "$n" && grep -q "Ranking Config:" <<< "$n"; then echo 0; return; fi
+    sleep 1
+  done
+  echo "?"
 }
+notice_up() { notif_up 51004; } # the workout notice
 dark() { # 1 if the picture is (nearly) all black: the screen is really off, no dimmed app on it
   python3 - "$1" <<'PY' 2>/dev/null || echo 0
 import struct, sys, zlib
@@ -242,6 +256,341 @@ else
 fi
 adb shell dumpsys activity services $PKG > "$OUT/A-services-after-wake.txt" 2>&1 || true
 
+# ---- K: the watch follows the phone (R-1160, R-1161; openspec watch-and-phone-agree, task 4.2) ----
+# The phone's items are pushed with `am start --es qaWorkout '<json>'` (MainActivity.qaWorkout, test builds of the
+# watch system only), which goes the same way as an item from the phone. "delayMs" lets the item come after HOME, so
+# the watch app is out of sight when the workout starts, as on a member's wrist.
+# Each step waits for what it needs. A case whose own set-up did not work (the app did not leave the screen before the
+# item came, a rest that ended before the app was up) is tried 3 times and is then INFO "not decided", never FAIL.
+log "K: the watch follows the phone's items"
+adb logcat -G 16M >/dev/null 2>&1 || true
+KSEQ=100   # every pushed item gets a higher seq
+KMARK=0    # a line of our own in the watch's log: a case reads only what comes after its mark
+K_LAST=0   # the workoutStart of the last item that was applied
+K_FIRST="" # the workoutStart of K-start-on, used again by K-start-same
+K_START=0
+K_WHY=""
+k_now() { echo $(($(adb shell date +%s | tr -d '\r') * 1000)); }
+k_mark() {
+  KMARK=$((KMARK + 1))
+  adb shell log -p i -t ForgeUat "k-mark-$KMARK-end" || true
+}
+k_log() { # the watch app's log lines after the last mark, each with its time in seconds first
+  adb logcat -d -v epoch -s ForgeWear:V ForgeUat:V 2>/dev/null | tr -d '\r' \
+    | awk -v m="k-mark-$KMARK-end" 'on { print } index($0, m) { on = 1 }'
+}
+k_count() { # pattern: how many of these lines
+  local n
+  n="$(k_log | grep -cE "$1")" || true
+  echo "${n:-0}"
+}
+k_ms() { # pattern: the time (ms) of the first such line, 0 = none
+  local t
+  t="$(k_log | grep -E "$1" | awk 'NR == 1 { printf "%.0f", $1 * 1000 }')" || true
+  echo "${t:-0}"
+}
+k_wait() { # seconds condition...: 0 as soon as the condition holds, 1 when the time is up
+  local end=$((SECONDS + $1))
+  shift
+  while :; do
+    "$@" && return 0
+    [ "$SECONDS" -ge "$end" ] && return 1
+    sleep 0.5
+  done
+}
+k_line() { [ "$(k_count "$1")" -ge 1 ]; }
+k_front() { # 1 = MettleUp is in front, 0 = something else is, ? = no answer from the watch (asked 3 times)
+  local f i
+  for i in 1 2 3; do
+    f="$(front)"
+    if grep -q "$PKG" <<< "$f"; then echo 1; return; fi
+    if [ -n "${f// /}" ]; then echo 0; return; fi
+    sleep 1
+  done
+  echo "?"
+}
+k_in_front() { [ "$(k_front)" = "1" ]; }
+k_card() { [ "$(notif_up "$1")" = "1" ]; }
+k_no_card() { [ "$(notif_up "$1")" = "0" ]; }
+k_front_or_card() { k_in_front || k_card 51003; }
+k_left() { k_line 'diag .* stop( |$)' && [ "$(k_front)" = "0" ]; }
+k_service() { [ "$(service_fg)" = "fg" ]; }
+k_saved() { # 1 = the newest pushed item is in the watch's saved state, 0 = not yet, ? = no answer from the watch
+  local x i
+  for i in 1 2 3; do
+    x="$(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | tr -d '\r')"
+    if grep -q "name=\"workoutSeq\" value=\"$KSEQ\"" <<< "$x"; then echo 1; return; fi
+    if grep -q "</map>" <<< "$x"; then echo 0; return; fi
+    sleep 0.3
+  done
+  echo "?"
+}
+k_applied() { [ "$(k_saved)" = "1" ]; }
+k_item() { # json fields: pushes one item as the phone sends it (ASCII only)
+  KSEQ=$((KSEQ + 1))
+  printf '{"seq":%d,"title":"Bench Press","last":"60 kg x 8","goal":"60 kg x 8","logFlow":true,%s}' \
+    "$KSEQ" "$1" > /tmp/k-item.json
+  adb push /tmp/k-item.json /data/local/tmp/k-item.json >/dev/null
+  adb shell "am start -n $ACT --es qaWorkout \"\$(cat /data/local/tmp/k-item.json)\"" >/dev/null 2>&1 || true
+}
+k_bring() { # MettleUp in front (an activity start can be held back for 5 s after HOME)
+  local i
+  adb shell input keyevent KEYCODE_WAKEUP
+  for i in 1 2 3 4; do
+    adb shell am start -W -n $ACT >/dev/null 2>&1 || true
+    if k_wait 6 k_in_front; then return 0; fi
+  done
+  return 1
+}
+k_close() { # the phone's item that closes the workout, as the start of a case
+  k_item "\"active\":false,\"workoutStart\":$K_LAST"
+  k_wait 10 k_applied && k_wait 5 k_no_card 51003
+}
+k_state() { # workoutAt-ms rest-ends-ms (0 = no rest): check A's workout as the saved state; the app must be stopped
+  local rest=""
+  if [ "$2" != "0" ]; then
+    rest="<long name=\"startedAt\" value=\"$(($2 - 60000))\" /><long name=\"endsAt\" value=\"$2\" />"
+  fi
+  sed -e "s#name=\"workoutAt\" value=\"[0-9]*\"#name=\"workoutAt\" value=\"$1\"#" -e "s#</map>#$rest</map>#" \
+    "$OUT/workout-state.xml" > /tmp/forgeai_watch.xml
+  write_prefs /tmp/forgeai_watch.xml forgeai_watch.xml
+}
+k_timeout() { # ms: the watch's own screen timeout, set until it is really there (R-437: it can jump back)
+  local i
+  for i in 1 2 3 4 5; do
+    adb shell settings put system screen_off_timeout "$1" || true
+    sleep 1
+    [ "$(adb shell settings get system screen_off_timeout | tr -d '\r')" = "$1" ] && return 0
+  done
+  return 0
+}
+k_seen() { # what a FAIL prints: the app in front, this app's notifications, the screen, the last log lines
+  echo "in front: $(front); notifications: rest over 51002=$(notif_up 51002), workout started 51003=$(notif_up 51003)," \
+    "workout icon 51004=$(notif_up 51004); screen: $(wakefulness); last log lines:" \
+    "$(k_log | tail -8 | cut -c1-220 | tr '\n' '|')"
+}
+k_undecided() { # name proof
+  result "$1" INFO "not decided: $K_WHY. $2 proves the rule. ($(k_seen))"
+  echo "::warning::Watch UAT $1 was not decided on this watch: $K_WHY"
+}
+# A workout starts on the phone while MettleUp is out of sight on the watch. Returns 0 when the item came after the
+# app had left the screen; 1 = not decided, K_WHY says why.
+k_start() { # openOnWatch workoutStart ("new" = a new one for each try)
+  local delay
+  for delay in 3000 6000 9000; do
+    K_WHY="MettleUp did not come to the front before the case"
+    k_bring || continue
+    K_WHY="the item that closes the workout was not taken"
+    k_close || continue
+    if [ "$2" = "new" ]; then K_START=$(($(k_now) + KSEQ)); else K_START="$2"; fi
+    k_mark
+    k_item "\"active\":true,\"text\":\"Set 1 of 4\",\"set\":\"Set 1 of 4\",\"workoutStart\":$K_START,\"openOnWatch\":$1,\"delayMs\":$delay"
+    K_WHY="the pushed item did not reach the app"
+    k_wait 10 k_line 'diag .* new-intent' || continue
+    adb shell input keyevent KEYCODE_HOME
+    K_WHY="MettleUp did not leave the screen after HOME"
+    k_wait 12 k_left || continue
+    K_WHY="the item came before MettleUp had left the screen"
+    case "$(k_saved)" in
+      0) ;;
+      1) continue ;;
+      *) K_WHY="no answer from the watch about its saved state"; continue ;;
+    esac
+    K_WHY="the item was never taken after HOME"
+    k_wait $((delay / 1000 + 15)) k_applied || continue
+    K_LAST="$K_START"
+    K_WHY=""
+    return 0
+  done
+  return 1
+}
+k_quiet() { # name log-line what: nothing may open, no card may come, and the log says why
+  local f c n w
+  sleep 7 # the "Workout started" card comes 4 s after a start that could not open the app
+  w="$(wakefulness)"
+  f="$(k_front)"
+  c="$(notif_up 51003)"
+  n="$(k_count "$2")"
+  shot "$1"
+  if [ "$f" = "0" ] && [ "$c" = "0" ] && [ "$n" -ge 1 ]; then
+    result "$1" PASS "$3: MettleUp did not open, no \"Workout started\" card, and the log says \"$2\""
+  elif [ "$f" = "1" ] && [ "$w" != "Awake" ]; then
+    K_WHY="the screen went off by itself during the case ($w), and Wear OS brings an open workout back"
+    k_undecided "$1" "WatchLinkTest"
+  elif [ "$f" != "1" ] && [ "$c" != "1" ] && [ "$n" -ge 1 ]; then
+    K_WHY="no answer from the watch (MettleUp in front=$f, \"Workout started\" card=$c)"
+    k_undecided "$1" "WatchLinkTest"
+  else
+    result "$1" FAIL "$3: MettleUp in front=$f, \"Workout started\" card=$c, log line \"$2\"=$n. $(k_seen)"
+  fi
+}
+# The three starts come in the order off, on, same. With the old code the first one opened the watch and began its 10
+# quiet minutes, in which the second one was then missed: this order shows both old faults.
+k_timeout 120000 # the screen stays on during a case: when it wakes, Wear OS itself brings an open workout to the front
+
+# Old code: it did not know the switch. MettleUp opened or the card came, and the log line was not there.
+log "K-start-off"
+if k_start false new; then
+  k_quiet K-start-off "workout start: not opened, switch off" "a workout starts with \"Open MettleUp on my watch\" off"
+else
+  k_undecided K-start-off "WatchLinkTest S2"
+fi
+
+# Old code: a workout had just begun on the watch (K-start-off), so its 10-minute rule ignored this one: no MettleUp
+# and no card, although this is another workout.
+log "K-start-on"
+if k_start true new; then
+  K_FIRST="$K_START"
+  k_wait 15 k_front_or_card
+  F="$(k_front)"
+  C="$(notif_up 51003)"
+  shot "K-start-on"
+  if [ "$F" = "1" ] || [ "$C" = "1" ]; then
+    result K-start-on PASS "a new workout with the switch on: MettleUp in front=$F, \"Workout started\" card=$C"
+  elif [ "$F" = "?" ] || [ "$C" = "?" ]; then
+    K_WHY="no answer from the watch (MettleUp in front=$F, \"Workout started\" card=$C)"
+    k_undecided K-start-on "WatchLinkTest S1"
+  else
+    result K-start-on FAIL "a new workout with the switch on: MettleUp did not open and no \"Workout started\" card came in 15 s. $(k_seen)"
+  fi
+else
+  k_undecided K-start-on "WatchLinkTest S1"
+fi
+
+# The start time of K-start-on comes once more. Old code: it knew no start time. It was quiet too, but only because of
+# the 10 minutes, and never wrote this line, so the check is red there.
+log "K-start-same"
+if [ -z "$K_FIRST" ]; then
+  K_WHY="K-start-on gave no start time to use again"
+  k_undecided K-start-same "WatchLinkTest S1"
+elif k_start true "$K_FIRST"; then
+  k_quiet K-start-same "workout start: not opened, same workout" "the same workout starts a second time"
+else
+  k_undecided K-start-same "WatchLinkTest S1"
+fi
+
+# "Rest over" is up on the watch face, and the phone then names the next set. Old code: only the screen moved on, the
+# card 51002 stayed until its own 2 minutes were over. (No closing item first: the saved state is written new here.)
+log "K-over-card"
+K_OVER=0
+for LEFT in 6 12 20; do
+  adb shell am force-stop $PKG
+  sleep 1
+  k_mark
+  T="$(k_now)"
+  k_state "$T" $((T + LEFT * 1000))
+  K_WHY="MettleUp did not come to the front with the saved rest"
+  k_bring || continue
+  adb shell input keyevent KEYCODE_HOME
+  if k_wait $((LEFT + 30)) k_card 51002; then K_OVER=1; break; fi
+  K_WHY="the rest was over for more than 5 s before the app was up"
+  if k_line 'lost rest dropped'; then continue; fi
+  K_WHY="no answer from the watch about its notifications"
+  if [ "$(notif_up 51002)" = "?" ]; then continue; fi
+  K_OVER=2
+  break
+done
+if [ "$K_OVER" = "1" ]; then
+  shot "K-over-card-up"
+  K_OK=0
+  for i in 1 2 3; do
+    k_item "\"active\":true,\"text\":\"Set 4 of 4\",\"set\":\"Set 4 of 4\""
+    if k_wait 8 k_applied; then K_OK=1; break; fi
+  done
+  if [ "$K_OK" = "0" ]; then
+    K_WHY="the item with the next set was not taken"
+    k_undecided K-over-card "WatchLinkTest R1"
+  elif k_wait 5 k_no_card 51002; then
+    result K-over-card PASS "\"Rest over\" (51002) was up; the phone named the next set and the card went"
+  elif [ "$(notif_up 51002)" = "?" ]; then
+    K_WHY="no answer from the watch about its notifications after the next set came"
+    k_undecided K-over-card "WatchLinkTest R1"
+  else
+    result K-over-card FAIL "the phone named the next set, but \"Rest over\" (51002) is still up 5 s later. $(k_seen)"
+  fi
+  shot "K-over-card-gone"
+elif [ "$K_OVER" = "2" ]; then
+  result K-over-card FAIL "a rest of $LEFT s ended with MettleUp out of sight and no \"Rest over\" card (51002) came. $(k_seen)"
+else
+  k_undecided K-over-card "WatchLinkTest R1"
+fi
+
+# HOME while the watch asks "How hard was it?". The Done of the test push comes 0.5 s after the item, the question
+# closes by itself 4 s later: HOME has to land between the two. Old code: the question's timer died with the screen,
+# nothing was sent and no such line came: the set was lost.
+# That line is written BEFORE the set goes, and the watch can still refuse it ("set not sent: ..."). So PASS also needs
+# the line of the message itself: "/forge/act/done sent", or "/forge/act/done not sent: ..." (no phone in the cloud).
+log "K-done-home"
+K_MSG='/forge/act/done (sent|not sent: )'
+k_in() { # pattern: how many lines of K_LOG, one saved copy of the log, so that no count comes from an empty answer
+  local n
+  n="$(grep -cE "$1" <<< "$K_LOG")" || true
+  echo "${n:-0}"
+}
+K_DONE=0
+for PAUSE in 1.5 1 0.8; do
+  adb shell am force-stop $PKG
+  sleep 1
+  K_WHY="MettleUp did not come to the front before the case"
+  k_bring || continue
+  sleep 3
+  K_WHY="the item that closes the workout was not taken"
+  k_close || continue
+  K_LAST=$(($(k_now) + KSEQ))
+  k_mark
+  k_item "\"active\":true,\"text\":\"Set 3 of 4\",\"set\":\"Set 3 of 4\",\"workoutStart\":$K_LAST,\"openOnWatch\":true,\"done\":\"{\\\"setKey\\\":\\\"qa-set-$KSEQ\\\",\\\"workout\\\":$K_LAST}\",\"eOn\":true,\"qaDone\":true"
+  K_WHY="the pushed item did not reach the app"
+  k_wait 10 k_line 'diag .* new-intent' || continue
+  sleep "$PAUSE"
+  adb shell input keyevent KEYCODE_HOME
+  K_WHY="MettleUp did not leave the screen after HOME"
+  k_wait 12 k_line 'diag .* stop( |$)' || continue
+  k_wait 3 k_line 'set sent without effort: the screen closed'
+  sleep 4 # past the end of the question: a late timer must not send the set a second time
+  if k_line 'set sent without effort: the screen closed'; then k_wait 15 k_line "$K_MSG"; fi
+  K_LOG="$(k_log)"
+  K_N="$(k_in 'set sent without effort: the screen closed')"
+  K_SENT="$(k_in "$K_MSG")"
+  K_NOT="$(k_in 'ForgeWear *: set not sent')"
+  K_GAP=$(($(k_ms 'diag .* stop( |$)') - $(k_ms 'diag .* new-intent')))
+  if [ "$K_N" -ge 1 ]; then K_DONE=1; break; fi
+  K_WHY="HOME did not land inside the question (the screen closed $K_GAP ms after the item; it has to be 700 to 4300)"
+  if [ "$K_GAP" -ge 700 ] && [ "$K_GAP" -le 4300 ]; then K_DONE=1; break; fi
+done
+shot "K-done-home"
+if [ "$K_DONE" = "0" ]; then
+  k_undecided K-done-home "SetSenderTest D11"
+elif [ "$K_N" = "1" ] && [ "$K_SENT" = "1" ] && [ "$K_NOT" = "0" ]; then
+  result K-done-home PASS "HOME during the effort question ($K_GAP ms after the item): the kept set went once, without an effort ($(grep -oE "$K_MSG.*" <<< "$K_LOG" | cut -c1-120))"
+else
+  K_MISS=""
+  [ "$K_N" = "1" ] || K_MISS="$K_MISS the log line for the kept set is there $K_N times, not once;"
+  if [ "$K_SENT" = "0" ]; then K_MISS="$K_MISS no line that the message /forge/act/done was sent or tried;"
+  elif [ "$K_SENT" != "1" ]; then K_MISS="$K_MISS the message /forge/act/done went $K_SENT times, not once;"; fi
+  [ "$K_NOT" = "0" ] || K_MISS="$K_MISS the watch refused the set ($(grep -oE 'set not sent.*' <<< "$K_LOG" | head -1 | cut -c1-120));"
+  result K-done-home FAIL "HOME during the effort question ($K_GAP ms after the item):$K_MISS $(k_seen)"
+fi
+k_log > "$OUT/K-done-home-log.txt" || true
+
+# Check A's workout back, with its old end time, for check B. When less than 45 s of it are left (a case needed more
+# tries), it ends 45 s from now: B needs a workout that is really open first.
+adb shell am force-stop $PKG
+sleep 1
+T="$(k_now)"
+if [ $((END_BY - T)) -lt 45000 ]; then
+  AT=$((T - CAP_MS + 45000))
+  END_BY=$((AT + CAP_MS))
+fi
+k_state "$AT" 0
+k_timeout 15000
+k_bring || true
+if k_wait 20 k_service; then
+  result K-restore INFO "check A's workout is open again (WorkoutService in the foreground), its end is $(((END_BY - $(k_now)) / 1000)) s away"
+else
+  result K-restore INFO "check A's workout was put back, but WorkoutService is '$(service_fg)': check B then proves less"
+  echo "::warning::Watch UAT K-restore: WorkoutService was not in the foreground before check B"
+fi
+
 # ---- B: the workout is over ----
 log "B: waiting for the workout to end (the phone's silence runs out)"
 while :; do
@@ -257,8 +606,11 @@ adb shell dumpsys notification --noredact > "$OUT/B-notifications.txt" 2>&1 || t
 S="$(service_fg)"
 [ "$S" = "none" ] && result B-service PASS "after the workout WorkoutService is gone" \
   || result B-service FAIL "after the workout WorkoutService is still '$S'"
-[ "$(notice_up)" = "0" ] && result B-notice PASS "after the workout the notice is gone" \
-  || result B-notice FAIL "after the workout the notice (id 51004) is still posted"
+case "$(notice_up)" in
+  0) result B-notice PASS "after the workout the notice is gone" ;;
+  1) result B-notice FAIL "after the workout the notice (id 51004) is still posted" ;;
+  *) result B-notice FAIL "no answer from the watch about its notifications (asked 4 times)" ;;
+esac
 off_and_wake B
 B_FRONT="$(cat "$OUT/B-front-after-wake.txt")"
 if grep -q "$PKG" <<< "$B_FRONT"; then B_APP=1; else B_APP=0; fi

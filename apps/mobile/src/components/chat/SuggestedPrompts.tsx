@@ -10,7 +10,7 @@ export interface SuggestedPromptsProps {
 
 /** The PRD's 12 suggested prompts. */
 const PROMPTS: { label: string; icon: IconName }[] = [
-  { label: "Today's workout", icon: 'dumbbell' },
+  { label: 'Next workout', icon: 'dumbbell' },
   { label: 'Log workout', icon: 'plus' },
   { label: 'Log meal', icon: 'meal' },
   { label: 'Upload food photo', icon: 'camera' },
@@ -21,7 +21,7 @@ const PROMPTS: { label: string; icon: IconName }[] = [
   { label: 'Nutrition today', icon: 'meal' },
   { label: 'Calories remaining', icon: 'meal' },
   { label: 'Protein remaining', icon: 'meal' },
-  { label: 'What should I lift today?', icon: 'sparkle' },
+  { label: 'What should I lift next?', icon: 'sparkle' },
 ];
 
 export function SuggestedPrompts({ onPrompt }: SuggestedPromptsProps) {

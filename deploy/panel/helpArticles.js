@@ -63,8 +63,9 @@ export const ALL_HELP_ARTICLES = [
     text:
       'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
       'Alerts also come when the admin app is closed. ' +
-      'When someone joins your gym in the MettleUp app, an alert comes within about 2 minutes, also if you chose "Once a day". It says if their phone number is on your member list. ' +
-      'If many people join in one hour, the alerts come together every 10 minutes. Tap an alert to open the person in Members.',
+      'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
+      'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
+      'If many people join in one hour, the alerts come together every 10 minutes.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -575,8 +576,9 @@ export const ALL_HELP_ARTICLES = [
       'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
-      'If nobody has signed in with your number in the last 90 days, verifying with WhatsApp alone cannot reset your PIN. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
-      'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
+      'If nobody has signed in with your number for 90 days, WhatsApp alone cannot reset your PIN. Ask an owner of your gym for a sign-in code ("Staff & sign-in"), or contact MettleUp help. ' +
+      'No WhatsApp? Make yourself a code where you are still signed in. ' +
+      'Not signed in anywhere? Tap "Can’t use WhatsApp? Other ways back in", then "Ask MettleUp to call me".',
   },
   {
     id: 'your-growth-report',
@@ -762,7 +764,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'The kg to beat box on each exercise',
     text:
-      'Each exercise has a box above its sets with your previous total (weight times reps, added up) and today\'s target. ' +
+      'Each exercise has a box above its sets with your previous total (weight times reps) and your target for this workout. ' +
       'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
       'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
       'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
@@ -1004,7 +1006,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Back up and restore your workouts',
     text:
-      'Your MettleUp account backs up your data. When you sign in, MettleUp saves your workouts, routines and body weight automatically. ' +
+      'When you sign in, MettleUp backs up your workouts, routines and body weight automatically. ' +
       'On a new phone, sign in with the same account, and your workouts come back. ' +
       'If you are signed out, open Profile, tap Settings, then "Backup and restore". Sign in again with the same account using "Continue with Google", or "Continue with Apple" on iPhone. Older phone-number accounts sign in with that number. ' +
       '"Download my data" saves one file with everything. ' +
@@ -1040,11 +1042,11 @@ export const ALL_HELP_ARTICLES = [
     id: 'ready-today-and-quick-workout',
     who: 'member',
     unreleased: 'R-372: switched off 5 Nov 2026',
-    title: 'See which muscles are ready today, and build a quick workout',
+    title: 'See which muscles are ready for your next workout, and build a quick workout',
     text:
-      'On the Workout tab, the "Muscles ready today" card names the muscles still resting from the workouts you logged. Tap it to open "Ready today": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
+      'On the Workout tab, the "Muscles ready for your next workout" card names the muscles still resting. Tap it: the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
       'It uses only the workouts you logged; sleep and soreness are not counted. ' +
-      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from last time. Tap "Start this workout".',
+      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from your previous workouts. Tap "Start this workout".',
     screens: ['apps/mobile/src/app/ready.tsx', 'apps/mobile/src/app/quick.tsx'],
   },
   {

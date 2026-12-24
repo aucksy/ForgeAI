@@ -91,6 +91,14 @@ describe('the list itself', () => {
     ]) expect(lines).toContainEqual({ text });
   });
 
+  it('R-1189: the evening deploy says "Next request" and "one alert, not two", in the words of the plan', () => {
+    const lines = newsOf('2026-12-24c').lines;
+    for (const text of [
+      'After you save a new member, a button opens the next request to join of the day.',
+      'When a person joins in the app and also asks you to add them, you now get one alert, not two: the alert for their request.',
+    ]) expect(lines).toContainEqual({ text });
+  });
+
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
   it('the 14 Nov entry names what this deploy switches on, and never join payments or gym web pages (both off)', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-14')!;
@@ -250,9 +258,20 @@ it('the updates stand newest first, one per deploy', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the night)', () => {
-  it('is on top, says each change once, and no word of it still waits', () => {
+describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
+  it('is on top, one line for each change, and no word of it still waits', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-24c');
+    expect(entry.lines).toHaveLength(3);
+    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
+describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the night)', () => {
+  it('says each change once, and no word of it still waits', () => {
+    const entry = newsOf('2026-12-24b');
     expect(entry.id).toBe('2026-12-24b');
     expect(newsDay(entry.id)).toBe('24 Dec 2026');
     const all = entry.lines.map((l) => l.text).join(' ');
@@ -268,8 +287,8 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24b']);
-    expect(newsToShow('2026-12-24b')).toEqual([]);
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-24c', '2026-12-24b']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-24c']);
   });
 });
 

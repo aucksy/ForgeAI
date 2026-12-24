@@ -142,12 +142,12 @@ export function readySummary(rows: readonly MuscleReadiness[], label: (m: Muscle
   const resting = names('resting');
   const almost = names('almost');
   if (resting.length === 0 && almost.length === 0) {
-    return { title: 'Every muscle is rested', body: 'Your logged workouts leave nothing resting. Train what you like today.' };
+    return { title: 'Every muscle is rested', body: 'Your logged workouts leave nothing resting. Train what you like in your next workout.' };
   }
   const parts: string[] = [];
   if (resting.length > 0) parts.push(`Still resting: ${namesLine(resting)}.`);
   if (almost.length > 0) parts.push(`Almost ready: ${namesLine(almost)}.`);
-  return { title: 'Muscles ready today', body: `${parts.join(' ')} Everything else is ready.` };
+  return { title: 'Muscles ready for your next workout', body: `${parts.join(' ')} Everything else is ready.` };
 }
 
 // ---------------------------------------------------------------- muscle groups (quick workout)

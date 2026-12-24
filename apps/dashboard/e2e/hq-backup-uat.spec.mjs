@@ -127,7 +127,10 @@ test('F551 HQ: WhatsApp stopped shows red on top and on Needs you, above the rea
   });
   await fixClock(page, NOW);
   await page.goto(`${HQ}/#needs`);
-  await expect(page.locator('#main')).toContainText('2 things to do. Tap one to open it.');
+  // R-1243: both lines have no page of their own, so they are no links and nothing says "Tap one to open it".
+  await expect(page.locator('#main .lead')).toHaveText('2 things to do.');
+  await expect(page.locator('.needs-line')).toHaveCount(2);
+  await expect(page.locator('a.needs-line, .needs-go')).toHaveCount(0);
   const red = page.locator('.banner .note.bad');
   await expect(red).toHaveCount(2);
   await expect(red.nth(0)).toHaveText('WhatsApp is not working since 10 Dec 2026, 08:35: people tried to verify, but no message has reached MettleUp. '

@@ -13,6 +13,7 @@ import * as here from '@/cloud/googleHere';
 import * as sf from '@/onboarding/signFirst';
 
 const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
+const ok2 = { kind: 'signed-in', setUp: true, copyFailed: false, note: null } as const;
 const base: sf.FirstScreenInput = { iphone: false, canSignIn: true, signedIn: false, othersChosen: false, keptWorkouts: 0, offline: false, accountReady: true, qaBuild: false };
 
 describe('the first screen is the same on both phones (I1, I2)', () => {
@@ -104,6 +105,29 @@ describe('afterSignIn routing (SPEC c rules, D21, D33, D34, S4)', () => {
     expect(sheet(3)).toBe('Erase the workouts on this phone? 3 workouts are not backed up, so you will lose them. Backed-up workouts stay in the other account.');
     expect(sheet(1)).toBe('Erase the workouts on this phone? 1 workout is not backed up, so you will lose it. Backed-up workouts stay in the other account.');
     expect(sheet(0)).toBe('Erase the workouts on this phone? Backed-up workouts stay in the other account.');
+  });
+});
+
+describe('join-one-journey A3 (F481): the made-up account that has a profile with no gym', () => {
+  const link = 'mettleup://qa-google?answer=ok&first=Priya&last=Shah&profile=nogym';
+  it('the link asks for it; the app then opens by itself, as for a saved profile, on both phones', async () => {
+    const { qaGoogleFromUrl } = await import('@/cloud/qaGoogle');
+    expect(qaGoogleFromUrl(link)).toEqual({ answer: 'ok', first: 'Priya', last: 'Shah', profile: 'nogym' });
+    for (const iphone of [true, false]) expect(sf.afterSignIn({ ...ok2, setUp: false } as any, { gymCode: false, offlineNow: false, name: 'Priya Shah', iphone })).toEqual({ kind: 'app' });
+    const ui = src('onboarding/components/SignFirst.tsx');
+    // Set up with the given name and no gym, and only on the welcome.
+    expect(ui).toMatch(/if \(qa\.profile === 'nogym' && !onApp\) \{[\s\S]{0,160}await finishStraightIn\(lastName\.current\.full \?\? 'Priya', ''\);\s*return \{ kind: 'signed-in', setUp: false,/);
+  });
+  it('must not: any other answer or profile word', async () => {
+    const { qaGoogleFromUrl } = await import('@/cloud/qaGoogle');
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=cancel&profile=nogym')).toEqual({ answer: 'cancel', first: null, last: null });
+    expect(qaGoogleFromUrl('mettleup://qa-google?answer=ok&profile=gym')).toEqual({ answer: 'ok', first: null, last: null });
+  });
+  it('a store build ignores it', async () => {
+    const { keepQaGoogle, qaGoogleAnswer, qaGoogleFromUrl } = await import('@/cloud/qaGoogle');
+    expect(keepQaGoogle(qaGoogleFromUrl(link), undefined)).toBe(false);
+    expect(keepQaGoogle(qaGoogleFromUrl(link), { qaStandIns: [] })).toBe(false);
+    expect(qaGoogleAnswer()).toBeNull();
   });
 });
 

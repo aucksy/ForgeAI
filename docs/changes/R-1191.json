@@ -71,17 +71,17 @@
       "evidence": "apps/dashboard/test/crm/alertInbox.test.ts (F588) and two tests in e2e/bell-inbox-uat.spec.mjs: on the old code there is no X on Today ([data-testid=latest-alert-remove] has count 0), so they are red there; F593: r978OneForm.test.ts (JourneyPlanError.created does not exist on the old code) and \"F593\" in r1189-desk-side.spec.mjs (old code: 0 photos saved)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main as 2c902beac, 24 Dec 2026, 03:18 IST"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/desk-side-of-joining/review.md, \"Fresh code review and fresh eyes, 24 Dec 2026\" (40 pictures of run 51427925281); each real find repaired or in row F594",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "run 51443093033 green: test/crm/alertInbox.test.ts, e2e/bell-inbox-uat.spec.mjs (f588-*.png) and \"F593\" in e2e/r1189-desk-side.spec.mjs; pictures read"
     },
     "G7_delivered": {
       "done": false,
@@ -89,5 +89,7 @@
     }
   },
   "escapes": [],
-  "commits": []
+  "commits": [
+    "6d5ab1c87"
+  ]
 }

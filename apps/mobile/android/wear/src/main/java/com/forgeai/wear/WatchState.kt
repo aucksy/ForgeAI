@@ -24,7 +24,10 @@ import androidx.compose.runtime.setValue
  * Kept in preferences (the listener service and the alarm receiver run without the screen) and
  * mirrored into Compose state for the screen. Every change goes through here, under one lock,
  * and drives the alarm / countdown / buzz in [RestAlerts]. A message older than the last one
- * applied (its seq is not higher) is ignored, so a re-delivered item never undoes a newer one.
+ * applied is ignored ([WatchLink]), so a re-delivered item never undoes a newer one.
+ *
+ * R-1161: the phone's two switches are kept as settings of their own (s_ringThroughDnd, s_openOnWatch), apart from any
+ * rest: the end of a rest does not delete them, and an item without them changes nothing.
  */
 object WatchState {
   private const val TAG = "ForgeWear"
@@ -70,6 +73,8 @@ object WatchState {
      * (the phone's lock item, WearSync.workoutLocked): the "needs MettleUp Plus" screen, and no workout work.
      */
     val locked: Boolean = false,
+    /** R-1160: when the open workout started on the phone (its identity); 0 = unknown (an older phone app). */
+    val workoutStart: Long = 0L,
   )
 
   private val main = Handler(Looper.getMainLooper())
@@ -115,6 +120,7 @@ object WatchState {
       readEntry(p),
       p.getString("done", "") ?: "",
       locked = open && locked,
+      workoutStart = p.getLong("workoutStart", 0L),
     )
   }
 
@@ -165,6 +171,18 @@ object WatchState {
   fun workoutAt(ctx: Context): Long = prefs(ctx).getLong("workoutAt", 0L)
 
   /**
+   * R-1161: the start time (its identity) of the workout that the phone's newest item opened, changed or closed; 0 =
+   * unknown (an older phone app). No lock here: [WorkoutStarted] reads it while it holds its own.
+   */
+  fun workoutStart(ctx: Context): Long = prefs(ctx).getLong("workoutStart", 0L)
+
+  /** R-1161: did the phone's newest item leave a workout open here? (A locked one is none on the watch, R-730.) */
+  internal fun itemOpen(ctx: Context): Boolean {
+    val p = prefs(ctx)
+    return p.getBoolean("active", false) && !p.getBoolean("locked", false)
+  }
+
+  /**
    * R-444: the saved set line ("Paused · ..." while the phone's workout timer is paused), read now. [snapshot]
    * catches up a moment later (posted to the main thread), too late for the first screen-hold check on opening.
    */
@@ -172,7 +190,8 @@ object WatchState {
 
   /**
    * After a reboot, an app update or a force-stop the rest's alarm and countdown are gone: a rest
-   * still in the future gets them back; one already over is dropped (no late buzz).
+   * still in the future gets them back; one that ended up to [RestText.LATE_MS] ago buzzes once now (R-1162); an
+   * older one is dropped (no late buzz).
    */
   @Synchronized
   fun recover(ctx: Context) {
@@ -189,7 +208,16 @@ object WatchState {
       return
     }
     val r = read(ctx).rest ?: return
-    if (r.endsAt > now) RestAlerts.restStarted(ctx, r) // alarm + countdown set again (idempotent)
+    if (r.endsAt > now) {
+      RestAlerts.restStarted(ctx, r) // alarm + countdown set again (idempotent)
+      return
+    }
+    // R-1162: it ended a moment ago and nobody told him: one buzz now. The rest goes first, so a late alarm for it
+    // ([onAlarm]) or a second start finds none.
+    saveRest(ctx, null)
+    Log.i(TAG, "rest ended ${now - r.endsAt} ms before the restart: one buzz")
+    restOver(ctx, r)
+    publish(ctx)
   }
 
   /** The saved rest, if one runs (or has not been alerted yet). */
@@ -202,8 +230,9 @@ object WatchState {
   /**
    * R-207: which set the "Rest is over" screen waits for: the row a tick on the phone logs next,
    * else (an older phone app) its "Set 3 of 5". The phone naming another row means it was logged.
+   * R-1161: the row's own key, not the whole row: that holds the weight and reps too, and a changed number is no other set.
    */
-  private fun setKey(done: String, set: String): String = done.ifEmpty { set }
+  private fun setKey(done: String, set: String): String = LogMath.setKeyOf(done).ifEmpty { done.ifEmpty { set } }
 
   /** The rest ran out and the watch buzzed: "Rest is over" until the phone logs the set or starts a rest. */
   private fun restOver(ctx: Context, r: Rest) {
@@ -215,8 +244,13 @@ object WatchState {
     RestAlerts.restOver(ctx, r, workoutDone(ctx))
   }
 
+  /** "Rest over" is done with. R-1161: its card and its screen always go together. */
   private fun clearOver(ctx: Context) {
-    prefs(ctx).edit().remove("overAt").remove("overKey").commit()
+    val p = prefs(ctx)
+    val wasUp = p.getLong("overAt", 0L) > 0L
+    p.edit().remove("overAt").remove("overKey").commit()
+    RestAlerts.overTapped(ctx)
+    if (wasUp) Log.i(TAG, "rest over card removed")
   }
 
   private fun saveRest(ctx: Context, r: Rest?) {
@@ -241,13 +275,18 @@ object WatchState {
     ringThroughDnd: Boolean,
     seq: Long,
     done: String = "",
+    link: String = "",
+    fresh: Boolean = true,
   ) {
     val p = prefs(ctx)
-    if (seq != 0L && seq <= p.getLong("restSeq", 0L)) {
-      Log.i(TAG, "rest seq $seq already applied")
+    if (!WatchLink.accept(seq, link, p.getLong("restSeq", 0L), p.getString("restLink", "") ?: "", fresh)) {
+      Log.i(TAG, "phone item dropped: ${WatchSync.PATH_REST} seq $seq is not newer")
       return
     }
-    p.edit().putLong("restSeq", seq).commit()
+    val mark = p.edit().putLong("restSeq", seq).putString("restLink", link)
+    // R-1161: a phone app that sends the switch only with a rest: kept as the setting too.
+    if (endsAt > 0L) mark.putBoolean("s_ringThroughDnd", ringThroughDnd)
+    mark.commit()
     val now = System.currentTimeMillis()
     val cur = read(ctx).rest
     if (endsAt > 0L) {
@@ -293,9 +332,19 @@ object WatchState {
     logFlow: Boolean = false,
     entry: SetEntry? = null,
     locked: Boolean = false,
+    link: String = "",
+    fresh: Boolean = true,
+    /** When the workout that this item opens, changes or closes started on the phone; 0 = an older phone app. */
+    workoutStart: Long = 0L,
+    /** The phone's switches; null = not in this item: the last value stays. */
+    openOnWatch: Boolean? = null,
+    ringThroughDnd: Boolean? = null,
   ) {
     val p = prefs(ctx)
-    if (seq != 0L && seq <= p.getLong("workoutSeq", 0L)) return
+    if (!WatchLink.accept(seq, link, p.getLong("workoutSeq", 0L), p.getString("workoutLink", "") ?: "", fresh)) {
+      Log.i(TAG, "phone item dropped: ${WatchSync.PATH_WORKOUT} seq $seq is not newer")
+      return
+    }
     // R-269: Finish on the phone (saved = true) for a workout the watch had open: "Workout saved".
     // R-730: a locked item (MettleUp Plus needed) ran no workout here: it is "none open" for these two.
     val wasOpen = p.getBoolean("active", false) && !p.getBoolean("locked", false)
@@ -305,6 +354,12 @@ object WatchState {
     // An open workout with no workoutAt was saved by an older watch app (before 0.63.0): known, no buzz.
     val at = p.getLong("workoutAt", 0L)
     val began = active && !locked && !(wasOpen && (at == 0L || WorkoutLive.fresh(at, System.currentTimeMillis())))
+    // R-1161: another workout than the one the watch knows, also when the item that closed the last one never came.
+    val knownStart = p.getLong("workoutStart", 0L)
+    val fresher = active && !locked && workoutStart > 0L && workoutStart != knownStart
+    // The phone app was updated in the middle of a workout: the start time is new here, the workout is not.
+    val alreadyOpen = wasOpen && knownStart == 0L && workoutStart > 0L && !began
+    val switchOn = openOnWatch ?: p.getBoolean("s_openOnWatch", true)
     // R-207: "Rest is over" waits for the set after the rest; the phone naming another row (the set
     // was logged) or closing the workout moves the screen on.
     if (p.getLong("overAt", 0L) > 0L && (!active || setKey(done, next.set) != (p.getString("overKey", "") ?: ""))) {
@@ -313,8 +368,18 @@ object WatchState {
     val edit = p.edit()
     // R-269: a new workout ends the last one's "Workout saved"; a later closed item leaves it to its timer.
     if (justSaved) edit.putLong("savedAt", System.currentTimeMillis()) else if (active) edit.remove("savedAt")
+    // R-1161: which workout this item speaks of, open or closed. An older phone app names none: then the start time
+    // of an earlier one must not stand for this workout (SetSender would hold its sets back as another workout's).
+    if (workoutStart > 0L) edit.putLong("workoutStart", workoutStart) else edit.remove("workoutStart")
+    if (openOnWatch != null) edit.putBoolean("s_openOnWatch", openOnWatch)
+    if (ringThroughDnd != null) {
+      edit.putBoolean("s_ringThroughDnd", ringThroughDnd)
+      // A rest that runs follows the switch too.
+      if (p.getLong("endsAt", 0L) > 0L) edit.putBoolean("ringThroughDnd", ringThroughDnd)
+    }
     edit
       .putLong("workoutSeq", seq)
+      .putString("workoutLink", link)
       .putBoolean("active", active)
       .putLong("workoutAt", System.currentTimeMillis())
       .putString("title", title)
@@ -346,10 +411,10 @@ object WatchState {
     // R-236: the whole workout keeps the app on the watch (dim, bright on a wrist raise).
     // R-730: a locked workout keeps nothing up (no service, notice, heart rate or screen hold).
     WorkoutLive.sync(ctx, active && !locked)
-    if (began) {
+    if (began || fresher) {
       // R-437: the screen's self-heal starts over for each workout.
-      AmbientDiag.newWorkout()
-      WorkoutStarted.onWorkoutBegan(ctx)
+      if (!alreadyOpen) AmbientDiag.newWorkout()
+      WorkoutStarted.onWorkoutBegan(ctx, workoutStart, switchOn, alreadyOpen)
     }
     if (!active) {
       // Workout finished or discarded: no rest may buzz after it, and (C5-9) a "Rest is over ·
@@ -373,7 +438,10 @@ object WatchState {
     if (sec <= 0) return
     val now = System.currentTimeMillis()
     val from = LogMath.restFrom(startedAt, now, sec.toLong()) ?: return
-    val r = Rest(from, from + sec * 1000L, next, prefs(ctx).getBoolean("ringThroughDnd", false))
+    // R-1161: the switch as a setting: the end of the rest before this one deleted that rest's own copy.
+    val p = prefs(ctx)
+    val dnd = p.getBoolean("s_ringThroughDnd", p.getBoolean("ringThroughDnd", false))
+    val r = Rest(from, from + sec * 1000L, next, dnd)
     saveRest(ctx, r)
     clearOver(ctx)
     RestAlerts.restStarted(ctx, r)
@@ -433,6 +501,23 @@ object WatchState {
   fun markPhoneAppSeen(ctx: Context) {
     val p = prefs(ctx)
     if (!p.getBoolean("phoneAppSeen", false)) p.edit().putBoolean("phoneAppSeen", true).apply()
+  }
+
+  /**
+   * R-1161: did a check see the phone app's capability after the phone's last new item? Then an empty answer means that
+   * the app was removed ([PhoneApp.missing]). A new item or a start message clears it: the app is there, so an empty
+   * answer after it is wrong, until a check sees the capability again.
+   */
+  fun phoneAppDeclared(ctx: Context): Boolean = prefs(ctx).getBoolean("phoneAppDeclared", false)
+
+  fun markPhoneAppDeclared(ctx: Context) {
+    val p = prefs(ctx)
+    if (!p.getBoolean("phoneAppDeclared", false)) p.edit().putBoolean("phoneAppDeclared", true).apply()
+  }
+
+  fun clearPhoneAppDeclared(ctx: Context) {
+    val p = prefs(ctx)
+    if (p.contains("phoneAppDeclared")) p.edit().remove("phoneAppDeclared").apply()
   }
 
   /** A saved rest this far past its end reads as none. */

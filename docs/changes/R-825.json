@@ -45,8 +45,8 @@
   "FN-B-truth-watch-app-a-01"
  ],
  "approved_by": "",
- "status": "waiting",
- "waiting_for": "Owner answers Q1-Q4 in docs/designs/R-825.md section 6 (close the screen-log finding as replaced by R-695; switch off = no pop-up or buzz, quiet watch-face icon kept; open again for a new workout within 10 minutes; fix the privacy notice's 'directly' wording in a separate change). Build only after R-730 and the R-674/R-689 release land.",
+ "status": "skipped",
+ "waiting_for": "replaced by openspec watch-and-phone-agree",
  "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
  "also_sessions": [],
  "project_path": "",

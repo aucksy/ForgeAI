@@ -258,6 +258,17 @@ describe('F478 wiring: a line opens its one request', () => {
   });
 });
 
+describe('R-1189 (D6): how long a tap waits for fresh records', () => {
+  it('8 seconds for a request to join or a desk request; 3 for a check-in number, a pause or a renewal', () => {
+    const ui = src('ui/RequestLander.tsx');
+    expect(ui).toContain('const FRESH_MS = 3_000;');
+    expect(ui).toContain('const JOIN_MS = 8_000;');
+    expect(ui).toContain('window.setTimeout(() => setEarly(asked), FRESH_MS)');
+    expect(ui).toMatch(/\{ ask: asked, sure: false \}\)\), JOIN_MS\)/);
+    expect(ui).toMatch(/const mayLand = offline \|\| \(settled !== null && settled\.ask === asked\) \|\| \(early !== null && early === asked && inLists\.current\);/);
+  });
+});
+
 describe('donePage: the button of a finished request names the page its words name', () => {
   it('every way out of the card ends the ask at the tap, so a quick Back never shows the old card', () => {
     const card = src('ui/RequestLander.tsx');

@@ -55,7 +55,7 @@ describe('finish note (audit Phase 7: facts, not a coach)', () => {
     expect(buildSessionNote(data({ records: one }), null)).toBeNull();
     // A record workout still gets the kg comparison when there is one.
     expect(buildSessionNote(data({ records: one, totalVolumeKg: 10500 }), prev(10000))).toBe(
-      '5% more kg lifted than your last push workout (10,000 kg).',
+      '5% more kg lifted than your previous push workout (10,000 kg).',
     );
     const several = [...one, rec('Squat', 'weight', 140, { weightKg: 140, reps: 3 })];
     const note = buildSessionNote(data({ records: several, totalVolumeKg: 9000 }), prev(10000));
@@ -63,14 +63,14 @@ describe('finish note (audit Phase 7: facts, not a coach)', () => {
   });
 
   it('kg lifted against the last workout of the same kind, in plain words', () => {
-    expect(buildSessionNote(data({ totalVolumeKg: 10500 }), prev(10000))).toBe('5% more kg lifted than your last push workout (10,000 kg).');
-    expect(buildSessionNote(data({ totalVolumeKg: 9000 }), prev(10000))).toBe('10% less kg lifted than your last push workout (10,000 kg).');
-    expect(buildSessionNote(data({ totalVolumeKg: 10200 }), prev(10000))).toBe('About the same kg lifted as your last push workout (10,000 kg).');
+    expect(buildSessionNote(data({ totalVolumeKg: 10500 }), prev(10000))).toBe('5% more kg lifted than your previous push workout (10,000 kg).');
+    expect(buildSessionNote(data({ totalVolumeKg: 9000 }), prev(10000))).toBe('10% less kg lifted than your previous push workout (10,000 kg).');
+    expect(buildSessionNote(data({ totalVolumeKg: 10200 }), prev(10000))).toBe('About the same kg lifted as your previous push workout (10,000 kg).');
   });
 
   it('a pound user reads "lb lifted" beside a pound total — never "kg lifted" (review fix)', () => {
     const note = buildSessionNote(data({ totalVolumeKg: 10500 }), prev(10000), 'imperial');
-    expect(note).toBe('5% more lb lifted than your last push workout (22,046 lb).');
+    expect(note).toBe('5% more lb lifted than your previous push workout (22,046 lb).');
     expect(note).not.toMatch(/kg/);
   });
 

@@ -150,6 +150,6 @@ describe('R-787 (F304): the food-line family on every surface', () => {
     for (const t of [old, 'Great push day. Eggs and paneer help you bounce back.', 'Have some dal and curd tonight.', 'Chicken or fish after this one.']) {
       expect(noteAllowed(t, { nutrition: false }), t).toBe(false);
     }
-    expect(noteAllowed('12% more kg lifted than your last push workout (4,200 kg).', { nutrition: false })).toBe(true);
+    expect(noteAllowed('12% more kg lifted than your previous push workout (4,200 kg).', { nutrition: false })).toBe(true);
   });
 });

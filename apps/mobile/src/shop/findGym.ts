@@ -170,11 +170,12 @@ export const FIND_GYM = {
   title: 'Find my gym',
   // R-1060 (approved onboarding prototype, verify in find mode).
   intro: 'We look for your number on the member lists of gyms that use MettleUp. We only show you your own gym.',
-  // R-1060 (P, D15): an iPhone that scanned a gym's QR, but the App Store lost the gym on the way.
+  // R-1060 (P, D15), join-one-journey A3: the iPhone's own ask after a sign-in with no gym. Also true for a person who
+  // never scanned a gym's code.
   titleIphoneCode: 'Find your gym',
   introIphoneCode:
-    'You scanned a gym’s QR, but the App Store does not pass the gym on to the app. Use the phone number you gave your gym, and we find it.',
-  scanAgain: 'Scan the gym’s QR again',
+    'Does your gym use MettleUp? Type the phone number that you gave your gym, and we find it. If you scanned a QR code before you installed the app, scan it again: the App Store does not pass it on.',
+  scanAgain: 'Scan the QR code at your gym',
   phoneLabel: 'Your mobile number',
   phonePlaceholder: 'e.g. 98765 43210',
   nameLabel: 'Your first name, as your gym has it',

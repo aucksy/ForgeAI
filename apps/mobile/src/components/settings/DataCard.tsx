@@ -40,6 +40,7 @@ import { success, thud, warn } from '@/lib/haptics';
 import { countOwnWorkouts } from '@/onboarding/db/dataActions';
 import { confirmAndRemoveDemo } from '@/onboarding/demoRemoval';
 import { eraseGymNote, healthConnectWasUsed, phoneHasMediaNotInCopy } from '@/onboarding/eraseDevice';
+import { closeReferrer } from '@/shop/installReferrer';
 import {
   ERASE_WORDS,
   eraseCardShows,
@@ -233,6 +234,9 @@ export function DataCard() {
       // Audit H1: leave Settings only once the erase is over (just before the navigator unmounts,
       // so a re-onboarded member lands on Workout, not here). All gone: the short done line first.
       const beforeWelcome = async (kept: readonly string[]): Promise<void> => {
+        // join-one-journey A2: the erase removed the Play mark. Written again before the welcome shows (it asks Play at
+        // once), so an old answer of Play never brings the erased gym back.
+        await closeReferrer();
         if (kept.length === 0) {
           success();
           setDone(eraseDoneLine(doneScope));

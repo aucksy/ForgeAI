@@ -67,6 +67,8 @@ export interface JoinQuietProps {
   verified?: { shown: string; onJoin: (name: string, choice: SharingChoice) => Promise<string | null> } | null;
   /** R-1059 (J2): who drew it: the welcome, or the app's own join (InviteScreen: a QR, a typed code, the door). */
   host?: VerifyHost;
+  /** join-one-journey A4: `then` and `from` of the app's join page (joinQuiet.heldRoute), kept with the held join. */
+  route?: { then?: string; from?: string };
   /** R-1059 (J2): a check before the WhatsApp step (the app's join: an under-18 profile never joins); words stop it. */
   beforeJoin?: () => Promise<string | null>;
   /** R-1059 (D1, B3): "Verify later": never a join; the host remembers the gym for the Gym tab door. */
@@ -132,7 +134,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', route, beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
   const plus = plusWords(Platform.OS === 'ios');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
@@ -280,7 +282,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         await startBackFind({ gymName: back?.gymName ?? null, first: first.trim(), last: last.trim(), choice });
         return;
       }
-      await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice }, host);
+      await startJoinVerify({ code, gymName: look.gym.gymName, first: first.trim(), last: last.trim(), choice, ...route }, host);
     } finally {
       setBusy(false);
     }

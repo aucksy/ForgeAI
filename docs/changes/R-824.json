@@ -28,6 +28,7 @@
   ],
   "approved_by": "Full lane: no owner yes needed to run the framework (change-360, 29 Nov 2026). Owner questions Q1-Q5 (note section 6). Watch slice waits on Q5 (and Q2 only if (b)) and on R-636 delivered; phone timers wait on nothing; phone switch waits on Q1; real-watch reading waits on Q3.",
   "status": "waiting",
+  "waiting_for": "W2 is built by openspec watch-and-phone-agree, W1 by openspec watch-first-sets; the rest waits",
   "session_id": "939ae594-17ee-4dc6-9ba6-f9f5273f9acf",
   "also_sessions": [],
   "project_path": "",

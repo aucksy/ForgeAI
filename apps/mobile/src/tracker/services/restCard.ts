@@ -97,6 +97,10 @@ interface Native {
   setWatchLock?(title: string | null, text: string | null): boolean;
   /** 29 Oct 2026: a workout was just started: open the watch app. Older native pieces lack it. */
   openWatch?(startedAt: number): boolean;
+  /** R-1161: "Open MettleUp on my watch": the watch keeps it as a setting. Older native pieces lack it. */
+  setWatchOpen?(on: boolean): boolean;
+  /** R-1161: the live workout's start time, for every item about it to the watch. Older native pieces lack it. */
+  setWatchWorkout?(startedAt: number): boolean;
   /** F67: "none" | "installed" | "missing" | "unknown" (watchInstall.ts). Older native pieces lack it. */
   watchAppState?(): Promise<string>;
   /** F67: open the watch's Play Store on MettleUp: "opened" | "installed" | "none" | "failed" | "unknown". */
@@ -565,6 +569,16 @@ export function setRestSoundNative(id: RestSoundId): void {
 /** Profile → "Ring through Do Not Disturb" (RT-12). */
 export function setRestRingThroughDnd(on: boolean): void {
   call((n) => n.setRingThroughDnd?.(on));
+}
+
+/** R-1161: Settings: "Open MettleUp on my watch": the watch follows it on every path. */
+export function setWatchOpenNative(on: boolean): void {
+  call((n) => n.setWatchOpen?.(on));
+}
+
+/** R-1161: the live workout's start time (epoch ms), handed over just before its card: the watch tells workouts apart by it. */
+export function setWatchWorkoutNative(startedAt: number): void {
+  call((n) => n.setWatchWorkout?.(startedAt));
 }
 
 /** May the app schedule exact alarms ("Alarms & reminders")? Null = unknown (no native piece). */

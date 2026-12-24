@@ -59,6 +59,7 @@ import {
   type SignInStep,
   type WelcomeBack,
 } from '../signFirst';
+import { noteSignInPassed } from '../findGymAsk';
 import { showLaterNote } from '../laterNote';
 import { ErasedNote } from './ErasedNote';
 import { GoogleG, OrangePill, OutlinePill, TextLink } from './WelcomeParts';
@@ -256,6 +257,13 @@ export function SignFirst({
       // R-1081 (1.10 answer): the real refused state for a phone-number account; "Sign in as ..." opens the phone screen.
       if (qa.answer === 'phone') return qaPhoneRefusal(qa, ACCOUNT_WORDS.otherPerson);
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
+      // join-one-journey A3: the account "has a profile with no gym": the app opens by itself. The welcome only (`onApp`
+      // is set on a phone that is set up already: never set up again over its data).
+      if (qa.profile === 'nogym' && !onApp) {
+        const { finishStraightIn } = await import('../phoneSignInApi');
+        await finishStraightIn(lastName.current.full ?? 'Priya', '');
+        return { kind: 'signed-in', setUp: false, copyFailed: false, note: null };
+      }
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };
@@ -298,6 +306,8 @@ export function SignFirst({
       const offlineNow = answer.kind === 'error' ? await readOffline() : false;
       if (answer.kind === 'signed-in' && !answer.copyFailed) setRetry(false);
       if (answer.kind === 'signed-in') setDown(false);
+      // join-one-journey A3: the app's first screen reads it ("Find your gym" on iPhone).
+      if (answer.kind === 'signed-in') noteSignInPassed();
       handOver(afterSignIn(answer, { gymCode: code != null, offlineNow, name: lastName.current.full, iphone }));
     } catch (e) {
       console.warn('[signFirst] sign-in failed', e);
@@ -337,7 +347,9 @@ export function SignFirst({
           void (async () => {
             try {
               const { useOnboarding } = await import('../store/onboardingStore');
-              await useOnboarding.getState().erase({ lastTry: true });
+              // join-one-journey S23: the gym of the QR that brought her here stays for the new member.
+              const { keepLinksOver } = await import('@/shop/pendingInvite');
+              await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
               setRefused(null);
               setLine(null);
             } catch (e) {

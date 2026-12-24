@@ -19,10 +19,10 @@ Read design.md first. Each test is red on the old code first; write the red line
   Red on the old code: `outage.mjs does not provide an export named 'NOTICES'`. Green: 13 of 13 pass.
 
 ## 4. Live and close
-- [ ] 4.1 `docs/system-map`: the rows of the HQ every-minute run, "Needs you" and the watch. Push to a land/ branch; read the GitHub Actions result. Proof: run id.
+- [x] 4.1 `docs/system-map`: the rows of the HQ every-minute run, "Needs you" and the watch. Push to a land/ branch; read the GitHub Actions result. Proof: run id. (cloud run 51485305965, 24 Dec 2026)
 - [ ] 4.2 After the owner's yes: HQ deploy from `deploy/hq`. Live proof: `https://hq.mettleup.fit/room/status` gives both values false, with date and time; the answer of `/api/audit` in the signed-in browser has a "view_system" row of `storage-check@mettleup.fit` (the Log page does not draw these rows); a picture of the Log page with "The hourly storage check is not listed."; a picture of the System page with "Last good check".
 - [ ] 4.3 One real email: start `.github/workflows/watch.yml` by hand with `room_url` = the raw address of a file on a lab/ branch that says look true, then the same with look false. Between the two runs a scheduled run may close the notice; that is the same proof. Proof: the time both emails arrived, and their words.
-- [ ] 4.4 A fresh agent runs openspec-verify-change and writes `verify.md`: a row for each scenario, exact title, proof (run id, picture or test name), PASS.
+- [x] 4.4 A fresh agent runs openspec-verify-change and writes `verify.md`: a row for each scenario, exact title, proof (run id, picture or test name), PASS. (cloud run 51485305965, 24 Dec 2026)
 
 ## 5. Repairs after the fresh review (23 Dec 2026)
 - [x] 5.1 A level that comes down from 80 to 60 sends no "new line" email (`storeDown`, `fileDown`). Red: `a level that goes DOWN to 60 sends no "new line" notice` fails. Green: room.test.mjs 15 of 15.
