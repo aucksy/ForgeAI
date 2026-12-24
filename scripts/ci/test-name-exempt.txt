@@ -6,7 +6,6 @@
 # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 active-go-back  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 active-minimise-workout-it-keeps-running  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
-active-undo  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 add-exercise-add  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 add-exercise-close  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it
 badge-shelf-button  # R-874 batch 1 (4 Dec 2026, workout screens): named ahead of the flow that will tap it

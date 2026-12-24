@@ -21,7 +21,7 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 
 #### Scenario: "None" on an OPPO, OnePlus or realme phone
 - **WHEN** the member picked "None" as the sound of this kind in the settings of such a phone, and a gym message arrives
-- **THEN** the app still plays the sound, because the phone gives the same answer when it took the sound itself, and the Reminders page says under "Messages from my gym": "MettleUp plays the sound for these messages, so choosing "None" in your phone's settings will not mute them. To stop the sound and the pop-ups, turn off "Messages from my gym"."
+- **THEN** the app still plays the sound when the phone also lowered the kind, because the phone gives the same answer when it took the sound itself; when the kind was not lowered the app plays nothing; and in both cases the Reminders page says under "Messages from my gym": "MettleUp can play the sound for these messages itself, even if you choose "None" in your phone's settings. To stop the sound and the pop-ups, turn off "Messages from my gym"."
 
 #### Scenario: the app's own switch stops the sound
 - **WHEN** the member turns "Messages from my gym" off in MettleUp, on any Android phone, and the gym sends a message

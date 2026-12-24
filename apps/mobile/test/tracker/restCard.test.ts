@@ -65,7 +65,7 @@ vi.mock('react-native', () => ({
   Platform: { OS: 'test' },
 }));
 
-import { reconcileWithCard } from '@/tracker/services/restCard';
+import { openChannelSettings, phoneTakesSound, reconcileWithCard } from '@/tracker/services/restCard';
 import { nextUpLabel } from '@/tracker/services/restRules';
 import { startWorkoutPresence } from '@/tracker/services/workoutPresence';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
@@ -112,6 +112,13 @@ describe('catching up with the card', () => {
     expect(reconcileWithCard({ endsAt: now + 60_000, onCard: true }, null, now)).toEqual({ do: 'stop' });
     expect(reconcileWithCard({ endsAt: now + 60_000, onCard: false }, null, now)).toEqual({ do: 'nothing' });
     expect(reconcileWithCard({ endsAt: now + 60_000, onCard: true }, undefined, now)).toEqual({ do: 'nothing' });
+  });
+});
+
+describe('R-1136: one kind of alert, without the native part (an iPhone, or an older build)', () => {
+  it('opens no page of a kind, and says of no phone that it takes the sound', () => {
+    expect(openChannelSettings('gym-messages')).toBe(false);
+    expect(phoneTakesSound()).toBe(false);
   });
 });
 

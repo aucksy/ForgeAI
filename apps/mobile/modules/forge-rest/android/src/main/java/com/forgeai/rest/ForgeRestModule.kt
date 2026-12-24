@@ -1,6 +1,7 @@
 package com.forgeai.rest
 
 import android.content.Context
+import android.os.Build
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -18,6 +19,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *  - is24Hour(), ringerMode() (0 silent, 1 vibrate, 2 normal), setRingThroughDnd(on).
  *  - ringIfMuted(channelId)        — R-590: play the phone's notification sound for a message just posted
  *                                    when the phone took that channel's sound ([AlertRing]).
+ * R-1136 (24 Dec 2026):
+ *  - openChannelSettings(id)       — the phone's page of one kind of alert;
+ *  - phoneTakesSound()             — OPPO, OnePlus, realme: the app rings for a gym message itself.
  * Phase 6 ("Done" on the card and on "Rest is over"):
  *  - setDoneTarget(workout, exKey, setKey, open, values) — the row the next card's Done ticks
  *                                    (exKey null = no Done) and its grey hint; called just
@@ -177,6 +181,12 @@ class ForgeRestModule : Module() {
       RestCard.openAlertChannelSettings(c)
     }
 
+    // R-1136: the phone's page of one kind of alert ("gym-messages", "gym-reminders", "workout-reminders").
+    Function("openChannelSettings") { id: String ->
+      val c: Context = appContext.currentActivity ?: ctx ?: return@Function false
+      RestCard.openChannelSettings(c, id)
+    }
+
     Function("openAppSettings") {
       val c: Context = appContext.currentActivity ?: ctx ?: return@Function false
       RestCard.openAppSettings(c)
@@ -195,7 +205,12 @@ class ForgeRestModule : Module() {
     // R-590: ring a gym message ourselves when the phone (ColorOS) took its channel's sound ("rang" or why not).
     Function("ringIfMuted") { channelId: String ->
       val c = ctx ?: return@Function "no-context"
-      AlertRing.ringIfMuted(c, channelId)
+      AlertRing.ringIfMuted(c, channelId, askedImportance = AlertRing.askedFor(channelId, Build.MANUFACTURER))
+    }
+
+    // R-1136: a phone that takes the sound of an alert away (the Reminders page then says who rings).
+    Function("phoneTakesSound") {
+      AlertRing.takesSound(Build.MANUFACTURER)
     }
 
     // C5-4 + C1-10: who rings the end of a rest with the app on screen ("native" | "hold" | "app").

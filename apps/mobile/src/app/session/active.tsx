@@ -562,13 +562,6 @@ export default function ActiveWorkoutScreen() {
   }, [targetSig]);
   const targets = useTargets((s) => s.targets);
 
-  // Auto-dismiss the undo snackbar after a few seconds.
-  useEffect(() => {
-    if (!lastDeleted) return;
-    const id = setTimeout(() => dismissUndo(), 4000);
-    return () => clearTimeout(id);
-  }, [lastDeleted, dismissUndo]);
-
   // We navigate away explicitly on finish/discard; suppress the safety redirect then.
   const leaving = useRef(false);
   // Packet E: when the Add exercise picker was last opened (double-tap guard).
@@ -1118,26 +1111,8 @@ export default function ActiveWorkoutScreen() {
         >
           <RestTimerBar />
           {lastDeleted ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingHorizontal: space.lg,
-                paddingVertical: space.md,
-                marginBottom: space.sm,
-                borderRadius: radius.lg,
-                backgroundColor: color.surfaceRaised,
-                borderWidth: 1,
-                borderColor: color.border,
-              }}
-            >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>
-                Set removed
-              </Text>
-              <Pressable onPress={() => undoDelete()} hitSlop={8} testID="active-undo">
-                <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.sub, color: color.accent }}>Undo</Text>
-              </Pressable>
+            <View style={{ marginBottom: space.sm }}>
+              <UndoBarSpot key={lastDeleted.set.key} message="Set removed" onAction={undoDelete} onDismiss={dismissUndo} />
             </View>
           ) : null}
           {lastCopy ? (

@@ -35,9 +35,37 @@ import android.os.SystemClock
  * for this alert: throughDnd) and the phone is on ring (not vibrate, not silent).
  * A phone that kept the sound (Pixel, Samsung, an emulator) rings through the channel and never here.
  * Never twice within RING_GAP_MS on one channel (the push task and the in-app post can both report one message).
+ *
+ * R-1136 (24 Dec 2026), two repairs:
+ *  - a gym message on OPPO, OnePlus or realme rings also when the phone marked the stripped sound as set by the
+ *    member (the kind is made HIGH and reads DEFAULT there: [askedFor]). A member who picked "None" reads the same
+ *    on these phones, so it rings for them too; the switch "Messages from my gym" in MettleUp stops it, and the
+ *    Reminders page says so. On every other phone nothing changed;
+ *  - "Rest is over" played by the app is never cut off by a gym message (one player for both): "rest-rings".
  */
 object AlertRing {
   const val RING_GAP_MS = 4_000L
+
+  /** The longest rest sound is 1.25 seconds: a gym message in this time shows with no sound of its own. */
+  const val REST_SOUND_MS = 2_000L
+
+  /** "Messages from your gym", made at high importance by the app (noticeAlertsRun.ts, ensureNoticeChannel). */
+  private const val CH_GYM_MESSAGES = "gym-messages"
+
+  /** The makers whose phones take the sound and the banner of most apps' alerts. */
+  private val SOUND_TAKERS = setOf("oppo", "oneplus", "realme")
+
+  /** Is this a phone that takes the sound of an alert away ([maker] = Build.MANUFACTURER)? PURE. */
+  fun takesSound(maker: String?): Boolean = maker != null && maker.trim().lowercase() in SOUND_TAKERS
+
+  /**
+   * The importance to compare the gym's kind [channelId] with. HIGH (what the app asked for) only on a phone that
+   * takes the sound; on every other phone DEFAULT, so a member who picks "None" is obeyed, also with the banner off.
+   * PURE.
+   */
+  fun askedFor(channelId: String, maker: String?): Int =
+    if (channelId == CH_GYM_MESSAGES && takesSound(maker)) NotificationManager.IMPORTANCE_HIGH
+    else NotificationManager.IMPORTANCE_DEFAULT
 
   /** What the phone says, read once per ring. */
   data class Facts(
@@ -54,6 +82,8 @@ object AlertRing {
     val throughDnd: Boolean = false,
     /** The importance the app made the channel with (unknown: DEFAULT). */
     val askedImportance: Int = NotificationManager.IMPORTANCE_DEFAULT,
+    /** Since the app itself last rang "Rest is over" (-1: never, or this is the rest's own ring). */
+    val sinceRestRingMs: Long = -1,
   )
 
   /** "ring", or why not (logged by the app). PURE. */
@@ -69,6 +99,7 @@ object AlertRing {
     f.userSetSound && f.importance >= f.askedImportance -> "member-set-sound"
     !f.throughDnd && f.interruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL -> "do-not-disturb"
     f.ringerMode != AudioManager.RINGER_MODE_NORMAL -> "ringer-${f.ringerMode}"
+    f.sinceRestRingMs in 0 until REST_SOUND_MS -> "rest-rings"
     f.sinceLastRingMs in 0 until RING_GAP_MS -> "just-rang"
     else -> "ring"
   }
@@ -110,6 +141,8 @@ object AlertRing {
   fun restSoundAddress(pkg: String, s: String): String = "android.resource://$pkg/raw/${restSoundFile(s)}"
 
   private val lastRingAt = HashMap<String, Long>()
+  /** When the app last rang "Rest is over" itself (null: never in this run of the app). */
+  private var lastRestRingAt: Long? = null
   /** Held so the sound is not collected while it plays. */
   @Volatile private var playing: Ringtone? = null
 
@@ -118,6 +151,8 @@ object AlertRing {
    * the phone's own notification sound; [usage] the audio usage (USAGE_ALARM for the rest's DND channel);
    * [throughDnd] = the member chose to ring this one through Do Not Disturb; [askedImportance] = the
    * importance the app made the channel with. "rang" or why not. Never throws.
+   * A call with a [sound] is the rest's own ring (RestCard). One without is a gym message, which never cuts the
+   * rest's sound off: while that one plays, the message shows with no sound ("rest-rings").
    */
   fun ringIfMuted(
     ctx: Context,
@@ -130,8 +165,14 @@ object AlertRing {
     val answer = synchronized(this) {
       val now = SystemClock.elapsedRealtime()
       val last = lastRingAt[channelId]
-      val a = plan(facts(ctx, channelId, if (last == null) -1 else now - last, throughDnd, askedImportance))
-      if (a == "ring") lastRingAt[channelId] = now
+      val restRang = lastRestRingAt
+      val restsOwn = sound != null
+      val sinceRest: Long = if (restsOwn || restRang == null) -1L else now - restRang
+      val a = plan(facts(ctx, channelId, if (last == null) -1 else now - last, throughDnd, askedImportance, sinceRest))
+      if (a == "ring") {
+        lastRingAt[channelId] = now
+        if (restsOwn) lastRestRingAt = now
+      }
       a
     }
     if (answer == "ring") play(ctx, sound, usage) else answer
@@ -139,7 +180,14 @@ object AlertRing {
     "failed:${e.javaClass.simpleName}"
   }
 
-  private fun facts(ctx: Context, channelId: String, sinceLastRingMs: Long, throughDnd: Boolean, askedImportance: Int): Facts {
+  private fun facts(
+    ctx: Context,
+    channelId: String,
+    sinceLastRingMs: Long,
+    throughDnd: Boolean,
+    askedImportance: Int,
+    sinceRestRingMs: Long,
+  ): Facts {
     val sdk = Build.VERSION.SDK_INT
     val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -156,6 +204,7 @@ object AlertRing {
       sinceLastRingMs = sinceLastRingMs,
       throughDnd = throughDnd,
       askedImportance = askedImportance,
+      sinceRestRingMs = sinceRestRingMs,
     )
   }
 

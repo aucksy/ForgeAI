@@ -32,7 +32,7 @@ import { displayUnits } from '@/lib/units';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { liveCardContent } from '../services/liveCard';
-import { EXACT_ASK, IPHONE_ALERTS_OFF, openFixFor, readAlertAccess, shouldAskExact } from '../services/restAlertAccess';
+import { EXACT_ASK, IPHONE_ALERTS_OFF, openFixFor, readAlertAccess, restAlertStatus, shouldAskExact } from '../services/restAlertAccess';
 import { rowFill } from '../services/restDoneRun';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { restAlertPrefsReady, useRestAlertPrefs } from '../store/restAlertPrefsStore';
@@ -128,7 +128,8 @@ function useAlertChecks(endsAt: number | null): {
     void readAlertAccess().then((a) => {
       if (!live) return;
       const prefs = useRestAlertPrefs.getState();
-      if (a.notifications === false) {
+      // R-1136: also when only the rest alert's own switch is off in the phone's settings.
+      if (restAlertStatus(a) === 'off') {
         // Once per workout: the first rest shows it; later rests of the same workout do not.
         const key = workoutStart ?? 0;
         const first = prefs.alertsHintFor !== key;

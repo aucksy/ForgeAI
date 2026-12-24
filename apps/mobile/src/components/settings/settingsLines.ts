@@ -176,9 +176,13 @@ export function unitsLine(u: UnitSystem): string {
   return u === 'imperial' ? 'lb, miles' : 'kg, km';
 }
 
-/** "Reminders on, 6:00 pm" / "Reminders off". `time` is already in words. */
-export function notificationsLine(on: boolean, time: string): string {
-  return on ? `Reminders on, ${time}` : 'Reminders off';
+/**
+ * "Reminders on, 6:00 pm" / "Reminders off". `time` is already in words. R-1136: `blocked` = the phone blocks the
+ * workout reminders (all notifications off, or only this kind), so no time is promised.
+ */
+export function notificationsLine(on: boolean, time: string, blocked = false): string {
+  if (!on) return 'Reminders off';
+  return blocked ? 'Reminders on, but your phone blocks them' : `Reminders on, ${time}`;
 }
 
 /**
