@@ -419,6 +419,23 @@ describe('the sender, with her WhatsApp proof (D3)', () => {
     expect(w.over).toEqual(['m1 ended proof-1']);
   });
 
+  it.each([
+    ['a good answer counts', OK, 'sent', ['m1 proof-1'], []],
+    ['no answer: over', no('OFFLINE'), 'drop', [], ['m1 ended proof-1']],
+  ] as const)('the 15 minutes end while the last call runs: %s', async (_n, answer, result, linked, over) => {
+    await owe();
+    w.claims = [answer];
+    w.during = () => {
+      w.now += 15 * MIN;
+      w.long[0].f();
+    };
+    expect(await g.sendGymLink(DATA)).toBe(result);
+    expect(w.linked).toEqual(linked);
+    expect(w.over).toEqual(over);
+    expect(await g.sendGymLink(DATA)).toBe('drop');
+    expect(w.over).toEqual(over);
+  });
+
   it('forgetOwed says nothing to the page and stops its timer', async () => {
     await owe();
     g.forgetOwed();

@@ -35,6 +35,8 @@ const NOT_HERS: ClaimResult = { ok: false, problem: 'UNKNOWN' };
 
 let owed: Owed | null = null;
 let endTimer: ReturnType<typeof setTimeout> | null = null;
+/** The owed link whose try is with the gym now: its answer still counts when the 15 minutes end meanwhile. */
+let sending: Owed | null = null;
 
 /** gymFirstApi.ts registers these: the page's part, and who is signed in now. */
 let ends: { linked: (link: GymLink, proof: string) => void; over: (link: GymLink, why: OwedEnd, proof: string) => void; personNow: () => string | null } = {
@@ -179,13 +181,20 @@ export function oweWithProof(o: { proof: string; at: number; link: GymLink; pers
   if (left <= 0) return;
   stopTimer();
   owed = { proof: o.proof, at: o.at, link: o.link, person: o.person };
-  endTimer = setTimeout(() => end('ended'), left);
+  endTimer = setTimeout(() => {
+    if (sending === null || sending !== owed) end('ended');
+  }, left);
   keep({ route: 'proof', memberId: o.link.memberId, gymId: o.link.gymId, person: o.person }, true);
 }
 
 /** The same proof signed her in to her account after the failure: the owed link stays hers. */
 export function proofSignedIn(proof: string, person: string): void {
   if (owed?.proof === proof) owed.person = person;
+}
+
+/** Is this member's link owed with her proof now? */
+export function owedFor(memberId: string): boolean {
+  return owed?.link.memberId === memberId;
 }
 
 /** The try with the number of her account got no clear answer (gymAddedYouApi.ts, only after a tap on its card). */
@@ -258,16 +267,26 @@ async function sendWithProof(memberId: string, link: GymLink | null): Promise<Ou
   const key = link.memberKey;
   // Looked at again after the membership read: a proof that is not hers any more never goes in.
   const claim = async (): Promise<ClaimResult> => (owed === mine && mine.person === ends.personNow() ? apiClaimPhone(key, mine.proof) : NOT_HERS);
-  const step = isQaProof(mine.proof) ? qaStep() : await tryLink(key, claim, true);
+  let step: LinkStep;
+  let now: GymLink | null | undefined;
+  sending = mine;
+  try {
+    step = isQaProof(mine.proof) ? qaStep() : await tryLink(key, claim, true);
+    now = await gymNow();
+  } finally {
+    if (sending === mine) sending = null;
+  }
   // Her own tap took over, or it was forgotten, while the gym answered: this answer shows nothing.
-  if (owed !== mine) return 'drop';
-  const now = await gymNow();
   if (owed !== mine) return 'drop';
   if (now?.memberId !== memberId) {
     end('ended');
     return 'drop';
   }
-  if (step === 'again') return 'retry';
+  if (step === 'again') {
+    if (Date.now() - mine.at < PROOF_MS) return 'retry';
+    end('ended');
+    return 'drop';
+  }
   if (step !== 'linked') {
     end(step);
     return 'drop';
