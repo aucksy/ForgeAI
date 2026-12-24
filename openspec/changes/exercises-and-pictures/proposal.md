@@ -7,42 +7,53 @@ Saturday repairs, and 9A = your T-bar row machine has no chest pad. And: "lets f
 exercises have the current graphics image that is there for all".
 
 **What a member gets**
-- 20 new exercises, so 422 in place of 402. Number 1 is your machine: **Plate-Loaded T-Bar Row** (you stand, no chest pad).
-- 30 exercises get start and end pictures: 21 that are in the app today without them, and 9 of the new ones.
-- Search finds machines by the words people use: "plate loaded", "t bar row machine", "smith rdl".
-- Ten exercises that you do while moving (running, rope, bike and so on) say "During the exercise" under the picture.
+- The app gets 20 new exercises, so it has 422 in place of 402. Number 1 is the machine at your gym:
+  **Plate-Loaded T-Bar Row**. You stand on it, and it has no chest pad.
+- 30 exercises get pictures: 21 that are in the app today without them, and 9 of the new ones. 17 of the 30 show a start and
+  an end picture. The other 13 show one picture.
+- Under that one picture, ten exercises that you do while moving (running, rope, bike and so on) say "During the exercise".
   Three real holds (Dead Hang, Copenhagen Plank, RKC Plank) say "Hold", like Plank today.
-- A member who updates keeps every workout, favourite, routine and own exercise.
+- Search finds machines by the words people use: "plate loaded", "t bar row machine", "smith rdl".
+- A member who updates keeps every workout, routine and own exercise. They also keep their rest times, their hidden
+  exercises and their "never give me" list.
 
-**What this part does not finish.** You asked for a picture on every exercise. After this part, 358 of 422 have one and
-64 do not. Those 64 still show written steps. Part 2 draws 24 of them. Part 3 covers the other 40, which are older
-exercises. Swimming is one of the 40, and the tracker says it stays with steps only.
+**What this part does not finish.** You asked for a picture on every exercise. After this part, 64 of the 422 still have no
+start and end picture. 25 of those 64 show the old grey line drawing, and the other 39 show written steps only. Part 2 draws
+24 of the 64. Part 3 covers the other 40, which are older exercises. Swimming is one of the 40, and the tracker says it stays
+with steps only.
 
 | | Today | After part 1 |
 |---|---|---|
 | Exercises | 402 | 422 |
-| With start and end pictures | 328 | 358 |
-| Without pictures (steps only) | 74 | 64 |
+| With the current pictures (start and end, or one picture) | 328 | 358 |
+| Without the current pictures | 74 | 64 |
+| Of these: old grey line drawing and steps | 26 | 25 |
+| Of these: written steps only | 48 | 39 |
 
-**If the T-bar picture is not ready in time:** 19 exercises and 29 pictures ship, the total is 421, and the T-bar row comes
-with its picture in the next part. 64 are still without a picture.
+**If the T-bar picture is not ready in time:** 19 exercises and 29 pictures ship, and the total is 421. The T-bar row comes
+with its picture in the next part. 64 exercises are still without a current picture.
 
 **The 20 new exercises, most important first:** Plate-Loaded T-Bar Row, Plate-Loaded Shoulder Press, Plate-Loaded Incline
 Chest Press, V-Squat Machine, Single-Arm Machine Row, Smith Machine Romanian Deadlift, Smith Machine Reverse Lunge, Smith
 Machine Bulgarian Split Squat, Single-Leg Lying Leg Curl, Single-Leg Seated Leg Curl, Behind-the-Neck Lat Pulldown,
 High-to-Low Cable Fly, Single-Arm Rope Pushdown, Smith Machine Close-Grip Bench Press, Cable Side Bend, Single-Arm Machine
-Shoulder Press, Pendulum Squat, EZ-Bar Upright Row, Neutral-Grip Lat Pulldown, Plate-Loaded Decline Chest Press.
+Shoulder Press, Pendulum Squat, EZ Bar Upright Row, Neutral-Grip Lat Pulldown, Plate-Loaded Decline Chest Press.
 
 **Cost.** No money. The app grows by about 0.4 MB (an estimate). You try one test app before it goes further.
 
 **What can go wrong**
-- The update changes the exercise list saved on the phone. If that step failed, the phone would keep the old list. We test
-  it with 500 workouts, on Android and iPhone.
-- A member may already have made an exercise with the same name. On an update it stays theirs, with its history, and the
-  library one is not added beside it. So they do not get our picture for it.
+- The update changes the exercise list that is saved on the phone. If that step fails, the phone keeps the old list and tries
+  again at the next start. We test it with 500 workouts, on Android and iPhone. The check in the release run stops the
+  release if the new exercises are missing after the update.
+- A member may already have made an exercise with the same name as a new one. It stays theirs, with its history, and we do
+  not add ours beside it. So they do not see our picture for it.
+- A trainer can already type one of the 20 new names in a plan, for example "Pendulum Squat". A member on an old version then
+  gets it as their own exercise. It does not get our picture, even after the member updates. This can happen at your own gym.
+- Trainers cannot pick the 20 from the list in the gym panel yet. We add them there when at least 80% of active phones have
+  the new version.
+- 8 of the 20 exercises count the weight for both sides. If a member used one account on two phones, an old version can have
+  saved such an exercise under a code name. The total weight of those sets then doubles after the update, to the right number.
 - Behind-the-neck pulldowns are hard on the shoulder. Members can find the exercise by search, but the app never suggests it.
-- Trainers do not see the 20 in the gym panel yet. A phone on an old version would turn a trainer's new exercise into the
-  member's own exercise. They are added when at least 80% of active phones have the new version.
 
 **When.** In the third release train or later, after the Saturday 26 December release.
 
@@ -52,9 +63,9 @@ Shoulder Press, Pendulum Squat, EZ-Bar Upright Row, Neutral-Grip Lat Pulldown, P
 
 | Who | What they see |
 |---|---|
-| Member, new or updated | 422 exercises, 30 more with pictures, better search |
+| Member, new or updated | 422 exercises, 30 more with pictures, better search. 64 have no current picture: 25 show the old grey line drawing, 39 show steps only |
 | Member on an older version | The same app as before, until they update |
-| Trainer, owner, staff | The same exercise list in the gym panel as today |
+| Trainer, owner, staff | The same exercise list in the gym panel as today. They can type a new name as the member's own exercise, as today |
 | Website visitor | "422" in place of "402", after the release |
 
 ### Other side (short)
@@ -62,7 +73,7 @@ Shoulder Press, Pendulum Squat, EZ-Bar Upright Row, Neutral-Grip Lat Pulldown, P
 | When this happens | The other side sees |
 |---|---|
 | A member logs a new exercise | Their gym and gym mates see its name, as with any exercise |
-| A trainer writes a new exercise name in a plan | A member on an old version gets it as their own exercise, by name |
+| A trainer types a new exercise name in a plan | A member on the new version gets the library exercise. A member on an old version gets it as their own exercise, without our picture |
 
 No question is open for you. There is no new screen, so there is no new design to approve.
 
@@ -109,16 +120,26 @@ only, and the T-bar fallback.
 
 ## Known limits
 
-- An own exercise with the same name stays separate on an update; on a restore to a new phone it joins the library exercise
-  and keeps its history. Both are how the app works today.
+- An own exercise with the same name stays separate on an update. On a new phone, a restore from the cloud copy or a new
+  backup file joins it to the library exercise and keeps its history. A restore from an old-style backup file keeps it as the
+  member's own, and the library one of that name is not added. All three are how the app works today.
 - An old app that opens a plan or routine file with a new exercise makes an own exercise with that name. After the update it
   stays the member's own, without our picture. Old versions cannot be repaired.
+- A trainer can cause this today: the gym panel offers "+ Add “Pendulum Squat” as your own exercise" for a typed name.
+  Waiting for 80% with the trainers' list does not prevent it.
+- 8 of the 20 count per side, which doubles the total weight. A set that an old phone saved under the raw code name counted
+  once there, and counts for both sides after the name repair (design D2). Rare: one account on two phones.
+- One account on two phones, one of them old: after an own "Pendulum Squat" joined the library one on the new phone, the old
+  phone can move its 12 sets to the raw name. It can then show "Pendulum Squat" with 0 sets and "Pendulum Squat 2" with 12
+  after its update. Suspected from the code, not seen. No set is lost.
+- An exercise that the chat coach made has no muscles saved, so the app treats it like an imported one. With a new library
+  name, the update turns it into the library exercise and keeps its history.
 - The four new Smith machine exercises do not count in "busy machines" yet.
 
 ## Impact map (short; the full table is in design.md)
 
 Exercise list and picker, exercise page, workout, history, share, routines, swaps, plan builder, quick workout, focus block,
-"Go easy on", first set-up, app update, cloud copy and restore, gym plans, Android watch, gym panel plan view, website number.
+"Go easy on", live workout card picture, In use screen, import with "Same as?", New exercise form, first set-up, app update, cloud copy and restore, gym plans, Android watch, gym panel plan view, website number.
 Found by the scan of catalogSync, fit, copyLocal and ExercisePictures (24 Dec 2026). The pop-up file, the picture script and the website page were scanned the same day.
 
 ## Gate
@@ -126,7 +147,7 @@ Found by the scan of catalogSync, fit, copyLocal and ExercisePictures (24 Dec 20
 - Lane: Full (changes the saved exercise list at an app update, and touches restore)
 - Chat: a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217
 - Source: new work
-- Critic review: not done yet
+- Critic review: 24 Dec 2026, goldfish-critic, `review.md`: 10 serious and 9 small finds, repaired the same day
 - Preview: yes: members see new exercises, pictures and captions in the Android app
 - Owner yes: "6A 7A 8A 9A" (24 Dec 2026 09:52, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - No new design: the exercise page, lists and search keep their layout; only rows, pictures and two captions change

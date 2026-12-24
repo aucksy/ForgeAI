@@ -34,7 +34,7 @@ batch,state,key,name,equipment,member sees now,picture source,RepDB id or shared
 1,in library,standing_leg_curl,Standing Leg Curl,machine,steps + old line drawing,c own render,,
 1,in library,straight_bar_cable_row,Straight-Bar Cable Row,cable,steps + old line drawing,c own render,,
 1,missing,behind_the_neck_lat_pulldown,Behind-the-Neck Lat Pulldown,cable,nothing (not in the app),a RepDB,behind-the-neck-lat-pulldown,rank 11. 
-1,missing,ez_bar_upright_row,EZ-Bar Upright Row,barbell (EZ),nothing (not in the app),a RepDB,ez-bar-upright-row,rank 18. 
+1,missing,ez_bar_upright_row,EZ Bar Upright Row,barbell (EZ),nothing (not in the app),a RepDB,ez-bar-upright-row,rank 18. 
 1,missing,single_arm_machine_shoulder_press,Single-Arm Machine Shoulder Press,machine,nothing (not in the app),a RepDB,single-arm-machine-shoulder-press,rank 16. 
 1,missing,single_leg_lying_leg_curl,Single-Leg Lying Leg Curl,machine,nothing (not in the app),a RepDB,single-leg-lying-leg-curl,rank 9. 
 1,missing,smith_machine_bulgarian_split_squat,Smith Machine Bulgarian Split Squat,Smith machine,nothing (not in the app),a RepDB,smith-machine-bulgarian-split,rank 8. 

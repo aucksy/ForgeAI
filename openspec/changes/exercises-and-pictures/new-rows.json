@@ -664,7 +664,7 @@
   "picture": "RepDB ez-bar-upright-row",
   "row": {
    "key": "ez_bar_upright_row",
-   "name": "EZ-Bar Upright Row",
+   "name": "EZ Bar Upright Row",
    "ek": null,
    "equipment": "barbell",
    "type": "weight_reps",
@@ -691,7 +691,7 @@
    ],
    "linkNames": [],
    "steps": [
-    "Stand and hold the EZ-bar in front of your thighs with your palms facing you.",
+    "Stand and hold the EZ bar in front of your thighs with your palms facing you.",
     "Pull the bar up close to your body, with your elbows leading.",
     "Stop when your elbows reach shoulder height, then lower it slowly."
    ]
