@@ -21,7 +21,7 @@ The laptop hook (D:/Brain/tools/githooks/mettleup/pre-push) runs two checks: fir
 | 4 | The push lines cannot be read | pf `test_a_crash_before_the_branch_is_known_is_red`: the real script gets "one-word", exit 1, "run it again" | PASS |
 | 5 | A crash of the check mode is red | the same test: the real script with `--ci-steps` and no base, exit 1 | PASS |
 | 6 | Git answers an error | pf `test_a_git_error_is_never_clean`: errors of `diff` and `merge-base` give 1 and nothing is remembered; the real `must_git` raises on a real wrong commit | PASS |
-| 7 | A push line with spaces in the local name | `prepush_fast.py` reads the line right (pf `test_a_push_line_is_never_skipped`). `behind_main.py` does not: `pre_push` splits at each space and skips a line that has not 4 parts. Run here with one old commit: normal line = 1 (refused), the same push with `HEAD^{/fix bug}` = 0 (goes). So this push does not get every check | NOT PROVEN |
+| 7 | A push line with spaces in the local name | `behind_main.py` now reads the line from the right. scripts/ci/test_behind_main_folder.py `test_a_local_name_with_spaces_is_judged_too`: `HEAD^{/fix a bug}` to main from an old folder gives 1 (before, the line was skipped and gave 0). `prepush_fast.py`: scripts/ci/test_prepush_fast.py `test_a_push_line_is_never_skipped` | PASS |
 | 8 | The pushed fault log cannot be read | pf `test_a_pushed_fault_log_that_cannot_be_read`: main 1 and the file is named, also when main's own copy is broken | PASS |
 | 9 | A full disk | pf `test_a_full_disk_does_not_stop_a_clean_push`: `remember` does not raise when its file cannot be written; "clean" and 0 come after it (read) | PASS |
 | 10 | Clean-up is slow | pf `test_clean_up_never_changes_the_answer`: the git part of the clean-up times out; 0 stays 0 and 1 stays 1 | PASS |
@@ -32,10 +32,14 @@ The laptop hook (D:/Brain/tools/githooks/mettleup/pre-push) runs two checks: fir
 | 15 | A new commit pushed from an old folder | folder: old commit in the folder, old file on disk, missing file, push typed in a subfolder: all 1; the file and `git merge origin/main` or `git checkout HEAD --` are in the words | PASS |
 | 16 | Still works: a branch that changes the push check | folder: an own edit in a commit, and one not in a commit: 0 | PASS |
 
-15 PASS, 1 NOT PROVEN, 0 LIVE LATER.
+16 PASS, 0 NOT PROVEN, 0 LIVE LATER.
 
 ## Finds
 
 1. **A crash of `behind_main.py` still says "allowed", also for a push to main.** scripts/ci/behind_main.py:226-228 catches every error and returns 0. Run here, with a push line to main and git that cannot answer: "behind_main CRASHED, allowed", exit 0. This is the fault type of this plan (CRASH-MEANS-YES) in the check that the plan added in task 1.6. The second check still runs, but from the folder. So with an old folder and one git error, the old check judges a push to main again, which is the case of f0b678979. The requirement says that a crashed check stops a push to main. No scenario names this script, and no test covers it. Its git calls also have no time limit (`run_git`).
 2. **Scenario 7: `behind_main.py` skips a push line with spaces.** scripts/ci/behind_main.py:187-189. The same fault was repaired in `parse_pushes` of `prepush_fast.py` and stayed here. Missing: read the line from its end, stop when it cannot be read, and one test for each.
 3. Known and open, not new: the laptop hook says "allowed" when git cannot name the folder, or when `input=$(cat)` fails. Both are on the yes list (review.md).
+
+## Third look (24 Dec 2026, a fresh verifier, on commit 0bdc680be)
+
+- Row 7 is PASS now. Both test files ran green in CI run 51563104224 (job "check"). Find 1 (a crash says "allowed" for main) is repaired too: `test_a_crash_stops_a_push_to_main_only`.
