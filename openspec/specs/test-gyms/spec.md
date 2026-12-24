@@ -16,7 +16,7 @@ A gym SHALL count as a robot gym only when every rule in the scenario "the full 
 SHALL count as a real gym.
 
 #### Scenario: the full rule list
-- **WHEN** a gym has one of the 12 exact robot names and a join code other than DAB8DE and 3A9DE2
+- **WHEN** a gym has one of the 12 exact robot names and a join code other than those of the real gym and of our test gym (3A9DE2)
 - **AND** it has no plan, no end date and no payment, checkout or ledger row; it is not a demo or owner test gym; it is in no group;
   it was made on or after 3 Dec 2026
 - **AND** it has a staff row or a test owner key, and every staff phone, also a waiting one, is one of the 6 robot numbers
@@ -40,7 +40,7 @@ SHALL count as a real gym.
 
 ### Requirement: Marked test gyms go at night (today)
 
-The nightly clean-up SHALL delete gyms carrying the test mark that are over a day old, at most 100 a night, never DAB8DE and
+The nightly clean-up SHALL delete gyms carrying the test mark that are over a day old, at most 100 a night, never the real gym and
 never one with a payment to MettleUp.
 
 #### Scenario: still works: the nightly clean-up deletes only marked gyms
@@ -80,7 +80,7 @@ nothing and SHALL write one audit row, with the join code of every deleted gym, 
 #### Scenario: live: the clean-up runs by itself
 - **WHEN** the first two timed runs after the live change have run
 - **THEN** cron.job_run_details shows both succeeded, no gym named "QA ..." over 14 hours old is left whatever the rules say (each
-  one found is explained), and 3A9DE2 and DAB8DE are still there (a dated live read)
+  one found is explained), and 3A9DE2 and the real gym are still there (a dated live read)
 
 #### Scenario: still works: the nightly copy after a clean-up is good
 - **WHEN** the first 21:30 UTC copy after the live change has run
