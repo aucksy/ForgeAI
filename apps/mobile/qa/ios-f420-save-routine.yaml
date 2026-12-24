@@ -128,6 +128,13 @@ appId: com.mettleup.app
     direction: UP
     centerElement: true
     timeout: 30000
+# The look up can end at the top of the page with the card behind the bar at the foot, where a tap hits the bar
+# (iPhone run 51547602494: the card was at y 757 to 805 of 852).
+# below: the card is now in the lower half of the screen, and this look down brings it to the middle
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Push Day A, .*"
 - tapOn: "^Push Day A, .*"
 - runFlow:
     file: sub-find.yaml

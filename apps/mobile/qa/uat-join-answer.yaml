@@ -201,6 +201,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "Start empty workout|Train by body part|Up next: .*"
+# She read it on the card already: no pop-up says it a second time (iPhone run 51547648667).
+- assertNotVisible: "^No longer in .*"
 - takeScreenshot: rel-r1131c-07-skip-workout-tab
 - tapOn:
     text: "^Gym$"

@@ -1301,7 +1301,7 @@ function showGone(key: string | null): void {
 export function letGoIfGone(): boolean {
   const s = useGymFirst.getState();
   if (s.step !== 'notOnList' || s.comeBack !== 'gone') return false;
-  gymLetGo(s.goneKey);
+  gymLetGo(s.goneKey, true);
   return true;
 }
 
@@ -1321,7 +1321,7 @@ export async function joinAgain(): Promise<string | null> {
     // looked up, and its next start then still knows the gym (resumeHeld).
     const again = s.host === 'welcome' && s.joined ? heldAgain(s.joined, s.held) : null;
     if (again) await saveHeld(again);
-    gymLetGo(s.goneKey);
+    gymLetGo(s.goneKey, true);
     await lookForDeadAccount();
     const now = useGymFirst.getState();
     if (now.step !== 'notOnList' || now.comeBack !== 'gone') return null;
