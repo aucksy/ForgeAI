@@ -1075,7 +1075,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Your plan: Basic and MettleUp Plus',
     text:
-      'On iPhone, every feature is open and there is no "Plan" page. On Android, open Profile, tap Settings, then "Plan". ' +
+      'On iPhone, every feature is open and there is no "Plan" page. On Android phones, open Profile, tap Settings, then "Plan". ' +
       'Basic: logging workouts, your history, up to 4 routines and 7 exercises of your own, the rest timer, backup, export, and 3 months of charts. ' +
       'MettleUp Plus adds the watch app, older charts, suggested weight and reps, the 1-rep max and plate calculators, and no limit on your own routines or exercises. Routines from your gym or trainer never count. ' +
       'New members get MettleUp Plus free for 30 days. Members of a MettleUp gym, gym owners and desk staff get it free. Members: on "Plan", tap "Connect your gym membership" or "Verify my number". ' +
