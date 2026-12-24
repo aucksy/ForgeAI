@@ -74,7 +74,7 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "Built: run 51493449420 had one red, one Hinglish verb form in the new text (the test was right), repaired; landing run 51497537245 on 76bfecd3f"
+      "evidence": "Built: run 51493449420 had one red, one Hinglish verb form in the new text (the test was right), repaired; landing run 51498634255 green, on main as 3358059ff since 24 Dec 2026, 09:01 IST"
     },
     "G5_review": {
       "done": true,
