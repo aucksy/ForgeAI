@@ -7,6 +7,10 @@
  * muscle tip on the Workout tab's Up next card (services/muscleTips). This card keeps its numbers (a
  * muscle trained much less than the rest, from the last 4 weeks) and "Not now", and no longer offers a
  * swap. A focus block a member started before keeps running to its end ("Keep it" / "Go back").
+ *
+ * R-1143: what the member put away is ONE list, the muscle tips store (store/muscleTipsStore): an answer here
+ * also counts on Up next, and the other way round. The row's own `snoozed` list is from before that; it is
+ * moved into the store (`moveOldQuiet`) and stays empty.
  */
 import { getDb, getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -27,11 +31,12 @@ import {
   SNOOZE_DAYS,
   weakSpot,
   weeklyFromShares,
-  withSnooze,
   type BalanceBlock,
   type BalanceState,
   type WeakSpot,
 } from '../engine/balanceBlock';
+import { groupOfMuscle, quietAdvice } from '../lib/quietAdvice';
+import { muscleTipsLoaded, quietGroups, useMuscleTips } from '../store/muscleTipsStore';
 import { getBalanceSets } from './volumeService';
 
 export const BALANCE_KEY = 'balance_check';
@@ -50,6 +55,33 @@ function writeState(state: BalanceState): Promise<void> {
   return enqueueWrite(() => setMeta(BALANCE_KEY, JSON.stringify(state)));
 }
 
+/** "Not now" from before R-1143 (the row `balance_check`) moves into the one list. Safe to run again; an old backup is moved too. */
+export async function moveOldQuiet(): Promise<void> {
+  await muscleTipsLoaded();
+  // Not read yet: a write now would save the defaults over the member's stored choices.
+  if (!useMuscleTips.persist.hasHydrated()) return;
+  const old = await readState();
+  const list = Object.entries(old.snoozed) as [Muscle, string][];
+  if (list.length === 0) return;
+  for (const [m, until] of list) {
+    const g = groupOfMuscle(m);
+    if (g) useMuscleTips.getState().quietUntil(g, until);
+  }
+  await enqueueWrite(async () => setMeta(BALANCE_KEY, JSON.stringify({ ...(await readState()), snoozed: {} })));
+}
+
+/** Before a write to the one list: the saved choices must be read, else the write would lose them (the card then says "Could not"). */
+async function quietListReady(): Promise<void> {
+  await muscleTipsLoaded();
+  if (!useMuscleTips.persist.hasHydrated()) throw new Error('balance check: the saved choices could not be read');
+}
+
+function quietMuscleUntil(muscle: Muscle, untilISO: string): void {
+  const g = groupOfMuscle(muscle);
+  if (g) useMuscleTips.getState().quietUntil(g, untilISO);
+  else console.warn('[ForgeErr] balance check: no tip group for this muscle', muscle);
+}
+
 /** The weak muscle's sets a week since the block started (null before a whole week). */
 async function setsSince(block: BalanceBlock, today: string): Promise<number | null> {
   const days = daysBetween(block.startISO, today);
@@ -62,6 +94,7 @@ async function setsSince(block: BalanceBlock, today: string): Promise<number | n
 /** What the card shows today. Never throws (a failure reads as "nothing to show", logged). */
 export async function getBalanceCard(today: string = todayISO()): Promise<BalanceCard> {
   try {
+    await moveOldQuiet().catch((e: unknown) => console.warn('[ForgeErr] balance check: the old "Not now" list could not be moved', e));
     let state = await readState();
     if (state.block) {
       const routine = await getRoutine(state.block.routineId);
@@ -82,7 +115,8 @@ export async function getBalanceCard(today: string = todayISO()): Promise<Balanc
     const { sets, workouts } = await getBalanceSets(addDays(today, -BALANCE_WEEKS * 7), addDays(today, -1));
     if (!enoughHistory(first?.d ?? null, today, workouts)) return { kind: 'none' };
     const weekly = weeklyFromShares(sets);
-    const spot = weakSpot(weekly, quietMuscles(state, today));
+    const put = quietAdvice(quietGroups(useMuscleTips.getState(), today)).muscles;
+    const spot = weakSpot(weekly, new Set<Muscle>([...quietMuscles(state, today), ...put]));
     if (!spot) return { kind: 'none' };
     return { kind: 'weak', spot };
   } catch (e) {
@@ -106,6 +140,7 @@ export async function undoBlock(today: string = todayISO()): Promise<void> {
   const state = await readState();
   const b = state.block;
   if (!b) return;
+  await quietListReady();
   const routine = await getRoutine(b.routineId);
   if (routine) {
     const row = routine.exercises.find((x) => x.id === b.peId);
@@ -116,11 +151,12 @@ export async function undoBlock(today: string = todayISO()): Promise<void> {
       await reorderRoutineExercises(b.routineId, restoreOrder([...routine.exercises.map((x) => x.id), peId], peId, b.oldIndex));
     }
   }
-  await writeState(withSnooze({ ...state, block: null }, b.muscle, addDays(today, AFTER_BLOCK_DAYS)));
+  await writeState({ ...state, block: null });
+  quietMuscleUntil(b.muscle, addDays(today, AFTER_BLOCK_DAYS));
 }
 
-/** "Not now": this muscle stays quiet for 4 weeks. */
+/** "Not now": this muscle stays quiet for 4 weeks, here and on Up next. */
 export async function snoozeMuscle(muscle: Muscle, today: string = todayISO()): Promise<void> {
-  const state = await readState();
-  await writeState(withSnooze(state, muscle, addDays(today, SNOOZE_DAYS)));
+  await quietListReady();
+  quietMuscleUntil(muscle, addDays(today, SNOOZE_DAYS));
 }

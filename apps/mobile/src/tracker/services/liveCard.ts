@@ -20,6 +20,7 @@
 import { kgToShown, weightUnitOf, type UnitSystem } from '@/lib/units';
 
 import { hasReps, hasWeight } from '../engine/logTypes';
+import { memberStepKg } from '../lib/memberStep';
 import { setInWords } from '../lib/previousSource';
 import { prevForSet, type DraftExercise, type DraftSet, type SetFill } from '../store/activeWorkoutStore';
 import { PAUSED_PREFIX } from './liveClock';
@@ -69,7 +70,7 @@ export interface WatchEntry {
   /** The reps shown; null = the box is empty. */
   r: number | null;
   unit: 'kg' | 'lb';
-  /** One crown step of weight, in `unit` (the exercise's own step, as the phone's +/- uses). */
+  /** One crown step of weight, in `unit` (the same step as the phone's +/-, `memberStepKg`). */
   step: number;
   warm: boolean;
   /** "Track RPE" is on: the watch asks how hard the set was (not for warm-ups). */
@@ -83,9 +84,10 @@ export interface WatchEntry {
   wNeed: boolean;
 }
 
-/** Options for the watch lines (the store's "Track RPE"). */
+/** Options for the watch lines (the store's "Track RPE", and R-1143 "Machine and cable steps"). */
 export interface WatchOpts {
   rpe?: boolean;
+  machineStep?: unknown;
 }
 
 /** The row's boxes for the watch (`WatchEntry`); rest 0 until the plan fills it. PURE. */
@@ -101,7 +103,7 @@ export function watchEntry(ex: DraftExercise, s: DraftSet, fill: SetFill | null,
     w: wOn && shown.weightKg != null ? Math.round(kgToShown(shown.weightKg, units) * dp) / dp : null,
     r: rOn && shown.reps != null ? Math.round(shown.reps) : null,
     unit: weightUnitOf(units),
-    step: weightStepShown(ex.incrementKg, units),
+    step: weightStepShown(memberStepKg(ex, opts.machineStep), units),
     warm: s.isWarmup === true,
     rpe: opts.rpe === true && !s.isWarmup,
     rest: 0,

@@ -178,7 +178,8 @@ export function startWorkoutPresence(): () => void {
     const w = useActiveWorkout.getState();
     const units = displayUnits();
     // Watch logging (3 Nov 2026): the watch asks for effort only when "Track RPE" is on.
-    const watchOpts = { rpe: useTrackerPrefs.getState().advancedSets };
+    // R-1143: and its dial moves in the member's own machine step.
+    const watchOpts = { rpe: useTrackerPrefs.getState().advancedSets, machineStep: useTrackerPrefs.getState().machineStep };
     const card = liveCardContent(w, rowFill, units, watchOpts);
     const image = liveCardImage(w.exercises.find((e) => e.key === card.exKey));
     const shown = liveCardShown(useRestTimer.getState(), restCardHolds());
@@ -364,6 +365,8 @@ export function startWorkoutPresence(): () => void {
     if (p.restSound !== prev.restSound) setRestSoundNative(p.restSound);
     // Watch logging: "Track RPE" turned on or off: the watch's effort question follows.
     if (p.advancedSets !== prev.advancedSets) update();
+    // R-1143: a new machine step counts on the watch at once.
+    if (p.machineStep !== prev.machineStep) update();
   });
   const u4 = useRestAlertPrefs.subscribe((p, prev) => {
     if (p.ringThroughDnd !== prev.ringThroughDnd) setRestRingThroughDnd(p.ringThroughDnd);

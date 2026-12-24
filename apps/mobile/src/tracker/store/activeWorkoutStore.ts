@@ -39,6 +39,7 @@ import { typedWeight, type DistUnit, type LoadMode, type LogType } from '@/track
 import { HOLD_STEP_SEC, liftsUp, MAX_EXTRA_REPS, OFF_MAIN_SHARE, type LiftUp, type TargetFill } from '@/tracker/engine/progression';
 import { shownTotalNoise } from '@/tracker/lib/kgTarget';
 import { buildLadder, floorRungKg, ladderKind } from '@/tracker/engine/weightLadder';
+import { memberStepKg } from '@/tracker/lib/memberStep';
 import { sameSetHint } from '@/tracker/lib/sameSetHint';
 import { buildStartFrom, closeGroupOf, type StartFrom, type StartSide } from '@/tracker/lib/carryOver';
 import type { RestTaken } from '@/tracker/engine/restTaken';
@@ -3000,7 +3001,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       if (!ex || !row) return false;
       const patch = stepPatch(row, fill, field, dir, {
         logType: ex.logType ?? 'weight_reps',
-        incrementKg: ex.incrementKg,
+        incrementKg: memberStepKg(ex, useTrackerPrefs.getState().machineStep),
         units: displayUnits(),
       });
       if (!patch) return false;

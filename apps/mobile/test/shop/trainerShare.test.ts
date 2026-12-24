@@ -11,6 +11,7 @@ import {
   trainerHelpFrom,
   trainerStatusFrom,
   trainerSummaryFrom,
+  type TrainerRecordRow,
   type TrainerSetRow,
 } from '@/shop/trainerShare';
 
@@ -24,6 +25,8 @@ const row = (workoutId: string, dateISO: string, exerciseId: string, name: strin
   weightKg,
   reps,
 });
+
+const record = (exerciseId: string, name: string, weightKg: number, reps: number, dateISO: string): TrainerRecordRow => ({ exerciseId, name, weightKg, reps, dateISO });
 
 describe('weeks', () => {
   it('mondayOf finds the Monday; the summary starts 11 weeks before this one', () => {
@@ -42,7 +45,7 @@ describe('weeks', () => {
         row('w3', '2026-10-20', 'lp', 'Leg press', 90, 10),
         row('old', '2026-08-10', 'lp', 'Leg press', 500, 10),
       ],
-      new Map(),
+      [],
       TODAY,
     );
     expect(s.weeks).toHaveLength(12);
@@ -54,7 +57,7 @@ describe('weeks', () => {
   });
 
   it('no workouts: every week empty and no last day', () => {
-    const s = trainerSummaryFrom([], new Map(), TODAY);
+    const s = trainerSummaryFrom([], [], TODAY);
     expect(s.weeks.every((w) => w.n === 0 && w.kg === 0)).toBe(true);
     expect(s).toMatchObject({ best: [], records: [], last: null });
   });
@@ -68,51 +71,49 @@ describe('best sets', () => {
       for (let k = 0; k <= 5 - i; k++) rows.push(row(`w${k}`, '2026-10-30', n.toLowerCase(), n, 50 + k, 5));
     });
     rows.push(row('w0', '2026-10-30', 'squat', 'Squat', 55, 8));
-    const s = trainerSummaryFrom(rows, new Map(), TODAY);
+    const s = trainerSummaryFrom(rows, [], TODAY);
     expect(s.best.map((b) => b.n)).toEqual(['Squat', 'Bench press', 'Row', 'Curl', 'Dip']);
     expect(s.best[0]).toEqual({ n: 'Squat', w: 55, r: 8, t: 6 });
   });
 
   it('never sends an empty set or a long name', () => {
-    const s = trainerSummaryFrom([row('w', '2026-11-03', 'x', '  A   very long exercise name that goes on and on forever ', 0, 0)], new Map(), TODAY);
+    const s = trainerSummaryFrom([row('w', '2026-11-03', 'x', '  A   very long exercise name that goes on and on forever ', 0, 0)], [], TODAY);
     expect(s.best).toEqual([]);
-    const t = trainerSummaryFrom([row('w', '2026-11-03', 'x', '  A   very long exercise name that goes on and on forever ', 10, 5)], new Map(), TODAY);
+    const t = trainerSummaryFrom([row('w', '2026-11-03', 'x', '  A   very long exercise name that goes on and on forever ', 10, 5)], [], TODAY);
     expect(t.best[0]!.n.length).toBeLessThanOrEqual(40);
     expect(t.best[0]!.n.startsWith('A very long')).toBe(true);
   });
 });
 
 describe('new bests', () => {
-  it('a weight heavier than ever before, in the last 30 days; the newest one per exercise', () => {
+  it("the phone's records: the newest one per exercise, newest day first", () => {
     const s = trainerSummaryFrom(
+      [row('a', '2026-10-20', 'lp', 'Leg press', 110, 10), row('b', '2026-11-03', 'lp', 'Leg press', 120, 12)],
       [
-        row('a', '2026-10-20', 'lp', 'Leg press', 110, 10),
-        row('b', '2026-11-03', 'lp', 'Leg press', 120, 10),
-        row('b', '2026-11-03', 'lp', 'Leg press', 120, 12),
-        row('c', '2026-11-03', 'sq', 'Squat', 80, 5),
+        record('lp', '  Leg   press ', 120, 12, '2026-11-03'),
+        record('sq', 'Squat', 90, 5, '2026-10-25'),
+        record('lp', 'Leg press', 110, 10, '2026-10-20'),
       ],
-      new Map([
-        ['lp', 100],
-        ['sq', 90],
-      ]),
       TODAY,
     );
-    expect(s.records).toEqual([{ n: 'Leg press', w: 120, r: 12, d: '2026-11-03' }]);
+    expect(s.records).toEqual([
+      { n: 'Leg press', w: 120, r: 12, d: '2026-11-03' },
+      { n: 'Squat', w: 90, r: 5, d: '2026-10-25' },
+    ]);
   });
 
-  it('a first-ever exercise is not a new best; an old best outside 30 days is not either', () => {
-    const s = trainerSummaryFrom(
-      [row('a', '2026-11-03', 'new', 'Hack squat', 100, 10), row('b', '2026-09-01', 'lp', 'Leg press', 200, 10)],
-      new Map([['lp', 100]]),
-      TODAY,
-    );
-    expect(s.records).toEqual([]);
+  it('at most 5; no record on the phone, or one with no weight or no name, is no new best', () => {
+    const many = ['A', 'B', 'C', 'D', 'E', 'F'].map((x, i) => record(x, x, 50, 5, `2026-11-0${1 + (i % 3)}`));
+    expect(trainerSummaryFrom([], many, TODAY).records.map((r) => r.n)).toEqual(['C', 'F', 'B', 'E', 'A']);
+    const rows = [row('a', '2026-11-03', 'new', 'Hack squat', 100, 10), row('b', '2026-09-01', 'lp', 'Leg press', 200, 10)];
+    expect(trainerSummaryFrom(rows, [], TODAY).records).toEqual([]);
+    expect(trainerSummaryFrom(rows, [record('x', 'Dip', 0, 10, '2026-11-03'), record('y', '  ', 20, 10, '2026-11-03')], TODAY).records).toEqual([]);
   });
 });
 
 describe('what never leaves the phone', () => {
   it('the summary has only weeks, best sets, new bests and the last day', () => {
-    const s = trainerSummaryFrom([row('a', '2026-11-03', 'lp', 'Leg press', 100, 10)], new Map(), TODAY);
+    const s = trainerSummaryFrom([row('a', '2026-11-03', 'lp', 'Leg press', 100, 10)], [], TODAY);
     expect(Object.keys(s).sort()).toEqual(['best', 'last', 'records', 'weeks']);
     expect(JSON.stringify(s)).not.toMatch(/weight|photo|note|food|bodyWeight/i);
   });

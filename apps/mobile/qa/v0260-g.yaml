@@ -89,6 +89,12 @@ appId: com.mettleup.app
 - assertVisible: "Week 1"
 - assertNotVisible: ".*easy week in week.*"
 - takeScreenshot: 84-workout-today-program
+# R-1143: a ready 3-day plan (2 routines) and no own weekly goal: Up next shows the goal of the plan.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '.*This week: \d+ of 3 workouts.*'
+- takeScreenshot: rel-r1143-goal
 # The program is a folder on the Workout tab, open, tagged "Following".
 - scrollUntilVisible:
     element: "Dumbbell Full Body folder, 2 routines, open, Following"

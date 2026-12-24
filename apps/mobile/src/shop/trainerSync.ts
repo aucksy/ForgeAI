@@ -117,10 +117,12 @@ export async function sharingSince(today: string, stillMine?: StillMine): Promis
 }
 
 /**
- * This phone's working sets of the last 12 weeks (never before `since`, R-551), and each exercise's heaviest
- * weight from before the last 30 days (only to tell a new best; never sent).
+ * This phone's working sets of the last 12 weeks (never before `since`, R-551), and its new bests of the last 30
+ * days: the phone's own "Heaviest weight" records (R-1143), so "Start records fresh", easy weeks and a first
+ * workout count for the trainer as they do on the phone. A failed read of the records stops this send.
+ * Exported for its test (r1143NewBests.test.ts).
  */
-async function buildSummary(since: string): Promise<TrainerSummary> {
+export async function buildSummary(since: string): Promise<TrainerSummary> {
   const today = todayISO();
   const from = since > trainerFrom(today) ? since : trainerFrom(today);
   const recordFrom = addDays(today, -(TRAINER_RECORD_DAYS - 1));
@@ -133,17 +135,17 @@ async function buildSummary(since: string): Promise<TrainerSummary> {
       WHERE ws.date_iso >= ? AND ws.date_iso <= ?`,
     [from, today],
   );
-  const prior = await db.getAllAsync<{ exercise_id: string; w: number }>(
-    `SELECT se.exercise_id, MAX(se.weight_kg) AS w
-       FROM set_entries se
-       JOIN workout_sessions ws ON ws.id = se.session_id
-      WHERE ws.date_iso < ? AND se.is_warmup != 1
-      GROUP BY se.exercise_id`,
-    [recordFrom],
-  );
+  const bestsFrom = recordFrom > from ? recordFrom : from;
+  const ids = [...new Set(rows.filter((r) => r.date_iso >= bestsFrom).map((r) => r.exercise_id))];
+  const { flattenEvents, getRecordsByExercise } = await import('@/tracker/services/recordsService');
+  const events = ids.length > 0 ? flattenEvents(await getRecordsByExercise(ids)) : [];
   return trainerSummaryFrom(
     rows.map((r) => ({ workoutId: r.sid, dateISO: r.date_iso, exerciseId: r.exercise_id, name: r.name, weightKg: r.weight_kg, reps: r.reps })),
-    new Map(prior.map((p) => [p.exercise_id, p.w])),
+    events.flatMap((e) =>
+      e.kind === 'weight' && e.set != null && e.set.weightKg > 0 && e.dateISO >= bestsFrom && e.dateISO <= today
+        ? [{ exerciseId: e.exerciseId, name: e.exerciseName, weightKg: e.set.weightKg, reps: e.set.reps, dateISO: e.dateISO }]
+        : [],
+    ),
     today,
   );
 }

@@ -13,6 +13,7 @@ import { catalogEntryByName } from '../catalog/exerciseCatalog';
 import { coarseOf, type MuscleMap } from '../catalog/muscles';
 import { createCustomExercise } from '../db/customExercise';
 import { getTrackerExercisesByIds } from '../db/exerciseInfo';
+import { getHiddenExerciseIds } from '../db/exerciseManage';
 import {
   createFolderWithRoutines,
   exerciseIdsByName,
@@ -135,16 +136,30 @@ export async function routineFileOf(folder: string | null, routines: readonly (P
 /** A ready program's kit as the builder's equipment (home programs assume a pull-up bar). */
 const PROGRAM_KIT: Record<ProgramEquipment, PlanEquipment> = { gym: 'gym', dumbbells: 'dumbbells_bench', home: 'bar' };
 
+/** The catalogue keys of the exercises the member hid. A failed read: none, with a log line. */
+async function hiddenKeys(): Promise<string[]> {
+  try {
+    const ids = [...(await getHiddenExerciseIds())];
+    if (ids.length === 0) return [];
+    return [...(await getTrackerExercisesByIds(ids)).values()].flatMap((x) => (x.catalogKey ? [x.catalogKey] : []));
+  } catch (e) {
+    console.warn('[ForgeErr] swap: the hidden exercises could not be read', e);
+    return [];
+  }
+}
+
 /**
  * What a swap must respect for a routine (or, with no routine, the plan the member follows):
  * the equipment, sore areas and "never" list from the plan builder's answers when the folder
  * came from it, a ready program's own kit, else a full gym and nothing to avoid; the level
- * from the profile.
+ * from the profile. R-1143: an exercise the member hid is always on the "never" list (swaps, Quick
+ * workout and the muscle tips all ask here).
  */
 export async function swapContextFor(dayId: string | null): Promise<{ level: Level } & FitContext> {
-  const [folder, profile] = await Promise.all([
+  const [folder, profile, hidden] = await Promise.all([
     (dayId ? folderOfRoutine(dayId) : followedFolder()).catch(() => null),
     getProfile().catch(() => null),
+    hiddenKeys(),
   ]);
   const b = folder?.settings.builder ?? {};
   const program = programByKey(folder?.settings.program);
@@ -155,7 +170,7 @@ export async function swapContextFor(dayId: string | null): Promise<{ level: Lev
       : 'gym';
   const sore = Array.isArray(b.sore) ? (b.sore as unknown[]).filter((a): a is SoreArea => SORE_AREAS.includes(a as SoreArea)) : [];
   const avoid = Array.isArray(b.avoid) ? (b.avoid as unknown[]).filter((k): k is string => typeof k === 'string') : [];
-  return { level: profile?.experience ?? 'intermediate', equipment, sore, avoid };
+  return { level: profile?.experience ?? 'intermediate', equipment, sore, avoid: [...avoid, ...hidden.filter((k) => !avoid.includes(k))] };
 }
 
 export interface ImportResult {

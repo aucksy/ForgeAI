@@ -1,0 +1,142 @@
+/**
+ * R-1143: one weekly goal. The Workout tab and the coach use the member's own goal, else the days a week that the
+ * followed plan itself states, else no goal; both count the days trained since Monday.
+ */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { OnboardingInput } from '@/onboarding/form';
+import { planDaysPerWeek, statedDaysPerWeek } from '@/tracker/services/planState';
+import type { FolderSettings } from '@/tracker/db/folderRepo';
+import { bootRealApp, type RealDb } from '../helpers/realDb';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const mem = vi.hoisted(() => new Map<string, string>());
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: async (k: string) => mem.get(k) ?? null,
+    setItem: async (k: string, v: string) => void mem.set(k, v),
+    removeItem: async (k: string) => void mem.delete(k),
+  },
+}));
+vi.mock('@/store/chatStore', () => ({ useChat: { getState: () => ({ load: async () => undefined }) } }));
+vi.mock('@/cloud/sync', () => ({ maybeSync: async () => undefined }));
+
+const MEMBER: OnboardingInput = {
+  name: 'Test Member',
+  phoneE164: '+919876543210',
+  goal: 'muscle',
+  experience: 'intermediate',
+  age: 30,
+  heightCm: 175,
+  gymName: 'Test Gym',
+  bodyWeightKg: 80,
+  targets: { calorieTarget: 2700, proteinTargetG: 135, carbsTargetG: 370, fatTargetG: 75 },
+};
+
+let db: RealDb;
+
+/** A followed folder with this many routines of one exercise. */
+async function follow(routines: number, settings: FolderSettings): Promise<string> {
+  const { createFolderWithRoutines } = await import('@/tracker/db/folderRepo');
+  const { todayISO } = await import('@/lib/date');
+  const bench = db.all<{ id: string }>("SELECT id FROM exercises WHERE name = 'Barbell Bench Press'")[0]!.id;
+  return createFolderWithRoutines(
+    'My week',
+    Array.from({ length: routines }, (_, i) => ({ name: `Day ${i + 1}`, dayType: 'full' as const, exercises: [{ exerciseId: bench, sets: 3, repMin: 6, repMax: 8 }] })),
+    { settings, follow: true, todayISO: todayISO() },
+  );
+}
+
+async function goalOfPlan(): Promise<number | null> {
+  return (await import('@/tracker/services/planState')).readPlanGoal();
+}
+
+async function snapshot(): Promise<Record<string, unknown>> {
+  const { COACH_TOOLS } = await import('@/ai/tools');
+  const t = COACH_TOOLS.find((x) => x.name === 'get_dashboard_snapshot')!;
+  return ((await t.execute({})) as { resultForModel: Record<string, unknown> }).resultForModel;
+}
+
+async function twoWorkoutsNow(): Promise<void> {
+  const { todayISO } = await import('@/lib/date');
+  const now = Date.now();
+  for (const [id, at] of [['a', now - 4000], ['b', now - 2000]] as const) {
+    db.raw.run("INSERT INTO workout_sessions(id, date_iso, started_at, ended_at, day_type, source) VALUES(?, ?, ?, ?, 'full', 'manual')", [id, todayISO(), at, at + 1000]);
+  }
+}
+
+describe('the days a week of a plan', () => {
+  it('statedDaysPerWeek: the setting, the ready program, the plan builder, else none', () => {
+    expect(statedDaysPerWeek({ daysPerWeek: 3 })).toBe(3);
+    expect(statedDaysPerWeek({ program: 'gym_full_body_beginner' })).toBe(3);
+    expect(statedDaysPerWeek({ builder: { days: 4 } })).toBe(4);
+    expect(statedDaysPerWeek({})).toBeNull();
+    expect(statedDaysPerWeek({ daysPerWeek: 9 })).toBe(7);
+  });
+
+  it('planDaysPerWeek still falls back to the number of routines', () => {
+    expect(planDaysPerWeek({}, 1)).toBe(1);
+    expect(planDaysPerWeek({}, 9)).toBe(7);
+    expect(planDaysPerWeek({}, 0)).toBeNull();
+    expect(planDaysPerWeek({ daysPerWeek: 3 }, 2)).toBe(3);
+  });
+
+  it('the Workout tab passes the own goal, else the goal of the plan', () => {
+    const src = readFileSync(path.resolve(__dirname, '../../src/app/(tabs)/workout.tsx'), 'utf8');
+    expect(src).toContain('weeklyGoal: weeklyGoal ?? planGoal');
+    expect(src).toContain('readWithRetry(readPlanGoal, retry)');
+  });
+});
+
+describe('on the phone', () => {
+  beforeEach(async () => {
+    mem.clear();
+    db = await bootRealApp();
+    const { completeOnboarding } = await import('@/onboarding/db/dataActions');
+    await completeOnboarding(MEMBER);
+  });
+
+  it('3 stated days and 2 routines: 3', async () => {
+    await follow(2, { daysPerWeek: 3 });
+    expect(await goalOfPlan()).toBe(3);
+  });
+
+  it('a plan that states no days: no goal, with one routine or with seven', async () => {
+    await follow(1, {});
+    expect(await goalOfPlan()).toBeNull();
+    await follow(7, {});
+    expect(await goalOfPlan()).toBeNull();
+  });
+
+  it('a plan from the gym with no days, and no plan: no goal', async () => {
+    const id = await follow(3, { fromGym: { gymId: 'g', planId: 'p', version: 1, gymName: 'Test Gym', byName: null } });
+    expect(await goalOfPlan()).toBeNull();
+    const { unfollowFolder } = await import('@/tracker/db/folderRepo');
+    await unfollowFolder(id);
+    expect(await goalOfPlan()).toBeNull();
+  });
+
+  it('the coach gets the goal and the days done: two workouts on one day are 1 day', async () => {
+    const id = await follow(2, { daysPerWeek: 3 });
+    await twoWorkoutsNow();
+    const { useTrackerPrefs } = await import('@/tracker/store/trackerPrefsStore');
+    const first = await snapshot();
+    expect(first.weekGoal).toEqual({ goal: 3, daysDone: 1 });
+    expect(first.workoutsThisWeek).toBe(2);
+    // The other facts are still there.
+    for (const k of ['streakDays', 'calories', 'protein', 'recovery', 'strength', 'weeklyVolumeKg', 'bodyWeightKg', 'lastWorkout']) expect(first, k).toHaveProperty(k);
+    // The own goal wins; off again, the plan's days count again.
+    useTrackerPrefs.getState().setWeeklyGoal(4);
+    expect((await snapshot()).weekGoal).toEqual({ goal: 4, daysDone: 1 });
+    useTrackerPrefs.getState().setWeeklyGoal(null);
+    expect((await snapshot()).weekGoal).toEqual({ goal: 3, daysDone: 1 });
+    // Neither: no goal.
+    const { unfollowFolder } = await import('@/tracker/db/folderRepo');
+    await unfollowFolder(id);
+    expect((await snapshot()).weekGoal).toBeNull();
+  });
+});

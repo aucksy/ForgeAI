@@ -66,7 +66,7 @@ import { stalledLiftsInPlan } from '@/tracker/services/coachTargets';
 import { liveCountsLine } from '@/tracker/services/finishCheck';
 import { applyMuscleTip, muscleTipFor, undoMuscleTip, type MuscleTip, type MuscleTipDone } from '@/tracker/services/muscleTips';
 import { tipUndoLine } from '@/tracker/services/muscleTipUndo';
-import { getPlanNow, moveEasyWeek, planLine, type PlanNow } from '@/tracker/services/planState';
+import { getPlanNow, moveEasyWeek, planLine, readPlanGoal, type PlanNow } from '@/tracker/services/planState';
 import { getTodayPlan } from '@/tracker/services/todayService';
 import { startShownWorkout } from '@/tracker/services/todayStart';
 import { getWorkoutCounts, upNextToday } from '@/tracker/services/upNextService';
@@ -127,6 +127,8 @@ export default function WorkoutScreen() {
   /** R4: the folder Up next comes from (followed, or the folder of the routine done last). */
   const [upFolderId, setUpFolderId] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanNow | null>(null);
+  // R-1143: the days a week that the followed plan states; the member's own weekly goal wins over it.
+  const [planGoal, setPlanGoal] = useState<number | null>(null);
   // F438 (D2, D13): how the member starts workouts (the previous 3 finished workouts' routines, a gym trainer's plan),
   // and whether the Up next read has answered. Until both answer, the body-part card slot draws nothing (no flash of
   // the tall card, then the slim row); if they give up, the full card shows.
@@ -239,6 +241,15 @@ export default function WorkoutScreen() {
           reportCaught('workout/plan-read', e);
           if (alive) setPlan(null);
         });
+      const goalRead = readWithRetry(readPlanGoal, retry)
+        .then((g) => {
+          if (alive) setPlanGoal(g);
+        })
+        .catch((e: unknown) => {
+          failedNow = true;
+          reportCaught('workout/plan-goal-read', e);
+          if (alive) setPlanGoal(null);
+        });
       readWithRetry(stalledLiftsInPlan, retry)
         .then((n) => {
           if (alive) setStalled(n);
@@ -259,7 +270,7 @@ export default function WorkoutScreen() {
           reportCaught('workout/week-count-read', e);
           if (alive) setCounts(null);
         });
-      void Promise.all([upNext, week, planRead, kinds]).then(() => {
+      void Promise.all([upNext, week, planRead, goalRead, kinds]).then(() => {
         if (alive) setReadFailed(failedNow);
       });
       void readNoticeRestDay().then((d) => {
@@ -314,7 +325,7 @@ export default function WorkoutScreen() {
       today,
       open,
       editing,
-      weeklyGoal,
+      weeklyGoal: weeklyGoal ?? planGoal,
       doneThisWeek: counts?.daysThisWeek ?? null,
       hasWorkouts: counts ? counts.total > 0 : null,
       demo,

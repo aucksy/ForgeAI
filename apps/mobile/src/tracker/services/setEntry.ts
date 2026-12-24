@@ -2,7 +2,7 @@
  * The entry bar above the keyboard (live workout) — PURE, so every rule is unit-tested.
  *
  * While a set's number box has the cursor, a slim bar sits on the keyboard:
- *   weight box: "− 2.5" "+ 2.5" (the exercise's step, in the member's unit)
+ *   weight box: "− 2.5" "+ 2.5" (the exercise's step, or the member's own for machines, in the member's unit)
  *   reps box:   "− 1"   "+ 1"
  *   time box:   "− 15 s" "+ 15 s"
  *   distance:   no steppers (a step that fits a 5 km run and a 20 m sled push does not exist)
@@ -15,6 +15,7 @@ import { trimNum } from '@/lib/format';
 import { KG_PER_LB, kgToShown, stepFor, weightUnitOf, type UnitSystem } from '@/lib/units';
 
 import { hasDistance, hasReps, hasTime, hasWeight, type LogType } from '../engine/logTypes';
+import { memberStepKg } from '../lib/memberStep';
 import type { DraftExercise, DraftSet, SetFill } from '../store/activeWorkoutStore';
 
 /** Which box of a set has the cursor. */
@@ -316,20 +317,22 @@ export interface EntryBarModel {
   canCopy: boolean;
 }
 
-/** PURE: what the bar shows for the focused box, or null when it has nothing to offer. */
+/** PURE: what the bar shows for the focused box, or null when it has nothing to offer. `machineStep`: Settings (R-1143). */
 export function entryBarModel(
   ex: DraftExercise | undefined,
   setKey: string,
   field: EntryField,
   fill: SetFill | null,
   units: UnitSystem,
+  machineStep: unknown = null,
 ): EntryBarModel | null {
   const row: DraftSet | undefined = ex?.sets.find((s) => s.key === setKey);
   if (!ex || !row) return null;
   const lt = ex.logType ?? 'weight_reps';
   if (!fieldOf(lt, field)) return null;
-  const ctx = { logType: lt, incrementKg: ex.incrementKg, units };
-  const labels = stepLabels(field, ex.incrementKg, units);
+  const stepKg = memberStepKg(ex, machineStep);
+  const ctx = { logType: lt, incrementKg: stepKg, units };
+  const labels = stepLabels(field, stepKg, units);
   const steps = labels
     ? {
         ...labels,
