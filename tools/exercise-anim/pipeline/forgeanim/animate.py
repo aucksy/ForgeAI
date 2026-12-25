@@ -161,6 +161,11 @@ class Clip:
                     # the BAR leads and the hands follow it (25 Dec 2026): "lead": true, "grip_x": hand centre off the
                     # middle; the pose says where the bar is: "lever": {"at": [x, y, z], "pole": [...]}
                     self.lever = p; self.lever_ob = self.props[name]
+            elif p["type"] == "lat_bar":
+                # "bar": {"type": "lat_bar", "lead": true, "grip_x": 0.35}: leads the hands like a leading barbell; its
+                # cable is a machine "rod" from {"prop": "bar", "loc": [0, 0, 0.05]} to the wheel (25 Dec 2026)
+                self.props[name] = P.lat_bar("FA_" + name, **{k: p[k] for k in ("half", "out", "drop", "r") if k in p})
+                self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}
                 # (13 Nov 2026). Kept out of self.props: place_cables moves it from the fists (or the ankle) every frame.
@@ -1155,13 +1160,17 @@ class Clip:
 
     @staticmethod
     def _is_dyn(P):
-        return isinstance(P, dict) and (any(k in P for k in ("fist", "bone", "tail", "prop", "along")) or ("a" in P and Clip._is_dyn(P["a"])))
+        return isinstance(P, dict) and (any(k in P for k in ("fist", "bone", "tail", "prop", "along", "counter")) or ("a" in P and Clip._is_dyn(P["a"])))
 
     def _Pd(self, P):
         """Moving point -> world Vector now."""
         if "a" in P:
             return self._Pd(P["a"]) + Vector(P.get("off", (0, 0, 0)))
         off = Vector(P.get("off", (0, 0, 0)))
+        if "counter" in P:
+            # {"counter": "bar", "from": 1.635, "rest": [x, y, z]}: hangs on the other end of that prop's cable, so it
+            # rises from `rest` by as much as the prop is below height `from` (weight plates, 25 Dec 2026)
+            return Vector(P["rest"]) + Vector((0, 0, P["from"] - self.props[P["counter"]].matrix_world.translation.z)) + off
         if "fist" in P:
             return self._fist[P["fist"]] + off
         if "bone" in P:
@@ -1188,6 +1197,8 @@ class Clip:
             P["off"] = [-P["off"][0], P["off"][1], P["off"][2]]
         if "fist" in P:
             P["fist"] = {"L": "R", "R": "L"}[P["fist"]]
+        if "rest" in P:
+            P["rest"] = [-P["rest"][0], P["rest"][1], P["rest"][2]]
         sw = lambda n: n[:-2] + {".L": ".R", ".R": ".L"}.get(n[-2:], n[-2:])
         for k in ("bone", "tail"):
             if k in P:

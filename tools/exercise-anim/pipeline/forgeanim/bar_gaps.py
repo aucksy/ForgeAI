@@ -56,3 +56,56 @@ def frame(P, part, fingers, c, bar, pads, solids):
         g = float((box(q, M, s) - rr).min()); worst = min(worst, (g, nm))
     r["bar_rack"], r["rack_part"] = worst
     return r
+
+
+# ---- a wide pulldown bar on a cable, the athlete seated under it (25 Dec 2026) ----
+
+def capsule(P, a, b, r):
+    a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; t = np.clip((P - a) @ d / max(1e-12, d @ d), 0, 1)
+    return np.linalg.norm(P - a - t[:, None] * d, axis=1) - r
+
+
+def cyl(P, M, size):
+    """cylinder (radius, length) along its own Y"""
+    q = (P - M[:3, 3]) @ M[:3, :3]; a = np.abs(q[:, 1]) - size[1] / 2; d = np.hypot(q[:, 0], q[:, 2]) - size[0]
+    return np.where((a > 0) & (d > 0), np.hypot(a, d), np.maximum(a, d))
+
+
+def lat_line(c, p):
+    """the bar's middle line, bent ends too, from the right tip to the left tip"""
+    h, o, z = p.get("half", .44), p.get("out", .12), p.get("drop", .09)
+    return np.asarray(c, float) + np.array([[-h - o, 0, -z], [-h, 0, 0], [h, 0, 0], [h + o, 0, -z]])
+
+
+def lat_frame(P, part, fingers, c, bar, eye, wheel, cable_r, things):
+    """One frame. eye = height of the cable's lower end over the bar, wheel = its upper end, things = [(name, role, shape,
+    matrix, size)] of the fixed machine; role "pad" = the seat, "thigh" = the thigh pad, "" = frame."""
+    L = lat_line(c, bar); rad = bar.get("r", .016); d = np.min([capsule(P, a, b, rad) for a, b in zip(L, L[1:])], 0); r = {}
+    body = part["trunk"] | part["head"] | part["arm"] | part["leg"] | part["hand"]; seated = part["trunk"] | part["leg"]
+    for k in ("trunk", "head", "arm", "leg"):
+        r["bar_" + k] = float(d[part[k]].min())
+    f = {k: float(d[i].min()) for k, i in fingers.items()}
+    r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -min(float(d[part["hand"]].min()), min(f.values()))
+    lo = np.asarray(c, float) + [0, 0, eye]; w = capsule(P, lo, wheel, cable_r)
+    r["cable_head"] = float(w[part["head"]].min()); r["cable_body"] = float(w[body].min()); r["cable_tilt"] = float(np.hypot(*(np.asarray(wheel) - lo)[:2]))
+    line = np.concatenate([a + (b - a) * np.linspace(0, 1, 60)[:, None] for a, b in zip(L, L[1:])]); far = (9., ""); near = (9., "")
+    for nm, role, shape, M, s in things:
+        g = {"box": box, "cyl": cyl}[shape]; near = min(near, (float(g(line, M, s).min()) - rad, nm)); q = g(P, M, s)
+        if role == "pad": r["seat"] = float(q[seated].min())
+        elif role == "thigh": r["thigh"] = float(q[part["leg"]].min()); r["thigh_trunk"] = float(q[part["trunk"]].min())
+        else: far = min(far, (float(q[body].min()), nm))
+    r["bar_machine"], r["machine_part"] = near; r["frame_body"], r["frame_part"] = far
+    return r
+
+
+def lat_checks(rows, start, end):
+    """(name, value, good) for the whole clip; start, end = the frames of the two poses"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4))
+    rise = max(abs(r["rise"] - (rows[start]["bar"][2] - r["bar"][2])) for r in rows); t = rows[end]["bar_trunk"]
+    return [("bar to the upper chest in pose end (m)", t, -.002 < t < .006), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.002),
+            ("bar to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), ("bar to arm and leg, nearest (m)", min(mn("bar_arm"), mn("bar_leg")), min(mn("bar_arm"), mn("bar_leg")) > .005),
+            ("bar to the machine, nearest (m)", mn("bar_machine"), mn("bar_machine") > .05), ("hips and thighs to the seat, least / most (m)", two("seat"), -.008 < mn("seat") and mx("seat") < .002),
+            ("thighs to the thigh pad, least / most (m)", two("thigh"), -.008 < mn("thigh") and mx("thigh") < .002), ("thigh pad to the trunk, nearest (m)", mn("thigh_trunk"), mn("thigh_trunk") > .03),
+            ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .04), ("cable to the body, nearest (m)", mn("cable_body"), mn("cable_body") > .02),
+            ("cable off upright, worst (m)", mx("cable_tilt"), mx("cable_tilt") < .002), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .03),
+            ("plates rise as much as the bar goes down, worst (m)", rise, rise < .001), ("way of the bar and plates (m)", mx("rise"), mx("rise") > .4)]
