@@ -432,7 +432,7 @@ IOS_TRIAL = {
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
     # The steps that only this trial runs are here too, so a change of one never becomes a try-out round of its own.
-    "ios-r1208-near": ["ios-r1208-first.yaml", "ios-r1208-near.yaml", "ios-sub-near-done.yaml", "ios-sub-near-link.yaml",
+    "ios-r1208-near": ["ios-r1208-first.yaml", "ios-r1208-near.yaml", "ios-sub-near-add.yaml", "ios-sub-near-done.yaml", "ios-sub-near-link.yaml",
                        "ios-sub-near-open.yaml", "ios-sub-near-save.yaml", "ios-sub-near-tabs.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml", "ios-join-signin-order.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],

@@ -173,7 +173,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - shop/OffersSection.tsx:399 and the choice at :287: "Desk and QR poster check-ins count." becomes "Desk, QR poster and location check-ins count."
 
 **App sheet**
-- Title: "Get checked in by itself"
+- Title: "Check in automatically"
 - Text: "When you work out at {gym} and save the workout, your gym visit is saved too."
 - Points: "Your gym sees that you came, also when you forget to scan." / "Your position never leaves this phone. Your gym sees only that you came, and when." / "We look only while you work out with the app open, never in the background."
 - Buttons: "Continue"; Android also "Not now"
@@ -186,7 +186,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - After a far look: "At {time} you were not near {gym}. Are you there? Scan the QR." Button "Scan QR"
 - After "cannot tell": "At {time} we could not find your location. Scan the QR to check in." Button "Scan QR"
 - Switched off: "Off. Scan the QR to check in."
-- Not set up yet: "Let your gym visits be saved by themselves." Button "Set up"
+- Not set up yet: "Save your gym visits automatically." Button "Set up"
 - One time only: "Your phone allowed this one time only." Button "Set up"
 - Phone says no: "Your phone does not let MettleUp see your location." Button "Open settings"
 - Only a rough location: "Your phone shares only a rough location, so we cannot tell if you are at the gym. Turn on precise location for MettleUp." Button "Open settings"

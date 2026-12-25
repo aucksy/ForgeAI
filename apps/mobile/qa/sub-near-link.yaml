@@ -25,16 +25,17 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "near-row"
+# The phone counts a row that the bar at the bottom cuts off as whole (run 51837890171), so look for the row under it.
 - scrollUntilVisible:
     element:
-      id: "near-row"
+      text: "^Message your gym.*"
     visibilityPercentage: 100
     timeout: 15000
     optional: true
 # in-view: the row stands whole on the screen after the scroll above
 - runFlow:
     when:
-      visible: "^Let your gym visits be saved by themselves[.]$"
+      visible: "^Save your gym visits automatically[.]$"
     commands:
       - runFlow:
           file: sub-see.yaml

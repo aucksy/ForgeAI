@@ -1,4 +1,4 @@
-# Sub-flow (called with runFlow; not a part of its own), R-1208: a new empty workout with Dips and one set done, on screen
+# Sub-flow (called with runFlow; not a part of its own), R-1208: a new empty workout with Chest Dip and one set done, on screen
 # after it. An open workout is thrown away first. Call it with the tab bar on screen. Android only.
 appId: com.mettleup.app
 ---
@@ -9,12 +9,12 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-uat-r439-add.yaml
     env:
-      SEARCH: "dips"
-      EX: "Dips"
+      SEARCH: "chest dip"
+      EX: "Chest Dip"
 - runFlow:
     file: sub-uat-r439-set.yaml
     env:
-      EX: "Dips"
+      EX: "Chest Dip"
       N: "1"
       KG: "none"
       REPS: "8"

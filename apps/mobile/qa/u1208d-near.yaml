@@ -19,7 +19,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-near-row.yaml
           env:
-            WORDS: "^Let your gym visits be saved by themselves[.]$"
+            WORDS: "^Save your gym visits automatically[.]$"
             SHOT: "u1208d-07-row-set-up"
       - runFlow: sub-workout-fresh.yaml
       # in-view: the step above ends with this button in the middle
@@ -30,7 +30,7 @@ appId: com.mettleup.app
             id: "near-continue"
           timeout: 40000
       # in-view: the sheet's own title
-      - assertVisible: "^Get checked in by itself$"
+      - assertVisible: "^Check in automatically$"
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: u1208d-01-sheet

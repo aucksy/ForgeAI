@@ -31,7 +31,7 @@ appId: com.mettleup.app
       - runFlow:
           file: ../../apps/mobile/qa/sub-near-row.yaml
           env:
-            WORDS: "^Let your gym visits be saved by themselves[.]$"
+            WORDS: "^Save your gym visits automatically[.]$"
             SHOT: "ios-r1208-07-row-set-up"
       - runFlow: ../../apps/mobile/qa/sub-workout-fresh.yaml
       # in-view: the step above ends with this button in the middle
@@ -46,7 +46,7 @@ appId: com.mettleup.app
             id: "near-continue"
           timeout: 40000
       # in-view: the sheet's own title
-      - assertVisible: "^Get checked in by itself$"
+      - assertVisible: "^Check in automatically$"
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: ios-r1208-01-sheet
@@ -68,11 +68,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=lost&nearday=new&nearwait=2&nearphone=real"
             HERE: "no"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       # in-view: the line is pinned above the workout's bottom bar; two looks of 12 seconds at most come before it
@@ -101,11 +101,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=28.6129,77.2295&nearday=new&nearwait=900&nearphone=real"
             HERE: "no"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       # in-view: the button stands in the workout's fixed top bar
@@ -128,11 +128,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real"
             HERE: "yes"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       # in-view: the button stands in the workout's fixed top bar
@@ -155,11 +155,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=slow"
             HERE: "yes"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       - runFlow: ios-sub-near-save.yaml
@@ -192,11 +192,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=planended"
             HERE: "yes"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       - runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml
@@ -224,11 +224,11 @@ appId: com.mettleup.app
             LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=offline"
             HERE: "yes"
       - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
-      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow: ios-sub-near-add.yaml
       - runFlow:
           file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
           env:
-            EX: "Dips"
+            EX: "Chest Dip"
             N: "1"
             REPS: "8"
       - runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml

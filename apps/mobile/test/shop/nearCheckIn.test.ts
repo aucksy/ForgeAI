@@ -293,7 +293,7 @@ describe('the row after a look', () => {
     expect(words('far')).toEqual({ text: 'At 6:42 pm you were not near Iron Temple. Are you there? Scan the QR.', button: 'Scan QR' });
     expect(words('not-found')).toEqual({ text: 'At 6:42 pm we could not find your location. Scan the QR to check in.', button: 'Scan QR' });
     expect(words('off')).toEqual({ text: 'Off. Scan the QR to check in.', button: null });
-    expect(words('set-up')).toEqual({ text: 'Let your gym visits be saved by themselves.', button: 'Set up' });
+    expect(words('set-up')).toEqual({ text: 'Save your gym visits automatically.', button: 'Set up' });
     expect(words('one-time')).toEqual({ text: 'Your phone allowed this one time only.', button: 'Set up' });
     expect(words('blocked')).toEqual({ text: 'Your phone does not let MettleUp see your location.', button: 'Open settings' });
     expect(words('rough')).toEqual({

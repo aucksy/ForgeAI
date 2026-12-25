@@ -310,7 +310,7 @@ export const NEAR_NOT_FOUND = { text: 'We could not find your location. At the g
 /** The sheet before the phone's own question. PURE. */
 export function nearSheet(gym: string, os: 'android' | 'ios'): { title: string; text: string; points: readonly string[]; buttons: readonly string[] } {
   return {
-    title: 'Get checked in by itself',
+    title: 'Check in automatically',
     text: `When you work out at ${gym} and save the workout, your gym visit is saved too.`,
     points: [
       'Your gym sees that you came, also when you forget to scan.',
@@ -336,7 +336,7 @@ export function nearRowWords(row: NearRow, gym: string, lookedAt: number): { tex
     case 'off':
       return { text: 'Off. Scan the QR to check in.', button: null };
     case 'set-up':
-      return { text: 'Let your gym visits be saved by themselves.', button: 'Set up' };
+      return { text: 'Save your gym visits automatically.', button: 'Set up' };
     case 'one-time':
       return { text: 'Your phone allowed this one time only.', button: 'Set up' };
     case 'blocked':

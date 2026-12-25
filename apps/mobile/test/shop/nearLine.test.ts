@@ -140,7 +140,7 @@ describe('the row in the Gym tab (3.8)', () => {
     ['far', { newest: { at: LOOKED, answer: 'far' as const } }, `At ${time(LOOKED)} you were not near Iron Temple. Are you there? Scan the QR.`, 'Scan QR', 'scan', true],
     ['not-found', { newest: { at: LOOKED, answer: 'unsure' as const } }, `At ${time(LOOKED)} we could not find your location. Scan the QR to check in.`, 'Scan QR', 'scan', true],
     ['off', { on: false }, 'Off. Scan the QR to check in.', null, null, false],
-    ['set-up', { ask: null }, 'Let your gym visits be saved by themselves.', 'Set up', 'set-up', null],
+    ['set-up', { ask: null }, 'Save your gym visits automatically.', 'Set up', 'set-up', null],
     ['one-time', { phone: 'no' as const, ask: { ...YES, day: '2026-12-27' } }, 'Your phone allowed this one time only.', 'Set up', 'set-up', true],
     ['blocked', { phone: 'no' as const }, 'Your phone does not let MettleUp see your location.', 'Open settings', 'settings', true],
     [

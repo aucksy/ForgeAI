@@ -1,0 +1,36 @@
+# iPhone only. Sub-flow (called with runFlow; not a part of its own), R-1208: ios-sub-r858-add.yaml for a new member. The
+# app's own list has "Chest Dip"; "Dips" is there only after the demo or an import (run 51837890171, Android).
+appId: com.mettleup.app
+---
+- scrollUntilVisible:
+    element:
+      text: "Add exercise"
+    timeout: 20000
+- tapOn: "Add exercise"
+# in-view: the picker opens with its search box at the top
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: "chest dip"
+- pressKey: Enter
+- tapOn:
+    text: "^Select Chest Dip$"
+    index: 0
+- repeat:
+    times: 3
+    commands:
+      - runFlow:
+          when:
+            visible: "^Unselect (?!Chest Dip$).+$"
+          commands:
+            - tapOn: "^Unselect (?!Chest Dip$).+$"
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^Add 1$"
+- tapOn: "^Add 1$"
+# in-view: the workout page opens on the exercise just added
+- extendedWaitUntil:
+    visible: "More for Chest Dip"
+    timeout: 20000
