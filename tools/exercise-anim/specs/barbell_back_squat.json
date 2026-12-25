@@ -3,10 +3,10 @@
  "name": "Barbell Back Squat",
  "style": "muscle",
  "primary": [
-  "quads",
-  "glutes"
+  "quads"
  ],
  "secondary": [
+  "glutes",
   "adductors",
   "lower_back"
  ],
