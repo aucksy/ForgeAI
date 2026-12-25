@@ -1187,4 +1187,58 @@ class SetSenderTest {
     assertBoxes("bench-2", 132.3, 10)
     assertFalse("the weight of now is the phone's", ui.mineW)
   }
+
+  /** An assisted pull-up of 8 reps on the watch: [values] = the hint in its row (null = an open row), [w] = its box of help. */
+  private fun pullUp(values: String?, w: Double?) {
+    val row = JSONObject()
+      .put("workout", phone.workoutStart)
+      .put("exKey", "Assisted Pull-up")
+      .put("setKey", "pull-1")
+      .put("open", values == null)
+      .put("values", values ?: JSONObject.NULL)
+      .put("label", "Set 1 of 3")
+      .toString()
+    val e = SetEntry(wOn = true, rOn = true, w = w, r = 8, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60, wNeed = false)
+    phone.workout(title = "Assisted Pull-up", text = "Set 1 of 3", done = row, lines = NextSet("Set 1 of 3", "", ""), entry = e)
+    phoneSpoke()
+  }
+
+  /**
+   * R-1274, V14: the box of help is empty at Done. MettleUp opens on the phone during the effort question and names the same set
+   * with the 5 kg of the workout before: the set goes with no weight, in the row of Done, so the phone saves no help. No answer:
+   * the box then shows the phone's 5 kg, so that the next Done saves only what they see.
+   */
+  @Test
+  fun anEmptyBoxAtDoneIsNeverFilledByThePhone() {
+    for (atDone in listOf("0|8||", null)) {
+      startOver()
+      silent = true
+      pullUp(atDone, null)
+      sender.doneTapped()
+      assertEquals("$atDone", LogPhase.EFFORT, ui.phase)
+      pullUp("5|8||", 5.0)
+      clock += 2_000L
+      sender.send(8.0)
+      assertEquals("$atDone: one message", 1, lost.size)
+      assertFalse("$atDone: no weight in it", logOf(lost[0]).has("w"))
+      assertEquals(8, logOf(lost[0]).getInt("r"))
+      val row = JSONObject(lost[0])
+      assertEquals("$atDone: the row of Done", atDone, if (row.isNull("values")) null else row.getString("values"))
+      noAnswer()
+      ok()
+      assertBoxes("pull-1", 5.0, 8)
+    }
+  }
+
+  /** R-1274, still works: help that they typed on the phone during the effort question fills the empty box. */
+  @Test
+  fun helpTypedOnThePhoneDuringTheQuestionFillsTheEmptyBox() {
+    silent = true
+    pullUp("0|8||", null)
+    sender.doneTapped()
+    pullUp("0|8||", 7.0)
+    clock += 2_000L
+    sender.send(8.0)
+    assertLost(1, "pull-1", 7.0, 8)
+  }
 }

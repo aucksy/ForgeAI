@@ -270,8 +270,13 @@ describe('R-1179: a weight that he did not change on the watch', () => {
       expect(step(assisted(), 'none')).toMatchObject({ do: 'tick', fill: null });
     });
 
-    it('still works: a card that said nothing about its numbers takes the hint of now', () => {
-      expect(saved(assisted(), kilos(5), noWeight, null)).toBe(5);
+    it('an open row carries no hint (`values` null): its empty box of help stays empty too', () => {
+      expect(step(assisted(), null)).toMatchObject({ do: 'tick', fill: null });
+      expect(step(weighted, null)).toMatchObject({ do: 'tick', fill: null });
+    });
+
+    it('still works: a normal exercise on a card that said nothing about its numbers takes the hint of now', () => {
+      expect(saved(bench(), kilos(5), noWeight, null)).toBe(5);
     });
 
     it('still works: a weight typed on the row of the phone wins', () => {
