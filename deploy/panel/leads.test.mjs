@@ -87,7 +87,7 @@ test(`limits: ${PER_DAY} a day per address, ${ALL_PER_DAY} in all`, async () => 
   for (let i = 0; i < PER_DAY; i++) assert.equal((await handleLead(post(good), env(WEB))).status, 201);
   assert.equal((await handleLead(post(good), env(WEB))).status, 429);
   assert.equal((await handleLead(post(good, '2.2.2.2'), env(WEB))).status, 201);
-  while (WEB.rows.length < ALL_PER_DAY) WEB.rows.push({ at: new Date().toISOString(), ip_hash: 'x' });
+  while (WEB.rows.length < ALL_PER_DAY) WEB.rows.push({ at: WEB.rows[0].at, ip_hash: 'x' });
   assert.equal((await handleLead(post(good, '3.3.3.3'), env(WEB))).status, 429);
 });
 
