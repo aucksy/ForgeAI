@@ -13,7 +13,7 @@
     "D-68"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
-  "status": "active",
+  "status": "skipped",
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
@@ -82,29 +82,32 @@
       "evidence": "openspec/changes/saved-data-safe/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/saved-data-safe/review.md (goldfish-critic, 23 Dec 2026: 15 findings, all answered in the plan)"
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. Red before the code, then green (counts in tasks.md): copyPlan 3 of 28, accountWords 2 of 8, cloudCopy 5 of 23, then 28 of 43 green before the repair and 43 of 43 after it. draftUnread and r731IdleEverywhere: the red cases are named in tasks.md 3.4 and 3.5. Not found: a red count for f462PlusStays (task 1.1). The unbuilt tasks are now card R-1289."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tasks 1.1, 2.1, 2.2, 3.3, 3.4 and 3.5 are on main. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. Tasks 3.1, 3.2, 4.1, 6.1 and 6.2 are not built and are now card R-1289."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The parts on main had fresh code reviews on 23 and 24 Dec 2026; their repairs are commits, for example 818564db4, c36163fe2, fbc1de4bf and 24c42c395. Picture review of 25 Dec 2026: the kept workout passes on Android (both phones) and iPhone, with no fault in its pictures.",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "PARTLY. verify.md: 43 scenarios PASS, 1 OPEN (\"the refusal names what the member can do on that screen\": the words have a test, no picture of the screen). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51547619355 green (401cd4f75, the same files for this card)."
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "split": "25 Dec 2026: the parts that are not built (tasks 3.1, 3.2, 4.1, 6.1, 6.2; 11 open scenarios) moved to card R-1289. This card now covers only code that is on main. The split proves nothing.",
+  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }
