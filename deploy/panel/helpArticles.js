@@ -543,7 +543,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put up the join poster so members join in the app',
     text:
-      '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
+      '1. Tap the invite button at the bottom right (on a phone, round with a QR sign). It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link, tap "Send on WhatsApp" or "Copy link". ' +
       'Members scan the poster, get the MettleUp app, and tap Join. ' +
