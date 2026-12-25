@@ -31,7 +31,7 @@ The sets behind each number are in the design.
 | "Kg lifted" list, under the tabs | (no line) | "Your number here counts the weight on the bar, dumbbells or machine. Pull-ups and dips count only the weight you add. Assisted pull-ups and dips count 0." |
 | "Kg lifted" list, member not on it | "You are not on the list yet. Log a workout to join." | "You are not on this list yet. Log a set with a weight to join." |
 | "Kg lifted" list, empty | "No workouts logged yet. Yours will show here after your next one." | "Nobody has logged a weight yet. Log a set with a weight to start this list." |
-| Panel, new challenge, goal in kg | "Total kg a member lifts in these days, counted from the app." | "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.87.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight." |
+| Panel, new challenge, goal in kg | "Total kg a member lifts in these days, counted from the app." | "Total kg that each member lifts on the days of the challenge, from the workouts saved in the app. From app version 0.88.0, pull-ups and dips count only the added weight. For these two, older versions also count body weight." |
 | Panel, empty "Kg lifted" list | "Nobody to show yet. Totals appear after members train and open the MettleUp app." | "No kg to show yet. Totals appear after members save a workout with weights in the MettleUp app." |
 | What's new (a line you can pick) | (new) | "On the gym leaderboard, pull-ups and dips now count only the weight you add. Your kg may be lower than before." |
 

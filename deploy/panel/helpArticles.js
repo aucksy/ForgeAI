@@ -518,7 +518,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Everyone who reaches a challenge\'s goal wins. Only the owner can start one. Open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge. You can also change it or turn it off. ' +
       'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". "Copy this list" copies the winners for WhatsApp. ' +
-      'The page also shows the leaderboard. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.87.0, pull-ups and dips count only added weight, not body weight.',
+      'The page also shows the leaderboard. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight, not body weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -751,7 +751,7 @@ export const ALL_HELP_ARTICLES = [
       'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
       '"Let my gym mates see my workouts" and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
       'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
-      'From app version 0.87.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
+      'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
       'apps/mobile/src/app/settings/gym.tsx',
