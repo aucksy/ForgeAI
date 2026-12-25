@@ -1,0 +1,60 @@
+# Tasks: leaderboard-kg-you-lift
+
+Read design.md first: D3 to D11 hold the exact code and words. Tests first: red, then green. Paths that start with `src/`, `test/` or `qa/` are under `apps/mobile/`. On the laptop: one small test file at a time. All other runs are in GitHub Actions. Write neutral words in tests, names and commit messages: the reason is "the leaderboard shows the kg you lift".
+
+## 1. The red tests (apps/mobile)
+
+- [x] 1.1 New file `test/db/leaderboardLiftedReal.test.ts` with real SQL (`test/helpers/realDb.ts`, set up as in `test/db/r688LiveTotalReal.test.ts`, body weight 70 kg). It logs the 4 days of "Example numbers" in design.md with the catalogue exercises `chest_dip` (dips, no weight), `weighted_pull_up` (+10 kg), `assisted_pull_up` (20 kg of help, stored as −20), `pull_up` and `push_up`, each with a warm-up of 20 kg × 10 on its first weighted exercise. Cases: (a) `boardDays(await getLiftedTotalsBetween(from, today), today)` gives 3,540, 2,400, 1,350 and 0 kg, each with `w: 1`; (b) `getSessionTotalsBetween` still gives 5,640, 3,660, 2,550 and 1,680; (c) after the pull day is deleted, its day is not in the answer; (d) a workout with only warm-ups is not in the answer. Serves "Push day with dips", "Pull-ups with an added weight", "An assisted machine counts nothing", "Only body-weight training" and "still works: the Profile chart, history, the finish screen, reports, badges and the Next line". Proof: test (a), (c) and (d) red, (b) green.
+- [x] 1.2 `test/shop/leaderboard.test.ts`: the helper `w` makes `{ dateISO, liftedKg, sets }`; every expected number stays. Proof: the test is red before task 2.2 and green after it.
+- [x] 1.3 `test/shop/leaderboardSync.test.ts`: `apiBoardPush` keeps the days it was given; `@/tracker/services/volumeService` is mocked with `getLiftedTotalsBetween` (one workout, 2,400 kg, 9 sets, the present day) and with a `getSessionTotalsBetween` that throws. New case: `pushBoard('workout')` with a gym link in `useGymShop` and `isDemoData` false sends `[{ d: <the present day>, w: 1, kg: 2400 }]`. Negative case: with no gym link nothing is sent. Proof: the first case of the test is red, the second green.
+- [x] 1.4 The R-858 test file (`test/tracker/r858Outbound*.test.ts`), list `FULL_VOLUME_OK`: take out the two lines of `shop/leaderboard.ts` and `shop/leaderboardSync.ts`. Proof: test (a) of its source scans is red and names exactly these two files.
+- [x] 1.5 `test/shop/boardWords.test.ts`: a case holds the three new lines of design D8 word for word. Cases for `kgNoteInChallenge` on 10 January: a kg challenge that ends on 20 January is true; one that ends on 10 January is true; one that ended on 9 January or on 3 January is false; a workouts challenge is false; null is false. New file `test/shop/leaderboardCardWords.test.ts` reads the source of `src/shop/LeaderboardCard.tsx` and expects: `BOARD_WORDS.kgNote` three times: one behind `tab === 'kg' && !kgNoteInChallenge(board.challenge, today)`, two behind `says` (the text and the spoken label), with `const says = kgNoteInChallenge(c, today)`; `BOARD_WORDS.kgEmpty` and `BOARD_WORDS.kgNotListed` one time each, behind `tab === 'kg'`. Serves the 5 scenarios of "The list says what counts" and "A challenge that ended, with a kept result". Proof: both tests red.
+
+## 2. The number (apps/mobile)
+
+- [x] 2.1 `src/tracker/services/volumeService.ts`: add `LiftedTotals` and `getLiftedTotalsBetween` exactly as in design D3. Proof: test 1.1 green.
+- [x] 2.2 `src/shop/leaderboard.ts`: design D4, code and both comments. No comment there names the old read. Proof: test 1.2 green.
+- [x] 2.3 `src/shop/leaderboardSync.ts`: design D5. Proof: tests 1.3 and 1.4 green.
+
+## 3. The words on the card (apps/mobile)
+
+- [x] 3.1 `src/shop/boardWords.ts` and `src/shop/LeaderboardCard.tsx`: design D8. No other line of the two files changes. Proof: tests 1.5 green, and the old cases of `test/shop/boardWords.test.ts` green with no edit.
+- [ ] 3.2 `docs/system-map/features.json`, rows F-phone-328 and F-phone-419: add to the name "; kg = weight on the bar, dumbbells or machine, no body weight". Proof: the system map check in the CI run is green.
+
+## 4. The gym's side (apps/dashboard, deploy/panel)
+
+- [ ] 4.1 `apps/dashboard/src/crm/ui/screens/Challenges.tsx` and `apps/dashboard/src/crm/lang/hinglish.ts`: the hint and the empty line of design D9 in both languages; the pair of the old hint is taken out. Serves "The owner sets a kg goal" and "The panel's kg list is empty". Proof: the panel's Hinglish test is green in the CI run, and a search for "0.88.0" in `apps/dashboard/src` finds the hint and both languages.
+- [ ] 4.2 `deploy/panel/helpArticles.js`: the two texts of design D10. Proof: the help article tests are green in the CI run (all texts together stay under their limit of letters).
+- [ ] 4.3 `apps/dashboard/src/crm/logic/whatsNew.ts`: the two news lines of design D9 in the entry of the panel's deploy day. The panel goes live before the app release (design D13). Serves "The owner reads the news" and "An old version in the same challenge". Proof: the news tests are green in the CI run.
+- [ ] 4.4 `PROGRESS.md`, waiting list, and the What's new draft under it: the line of design D11 word for word. The line goes into `WHATS_NEW_LOG` at the release, when the owner picks it. Proof: the words tests are green in the CI run.
+- [ ] 4.5 Cold read: a fresh reader who knows nothing of this plan reads all new texts of designs D8 to D11 (the Gemini check has no credit) and says in one sentence what each means. Each text that is read wrongly is rewritten in design.md, proposal.md, the spec and the code in one commit. Proof: the reader's sentences stand in verify.md.
+
+## 5. Phone tests (apps/mobile, .github, scripts)
+
+- [ ] 5.1 New flow `qa/uat-leaderboard-kg.yaml` and new part `u_boardkg`, each entry a copy of the entries of part `u1131g`: in `qa/run-device-qa.sh` (the list `GATE_PARTS`, the part, its call and its check at the end), in `scripts/ci/qa_shards.py` (the shard and the minutes) and in `.github/workflows/qa-device.yml` line 38 (the list of parts), with pictures `rel-boardkg-*.png`. Steps: join the run's shop gym (steps 1 to 5 of `qa/uat-gym-tab-join.yaml`); log a workout with the exercise "Weighted Dip", 3 × 8 with +10 kg: the steps of `qa/uat-rel-r858-a-dips.yaml` up to the finish, with `SEARCH: "weighted dip"` and `EX: "Weighted Dip"`, and for each set N, in place of `sub-uat-r439-set.yaml` (its weight box has another name), `sub-type.yaml` with `FIELD: "Weighted Dip set N added weight, .*"` and `VALUE: " 10"`, `sub-type.yaml` with `FIELD: "Weighted Dip set N reps"` and `VALUE: " 8"`, then `sub-uat-tick.yaml` with `WHO: "Weighted Dip set N"`; open "Gym", "Ranking", "Kg lifted"; assert the line of `kgNote`; assert "240 kg" in the row "You"; tap "Workouts"; assert "1 workout" and that `kgNote` is not visible; picture of both lists. Serves "Pull-ups with an added weight" and "A member opens \"Kg lifted\"". Proof: the flow is green two times in a try-out round on `lab/leaderboard-kg`, pictures read.
+- [ ] 5.2 New flow `qa/ios-leaderboard-kg.yaml` with the same steps, from `qa/ios-gym-tab-join.yaml` and `qa/ios-sub-r858-finish.yaml`, and two new parts: `qa/ios-sub-boardkg-add.yaml` (a copy of `qa/ios-sub-r858-add.yaml` with "weighted dip" as the search and "Weighted Dip" in place of "Dips") and `qa/ios-sub-boardkg-set.yaml` (a copy of `qa/ios-sub-r858-set.yaml` that first types 10 into "Weighted Dip set N added weight, .*"). It gets its own line in `scripts/ci/flows_to_check.py` beside `ios-r1131-gym`, and is run in `.github/workflows/ios.yml` directly after the step of `ios-gym-tab-join.yaml`. Proof: the flow is green in the same try-out round, pictures read.
+
+## 6. Landing and proof
+
+- [ ] 6.1 Run `python D:/Brain/tools/openspec/impact_scan.py . <file>` in the cloud run, one changed file at a time. A neighbour that is not in design.md goes into its Impact map and into the spec before the push. Proof: the list stands in verify.md.
+- [ ] 6.2 Push to `land/leaderboard-kg`; read the CI run: unit tests, type check, database tests (`supabase/tests/0037_leaderboard.sql` proves "A send replaces the days before it" and "A challenge that ended, with a kept result"). Proof: the run id in verify.md.
+- [ ] 6.3 Android run (parts `u_boardkg` and `u1131g`) and iPhone run through `scripts/ci/qa_dispatch.py`. Read each picture at 360 dp, dark, text 1.0 and text 1.3: the line under the tabs is not cut, the row "You" shows the new number. Proof: run ids and picture names in verify.md.
+- [ ] 6.4 App update test, on the live test gym (the main chat does it: it has the browser). The version before this one logs the pull day of design.md with a member of the test gym; the panel's Challenges page shows 3,660 kg; the new version is installed over it and opened; the same page shows 2,400 kg. Serves "A member with pull-ups updates the app" and "An old version beside a new version". Proof: two dated pictures of the panel in verify.md.
+- [ ] 6.5 On the same test gym: a kg challenge that runs shows the new progress and the line of `kgNote`; one that ended shows its kept result without the line, and the panel still copies that result; the gym mate's page and the trainer's chart show the same kg as before the update. Proof: dated pictures in verify.md.
+- [ ] 6.6 A fresh-eyes review of the pictures of 6.3 to 6.5 (fresh-eyes-screens helper) and a fresh-eyes review of the code (Full lane); each real finding is repaired in the files of sections 2 to 4. Proof: both lists in verify.md, each line with its repair.
+- [ ] 6.7 A fresh helper runs openspec-verify-change and writes verify.md: one row for each scenario with its exact title, its proof and PASS, also for each "still works" scenario. Proof: verify.md has no row without PASS.
+- [ ] 6.8 Before the tag, the main chat reads one count on the live database, in the browser, with no member rows: kg challenges that are not cancelled and that run or ended in the past 7 days. The count goes into the release list for the owner with this sentence: "In <count> gyms a kg challenge is running or has just ended. A member who updates can drop below the goal. A member with an old version still counts body weight and can reach it sooner. The gym can add free days by hand." In the same step the main chat compares the version in the panel's words and in the help articles with the version of the release. Proof: the dated count in verify.md.
+
+## Open from build
+
+Built on 25 December 2026: sections 1 to 4 (not 4.5). Section 5 is not started. Ticked = proven with the small test runner.
+
+Still owed by the cloud: the type check and all test sets (6.2). 3.2 and 4.1 to 4.4 are written and stay open until their CI proof is there. `whatsNew.test.ts` and `challengesHinglish.test.ts` ran here only as copies with a changed import; `hinglish.test.ts` and `helpArticles.test.mjs` cannot run here.
+
+What the plan did not have right:
+- 4.2: the texts of D10 made the help library longer, and the room is needed. Both old texts were shortened, and that was not enough, so the two new texts were shortened too (D10 holds the new words). Total 45,782 before, 45,780 after. The example "Workout habit" went out. The cold read (4.5) must read both whole articles.
+- 4.3: the two news lines wait in `ADMIN_NEWS_PENDING` as `pending-leaderboard-kg`; the panel deploy moves them to its day.
+- 1.1 (d): the app does not save a workout of warm-ups only, so the test marks the sets of a saved workout as warm-ups. The body-weight day has no exercise with a weight, so it has no warm-up.
+- 1.3: `under18Held` is true until the app has read the age, so the test sets it to false first.
+- Not in the plan: `test/cloud/slowGymStop.test.ts` holds the read of the day totals, so it now holds `getLiftedTotalsBetween` too. The panel words got their own cases in `challengesHinglish.test.ts`.
+- 5.1: the new part logs a workout, so it also goes on `NO_RETRY`, with `QA_ONE_TRY_PART=u_boardkg` in its first `local` line.

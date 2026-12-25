@@ -1,0 +1,92 @@
+{
+  "id": "R-1157",
+  "title": "The gym leaderboard shows the kg you lift",
+  "lane": "full",
+  "family": "the leaderboard and the kg challenge counted body weight for pull-ups and dips; every other number that leaves the phone already counts the weight lifted",
+  "findings": [
+    "Question 5 of the 8 PM report, 24 Dec 2026: what the kg of the gym leaderboard count"
+  ],
+  "approved_by": "owner, 24 Dec 2026, 20:09 IST: \"All A\" (question 5 of the 8 PM report)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1157.json",
+    "openspec/changes/leaderboard-kg-you-lift/**",
+    "PROGRESS.md",
+    "docs/system-map/features.json",
+    "apps/mobile/src/shop/LeaderboardCard.tsx",
+    "apps/mobile/src/shop/boardWords.ts",
+    "apps/mobile/src/shop/leaderboard.ts",
+    "apps/mobile/src/shop/leaderboardSync.ts",
+    "apps/mobile/src/tracker/services/volumeService.ts",
+    "apps/mobile/test/cloud/slowGymStop.test.ts",
+    "apps/mobile/test/db/leaderboardLiftedReal.test.ts",
+    "apps/mobile/test/shop/boardWords.test.ts",
+    "apps/mobile/test/shop/leaderboard.test.ts",
+    "apps/mobile/test/shop/leaderboardCardWords.test.ts",
+    "apps/mobile/test/shop/leaderboardSync.test.ts",
+    "apps/mobile/test/tracker/r858OutboundBodyWeight.test.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/screens/Challenges.tsx",
+    "apps/dashboard/test/crm/challengesHinglish.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js"
+  ],
+  "screens": [
+    "Gym tab, Ranking: Kg lifted",
+    "Panel: Challenges",
+    "Panel: What's new",
+    "two help articles"
+  ],
+  "neighbour_screens": [
+    "Gym tab, Ranking: Workouts",
+    "Profile chart, history and the finish screen",
+    "a gym mate's page"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "shared code and the same words on Android and iPhone",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md, \"Who else sees this member's kg\": every place, by search"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/leaderboard-kg-you-lift/review.md: 10 finds, each answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "leaderboardLiftedReal 3 of 4 red, leaderboard 5 of 20, leaderboardSync 1 of 7, r858 source scan 1 of 31, boardWords 7 of 36, leaderboardCardWords 3 of 3; all green after"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}
