@@ -1000,8 +1000,8 @@ private fun OfferPill(text: String, ambient: Boolean, px: Px, ready: Boolean, on
       .clip(Pill)
       .border(px.dp(2f), pal.done, Pill)
       .then(if (ambient || !ready) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap))
-      .padding(horizontal = px.dp(24f))
-      .testTag("offer"),
+      .testTag("offer")
+      .padding(horizontal = px.dp(24f)),
     contentAlignment = Alignment.Center,
   ) {
     Line(text, px, 20f, FontWeight.SemiBold, pal.text, tag = if (ready) "offerText" else "")
@@ -1286,8 +1286,9 @@ internal fun PermissionScreen(
             .background(if (ambient) Color.Transparent else pal.accent)
             .border(px.dp(2f), pal.accent, Pill)
             .indication(allowPress, LocalIndication.current)
-            .padding(horizontal = px.dp(28f))
-            .testTag("allow"),
+            // Before the inner padding, so that the tag has the bounds of the whole drawn button.
+            .testTag("allow")
+            .padding(horizontal = px.dp(28f)),
           contentAlignment = Alignment.Center,
         ) {
           // UAT 1 Nov 2026: the Alarms & reminders step opens the watch's settings, and says so. R-1274: so does [toSettings].
@@ -1310,8 +1311,8 @@ internal fun PermissionScreen(
             .clip(Pill)
             .border(px.dp(2f), pal.done, Pill)
             .indication(notNowPress, LocalIndication.current)
-            .padding(horizontal = px.dp(24f))
-            .testTag("notNow"),
+            .testTag("notNow")
+            .padding(horizontal = px.dp(24f)),
           contentAlignment = Alignment.Center,
         ) {
           Line(WatchCopy.NOT_NOW, px, 20f, FontWeight.SemiBold, pal.text)

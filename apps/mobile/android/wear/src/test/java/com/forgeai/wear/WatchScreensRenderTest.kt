@@ -417,14 +417,16 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     }
   }
 
-  /** R-1274, V4: while the questions can still come, the button's place is kept: nothing of it shows, and no text moves later. */
+  /** R-1274, V6: while the questions can still come, the button's place is kept: nothing of it shows, and no text moves later. */
   @Test fun offerWaitsWithNoJump() {
     for (ambient in listOf(false, true)) {
       val dim = if (ambient) "-ambient" else ""
       val waiting = calmPage(WatchAsks.Offer.ALERTS, ready = false)
       val before = placesOf("26-offer-waits$dim") { Page(waiting, ambient) }
       assertTrue("${size.name}$dim: something of the button shows: ${before.keys}", "offer" !in before && "offerText" !in before)
-      val texts = nodesOf("26-offer-waits$dim", merged = false, read = { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } }) { Page(waiting, ambient) }
+      // The merged tree is the one that a screen reader gets; the other one still holds the words under a part with cleared semantics.
+      val texts = nodesOf("26-offer-waits$dim", merged = true, read = { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } }) { Page(waiting, ambient) }
+      assertTrue("${size.name}$dim: the test reads no words of the page: $texts", texts.any { it.contains("Start a workout") })
       assertTrue("${size.name}$dim: a screen reader reads the button: $texts", texts.none { it.contains("Turn on") })
       assertEquals("${size.name}$dim: what takes a tap", emptyList<String>(), tapsOf("26-offer-waits$dim") { Page(waiting, ambient) })
       val after = placesOf("26-offer-there$dim") { Page(calmPage(WatchAsks.Offer.ALERTS, ready = true), ambient) }
@@ -437,7 +439,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     }
   }
 
-  /** R-1274, V6: nothing is off: no button. And no other page ever has it, also when something is off. */
+  /** R-1274, V4: nothing is off: no button. And no other page ever has it, also when something is off. */
   @Test fun noOfferNoButton() {
     val alerts = WatchAsks.Offer.ALERTS
     val pages = mapOf(
