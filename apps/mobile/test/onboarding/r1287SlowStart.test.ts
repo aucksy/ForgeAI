@@ -29,7 +29,7 @@ describe('the words', () => {
   it('say what happens, that nothing is lost, and what to do', () => {
     expect(bootSlowMessage()).toEqual({
       title: 'MettleUp is still starting',
-      body: 'This takes longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again.',
+      body: 'This is taking longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again.',
     });
   });
 });

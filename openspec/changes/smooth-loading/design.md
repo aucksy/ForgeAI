@@ -267,7 +267,7 @@ export function noteFirstShown(): void;
 
 ### 5.3 Start-up gives no answer
 There is a page for a start that failed: `src/onboarding/components/BootErrorScreen.tsx`. It gets a prop `slow?: boolean`. `RootFrame` draws `<BootErrorScreen slow />` in the place of the empty view when `!ready` and `START_SLOW_MS` has passed (`startSlow`).
-- Words, new pure `bootSlowMessage()` in `bootFailure.ts`. Title: "MettleUp is still starting". Text: "This takes longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again."
+- Words, new pure `bootSlowMessage()` in `bootFailure.ts`. Title: "MettleUp is still starting". Text: "This is taking longer than usual. Your workouts are still on this phone. If MettleUp does not open, close it fully, then open it again."
 - One button, "Try again". It calls the present `retry()`, which waits for the start-up that still runs; it never opens the database a second time (a slow upgrade may still be writing). The button is busy for 10 s at most, then it can be tapped again. "Save my data file" and "Details" do not show here.
 - When start-up answers, `ready` turns true and the app opens by itself.
 - Fonts that never answer: from `START_SLOW_MS` on they count as failed (the phone's own font), as `useAppFonts` does for an error.
