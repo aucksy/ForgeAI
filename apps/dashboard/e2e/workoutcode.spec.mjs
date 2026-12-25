@@ -3,7 +3,7 @@
 // owner still gives free days by hand (Freeze / extra days, "Gift - Extra days"). On a 360px phone.
 import { expect, test } from '@playwright/test';
 
-import { addMember, expectFitsPhone, gymWithMonthlyPlan, openMember, sell, sheet } from './support.mjs';
+import { DESK, addDeskPerson, addMember, expectFitsPhone, gymWithMonthlyPlan, openApp, openMember, secondPhone, see, sell, sheet, signIn, startOnlineGym } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -28,4 +28,17 @@ test('J36 no workout code button on the member page; the owner still gives free 
   await f.getByRole('button', { name: 'Add 3 days' }).tap();
   await expect(page.getByText('Plan moved 3 days later.')).toBeVisible();
   await expect(page.getByRole('main')).toContainText('(Gift - extra days)');
+});
+
+test('J36b the front desk sees no workout code button on the member page either', async ({ page, browser }) => {
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await addDeskPerson(page);
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone);
+  await openMember(desk, 'Asha Verma');
+  await see(desk.getByText('Training pattern'));
+  await expect(desk.getByRole('button', { name: /workout code/i })).toHaveCount(0);
+  await expectFitsPhone(desk, 'on the member page of the front desk');
 });

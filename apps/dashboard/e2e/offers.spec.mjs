@@ -6,7 +6,7 @@
 // On a 360px phone.
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openApp, openMember, sell, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, open, openApp, openMember, see, sell, startOnlineGym } from './support.mjs';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -134,6 +134,8 @@ test('J37c a server before 0025: the Workout offer page says it is not switched 
   await open(page, 'Messages & offers');
   await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Workout offer' }).tap();
   await expect(page.getByText('Workout offers in the app are not switched on for your gym yet.')).toBeVisible();
+  // R-1321: the way by hand has no workout code any more.
+  await see(page.getByText('Until then, you can give a member free days by hand: open the member, then Freeze / extra days.'));
   await expectFitsPhone(page, 'on an old server');
   expect(server.log.some((c) => c.fn === 'owner_save_offer')).toBe(false);
 });
