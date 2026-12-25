@@ -382,6 +382,7 @@ describe('what the answer saves', () => {
       createMembers: (d) => db.createMembers(d),
       updateMember: (id, patch) => (online ? db.updateMember(id, patch) : gone()),
       importTerms: (items, id) => (online ? db.importTerms(items, id) : gone()),
+      setMemberArchived: (id, archived) => db.setMemberArchived(id, archived),
     };
     const save = (r: typeof rows) => saveImport({ rows: r, dupMode: 'fill', role: 'owner', importId: 'imp', priceOnlyAnswer: 'paid', saverFor: async () => saver });
     const first = await save(rows);
@@ -412,6 +413,7 @@ describe('what the answer saves', () => {
       createMembers: (d) => db.createMembers(d),
       updateMember: (id, patch) => (online ? db.updateMember(id, patch) : Promise.reject(new Error('offline'))),
       importTerms: (items, id) => db.importTerms(items, id),
+      setMemberArchived: (id, archived) => db.setMemberArchived(id, archived),
     };
     const save = (r: typeof rows) => saveImport({ rows: r, dupMode: 'fill', role: 'owner', importId: 'imp', saverFor: async () => saver });
     const first = await save(rows);
@@ -643,6 +645,7 @@ describe('the answer goes with every branch and with "Try again"', () => {
       },
       updateMember: (id, p) => db.updateMember(id, p),
       importTerms: (i, id) => db.importTerms(i, id),
+      setMemberArchived: (id, archived) => db.setMemberArchived(id, archived),
     };
     const saved = await saveImport({ ...input, rows: rows(), batchSize: 1, saverFor: async () => flaky });
     expect(rowsToRetry(saved).length).toBe(1);
