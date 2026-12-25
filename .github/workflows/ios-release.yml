@@ -83,6 +83,13 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios --clean --no-install
 
+      # R-1275: Expo writes the build number as a plain "1" into the app's Info.plist, so the number given to xcodebuild below
+      # never arrived, and Apple refuses a second build of the same version. This writes it into the Info.plist of each app
+      # and extension that the project names.
+      - name: The build number is the run number (R-1275)
+        if: env.HAS_KEY == 'true'
+        run: python3 scripts/ci/build_number.py write apps/mobile/ios "${{ github.run_number }}"
+
       - name: CocoaPods
         if: env.HAS_KEY == 'true'
         working-directory: apps/mobile/ios
@@ -148,6 +155,10 @@ jobs:
           plutil -p "$RUNNER_TEMP/ent.plist" || cat "$RUNNER_TEMP/ent.plist"
           grep -q "com.apple.developer.associated-domains" "$RUNNER_TEMP/ent.plist" \
             || { echo "::error::The archived app lost its entitlements (no associated domains)."; exit 1; }
+
+      - name: The archive has this build number (R-1275)
+        if: env.HAS_KEY == 'true'
+        run: python3 scripts/ci/build_number.py read "$RUNNER_TEMP/MettleUp.xcarchive" "${{ github.run_number }}"
 
       # Only uploads to App Store Connect (TestFlight). Never submits for App Review and never releases.
       - name: Upload to App Store Connect (TestFlight)
