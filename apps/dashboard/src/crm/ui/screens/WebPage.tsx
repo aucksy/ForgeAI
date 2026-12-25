@@ -59,6 +59,7 @@ import { ownerGym } from '../../shop/api';
 import { useCrm } from '../../store';
 import { Button, Card, CheckField, EmptyState, ErrorBanner, PageHeader, SectionTitle, Sheet, TOUCH, TextField, Toast, color, font, radius, space } from '../kit';
 import { Link, Redirect, navigate } from '../router';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; answer: PageAnswer };
 
@@ -236,6 +237,7 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
   };
 
   const changed = draftChanged(draft, saved, gymInfo) || tried.length > 0;
+  useUnsavedWork(changed);
 
   const save = async () => {
     if (saving) return;
@@ -271,6 +273,7 @@ function PageEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved: Sav
       // What was typed while it was saving stays in its box.
       setDraft((now) => ownPageOverNewest(draft, now, r.page));
       setSlugTouched(true);
+      forgetTyped();
       flash(r.page.published && !wasLive ? 'Published. Your page is ready.' : r.page.published ? 'Saved. Your page shows the changes.' : 'Saved. Your page is not published.');
     } catch (e) {
       console.warn('[ForgeErr] web page: saving', e);

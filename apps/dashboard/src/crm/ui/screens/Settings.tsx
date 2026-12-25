@@ -69,6 +69,7 @@ import { EntryMachinesCard } from './EntryMachines';
 import { PayMettleUpCard } from './PayMettleUp';
 import { AlertsSettingsCard } from '../AlertsCards';
 import { useNewFeatures } from '../NewDots';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 import { settingsRowLit, settingsTabLit } from '../../logic/newDots';
 
 export type SettingsTab = 'gym' | 'app' | 'data';
@@ -136,6 +137,7 @@ export function SettingsScreen({ section }: { section?: string }) {
     setSavedFor(savedKey);
     setTyped((cur) => gymBoxesLanded(cur, saved));
   }
+  useUnsavedWork(Object.keys({ ...gymTextsPatch(saved, typed), ...gymPhonePatch(phoneDraft) }).length > 0);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ field: 'name' | 'gstin'; message: string } | null>(null);
@@ -173,6 +175,7 @@ export function SettingsScreen({ section }: { section?: string }) {
       if (!online || patch.name !== undefined) await renameCloudGym(boxes.name.trim());
       setTyped((cur) => gymBoxesSaved(cur, boxes));
       setPhoneDraft((cur) => gymPhoneSaved(cur, phoneDraft));
+      forgetTyped(); // "Reload" has nothing to ask about them (ui/unsavedWork.ts)
       flash('Saved.');
     } catch (e) {
       // Without this, a failed write (storage full) just stopped the spinner and

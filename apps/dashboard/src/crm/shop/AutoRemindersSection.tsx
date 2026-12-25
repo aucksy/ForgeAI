@@ -28,6 +28,7 @@ import { isNoSuchFunction } from '../logic/workoutOffer';
 import { useCrm } from '../store';
 import { AppReachLine } from '../ui/AppReachLine';
 import { Button, Card, EmptyState, ErrorBanner, SectionTitle, TextField, Toast, color, font, space } from '../ui/kit';
+import { UnsavedWork, forgetTyped } from '../ui/unsavedWork';
 import * as api from './api';
 import { noteAutoReminders } from './birthdayAuto';
 import { errorWords } from './logic';
@@ -160,6 +161,7 @@ export function AutoRemindersSection() {
       if (!newest.canEdit) throw new Error('no answer for the reminders');
       setTried([...tried, next]);
       take(await api.saveAutoReminders(key, ownReminders(answer.settings, next, newest.settings, tried)));
+      forgetTyped();
       setToast("Saved. Members' phones pick this up the next time they open MettleUp.");
       window.clearTimeout(toastTimer.current);
       toastTimer.current = window.setTimeout(() => setToast(null), 4000);
@@ -173,6 +175,7 @@ export function AutoRemindersSection() {
 
   return (
     <>
+      <UnsavedWork on={changed} />
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <Card style={{ marginBottom: space.lg }}>
         <SectionTitle>Automatic reminders</SectionTitle>

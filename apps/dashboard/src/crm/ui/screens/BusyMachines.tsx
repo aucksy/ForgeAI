@@ -38,6 +38,7 @@ import * as machinesApi from '../../shop/machinesApi';
 import { errorWords } from '../../shop/logic';
 import { Button, Card, CheckField, EmptyState, ErrorBanner, Grid, PageHeader, SearchField, SectionTitle, TextField, Toast, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 
 type Load = { state: 'loading' } | { state: 'missing' } | { state: 'error'; message: string } | { state: 'ready'; saved: MachineSetup };
 
@@ -176,6 +177,7 @@ function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved:
   }, [toast]);
 
   const changed = machinesChanged(draft, saved) || tried.length > 0;
+  useUnsavedWork(changed);
   const counted = countedInDraft(draft);
   const byId = useMemo(() => new Map(saved.machines.map((m) => [m.id, m])), [saved]);
   const q = search.trim().toLowerCase();
@@ -211,6 +213,7 @@ function MachinesEditor({ ownerKey, saved, onSaved }: { ownerKey: string; saved:
       setTried([]);
       onSaved(answer);
       setDraft(draftFrom(answer));
+      forgetTyped();
       setToast(MACHINES_SAVED);
     } catch (e) {
       console.warn('[ForgeErr] busy machines: saving', e);

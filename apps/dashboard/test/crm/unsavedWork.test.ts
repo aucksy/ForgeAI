@@ -1,4 +1,7 @@
 /** R-1202 (openspec desk-small-truths, D1): what "Reload" asks about (ui/unsavedWork.ts). On the screens: e2e/desk-small-truths.spec.mjs. */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgetTyped, holdWork, noteTyped, workRuns, workWaits } from '../../src/crm/ui/unsavedWork';
@@ -48,5 +51,18 @@ describe('work that a reload would lose', () => {
     typed({ type: 'search' });
     typed({ closest: () => ({}) });
     expect(workWaits()).toBe(false);
+  });
+});
+
+/**
+ * "Something on this page is not saved. Reload now? It will be lost." must be true, and must come for taps too. So every
+ * editor of the gym's settings says what it holds, and forgets the typed words after a good save.
+ */
+describe('the editors of the settings', () => {
+  const files = ['ui/screens/Settings.tsx', 'ui/screens/WebPage.tsx', 'ui/screens/BusyMachines.tsx', 'ui/screens/GymTimings.tsx', 'shop/AutoRemindersSection.tsx', 'brand/BrandingScreen.tsx'];
+  it.each(files)('%s holds unsaved work and lets go after "Saved."', (file) => {
+    const text = readFileSync(fileURLToPath(new URL(`../../src/crm/${file}`, import.meta.url)), 'utf8');
+    expect(text).toMatch(/useUnsavedWork\(|<UnsavedWork on=/);
+    expect(text).toContain('forgetTyped();');
   });
 });

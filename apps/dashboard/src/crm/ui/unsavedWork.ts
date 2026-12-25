@@ -32,6 +32,12 @@ export function useUnsavedWork(on: boolean, runs = false): void {
   useEffect(() => (on ? holdWork(runs) : undefined), [on, runs]);
 }
 
+/** The same for a screen that knows it only while it draws (after its "Loading" pages). */
+export function UnsavedWork({ on }: { on: boolean }): null {
+  useUnsavedWork(on);
+  return null;
+}
+
 /** Work is being saved right now (an import): a reload would cut it in the middle. */
 export const workRuns = (): boolean => running > 0;
 
