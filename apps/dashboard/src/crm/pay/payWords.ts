@@ -5,6 +5,7 @@
 
 import { t } from '../lang/lang';
 import { formatINR, type Paise } from '../logic/money';
+import { greetingName } from '../logic/whatsapp';
 import type { PayConnection, PayProvider, PayRequest, ProviderId } from './payApi';
 
 /** Where the owner finds their keys in each company's own dashboard (opens in a new tab). */
@@ -26,10 +27,13 @@ export function shownProviders(list: readonly PayProvider[]): PayProvider[] {
   return list.filter((p) => OFFERED_PROVIDERS.includes(p.id) || Boolean(p.connection && p.connection.offReason !== 'disconnected'));
 }
 
-/** The UPI note a payer sees for a receipt ("Receipt 2026-27-0042"); UPI apps drop a "/". PURE. */
-export function upiReceiptNote(receiptNo: string | null | undefined): string {
-  const n = String(receiptNo ?? '').replace(/\//g, '-').trim();
-  return n ? `Receipt ${n}` : '';
+/**
+ * R-1207: the note of a UPI payment at the desk: who pays for what ("Rahul, Gold"). No receipt number: it is not known
+ * before the save. Only letters that UPI apps keep, at most 50 together (`upiPayLink`). Empty with neither. PURE.
+ */
+export function upiPlanNote(memberName: string | null | undefined, planName: string | null | undefined): string {
+  const clean = (s: string, max: number) => s.replace(/[^A-Za-z0-9 .-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+  return [clean(greetingName(memberName), 20), clean(planName ?? '', 28)].filter((part) => /[A-Za-z0-9]/.test(part)).join(', ');
 }
 
 /** The one line under a company's name in Settings -> Payments. PURE. */

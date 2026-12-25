@@ -7,7 +7,7 @@ import { ASK_TOOLS } from '../../../src/crm/assistant/answer';
 import { TOOL_KIND } from '../../../src/crm/assistant/catalogue';
 import { buildAssistContext } from '../../../src/crm/assistant/context';
 import type { ToolInputs } from '../../../src/crm/assistant/catalogue';
-import { makeMember, makeMembership } from '../fixtures';
+import { VALID_GSTIN, makeMember, makeMembership } from '../fixtures';
 import { answerData, fixtureGym, TODAY } from './gym';
 
 const d = answerData();
@@ -92,6 +92,80 @@ describe('the ask tools', () => {
     expect(cardOf(answerAsk('money_summary', { ...base, breakdown: 'total' }, { ...d, seeTotals: false })).number).toBeNull();
   });
 
+  it('R-1207: the profit counts the shop, as the Expenses page does', () => {
+    const at = (day: string) => Date.parse(`${day}T12:00:00+05:30`);
+    const order = (status: 'ordered' | 'ready' | 'collected' | 'cancelled', totalP: number, day: string) => ({ status, totalP, createdAt: at(day), updatedAt: at(day) });
+    const shopOrders = [order('collected', 300_000, '2026-11-04'), order('collected', 110_000, '2026-10-31'), order('ready', 120_000, '2026-11-05'), order('cancelled', 130_000, '2026-11-06')];
+    const ask = (over: Partial<typeof d>, period: 'this_month' | 'custom' = 'this_month', from = '', to = '') =>
+      cardOf(answerAsk('money_summary', { period, from, to, breakdown: 'profit' }, { ...d, ...over }));
+    const row = (c: AnswerCard, key: string) => c.rows.find((r) => r.key === key);
+
+    const month = ask({ shopOrders });
+    expect(month.headline.text).toBe('Loss {when}');
+    expect(month.number).toBe('₹10,300');
+    expect(row(month, 'in')).toEqual({
+      key: 'in',
+      label: 'Collected',
+      detail: { text: '{amount} (fees {fees} + shop {shop})', vars: { amount: '₹12,700', fees: '₹9,700', shop: '₹3,000' } },
+    });
+    expect(row(month, 'shop-note')).toBeUndefined();
+
+    // Other days: 4 to 5 November hold the order (fees 1,200 + shop 3,000 - 3,000 spent); 5 November does not.
+    const held = ask({ shopOrders }, 'custom', '2026-11-04', '2026-11-05');
+    expect(held.headline.text).toBe('Profit {when}');
+    expect(held.number).toBe('₹1,200');
+    const without = ask({ shopOrders }, 'custom', '2026-11-05', '2026-11-05');
+    expect(without.headline.text).toBe('Loss {when}');
+    expect(without.number).toBe('₹1,800');
+    expect(row(without, 'in')?.detail).toEqual({ text: '{amount}', vars: { amount: '₹1,200' } });
+
+    // No shop: as before, and no word about one.
+    expect(ask({}).number).toBe('₹13,300');
+    expect(ask({}).rows.map((r) => r.key)).toEqual(['in', 'out']);
+
+    // A sum that may miss orders says so; one line only.
+    const NOT_LOADED = 'Shop orders are not loaded yet, so they are not counted.';
+    const NEWEST = 'Only the newest 300 shop orders are counted.';
+    const full = (oldest: string, n = 300) => [...Array.from({ length: n - 1 }, () => order('ordered', 100, '2026-11-10')), order('ordered', 100, oldest)];
+    expect(row(ask({ shopOrdersKnown: false }), 'shop-note')).toEqual({ key: 'shop-note', label: 'Shop', detail: { text: NOT_LOADED } });
+    expect(row(ask({ shopOrders: full('2026-11-02') }), 'shop-note')?.detail).toEqual({ text: NEWEST });
+    expect(row(ask({ shopOrders: full('2026-11-01') }), 'shop-note')).toBeUndefined();
+    expect(row(ask({ shopOrders: full('2026-10-20') }), 'shop-note')).toBeUndefined();
+    expect(row(ask({ shopOrders: full('2026-11-02', 299) }), 'shop-note')).toBeUndefined();
+    const both = ask({ shopOrders: full('2026-11-02'), shopOrdersKnown: false });
+    expect(both.rows.filter((r) => r.key === 'shop-note').map((r) => r.detail?.text)).toEqual([NOT_LOADED]);
+  });
+
+  it('R-1207: the profit says that GST is in it, for its own days, and it stands last', () => {
+    const snapshot = fixtureGym();
+    // Only the receipt of 5 November (₹1,200) was made with a GST number.
+    snapshot.payments = snapshot.payments.map((p) => ({ ...p, gstinAtSale: p.id === 'p6' ? VALID_GSTIN : null }));
+    const withGst = answerData({ snapshot });
+    const ask = (from: string, to: string, over: Partial<typeof d> = {}) =>
+      cardOf(answerAsk('money_summary', { period: 'custom', from, to, breakdown: 'profit' }, { ...withGst, ...over }));
+    const GST = { key: 'gst', label: 'GST', detail: { text: 'Includes the GST you collected' } };
+
+    // After a loss too (₹1,200 in, ₹3,000 spent). The sum does not change.
+    const loss = ask('2026-11-05', '2026-11-05');
+    expect([loss.headline.text, loss.number]).toEqual(['Loss {when}', '₹1,800']);
+    expect(loss.rows.at(-1)).toEqual(GST);
+    expect(ask('2026-11-05', '2026-11-05', { shopOrdersKnown: false }).rows.map((r) => r.key)).toEqual(['in', 'out', 'shop-note', 'gst']);
+    // Days without such a receipt, and a profit.
+    const without = ask('2026-11-02', '2026-11-04');
+    expect([without.headline.text, without.rows.map((r) => r.key)]).toEqual(['Profit {when}', ['in', 'out']]);
+  });
+
+  it('R-1207: fees are called fees, and the sums stay', () => {
+    const base = { period: 'this_month' as const, from: '', to: '' };
+    const total = cardOf(answerAsk('money_summary', { ...base, breakdown: 'total' }, d));
+    expect([total.headline.text, total.number]).toEqual(['Fees collected {when}', '₹9,700']);
+    expect(cardOf(answerAsk('money_summary', { ...base, breakdown: 'by_method' }, d)).headline.text).toBe('Fees collected {when}');
+    const byPlan = cardOf(answerAsk('money_summary', { ...base, breakdown: 'by_plan' }, d));
+    expect([byPlan.headline.text, byPlan.number]).toEqual(['Fees collected {when}, by plan', '₹9,700']);
+    const week = cardOf(answerAsk('week_summary', { week: 'last_week' }, d));
+    expect(week.rows.find((r) => r.key === 'collected')).toMatchObject({ label: 'Fees collected', detail: { vars: { amount: '₹3,700' } } });
+  });
+
   it('attendance_summary: count, peak hours, inside now, who came', () => {
     expect(cardOf(answerAsk('attendance_summary', { period: 'this_week', from: '', to: '', focus: 'count' }, d)).number).toBe('3');
     expect(cardOf(answerAsk('attendance_summary', { period: 'last_week', from: '', to: '', focus: 'count' }, d)).number).toBe('3');
@@ -164,6 +238,43 @@ describe('the ask tools', () => {
     const asks = (who: string) => cardOf(answerAsk('member_lookup', { member: who }, b)).followUps.map((f) => ('request' in f ? f.request : null)).filter((r) => r?.includes(' paid '));
     expect(asks('Dev')).toEqual([expect.stringMatching(/ paid 1000$/)]);
     expect(asks('Arjun')).toEqual([expect.stringMatching(/ paid 1500$/)]);
+  });
+
+  it('R-1207: a member who owes on two plans gets one payment button for each', () => {
+    const gymOf = (first: string, second: string) => {
+      const s = fixtureGym();
+      s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }));
+      s.memberships.push(
+        makeMembership({ id: 'ms_one', memberId: 'm_dev', planName: first, priceP: 100_000, startsOn: '2026-10-01', endsOn: '2026-10-31' }),
+        makeMembership({ id: 'ms_two', memberId: 'm_dev', planName: second, priceP: 80_000, startsOn: '2026-11-01', endsOn: '2026-11-30' }),
+      );
+      return answerData({ snapshot: s });
+    };
+    const b = gymOf('Gold', 'Silver');
+    const two = [
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Gold' } }, request: 'Dev Patel paid 1000 of what they owe for Gold from 1 Oct 2026' },
+      { label: { text: 'Record a payment for {plan}', vars: { plan: 'Silver' } }, request: 'Dev Patel paid 800 of what they owe for Silver from 1 Nov 2026' },
+    ];
+    const owes = cardOf(answerAsk('who_owes', { member: 'Dev' }, b));
+    expect(owes.number).toBe('₹1,800');
+    expect(owes.followUps).toEqual(two);
+    expect(JSON.stringify(owes.followUps)).not.toContain('1800');
+    const looked = cardOf(answerAsk('member_lookup', { member: 'Dev' }, b)).followUps;
+    expect(looked.map((f) => f.label.text)).toEqual(['Renew {name}', 'Record a payment for {plan}', 'Record a payment for {plan}', 'Open their page']);
+    expect(looked.slice(1, 3)).toEqual(two);
+
+    // Two terms of one plan: the first day tells them apart.
+    const same = cardOf(answerAsk('who_owes', { member: 'Dev' }, gymOf('Monthly', 'Monthly'))).followUps;
+    expect(same.map((f) => f.label)).toEqual([
+      { text: 'Record a payment for {plan} from {day}', vars: { plan: 'Monthly', day: '1 Oct 2026' } },
+      { text: 'Record a payment for {plan} from {day}', vars: { plan: 'Monthly', day: '1 Nov 2026' } },
+    ]);
+
+    // One plan: the short words, and the paise stay.
+    const s = fixtureGym();
+    s.members.push(makeMember({ id: 'm_dev', fullName: 'Dev Patel', phone: '+919800000022' }));
+    s.memberships.push(makeMembership({ id: 'ms_one', memberId: 'm_dev', planName: 'Gold', priceP: 100_050, startsOn: '2026-11-01', endsOn: '2026-11-30' }));
+    expect(cardOf(answerAsk('who_owes', { member: 'Dev' }, answerData({ snapshot: s }))).followUps).toEqual([{ label: { text: 'Record a payment' }, request: 'Dev Patel paid 1000.5' }]);
   });
 
   it('R-1186: a renewed member is on no "ending" list, and their card says when the next plan starts', () => {

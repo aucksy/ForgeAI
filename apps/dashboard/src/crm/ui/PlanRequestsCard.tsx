@@ -334,7 +334,7 @@ export function PlanRequestsCard() {
           <div role="status" data-testid="request-still-archived" style={{ fontFamily: font.body, fontSize: 14, color: color.ink, overflowWrap: 'anywhere' }}>
             {t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: stillArchived.name })}
             <div style={{ marginTop: space.sm }}>
-              <Button variant="ghost" onClick={() => navigate(`/members/${stillArchived.id}`)}>
+              <Button variant="ghost" onClick={() => navigate(`/members/${stillArchived.id}`)} data-testid="request-still-archived-open">
                 {t('Open member')}
               </Button>
             </div>

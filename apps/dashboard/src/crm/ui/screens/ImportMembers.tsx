@@ -58,7 +58,7 @@ import {
 } from '../../logic/aiImport';
 import { branchesToOpen, branchNamesInFile, rowsPerBranch, type BranchNameInFile } from '../../logic/importBranches';
 import { guessMapAt, sheetExtras, sheetWidth, type ExtraChoice } from '../../logic/importGuess';
-import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver, type ImportSaveResult, type SkippedRow } from '../../logic/importSave';
+import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver, type ImportSaveResult, type NamedMember, type SkippedRow } from '../../logic/importSave';
 import { IMPORTED_PLAN_NAME } from '../../logic/importTerms';
 import { formatPhone } from '../../logic/members';
 import { durationLabel } from '../../logic/planLength';
@@ -141,7 +141,7 @@ function letThePagePaint(): Promise<void> {
 }
 
 export function ImportMembersScreen() {
-  const { snapshot, today, createMembers, updateMember, importTerms } = useCrm();
+  const { snapshot, today, createMembers, updateMember, importTerms, setMemberArchived } = useCrm();
   // Data migration: memberships and receipts are the owner's (the server refuses a Staff session's plans).
   const role = useRole();
   // #41: a gym with several branches. With one branch (`multi` false) nothing below changes.
@@ -487,7 +487,7 @@ export function ImportMembersScreen() {
 
   /** The store each branch saves through: this branch's own (so the screens redraw), the others' opened. */
   const saverFor = async (gymId: string): Promise<ImportSaver> => {
-    if (gymId === '' || gymId === currentGymId) return { createMembers, updateMember, importTerms };
+    if (gymId === '' || gymId === currentGymId) return { createMembers, updateMember, importTerms, setMemberArchived };
     const o = others[gymId];
     if (o?.state === 'open') return o.data;
     return branchCtx.dataFor(gymId);
@@ -954,6 +954,8 @@ const TONE: Record<RowStatus, string> = {
 };
 
 function RowCard({ row, branch }: { row: ImportRow; branch: string | null }) {
+  const { today } = useCrm();
+  const role = useRole();
   const name = row.draft?.fullName || row.name;
   return (
     <div
@@ -973,7 +975,7 @@ function RowCard({ row, branch }: { row: ImportRow; branch: string | null }) {
         <span style={{ fontWeight: 700, minWidth: 0 }}>
           {`Row ${row.rowNumber}`} · {name || '(no name)'}
         </span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: TONE[row.status], minWidth: 0 }}>{rowVerdict(row)}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: TONE[row.status], minWidth: 0 }}>{rowVerdict(row, role === 'owner' ? today : null)}</span>
       </div>
       {row.draft && (
         <div style={{ color: color.inkSecondary, marginTop: 2 }}>
@@ -1023,7 +1025,7 @@ function ActionBar({
   return (
     <div style={{ marginTop: space.lg }}>
       <Row gap={space.sm}>
-        <Button wrap disabled={blocked || !enabled} onClick={onRun}>
+        <Button wrap disabled={blocked || !enabled} onClick={onRun} data-testid="import-run">
           {label}
         </Button>
         <Button variant="ghost" wrap onClick={onOther}>
@@ -1376,6 +1378,9 @@ function FixRow({
  * The end of an import: what went in (branch by branch when there are several), what was left out
  * on purpose, and what is waiting because something failed, with "Try again" for just those rows.
  */
+/** R-1207 line 4: "Import finished" names at most this many members a line, then "and 5 more". */
+const NAMES_SHOWN = 10;
+
 function DoneCard({
   result,
   multi,
@@ -1413,6 +1418,14 @@ function DoneCard({
       )
     : null;
   const named = (gymId: string) => branchName(gymId);
+  // R-1207 line 4: with more than one branch each line starts with its branch, as the lines above do.
+  const inBranch = (gymId: string) => (multi ? `${named(gymId)}: ` : '');
+  const more = (count: number) => (count > NAMES_SHOWN ? t('and {n} more', { n: count - NAMES_SHOWN }) : null);
+  const backWords = (back: readonly NamedMember[]) => {
+    if (back.length === 1) return t('{name} was archived and is back on your Members list, because this file has a new plan for them.', { name: back[0]!.fullName });
+    const names = [...back.slice(0, NAMES_SHOWN).map((m) => m.fullName), more(back.length)].filter(Boolean).join(', ');
+    return t('{n} archived members are back on your Members list, because this file has new plans for them: {names}.', { n: back.length, names });
+  };
   const intoOthers = multi && result.branches.some((b) => b.gymId !== currentGymId && b.gymId !== '' && b.added > 0);
   return (
     <Card>
@@ -1431,6 +1444,27 @@ function DoneCard({
         <p style={{ ...muted, marginTop: space.sm }}>
           {`${n(terms.memberships, 'plan')} with their dates · ${n(terms.payments, 'receipt')}${terms.plans > 0 ? ` · ${n(terms.plans, 'new plan name')} added to Plans` : ''}${terms.skipped > 0 ? ` · ${terms.skipped} already here, not added again` : ''}.`}
         </p>
+      )}
+      {result.branches.map((b) =>
+        b.back?.length ? (
+          <p key={`back-${b.gymId}`} data-testid="import-back" style={{ ...muted, marginTop: space.sm, overflowWrap: 'anywhere' }}>
+            {`${inBranch(b.gymId)}${backWords(b.back)}`}
+          </p>
+        ) : null,
+      )}
+      {result.branches.map((b) =>
+        b.stillArchived?.length ? (
+          <div key={`still-${b.gymId}`} data-testid="import-still-archived" style={{ marginTop: space.md, overflowWrap: 'anywhere' }}>
+            <ErrorBanner>
+              {b.stillArchived.slice(0, NAMES_SHOWN).map((m, i) => (
+                <div key={m.id}>
+                  {`${i === 0 ? inBranch(b.gymId) : ''}${t('The plan is saved, but {name} is still archived. Open their page and tap “Restore member”.', { name: m.fullName })}`}
+                </div>
+              ))}
+              {b.stillArchived.length > NAMES_SHOWN && <div>{more(b.stillArchived.length)}</div>}
+            </ErrorBanner>
+          </div>
+        ) : null,
       )}
       {result.branches
         .filter((b) => b.termsError)

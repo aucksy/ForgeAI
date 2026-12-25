@@ -42,9 +42,10 @@ import {
   isPersonal,
   missingSlots,
   offerTooHigh,
+  readyTemplateById,
+  readyTemplates,
   slotWords,
   templateById,
-  templatesIn,
   whatsAppWords,
   type BroadcastTemplate,
   type Slot,
@@ -119,7 +120,8 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [laterText, setLaterText] = useState('');
 
-  const opening = templateById(startWith);
+  // R-1207: no sale can give the family discount yet, so its message is not offered.
+  const opening = readyTemplateById(startWith, false);
   const [group, setGroup] = useState<GroupPick>(opening?.group ?? 'news');
   const [templateId, setTemplateId] = useState<string | null>(opening?.id ?? null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -367,7 +369,7 @@ export function MessagesSection({ startWith }: { startWith?: string }) {
             ? MESSAGE_KINDS.map((k) => (
                 <ChoiceButton key={k.kind} label={k.label} pressed={customKind === k.kind} onClick={() => pickCustom(k.kind)} />
               ))
-            : templatesIn(group).map((t) => (
+            : readyTemplates(group, false).map((t) => (
                 <ChoiceButton key={t.id} label={t.label} pressed={templateId === t.id} onClick={() => pickTemplate(t.id)} />
               ))}
         </div>

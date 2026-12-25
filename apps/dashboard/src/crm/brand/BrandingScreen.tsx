@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { brandReport, normalizeHex, suggestBrandColour, type BrandPalette, type GymBrand, type HeadingStyle, type LogoColour, type LogoSuggestion } from '@forgeai/theme';
 
 import * as api from '../shop/api';
+import { useBranches } from '../branches/context';
 import { t } from '../lang/lang';
 import { SETTING_LINES } from '../logic/settingLines';
 import { JoinCodeCard } from '../shop/JoinCode';
@@ -70,6 +71,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
   const { handleError } = useShop();
   const gymId = useCrm().snapshot.gym.gymId;
   const compact = useIsCompact();
+  const { multi } = useBranches();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [draft, setDraft] = useState<BrandDraft>(() => draftFromBrand(null));
   /** The form as earlier taps on Save sent it, when no answer came (R-1205): then Save can be tapped again. */
@@ -317,6 +319,12 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
             )}
           </Card>
 
+          {/* R-1207, line 13: each branch is its own gym with its own look. */}
+          {multi && (
+            <p data-testid="brand-branch-line" style={{ margin: 0, fontFamily: font.body, fontSize: 13, color: color.inkSecondary }}>
+              {t('This look is for {branch} only. To change the look of another branch, first open that branch at the top of the screen.', { branch: gymName })}
+            </p>
+          )}
           <div style={{ display: 'flex', gap: space.sm, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button onClick={() => void save()} disabled={!live || !changed || saving || uploading}>
               {saving ? 'Saving…' : 'Save'}

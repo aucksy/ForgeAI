@@ -537,7 +537,7 @@ test.describe('back on the list', () => {
     await requestRow(page).getByTestId('plan-request-approve').click();
     // No request is left, and the card stays for this line.
     await expect(page.getByTestId('request-still-archived')).toContainText(W10, { timeout: 20_000 });
-    await see(page.getByTestId('request-still-archived').getByRole('button', { name: 'Open member' }));
+    await see(page.getByTestId('request-still-archived-open'));
     await expect(requestRow(page)).toHaveCount(0, { timeout: 15_000 });
     await see(page.getByTestId('request-still-archived'));
     await shot(page, 'phone-request-still-archived');

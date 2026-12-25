@@ -12,6 +12,7 @@ import { Button, Card, CheckField, ErrorBanner, Pill, SectionTitle, Sheet, TextF
 import { replace } from '../ui/router';
 import { useBranchActions } from './BranchProvider';
 import { useOffline } from '../ui/offlineContext';
+import { WriteToMettleUp } from '../ui/SupportLine';
 import { WAIT_FIRST_WORDS } from './BranchSwitch';
 import { useBranches } from './context';
 
@@ -67,7 +68,8 @@ export function BranchesCard() {
     return (
       <Card style={{ marginBottom: space.lg }}>
         <SectionTitle>Branches</SectionTitle>
-        <p style={body}>Branches are not switched on for your gym yet. Message MettleUp on WhatsApp to switch them on.</p>
+        <p style={body}>Branches are not switched on for your gym yet. Write to MettleUp to switch them on.</p>
+        <WriteToMettleUp />
       </Card>
     );
   }

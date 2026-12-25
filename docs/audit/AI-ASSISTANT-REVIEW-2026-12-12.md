@@ -172,3 +172,8 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1203: the renew card has one more row when the member owes money now on another plan: "Still due on their other
   plans", the amount, and "(not part of this payment)". The panel makes the row on the device from its own records, with the same
   function as the renew form. The price in credits is the same. No new data goes to any AI.
+- 25 Dec 2026, R-1207: the profit answer counts shop orders that were handed over, as the Expenses page does. It is worked out in
+  the panel; nothing new goes to the AI.
+- 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
+  panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
+  are otherwise the same.

@@ -116,7 +116,7 @@ export function useConversation(key: string, data: PlanData, reload: () => Promi
         return;
       }
       noteLeft(data.today, r.left);
-      const cards = cardsFor(r.actions, data, newId);
+      const cards = cardsFor(r.actions, data, newId, request);
       // R-1202: an answer this page does not know can mean that the page is old: the line at the top then says so.
       if (cards.length === 0) void checkForUpdate(true);
       updateTurn(id, (t) => ({

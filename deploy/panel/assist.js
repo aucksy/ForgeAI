@@ -94,7 +94,7 @@ export const LIMIT_WORDS = "You have used today's free questions. Your credits a
 /** At the day's spoken-minutes limit. */
 /** F209: words for a question the gym's credits cannot pay for (assist is the owner's own screen). */
 export const NO_CREDIT_WORDS = 'Your gym has no AI credits left. Tap your credits at the top to get more.';
-export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help to turn them back on.';
+export const PAUSED_WORDS = 'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.';
 export const Q_LIMIT_WORDS = "You have used today's AI questions. Your credits are safe. Ask again tomorrow.";
 export const VOICE_LIMIT_WORDS = "You have used today's speaking time. Type your request, or speak again tomorrow.";
 

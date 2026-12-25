@@ -68,7 +68,7 @@ export function weekSummaryText(gymName: string, n: WeekNumbers): string {
   const people = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return [
     `${name}: last week (${formatDayShort(n.from)} to ${formatDayShort(n.to)})`,
-    `Money collected: ${formatINR(n.collectedP)}`,
+    `Fees collected: ${formatINR(n.collectedP)}`,
     `Plans sold: ${n.plansSold}`,
     `New members: ${n.newMembers}`,
     `Check-ins: ${n.checkIns}`,

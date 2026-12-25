@@ -271,7 +271,7 @@ export function JourneyBill({ name, phone, sale, withSale, note, money }: { name
         )}
       </div>
       )}
-      {(money === undefined || money === 'numbers') && withSale && plan && sale.totalP !== null && sale.totalP > 0 ? (
+      {(money === undefined || money === 'numbers') && withSale && plan && sale.live === null && sale.totalP !== null && sale.totalP > 0 ? (
         sale.upiWaiting ? (
           <BillLine tone="due" label={t('Waiting for UPI')} value={formatINR(paidP)} />
         ) : sale.balanceP !== null && sale.balanceP > 0 ? (

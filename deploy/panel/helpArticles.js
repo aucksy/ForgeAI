@@ -153,7 +153,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Renew a membership or collect a payment',
     text:
-      'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the amount in "Received now", pick "Paid by", then tap "Confirm". ' +
+      'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the full or part amount in "Received now", pick "Paid by", then tap "Confirm". ' +
       'A member with no plan shows "Sell membership" instead of "Renew". ' +
       'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows while money is unpaid). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
       'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
@@ -281,7 +281,7 @@ export const ALL_HELP_ARTICLES = [
       '3. Under "Who gets it", pick the group. ' +
       '4. To send in the MettleUp app, tap "Send in the app", then "Yes, send". You can also pick a day and time. ' +
       '5. For members without the app, tap "WhatsApp one by one". It opens your own WhatsApp with the words typed in. ' +
-      'Sent messages show under "Sent in the app". The Reminders tab shows the automatic reminders.',
+      'Sent messages show under "Sent in the app". The Reminders tab shows automatic reminders. App limits: 10 messages a day; offers and events 1 a day, 3 a week.',
     screens: ['apps/dashboard/src/crm/ui/screens/Messages.tsx'],
   },
   {
@@ -337,8 +337,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'New people join online, on a phone or a computer ("Your gym’s join link")',
     text:
-      'New people can ask to become members from a phone or a computer, with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
-      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay online on the page or at the desk.' +
+      'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
+      'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
       'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
   },
   {
@@ -570,8 +570,8 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Change your gym details and admin settings',
     text:
-      'Open Settings (on a phone, under More). It has three tabs. ' +
-      '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
+      'Open Settings (on a phone, under More). ' +
+      '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
@@ -605,7 +605,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put your logo and colours in the member app (Branding)',
     text:
-      'Branding puts your logo and colours in the MettleUp app your members use. Only the owner can change it. ' +
+      'Only the owner can change it. Each branch has its own look. ' +
       '1. Open Branding (on a phone, under More). ' +
       '2. Tap "Upload logo" and pick your logo picture. ' +
       'If your logo sits on a plain white or coloured box, Branding offers to take the box off. You see both logos first. Pick one and tap "Upload this logo". ' +

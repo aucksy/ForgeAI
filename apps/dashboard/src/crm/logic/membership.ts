@@ -413,7 +413,7 @@ export function isGiftReason(reason: string): boolean {
 }
 
 /** Extra days the SERVER gave (0025, 0047): it writes the line and leaves `extraDaysAt` as it was. */
-const SERVER_REWARD = /^Reward - (Workout offer|Gym challenge)/;
+export const SERVER_REWARD = /^Reward - (Workout offer|Gym challenge)/;
 
 /**
  * R-1201 (D1): the freezes of a plan: the saved rows, and after them the one that stands only in `extraDaysAt` (given

@@ -644,7 +644,18 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Date of birth must be a real date.': 'Janam taarikh asli taarikh honi chahiye.',
   'Date of birth can’t be in the future.': 'Janam taarikh aage ki nahi ho sakti.',
   'Joining date must be a real date.': 'Joining ki taarikh asli taarikh honi chahiye.',
-  'The emergency number looks wrong. Check it and type it again.': 'Emergency number galat lag raha hai. Check karke dobara daalo.',
+
+  // R-1207, lines 3, 4, 12
+  'This emergency number looks wrong. Type a 10-digit mobile number, or a landline with its area code, like 011 2345 6789.':
+    'Yeh emergency number galat lag raha hai. 10 digit ka mobile number daalein, ya area code ke saath landline number, jaise 011 2345 6789.',
+  '{name} is back on your Members list. What you typed is still here.':
+    '{name} ab aapki Members list mein wapas hai. Aapne jo type kiya hai, woh abhi bhi yahin hai.',
+  '{name} is saved, but not every detail you typed was saved. Open {name}’s page, tap Edit, and type what is missing.':
+    '{name} save ho gaya hai, lekin aapki type ki hui kuch details save nahi hui. {name} ka page kholein, Edit dabayein aur jo details baaki hain, woh wahan type karein.',
+  '{name} was archived and is back on your Members list, because this file has a new plan for them.':
+    '{name} archived the. Is file mein unka naya plan hai, isliye woh aapki Members list mein wapas aa gaye hain.',
+  '{n} archived members are back on your Members list, because this file has new plans for them: {names}.':
+    '{n} archived members aapki Members list mein wapas aa gaye hain, kyunki is file mein unke naye plan hain: {names}.',
 
   // ── Plans ──────────────────────────────────────────────────────────────
   'What you sell, and for how much': 'Aap kya bechte hain, aur kitne mein',
@@ -1441,7 +1452,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   "You have used today's {n} AI questions. Your credits are safe. Ask again tomorrow.": 'Aaj ke {n} AI sawaal ho gaye. Aapke credits safe hain. Kal phir poochhiye.',
   "You have used today's AI questions. Your credits are safe. Ask again tomorrow.": 'Aaj ke AI sawaal ho gaye. Aapke credits safe hain. Kal phir poochhiye.',
   'Your gym has no AI credits left. Tap your credits at the top to get more.': 'Aapke gym ke AI credits khatam ho gaye. Aur lene ke liye upar credits par tap karo.',
-  'AI answers are paused for your gym. Write to MettleUp from Help to turn them back on.': 'Aapke gym ke AI jawab abhi band hain. Phir chalu karwane ke liye Help se MettleUp ko likho.',
+  'AI answers are paused for your gym. Write to MettleUp from Help and feedback to turn them back on.': 'Aapke gym ke AI jawab abhi band hain. Phir chalu karwane ke liye Help aur feedback se MettleUp ko likho.',
   'What uses credits': 'Credits kismein lagte hain',
   'Questions, voice, drafts': 'Sawaal, voice, drafts',
   Free: 'Free',
@@ -1582,11 +1593,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{name} owes': '{name} ka baaki',
   '{amount} · {n} receipts': '{amount} · {n} raseed',
   '{amount} · 1 receipt': '{amount} · 1 raseed',
-  'Collected {when}, by plan': '{when} ka collection, plan ke hisaab se',
+  'Fees collected {when}, by plan': '{when} ka fees collection, plan ke hisaab se',
   'Spent {when}': '{when} ka kharcha',
   'Profit {when}': '{when} ka munafa',
   'Loss {when}': '{when} ka nuksaan',
-  'Collected {when}': '{when} ka collection',
+  'Fees collected {when}': '{when} ka fees collection',
   '{n} check-ins': '{n} check-ins',
   '1 check-in': '1 check-in',
   'Busiest hour {when}': '{when} sabse busy ghanta',
@@ -1619,7 +1630,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pick a plan.': 'Plan chuno.',
   'Pick a plan first.': 'Pehle plan chuno.',
   'Tap a plan above, or tap “No plan now” to add them without a plan.': 'Upar ek plan chuno, ya bina plan ke add karne ke liye “Abhi koi plan nahi” dabao.',
-  'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
   // R-1201: a money box of the assistant whose text cannot be read (assistant/plan.ts UNREAD_AMOUNT_WORDS).
   'This amount cannot be read. Type it like 1500 or 1499.50.': 'Yeh amount padha nahi gaya. Aise likho: 1500 ya 1499.50.',
@@ -1810,10 +1820,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   // R-950 (DRAFT privacy words, the owner's yes before release): the number also reaches people from the member app.
   'This number is printed on your receipts, can show on your web page, and lets people who are not active members reach you from the MettleUp app.':
     'Yeh number aapki receipts par chhapta hai, aapke web page par dikh sakta hai, aur jo log abhi active member nahi hain, woh MettleUp app se aap tak pahunch sakte hain.',
-  'If your gym is registered for GST, this number shows on your receipts.':
-    'Agar aapka gym GST mein registered hai, toh yeh number aapki receipts par dikhta hai.',
-  'If this branch is registered for GST, this number shows on its receipts.':
-    'Agar yeh branch GST mein registered hai, toh yeh number iski receipts par dikhta hai.',
   'This address shows on your receipts and on your web page.':
     'Yeh address aapki receipts aur aapke web page par dikhta hai.',
   'This number is printed on your receipts, and it lets people who are not on your member list or whose plan has ended reach you from the MettleUp app.':
@@ -2343,4 +2349,82 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Hamare gym mein AI credits jod do. Kitne chahiye: ',
   'We have your message about AI credits.':
     'AI credits ke baare mein aapka message mil gaya hai.',
+  // R-1207, lines 18, 19, 20, 36
+  '{by} got {n} extra days on {date}, after {friend} joined. Was that the thank-you for {friend}?':
+    '{friend} ke judne ke baad, {date} ko {by} ko {n} extra din mil chuke hain. Kya woh {friend} ko laane ka thank-you tha?',
+  '{by} got 1 extra day on {date}, after {friend} joined. Was that the thank-you for {friend}?':
+    '{friend} ke judne ke baad, {date} ko {by} ko 1 extra din mil chuka hai. Kya woh {friend} ko laane ka thank-you tha?',
+  '{by} also got {n} extra days by hand. Was that the thank-you for {friend}?':
+    '{by} ko {n} extra din aur bhi diye gaye hain. Kya woh {friend} ko laane ka thank-you tha?',
+  '{by} also got 1 extra day by hand. Was that the thank-you for {friend}?':
+    '{by} ko 1 extra din aur bhi diya gaya hai. Kya woh {friend} ko laane ka thank-you tha?',
+  'Yes, it is done': 'Haan, ho gaya hai',
+  'No, give {n} free days': 'Nahi, {n} free din do',
+  'No, give 1 free day': 'Nahi, 1 free din do',
+  'Marked as given': 'Diya hua mark ho gaya',
+  '{by} already got the days for {friend}. No more days were added.':
+    '{by} ko {friend} ke liye din pehle hi mil chuke hain. Aur din nahi jode gaye.',
+  'Thank {by}': '{by} ko thank-you',
+  'Free days': 'Free din',
+  'Free days added': 'Free din jud gaye',
+  '{by} got {n} free days. Their plan now ends on {day}.': '{by} ko {n} free din mile. Unka plan ab {day} ko khatam hoga.',
+  '{by} got 1 free day. Their plan now ends on {day}.': '{by} ko 1 free din mila. Unka plan ab {day} ko khatam hoga.',
+  'There are no free days to give for this friend.': 'Is dost ke liye dene ko koi free din nahi hain.',
+  'Give {n} free days': '{n} free din do',
+  'Give 1 free day': '1 free din do',
+  '{friend} joined. {by} invited them from the MettleUp app.': '{friend} jud gaye hain. {by} ne unhe MettleUp app se bulaya tha.',
+  '{by}’s plan ends on {end}. With {n} free days it ends on {newEnd}.':
+    '{by} ka plan {end} ko khatam hoga. {n} free din ke saath yeh {newEnd} ko khatam hoga.',
+  '{by}’s plan ends on {end}. With 1 free day it ends on {newEnd}.':
+    '{by} ka plan {end} ko khatam hoga. 1 free din ke saath yeh {newEnd} ko khatam hoga.',
+  'You set these free days in Settings → Member app. If you tap Not now, you can still give them later from this enquiry.':
+    'Yeh free din aapne Settings → Member app mein set kiye hain. “Abhi nahi” dabane par bhi aap baad mein isi enquiry se de sakte hain.',
+  'Could not add the free days. Try again.': 'Free din nahi jude. Phir try karo.',
+  'Open {friend}': '{friend} ka page kholo',
+  '{by} got {n} free days for this friend.': '{by} ko is dost ke liye {n} free din mile.',
+  '{by} got 1 free day for this friend.': '{by} ko is dost ke liye 1 free din mila.',
+  '{by} is not on your member list, so the {n} free days cannot be added here.':
+    '{by} aapki member list mein nahi hain, isliye {n} free din yahan nahi jud sakte.',
+  '{by} is not on your member list, so the 1 free day cannot be added here.':
+    '{by} aapki member list mein nahi hain, isliye 1 free din yahan nahi jud sakta.',
+  '{by} has no plan running, so there is nothing to add the {n} free days to. Add them by hand when {by} renews.':
+    '{by} ka koi plan nahi chal raha, isliye {n} free din jodne ke liye kuch nahi hai. Jab {by} renew karenge, tab inhe haath se jodo.',
+  '{by} has no plan running, so there is nothing to add the 1 free day to. Add it by hand when {by} renews.':
+    '{by} ka koi plan nahi chal raha, isliye 1 free din jodne ke liye kuch nahi hai. Jab {by} renew karenge, tab ise haath se jodo.',
+  // R-1207, lines 9, 10, 13 to 16
+  'Open Help and feedback': 'Help aur feedback kholo',
+  'This look is for {branch} only. To change the look of another branch, first open that branch at the top of the screen.':
+    'Yeh look sirf {branch} ke liye hai. Doosri branch ka look badalne ke liye, pehle screen ke upar se woh branch kholo.',
+  'Includes the GST you collected': 'Isme aapka liya hua GST bhi hai',
+  'Spent more than collected': 'Kamai se zyada kharcha hua',
+  'Spent more than collected. Includes the GST you collected':
+    'Kamai se zyada kharcha hua. Isme aapka liya hua GST bhi hai',
+  'If your gym is registered for GST, this number shows on your receipts, and your prices then include GST.':
+    'Agar aapka gym GST mein registered hai, toh yeh number aapki receipts par dikhta hai, aur tab aapke prices mein GST shaamil hota hai.',
+  'If this branch is registered for GST, this number shows on its receipts, and its prices then include GST.':
+    'Agar yeh branch GST mein registered hai, toh yeh number iski receipts par dikhta hai, aur tab iske prices mein GST shaamil hota hai.',
+  // R-1207, lines 2, 5, 6, 7, 35
+  'Record a payment for {plan}': '{plan} ka payment likhein',
+  'Record a payment for {plan} from {day}': '{plan} ({day} se) ka payment likhein',
+  'Nothing is owed for this plan now. Open the member’s page to see what they still owe.':
+    'Is plan ke liye ab kuch baaki nahi hai. Aur kya baaki hai, woh member ke page par dekhein.',
+  'Tap anywhere on this page to turn the alert sound on.':
+    'Alert ki awaaz chalu karne ke liye is page par kahin bhi tap karein.',
+  'Not confirmed yet: the internet dropped while this was saved. The receipt number can still change. Print or send the receipt after this line goes away.':
+    'Yeh abhi confirm nahi hua hai: save karte waqt internet chala gaya tha. Receipt number abhi badal sakta hai. Jab yeh line hat jaye, tab receipt print karein ya bhejein.',
+  // R-1207, lines 11, 37, 38
+  'The discount cannot be more than the plan price of {price}.': 'Discount plan ke daam {price} se zyada nahi ho sakta.',
+  'The joining fee for a new member is {fee}. Only the owner can remove it.':
+    'Naye member ki joining fee {fee} hai. Ise sirf owner hata sakte hain.',
+  'Amount received is more than the total.': 'Li hui rakam total se zyada hai.',
+  '{amount} (fees {fees} + shop {shop})': '{amount} (fees {fees} + shop {shop})',
+  'Shop orders are not loaded yet, so they are not counted.':
+    'Shop ke orders abhi load nahi hue hain, isliye woh isme nahi gine gaye.',
+  'Only the newest 300 shop orders are counted.': 'Sirf sabse naye 300 shop orders gine gaye hain.',
+  '{name} owes nothing now.': '{name} ka abhi kuch baaki nahi hai.',
+  'Nobody owes money now.': 'Abhi kisi ka paisa baaki nahi hai.',
+  'Members who still have to pay will show here.': 'Jin members ke paise baaki hain, woh yahan dikhenge.',
+  'Nothing due now': 'Abhi kuch baaki nahi',
+  'No dues': 'Kuch baaki nahi',
+  'Nobody owes money': 'Kisi ka paisa baaki nahi',
 };

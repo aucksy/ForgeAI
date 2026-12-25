@@ -503,6 +503,21 @@ describe('planImport', () => {
     expect(rowVerdict(p.rows[1]!)).toBe('Already a member (Old Amit, archived)');
   });
 
+  it('R-1207: says that an archived member comes back when the file brings a new plan', () => {
+    const old = makeMember({ fullName: 'Old Amit', phone: '+919876500001', archived: true, updatedAt: Date.parse('2026-10-10T12:00:00+05:30') });
+    const row = plan([['Amit', '9876500001']], [old]).rows[0]!;
+    const withTerm = (startsOn: string, endsOn: string) => ({
+      ...row,
+      term: { planName: 'Monthly', startsOn, endsOn, priceP: 0, paidP: 0, paidOn: startsOn, length: { unit: 'month' as const, count: 1 } },
+    });
+    const plain = 'Already a member (Old Amit, archived)';
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), TODAY)).toBe(`${plain}. Back on your Members list if this plan is new`);
+    expect(rowVerdict(withTerm('2026-10-09', TODAY), TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', '2026-10-14'), TODAY)).toBe(plain);
+    expect(rowVerdict({ ...row, term: null }, TODAY)).toBe(plain);
+    expect(rowVerdict(withTerm('2026-10-10', TODAY), null)).toBe(plain);
+  });
+
   it('uses the gym’s own spelling of a batch', () => {
     const p = plan([['Riya', '9876543210', '', '', '', 'MORNING 6-8'], ['Amit', '9876500001', '', '', '', 'morning   6-8']], [
       makeMember({ phone: '+919000000000', batch: 'Morning 6-8' }),

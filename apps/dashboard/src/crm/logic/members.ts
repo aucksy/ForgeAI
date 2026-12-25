@@ -78,6 +78,18 @@ export function normalizePhone(dialCodeRaw: string, phoneRaw: string): PhonePart
   return null;
 }
 
+/**
+ * R-1207 line 12: an emergency number as it is saved. A landline with its area code stays as it was typed
+ * ("011 2345 6789" is what a person dials); a mobile becomes E.164; anything else gives null. A 0 with 6, 7 or 8 after it
+ * (080 Bengaluru, 079 Ahmedabad) can be a landline or a mobile, so the text stays too. PURE.
+ */
+export function emergencyNumber(raw: string): string | null {
+  const typed = raw.trim().replace(/\s+/g, ' ');
+  const d = onlyDigits(typed);
+  if (/^0[1-8]\d{9}$/.test(d) || /^91[1-5]\d{9}$/.test(d)) return typed;
+  return normalizePhone(DEFAULT_DIAL_CODE, typed)?.e164 ?? null;
+}
+
 /** Validate a number typed in full including the `+`. Returns cleaned E.164 or null. */
 export function validateE164(raw: string): string | null {
   const trimmed = raw.trim().replace(/[\s()-]/g, '');
@@ -270,7 +282,7 @@ function tidyMemberForm(f: MemberFormDraft) {
     dateOfBirth: f.dateOfBirth.trim() || null,
     address: f.address.trim() || null,
     emergencyName: normalizeName(f.emergencyName) || null,
-    emergencyPhone: f.emergencyPhone.trim() ? (normalizePhone(DEFAULT_DIAL_CODE, f.emergencyPhone)?.e164 ?? f.emergencyPhone) : null,
+    emergencyPhone: f.emergencyPhone.trim() ? (emergencyNumber(f.emergencyPhone) ?? f.emergencyPhone) : null,
     joinedOn: f.joinedOn,
     notes: f.notes.trim() || null,
     batch: normalizeBatch(f.batch),
@@ -349,11 +361,12 @@ export function validateMember(form: MemberFormDraft, today: DateISO): MemberVal
   const emergencyRaw = form.emergencyPhone.trim();
   let emergencyPhone: string | null = null;
   if (emergencyRaw) {
-    const parsed = normalizePhone(DEFAULT_DIAL_CODE, emergencyRaw) ?? null;
-    if (!parsed) {
-      errs.push({ field: 'emergencyPhone', message: 'The emergency number looks wrong. Check it and type it again.' });
-    } else {
-      emergencyPhone = parsed.e164;
+    emergencyPhone = emergencyNumber(emergencyRaw);
+    if (emergencyPhone === null) {
+      errs.push({
+        field: 'emergencyPhone',
+        message: 'This emergency number looks wrong. Type a 10-digit mobile number, or a landline with its area code, like 011 2345 6789.', // member-words
+      });
     }
   }
 

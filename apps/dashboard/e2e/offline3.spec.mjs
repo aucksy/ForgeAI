@@ -2,9 +2,16 @@
 // (printed with this device's own receipt number), adds a new member and checks them in. The page is
 // restarted while still offline: everything is still there, marked "Waiting to send". When the
 // internet is back it all goes by itself, each thing exactly once, and the bar says "All sent".
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 import { addMember, addPlan, expectFitsPhone, open, openMember, see, sell, sheet, startOnlineGym } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+/** R-1207: the note on a receipt whose save is not confirmed. */
+const NOT_SURE = 'Not confirmed yet: the internet dropped while this was saved. The receipt number can still change. Print or send the receipt after this line goes away.';
 
 /** The service worker has kept the panel's page, this device has its copy and its receipt series. */
 async function readyForOffline(page, server, { series = true } = {}) {
@@ -189,6 +196,10 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   await page.getByRole('link', { name: /2026-27\/0002/ }).first().tap();
   await expect(page.getByText('Not confirmed yet: the internet dropped while this was saved.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print' })).toBeDisabled();
+  // R-1207: nor sent. The note says when both come back.
+  await see(page.getByText(NOT_SURE, { exact: true }));
+  await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveCount(0);
+  await page.screenshot({ path: `${DIR}/desk-small-2-offline-receipt-not-sure.png`, animations: 'disabled' });
   await page.goBack();
 
   // A second payment for her is refused while the first is not confirmed (a second receipt for the same cash).
@@ -205,6 +216,13 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   const pays = server.rows('payment').filter((p) => p.amountP === 50_000);
   expect(pays.map((p) => p.receiptNo).sort()).toEqual(['2026-27/0001', '2026-27/0002']);
   expect(timesSent(server, 'payment', pays.find((p) => p.receiptNo === '2026-27/0002').id)).toBe(1);
+
+  // R-1207: its number is sure now: the receipt can be sent and printed.
+  await page.getByRole('link', { name: /2026-27\/0002/ }).first().tap();
+  await see(page.getByRole('link', { name: 'Send on WhatsApp' }), { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Print' })).toBeEnabled(); // still-open: a page, not a form
+  await expect(page.getByText(NOT_SURE, { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: `${DIR}/desk-small-2-offline-receipt-sure.png`, animations: 'disabled' });
 });
 
 test('R-829 offline: the pass company is changed with no internet, and old pass visits keep their company', async ({ page }) => {

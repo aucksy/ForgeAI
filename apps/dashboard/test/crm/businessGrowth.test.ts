@@ -312,7 +312,7 @@ describe('before MettleUp vs since MettleUp', () => {
   it('says it in plain words, only the numbers it has', () => {
     expect(summaryLead(r)).toBe('Since you started MettleUp in March 2026, compared with the months before:');
     expect(summaryLines(r)).toEqual([
-      'Money collected: down 25% a month',
+      'Fees collected: down 25% a month',
       'Active members: up 1 (2 to 3)',
       'Renewals: down from 67% to 50%',
       'Visits per member: up from 2.0 to 2.5 a month',

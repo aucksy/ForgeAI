@@ -172,13 +172,17 @@ export function kindLabel(kind: MessageKind): string {
 function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: DateISO): string[] {
   const hi = hello(v.member.fullName);
   const plan = v.current?.planName ? planWord(v.current.planName) : 'membership';
+  // R-1207: a sentence that names the plan says the last day of THAT plan, not of the plans booked after it.
+  const until = v.coversUntil && v.current ? v.current.endsOn : null;
   const sign = signLine(gym, 'en');
   switch (kind) {
     case 'fees': {
       // desk-day-fixes: "or on UPI" only when the message can carry the UPI lines (a gym with no UPI ID cannot take it).
       const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en');
       return [
-        `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk${upi.length > 0 ? ' or on UPI' : ''}.`,
+        upi.length > 0
+          ? `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk or on UPI.`
+          : `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk.`,
         ...upi,
         sign,
       ];
@@ -186,7 +190,9 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'today' : `on ${formatDay(end)}`;
-      return [`${hi} your ${plan} plan ends ${when}. Renew at the desk to keep training without a break.`, ...renewLines(v, gym, 'en'), sign];
+      // R-1207: the day is the end of all their plans; when that is another plan's day, no plan is named.
+      const ending = v.current?.endsOn === v.coversUntil ? plan : 'membership';
+      return [`${hi} your ${ending} plan ends ${when}. Renew at the desk to keep training without a break.`, ...renewLines(v, gym, 'en'), sign];
     }
     case 'ended': {
       const ended = v.current?.endsOn ? formatDay(v.current.endsOn) : '';
@@ -205,7 +211,7 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
     case 'welcome': {
       const name = gymName(gym);
       const welcome = name ? `welcome to ${name}!` : 'welcome to the gym!';
-      const runs = v.coversUntil ? ` Your ${plan} plan runs till ${formatDay(v.coversUntil)}.` : '';
+      const runs = until ? ` Your ${plan} plan runs till ${formatDay(until)}.` : '';
       return [`${hi} ${welcome}${runs}`, 'See you at the gym.', sign];
     }
     case 'away': {
@@ -228,12 +234,15 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
 function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: DateISO): string[] {
   const hi = helloHi(v.member.fullName);
   const plan = v.current?.planName ? `आपका ${planWord(v.current.planName)} प्लान` : 'आपका प्लान';
+  const until = v.coversUntil && v.current ? v.current.endsOn : null; // R-1207: as in English
   const sign = signLine(gym, 'hi');
   switch (kind) {
     case 'fees': {
       const upi = upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi');
       return [
-        `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर ${upi.length > 0 ? 'या UPI से ' : ''}जमा करें।`,
+        upi.length > 0
+          ? `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`
+          : `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर जमा करें।`,
         ...upi,
         sign,
       ];
@@ -241,7 +250,8 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
     case 'ending': {
       const end = v.coversUntil ?? today;
       const when = v.daysRemaining === 0 ? 'आज' : `${formatDayHi(end)} को`;
-      return [`${hi} ${plan} ${when} ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`, ...renewLines(v, gym, 'hi'), sign];
+      const ending = v.current?.endsOn === v.coversUntil ? plan : 'आपका प्लान';
+      return [`${hi} ${ending} ${when} ख़त्म हो रहा है। बिना ब्रेक ट्रेनिंग जारी रखने के लिए डेस्क पर रिन्यू करें।`, ...renewLines(v, gym, 'hi'), sign];
     }
     case 'ended': {
       const words = v.current?.endsOn
@@ -258,7 +268,7 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
     }
     case 'welcome': {
       const name = gymName(gym);
-      const runs = v.coversUntil ? ` ${plan} ${formatDayHi(v.coversUntil)} तक है।` : '';
+      const runs = until ? ` ${plan} ${formatDayHi(until)} तक है।` : '';
       return [`${hi} ${name ?? 'जिम'} में आपका स्वागत है!${runs}`, 'जिम में मिलते हैं।', sign];
     }
     case 'away': {

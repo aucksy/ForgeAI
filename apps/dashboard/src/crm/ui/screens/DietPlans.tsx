@@ -46,6 +46,7 @@ import * as bodyApi from '../../shop/bodyApi';
 import { errorWords } from '../../shop/logic';
 import { useCrm } from '../../store';
 import { Button, Card, EmptyState, ErrorBanner, PageHeader, Pill, Row, SectionTitle, Sheet, TextField, Toast, TOUCH, color, font, space } from '../kit';
+import { AppReachLine } from '../AppReachLine';
 import { AssignSection, ChoiceRow } from './WorkoutPlans';
 
 /** The line the list, the builder and the member's card show: where the member finds it. */
@@ -180,6 +181,7 @@ export function DietPlansScreen() {
         <p style={quiet}>Loading…</p>
       ) : (
         <>
+          <AppReachLine plans margin={`0 0 ${space.xs}px`} />
           <p style={{ ...quiet, fontSize: 13, margin: `0 0 ${space.lg}px` }}>{MEMBERS_SEE_DIET}</p>
           <Card style={{ marginBottom: space.lg }}>
             <SectionTitle>Plans</SectionTitle>

@@ -47,7 +47,7 @@ import type {
   WorkoutPlan,
   WorkoutPlanDraft,
 } from '../types';
-import { addDays, diffDays, formatDay, isValidDateISO, minDate, todayISO, type DateISO } from '../logic/dates';
+import { addDays, diffDays, formatDay, isValidDateISO, maxDate, minDate, todayISO, type DateISO } from '../logic/dates';
 import { endDateForPlan, freezesOf, isGiftReason, keptFreezes, movedEndDate, moveStartProblem, unpaidForMembership } from '../logic/membership';
 import {
   overDueProblem,
@@ -64,6 +64,7 @@ import { PAID_UPFRONT } from '../logic/selling';
 import { passCompanyOfVisit, passFields, settlePassVisits } from '../logic/passMembers';
 import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
+import { alreadyRewarded, friendMarkIn, friendMarkOf, referralOf } from '../logic/referrals';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
@@ -738,6 +739,13 @@ export class LocalCrmData implements CrmData {
         };
         db.memberships.push(membership);
         result.memberships += 1;
+        // R-1207 line 4: an archived member with a new plan that still runs may come back (logic/importSave.ts decides).
+        if (member.archived && term.endsOn >= today) {
+          const came = (result.cameWithPlan ??= []);
+          const there = came.find((c) => c.id === member.id);
+          if (there) there.startsOn = maxDate(there.startsOn, term.startsOn);
+          else came.push({ id: member.id, fullName: member.fullName, startsOn: term.startsOn });
+        }
         if (term.paidP > 0) {
           db.payments.push({
             id: newId(),
@@ -953,6 +961,8 @@ export class LocalCrmData implements CrmData {
       if (onlyIfOpen && enquiry.status !== 'open') {
         throw new Error('ALREADY_DONE: Another desk already approved or declined this request.');
       }
+      // R-1207 (D18): the first answer about a friend's thank-you counts; a second desk never writes over it.
+      if (rest.referral?.rewardGiven && referralOf(enquiry)?.rewardGiven) rest.referral = enquiry.referral;
       Object.assign(enquiry, rest, { updatedAt: this.now() });
       return { ...enquiry };
     });
@@ -1036,6 +1046,10 @@ export class LocalCrmData implements CrmData {
       // newest records): its mark is in the notes already, so the days are not added a second time.
       const mark = markInReason(reason);
       if (mark && (membership.notes ?? '').includes(mark)) return { ...membership };
+      // R-1207 (D18): a friend's thank-you that another desk gave, or answered, a second ago: no day is added again.
+      const friend = friendMarkIn(reason);
+      const e = friend ? db.enquiries.find((x) => friendMarkOf(x.id) === friend && referralOf(x)?.memberId === membership.memberId) : undefined;
+      if (e && (referralOf(e)?.rewardGiven || alreadyRewarded(db.memberships, db.enquiries, membership.memberId, e))) return { ...membership };
       // Gym plans and PT packs run side by side (logic/pt.ts), so they never block each other. Only a
       // later GYM plan blocks a gym plan. A PT pack is never blocked: packs may overlap (sessions are
       // counted per pack and used oldest first), and extending an old pack under a new one is exactly

@@ -362,7 +362,7 @@ for (const look of LOOKS) {
       const said = pay.getByText('The internet dropped while saving', { exact: false });
       await see(said, { timeout: 25_000 });
       await expect(said).toContainText('Don\'t take this payment again');
-      await expect(pay.getByText('has no dues', { exact: false })).toHaveCount(0);
+      await expect(pay.getByText('owes nothing now', { exact: false })).toHaveCount(0);
       await shot(page, look, 'payment-dropped', said);
       // It is sent once, by itself, when the internet is back.
       await pay.getByRole('button', { name: 'Close' }).tap();

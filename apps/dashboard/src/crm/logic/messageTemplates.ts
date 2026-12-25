@@ -388,6 +388,16 @@ export function templatesIn(group: TemplateGroup): Template[] {
   return TEMPLATES.filter((t) => t.group === group);
 }
 
+/** R-1207 (D36): the messages the page offers. "Couple and family" only when a sale can give its discount (`family`). PURE. */
+export function readyTemplates(group: TemplateGroup, family: boolean): Template[] {
+  return templatesIn(group).filter((t) => family || t.id !== 'family');
+}
+
+/** R-1207 (D36): the message an address opens, by the same rule. PURE. */
+export function readyTemplateById(id: string | null | undefined, family: boolean): Template | null {
+  return id === 'family' && !family ? null : templateById(id);
+}
+
 // ---------------------------------------------------------------- filling the blanks
 
 /** What the boxes hold, by slot key. A choice's own words sit under `<key>.other`; a discount's unit under `<key>.unit`. */

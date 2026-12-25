@@ -13,6 +13,8 @@ import {
   composeWords,
   fillWords,
   missingSlots,
+  readyTemplateById,
+  readyTemplates,
   slotWords,
   templateById,
   templatesIn,
@@ -91,6 +93,18 @@ describe('the ready messages', () => {
       // The Hindi is Devanagari, not Hinglish.
       expect(t.hi.body, t.id).toMatch(/[ऀ-ॿ]/);
     }
+  });
+
+  it('the message "Couple and family" is hidden until a sale can give the discount', () => {
+    const offers = readyTemplates('offers', false).map((t) => t.id);
+    expect(offers).toHaveLength(5);
+    expect(offers).not.toContain('family');
+    expect(readyTemplates('offers', true)).toHaveLength(6);
+    for (const group of ['news', 'events', 'personal'] as const) expect(readyTemplates(group, false)).toEqual(templatesIn(group));
+    expect(readyTemplateById('family', false)).toBeNull();
+    expect(readyTemplateById('family', true)?.id).toBe('family');
+    for (const id of ['birthday', 'festival-offer']) expect(readyTemplateById(id, false)?.id).toBe(id);
+    for (const id of [null, undefined, 'nothing']) expect(readyTemplateById(id, false)).toBeNull();
   });
 
   it('offers and events are the capped kinds; gym news never is', () => {
