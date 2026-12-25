@@ -145,6 +145,37 @@ const queued = (): { kind: string; item_id: string; attempts: number; next_try_a
 const T = Date.UTC(2026, 9, 1, 6);
 const DAY = 86_400_000;
 
+/** What the exercise page shows: the total of each workout (newest first), the bests and the record log. */
+async function shown(name: string): Promise<{ totals: number[]; bests: Record<string, number>; log: string[] }> {
+  const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
+  const id = exerciseId(name);
+  const ov = (await getExerciseOverview(id))!;
+  return {
+    totals: ov.history.map((x) => x.volumeKg),
+    bests: Object.fromEntries(ov.records.bests.map((b) => [b.kind, b.value])),
+    log: db
+      .all<{ kind: string; value: number }>('SELECT kind, value FROM personal_records WHERE exercise_id = ? ORDER BY date_iso, kind', [id])
+      .map((r) => `${r.kind} ${r.value}`),
+  };
+}
+const countings = (name: string): (string | null)[] =>
+  db
+    .all<{ m: string | null }>('SELECT s.load_mode AS m FROM set_entries s JOIN workout_sessions w ON w.id = s.session_id WHERE s.exercise_id = ? ORDER BY w.started_at, s.set_number', [exerciseId(name)])
+    .map((r) => r.m);
+
+/** The first phone sends its copy. */
+async function send(server: FakeServer, at: number): Promise<void> {
+  const sync = await signIn(server);
+  await sync.scanCopy(() => at);
+  expect((await sync.drainCopy(() => at)).left).toBe(0);
+}
+async function newPhone(server: FakeServer, at: number): Promise<typeof import('@/cloud/copySync')> {
+  await phone({ member: { ...MEMBER, name: 'New Phone' } });
+  const sync = await signIn(server);
+  expect((await sync.bringBackCopy(() => at)).ok).toBe(true);
+  return sync;
+}
+
 beforeEach(() => {
   vi.resetModules();
 });
@@ -1228,37 +1259,6 @@ describe('a restore keeps the counting of an own exercise', () => {
     );
     if (counting !== 'one') await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(id, counting);
     return id;
-  }
-
-  /** What the exercise page shows: the total of each workout (newest first), the bests and the record log. */
-  async function shown(name: string): Promise<{ totals: number[]; bests: Record<string, number>; log: string[] }> {
-    const { getExerciseOverview } = await import('@/tracker/services/exerciseStats');
-    const id = exerciseId(name);
-    const ov = (await getExerciseOverview(id))!;
-    return {
-      totals: ov.history.map((x) => x.volumeKg),
-      bests: Object.fromEntries(ov.records.bests.map((b) => [b.kind, b.value])),
-      log: db
-        .all<{ kind: string; value: number }>('SELECT kind, value FROM personal_records WHERE exercise_id = ? ORDER BY date_iso, kind', [id])
-        .map((r) => `${r.kind} ${r.value}`),
-    };
-  }
-  const countings = (name: string): (string | null)[] =>
-    db
-      .all<{ m: string | null }>('SELECT s.load_mode AS m FROM set_entries s JOIN workout_sessions w ON w.id = s.session_id WHERE s.exercise_id = ? ORDER BY w.started_at, s.set_number', [exerciseId(name)])
-      .map((r) => r.m);
-
-  /** The first phone sends its copy. */
-  async function send(server: FakeServer, at: number): Promise<void> {
-    const sync = await signIn(server);
-    await sync.scanCopy(() => at);
-    expect((await sync.drainCopy(() => at)).left).toBe(0);
-  }
-  async function newPhone(server: FakeServer, at: number): Promise<typeof import('@/cloud/copySync')> {
-    await phone({ member: { ...MEMBER, name: 'New Phone' } });
-    const sync = await signIn(server);
-    expect((await sync.bringBackCopy(() => at)).ok).toBe(true);
-    return sync;
   }
 
   it('own as typed, library per side: 100 kg x 10 stays 1,000 kg (not 2,000) in history and records', async () => {

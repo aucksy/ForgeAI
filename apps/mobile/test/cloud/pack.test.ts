@@ -21,6 +21,7 @@ import {
   MAX_PACKED_CHARS,
   measurementId,
   packBodyWeight,
+  packCounting,
   packExercise,
   packFolder,
   packHash,
@@ -34,6 +35,7 @@ import {
   splitMeasurementId,
   trimEnd,
   unpackBodyWeight,
+  unpackCounting,
   unpackExercise,
   unpackFolder,
   unpackPrefs,
@@ -253,5 +255,27 @@ describe("F438 part B: the 'rfrom' item (routines saved from a workout)", () => 
     } as never);
     expect(res.skipped).toEqual([]);
     expect(JSON.parse(meta.get('routine_from_workout_v1') ?? '{}')).toEqual({ v: 1, r: { 'routine-a': '2026-12-14' } });
+  });
+});
+
+describe("R-1330: the 'count' item (how library exercises count and are logged)", () => {
+  it('there and back, sorted by exercise, empty last places dropped', () => {
+    const text = packCounting([[1, 'c:lateral_raise', null, 'weighted'], [50, 'c:dumbbell_curl', 'one', null], [70, 'c:push_up', null, null]]);
+    expect(text).toBe('[1,[50,"c:dumbbell_curl","one"],[1,"c:lateral_raise",null,"weighted"],[70,"c:push_up"]]');
+    expect(packCounting(unpackCounting(text)!)).toBe(text);
+  });
+
+  it('a place that this version does not know stays', () => {
+    const text = '[1,[50,"c:dumbbell_curl","one",null,7]]';
+    expect(packCounting(unpackCounting(text)!)).toBe(text);
+  });
+
+  it('an older app never reads it as rest times', () => {
+    expect(unpackPrefs(packCounting([[1, 'c:dumbbell_curl', 'one']]))).toBeNull();
+  });
+
+  it('negative: a row without a time or a library exercise is left out; a damaged text is no list', () => {
+    expect(unpackCounting('[1,["c:a","one"],[5,"x:own-1","one"],[5,"c:"],[5],7,[5,"c:b","one"]]')).toEqual([[5, 'c:b', 'one']]);
+    for (const bad of ['not json', '{}', '[2,[5,"c:b","one"]]', '[["c:b",90]]', '[]']) expect(unpackCounting(bad), bad).toBeNull();
   });
 });

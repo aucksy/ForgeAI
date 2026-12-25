@@ -259,3 +259,18 @@ describe('retries and errors', () => {
     expect(classifyCopyError(null)).toBe('offline');
   });
 });
+
+describe('R-1330: the list of how library exercises count', () => {
+  const mine = (id: string, data: string): LocalItem => ({ kind: 'p', id, data, hash: packHash(data), guess: 0 });
+  const theirs = (id: string, data: string): ServerItem => ({ kind: 'p', id, v: 1, data, editedAt: 5 });
+  const merge = (id: string) => planMerge([theirs(id, '[1,"theirs"]')], [mine(id, '[1,"mine"]')], [st(id, '[1,"mine"]', 900, 'p')], packHash, NOW);
+
+  it('comes in when it differs, also when the one of this phone is newer: the two are joined, so nothing is lost', () => {
+    expect(merge('count').apply).toEqual([{ kind: 'p', id: 'count', data: '[1,"theirs"]', editedAt: 5 }]);
+  });
+
+  it('still works: newer rest times of this phone are never replaced', () => {
+    expect(merge('all').apply).toEqual([]);
+    expect(merge('all').keptLocal).toBe(1);
+  });
+});
