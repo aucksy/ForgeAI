@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ImportTermItem, RecordPaymentInput } from '../../src/crm/data/adapter';
-import { CloudCrmData, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { CloudCrmData, STUCK_CANCEL_WORDS, STUCK_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
 import { IMPORT_NOT_FINISHED_WORDS, isMoneyPush, memoryOutbox, waitingList, waitingSummary, type OutboxItem } from '../../src/crm/data/outbox';
 import { waitingRowWords } from '../../src/crm/ui/offline';
@@ -199,7 +199,7 @@ describe('a cancelled receipt that got no answer', () => {
     await g.desk.importTerms([FOUR[0]], 'imp-1');
     const p = g.server.list<Payment>('payment')[0];
     g.server.down = true;
-    await expect(g.desk.voidPayment(p.id, 'Typed twice')).rejects.toThrow(STUCK_WORDS);
+    await expect(g.desk.voidPayment(p.id, 'Typed twice')).rejects.toThrow(STUCK_CANCEL_WORDS);
     g.server.down = false;
     return { ...g, p };
   }

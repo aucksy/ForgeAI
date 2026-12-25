@@ -394,6 +394,10 @@ export const STILL_SENDING_WORDS =
 export const STUCK_WORDS =
   "The internet dropped while saving, so it may not have gone through yet. It is kept on this device and sent when the internet is back. Don't take this payment again: it shows on the member's page.";
 
+/** The same for the cancel of a receipt (R-1261): no money was taken, so there is nothing to say about taking it again. */
+export const STUCK_CANCEL_WORDS =
+  'The internet dropped while saving, so this receipt may not be cancelled yet. Your cancel is kept on this device and sent when the internet is back.';
+
 /** Step 3: IndexedDB refused to keep it (a full or blocked browser). Nothing was taken. */
 export const NOT_KEPT_WORDS =
   "Nothing was saved: this device is out of space. Free up space, or try again when the internet is back.";
@@ -1224,7 +1228,7 @@ export class CloudCrmData implements CrmData {
       if (await this.changeOutbox((doc) => ({ ...doc, items: [...doc.items, item] }))) {
         // The internet is most likely gone: the bar says so at once.
         if (isOffline(last) && this.offlineSince === null) this.offlineSince = this.now();
-        throw new Error(STUCK_WORDS);
+        throw new Error(changes.some((c) => c.k === 'payment' && (c.d as Payment | null)?.voided) ? STUCK_CANCEL_WORDS : STUCK_WORDS);
       }
     }
     // R-1261: a stopped import is undone and done again by hand (its page says so), so it never sends itself later, and it

@@ -2,9 +2,15 @@
 // (printed with this device's own receipt number), adds a new member and checks them in. The page is
 // restarted while still offline: everything is still there, marked "Waiting to send". When the
 // internet is back it all goes by itself, each thing exactly once, and the bar says "All sent".
+import { mkdirSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-import { addMember, addPlan, expectFitsPhone, open, openMember, sell, sheet, startOnlineGym } from './support.mjs';
+import { addMember, addPlan, expectFitsPhone, open, openMember, see, sell, sheet, startOnlineGym } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+const shot = (page, name) => page.screenshot({ path: `${DIR}/r1261-cancel-${name}.png` });
 
 /** The service worker has kept the panel's page, this device has its copy and its receipt series. */
 async function readyForOffline(page, server, { series = true } = {}) {
@@ -205,4 +211,41 @@ test('J34d a payment whose save got no answer: kept, not printable yet, never ta
   const pays = server.rows('payment').filter((p) => p.amountP === 50_000);
   expect(pays.map((p) => p.receiptNo).sort()).toEqual(['2026-27/0001', '2026-27/0002']);
   expect(timesSent(server, 'payment', pays.find((p) => p.receiptNo === '2026-27/0002').id)).toBe(1);
+});
+
+test('J34e R-1261 a cancelled receipt whose save got no answer: it waits as a cancel, no money, and arrives by itself', async ({ page }) => {
+  const { openApp } = await import('./support.mjs');
+  const server = await openApp(page);
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', joining: '0', months: '1' });
+  await addMember(page, { name: 'Asha Verma', phone: '98290 11111' });
+  await sell(page, { received: '500' });
+
+  // The internet drops for saving only.
+  server.dropAfterCalls('crm_push', 0);
+  await page.getByRole('main').getByRole('button', { name: 'Cancel receipt' }).first().tap();
+  const c = sheet(page, 'Cancel this receipt?');
+  await c.getByLabel('Reason').fill('Typed twice');
+  await c.getByRole('button', { name: 'Cancel receipt' }).tap();
+  await see(c.getByText('The internet dropped while saving, so this receipt may not be cancelled yet. Your cancel is kept on this device and sent when the internet is back.'), { timeout: 20_000 });
+  await expect(c).not.toContainText('take this payment again');
+  await expectFitsPhone(page, 'the cancel of a receipt got no answer');
+  await shot(page, 'said');
+  await c.getByRole('button', { name: 'Keep it' }).tap();
+
+  // The list of what waits calls it a cancel, not money that was taken here.
+  await page.getByRole('button', { name: 'See what is waiting' }).tap();
+  const list = page.getByRole('list', { name: 'Waiting to send from this device' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByRole('listitem')).toContainText('Cancel of receipt 2026-27/0001, \u20b9500 (not confirmed yet)');
+  await expectFitsPhone(page, 'the waiting list with a cancel');
+  await shot(page, 'waits');
+
+  // The internet is back: the cancel goes by itself, once, and nothing else of the receipt changes.
+  const before = server.rows('payment')[0];
+  server.reconnect();
+  await see(page.getByText('All sent. Everything saved on this device is now online.'), { timeout: 25_000 });
+  expect(server.rows('payment').map((p) => [p.receiptNo, p.amountP, p.voided, p.voidReason, p.collectedByName])).toEqual([['2026-27/0001', 50_000, true, 'Typed twice', before.collectedByName]]);
+  await see(page.getByRole('main').getByText('Cancelled: Typed twice'));
+  await shot(page, 'arrived');
 });
