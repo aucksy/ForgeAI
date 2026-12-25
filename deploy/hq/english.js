@@ -107,7 +107,11 @@ export function namesFor(source) {
       if (!/\d|\.\.\./.test(name) && !inTitle) names.add(name);
     }
   }
-  return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${[...names].join(' | ')}`;
+  // "Save" is inside "Save details", so the longer name says it too: each name stands one time only.
+  const all = [...names, ...arts.map((a) => a.title)];
+  const inLonger = (name) => all.some((x) => x !== name && ` ${x.replace(/[()"]/g, ' ')} `.includes(` ${name} `));
+  const said = [...names].filter((name) => !inLonger(name));
+  return `Topics: ${arts.map((a) => a.title).join('; ')}.\nNames: ${said.join(' | ')}`;
 }
 
 /** Gemini's instructions: englishPrompt.js, then the name list. PURE. */
