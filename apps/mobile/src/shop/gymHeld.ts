@@ -6,7 +6,7 @@ import { createContext, useContext } from 'react';
 
 import { useHeldValue } from '@/lib/useHeldValue';
 
-import type { GymPartKey } from './gymReady';
+import type { GymPartKey, LateStore } from './gymReady';
 
 export interface GymReadyApi {
   report: (key: GymPartKey, answered: boolean) => void;
@@ -21,6 +21,10 @@ export interface GymReadyApi {
   newVisit: () => void;
   /** +1 at each `newVisit()`: the parts read again. */
   look: number;
+  /** Shop or Leaderboard is open: nothing that changes now is seen. */
+  away: boolean;
+  /** What stands under "Check in" (gymLate.tsx). */
+  late: LateStore;
 }
 
 export const GymReadyContext = createContext<GymReadyApi | null>(null);
@@ -43,4 +47,17 @@ export function useGateHeld(has: boolean, now = false): boolean {
   const gate = useContext(GymReadyContext);
   const held = useHeldValue(has, { open: gate?.open ?? false, now: now || !has || (gate?.now ?? true) });
   return has && held;
+}
+
+/**
+ * R-1287: where a part about money stands. It shows as soon as it has something: 'card' = in the membership card, when it
+ * was there in time; 'below' = under "Check in", when it came after the page was drawn (also after a tap on a push).
+ */
+export function useMoneyPlace(has: boolean): 'card' | 'below' | 'none' {
+  const gate = useContext(GymReadyContext);
+  // After a tap on a push the picture counts as drawn from its first moment: "Check in" stays there too.
+  const drawn = gate != null && (gate.open || (gate.ready && gate.now));
+  const inCard = useHeldValue(has, { open: drawn, now: !has || (gate?.away ?? true) });
+  if (!has) return 'none';
+  return inCard ? 'card' : 'below';
 }

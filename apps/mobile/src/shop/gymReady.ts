@@ -12,6 +12,36 @@ export type GymReadyKey = (typeof GYM_READY_KEYS)[number];
 export const GYM_LATE_KEYS = ['plan', 'report', 'pay'] as const;
 export type GymPartKey = GymReadyKey | (typeof GYM_LATE_KEYS)[number];
 
+/** The parts about money: a late one never waits, it shows under "Check in" (gymLate.tsx). In their order there. */
+export const GYM_MONEY_KEYS = ['plan', 'pay'] as const;
+export type LateKey = (typeof GYM_MONEY_KEYS)[number];
+
+export interface LateStore {
+  /** null = this part is not late any more. */
+  set: (key: LateKey, node: unknown) => void;
+  parts: () => [LateKey, unknown][];
+  onChange: (f: () => void) => () => void;
+}
+
+/** What stands under "Check in" now. One for each gate. */
+export function lateStore(): LateStore {
+  const held = new Map<LateKey, unknown>();
+  const looks = new Set<() => void>();
+  return {
+    set: (key, node) => {
+      if ((held.get(key) ?? null) === node) return;
+      if (node == null) held.delete(key);
+      else held.set(key, node);
+      for (const f of [...looks]) f();
+    },
+    parts: () => GYM_MONEY_KEYS.filter((k) => held.has(k)).map((k) => [k, held.get(k)]),
+    onChange: (f) => {
+      looks.add(f);
+      return () => void looks.delete(f);
+    },
+  };
+}
+
 /** The longest wait (R-1287, was 4000): then the page shows what it has; a card that comes later waits for the next visit. */
 export const GYM_READY_CAP_MS = 1500;
 /** Before it nothing stands there: a gym that answers at once shows no loading row. */

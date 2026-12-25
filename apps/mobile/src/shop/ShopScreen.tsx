@@ -59,6 +59,7 @@ import { LeaderboardCard } from './LeaderboardCard';
 import { readGymHours, syncGymHours } from './gymTimingsSync';
 import type { GymHours } from '@forgeai/theme';
 import { bagBadgeCount, cardPriceText, displayName, isOutOfStock } from './money';
+import { GymLateMoney } from './gymLate';
 import { MembershipCard } from './MembershipCard';
 import { OfferCard } from './OfferCard';
 import { ProductPicture } from './ProductPicture';
@@ -388,6 +389,8 @@ function GymShop({ link }: { link: GymLink }) {
                 onPress={() => router.push('/scan')}
               />
             </View>
+            {/* R-1287: "Renew my plan" or a fee that came after the page was drawn: at once, and "Check in" stays. */}
+            <GymLateMoney />
             {/* R-549 (owner, 14 Nov 2026): ONE "Message your gym" row: to the gym (0069) or a trainer (0053, R-505 paid plan only). */}
             <GymTalkRow link={link} refreshKey={pulls} />
             {/* R-120: the diet plan the trainer sent (only once one has come). Plans switched off: nothing to wait for. */}

@@ -11,6 +11,7 @@
  * - useReportReady(key, ready): each part calls it with `true` after its answer (shown, hidden or failed) and `false`
  *   while it reads again. Outside a gate it does nothing (the cards are used on other screens too).
  * - useGateHeld(has): is this card there or not. A card whose content is gone goes at once.
+ * - useMoneyPlace(has): "Renew my plan" and a fee never wait: a late one shows under "Check in" (gymLate.tsx).
  * The rules (the keys and the limits) are pure, in gymReady.ts. Shared code: Android and iPhone alike.
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -20,9 +21,9 @@ import { useVisit } from '@/lib/useVisit';
 import { color, space, type } from '@/theme/tokens';
 
 import { GymReadyContext, useGateHeld, type GymReadyApi } from './gymHeld';
-import { GYM_READY_WORDS, gymGate, onGymTap, takeGymTap, type GymGate, type GymGateState, type GymPartKey, type GymReadyKey } from './gymReady';
+import { GYM_READY_WORDS, gymGate, lateStore, onGymTap, takeGymTap, type GymGate, type GymGateState, type GymPartKey, type GymReadyKey } from './gymReady';
 
-export { useGateHeld, useGymLook, useGymPageShown } from './gymHeld';
+export { useGateHeld, useGymLook, useGymPageShown, useMoneyPlace } from './gymHeld';
 
 interface GateProps {
   gymCode: string;
@@ -66,7 +67,8 @@ function GymGateView({ refreshKey = 0, hidden = false, children }: GateProps) {
   const forget = useCallback((key: GymPartKey) => gate.current?.forget(key), []);
   const { ready, loading, open } = st;
   const now = st.now || hidden;
-  const api = useMemo<GymReadyApi>(() => ({ report, forget, ready, open, now, newVisit, look }), [report, forget, ready, open, now, newVisit, look]);
+  const [late] = useState(lateStore);
+  const api = useMemo<GymReadyApi>(() => ({ report, forget, ready, open, now, newVisit, look, away: hidden, late }), [report, forget, ready, open, now, newVisit, look, hidden, late]);
 
   return (
     <GymReadyContext.Provider value={api}>

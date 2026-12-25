@@ -36,7 +36,7 @@
 | 12 | Gym tab: the text "Loading your gym…" | Up to 4 seconds, and again after Leaderboard or Shop | At most 1.5 seconds, only when the page is not ready after 0.3 seconds, and not again when you come back | A shorter wait |
 | 13 | Gym tab: a second line "Loading…" above the parts | Shows at the first visit together with "Loading your gym…" | This second line goes away; "Loading your gym…" stays | It says the same thing twice |
 | 14 | Gym tab: the line "No internet. As of …" | Shows for a moment at each visit, also with internet | Shows only when the gym cannot be reached. Same words | It was not true, and it moved "Check in" |
-| 15 | Gym tab: a card that arrives late (busy hours, machine tip, offer, bring a friend, diet plan, messages; "Renew my plan" and "Pause my plan", the gym's request for a report, a payment) | Comes in at once and pushes "Check in" | Shows at your next visit, or when you pull the page down. After a tap on a push of the gym it shows in that visit | "Check in" does not move |
+| 15 | Gym tab: a card that arrives late (busy hours, machine tip, offer, bring a friend, diet plan, messages; the gym's request for a report; "Renew my plan", "Pause my plan" and a payment) | Comes in at once and pushes "Check in" | Shows at your next visit, or when you pull the page down. After a tap on a push of the gym it shows in that visit. "Renew my plan" and a payment never wait: a late one shows at once, right under "Check in" | "Check in" does not move |
 | 16 | Gym tab, first visit with a weak signal | "Check in" can stand alone, then your membership pushes it down | A grey card holds the place of your membership | "Check in" is never alone first |
 | 17 | Second part: finish page | "Update routine?" opens while the page still moves | It opens when the page is still (1.2 seconds) | No tap on the wrong thing |
 | 18 | Second part: empty workout | "Add your first exercise" shows for a moment, then your exercises | Your exercises are there when the page opens | One move |
@@ -61,7 +61,7 @@ One new text (number 3). One text goes away (number 13). One text shows less oft
 |---|---|---|---|---|
 | The gym sets the workout of the day | The member | The card on the Workout tab | No message, as today | At his next visit to the tab |
 | The gym adds a member's number | The member | "Iron Gym added you as a member." with Join | On the Workout tab, as today | At once |
-| The desk asks for a payment | The member | The payment part on the Gym tab | Push, as today | After a tap on the push at once; else at his next visit |
+| The desk asks for a payment | The member | The payment part on the Gym tab | Push, as today | At once: in the membership card, or right under "Check in" when it comes late |
 | The gym answers a message | The member | The number on the Gym tab and the push, as today | As today | As today |
 | The member checks in | The front desk | The check-in list, as today | As today | As today |
 

@@ -300,6 +300,11 @@ export function planRequestButtons(a: PlanRequestsAnswer | null, hasCurrentPlan:
   return { pause: hasCurrentPlan && !waiting('freeze'), renew: a.plans.length > 0 && !waiting('renew') };
 }
 
+/** The part has something to show: a button, a request that waits, or the desk's answer. PURE. */
+export function planPanelShows(a: PlanRequestsAnswer, buttons: { pause: boolean; renew: boolean }): boolean {
+  return a.ok && (a.requests.length > 0 || buttons.pause || buttons.renew);
+}
+
 /**
  * R-917: "No plan yet" on the plan card: the gym's list knows the member, but no plan ran, runs or waits,
  * and they do not train on a pass. PURE.

@@ -297,7 +297,8 @@ With nothing kept, each waits for its answer or the limit.
 `src/shop/MembershipCard.tsx`. What stands in the place is decided by the new pure `membershipPlace({ shown, answered, gateOpen, sinceAskMs, offline }): { card: 'grey' | 'real' | 'none'; ageLine: 'none' | 'empty' | 'words' }` in `src/shop/membershipPlace.ts`:
 - **Nothing kept and the gym has not answered when the gate opens:** a grey card stands in its place (`Skeleton`, 100 % wide, 176 high, `radius.lg`, `marginBottom: space.md`, test id `membership-wait`). For that visit the wrapper keeps `minHeight: 176`, so a shorter real card does not pull "Check in" up. When the read fails with nothing kept, the place goes, as today.
 - **The age line "No internet. As of …":** today it shows on each visit until the gym answers, also with internet. Now its place is kept empty (one caption line high, not read aloud) while the kept answer is on screen, for the whole visit. The words come into that place when the read fails for lack of internet or after `AGE_LINE_MS`; they go when the gym answers.
-- **`PlanRequestPanel`, `GymReportPanel`, `MembershipPayPanel`:** each uses `useGateHeld` on "has something to show". A late one shows at the next visit, after a pull, or at once after a tap on a gym notification and after `renewAsked`.
+- **`GymReportPanel`** uses `useGateHeld` on "has something to show": a late one shows at the next visit, after a pull, or at once after a tap on a gym notification.
+- **`PlanRequestPanel` ("Pause my plan", "Renew my plan", a request) and `MembershipPayPanel` (a fee) never wait** (changed on 26 Dec 2026: they are money, and often the reason why the member opens the tab). New `useMoneyPlace(has): 'card' | 'below' | 'none'` in `gymHeld.ts`. In time: in the membership card, as today. Late, also after a tap on a gym notification: at once, in a card "My membership" right under "Check in" (new `src/shop/gymLate.tsx`: `GymLate` and `GymLateMoney`, test id `gym-late-money`), the plan before the fee. The next visit's picture puts them back into the membership card. The part itself stays in its place in the tree, so what it knows and an open sheet are kept. A place kept from the last known state was not taken: a first fee has no last state, and a kept place would stand empty for a member who has paid.
 
 ## 7. Measuring (F0)
 
@@ -421,7 +422,7 @@ The scan (`openspec_guard.py --impact`) ran on 25 Dec 2026 after the repair: 0 n
 | Gym sets the workout of the day | Member | The card on the Workout tab | No message, as today | Next visit to the tab, after the answer |
 | Gym adds the member's number | Member | "Iron Gym added you as a member." with Join | On the Workout tab, as today | At once, when the check has answered |
 | Gym answers a message | Member | The number on the Gym tab | Push, as today | As today |
-| Desk asks for a payment | Member | The pay panel on "My membership" | Push, as today | After a tap on the push within 4 s; else at the next visit |
+| Desk asks for a payment | Member | The pay panel on "My membership" | Push, as today | At once on the visit that he makes: in the card, or under "Check in" when it comes late |
 | Member checks in | Front desk | The list of check-ins | As today | As today |
 
 ## 11. Truth and refresh

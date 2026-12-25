@@ -112,7 +112,7 @@ After "Resume workout", a set SHALL show no suggested number, and a set with an 
 - **THEN** the numbers of her previous workout show, without waiting for a suggestion
 
 ### Requirement: Nothing moves above what the member reads
-After the first view, a card that comes late SHALL wait for the next visit to the page. Coming back to the tab SHALL count as a visit; coming back to the app SHALL count as a visit after 60 seconds or more. A card that is ready within the first picture of a visit SHALL show in that visit. A new number or text of a card on screen SHALL change in its place. The answer to a tap, a stopped backup, a verified membership, "added you as a member", a failed save and an error SHALL show at once.
+After the first view, a card that comes late SHALL wait for the next visit to the page. Coming back to the tab SHALL count as a visit; coming back to the app SHALL count as a visit after 60 seconds or more. A card that is ready within the first picture of a visit SHALL show in that visit. A new number or text of a card on screen SHALL change in its place. The answer to a tap, a stopped backup, a verified membership, "added you as a member", a failed save, an error, a fee to pay and "Renew my plan" SHALL show at once.
 
 #### Scenario: A late notice
 - **WHEN** "What's new" is ready 2 seconds after the tab is shown
@@ -215,9 +215,14 @@ The Gym tab SHALL show the kept plan, hours, diet and offer at once and refresh 
 - **WHEN** a member opens the Gym tab for the first time and the gym has not answered after 1.5 seconds
 - **THEN** a grey card holds the place of the membership above "Check in", and the membership comes into that place
 
-#### Scenario: Pause, renew, report and pay come late
-- **WHEN** one of these parts answers after the page is shown
-- **THEN** "Check in" does not move, and the part shows at the next visit or after a pull to refresh
+#### Scenario: A fee or "Renew my plan" comes late
+- **WHEN** a member opens the Gym tab on slow internet and the fee or "Renew my plan" arrives after 3 seconds
+- **THEN** the member sees it on this visit, right under "Check in", and "Check in" does not move
+- **AND** at the next visit it stands in the membership card
+
+#### Scenario: The gym's request for a report comes late
+- **WHEN** the gym's request for a workout report arrives after the page is shown
+- **THEN** "Check in" does not move, and the request shows at the next visit or after a pull to refresh
 
 #### Scenario: A tap on a gym notification
 - **WHEN** a member taps a push of the gym, for example about a payment

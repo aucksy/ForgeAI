@@ -160,7 +160,7 @@ describe('a card of the Gym tab', () => {
 
 describe('each part above and under "Check in" uses it', () => {
   const read = (f: string): string => readFileSync(path.resolve(__dirname, '../../src', f), 'utf8');
-  it.each(['GymHoursRow', 'GymBusyCard', 'MachineTipCard', 'OfferCard', 'BringFriendCard', 'GymTalkRow', 'PlanRequestPanel', 'GymReportPanel', 'PayPanel'])('%s', (f) => {
+  it.each(['GymHoursRow', 'GymBusyCard', 'MachineTipCard', 'OfferCard', 'BringFriendCard', 'GymTalkRow', 'GymReportPanel'])('%s', (f) => {
     const s = read(`shop/${f}.tsx`);
     expect(s).toMatch(/const held = useGateHeld\(/);
     expect(s).toMatch(/!held\) return null;/);
