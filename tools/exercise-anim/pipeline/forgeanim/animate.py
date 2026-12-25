@@ -24,6 +24,7 @@ from . import props as P
 from . import muscles as MU
 from . import look
 from . import props_other as PO
+from . import arc
 
 MIRROR = Vector((-1, 1, 1))
 # recipe prop type -> (builder, recipe keys passed through) for props_other.py (13 Nov 2026)
@@ -132,6 +133,10 @@ class Clip:
                 continue
             if p["type"] == "dumbbell":
                 self.props[name] = P.dumbbell("FA_" + name)
+                if p.get("lead"):
+                    # one dumbbell per hand that LEADS it (25 Dec 2026, curls): "db_L", "db_R" (one alone = the other hand is
+                    # empty); its way and the turn of the palm stand in the pose, see arc.py
+                    self.lever = p; self.lever_ob = self.props[name]; self.hand_obs = {**getattr(self, "hand_obs", {}), name[-1]: self.props[name]}
             elif p["type"] == "ez_bar":
                 # "bar": {"type": "ez_bar", "plates": [0.2]}: hands on the angled grips (props.EZ_GRIPS) (13 Nov 2026)
                 kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("plates", "plate_t", "sleeve")}
@@ -285,7 +290,11 @@ class Clip:
                 out[k] = {"depth": va["depth"] + (vb["depth"] - va["depth"]) * u, "knee": va["knee"] + (vb["knee"] - va["knee"]) * ur}
             elif k == "lever":
                 out[k] = {"pole": lerp(va["pole"], vb["pole"], u)}
-                if "at" in va:
+                if "pivot" in va:   # a curl: round the elbow (arc.py)
+                    out[k] = arc.swing(va, vb, u)
+                    if "R" in va or "R" in vb:
+                        out[k]["R"] = arc.swing(arc.side(va, "R"), arc.side(vb, "R"), u)
+                elif "at" in va:
                     out[k]["at"] = lerp(va["at"], vb["at"], u)   # a leading bar moves on a straight line
                 elif "deg" in va:
                     out[k]["deg"] = va["deg"] + (vb["deg"] - va["deg"]) * u
@@ -373,13 +382,15 @@ class Clip:
                 ft.rotation_quaternion = Euler([math.radians(a) for a in f["rot"]], "XYZ").to_quaternion() @ self.foot_rest[s]
         R.update()
         if pose.get("lever"):
-            if "at" in pose["lever"]:
+            if self.lever["type"] == "dumbbell":
+                self.place_dumbbells(pose, T)
+            elif "at" in pose["lever"]:
                 self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])); R.update()
             else:
                 self.place_lever(pose["lever"]["deg"])
         for s, h in pose.get("hands", {}).items():
             if h.get("lever"):
-                self.pose_arm_lever(s, h, T, pose["lever"]["pole"])
+                self.pose_arm_lever(s, h, T, arc.side(pose["lever"], s)["pole"])
                 continue
             if "_fk" in h:
                 self.pose_arm_fk(s, h, T)
@@ -418,8 +429,22 @@ class Clip:
         self.lever_ob.matrix_world = M
         R.update()
 
+    def place_dumbbells(self, pose, T):
+        """Each leading dumbbell goes to its place on the arc; the hand's grip line follows its handle (25 Dec 2026)."""
+        self.hand_goal = {}
+        for s in R.SIDES:
+            q = arc.side(pose["lever"], s); m = 1.0 if s == "L" else -1.0
+            at = Vector((q["at"][0] * m, q["at"][1], q["at"][2])); a = arc.handle(q); ax = Vector((a[0] * m, a[1], a[2]))
+            self.hand_goal[s] = at
+            pose["hands"][s] = {**pose["hands"][s], "axis": list(T.to_3x3().inverted() @ ax)}
+            if s in self.hand_obs:
+                self.hand_obs[s].matrix_world = R.frame_from(at, ax, Vector((0, 0, 1)))
+        R.update()
+
     def lever_grip(self, s):
         """World centre of the grip for that hand: a fixed point of the lever (or of a leading bar)."""
+        if hasattr(self, "hand_goal"):
+            return self.hand_goal[s]
         if self.lever.get("lead"):
             return self.lever_ob.matrix_world @ Vector((self.lever["grip_x"] * (1 if s == "L" else -1), 0, 0))
         gx = self.lever["grip_x"]; y, z = self.lever["grip"]

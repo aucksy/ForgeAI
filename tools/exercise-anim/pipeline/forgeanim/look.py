@@ -234,6 +234,11 @@ def leg_muscles():
     return MUSCLE and os.environ.get("FA_LEG", "0") == "1"
 
 
+def fore_muscles():
+    """recipe env FA_FORE "1" in the look "muscle": the forearm's muscles on the skin (25 Dec 2026, curls)"""
+    return MUSCLE and os.environ.get("FA_FORE", "0") == "1"
+
+
 def dress_shorts(shorts):
     """The shorts' colours. With leg muscles the buttocks are drawn on the outside; the inside stays plain (second material)."""
     m = shorts.data.materials; m.clear(); m.append(shorts_material())
@@ -354,7 +359,7 @@ def map_image(name):
     from . import muscle_map as MM
     im = bpy.data.images.get(name)
     if im is None:
-        h, w = MM.size({"FA_MapTrunk": "trunk", "FA_MapLeg": "leg"}.get(name, "arm"))
+        h, w = MM.size({"FA_MapTrunk": "trunk", "FA_MapLeg": "leg", "FA_MapFore": "fore"}.get(name, "arm"))
         im = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True); im.colorspace_settings.name = "Non-Color"
     return im
 
@@ -380,7 +385,7 @@ def muscle_skin(name="FA_Skin"):
     if mat:
         return mat
     mat = toon_material(name, *TOON["skin"], over=("fa_scalp", float(os.environ.get("FA_SCALP_AT", 0.78)), TOON["hair"]), flat_attr="fa_face")
-    _overlay(mat, (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")) + ((("fa_leg", "FA_MapLeg"),) if leg_muscles() else ()))
+    _overlay(mat, (("fa_trunk", "FA_MapTrunk"), ("fa_arm", "FA_MapArm")) + ((("fa_leg", "FA_MapLeg"),) if leg_muscles() else ()) + ((("fa_fore", "FA_MapFore"),) if fore_muscles() else ()))
     return mat
 
 

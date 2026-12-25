@@ -170,3 +170,84 @@ def carry_checks(rows, start, end):
             # less than half a calf and half a thigh, so nothing can come out on the other side
             ("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.065),
             ("way of the bar (m)", way, way > .4)]
+
+
+# ---- standing curls: a bar or two dumbbells swing round the elbows (25 Dec 2026) ----
+
+DUMBBELL = ((0., .080, .0165), (.070, .082, .026), (.082, .112, .088), (.114, .138, .074), (.138, .162, .030))   # props.dumbbell: from, to (off the middle), radius
+
+
+def weight(P, M, parts=DUMBBELL):
+    """distance to a dumbbell; M = its matrix, the handle along its own X"""
+    q = (P - M[:3, 3]) @ M[:3, :3]; a = np.abs(q[:, 0]); d = np.hypot(q[:, 1], q[:, 2]); o = np.full(len(P), 9.)
+    for x0, x1, r in parts:
+        u = np.maximum(x0 - a, a - x1) if x0 else a - x1; v = d - r; o = np.minimum(o, np.where((u > 0) & (v > 0), np.hypot(u, v), np.maximum(u, v)))
+    return o
+
+
+def weight_points(M):
+    a = np.radians(np.arange(0, 360, 10)); o = []
+    for x0, x1, r in DUMBBELL:
+        for x in np.linspace(x0, x1, 3):
+            for k in (r, r * .5):
+                for s in (1, -1): o.append(np.column_stack([np.full(len(a), s * x), k * np.cos(a), k * np.sin(a)]))
+    return np.concatenate(o) @ M[:3, :3].T + M[:3, 3]
+
+
+def arm_sets(rest, F, top, s="L"):
+    """parts of one arm that may touch the body or fold on themselves: {name: (points A, faces B)}; top = the bone of each point"""
+    top = np.asarray(top).astype(str); m = 1 if s == "L" else -1; own = m * rest[:, 0] > 1e-6; on = lambda *p: np.any([np.char.startswith(top, q) for q in p], 0)
+    trunk = on("spine", "breast", "root", "pelvis"); near = m * rest[:, 0] >= -.02; up = on("upperarm") & own; low = on("lowerarm") & own
+    B = F[(trunk & near)[F].all(1)]; C = F[up[F].all(1)]; Q = dense(rest, C); A = np.where(low)[0]
+    return {"arm_trunk": (np.where(on("upperarm02", "lowerarm") & own)[0][::3], B), "fore_upper": (A[np.linalg.norm(rest[A][:, None] - Q[None], axis=2).min(1) > .05][::2], C)}
+
+
+def small_gap(P, N, A, B):
+    """self_gap point by point (little memory; many faces)"""
+    Q, M = dense(P, B), dense(N, B); M = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-9); o = 9.
+    for i in A:
+        v = P[i] - Q; d = (v * v).sum(1); k = d.argmin(); h = float(v[k] @ M[k]); o = min(o, h if d[k] - h * h < 1e-4 else float(np.sqrt(d[k])))
+    return o
+
+
+def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=None, weights=None):
+    """One frame. bar + c = a barbell and its middle, or weights = {"L": matrix, "R": matrix} of the dumbbells. fingers = {name: points} (dumbbells:
+    {side: {name: points}}), sets = {side: arm_sets()}, joints = {side: (shoulder, elbow, wrist, hand centre)}, foot / ankle / toe = left foot."""
+    if bar: r = frame(P, part, fingers, c, bar, [], [])
+    else:
+        r = {k: 9. for k in ("bar_trunk", "bar_head", "bar_arm", "bar_leg", "plate_body", "two_weights")}; r["finger_gap"] = -9.; r["finger_in"] = -9.
+        for s, M in weights.items():
+            M = np.asarray(M, float); d = weight(P, M); e = weight(P, M, DUMBBELL[1:])
+            for k in ("trunk", "head", "leg"): r["bar_" + k] = min(r["bar_" + k], float(d[part[k]].min()))
+            r["bar_arm"] = min(r["bar_arm"], float(e[part["arm"]].min())); r["plate_body"] = min(r["plate_body"], float(e[part["hand"]].min()))   # plates to forearms, plates to fists
+            q = (P - M[:3, 3]) @ M[:3, :3]; h = np.hypot(q[:, 1], q[:, 2]) - DUMBBELL[0][2]; h = np.where(np.abs(q[:, 0]) < DUMBBELL[1][0], h, 9.)
+            f = {k: float(h[i].min()) for k, i in fingers[s].items()}; w = max(f, key=f.get)
+            if f[w] > r["finger_gap"]: r["finger_gap"], r["loose"] = f[w], w + s
+            r["finger_in"] = max(r["finger_in"], -min(f.values()), -float(h[part["hand"]].min()))
+        if len(weights) == 2: r["two_weights"] = float(weight(weight_points(np.asarray(weights["L"], float)), np.asarray(weights["R"], float)).min())
+    N = normals(P, F)
+    for k in ("arm_trunk", "fore_upper"): r[k] = min(small_gap(P, N, *v[k]) for v in sets.values())
+    q = P[foot]; a = np.radians(toe); y = (q - np.asarray(ankle, float)) @ np.array([np.sin(a), -np.cos(a), 0]); r["heel"] = float(q[y < 0][:, 2].min()); r["ball"] = float(q[y > .08][:, 2].min())
+    for s, v in joints.items():
+        S, E, W, H = (np.asarray(x, float) for x in v); m = 1 if s == "L" else -1
+        r["el_fwd_" + s], r["el_out_" + s] = float(S[1] - E[1]), float(m * (E[0] - S[0])); r["radius_" + s] = float(np.hypot(*(H - E)[1:])); r["hand_up_" + s] = float(H[2] - S[2])
+        u, f = (E - S) / np.linalg.norm(E - S), (W - E) / np.linalg.norm(W - E); r["bend_" + s] = float(np.degrees(np.arccos(np.clip(u @ f, -1, 1))))
+    return r
+
+
+def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="LR"):
+    """(name, value, good) for the whole clip; start, end = frames of the two poses; jump = biggest change of a skin point's step from one frame
+    to the next (m), up / down = seconds of lift and lowering; sides = the hands that carry a weight and move from start to end"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]
+    span = lambda k: max(mx(k + x) - mn(k + x) for x in s); at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; w = "bar" if bar else "dumbbell"
+    lo, hi = max(mn("bend_" + x) for x in s), min(mx("bend_" + x) for x in s); top = [max(r["hand_up_" + x] for r in rows) for x in s]; out = [mn("el_out_" + x) for x in s] + [mx("el_out_" + x) for x in s]
+    C = [(w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .005), (w + " to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > cloth),
+         (w + " to the head, nearest (m)", mn("bar_head"), mn("bar_head") > .05), (w + (" to the arms, nearest (m)" if bar else " plates to the forearms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > (.005 if bar else .002)),
+         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0))]
+    if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
+    return C + [("arms nearly straight at the bottom, elbow bend (deg)", lo, 5 < lo < 25), ("arms well bent at the top, elbow bend (deg)", hi, 105 < hi < 145),
+                ("hand over the shoulder joint at the top (m)", [round(x, 4) for x in top], all(-.16 < x < .04 for x in top)),
+                ("elbow moves forward in all (m)", span("el_fwd_"), span("el_fwd_") < .08), ("elbow moves sideways in all (m)", span("el_out_"), span("el_out_") < .02), ("elbow beside the ribs, out from the shoulder joint, least / most (m)", (round(min(out), 4), round(max(out), 4)), -.01 < min(out) and max(out) < .09),
+                ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
