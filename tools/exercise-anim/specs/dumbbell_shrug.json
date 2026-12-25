@@ -1,0 +1,230 @@
+{
+ "key": "dumbbell_shrug",
+ "name": "Dumbbell Shrug",
+ "style": "muscle",
+ "primary": [
+  "traps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
+  },
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "db_L": {
+   "type": "dumbbell",
+   "lead": true
+  },
+  "db_R": {
+   "type": "dumbbell",
+   "lead": true
+  }
+ },
+ "camera": {
+  "yaw": 160,
+  "pitch": 14,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    0.8,
+    "end"
+   ],
+   [
+    1.8,
+    "end"
+   ],
+   [
+    3.1,
+    "start"
+   ],
+   [
+    3.3,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": 0.0,
+  "end": 1.0
+ },
+ "check": {
+  "move": "shrug_db"
+ },
+ "defaults": {
+  "feet": {
+   "L": {
+    "at": [
+     0.13,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     12
+    ]
+   }
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {},
+  "root": {
+   "loc": [
+    0.0,
+    0.0176,
+    0.9784
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "knees": {
+   "L": [
+    0.3201,
+    -1.0149,
+    0.9899
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.3,
+     -0.04,
+     0.8395
+    ],
+    "pole": [
+     0.35,
+     -0.9,
+     0
+    ],
+    "way": "line",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "handle": [
+     -0.0,
+     -1.0,
+     0.0
+    ]
+   },
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.3,
+     -0.04,
+     0.918
+    ],
+    "pole": [
+     0.35,
+     -0.9,
+     0
+    ],
+    "way": "line",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "handle": [
+     -0.0,
+     -1.0,
+     0.0
+    ]
+   },
+   "bones": {
+    "clavicle.L": [
+     0,
+     0,
+     24
+    ]
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_TRAPS": "1",
+  "FA_FORE": "1",
+  "FA_HEM": "0.15"
+ },
+ "leg_solver": "direct"
+}
