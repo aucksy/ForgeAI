@@ -127,6 +127,6 @@ describe('what the kg count', () => {
   });
 
   it('the old hint is gone', () => {
-    expect('Total kg a member lifts in these days, counted from the app.' in HINGLISH).toBe(false);
+    expect('Total kg a member lifts in these days, counted from the app.' in HINGLISH).toBe(false); // old words on purpose
   });
 });
