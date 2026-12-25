@@ -105,6 +105,18 @@ class StorePictures(unittest.TestCase):
         with open(IOS_YML, encoding="utf-8") as f:
             self.assertIn('case " ${TRYOUT_KEEP:-} " in', f.read())  # the maestro wrapper reads that list
 
+    def test_a_lost_tap_on_a_way_in_gets_one_more_tap(self):
+        """TF-334 (run 51723592944): the test tool dropped its touch on "Start", and every later picture was missing.
+        The second tap needs the button still there and the next page not open, so it never lands on the next page."""
+        for flow, button, next_page in (("ios-store-b", "^Start$", "Minimise workout. It keeps running."),
+                                        ("ios-store-a1", "^Bring workouts$", ".*From Hevy, .*")):
+            with open(os.path.join(ROOT, "apps", "mobile", "qa", flow + ".yaml"), encoding="utf-8") as f:
+                steps = list(yaml.safe_load_all(f))[1]
+            i = steps.index({"tapOn": button})
+            self.assertEqual(steps[i + 1], {"extendedWaitUntil": {"notVisible": button, "timeout": 3000, "optional": True}})
+            self.assertEqual(steps[i + 2], {"runFlow": {"when": {"visible": button, "notVisible": next_page},
+                                                        "commands": [{"tapOn": button}]}})
+
     def test_the_step_names_the_right_flow(self):
         for flow, pics in TAKES.items():
             with open(os.path.join(ROOT, "apps", "mobile", "qa", flow + ".yaml"), encoding="utf-8") as f:

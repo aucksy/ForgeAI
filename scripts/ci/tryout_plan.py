@@ -244,6 +244,21 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
     return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
 
 
+# TF-334 (25 Dec 2026, run 51723592944): the try-out step of one Mac may take 90 minutes, and each flow runs on 2
+# iPhones. There 14 flows (28 tries) got through 18 tries in 85 minutes: 4.7 minutes a try, so about 9.5 minutes a
+# flow. 7 flows need about 70 minutes; 9 would already pass the limit.
+IOS_FLOWS_A_MAC = 7
+
+
+def ios_mac_parts(flows: list[str], trial_of, most: int = IOS_FLOWS_A_MAC) -> list[list[str]]:
+    """PURE. The tried iPhone flows with no trial name (the ones the "tryout" group of ios.yml runs), in parts of at
+    most `most`, one Mac each and near the same size. The order stays; no flow is lost or run twice. A flow with a
+    trial name runs in the group of its trial, so it does not count here."""
+    mine = [f for f in dict.fromkeys(flows) if trial_of(f.rsplit("/", 1)[-1]) is None]
+    n = -(-len(mine) // most)
+    return [mine[len(mine) * i // n:len(mine) * (i + 1) // n] for i in range(n)]
+
+
 # ------------------------------------------------------------------ the code tests (A2.1, task 2.2)
 
 CODE_APPS = ("apps/mobile", "apps/dashboard")

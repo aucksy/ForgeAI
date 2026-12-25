@@ -60,6 +60,8 @@ CAUSES = {
     "flow-scroll": "a phone flow looked for something off screen without scrolling to it",
     "fixture-fixed-date": "a phone-test fixture with a fixed date aged into a day-based app rule (the 6-week break, the "
                           "Previous date); lock: date the fixture from the phone's day (qa/tools/shift_hevy_dates.py)",
+    "time-limit-too-short-for-the-plan": "a plan gave one machine more tests than its time limit allows; lock: the plan "
+                                         "counts the tests and shares them over more machines (tryout_plan.ios_mac_parts)",
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",

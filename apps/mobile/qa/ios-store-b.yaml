@@ -18,11 +18,26 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: 'Up next: Push Day.*|Start empty workout|Train by body part'
     timeout: 60000
-- runFlow:
-    file: sub-find.yaml
-    env:
-      FIND: "^Start$"
+# No centring here: Up next sits at the page's very top, so there is nothing above it to pull in.
+- scrollUntilVisible:
+    element: "^Start$"
+    timeout: 15000
 - tapOn: "^Start$"
+# TF-334 (run 51723592944): the test tool dropped its own touch in the middle of this tap (the phone's log: "digitizer
+# did disappear", "canceling paths contacts"), so the workout never opened. One more tap, only when "Start" is still
+# there after 3 seconds and the workout is not open.
+# in-view: the button just tapped; nothing scrolled since.
+- extendedWaitUntil:
+    notVisible: "^Start$"
+    timeout: 3000
+    optional: true
+# in-view: the same button.
+- runFlow:
+    when:
+      visible: "^Start$"
+      notVisible: "Minimise workout. It keeps running."
+    commands:
+      - tapOn: "^Start$"
 - tapOn:
     text: "(?i)^allow$"
     optional: true

@@ -167,7 +167,7 @@ jobs:
         id: groups
         run: |
           python3 - <<'PY'
-          import json, os
+          import json, os, sys
           groups = [
               ("launch", ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert", "ios-store-shots"]),
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine"]),
@@ -185,7 +185,15 @@ jobs:
           out = []
           for g, names in groups:
               mine = [n for n in names if (n in asked if trial else n not in trial_only)]
-              if mine or (not trial and g == "launch"):
+              if g == "tryout" and mine:
+                  # TF-334: more try-out flows than one Mac does in 90 minutes go to more Macs (tryout, tryout-2, ...).
+                  sys.path.insert(0, "scripts/ci")
+                  import flows_to_check, tryout_plan
+                  tried = os.environ.get("TRYOUT_FLOWS", "").replace(",", " ").split()
+                  parts = tryout_plan.ios_mac_parts(tried, flows_to_check.ios_trial_name) or [[]]
+                  for i, part in enumerate(parts, 1):
+                      out.append({"group": g if i == 1 else f"{g}-{i}", "flows": ",ios-tryout,", "tryout": " ".join(part)})
+              elif mine or (not trial and g == "launch"):
                   out.append({"group": g, "flows": "," + ",".join(mine) + ","})
           every = {n for _, ns in groups for n in ns}
           lost = [n for n in asked if n not in every]
@@ -193,6 +201,8 @@ jobs:
               raise SystemExit("::error::no check group for " + ", ".join(lost))
           for o in out:
               print(o["group"], o["flows"])
+              if o.get("tryout"):
+                  print("  its try-out flows: " + o["tryout"])
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("groups=" + json.dumps(out) + "\n")
           PY
@@ -508,6 +518,8 @@ jobs:
       # R-963: this group's names (whole run: all its names but the trial-only ones; trial: the ones asked for).
       MINE: ${{ matrix.flows }}
       ONLY: ${{ matrix.flows }}
+      # TF-334: the try-out flows with no trial name that this Mac runs (empty in every other group).
+      TRYOUT_MINE: ${{ matrix.tryout }}
       # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
       # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
@@ -1258,7 +1270,9 @@ jobs:
           running=0
           xcrun simctl spawn "$UDID" launchctl list | grep -q "com.mettleup.app" && running=1
           for i in 0 1 2 3 4 5; do
-            crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$RUNNER_TEMP/gallery-start" 2>/dev/null | head -5)
+            # TF-334: a crash of Apple's test tool is left out here ("Crash reports and logs" names its library).
+            crashes=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'MettleUp*' -newer "$RUNNER_TEMP/gallery-start" 2>/dev/null \
+              | while IFS= read -r f; do python3 "$GITHUB_WORKSPACE/scripts/ci/ios_crash_owner.py" --app-only "$f"; done | head -5)
             [ "$running" = 1 ] || [ -n "$crashes" ] && break
             sleep 3
           done
@@ -1268,7 +1282,7 @@ jobs:
             echo "::error::MettleUp crashed during Save to phone gallery: $crashes (crash reports in the artifact)."
             echo "CRASHED=1" >> "$GITHUB_ENV"
           else
-            echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report: iOS ended it in the background while Photos was in front (not counted as a crash)."
+            echo "::warning::MettleUp is not running after Save to phone gallery, but there is no crash report of our app: iOS ended it in the background while Photos was in front (not counted as a crash)."
           fi
           exit $rc
 
@@ -2636,14 +2650,7 @@ jobs:
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
-          mine=$(python3 - <<'PY'
-          import os, sys
-          sys.path.insert(0, os.path.join(os.environ["GITHUB_WORKSPACE"], "scripts", "ci"))
-          import flows_to_check as F
-          tried = [f for f in os.environ.get("TRYOUT_FLOWS", "").replace(",", " ").split() if f]
-          print(" ".join(f for f in tried if F.ios_trial_name(f.rsplit("/", 1)[-1]) is None))
-          PY
-          )
+          mine="${TRYOUT_MINE:-}"  # this Mac's part (tryout_plan.ios_mac_parts, step "Check groups (R-963)")
           [ -n "$mine" ] || { echo "try-out: no tried flow without a trial name"; exit 0; }
           echo "try-out flows: $mine"
           code=""
@@ -2926,7 +2933,11 @@ jobs:
           ls -la "$OUT/shots" "$OUT/crashes" || true
           # R-1099 2.2: one line for each crash report, in every group, for the release check (phone_gate.py IOS_CRASH).
           for f in "$OUT"/crashes/MettleUp*; do
-            if [ -e "$f" ]; then echo "::error::MettleUp crashed: crash report $(basename "$f")"; fi
+            [ -e "$f" ] || continue
+            # TF-334: a crash of Apple's test tool inside our app's process names the tool's library; our crash stays red.
+            lib=$(python3 scripts/ci/ios_crash_owner.py "$f" || true)
+            if [ -n "$lib" ]; then echo "::warning::The test tool crashed, not our app: library $lib, crash report $(basename "$f")"
+            else echo "::error::MettleUp crashed: crash report $(basename "$f")"; fi
           done
           if [ -f "$OUT/simulator.log" ]; then
             echo "----- JS errors and warnings in the simulator log -----"
