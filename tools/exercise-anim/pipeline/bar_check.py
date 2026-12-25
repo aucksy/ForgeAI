@@ -8,6 +8,7 @@ A bar the body carries (bar field "carry", squat) has its own rules: on the back
 Raises and presses (recipe "check": {"move": "lateral" | "front" | "press"}) are measured like a curl and judged by shoulder_checks.
 The hip hinge ("move": one of HINGES in bar_gaps.py) is measured like a curl plus trunk, knees and bar line, and judged by hinge_checks.
 A handle on a cable ("move": one of CABLES, pushdown and seated row) is judged by cable_checks: handle, cable, plates, seat and foot plate too.
+A leg machine ("move": one of LEGS, leg press and leg extension) is judged by legs_checks: soles or shins on the moving part, back, hips and head on the pads, knees, machine.
 A curl (pose "lever" has a "pivot"; a bar or one dumbbell per hand) has its own rules too: curl_frame, curl_checks in bar_gaps.py."""
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,10 +39,12 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 CABLE = spec.get("check", {}).get("move") in BG.CABLES; LAT = bar["type"] == "lat_bar" and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; CURL = HINGE or CABLE or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; machine = []; CURL = HINGE or CABLE or LEGS or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
         ob = next(objs)
+        if LEGS:
+            machine.append((pt.get("name", f"{i}{s}"), pt.get("role", ""), pt["shape"], ob, pt["size"])); continue
         if LAT or CABLE:
             if pt.get("role") == "plate":
                 lifted = lifted or (ob, pt["at"]["rest"][2])
@@ -60,7 +63,7 @@ hair = ch.get("hair"); deg = math.degrees
 if CARRY or CURL:
     rest = np.array([tuple(p) for p in character.rest_positions(body)])
     FACES = np.array([tuple(p.vertices) for p in body.data.polygons if len(p.vertices) == 4]); FOOT = np.where(sw("foot", "toe") & (rest[:, 0] > 0))[0]
-if CARRY or HINGE:
+if CARRY or HINGE or LEGS:
     FOLDS = BG.folds(rest, FACES, top)
 if CURL:
     SETS = {s: BG.arm_sets(rest, FACES, top, s) for s in R.SIDES}; HF = {s: {k: v for k, v in fingers.items() if k.endswith(s)} for s in R.SIDES}
@@ -71,6 +74,19 @@ def grip(s):
     if not DB:
         return clip.lever_grip(s)
     return clip.hand_obs[s].matrix_world.translation.copy() if s in clip.hand_obs else (rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]).translation
+
+
+def standing():
+    """the whole leg machine as it stands on this frame; a rod counts as a cylinder of its own length"""
+    o = []
+    for nm, role, shape, ob, size in machine:
+        M = np.array(ob.matrix_world); k = np.linalg.norm(M[:3, :3], axis=0); M[:3, :3] /= k; o.append((nm, role, "cyl", M, (size[0], float(k[1]))) if shape == "rod" else (nm, role, shape, M, size))
+    return o
+
+
+def foot_turn():
+    """the left foot's angles in the recipe's words on this frame"""
+    return [deg(v) for v in (ctl["foot.L"].matrix_world.to_quaternion() @ clip.foot_rest["L"].inverted()).to_matrix().to_euler("XYZ")]
 
 
 def twist(s):
@@ -91,6 +107,7 @@ for f in range(n):
         J = {s: tuple(np.array(v) for v in (W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"), grip(s))) for s in R.SIDES}
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
         g_ = BG.cable_frame(P, FACES, part, fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar, c, cable["b"], cable["size"][0], things, (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L"))) if CABLE else \
+            BG.legs_frame(P, FACES, part, fingers, FOOT, W("foot.L"), foot_turn(), SETS, J, bar, c, standing(), (W("spine05"), W("neck01")), (W("upperleg01.L"), W("lowerleg01.L")), FOLDS) if LEGS else \
             BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
         if CABLE:
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
@@ -102,7 +119,7 @@ for f in range(n):
         before = last if last is not None else None
         if ch.get("shorts") is not None and f % 3 == 0:   # the cloth itself, not the skin under it
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
-            g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
+            g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
         g_ = BG.frame(P, part, fingers, c, bar, pads, solids)
         if CARRY:
@@ -112,17 +129,17 @@ for f in range(n):
         real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]; ax = real.to_3x3().col[0]
         S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"); fo = (Wr - E).normalized()
         r["hand_" + s] = (real.translation - grip(s)).length; r["axis_" + s] = deg(min(ax.angle(Vector((1, 0, 0))), ax.angle(Vector((-1, 0, 0)))))
-        if CABLE:
+        if CABLE or LEGS:
             gl = Vector(BG.arc.grip_line(bar)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))
         r["elbow_" + s] = deg((E - S).angle(Wr - E)); r["wrist_" + s] = deg(clip._wrist_off_rest(s)); r["fore_" + s] = deg(math.acos(min(1, abs(fo.z))))
-        r["side_" + s] = deg((E - S).angle(-A.torso_frame(rig).to_3x3().col[2])); r["twist_" + s] = twist(s); r["ankle_" + s] = [round(v, 4) for v in W(f"foot.{s}")]
+        r["side_" + s] = deg((E - S).angle(-A.torso_frame(rig).to_3x3().col[2])); r["twist_" + s] = twist(s); r["ankle_" + s] = [round(v, 4) for v in (W(f"foot.{s}") if not LEGS else W(f"foot.{s}") - ctl[f"foot.{s}"].matrix_world.translation)]   # a leg machine: how far the foot misses its moving place
     if hair is not None and pads and f in at.values():
         ev = hair.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
         r["hair_pad"] = float(BG.box(H, *pads[0]).min())
-    if ch.get("shoes") is not None and f in at.values():
-        ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); on = BG.foot_gap(H, things); r["sole"] = float((H[:, 2] if on is None else on).min()); ev.to_mesh_clear()
+    if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and f in at.values():
+        ev = ch["shoes"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); on = BG.foot_gap(H, standing() if LEGS else things); r["sole"] = float((H[:, 2] if on is None else on).min()); ev.to_mesh_clear()
     rows.append(r); last = P
 for r in rows:
     if r["f"] % 9 == 0 or r["f"] in at.values():
@@ -147,7 +164,7 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else BG.curl_checks if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE)) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else BG.curl_checks if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE)) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))
 else:
     CHECKS += [(f"bar to the chest in pose {t} (m)", touch, -.006 < touch < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006),
@@ -159,7 +176,7 @@ if pads:
                ("skin of the head to the pad (hair between), least / most (m)", *ok("pad_head", .002, .012)), ("arm and hand to the pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005)]
     if hair is not None:
         CHECKS.append(("hair to the pad, least / most (m)", *ok("hair_pad", -.010, .003)))
-if ch.get("shoes") is not None:
+if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
            ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (42 if CARRY else 25)), *([] if CURL else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
@@ -189,6 +206,9 @@ if "--closeups" in opt:
             [views.pop(v) for v in ("elbowL", "elbowR", "hips")]; views.update(shoulderL=(20, 10, 1.1, "shL"), shoulderR=(-20, 10, 1.1, "shR"), sideL=(80, 15, 1.1, "shL"), behindL=(150, 15, 1.2, "shL"))
         if CABLE:   # the back from the clip's side, the handle from the side and above, seat and hips
             [views.pop(v) for v in ("shoulderL", "shoulderR")]; views.update(back=(yaw0, 14, 1.7, "back"), handle=(75, 25, 1.0, "bar"), hips=(110, 10, 1.7, "hips"))
+        if LEGS:   # the thighs from the clip's side, the knees from the front, soles or shin pad, hips and seat, the head on its pad
+            aim0 = Vector((0, -.1, .6)); [views.pop(v) for v in ("arms", "shoulderL", "shoulderR", "sideL", "behindL")]
+            views.update(thighs=(yaw0, 25, 1.7, "knee"), kneesfront=(15, 20, 1.6, "knee"), feet=(80, 5, 1.3, "feet"), hips=(75, 10, 1.6, "hips"), head=(90, 5, 1.2, "head"), above=(100, 65, 2.2, "hips"))
         if HINGE:   # the back, seat and thighs from the clip's side and from behind, the bar at the shins and thighs
             [views.pop(v) for v in ("shoulderL", "shoulderR")]; views.update(arms=(yaw0, 25, 2.0, "back"), hips=(yaw0, 10, 1.7, "hips"), hipsback=(175, 12, 1.7, "hips"), bar_legs=(60, 12, 1.5, "bar"))
     for f in sorted({at["start"] if not CURL else 0, (at["start"] + at["end"]) // 2 or 1 if not CURL else curl_at["end"] // 2, at["end"]}):

@@ -173,7 +173,7 @@ class Clip:
                 # cable is a machine "rod" from {"prop": "bar", "loc": [0, 0, 0.05]} to the wheel (25 Dec 2026)
                 self.props[name] = P.lat_bar("FA_" + name, **{k: p[k] for k in ("half", "out", "drop", "r") if k in p})
                 self.lever = p; self.lever_ob = self.props[name]
-            elif p["type"] == "v_handle":   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows)
+            elif p["type"] in ("v_handle", "side_grips"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
                 self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}

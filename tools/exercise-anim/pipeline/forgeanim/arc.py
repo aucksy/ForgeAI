@@ -73,9 +73,19 @@ def v_handle(p):
     return o
 
 
+def side_grips(p):
+    """Two separate fixed handles beside the hips ("side_grips", 25 Dec 2026, leg machines; our own shape), like v_handle: slant = degrees the thumb's end
+    leans forward off upright, up / low = length toward the thumb / the little finger, stem = from the little finger's end to the frame (left-hand values)."""
+    g, h, w, r, a = p["grip_x"], p.get("up", .062), p.get("low", .084), p.get("r", .016), math.radians(p.get("slant", 0)); o = []
+    for s in (1, -1):
+        up, lo = [s * g, -h * math.sin(a), h * math.cos(a)], [s * g, w * math.sin(a), -w * math.cos(a)]; t = p.get("stem", [0, 0, -.1])
+        o += [(up, lo, r, True), (lo, [lo[0] + s * t[0], lo[1] + t[1], lo[2] + t[2]], .010, False)]
+    return o
+
+
 def grip_line(p, s="L"):
     """direction of the grip toward the thumb of a palm-in hand; a straight bar: along X"""
-    if p["type"] != "v_handle":
+    if p["type"] not in ("v_handle", "side_grips"):
         return [1., 0., 0.]
     a = math.radians(p.get("slant", 0)); return [0., -math.sin(a), math.cos(a)]
 

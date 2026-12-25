@@ -358,8 +358,8 @@ CABLES = ("pushdown", "cable_row")
 def handle_parts(c, p):
     """[(point, point, radius, is it a grip)] of the handle in the world, middle at c"""
     c = np.asarray(c, float)
-    if p["type"] == "v_handle":
-        return [(c + a, c + b, r, g) for a, b, r, g in arc.v_handle(p)]
+    if p["type"] in ("v_handle", "side_grips"):
+        return [(c + a, c + b, r, g) for a, b, r, g in (arc.side_grips if p["type"] == "side_grips" else arc.v_handle)(p)]
     L = lat_line(c, p); L = L if p.get("out", .12) else L[1:3]
     return [(a, b, p.get("r", .016), True) for a, b in zip(L, L[1:])]
 
@@ -432,3 +432,101 @@ def cable_checks(rows, start, end, jump, up, down, move):
     return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor or foot plate, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor or foot plate, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("the way back is slower (s)", (up, down), down > up * 1.2)]
+
+
+# ---- leg machines (25 Dec 2026): the feet (leg press) or the shins (leg extension) lead, the machine follows them; the body lies still on its pads ----
+
+# what differs per move, set from coaching knowledge before any measuring: knee bend at the start and at the end (deg); press: belly into thigh at most (m)
+PRESSES = {"leg_press": ((9.5, 15.5), (89, 101), .065)}
+EXTENSIONS = {"leg_extension": ((89, 101), (4.5, 10.5))}
+LEGS = (*PRESSES, *EXTENSIONS)
+MOVING = ("foot", "slide", "load", "shin")   # roles of the parts that move; "rail" (slide runs on it) and "pivot" (load turns on it) are touched on purpose
+
+
+def solid_points(shape, M, size):
+    """points all over a box or a cylinder (radius, length along its Y), about 2 cm apart"""
+    if shape == "box":
+        h = np.asarray(size, float) / 2; ax = [np.linspace(-v, v, max(2, int(2 * v / .02) + 1)) for v in h]; o = []
+        for i in range(3):
+            j, k = [q for q in range(3) if q != i]; u, v = (q.ravel() for q in np.meshgrid(ax[j], ax[k]))
+            for s in (-1, 1):
+                p = np.zeros((len(u), 3)); p[:, i] = s * h[i]; p[:, j] = u; p[:, k] = v; o.append(p)
+        q = np.concatenate(o)
+    else:
+        a = np.radians(np.arange(0, 360, 12)); y = np.linspace(-size[1] / 2, size[1] / 2, max(2, int(size[1] / .02) + 1)); o = [np.column_stack([size[0] * np.cos(a), np.full(len(a), v), size[0] * np.sin(a)]) for v in y]
+        o += [np.column_stack([k * np.cos(a), np.full(len(a), v), k * np.sin(a)]) for v in (y[0], y[-1]) for k in np.arange(0, size[0], .02)]; q = np.concatenate(o)
+    return q @ M[:3, :3].T + M[:3, 3]
+
+
+def turned(rot):
+    """XYZ angles in degrees -> matrix, as Blender's Euler"""
+    a, b, c = np.radians(rot); x, y, z = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]), np.array([[np.cos(b), 0, np.sin(b)], [0, 1, 0], [-np.sin(b), 0, np.cos(b)]]), np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]])
+    return z @ y @ x
+
+
+def legs_frame(P, F, part, fingers, foot, ankle, rot, sets, joints, bar, c, things, spine, leg, fold):
+    """One frame. things = [(name, role, shape, matrix, size)] of the WHOLE machine as it stands on this frame; roles: "back", "seat", "head" = pads,
+    "foot" = foot plate, "shin" = roller, "pivot" = the machine's turning point, "rail", "slide", "load" (moving), "" = frame. rot = the left foot's angles
+    in the recipe on this frame, fold = folds(), spine = (low, neck), leg = (hip, knee) of the left side."""
+    r = curl_frame(P, F, part, {}, np.arange(len(P)), P.mean(0), 0, sets, joints, weights={}); [r.pop(k) for k in ("heel", "ball")]
+    low, neck, hip, knee, ankle = (np.asarray(v, float) for v in (*spine, *leg, ankle)); d = neck - low; n = np.linalg.norm(d); d = d / n; r["lean"] = float(np.degrees(np.arctan2(-d[1], d[2])))
+    c = np.asarray(c, float); q = handle_gap(P, c, bar); g = handle_gap(P, c, bar, True)
+    for k in ("trunk", "head", "arm", "leg"):
+        r["bar_" + k] = float(q[part[k]].min())
+    f = {k: float(g[i].min()) for k, i in fingers.items()}
+    r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -min(float(g[part["hand"]].min()), min(f.values()))
+    r["hand_frame"] = float(handle_gap(P[part["hand"]], c, bar, False).min()); N = normals(P, F); r["arm_leg"] = arm_leg(P, F, part["arm"] | part["hand"], part["leg"])
+    r["hand_trunk"] = min(small_gap(P, N, np.where(part["hand"] & ((1 if s == "L" else -1) * P[:, 0] > 0))[0][::3], v["arm_trunk"][1]) for s, v in sets.items())
+    u, v = knee - hip, ankle - knee; r["knee_bend"] = float(np.degrees(np.arccos(np.clip(u @ v / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))))
+    r["hip"], r["knee"], r["ankle"] = ([round(float(x), 5) for x in p] for p in (hip, knee, ankle)); r["thigh_up"] = float(np.degrees(np.arctan2(u[2], -u[1])))
+    r["feet_apart"] = float(ankle[0] - joints["L"][0][0]); r.update({k: self_gap(P, N, *v) for k, v in fold.items()})
+    Q = turned(rot); w = knee - ankle; r["shin_off"] = float(np.degrees(np.arccos(np.clip(w @ Q[:, 2] / np.linalg.norm(w), -1, 1)))); r["knee_out"] = float(np.degrees(np.arctan2(w @ Q[:, 0], w @ -Q[:, 1])))
+    along = (P - low) @ d / n; body = part["trunk"] | part["head"] | part["arm"] | part["leg"] | part["hand"]; seated = part["trunk"] | part["leg"]; limbs = part["arm"] | part["hand"]; r["foot_low"] = float(P[foot][:, 2].min())
+    spot = {"hips": seated & (along < .25) & (along > -.3), "back": part["trunk"] & (along > .5)}; fn = {"box": box, "cyl": cyl}; far = (9., ""); r["arm_pad"] = 9.
+    for nm, role, shape, M, s in things:
+        q = fn[shape](P, M, s)
+        if role == "back": r.update({"pad_" + k: float(q[m].min()) for k, m in spot.items()})
+        elif role == "seat": r["seat"] = float(q[seated].min()); r["seat_thigh"] = float(q[part["leg"] & (along < 0)].min()); h = np.asarray(s, float) / 2; r["seat_knee"] = float(M[1, 3] - np.abs(M[1, :3]) @ h - knee[1])
+        elif role == "head": r["pad_head"] = float(q[part["head"]].min())
+        elif role == "foot":   # which way the sole points: the plate's own -Y
+            y = (P[foot] - ankle) @ -M[:3, 1]; r["heel"], r["ball"] = float(q[foot][y < 0].min()), float(q[foot][y > .08].min()); t = Q @ [0, -1, 0]; r["toe_out"] = float(np.degrees(np.arctan2(t @ M[:3, 0], t @ -M[:3, 1])))
+            r["plate_rim"] = float(min((np.asarray(s)[i] / 2 - np.abs((P[foot] - M[:3, 3]) @ M[:3, i])).min() for i in (0, 1)))
+        elif role == "shin": r["shin_pad"] = float(q[part["leg"]].min()); r["foot_pad"] = float(q[foot].min()); r["pad_up"] = float((M[:3, 3] - ankle) @ (knee - ankle) / np.linalg.norm(knee - ankle))
+        elif role == "pivot": r["pivot"] = min(r.get("pivot", 9.), float(np.hypot(*(M[:3, 3] - knee)[1:])))
+        if role in ("back", "seat", "head"): r["arm_pad"] = min(r["arm_pad"], float(q[limbs].min()))
+        elif role not in ("foot", "shin"): far = min(far, (float(q[body].min()), nm))
+    r["frame_body"], r["frame_part"] = far; near = (9., "")
+    for nm, role, shape, M, s in things:
+        if role not in MOVING: continue
+        p = solid_points(shape, M, s); near = min(near, (float(handle_gap(p, c, bar).min()), nm + " / handles"), (float(p[:, 2].min()), nm + " / floor"))
+        for n2, r2, sh2, M2, s2 in things:
+            if r2 in MOVING or (role, r2) in (("slide", "rail"), ("load", "pivot")): continue
+            near = min(near, (float(fn[sh2](p, M2, s2).min()), nm + " / " + n2))
+    r["machine_gap"], r["machine_part"] = near
+    return r
+
+
+def legs_checks(rows, start, end, jump, up, down, move):
+    """up, down = seconds of the way to "end" and back to "start" (a press lowers toward "end", an extension lifts)"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); A, Z = rows[start], rows[end]; on = lambda k, a, b: a < mn(k) and mx(k) < b
+    stay = lambda k: max(float(np.linalg.norm(np.subtract(r[k], A[k]))) for r in rows); s = [x for x in "LR" if "bend_" + x in A]; press = move in PRESSES; K0, K1 = (PRESSES if press else EXTENSIONS)[move][:2]
+    lo, hi = min(mn("bend_" + x) for x in s), max(mx("bend_" + x) for x in s)
+    C = [("handles to the head and trunk, nearest (m)", min(mn("bar_head"), mn("bar_trunk")), min(mn("bar_head"), mn("bar_trunk")) > .01), ("handles to the legs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > .02), ("handles to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .005),
+         ("rest of the handle to the hands, nearest (m)", mn("hand_frame"), mn("hand_frame") > .001), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004), ("hands to the trunk, nearest (m)", mn("hand_trunk"), mn("hand_trunk") > .004),
+         ("arms and hands to the pads, nearest (m)", mn("arm_pad"), mn("arm_pad") > .003), ("arms relaxed and still, elbow bend least / most (deg)", (round(lo, 1), round(hi, 1)), 10 < lo and hi < 75 and hi - lo < .5),
+         ("frame and moving parts to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .015), ("moving parts of the machine to its fixed parts, the handles and the floor, nearest (m)", mn("machine_gap"), mn("machine_gap") > .004),
+         ("hips to the back pad, skin, least / most (m); the shorts stand off at least 0.0065, so they press into the pad", two("pad_hips"), on("pad_hips", -.008, .006)), ("upper back to the back pad, least / most (m)", two("pad_back"), on("pad_back", -.008, .002)), ("hips and thighs to the seat, least / most (m)", two("seat"), on("seat", -.008, .002)),
+         ("skin of the head to its pad (hair between), least / most (m)", two("pad_head"), on("pad_head", .002, .012)), ("trunk held still, lean changes (deg)", mx("lean") - mn("lean"), mx("lean") - mn("lean") < .3), ("hip joint stays in its place (m)", stay("hip"), stay("hip") < .002),
+         ("knee bend at the start (deg)", A["knee_bend"], K0[0] < A["knee_bend"] < K0[1]), ("knee bend at the end (deg)", Z["knee_bend"], K1[0] < Z["knee_bend"] < K1[1]), ("knee never straighter than that, least bend (deg)", mn("knee_bend"), mn("knee_bend") > min(K0[0], K1[0]))]
+    if press:
+        a, z = np.array(A["ankle"]), np.array(Z["ankle"]); w = a - z; way = float(np.linalg.norm(w)); w = w / way; off = max(float(np.linalg.norm(np.cross(np.array(r["ankle"]) - z, w))) for r in rows); deg = float(np.degrees(np.arctan2(w[2], np.hypot(*w[:2])))); bent = [r for r in rows if r["knee_bend"] > 30]
+        out = max(abs(r["knee_out"]) for r in bent)
+        C += [("heel to the foot plate, least / most (m)", two("heel"), on("heel", -.004, .002)), ("ball of the foot to the foot plate, least / most (m)", two("ball"), on("ball", -.004, .002)), ("whole foot on the plate, to its rim (m)", mn("plate_rim"), mn("plate_rim") > .01),
+              ("plate off its straight line (m)", off, off < .002), ("way of the plate against level (deg)", deg, 44 < deg < 46), ("way of the plate (m)", way, way > .25), ("feet shoulder-wide, ankle outside the shoulder joint (m)", A["feet_apart"], abs(A["feet_apart"]) < .04), ("toes a little out (deg)", A["toe_out"], 5 < A["toe_out"] < 30),
+              ("knees off the toe line while bent, worst (deg)", out, out < 8), ("ankle bends, shin off square to the sole at most (deg)", mx("shin_off"), mx("shin_off") < 35), ("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
+              ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -PRESSES[move][2]), ("lowering is slower than the press (s)", (up, down), up > down * 1.2)]
+    else:
+        C += [("round pad on the shins, least / most (m)", two("shin_pad"), on("shin_pad", -.006, .002)), ("round pad just above the feet: its middle over the ankle joint (m)", two("pad_up"), on("pad_up", .05, .13)), ("round pad to the feet, nearest (m)", mn("foot_pad"), mn("foot_pad") > 0),
+              ("knee joint to the machine's turning point (m)", mx("pivot"), mx("pivot") < .010), ("thighs still: the knee joint moves (m)", stay("knee"), stay("knee") < .003), ("thighs flat on the seat (m)", two("seat_thigh"), on("seat_thigh", -.008, .002)),
+              ("thighs off level (deg)", mx("thigh_up"), abs(mx("thigh_up")) < 10), ("back of the knee at the edge of the seat: edge to the knee joint (m)", mn("seat_knee"), .03 < mn("seat_knee") < .10), ("feet over the floor, lowest (m)", mn("foot_low"), mn("foot_low") > .04), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+    return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012)]
