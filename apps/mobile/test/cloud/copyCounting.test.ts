@@ -684,29 +684,52 @@ describe('nothing newer is lost, and nothing else waits', () => {
     expect(queued()).toEqual(waiting);
   });
 
+  /** The stand-in: another phone sends its list between this phone's read and its (first) send. */
+  function anotherPhoneWasFirst(server: FakeServer): CopyApi {
+    let first = true;
+    return withApi(server, {
+      put: async (ops, user) => {
+        if (!first || !ops.some(isList)) return server.api.put(ops, user);
+        first = false;
+        server.rows.set('p:count', { kind: 'p', id: 'count', v: 1, data: JSON.stringify([1, [7, RAISE_REF, 'one']]), editedAt: T + 9 * DAY });
+        return server.api.put(ops, user);
+      },
+    });
+  }
+
   it('the server calls the list older: it stays in the queue, no bring-back is asked for, the next copy sends the joined list', async () => {
     await oldPhone();
     const server = new FakeServer();
     const sync = await signIn(server);
-    let first = true;
-    sync.setCopyApi(
-      withApi(server, {
-        put: async (ops, user) => {
-          if (!first || !ops.some(isList)) return server.api.put(ops, user);
-          first = false;
-          // Another phone sent its list between our read and our send.
-          server.rows.set('p:count', { kind: 'p', id: 'count', v: 1, data: JSON.stringify([1, [7, RAISE_REF, 'one']]), editedAt: T + 9 * DAY });
-          return server.api.put(ops, user);
-        },
-      }),
-    );
+    sync.setCopyApi(anotherPhoneWasFirst(server));
     await sync.scanCopy(() => T + DAY);
     await sync.drainCopy(() => T + DAY);
     expect(queued().map((q) => `${q.kind}:${q.item_id}`)).toEqual(['p:count']);
     expect(meta('cloud_copy_merge_pending') ?? '').not.toBe('1');
+    await sync.scanCopy(() => T + 2 * DAY);
     await sync.drainCopy(() => T + 2 * DAY);
     expect(queued()).toEqual([]);
     expect(listOf(server)).toEqual([[1, CUR_REF, 'one'], [7, RAISE_REF, 'one']]);
+  });
+
+  it('GUARD the server calls the list older: the card "your workouts are not being backed up" never appears (R-942)', async () => {
+    await oldPhone();
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    const { readBackupStopped } = await import('@/cloud/backupStopped');
+    // Everything else went up before: only the list is in this copy.
+    await send(server, T + DAY);
+    await counts(RAISE, 'one');
+    await workout(T + DAY, [[RAISE, 10, 12]]);
+    await sync.scanCopy(() => T + 2 * DAY);
+    db.raw.run("DELETE FROM cloud_copy_queue WHERE item_id <> 'count'");
+    expect(queued().map((q) => q.item_id)).toEqual(['count']);
+    sync.setCopyApi(anotherPhoneWasFirst(server));
+    const r = await sync.drainCopy(() => T + 2 * DAY);
+    expect(r).toEqual({ sent: 0, failure: null, left: 1 });
+    expect(queued().map((q) => `${q.kind}:${q.item_id}`)).toEqual(['p:count']);
+    expect(meta('cloud_copy_needs_sign_in') ?? '').not.toBe('1');
+    expect(await readBackupStopped(T + 2 * DAY)).toBe(false);
   });
 
   it('a value from a newer app: the exercise is left alone for it, and the row stays complete in the account', async () => {
