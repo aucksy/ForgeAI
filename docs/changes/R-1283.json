@@ -80,5 +80,40 @@
     "openspec/changes/ios-store-review/specs/account-delete/spec.md",
     "openspec/changes/ios-store-review/specs/review-number/spec.md",
     "openspec/changes/ios-store-review/tasks.md"
-  ]
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/ios-store-review/proposal.md: the three store blockers and their neighbours"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/ios-store-review/design.md; pictures of the changed pages come from the iPhone trials"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/ios-store-review/review.md (4 rounds)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "accountDeleteApple.test.ts, under18Apple.test.ts, exportSize.test.ts, appleRevoke.test.mjs, phoneInbound.test.mjs: red first, then green"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on build/ios-store-review"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
 }
