@@ -58,3 +58,12 @@ Read design.md first: it holds every name, limit, word and place. Paths that sta
 - [ ] 4.7 Steps 2.1 to 2.7 again for the second part, with `land/r1287-smooth-2`. Proof: their proofs, and verify.md complete.
 
 ## Open from build
+
+- 0.1, where is step 0 when a finger mark comes first? Answer: the first step that changed more than 3 % of the page against the picture before the act (a touch mark is smaller), is not plain and is not the logo.
+- 0.1, "at full strength": Answer: difference under 0.02 and at least 94 % of the contrast of the still button. A button at 85 % does not count.
+- 0.1, a move of 1 pixel of the small picture is the wobble of the film and counts as 0. Rows that look alike: the nearest place counts.
+- 0.1, better or worse: Answer: `steady.py --compare run1.jsonl run2.jsonl [after.jsonl]` prints the word of 7.5 rule 3, and marks a noise above 8 dp. `--table rows.jsonl` prints the table of 7.2. A film that cannot be counted ends with exit code 2.
+- 0.2, reads inside `withTransactionAsync`: Answer: they do not wait, as the plan says for a transaction. The two numbers are read one time in each start, straight from the database.
+- 0.3, who does the act? The plan says the flow `uload-c-open.yaml` does it. Answer: the flow only brings the phone to the place before the act and checks the words; the shell part taps (place read from the screen by its id) or opens the app, 1 second after `screenrecord` starts. Maestro needs about 15 seconds to start for each film, and its own film has too few bits to count.
+- 0.3, `uload` as "a group of its own": Answer: `ALONE_PARTS` and `NO_RETRY` in `run-device-qa.sh` (45 minutes must not run twice), `PART_MINUTES` 45 in `qa_shards.py`, and a piece of its own when other parts are named with it; never in `UAT_SPLIT`, which every whole run takes.
+- 0.3, the check "no wrong number" of c14 describes the repaired app. Answer: before the repair it writes a line in the log and is not red.
