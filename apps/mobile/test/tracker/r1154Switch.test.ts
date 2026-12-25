@@ -371,7 +371,7 @@ describe('when the card shows that box (S5)', () => {
   it('the card asks for it only in a live workout with no Target and no easy week, and follows the switch', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
     expect(card).toContain('const previousOnly = !target && !editing && !easyWeek && previousBoxOnCard(!plusLocked, suggestNext, exercise);');
-    expect(card).toContain('[exercise, fillTarget, earlier, easyWeek, suggestNext]');
+    expect(card).toContain('[exercise, fillTarget, earlier, easyWeek, suggestNext, numbersWait]');
     expect(card).toContain('|| (previousOnly && kgLine) ?');
     // The label opens with the plan only when there is one.
     expect(card).toContain("target && line ? `Target ${line}.` : ''");

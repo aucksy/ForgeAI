@@ -16,7 +16,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { setBeforeActivity, useActiveWorkout } from '../store/activeWorkoutStore';
+import { setBeforeActivity, useActiveWorkout, waitsForNumbers } from '../store/activeWorkoutStore';
 import { useRestTimer } from '../store/restTimerStore';
 import { IDLE_MS, idleClock, idlePauseAt, lastActivity } from './finishCheck';
 import { holdTimerOpen, holdTimerSince, onHoldTimer } from './holdTimerState';
@@ -45,6 +45,8 @@ function idleArgs(s: Live, now: number): Parameters<typeof idlePauseAt>[0] | nul
 export function checkIdlePause(now: number = Date.now(), action = false): void {
   try {
     const s = useActiveWorkout.getState();
+    // R-1287: the sets ticked while the app was closed are not in yet.
+    if (waitsForNumbers(s)) return;
     // A set being timed on the hold timer is training, never an idle hour.
     if (!action && holdTimerOpen(now)) return;
     const args = idleArgs(s, now);

@@ -57,7 +57,7 @@ import { useUnits } from '@/lib/useUnits';
 import { goBack } from '@/lib/goBack';
 import { draftToRichSets, hasWorkingSet, withoutUntickedSaved } from '@/tracker/services/draftSets';
 import { resumeExerciseKey } from '@/tracker/lib/resumeExercise';
-import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { isCorrecting, useActiveWorkout, waitsForNumbers } from '@/tracker/store/activeWorkoutStore';
 import { showsFirstSetHint } from '@/tracker/lib/firstSetHint';
 import { getWorkoutCounts } from '@/tracker/services/upNextService';
 import { todayISO } from '@/lib/date';
@@ -557,9 +557,11 @@ export default function ActiveWorkoutScreen() {
   const targetSig = querySignature(targetQ);
   const targetQRef = useRef(targetQ);
   targetQRef.current = targetQ;
+  // R-1287: while the numbers of a reopened workout are read, the store asks for them itself.
+  const numbersWait = useActiveWorkout(waitsForNumbers);
   useEffect(() => {
-    void loadTargets(targetQRef.current);
-  }, [targetSig]);
+    if (!numbersWait) void loadTargets(targetQRef.current);
+  }, [targetSig, numbersWait]);
   const targets = useTargets((s) => s.targets);
 
   // We navigate away explicitly on finish/discard; suppress the safety redirect then.

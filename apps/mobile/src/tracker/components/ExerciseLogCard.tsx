@@ -53,7 +53,7 @@ import { DROP_NEXT_LINE, dropNextLine, effectiveRestSec, fmtRest } from '../serv
 import { computeWarmups, warmupBarFor } from '../services/warmupMath';
 import { moveKind, supersetChoices } from '../services/workoutOrder';
 import { carriesToAny } from '../lib/carryOver';
-import { beatRows, canAddDropSet, fillForSet, prevForSet, startFromSourceOf, useActiveWorkout } from '../store/activeWorkoutStore';
+import { beatRows, canAddDropSet, fillForSet, prevForSet, startFromSourceOf, useActiveWorkout, waitsForNumbers } from '../store/activeWorkoutStore';
 import type { DraftExercise } from '../store/activeWorkoutStore';
 import { toISO, todayISO } from '@/lib/date';
 import { useRestTimer } from '../store/restTimerStore';
@@ -101,6 +101,7 @@ import { MachineDetailsRow } from './MachineDetailsRow';
 import { machineFieldsOf, machineKindOf } from '../engine/cardioMachine';
 import type { DragWrap } from './DragList';
 import { rpeTickDelayMs, shouldAutoTick } from '../lib/rpeTick';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useReduceMotion } from '@/components/ui/useReduceMotion';
 import { RpeSheet } from './RpeSheet';
 import { SetTypeSheet } from './SetTypeSheet';
@@ -152,7 +153,7 @@ function TipClose({ name, onClose }: { name: string; onClose: () => void }) {
  */
 export const ExerciseLogCard = memo(function ExerciseLogCard({
   exercise,
-  target,
+  target: given,
   compact = false,
   wrapHandle,
   canDrag = false,
@@ -205,6 +206,9 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // Correcting a saved workout: its sets are all ticked, so no swap there (as before).
   // Correcting the past (an edit or a past log): no swap-for-today, no rest timer (HI-08).
   const editing = useActiveWorkout((s) => s.editingSessionId != null || s.pastLog);
+  // R-1287: the numbers of a reopened workout are still read: no Target and no hint in the rows until all of them are there.
+  const numbersWait = useActiveWorkout(waitsForNumbers);
+  const target = numbersWait ? null : given;
   // F56 (R-461): on the free part of MettleUp Plus there is no suggested weight; one quiet line says where it is.
   const plusLocked = !useMemberAccess().all;
   const router = useRouter();
@@ -326,6 +330,11 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // R-1154 (S5): with "Suggest my next weight and reps" off there is no Target; the box shows the previous total alone.
   const suggestNext = useTrackerPrefs((s) => s.suggestNext);
   const previousOnly = !target && !editing && !easyWeek && previousBoxOnCard(!plusLocked, suggestNext, exercise);
+  // R-1287: a grey plate stands in the place of the box while the numbers are read, so the rows do not jump when it comes.
+  const boxComes =
+    numbersWait &&
+    (previousOnly || (!plusLocked && suggestNext !== false)) &&
+    exercise.sets.some((s) => !s.done && !s.isWarmup && s.setType !== 'drop');
   const workingSets = exercise.sets.filter((s) => !s.isWarmup && s.setType !== 'drop').length;
   const kgPlanned = useMemo(
     () =>
@@ -391,7 +400,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     });
     // R-1154 (S3): fillForSet reads suggestNext from the store, so the rows are worked out again when it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exercise, fillTarget, earlier, easyWeek, suggestNext]);
+  }, [exercise, fillTarget, earlier, easyWeek, suggestNext, numbersWait]);
   const exerciseRef = useRef(exercise);
   exerciseRef.current = exercise;
 
@@ -404,7 +413,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   rowsRef.current = rows;
   const tickKey = kgTickKey(rows.map((r) => ({ weightKg: r.set.weightKg, reps: r.set.reps, done: r.set.done, isWarmup: r.set.isWarmup, setType: r.set.setType })));
   const kgLine = useMemo(() => {
-    if (!kgPlanned) return null;
+    if (!kgPlanned || numbersWait) return null;
     // R-576 rule 2: today's target is the rows' own hints added up (beatRows), so the box and rows agree.
     const br = beatRows(exerciseRef.current, fillTarget);
     // R-673 (7f): set 1 ticked at the old weight: the box follows that weight (no planned-lower day).
@@ -442,7 +451,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
     };
     // rows are read through the ref on purpose: only tickKey (ticks, adds, removes) moves the line.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kgPlanned, fillTarget, tickKey, units, loadMode]);
+  }, [kgPlanned, fillTarget, tickKey, units, loadMode, numbersWait]);
   // R-576 (owner, 15 Nov 2026): why this target is unusual, in plain words: the live ones first (a row topped up
   // after a short set is what matters mid-workout), then the plan's, or the Target's own (no box: an easy week,
   // another version, a hold after a long break ...).
@@ -840,6 +849,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           live line instead — done so far and what the open sets need — and turns green once every set is
           done at last time's total or more (owner, 12 Nov 2026, `lineGreen`). R-1154: each tip has an X, and a
           closed one stays one tap away (ⓘ). */}
+      {boxComes ? <Skeleton width="100%" height={70} radius={radius.sm} /> : null}
       {(target && line && (kgLine || plainTop)) || (previousOnly && kgLine) ? (
         // R-1154 (X8): the box is a plain View with no press and no label. On an iPhone a control inside an accessible
         // block cannot be reached or found, so the words are two accessible blocks (the totals, the tips) and the X, the

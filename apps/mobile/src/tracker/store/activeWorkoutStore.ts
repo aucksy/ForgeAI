@@ -77,7 +77,7 @@ import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuil
 import { checkMinutes, checkStartTime } from '@/tracker/services/editFields';
 import { correctionRows, draftToRichSets, hasWorkingSet, isCommittable } from '@/tracker/services/draftSets';
 import { cardsToRestore, readRemembered, rememberFromCards, withoutPrefill, writeRemembered } from '@/tracker/services/emptyWorkoutMemory';
-import { tickValues, type TickMissing } from '@/tracker/services/setTick';
+import { tickValues, type TickMissing, untypedBox } from '@/tracker/services/setTick';
 import {
   applyCopy,
   copyTargets,
@@ -1835,6 +1835,8 @@ export function fillForSet(
   setKey: string,
   target?: TargetFillLike | null,
 ): SetFill | null {
+  // R-1287: the numbers of a reopened workout are still read: no hint, so nothing wrong is shown or saved.
+  if (waitsForNumbers(useActiveWorkout.getState())) return null;
   const previousOnly = useTrackerPrefs.getState().suggestNext === false;
   const base = baseFillForSet(ex, setKey, target, previousOnly);
   if (previousOnly) return base;
@@ -3511,6 +3513,12 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
                   distanceM: af?.distance ? null : s.distanceM,
                   autoFilled: undefined,
                 };
+              }
+              // R-1287: its numbers are still read: only what she typed can be saved.
+              const box = waitsForNumbers(get()) ? untypedBox(lt, s) : null;
+              if (box) {
+                missing = box;
+                return s;
               }
               // Exactly what the row shows: typed boxes, else the grey hint (setTick).
               const out = tickValues(lt, s, hint);

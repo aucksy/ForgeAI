@@ -11,7 +11,7 @@
 import { trimNum } from '@/lib/format';
 import { displayUnits, type UnitSystem } from '@/lib/units';
 
-import { isLoggable, type LogType } from '../engine/logTypes';
+import { hasDistance, hasReps, hasTime, hasWeight, isLoggable, type LogType } from '../engine/logTypes';
 import type { DraftSet, SetFill } from '../store/activeWorkoutStore';
 import { showWU } from '../components/unitText';
 import type { PriorBests } from './liveRecords';
@@ -43,6 +43,18 @@ export function missingText(m: TickMissing): string {
     default:
       return 'Add a distance first';
   }
+}
+
+/**
+ * R-1287: the first empty box that this kind of set has (weight, reps, time, distance), or null. While the numbers of a
+ * reopened workout are still read a tick fills no box, so an empty weight never becomes "0 kg" on a weighted move.
+ */
+export function untypedBox(lt: LogType, s: DraftSet): TickMissing | null {
+  if (hasWeight(lt) && s.weightKg == null) return 'weight';
+  if (hasReps(lt) && s.reps == null) return 'reps';
+  if (hasTime(lt) && s.durationSec == null) return 'time';
+  if (hasDistance(lt) && s.distanceM == null) return 'distance';
+  return null;
 }
 
 /**

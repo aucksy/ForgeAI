@@ -23,7 +23,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { rowTargetFill } from '@/tracker/engine/progression';
 
 import { entryBarModel, type EntryBarModel } from '../services/setEntry';
-import { fillForSet, useActiveWorkout } from '../store/activeWorkoutStore';
+import { fillForSet, useActiveWorkout, waitsForNumbers } from '../store/activeWorkoutStore';
 import { useTargets } from '../store/targetStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { useWorkoutUi } from '../store/workoutUiStore';
@@ -36,7 +36,9 @@ export function useEntryBar(): EntryBarModel | null {
   const machineStep = useTrackerPrefs((s) => s.machineStep);
   const ex = useActiveWorkout((s) => (focus ? s.exercises.find((e) => e.key === focus.exKey) : undefined));
   const target = useTargets((s) => (focus ? s.targets.get(focus.exKey) ?? null : null));
-  if (!kb || !focus || !ex) return null;
+  const numbersWait = useActiveWorkout(waitsForNumbers);
+  // R-1287: while the numbers are read a step from an empty box would start at 0.
+  if (!kb || !focus || !ex || numbersWait) return null;
   // The row's own hint (ExerciseLogCard passes the same Target fill to the row).
   const fill = fillForSet(ex, focus.setKey, target ? rowTargetFill(target) : null);
   return entryBarModel(ex, focus.setKey, focus.field, fill, units, machineStep);

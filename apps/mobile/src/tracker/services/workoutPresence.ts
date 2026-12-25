@@ -36,7 +36,7 @@ import { AppState } from 'react-native';
 
 import { countWord } from '@/lib/words';
 
-import { useActiveWorkout } from '../store/activeWorkoutStore';
+import { useActiveWorkout, waitsForNumbers } from '../store/activeWorkoutStore';
 import { useRestTimer } from '../store/restTimerStore';
 import { useRestAlertPrefs } from '../store/restAlertPrefsStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
@@ -233,6 +233,8 @@ export function startWorkoutPresence(): () => void {
     // v0.26.1: before the saved workout is read back, "no workout" is not known yet — a rest
     // the watch card kept running while the app was closed must survive until then.
     if (!w.active && !w.hydrated) return;
+    // R-1287: the numbers of a reopened workout are still read: the card and the watch keep what they show.
+    if (waitsForNumbers(w)) return;
     if (!w.active || w.editingSessionId || w.pastLog) {
       if (last !== 'off') {
         last = 'off';
@@ -316,7 +318,8 @@ export function startWorkoutPresence(): () => void {
 
   const u1 = useActiveWorkout.subscribe((s, prev) => {
     if (prev && workoutJustSaved(prev, s)) justSaved = true;
-    if (s.hydrated && !wasHydrated) {
+    // R-1287: also when the workout is open and its numbers are still read, so a running rest shows at once.
+    if ((s.hydrated || waitsForNumbers(s)) && !wasHydrated) {
       wasHydrated = true;
       catchUp();
     }
