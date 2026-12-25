@@ -65,7 +65,27 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": ""
+      "evidence": "",
+      "feel_findings": [
+        {
+          "what": "The open code box has no name above it",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The box opens in the place of the link 'Type a gym code' that the member just tapped, the empty box says '6 letters or numbers', and the red line names the code again. The box has the spoken name 'Gym code'"
+        },
+        {
+          "what": "'Next' is white while the orange button asks for the phone number",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The phone number is the main way in; one orange button for each card. The keyboard's own arrow also goes on"
+        },
+        {
+          "what": "The red line is centred, the typed code starts at the left",
+          "screen": "Join your gym card",
+          "status": "not_a_problem",
+          "why": "The help lines of this card are centred too; the red line stands directly under the box"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
