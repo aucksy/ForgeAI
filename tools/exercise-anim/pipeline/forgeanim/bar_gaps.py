@@ -231,6 +231,7 @@ def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); m = 1 if s == "L" else -1
         r["el_fwd_" + s], r["el_out_" + s] = float(S[1] - E[1]), float(m * (E[0] - S[0])); r["radius_" + s] = float(np.hypot(*(H - E)[1:])); r["hand_up_" + s] = float(H[2] - S[2])
+        r["el_up_" + s], r["hand_fwd_" + s], r["hand_out_" + s] = float(E[2] - S[2]), float(S[1] - H[1]), float(m * (H[0] - S[0])); r["fore_off_" + s] = float(np.degrees(np.arccos(min(1, abs(W[2] - E[2]) / np.linalg.norm(W - E)))))
         u, f = (E - S) / np.linalg.norm(E - S), (W - E) / np.linalg.norm(W - E); r["bend_" + s] = float(np.degrees(np.arccos(np.clip(u @ f, -1, 1))))
     return r
 
@@ -249,5 +250,30 @@ def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="L
                 ("hand over the shoulder joint at the top (m)", [round(x, 4) for x in top], all(-.16 < x < .04 for x in top)),
                 ("elbow moves forward in all (m)", span("el_fwd_"), span("el_fwd_") < .08), ("elbow moves sideways in all (m)", span("el_out_"), span("el_out_") < .02), ("elbow beside the ribs, out from the shoulder joint, least / most (m)", (round(min(out), 4), round(max(out), 4)), -.01 < min(out) and max(out) < .09),
                 ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
+# ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
+
+def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):
+    """like curl_checks; move = "lateral", "front" or "press" (recipe field "check": {"move": ...})"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]
+    at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; w = "bar" if bar else "dumbbell"; within = lambda v, a, b: all(a < x < b for x in v); every = lambda k: [mn(k + x) for x in s] + [mx(k + x) for x in s]; rnd = lambda v: [round(x, 4) for x in v]
+    C = [(w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > (-.002 if bar else .005)), (w + " to the thighs, skin, nearest (m); the shorts stand off up to 0.02", mn("bar_leg"), mn("bar_leg") > cloth),
+         (w + " to the head, nearest (m)", mn("bar_head"), mn("bar_head") > (.015 if bar else .03)), (w + (" to the arms, nearest (m)" if bar else " plates to the arms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > .002),
+         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0))]
+    if not bar and mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
+    if move == "press":
+        C += [("hand over the shoulder joint at the start (m)", at("hand_up_", start), within(at("hand_up_", start), *((-.09, .06) if bar else (.03, .22)))), ("forearms off upright at the start (deg)", at("fore_off_", start), within(at("fore_off_", start), -1, 22 if bar else 12)),
+              ("arms nearly straight at the top, elbow bend (deg)", at("bend_", end), within(at("bend_", end), 5, 25)), ("hand over the shoulder joint at the top (m)", at("hand_up_", end), within(at("hand_up_", end), .48, .62)),
+              ("weight over the shoulders at the top, forward (m)", at("hand_fwd_", end), within(at("hand_fwd_", end), -.05, .05)), ("elbows never behind the shoulder joint (m)", rnd(every("el_fwd_")), min(every("el_fwd_")) > -.03)]
+        if bar: C.append(("bar at the upper chest at the start (m)", rows[start]["bar_trunk"], -.002 < rows[start]["bar_trunk"] < .02))
+    else:
+        far = "hand_out_" if move == "lateral" else "hand_fwd_"
+        C += [("elbow bend stays small and even, all frames (deg)", rnd(every("bend_")), within(every("bend_"), 5, 28) and max(mx("bend_" + x) - mn("bend_" + x) for x in s) < 10), ("hand against the shoulder joint at the top, up (m)", at("hand_up_", end), within(at("hand_up_", end), -.07, .05)),
+              ("hand never higher than at the shoulder joint + 5 cm (m)", max(mx("hand_up_" + x) for x in s), max(mx("hand_up_" + x) for x in s) < .05), ("arm goes out to the " + ("side" if move == "lateral" else "front") + " (m)", at(far, end), min(at(far, end)) > .45),
+              ("elbow not under the hand at the top (m)", [round(a - b, 4) for a, b in zip(at("el_up_", end), at("hand_up_", end))], min(a - b for a, b in zip(at("el_up_", end), at("hand_up_", end))) > -.03)]
+    return C + [("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
                 ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]

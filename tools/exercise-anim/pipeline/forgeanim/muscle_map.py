@@ -16,6 +16,9 @@ AR = (-0.20, 0.32, -0.14, 0.46)   # arm chart: along (m), round (m of arc; angle
 FRONT = os.environ.get("FA_FRONT", "0") == "1"   # recipe env FA_FRONT "1": chest and front shoulder, seen flat from the front (25 Dec 2026)
 FH = (-0.18, -0.80)               # their place on the arm chart: x + FH[0], z + FH[1]; only then the chart is taller
 if FRONT: AR = AR[:3] + (0.78,)
+SIDE = os.environ.get("FA_SIDE", "0") == "1"     # recipe env FA_SIDE "1": the front and side shoulder on one round cap, and the upper traps (25 Dec 2026, raises and presses)
+CAP, TOP, RC = (-0.02, 1.00), (0.10, 1.00), 0.07   # their places on the arm chart (cap: its middle), the cap's nominal radius
+if SIDE: AR = AR[:3] + (1.24,)
 LEG = os.environ.get("FA_LEG", "0") == "1"       # recipe env FA_LEG "1": a third chart for the thigh, and the trunk chart reaches down over the buttocks (25 Dec 2026)
 if LEG: TR = TR[:2] + (0.80,) + TR[3:]
 RL = 0.08                         # thigh: nominal radius
@@ -64,10 +67,18 @@ SHAPES = {
     "lower_back": ("trunk", [(.006, 1.125), (.030, 1.122), (.052, 1.130), (.060, 1.170), (.058, 1.220), (.050, 1.270), (.036, 1.315), (.020, 1.335), (.008, 1.315), (.006, 1.22)],
                    [[(.026, 1.145), (.032, 1.215), (.024, 1.300)], [(.045, 1.150), (.046, 1.210), (.038, 1.270)]]),
 }
+if SIDE:   # ("p", share of the upper arm, degrees round it, 90 = outward and up); ("f", x, z) on the skin seen from the front; ("t", x, y) seen from above
+    _E = [("p", -.02, 68), ("p", .10, 66), ("p", .24, 68), ("p", .38, 75)]   # the border both heads share
+    SHAPES["side_delts"] = ("cap", [("t", .191, -.013)] + _E + [("p", .53, 88), ("p", .56, 97), ("p", .50, 108), ("p", .36, 128), ("p", .20, 142), ("p", .05, 146), ("t", .195, .040), ("t", .190, .008)],
+                            [[("p", .04, 84), ("p", .22, 80), ("p", .42, 87)], [("p", .04, 110), ("p", .22, 108), ("p", .42, 102)]])
+    SHAPES["front_delts"] = ("cap", [("f", .158, 1.518), ("t", .175, -.035), ("t", .191, -.013)] + _E + [("p", .52, 82), ("p", .48, 66), ("p", .36, 36), ("p", .23, 17), ("p", .11, 13), ("f", .203, 1.478), ("f", .180, 1.500)],
+                             [[("f", .192, 1.505), ("p", .12, 34), ("p", .34, 50)]])
+    SHAPES["traps"] = ("top", [("t", .058, -.012), ("t", .085, -.034), ("t", .120, -.038), ("t", .146, -.028), ("t", .162, -.004), ("t", .158, .030), ("t", .125, .052), ("t", .085, .062), ("t", .055, .050)],
+                       [[("t", .075, .010), ("t", .115, .004), ("t", .158, .006)]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "quads", "forearms")   # later ones lie on top
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
-             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"forearms": "forearms"} if FORE else {})}
+             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"forearms": "forearms"} if FORE else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {})}
 
 
 def size(chart):
@@ -90,6 +101,18 @@ def arm_xy(P, S, E):
     ax, L, f, o = arm_frame(S, E); d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - S; al = d @ ax
     a = np.degrees(np.arctan2(d @ o, d @ f)); a = np.where(a < -145, a + 360, a)          # the seam runs along the armpit side
     return np.column_stack([al, np.radians(a) * RA]), np.linalg.norm(d - np.outer(al, ax), axis=1)
+
+
+def cap_xy(P, S, E):
+    """the round of the shoulder: seen from a point inside the upper arm, the way out from the middle (outward and up) is the angle"""
+    ax, L, f, o = arm_frame(S, E); d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - S - .15 * L * ax
+    d = d / np.linalg.norm(d, axis=1, keepdims=True); p, q = d @ f, -(d @ ax); k = np.arccos(np.clip(d @ o, -1, 1)) * RC / np.maximum(np.hypot(p, q), 1e-9)
+    return np.column_stack([p * k + CAP[0], q * k + CAP[1]])
+
+
+def top_xy(P):
+    """the slope between neck and shoulder, seen from above and outside"""
+    return np.column_stack([np.abs(P[:, 0]) * .86 - (P[:, 2] - 1.55) * .5 + TOP[0], P[:, 1] + TOP[1]])
 
 
 def leg_xy(P, H, K):
@@ -132,6 +155,14 @@ def resolve(pts, chart, P, N, S, E):
     """control points -> chart coordinates"""
     out = []; back = np.where((N[:, 1] > 0) & (P[:, 0] > -.004))[0]
     for q in pts:
+        if chart in ("cap", "top"):   # find the place on the skin (MakeHuman's helper points come after it), then its place on the chart
+            P, N = P[:13380], N[:13380]
+            ax, L, f, o = arm_frame(S, E); own = P[:, 0] > 0
+            if q[0] == "p":
+                a, r = arm_xy(P, S, E); g = np.radians(q[2]); d = np.hypot(a[:, 0] - q[1] * L, a[:, 1] - g * RA) + 9. * (~own | (r > .11))
+            elif q[0] == "f": d = np.hypot(P[:, 0] - q[1], P[:, 2] - q[2]) + 9. * (~own | (N[:, 1] > -.05))
+            else: d = np.hypot(P[:, 0] - q[1], P[:, 1] - q[2]) + 9. * (~own | (N[:, 2] < .15) | (P[:, 2] < 1.48) | (P[:, 2] > 1.63))
+            i = np.argsort(d)[:4]; w = 1 / (d[i] + 1e-4); c = cap_xy(P[i], S, E) if chart == "cap" else top_xy(P[i]); out.append(tuple((c * w[:, None]).sum(0) / w.sum())); continue
         if q[0] == "a": out.append((np.radians(q[1]) * RT, q[2])); continue
         if chart == "leg": out.append((q[1] * leg_xy(P[:1], S, E)[1], np.radians(q[2]) * RL)); continue   # S, E = hip and knee here
         if chart == "fore": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RF)); continue   # S, E = elbow and wrist here
@@ -215,10 +246,18 @@ def loops(P, N, faces, arm_w, S, E):
     t = trunk_xy(P); a, r = arm_xy(P, S, E); ut = []; ua = []
     n = lambda q, B: ((q[:, 0] - B[0]) / (B[1] - B[0]), (q[:, 1] - B[2]) / (B[3] - B[2]))
     tu, au = np.clip(np.column_stack(n(t, TR)), 0, 1), np.column_stack(n(a, AR)); full = np.radians(360) * RA / (AR[3] - AR[2])
+    if SIDE:   # these two charts own the faces under and just round their shapes
+        depth = lambda k, q: _dist(q[:, 0], q[:, 1], _curve(resolve(SHAPES[k][1], SHAPES[k][0], P, N, S, E), True), True)   # inside = +
+        cxy, txy = cap_xy(P, S, E), top_xy(P); near = np.linalg.norm(np.column_stack([np.abs(P[:, 0]), P[:, 1:]]) - S, axis=1) < .22
+        oncap = np.where(near, np.maximum(depth("side_delts", cxy), depth("front_delts", cxy)), -9.); ontop = np.where((P[:, 2] > 1.47) & (N[:, 2] > -.2) & (np.abs(P[:, 0]) < .21), depth("traps", txy), -9.)
+        q = np.column_stack([np.abs(P[:, 0]), P[:, 2]]); c = _curve([v for v in SHAPES["chest"][1]], True); chest = np.where(N[:, 1] < -.05, _dist(q[:, 0], q[:, 1], c, True), -9.)
+        cuv, tuv = np.column_stack(n(cxy, AR)), np.column_stack(n(txy, AR))
     for f in faces:
         f = list(f); w = arm_w[f].mean()
         ut += [tuple(tu[i]) for i in f] if w < .5 and (P[f][:, 2].mean() > .95 or LEG and _seat(P, N, f)) else [BLANK] * len(f)
         c = P[f].mean(0)
+        if SIDE and max(oncap[f].max(), ontop[f].max()) > max(-.008, chest[f].max()):   # the nearer shape has the face
+            ua += [tuple(q) for q in (cuv if oncap[f].max() >= ontop[f].max() else tuv)[f]]; continue
         if FRONT:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
             if N[f][:, 1].mean() < -.05 and 1.30 < c[2] < 1.56 and abs(c[0]) < (.325 if c[2] > 1.365 else .20):
                 ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + FH[0], P[f][:, 2] + FH[1]]), AR))]; continue

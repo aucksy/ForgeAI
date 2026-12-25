@@ -7,8 +7,27 @@ Recipe: pose "lever": {"at": hand centre (a bar: its middle), "pivot": the elbow
 import math
 
 
+def way(a, b, u):
+    """Raises and presses (25 Dec 2026): pose "lever" also has "way" and, for dumbbells, "handle" = the handle's direction toward the thumb.
+    "swing" = the hand goes round the shoulder joint ("pivot") on an even arc in space; "line" = straight, with "bow" [x, y, z] = how far
+    the middle of the way lies off that line (a bar that goes round the face)."""
+    mix = lambda x, y: [p + (q - p) * u for p, q in zip(x, y)]; norm = lambda v: math.sqrt(sum(x * x for x in v))
+    o = {"way": a["way"], "pivot": mix(a["pivot"], b["pivot"]), "pole": mix(a["pole"], b["pole"])}
+    if a["way"] == "swing":
+        p, q = [x - y for x, y in zip(a["at"], a["pivot"])], [x - y for x, y in zip(b["at"], b["pivot"])]; m, n = norm(p), norm(q)
+        w = math.acos(max(-1., min(1., sum(x * y for x, y in zip(p, q)) / (m * n)))); f, g = ((math.sin((1 - u) * w) / math.sin(w), math.sin(u * w) / math.sin(w)) if w > 1e-6 else (1 - u, u))
+        o["at"] = [c + (m + (n - m) * u) * (x / m * f + y / n * g) for c, x, y in zip(o["pivot"], p, q)]
+    else:
+        o["at"] = [x + 4 * u * (1 - u) * k for x, k in zip(mix(a["at"], b["at"]), a.get("bow", (0, 0, 0)))]
+    if "handle" in a:
+        h = mix(a["handle"], b["handle"]); n = norm(h); o["handle"] = [x / n for x in h]
+    return o
+
+
 def swing(a, b, u):
     """between two poses: the angle round the pivot and the distance to it run evenly, not the straight line between the hands"""
+    if "way" in a:
+        return way(a, b, u)
     mix = lambda x, y: x + (y - x) * u
     p = [mix(x, y) for x, y in zip(a["pivot"], b["pivot"])]; g = []; r = []
     for q in (a, b):
@@ -23,6 +42,8 @@ def swing(a, b, u):
 
 def handle(q):
     """direction of a dumbbell's handle, toward the thumb, left hand: square to the line elbow - hand, turned by `palm`"""
+    if "handle" in q:
+        return q["handle"]
     y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z); a = math.radians(q.get("palm", 0))
     return [math.cos(a), math.sin(a) * z / n, -math.sin(a) * y / n]
 
