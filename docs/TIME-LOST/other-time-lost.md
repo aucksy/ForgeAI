@@ -4,6 +4,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 25 Dec 2026: the landing of the Saturday app version, Mobile Apps chat
+- PROCESS, about 40 min: land/saturday-batch went up 3 times (12:07, 12:14, 12:44) with the same code, because main moved each time by one line of the fix-me list robot. Each push started the light check again. It landed at 12:48 (b1ac9876a). No other landing was behind it that was ready.
+- PROCESS, small: five quick checks and one app run on check/ branches went red on paper or lint points (TF-322, TF-323, TF-326 to TF-329). 3 to 14 minutes each, no phone and no Mac started.
+- CLOUD: one starved Mac in the first landing round (TF-315); its group was green in the next round.
+- Faulty tests of the day (TF-312 to TF-319, TF-324) are in time-lost-to-faulty-tests.md.
+- REAL BUGS found by a test today: none in the Saturday version.
+- Stops next time: (1) the quick check in the cloud runs before every push (land/quick-check-and-list); (2) idea for the weekly review: the fix-me list robot waits while a land/ branch is in its light check.
+
 ## 24 Dec 2026 - the slow words check stopped three good pushes (Watch chat, R-1174)
 - About 35 minutes: pushes of Watch (04:27) and Mobile (04:53, 05:11) were refused, because "Phone-test words still in the app (TF-031)" did not end in 600 seconds. No run went red; nothing was wrong in the pushes.
 - Cause: the step had grown from 3 lines to 27. One of its self-tests (test_tryout_results.py) needs 2 seconds in the cloud and 166 on this laptop: it started git about 230 times to make small repos. The lines ran one after another, beside 3 other checks. Gap type STEP-GROWS-UNMEASURED.
