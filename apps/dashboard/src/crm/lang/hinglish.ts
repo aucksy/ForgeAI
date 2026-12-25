@@ -2278,7 +2278,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{n} plans ki keemat is discount se kam hai. Front desk par in plans ke liye family discount nahi diya ja sakta.',
   'If a family message is set to go out later, it still shows the old discount. Cancel it in “Messages & offers”.':
     'Agar koi family message baad mein jaane ke liye set hai, to usmein purana discount hi rahega. Use “Messages aur offers” mein cancel karein.',
-  'Family discount: {rate} off the plan price': 'Family discount: plan ki keemat par {rate} kam',
+  'Family discount: {rate} off the plan price. Not for the joining fee or a PT plan.':
+    'Family discount: plan ki keemat par {rate} kam. Yeh joining fee ya PT plan par nahi lagta.',
   'Family discount ({rate})': 'Family discount ({rate})',
   'Family discount with {name} again ({rate})': '{name} ke saath phir se family discount ({rate})',
   'The family discount of {rate} is more than this plan’s price. You can type a lower discount yourself.':
@@ -2291,8 +2292,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'List mein koi nahi mila. Spelling dekhiye, ya khud discount likhne ke liye “Discount dijiye” dabaiye.',
   'Close search': 'Search band karein',
   'Family discount with {name}': '{name} ke saath family discount',
-  '{name} has no plan now. You can still give the discount.':
-    '{name} ka abhi koi plan nahi hai. Aap phir bhi discount de sakte hain.',
+  '{name} has no plan now. To take the discount off, tap “Remove family discount”.':
+    '{name} ka abhi koi plan nahi hai. Discount hatane ke liye “Family discount hataiye” dabaiye.',
+  'No discount is added yet. Tap the person to add it.': 'Abhi discount nahi laga hai. Lagane ke liye member par tap karein.',
+  '{plan}: {from} becomes {to}.': '{plan}: {from} ki jagah {to}.',
   'There is no amount in the discount box, so no discount is given.':
     'Discount box mein koi rakam nahi hai, isliye koi discount nahi milega.',
   'Change person': 'Member badliye',

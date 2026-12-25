@@ -44,3 +44,19 @@ All 15 repairs are in the four files. Checked in the code of D:/Apps/ForgeAI/wt-
 ## Correction in the build (25 Dec 2026)
 
 Finding 1 said that a sale by the owner keeps no seller name. The code says otherwise: `takerOf` (auth/permissions.ts:96) gives the name of each signed-in person, also of the owner. D7 and the spec now say: the line stands when a name is saved.
+
+## Picture review (26 Dec 2026, run 51825595772; skills impeccable and ui-ux-pro-max, then a fresh screen reader)
+
+Repaired:
+- P1 The message said "off any gym plan", but the desk does not take it off a PT plan or the joining fee. The message and the front desk's line on Plans now say so.
+- P2 While the search is open, the full-price buttons stand under it: a line says "No discount is added yet. Tap the person to add it."
+- P2 Two people with one name: the picked person's phone number stands under the name on the Payment step.
+- P2 "You can still give the discount" stood there when it was given already. The line now says how to take it off, and only when a discount is in the box.
+- P2 100 typed for 10: the owner sees "Monthly: ₹1,500 becomes ₹0." before he saves.
+- P2 "Saved" covered the line about a plan that costs less: that line now stands above the button, before the save.
+
+Not changed, with the reason:
+- The box with the number stays open to edit, with no way back to the gym's number: a tap on "Remove family discount" and the link again gives it.
+- "Named in 1 family discount" has no names: the other person's page has them.
+- "Plans" and "Messages & offers" in two lines are not links, and the line about a message set for later shows without a look for one: P3, for later.
+- The row "Discount" of the total keeps its old word; "= ₹150" stands under the box.

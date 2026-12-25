@@ -286,7 +286,7 @@ const family = (page) => ready(page).getByRole('button', { name: 'Couple and fam
 const title = (page) => page.getByLabel('Title', { exact: true });
 const words = (page) => page.getByLabel('Message', { exact: true });
 const queue = (page) => sheet(page, 'WhatsApp one by one');
-const bodyFor = (rate) => `When someone from your family trains here, you get ${rate} off any gym plan. Join or renew at the front desk to get it.`;
+const bodyFor = (rate) => `When someone from your family trains here, you get ${rate} off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it.`;
 const NEW_NUMBER = (rate) => `The family discount is now ${rate}. Check the message before you send it.`;
 const NOW_OFF = 'The family discount is off now, so this message is not in the list any more.';
 
@@ -350,7 +350,13 @@ for (const look of LOOKS) {
     expect(gymRow(server).familyDiscount ?? null).toBe(null);
 
     await action(card, '%').click();
+    // The owner sees a price before he saves: 100 typed for 10 is seen at once.
+    const example = card.getByTestId('family-example');
+    await expect(example).toHaveCount(0);
+    await percent.fill('100');
+    await expect(example).toHaveText('Monthly: ₹1,500 becomes ₹0.');
     await percent.fill('10');
+    await expect(example).toHaveText('Monthly: ₹1,500 becomes ₹1,350.');
     await save.click();
     await see(exact(page, 'Saved. The family discount is 10% off.'), { timeout: 15_000 });
     await expect.poll(() => gymRow(server).familyDiscount, { timeout: 15_000 }).toEqual({ percent: 10 });
@@ -360,7 +366,7 @@ for (const look of LOOKS) {
 
     // The open page of the front desk has it at its next look, about 15 seconds later.
     await wait(desk, 16_000);
-    const line = exact(main(desk), 'Family discount: 10% off the plan price');
+    const line = exact(main(desk), 'Family discount: 10% off the plan price. Not for the joining fee or a PT plan.');
     await see(line, { timeout: 15_000 });
     await expect(action(main(desk), 'Save family discount')).toHaveCount(0);
     await shot(desk, look, 'plans-front-desk', line);
@@ -378,10 +384,13 @@ for (const look of LOOKS) {
 
     await action(card, '₹').click();
     await card.getByLabel('Rupees off the plan price').fill('500');
+    // Said before the save, above the button.
+    const one = exact(card, '“Weekly” costs less than this discount. The front desk cannot use the family discount for it.');
+    await see(one);
+    await expect(card.getByTestId('family-example')).toHaveText('Monthly: ₹1,500 becomes ₹1,000.');
     await action(card, 'Save family discount').click();
     await see(exact(page, 'Saved. The family discount is ₹500 off.'), { timeout: 15_000 });
     await expect.poll(() => gymRow(server).familyDiscount, { timeout: 15_000 }).toEqual({ amountP: 50_000 });
-    const one = exact(card, '“Weekly” costs less than this discount. The front desk cannot use the family discount for it.');
     await see(one);
     await see(exact(card, OLD_MESSAGE));
     await shot(page, look, 'plans-one-plan-costs-less', one);
@@ -445,6 +454,8 @@ for (const look of LOOKS) {
     await expect(bill(s)).toContainText('₹150');
     await expect(total(s)).toHaveText('₹1,850');
     await expect(picked(s)).toContainText('Only your gym sees the reason. It is not printed on the receipt.');
+    // Two people can have one name: the number says which one.
+    await expect(s.getByTestId('family-picked-phone')).toHaveText('+91 98290 11001');
     await expect(picked(s)).not.toContainText('has no plan now');
     await shot(desk, look, 'payment-picked', picked(s));
 
@@ -580,7 +591,10 @@ for (const look of LOOKS) {
     await link(s).click();
     await typeName(s, 'R');
     await expect(hits(s)).toHaveCount(0);
+    await expect(s.getByTestId('family-not-yet')).toHaveCount(0);
     await typeName(s, 'Ravi');
+    await see(s.getByTestId('family-not-yet'));
+    await expect(s.getByTestId('family-not-yet')).toHaveText('No discount is added yet. Tap the person to add it.');
     await expect(hits(s)).toHaveCount(3);
     // Two people with one name: each one has his own number.
     await expect(hits(s).filter({ hasText: RAVI.shown })).toContainText('Plan till 31 Oct');
@@ -609,7 +623,7 @@ for (const look of LOOKS) {
     await typeName(s, '11004');
     await expect(hits(s)).toHaveCount(1);
     await tapHit(s, SITA);
-    const amber = exact(picked(s), 'Sita Rao has no plan now. You can still give the discount.');
+    const amber = exact(picked(s), 'Sita Rao has no plan now. To take the discount off, tap “Remove family discount”.');
     await see(amber);
     await expect(total(s)).toHaveText('₹1,850');
     await shot(page, look, 'picked-no-plan-now', amber);

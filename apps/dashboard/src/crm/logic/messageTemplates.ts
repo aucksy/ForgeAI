@@ -303,11 +303,11 @@ export const BROADCAST_TEMPLATES: readonly BroadcastTemplate[] = [
     slots: [discount, { ...date('till', 'Till (optional)'), optional: true }],
     en: {
       title: 'Train with your family: {discount} off',
-      body: 'When someone from your family trains here, you get {discount} off any gym plan. Join or renew at the front desk to get it.<< Offer till {till}.>>',
+      body: 'When someone from your family trains here, you get {discount} off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it.<< Offer till {till}.>>',
     },
     hi: {
       title: 'परिवार के साथ ट्रेन करें: {discount} की छूट',
-      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको किसी भी जिम प्लान पर {discount} की छूट मिलेगी। फ्रंट डेस्क पर जॉइन या रिन्यू करें।<< ऑफ़र {till} तक।>>',
+      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको जिम प्लान की कीमत पर {discount} की छूट मिलेगी। यह छूट जॉइनिंग फ़ीस और पर्सनल ट्रेनिंग पर नहीं है। फ्रंट डेस्क पर जॉइन या रिन्यू करें।<< ऑफ़र {till} तक।>>',
     },
   },
   {

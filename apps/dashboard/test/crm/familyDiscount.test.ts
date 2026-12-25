@@ -12,6 +12,7 @@ import {
   familyRateWords,
   familySlots,
   familyStatus,
+  familyExample,
   plansBelow,
 } from '../../src/crm/logic/familyDiscount';
 import { buildMemberView } from '../../src/crm/logic/membership';
@@ -108,6 +109,20 @@ describe('does it fit the plan price', () => {
     expect(plansBelow({ amountP: 50_000 }, plans)).toEqual([cheap]);
     expect(plansBelow({ percent: 50 }, plans)).toEqual([]);
     expect(plansBelow(null, plans)).toEqual([]);
+  });
+
+  it('the owner’s example: the first gym plan the number fits, before and after', () => {
+    const plans = [
+      makePlan({ id: 'gone', name: 'Old', priceP: 90_000, active: false }),
+      makePlan({ id: 'week', name: 'Weekly', priceP: 40_000 }),
+      makePlan({ id: 'month', name: 'Monthly', priceP: 150_000 }),
+    ];
+    expect(familyExample({ percent: 10 }, plans)).toEqual({ plan: 'Weekly', fromP: 40_000, toP: 36_000 });
+    expect(familyExample({ percent: 100 }, plans)).toEqual({ plan: 'Weekly', fromP: 40_000, toP: 0 });
+    expect(familyExample({ amountP: 50_000 }, plans)).toEqual({ plan: 'Monthly', fromP: 150_000, toP: 100_000 });
+    expect(familyExample({ amountP: 500_000 }, plans)).toBeNull();
+    expect(familyExample(null, plans)).toBeNull();
+    expect(familyExample({ percent: 10 }, [])).toBeNull();
   });
 });
 

@@ -151,7 +151,7 @@ English is exact. {…} is filled in. Each line with a Hinglish text goes throug
 | Search, nobody | Nobody on your list matches. Check the spelling, or tap “Give a discount” to type a discount yourself. | List mein koi nahi mila. Spelling dekhiye, ya khud discount likhne ke liye “Discount dijiye” dabaiye. |
 | Search, close | Close search | Search band karein |
 | Picked; member's page | Family discount with {name} | {name} ke saath family discount |
-| Picked, amber | {name} has no plan now. You can still give the discount. | {name} ka abhi koi plan nahi hai. Aap phir bhi discount de sakte hain. |
+| Picked, amber | {name} has no plan now. To take the discount off, tap “Remove family discount”. | {name} ka abhi koi plan nahi hai. Discount hatane ke liye “Family discount hataiye” dabaiye. |
 | Picked, empty box | There is no amount in the discount box, so no discount is given. | Discount box mein koi rakam nahi hai, isliye koi discount nahi milega. |
 | Picked, link | Change person | Member badliye |
 | Picked, link | Remove family discount | Family discount hataiye |
@@ -168,7 +168,7 @@ The label "Till (optional)" is English, as every box label on that page.
 
 Ready message, id 'family' (label "Couple and family" stays):
 - English title: `Train with your family: {discount} off`
-- English body: `When someone from your family trains here, you get {discount} off any gym plan. Join or renew at the front desk to get it.<< Offer till {till}.>>`
+- English body: `When someone from your family trains here, you get {discount} off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it.<< Offer till {till}.>>`
 - Hindi title: `परिवार के साथ ट्रेन करें: {discount} की छूट`
 - Hindi body: `आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको किसी भी जिम प्लान पर {discount} की छूट मिलेगी। फ्रंट डेस्क पर जॉइन या रिन्यू करें।<< ऑफ़र {till} तक।>>`
 

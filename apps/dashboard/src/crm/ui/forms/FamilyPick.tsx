@@ -48,8 +48,10 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
       {sale.familyOn && (
         <div data-testid="family-picked" style={{ marginTop: space.md }}>
           <div style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink, overflowWrap: 'anywhere' }}>{familyWords(sale)}</div>
-          {familyView && familyStatus(familyView).kind === 'none' && (
-            <div style={amber}>{t('{name} has no plan now. You can still give the discount.', { name: familyView.member.fullName })}</div>
+          {/* Two people can have one name: the number says which one was picked. */}
+          {familyView?.member.phone && <div data-testid="family-picked-phone" style={line}>{formatPhone(familyView.member.phone)}</div>}
+          {familyView && !sale.familyEmpty && familyStatus(familyView).kind === 'none' && (
+            <div style={amber}>{t('{name} has no plan now. To take the discount off, tap “Remove family discount”.', { name: familyView.member.fullName })}</div>
           )}
           {sale.familyEmpty && <div style={amber}>{t('There is no amount in the discount box, so no discount is given.')}</div>}
           <Row gap={space.lg}>
@@ -76,6 +78,7 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
       {searching && (sale.familyOn || sale.familyOffered) && (
         <FamilySearch
           buyerId={sale.buyerId}
+          added={sale.familyOn}
           onPick={(id) => {
             sale.pickFamily(id);
             setSearching(false);
@@ -87,7 +90,7 @@ export function FamilyPick({ sale, searching, setSearching }: { sale: Sale; sear
   );
 }
 
-function FamilySearch({ buyerId, onPick, onClose }: { buyerId: string | null; onPick: (id: string) => void; onClose: () => void }) {
+function FamilySearch({ buyerId, added, onPick, onClose }: { buyerId: string | null; added: boolean; onPick: (id: string) => void; onClose: () => void }) {
   const { memberViews } = useCrm();
   const [query, setQuery] = useState('');
   const hits = familyCandidates(memberViews, buyerId, query);
@@ -100,6 +103,11 @@ function FamilySearch({ buyerId, onPick, onClose }: { buyerId: string | null; on
         placeholder={t('Name or phone number')}
         autoFocus
       />
+      {hits.length > 0 && !added && (
+        <div data-testid="family-not-yet" style={{ ...line, color: color.warning }}>
+          {t('No discount is added yet. Tap the person to add it.')}
+        </div>
+      )}
       {hits.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: space.sm, marginTop: space.sm }}>
           {hits.map((v) => (

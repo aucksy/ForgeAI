@@ -74,6 +74,15 @@ export function plansBelow(d: FamilyDiscount | null, plans: readonly Plan[]): Pl
   return plans.filter((p) => p.active && !isPtPlan(p) && p.priceP > 0 && p.priceP < d.amountP);
 }
 
+/** The first gym plan for sale that the discount fits, with its price before and after: the owner's example. PURE. */
+export function familyExample(d: FamilyDiscount | null, plans: readonly Plan[]): { plan: string; fromP: Paise; toP: Paise } | null {
+  if (d === null) return null;
+  const p = plans.find((x) => x.active && !isPtPlan(x) && familyFit(d, x.priceP) === 'ok');
+  if (!p) return null;
+  const offP = 'percent' in d ? discountPaise(p.priceP, d.percent * 100, true) : d.amountP;
+  return { plan: p.name, fromP: p.priceP, toP: p.priceP - offP };
+}
+
 /** The boxes of the ready message "Couple and family" that the setting fills in. PURE. */
 export function familySlots(d: FamilyDiscount): Record<string, string> {
   const box = familyBox(d);

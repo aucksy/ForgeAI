@@ -120,7 +120,7 @@ describe('the ready messages', () => {
     const words = composeWords(family, { discount: '10', till: '2026-11-30' }, 'en');
     expect(words).toEqual({
       title: 'Train with your family: 10% off',
-      body: 'When someone from your family trains here, you get 10% off any gym plan. Join or renew at the front desk to get it. Offer till 30 Nov.',
+      body: 'When someone from your family trains here, you get 10% off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it. Offer till 30 Nov.',
     });
     const sendAt = '2026-11-15T03:30:00.000Z';
     rpc.mockResolvedValueOnce({
@@ -141,15 +141,15 @@ describe('the ready messages', () => {
     expect(family.slots.map((s) => s.label)).toEqual(['Discount', 'Till (optional)']);
     expect(composeWords(family, pct, 'en')).toEqual({
       title: 'Train with your family: 10% off',
-      body: 'When someone from your family trains here, you get 10% off any gym plan. Join or renew at the front desk to get it.',
+      body: 'When someone from your family trains here, you get 10% off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it.',
     });
     expect(composeWords(family, { ...rupees, ...till }, 'en')).toEqual({
       title: 'Train with your family: ₹200 off',
-      body: 'When someone from your family trains here, you get ₹200 off any gym plan. Join or renew at the front desk to get it. Offer till 31 Jan.',
+      body: 'When someone from your family trains here, you get ₹200 off the price of your gym plan. It is not for the joining fee or personal training. Join or renew at the front desk to get it. Offer till 31 Jan.',
     });
     expect(composeWords(family, rupees, 'hi')).toEqual({
       title: 'परिवार के साथ ट्रेन करें: ₹200 की छूट',
-      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको किसी भी जिम प्लान पर ₹200 की छूट मिलेगी। फ्रंट डेस्क पर जॉइन या रिन्यू करें।',
+      body: 'आपके परिवार से कोई यहाँ ट्रेन करता है तो आपको जिम प्लान की कीमत पर ₹200 की छूट मिलेगी। यह छूट जॉइनिंग फ़ीस और पर्सनल ट्रेनिंग पर नहीं है। फ्रंट डेस्क पर जॉइन या रिन्यू करें।',
     });
     expect(composeWords(family, { ...pct, ...till }, 'hi').body).toMatch(/10% की छूट मिलेगी। .* ऑफ़र 31 जनवरी तक।$/);
     // The biggest discount the owner can set, with the longest day.

@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react';
 
 import { useCan } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
-import { checkFamilyDiscount, familyBox, familyDiscountOf, familyRateWords, plansBelow, type FamilyDiscount } from '../logic/familyDiscount';
+import { checkFamilyDiscount, familyBox, familyDiscountOf, familyExample, familyRateWords, plansBelow, type FamilyDiscount } from '../logic/familyDiscount';
+import { formatINR } from '../logic/money';
 import { useCrm } from '../store';
 import { Button, Card, ChipToggle, ErrorBanner, SectionTitle, TextField, Toast, color, font, space } from './kit';
 
@@ -52,7 +53,7 @@ export function FamilyDiscountCard() {
     if (saved === null) return null;
     return (
       <Card style={{ marginTop: space.lg }}>
-        <p style={quiet}>{t('Family discount: {rate} off the plan price', { rate: familyRateWords(saved) })}</p>
+        <p style={quiet}>{t('Family discount: {rate} off the plan price. Not for the joining fee or a PT plan.', { rate: familyRateWords(saved) })}</p>
       </Card>
     );
   }
@@ -91,7 +92,11 @@ export function FamilyDiscountCard() {
     }
   };
 
-  const below = plansBelow(saved, snapshot.plans);
+  // What the owner has in the box now, so he sees the prices before he saves. A number that cannot be used says nothing.
+  const typed = checkFamilyDiscount(box.unit, box.text);
+  const now = typed.ok ? typed.value : null;
+  const below = plansBelow(now, snapshot.plans);
+  const example = familyExample(now, snapshot.plans);
 
   return (
     <Card style={{ marginTop: space.lg }}>
@@ -122,7 +127,22 @@ export function FamilyDiscountCard() {
               error={error}
               hint={t('It is not taken off the joining fee or a PT plan.')}
             />
+            {example && (
+              <p data-testid="family-example" style={{ ...quiet, marginTop: space.sm, color: color.ink }}>
+                {t('{plan}: {from} becomes {to}.', { plan: example.plan, from: formatINR(example.fromP), to: formatINR(example.toP) })}
+              </p>
+            )}
           </div>
+        )}
+        {below.length === 1 && (
+          <p style={amber}>
+            {t('“{plan}” costs less than this discount. The front desk cannot use the family discount for it.', { plan: below[0]!.name })}
+          </p>
+        )}
+        {below.length > 1 && (
+          <p style={amber}>
+            {t('{n} plans cost less than this discount. The front desk cannot use the family discount for them.', { n: below.length })}
+          </p>
         )}
         {failed && (
           <div style={{ marginTop: space.md }}>
@@ -134,16 +154,6 @@ export function FamilyDiscountCard() {
             {t('Save family discount')}
           </Button>
         </div>
-        {below.length === 1 && (
-          <p style={amber}>
-            {t('“{plan}” costs less than this discount. The front desk cannot use the family discount for it.', { plan: below[0]!.name })}
-          </p>
-        )}
-        {below.length > 1 && (
-          <p style={amber}>
-            {t('{n} plans cost less than this discount. The front desk cannot use the family discount for them.', { n: below.length })}
-          </p>
-        )}
         {oldMessage && (
           <p style={amber}>
             {t('If a family message is set to go out later, it still shows the old discount. Cancel it in “Messages & offers”.')}
