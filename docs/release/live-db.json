@@ -9,7 +9,8 @@
   "0102": "no record of it being applied (R-631 member summary stop)",
   "0137": "docs/CLAUDE-NOTES.md: 0134,0135,0137,0138,0141-0145 still not live (0134, 0135 applied later)",
   "0138": "docs/CLAUDE-NOTES.md: 0138 not live: billing check skips a step quietly; billing is off",
-  "0141": "not live (same note)"
+  "0141": "not live (same note)",
+  "0200": "New terms date 2026-12-24. Its yes: 25 Dec 2026, 22:37 IST. It goes live on 26 Dec 2026 at 21:42 IST, before the gym panel of that evening. Until then the deploy gate refuses a panel from main (R-1242). After the live step: take this line out and write 0200 under migrations."
  },
  "migrations": {
   "0157": "12 Dec 2026, with the R-861 panel deploy: docs/CLAUDE-NOTES-ARCHIVE.md 'Panel deploy: DB 0154-0157 LIVE'. His words: \"Do it, I approve the wording\" (12 Dec 2026; written in apps/dashboard/src/crm/auth/terms.ts). Added 24 Dec 2026 (R-1242).",
