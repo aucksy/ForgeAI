@@ -20,6 +20,7 @@ import { t } from '../../lang/lang';
 import { planEditPatch } from '../../logic/ownChanges';
 import { cleanTrainer, isPtPlan, PT_MAX_SESSIONS, ptPlanLine } from '../../logic/pt';
 import type { DurationUnit, Plan, PlanDraft } from '../../types';
+import { FamilyDiscountCard } from '../FamilyDiscountCard';
 import {
   Button,
   Card,
@@ -132,6 +133,9 @@ export function PlansScreen() {
           ))}
         </Card>
       )}
+
+      {/* F314: one family discount for all gym plans. */}
+      {plans.length > 0 && <FamilyDiscountCard />}
 
       {(adding || editing) && (
         <PlanSheet

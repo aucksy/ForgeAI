@@ -44,6 +44,7 @@ import { formTitle, hasRealName, mainButton, numberOnList, ONE_FORM_WORDS, type 
 import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
+import { FamilyCheckRow } from './FamilyPick';
 import { navigate } from '../router';
 import { DeskCameraSheet } from '../DeskCameraSheet';
 import { MemberAvatar, useDeskPhotoKey } from '../MemberPhoto';
@@ -1076,6 +1077,7 @@ export function MemberFormSheet({
                 <CheckRow testId="r978-check-name" label={t('Name')} value={form.fullName.trim() || '—'} onChange={() => go('name')} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine ?? '—'} onChange={() => go('plan')} />
                 {withSale && payLine ? <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} /> : null}
+                {withSale && <FamilyCheckRow sale={sale} onChange={() => go('payment')} />}
               </div>
               <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>
                 <span style={{ flex: 1 }}>

@@ -30,7 +30,8 @@ import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
 import { bookedForMember, endDateForPlan, oldDuesOf, oldDueTotalP } from '../../logic/membership';
 import { oldDueLabel } from '../../logic/oldDueWords';
-import { bringBackAfterSale, discountPaise, discountTooHigh, discountTooHighWords, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, joiningFeeProblem, overPaidWords, PAID_UPFRONT, saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
+import { bringBackAfterSale, discountPaise, discountTooHigh, discountTooHighWords, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, FAMILY_REASON, joiningFeeProblem, overPaidWords, PAID_UPFRONT, saleDefaults, saleWarning, validateSale, type BackOnList, type SaleProblem } from '../../logic/selling';
+import { familyAgain, familyBox, familyDiscountOf, familyFit } from '../../logic/familyDiscount';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
@@ -48,6 +49,7 @@ import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
 import { formatPhone } from '../../logic/members';
+import { FamilyCheckRow, FamilyLink, FamilyPick } from './FamilyPick';
 
 /** R-893: the quick pay-by chips, each written out in full (the plural guard). */
 const QUICK_DUE: readonly (readonly [number, string])[] = [
@@ -98,7 +100,7 @@ export const SALE_WORDS = {
  * `memberId`: whose plans set the defaults (the next plan starts after the current one); null = a new person.
  */
 export function useSale(o: { memberId: string | null; initialPlanId?: string; initialStartsOn?: string; pickFirst?: boolean }) {
-  const { snapshot, today } = useCrm();
+  const { snapshot, today, memberViews, viewFor } = useCrm();
   const role = useRole();
 
   const plans = useMemo(
@@ -142,6 +144,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   const [percent, setPercent] = useState(false);
   const [reasonChip, setReasonChip] = useState('');
   const [otherReason, setOtherReason] = useState('');
+  // F314: the member the family discount is for (an id). He stays picked while the discount box is empty.
+  const [familyWith, setFamilyWith] = useState<string | null>(null);
   const [dueOn, setDueOn] = useState(addDays(today, 7));
   const [joiningText, setJoiningText] = useState('');
   // null = never typed: blank, as live Sell (R-978 parity row 19: the same default on every way in).
@@ -206,7 +210,15 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
   // R-893 G5: "Paid upfront" only for a sale paid in full now; with money still due it is not offered (and not kept).
   const reasonOptions: readonly string[] = dueNeeded ? DISCOUNT_REASONS.filter((r) => r !== PAID_UPFRONT) : DISCOUNT_REASONS;
   const pickedChip = dueNeeded && reasonChip === PAID_UPFRONT ? '' : reasonChip;
-  const reason = pickedChip === 'Other' ? otherReason.trim() : pickedChip;
+  const familyOn = familyWith !== null;
+  const reason = familyOn ? FAMILY_REASON : pickedChip === 'Other' ? otherReason.trim() : pickedChip;
+  // F314: the gym's family discount (Plans). The link only when it fits this plan's price, so it never makes a wrong total.
+  const familyRate = familyDiscountOf(snapshot.gym);
+  const fit = familyRate !== null && baseP !== null && plan && !isPtPlan(plan) && !ownLower ? familyFit(familyRate, baseP) : null;
+  const familyOffered = !familyOn && fit === 'ok';
+  const familyTooHigh = fit === 'above' && (!familyOn || discountText.trim() === '');
+  const familyEmpty = familyOn && !ownLower && discountP === 0 && !familyTooHigh;
+  const familyPrev = useMemo(() => familyAgain(o.memberId, snapshot.memberships, memberViews), [o.memberId, snapshot.memberships, memberViews]);
   // R-978 (decision 2): money taken at the desk by UPI went to the gym's UPI ID shown on the form right now.
   const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
   /** Money by UPI typed, but the desk has not ticked that it shows in the gym's UPI app: nothing saves yet. */
@@ -217,6 +229,39 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     setProblem(null);
     setWarned(null);
   };
+
+  /** F314: the first pick takes the place of a discount by hand; another person keeps the sum and "Received now". */
+  const pickFamily = (id: string) => {
+    if (!familyOn) {
+      if (familyRate === null) return;
+      const box = familyBox(familyRate);
+      setPercent(box.percent);
+      setDiscountText(box.text);
+      setReasonChip('');
+      setOtherReason('');
+      setCollectTyped(null);
+      setUpiSeenP(null);
+    }
+    setFamilyWith(id);
+    changed();
+  };
+
+  const removeFamily = () => {
+    setFamilyWith(null);
+    setDiscountText('');
+    setPercent(false);
+    setReasonChip('');
+    setOtherReason('');
+    setCollectTyped(null);
+    setUpiSeenP(null);
+    changed();
+  };
+
+  // F314: Add member, "same person": the picked person is the buyer, so there is no family discount.
+  useEffect(() => {
+    if (familyWith !== null && o.memberId === familyWith) removeFamily();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [o.memberId, familyWith]);
 
   /**
    * The checks before saving: a problem (shown on its field), or the "price above the plan's" question asked once.
@@ -280,6 +325,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     soldByName: taker.name,
     requestId,
     discountReason: needsReason ? reason : null,
+    ...(familyOn && needsReason ? { familyWith } : {}),
     dueOn: dueNeeded ? dueOn : null,
     listPriceP: ownHigher ? baseP : null,
     ...(upiTo && collectP && collectP > 0 ? { upiTo } : {}),
@@ -290,7 +336,15 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     setPlanId: (v: string) => {
       setPlanId(v);
       setPriceText('');
-      setDiscountText('');
+      // F314: with a family member picked, the gym's number comes off the new price when it fits; an emptied box stays empty.
+      const next = plans.find((p) => p.id === v);
+      const box =
+        familyOn && discountText.trim() !== '' && familyRate !== null && next && !isPtPlan(next) && familyFit(familyRate, next.priceP) === 'ok'
+          ? familyBox(familyRate)
+          : null;
+      if (box) setPercent(box.percent);
+      setDiscountText(box ? box.text : '');
+      if (next && isPtPlan(next)) setFamilyWith(null);
       setJoiningText('');
       setCollectTyped(null);
       setProblem(null);
@@ -316,6 +370,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
     baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDues, otherDueP, otherBookedP,
     payNowP, live, upiTo, problem, setProblem, warned, check, input,
+    buyerId: o.memberId, familyRate, familyOn, familyView: familyWith === null ? null : viewFor(familyWith), familyPrev, familyOffered, familyTooHigh, familyEmpty, pickFamily, removeFamily,
   };
 }
 
@@ -438,7 +493,8 @@ export function SalePaymentFields({
   const cashNow = stepped && sale.method === 'cash' && collectP !== null && collectP > 0;
   const showDay = dayOpen || sale.paidOn !== today || Boolean(errorFor('paidOn'));
   const [discountOpen, setDiscountOpen] = useState(false);
-  const showDiscount = !stepped || discountOpen || ownLower || sale.discountText.trim() !== '' || Boolean(errorFor('priceP'));
+  const [familySearch, setFamilySearch] = useState(false);
+  const showDiscount = !stepped || discountOpen || ownLower || sale.familyOn || sale.discountText.trim() !== '' || Boolean(errorFor('priceP'));
   return (
     <section>
       {!stepped && <h3 style={partTitle}>{t(SALE_WORDS.payment)}</h3>}
@@ -449,6 +505,7 @@ export function SalePaymentFields({
               {t('Give a discount')}
             </button>
           )}
+          {!familySearch && <FamilyLink sale={sale} onSearch={() => setFamilySearch(true)} />}
           {!showFee && feeOffered && (
             <button type="button" data-testid="sale-change-fee" onClick={() => setFeeOpen(true)} style={textButton}>
               {t(SALE_WORDS.changeFee)}
@@ -461,6 +518,7 @@ export function SalePaymentFields({
           )}
         </Row>
       )}
+      {stepped && <FamilyPick sale={sale} searching={familySearch} setSearching={setFamilySearch} />}
       {stepped && !feeOffered && (plan?.joiningFeeP ?? 0) > 0 && (
         <div data-testid="sale-no-fee" style={{ marginTop: 4, ...hintStyle }}>
           {t(SALE_WORDS.noFeeRenewal)}
@@ -599,7 +657,7 @@ export function SalePaymentFields({
       />
       )}
 
-      {sale.needsReason && (
+      {sale.needsReason && !sale.familyOn && (
         <div style={{ marginTop: space.md }}>
           <div style={label}>Reason for discount</div>
           <ChipToggle
@@ -1034,6 +1092,7 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
+                <FamilyCheckRow sale={sale} onChange={() => go('payment')} />
                 {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={otherDueWords(sale)} value={formatINR(sale.otherDueP)} />}
                 {sale.otherBookedP > 0 && <CheckRow testId="r978-check-other-booked" label={t(SALE_WORDS.otherPlansBooked)} value={formatINR(sale.otherBookedP)} />}
               </div>

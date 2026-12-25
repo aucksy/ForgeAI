@@ -1061,6 +1061,17 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // family-discount (F314): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-family-discount',
+    lines: [
+      {
+        text: 'You can now set one family discount on the Plans page. When the front desk sells a plan, they tap “Family discount” and pick the family member. The discount is then filled in.',
+        go: { label: 'Open Plans', path: '/plans' },
+      },
+      { text: 'The ready message “Couple and family” now shows only when your family discount is on. It takes the discount from the Plans page.' },
+    ],
+  },
+  {
     // desk-small-2 (R-1207): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
     id: 'pending-desk-small-repairs',
     lines: [

@@ -51,6 +51,7 @@ import { authErrorCode, authErrorWords, PLAN_REFUSALS, RECEIPT_REFUSALS, SUSPEND
 import type { Role } from '../logic/receiptRules';
 import { maxDate, todayISO, type DateISO } from '../logic/dates';
 import { LATE_SAVE_WORDS } from '../logic/deskAsk';
+import { familyDiscountOf } from '../logic/familyDiscount';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
 import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
@@ -132,10 +133,10 @@ export interface CrmCloudApi {
 }
 
 /** The gym's own details that live in a record (name, join code and created date are the server's). */
-type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp'>;
+type GymDetails = Pick<GymRecord, 'name' | 'phone' | 'address' | 'gstin' | 'receiptPrefix' | 'upiId' | 'friendRewardDays' | 'joinTrialDays' | 'phoneWhatsApp' | 'familyDiscount'>;
 
 /** The keys of the gym record this version reads; every other stored key is kept as it is (`GymRow.kept`). */
-const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp']);
+const GYM_KEYS: ReadonlySet<string> = new Set(['name', 'phone', 'address', 'gstin', 'receiptPrefix', 'upiId', 'friendRewardDays', 'joinTrialDays', 'phoneWhatsApp', 'familyDiscount']);
 
 /**
  * The gym record as pulled. Fresh-eyes review (15 Nov 2026): saving gym details writes the whole record, so a
@@ -208,6 +209,8 @@ export function applyRecords(rows: Rows, records: readonly CrmRecord[]): boolean
           joinTrialDays: d.joinTrialDays === 1 || d.joinTrialDays === 3 || d.joinTrialDays === 7 ? d.joinTrialDays : null,
           // R-950: "This number is on WhatsApp" (supabase 0147 reads the same key): true or false once set, else unset.
           phoneWhatsApp: typeof d.phoneWhatsApp === 'boolean' ? d.phoneWhatsApp : null,
+          // F314: the family discount, a whole percent or whole rupees, else off.
+          familyDiscount: familyDiscountOf(d),
         };
       }
       continue;
@@ -240,6 +243,7 @@ export function buildSnapshot(rows: Rows, gym: CloudGymRow): CrmSnapshot {
       friendRewardDays: rows.gym?.friendRewardDays ?? null,
       joinTrialDays: rows.gym?.joinTrialDays ?? null,
       phoneWhatsApp: rows.gym?.phoneWhatsApp ?? null,
+      familyDiscount: rows.gym?.familyDiscount ?? null,
       createdAt: gym.createdAt,
     },
     members: byTime(list<Member>(rows.member), (m) => m.createdAt ?? 0).map(normalizeMember),
@@ -266,6 +270,8 @@ function gymDetails(g: GymRecord): GymDetails {
   if (g.joinTrialDays) out.joinTrialDays = g.joinTrialDays;
   // R-950: only once the owner ticks or unticks "This number is on WhatsApp"; false is kept (it overrides the page's).
   if (typeof g.phoneWhatsApp === 'boolean') out.phoneWhatsApp = g.phoneWhatsApp;
+  // F314: only once the owner sets a family discount; switching it off removes the key.
+  if (g.familyDiscount) out.familyDiscount = g.familyDiscount;
   return out;
 }
 

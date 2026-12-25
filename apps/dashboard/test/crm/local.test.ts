@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DamagedDataError,
@@ -9,6 +9,7 @@ import {
   NotFoundError,
   StorageFullError,
   type CrmSnapshot,
+  type SellMembershipInput,
 } from '../../src/crm/data/adapter';
 import {
   emptySnapshot,
@@ -22,6 +23,7 @@ import {
 import { freezesOf, unpaidForMembership } from '../../src/crm/logic/membership';
 import { addDays } from '../../src/crm/logic/dates';
 import { friendRewardReason } from '../../src/crm/logic/referrals';
+import { FAMILY_REASON } from '../../src/crm/logic/selling';
 import type { Enquiry, MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
 import { makeMembership, openTerm } from './fixtures';
 
@@ -395,6 +397,74 @@ describe('selling a membership', () => {
     expect(membership.planName).toBe('Quarterly');
     expect(membership.listPriceP).toBe(300_000);
     expect(membership.priceP).toBe(280_000);
+  });
+
+  describe('F314: the family discount', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-07-26T12:00:00+05:30'));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Meena buys; Ravi and Sita are on the list. */
+    async function family() {
+      const meena = await db.createMember(memberDraft({ fullName: 'Meena Kumar', phone: '+919800000001' }));
+      const ravi = await db.createMember(memberDraft({ fullName: 'Ravi Kumar', phone: '+919800000002' }));
+      const sita = await db.createMember(memberDraft({ fullName: 'Sita Rao', phone: '+919800000003' }));
+      const plan = await db.createPlan(planDraft());
+      const sell = (over: Partial<SellMembershipInput> = {}) =>
+        db.sellMembership({
+          memberId: meena.id,
+          planId: plan.id,
+          startsOn: TODAY,
+          priceP: 270_000,
+          joiningFeeP: 50_000,
+          discountReason: FAMILY_REASON,
+          familyWith: ravi.id,
+          notes: null,
+          collectNowP: 0,
+          method: 'cash',
+          reference: null,
+          paidOn: TODAY,
+          soldBy: null,
+          ...over,
+        });
+      return { meena, ravi, sita, sell };
+    }
+
+    it('a sale with a discount keeps who it was for, by id; nothing is written on that person', async () => {
+      const { ravi, sell } = await family();
+      const before = (await db.load()).members;
+      const { membership } = await sell();
+      expect(membership).toMatchObject({ familyWith: ravi.id, discountReason: 'Family discount', priceP: 270_000, joiningFeeP: 50_000 });
+      const snap = await db.load();
+      expect(snap.memberships).toEqual([membership]);
+      expect(snap.members).toEqual(before);
+    });
+
+    it('without a discount, with the buyer herself, or with nobody, no family member is saved', async () => {
+      const { meena, sell } = await family();
+      expect((await sell({ priceP: 300_000, discountReason: null })).membership).not.toHaveProperty('familyWith');
+      expect((await sell({ familyWith: meena.id })).membership).not.toHaveProperty('familyWith');
+      expect((await sell({ familyWith: null })).membership).not.toHaveProperty('familyWith');
+    });
+
+    it('the same press twice gives the saved plan back; with another person it says it is already saved', async () => {
+      const { ravi, sita, sell } = await family();
+      const first = await sell({ requestId: 'press-1' });
+      expect((await sell({ requestId: 'press-1' })).membership.id).toBe(first.membership.id);
+      await expect(sell({ requestId: 'press-1', familyWith: sita.id })).rejects.toThrow(/Your earlier entry was saved just now/);
+      await expect(sell({ requestId: 'press-1', familyWith: null })).rejects.toThrow(/Your earlier entry was saved just now/);
+      expect((await db.load()).memberships.map((m) => m.familyWith)).toEqual([ravi.id]);
+    });
+
+    it('the setting is still there after a reload', async () => {
+      await db.updateGym({ familyDiscount: { percent: 10 } });
+      const again = new LocalCrmData({ store, now: () => clock });
+      expect((await again.load()).gym.familyDiscount).toEqual({ percent: 10 });
+    });
   });
 
   it('keeps the snapshot when the plan is later renamed or repriced', async () => {
