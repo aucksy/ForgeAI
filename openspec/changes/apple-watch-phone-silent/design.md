@@ -116,7 +116,7 @@ A Python copy of these lines passed 14 cases on 25 Dec 2026 [SUM]: each number o
 1. `var phoneNear = false { didSet { silent.near(phoneNear, now: clock.now()) } }`. New: `private var silent = SilentPhone()`; `private var saidIn: Int64?` (the start of the rest in which the pill already said it); `private var isSpoken = false` and `private var toSpeak: String?` (point 9); `private var isAsleep: Bool { silent.isAsleep }`.
 2. `private var unanswered: [WatchSet]`: `let answered = Set((seen?.answers ?? []).map { $0.id })`, then `engine.waitingSets.filter { !answered.contains($0.id) && $0.id != asking?.id }`. `private func isSilent(_ now: Int64) -> Bool`: `let isIt = silent.says(unanswered, now: now)`, then `if !silent.isSaying { isSpoken = false }`, then `return isIt`.
 3. The end of `sync`: `if silent.asksAgain(unanswered, now: now) { engine.connected() }`. `sync` already sends sets today (it closes the effort question), so this is no new way.
-4. `leaveScreen(now:)`: after the line that closes the effort question and before `sync(now)`: `silent.slept()` and `toSpeak = nil`. `woke(at:)` also calls `silent.woke(now: at)`.
+4. `leaveScreen(now:)`: `silent.slept()` and `toSpeak = nil` come first, then the line that closes the effort question, then `sync(now)`. The end of the question asks whether the phone is silent (point 5); with the arm still counted as up the words would start on the dim page [code-review.md, find 1]. `woke(at:)` also calls `silent.woke(now: at)`. `init` has `isAsleep: Bool = false`: `WatchModel` keeps "the arm is down" itself (`isArmDown`, set in `left()` and `woke()`), for pages that are made only after the arm went down [find 6].
 5. `newestLeft`: `guard let newest else { return }`, `if !phoneNear { silent.leftWithoutPhone(newest.id) }`, `guard !phoneNear || isSilent(now) else { return }`, then the mark `savedOnWatch` as today. So while the phone is silent, each new set says "Saved on your watch", also for a member with no rest timer.
 6. `workoutPage`, the branch of the running rest, after `show(...)`: `let silentNow = isSilent(now)`. When `silentNow && !isAsleep && saidIn != rest.startedAt`: `saidIn = rest.startedAt`, and when `pill(now) == .none`: `mark = SavedMark(pill: .savedOnWatch, at: now, isForSetPage: false)`. So the pill waits for the raised arm too [MAIN 2]. Then `restFace(..., silent: silentNow)`: inside `if let shown`, when `silent` is true: `face.previous = ""`, `face.status = WatchWords.openOnPhoneShort` and `speak("\(WatchWords.savedOnWatch). \(WatchWords.openOnPhoneShort)")`. With no set left the status stays "Tap Finish on your phone": it sends him to the same place.
 7. New `private func openPhonePage(_ now: Int64) -> WatchFace?`: nil when not `isSilent(now)`; else `let text = WatchWords.safeOnWatch(unanswered.count)`, `speak("\(WatchWords.openOnPhone). \(text)")`, `return message(.phone, WatchWords.openOnPhone, [text])`, no button. Called at two places: in `workoutPage` before the final message ("All sets done", "Add an exercise"), after `show(.message, now)`; and in `page(now:)` after "Workout saved" and before "Phone not connected".
@@ -146,6 +146,7 @@ A Python copy of these lines passed 14 cases on 25 Dec 2026 [SUM]: each number o
 | The iPhone app was told to update | That set has the answer `update`: its own page, never these words |
 | The iPhone was restarted and not unlocked | Our iPhone part cannot read its files and gives no answer: the words come, and opening MettleUp helps |
 | The watch app starts again | The minute begins again: 60 seconds after "in range" |
+| The workout was finished on the iPhone, sets of the watch arrive late, and he corrects an old workout there; or a tick of the iPhone did nothing | No answer comes until the correction is closed, or the app starts again. After 1 minute the watch says "Open MettleUp on your phone" while it is open. Left as it is: rare, no set is lost, and the tap does no harm [find 4] |
 | The clock of the watch is set back | The words come later, never earlier than they should. Set forward: they may come early and go with the answer |
 
 ## 3. The words, and do they fit
@@ -221,6 +222,7 @@ None of these stands on a border: one step less light gives 4.33 to 4.498, and s
 - **Pages:** `SetPage`, `EffortPage`, `RestPage`, `RestOverPage`, `MessagePage`, `QuestionPage`, `NewsPage` get `@Environment(\.gymColour) private var gym` and make `Paint(dim: dim, gym: gym)`. No other place makes a `Paint`.
 - **What takes it:** Done, "Continue", "Got it", the line of the next set, the line around the glass in a rest, the ticks, "New exercise", the loud words, the line and the ground of the picked box, the crown line, the heart, and the whole page "Rest over". **What stays:** white and grey text, grey buttons, the lock and phone symbols, the effort numbers and their grey line, Apple's clock.
 - **`LINK/WatchPages.swift`:** `var accent: String { seen?.settings.accent ?? "" }`. **`WATCH/WatchModel.swift`:** `func gym() -> GymColour?` reads `change`, compares the text with the one before and makes a new `GymColour` only when it changed. **`WATCH/WatchRoot.swift`:** `.environment(\.gymColour, model.gym())` on `WatchPageView`.
+- **A finger on the line "Next: ..."** makes it white, as before. With a gym it also gets 60 % opacity, because the line of a black, white or grey gym is white already [find 5].
 - A change in a workout shows at the next message; the page, his numbers and the rest stay, because the colour is in no face. A restart keeps it (`phone-state.json`). A locked member sees it too, as on Android.
 
 **The way of the colour, and what proves each step** [MAIN 3]: the pictures take their colour from the picture app, so they stay green when the real app never hands a colour over.
@@ -260,7 +262,7 @@ enum TipRules {
 - `shows` = `uses` under 3, and (`isHere` or `shown` under 10), and `picked == .none`, and the row has a box, and `LogRules.firstSet(row.set)`.
 - `isUse` = `after` has a picked box, and `before` is nil, or of another set (`isSameSet`), or had another picked box.
 - `WatchPages`: `private var tips: TipCount` from `tip.json` (`try storage.load(...) ?? TipCount()`, as `rest.json`). `isHere` = `tips.countedFor` is this workout and exercise [MAIN 12]. The set page gets `tip: TipRules.shows(...)`. It **counts** one time for an exercise when `isAsleep` is false (section 2), `saved` is nil and `LogRules.thirdLine(face).text` is `tapThenTurn`, so only when he can see it: `shown` goes up by 1 and `countedFor` changes, in one write. `tap` and `crown` count a use while `uses` is under 3. A write that fails changes only the memory.
-- **On the page** (all [CODE] today, `LogRules.thirdLine`, `SetPageBody.shownFace`): "Log this set on your phone" and "Set reps first" win over the tip; a picked box shows "Turn the crown"; a hold has no box, so no tip; a set with one box has the tip (the tap and the crown work there too); the dim page shows "Previous workout ..."; "Saved · Next set" stands over it for 2 seconds.
+- **On the page** (all [CODE] today, `LogRules.thirdLine`, `SetPageBody.shownFace`): "Log this set on your phone" and "Set reps first" win over the tip; a picked box shows "Turn the crown"; a hold has no box, so no tip; a set with one box has the tip (the tap and the crown work there too); the dim page shows "Previous workout ..." (`addTip` gives no tip while `isAsleep`, and `shownFace` takes it away too); "Saved · Next set" stands over it for 2 seconds.
 - 40 mm: 143.2 of 148 at 12 points; 46 mm: 167.0 of 188 at 14 [SUM]. Picture W42 is approved.
 
 ## 7. Pictures and the pair test
@@ -409,7 +411,9 @@ extension LinkRow {
 ```
 - `takeAbove` does not change. A row with a typed number never has `from` [CODE, `aboveOf` in `livePlan.ts`, asked by `carryFrom` and `fromAbove`], so the numbers of the set above and a typed number never meet: set 2 with 70 kg typed on the phone keeps 70 kg and its own planned reps when set 1 is done with another weight while the phone is away.
 
-`LINK/WatchPages.swift`: `opened(_:)` fills `typedW: row.typedW, typedR: row.typedR` when it makes the `SetPlace`; `opensWith(_:)` sets both back to false, next to `taken`: the mark is no number, so it never makes Done wait. `followRow`, `crown`, `tap`, `done` do not change: after "Not saved" `edit` stays, with its marks; after Done it is nil.
+`LINK/WatchPages.swift`: `opened(_:)` fills `typedW: row.typedW, typedR: row.typedR` when it makes the `SetPlace`; `opensWith(_:)` sets both back to false, next to `taken`: the mark is no number, so it never makes Done wait. After "Not saved" his copy stays, with its marks; after Done it is gone.
+
+**Each set keeps its own copy** [find 2]: `private var edits: [RowKey: SetEdit]` takes the place of `edit`; `tap`, `crown`, `done` and `numbersNow` use the one of the set in front. `followEdits()`, called in `sync` after `followRow`, hands each copy the newest row of its set (`fromPhone`), also while another row stands in front. It drops a copy only when the unit or the workout is another one. A set that the message does not name keeps its copy: the list may stop before it.
 
 | What happens after the turn | The box that they turned | The other box |
 |---|---|---|
@@ -418,6 +422,8 @@ extension LinkRow {
 | They type a number for ANOTHER set and the plan of this set changes | Keeps theirs | Follows the phone |
 | They empty the typed box on the phone again | Follows the phone, until they turn it again | Follows the phone |
 | They typed on the phone while it was out of reach, then turned the same box on the watch | Takes the typed number when the message comes: the watch cannot know which was first. Done waits one second, as at each change under the finger | Follows the phone |
+| Another row stands in front for a moment (a hold when the phone comes in reach, an earlier set that was unticked), also when they turn or log that one | Keeps theirs; it never goes to the other row | Follows the phone |
+| They tick this set on the phone, and untick it before the workout ends | The turned number is there again | Follows the phone |
 | An older phone app | Keeps theirs, also when they type on the phone | Follows the phone |
 | The watch app starts again before Done, or the unit changes | The turn is gone, as today; the box shows the phone's number | The same |
 
