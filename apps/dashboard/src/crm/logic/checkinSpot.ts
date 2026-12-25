@@ -101,6 +101,16 @@ export function spotMapUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
+/**
+ * D4: the desk (or a scan that the desk confirmed) takes over a visit by location. It stays one visit with its own id and
+ * its first time; only the way it was made changes. Any other visit comes back as it is. PURE.
+ */
+export function takeOverNear(visit: Visit, source: Visit['source']): Visit {
+  if (visit.how !== 'near') return visit;
+  const { how: _near, ...rest } = visit;
+  return { ...rest, source };
+}
+
 /** Visits by location today and in the 6 days before it, so a wrong spot shows as 0. PURE. */
 export function nearVisitsIn7Days(visits: readonly Pick<Visit, 'how' | 'visitedOn'>[], today: DateISO): number {
   const first = addDays(today, -6);

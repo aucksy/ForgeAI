@@ -273,8 +273,9 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       : daysLeftTile(view, today)
     : null;
 
+  // F221 (D4): a visit by location leaves "Check in" usable: the desk's tap makes that visit the desk's own.
   const visitedToday = useMemo(
-    () => memberVisits.some((v) => v.visitedOn === today),
+    () => memberVisits.some((v) => v.visitedOn === today && v.how !== 'near'),
     [memberVisits, today],
   );
 

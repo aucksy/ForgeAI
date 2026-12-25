@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CloudCrmData, OFFLINE_SAVE_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { isNetworkFailure, keyId, rowsToRecords, usableCopy, type SavedCopyStore, type SavedGym } from '../../src/crm/data/savedCopy';
 import { emptyRows } from '../../src/crm/data/cloud';
-import { memoryOutbox } from '../../src/crm/data/outbox';
+import { memoryOutbox, overlay } from '../../src/crm/data/outbox';
 import type { MemberDraft } from '../../src/crm/types';
 
 const TODAY = '2026-10-22';
@@ -260,6 +260,83 @@ describe('R-55: offline front desk, step 2 (check-ins kept offline, sent later; 
     await other.checkIn(m.id, TODAY, 'desk', TODAY);
     await desk.refresh();
     expect(visitsOnServer(server)).toHaveLength(1);
+  });
+
+  // F221 (D4): the member's app saves a visit at the gym's spot; the desk's check-in of that day takes it over.
+  const comesByLocation = (server: Server, m: { id: string }) => {
+    const id = `${m.id}:near:${TODAY}`;
+    server.version += 1;
+    server.rows.set(`visit:${id}`, { k: 'visit', id, d: { id, gymId: 'g1', memberId: m.id, visitedOn: TODAY, checkedInAt: 40_000, source: 'app', how: 'near' } });
+    return id;
+  };
+  const deskVisit = (id: string, m: { id: string }) => ({ id, gymId: 'g1', memberId: m.id, visitedOn: TODAY, checkedInAt: 40_000, source: 'desk' });
+
+  it("F221, online, location first: the desk's tap leaves one visit, the desk's, with the first time; a second tap changes nothing", async () => {
+    const { server, saved, outbox, m } = await offlineDesk();
+    server.down = false;
+    const id = comesByLocation(server, m);
+    const desk = new CloudCrmData('key-1', server, { ...opts(saved, { now: 90_000 }), outbox });
+    expect((await desk.load()).visits).toEqual([expect.objectContaining({ id, how: 'near' })]);
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    expect(visitsOnServer(server)).toEqual([deskVisit(id, m)]);
+    const version = server.version;
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    expect(server.version).toBe(version);
+    expect((await desk.load()).visits).toEqual([deskVisit(id, m)]);
+  });
+
+  it("F221, online, the visit by location lands while this desk's list is old: the tap still takes it over", async () => {
+    const { server, saved, outbox, m } = await offlineDesk();
+    server.down = false;
+    const desk = new CloudCrmData('key-1', server, { ...opts(saved, { now: 90_000 }), outbox });
+    await desk.load();
+    const id = comesByLocation(server, m);
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    expect(visitsOnServer(server)).toEqual([deskVisit(id, m)]);
+  });
+
+  it("F221, no internet, location first: the tap shows the desk's visit at once, and the server gets it later", async () => {
+    const { server, saved, outbox, m } = await offlineDesk();
+    server.down = false;
+    const id = comesByLocation(server, m);
+    await new CloudCrmData('key-1', server, { ...opts(saved), outbox }).load();
+    await settle();
+    server.down = true;
+    const desk = new CloudCrmData('key-1', server, { ...opts(saved, { now: 90_000 }), outbox });
+    expect((await desk.load()).visits).toEqual([expect.objectContaining({ id, how: 'near' })]);
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    expect((await desk.load()).visits).toEqual([deskVisit(id, m)]);
+    expect(waiting(outbox)).toHaveLength(1);
+    server.down = false;
+    await desk.refresh();
+    expect(visitsOnServer(server)).toEqual([deskVisit(id, m)]);
+    expect(waiting(outbox)).toHaveLength(0);
+  });
+
+  it("F221, no internet, desk first: the visit by location that landed meanwhile becomes the desk's", async () => {
+    const { server, outbox, desk, m } = await offlineDesk();
+    await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    const id = comesByLocation(server, m);
+    server.down = false;
+    await desk.refresh();
+    expect(visitsOnServer(server)).toEqual([deskVisit(id, m)]);
+    expect((await desk.load()).visits).toEqual([deskVisit(id, m)]);
+    expect(waiting(outbox)).toHaveLength(0);
+  });
+
+  it("F221: while the desk's check-in still waits, a visit by location of that day shows once, as the desk's", async () => {
+    const { server, outbox, desk, m } = await offlineDesk();
+    const mine = await desk.checkIn(m.id, TODAY, 'desk', TODAY);
+    const near = { id: 'n1', gymId: 'g1', memberId: m.id, visitedOn: TODAY, checkedInAt: 40_000, source: 'app' as const, how: 'near' as const };
+    const snap = { ...(await desk.load()), visits: [near] };
+    expect(mine.id).not.toBe('n1');
+    expect(overlay(snap, waiting(outbox)).visits).toEqual([deskVisit('n1', m)]);
+    // The server's own list is not touched, and a visit by QR is not taken over.
+    expect(snap.visits).toEqual([near]);
+    const { how: _how, ...qr } = near;
+    expect(overlay({ ...snap, visits: [qr] }, waiting(outbox)).visits).toEqual([qr]);
+    expect(visitsOnServer(server)).toEqual([]);
   });
 
   it("step 2's check-ins kept inside the saved copy move to the waiting list once, and are sent", async () => {
