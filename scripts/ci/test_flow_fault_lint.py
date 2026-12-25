@@ -490,6 +490,61 @@ class InsideStart(unittest.TestCase):
         self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
 
 
+_SEE_ID = HEAD + '- assertVisible:\n    id: "${FIND}"\n'
+
+
+def _call(sub, **env):
+    names = "".join(f'      {k}: "{v}"\n' for k, v in env.items())
+    return f"- runFlow:\n    file: {sub}\n" + ("    env:\n" + names if env else "")
+
+
+class EnvNames(unittest.TestCase):
+    """R-1154: uat-rel-r1154-b and -c gave sub-see-id.yaml the name ID, and it reads FIND."""
+
+    def faults(self, flow, shell="", **subs):
+        with tempfile.TemporaryDirectory() as d:
+            qa = Path(d)
+            (qa / "sub-see-id.yaml").write_text(_SEE_ID, encoding="utf-8")
+            for name, body in subs.items():
+                (qa / f"{name}.yaml").write_text(HEAD + body, encoding="utf-8")
+            (qa / "top.yaml").write_text(HEAD + flow, encoding="utf-8")
+            (qa / "run-device-qa.sh").write_text(shell, encoding="utf-8")
+            names = F.EnvNames(qa)
+            return [x for f in names.text for x in F.env_names(names.cmds(f), names.text[f].splitlines(), f, names)]
+
+    def test_the_wrong_name_is_named_twice(self):
+        found = self.faults(_call("sub-see-id.yaml", ID="today-start"))
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("top.yaml:3: env-name: sub-see-id.yaml never reads ID; it reads FIND", found[0])
+        self.assertIn("reads FIND, and nobody sets it here", found[1])
+
+    def test_the_right_name_passes(self):
+        self.assertEqual(self.faults(_call("sub-see-id.yaml", FIND="today-start")), [])
+
+    def test_a_helper_with_no_name_fails_even_when_the_shell_sets_one(self):
+        self.assertEqual(len(self.faults("- runFlow: sub-see-id.yaml\n", shell='uat_flow a b.yaml -e FIND=found\n')), 1)
+
+    def test_a_name_from_the_caller_or_the_shell_passes(self):
+        sub = _call("sub-see-id.yaml", FIND="${ROW}")
+        self.assertEqual(self.faults(_call("mid.yaml", ROW="a"), mid=sub), [])
+        self.assertEqual(self.faults("- runFlow: mid.yaml\n", shell='uat_flow a top.yaml -e ROW="a"\n', mid=sub), [])
+        self.assertIn("mid.yaml reads ROW", self.faults("- runFlow: mid.yaml\n", mid=sub)[0])
+
+    def test_a_default_and_an_expression_are_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            qa = Path(d)
+            (qa / "sub.yaml").write_text('appId: x\nenv:\n  N: "2"\n---\n- tapOn: "row ${N}"\n', encoding="utf-8")
+            (qa / "top.yaml").write_text(HEAD + "- runFlow: sub.yaml\n" + _call("sub.yaml", N="3"), encoding="utf-8")
+            names = F.EnvNames(qa)
+            self.assertEqual(F.env_names(names.cmds("top.yaml"), [], "top.yaml", names), [])
+        self.assertEqual(F._reads({"when": {"true": "${STEP == 'ONE' && output.DAY > 1}"}}), {"STEP"})
+
+    def test_an_old_flow_on_the_list_is_let_through(self):
+        for (flow, name), why in F.ENV_KNOWN.items():
+            self.assertGreaterEqual(len(why.split()), 5, (flow, name))
+            self.assertTrue((F.QA / flow).is_file(), flow)
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

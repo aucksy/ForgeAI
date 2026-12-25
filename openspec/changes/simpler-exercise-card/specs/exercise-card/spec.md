@@ -96,7 +96,7 @@ Every tip in the box, of every kind, SHALL have an X. The X SHALL close the tip 
 - **THEN** the X says "Close this tip", the "i" says "Show the tip again", and each one can be reached, on Android and on iPhone, because it stands beside the text and not inside it
 
 ### Requirement: One switch turns suggestions off
-Settings SHALL have one switch, "Suggest my next weight and reps", on by default, for members with Plus. Off SHALL show only previous numbers: in the rows, the previous total and its bar in the box, and no Target, tip or badge. It SHALL work at once, also in an open workout.
+Settings SHALL have one switch, "Suggest my next weight and reps", on by default, for members with Plus. Off SHALL show only previous numbers: in the rows, the previous total and its bar in the box, and no Target, tip or badge. Another weight that the member puts on a set SHALL carry to the sets after it when the previous sets had one weight. It SHALL work at once, also in an open workout.
 
 #### Scenario: Nothing changes by itself
 - **WHEN** a member updates the app and does not touch the switch
@@ -109,6 +109,14 @@ Settings SHALL have one switch, "Suggest my next weight and reps", on by default
 #### Scenario: Off, a set with more or fewer reps
 - **WHEN** the switch is off, the previous workout was 60 kg for 10, 9 and 8, and the member does set 1 with 11 reps, or with 8
 - **THEN** sets 2 and 3 still show 60 kg with 9 and 8 reps, on the phone, the watch and the notification card
+
+#### Scenario: Off, a heavier set 1
+- **WHEN** the switch is off, the previous workout was 60 kg for 10, 9 and 8, and the member does set 1 with 65 kg
+- **THEN** sets 2 and 3 show 65 kg with 9 and 8 reps, on the phone, the watch and the notification card; when the previous sets were 60, 70 and 80 kg, sets 2 and 3 stay at 70 and 80 kg
+
+#### Scenario: Off, a machine of another routine
+- **WHEN** the switch is off, and the previous sets of a machine or a cable come from another routine
+- **THEN** the card has no box, and its rows ask for the weight
 
 #### Scenario: Off, all sets done
 - **WHEN** the member does 1,800 kg, or 1,500 kg

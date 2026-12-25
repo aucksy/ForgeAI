@@ -57,6 +57,10 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    exists, or the group that will write it ("waits"). For a row that starts outside the app the flow
                    holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
                    after the gym's link and opened from its icon.
+  env-name         (R-1154, 25 Dec 2026) a step calls a sub-flow and passes a name that the sub-flow never reads
+                   ('ID:' to sub-see-id.yaml, which reads FIND), or leaves out a name it reads that nobody sets.
+                   The sub-flow then looks for nothing the app has, and the run is red while the app is right. Pass
+                   the names that stand as ${NAME} in the sub-flow. Old hits stand in ENV_KNOWN with their reason.
 
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
@@ -1008,10 +1012,125 @@ def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
     return start_table_faults(rows, qa)
 
 
+# ------------------------------------------------------------------ env-name (R-1154)
+
+_EXPR = re.compile(r"\$\{([^}]*)\}")
+_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
+_NAME = re.compile(r"(?<![\w.$])[A-Z][A-Z0-9_]*\b(?!\s*\()")
+_SHELL_SET = re.compile(r"-e\s+[\"']?([A-Z][A-Z0-9_]*)=")
+WORKFLOWS = ROOT / ".github" / "workflows"
+# run-conditions.sh and run-journeys.sh give NAME=value to a function that puts the -e before it.
+_WRAPPED_SET = re.compile(r"(?<![\w$])([A-Z][A-Z0-9_]*)=")
+# Old flows that trip the rule, by (flow, name): why it does no harm. The list may only get shorter.
+ENV_KNOWN: dict[tuple[str, str], str] = {
+    **{(f, "GYM"): "sub-join-gym.yaml asks for GYM in its comment but joins by CODE alone: one name too many, no wrong step"
+       for f in ("brand-theme.yaml", "redesign-r.yaml", "uat-e.yaml", "uat-rel-7-gym-checkin.yaml",
+                 "uat-rel-r517-a-no-logo.yaml", "uat-rel-r878-d-checkin.yaml", "xc-2-join.yaml", "xj-1-join-order.yaml",
+                 "xj-5-switch.yaml")},
+    ("xc-sub-profile-tile.yaml", "TILE"): "a sub-flow that no flow calls any more, so it never runs",
+}
+
+
+def _reads(v) -> set[str]:
+    """The names a command reads: NAME of every ${NAME}, also inside an expression (${STEP == 'one'})."""
+    if isinstance(v, str):
+        return {n for e in _EXPR.findall(v) for n in _NAME.findall(_QUOTED.sub("", e))}
+    if isinstance(v, dict):
+        return set().union(*(_reads(x) for x in v.values())) if v else set()
+    if isinstance(v, list):
+        return set().union(*(_reads(x) for x in v)) if v else set()
+    return set()
+
+
+def _passed(c: Cmd) -> set[str]:
+    env = c.val.get("env") if isinstance(c.val, dict) else None
+    return {str(k) for k in env} if isinstance(env, dict) else set()
+
+
+def _header_env(text: str) -> set[str]:
+    """The names a flow sets itself (`env:` above its `---`)."""
+    head = re.split(r"(?m)^---\s*$", text, maxsplit=1)
+    top = yaml.safe_load(head[0]) if len(head) > 1 else None
+    env = top.get("env") if isinstance(top, dict) else None
+    return {str(k) for k in env} if isinstance(env, dict) else set()
+
+
+class EnvNames:
+    """Which names every flow of a folder reads, and who sets them. A sub-flow also sees the names of its caller.
+    A flow is parsed when it is asked for, once: reading all of them takes a minute."""
+
+    def __init__(self, qa: Path):
+        self.text = {p.name: p.read_text(encoding="utf-8") for p in sorted(qa.glob("*.yaml")) if p.name not in SKIP}
+        self.called_by: dict[str, list[str]] = {}
+        for f, t in self.text.items():
+            for sub in {os.path.basename(s) for s in lint_files.SUB.findall(t)}:
+                self.called_by.setdefault(sub, []).append(f)
+        self.shell: set[str] = set()
+        for s in sorted(qa.glob("*.sh")) + (sorted(WORKFLOWS.glob("*.yml")) if qa == QA else []):
+            t = s.read_text(encoding="utf-8")
+            self.shell |= set(_SHELL_SET.findall(t))
+            if re.search(r"-e \"\$", t):
+                self.shell |= set(_WRAPPED_SET.findall(t))
+        self._cmds: dict[str, list[Cmd]] = {}
+        self._needs: dict[str, set[str]] = {}
+        self._given: dict[str, set[str]] = {}
+
+    def cmds(self, f: str) -> list[Cmd]:
+        if f not in self._cmds:
+            self._cmds[f] = parse(self.text.get(f, ""), f) or []
+        return self._cmds[f]
+
+    def needs(self, f: str) -> set[str]:
+        """The names the flow must get from outside: what a call inside it already sets is left out."""
+        if f not in self._needs:
+            self._needs[f] = set()  # a flow that calls itself ends here
+            self._needs[f] = set().union(*(_reads(c.val) | (self.needs(_sub_file(c) or "") - _passed(c))
+                                           for c in self.cmds(f))) - _header_env(self.text.get(f, ""))
+        return self._needs[f]
+
+    def given(self, f: str) -> set[str]:
+        """The names the flow sets itself, and those that some caller, or the shell that starts it, gives it."""
+        if f not in self._given:
+            out = self._given[f] = self.shell | _header_env(self.text.get(f, ""))
+            for caller in self.called_by.get(f, ()):
+                out |= self.given(caller)
+                for c in self.cmds(caller):
+                    if _sub_file(c) == f:
+                        out |= _passed(c)
+        return self._given[f]
+
+
+def env_names(cmds, lines, file, names: EnvNames) -> list[str]:
+    out = []
+
+    def bad(line, n, why):
+        if (file, n) not in ENV_KNOWN:
+            out.append(f"{file}:{line}: env-name: {why}")
+
+    for c in cmds:
+        sub = _sub_file(c)
+        if sub is None or sub not in names.text:
+            continue
+        passed, reads = _passed(c), names.needs(sub) | _header_env(names.text[sub])
+        for n in sorted(passed - reads):
+            bad(c.line, n, f"{sub} never reads {n}; it reads {', '.join(sorted(reads)) or 'no name at all'}")
+        # A scroll helper's FIND is always in the call itself: a FIND the shell set for another reason is no answer.
+        missing = names.needs(sub) - passed
+        for n in sorted(missing if not missing or sub in HELPERS else missing - names.given(file)):
+            bad(c.line, n, f"{sub} reads {n}, and nobody sets it here")
+    # Its own steps; a flow with callers is judged at each call.
+    if file not in names.called_by:
+        for c in cmds:
+            own = {k: v for k, v in c.val.items() if k != "commands"} if isinstance(c.val, dict) else c.val
+            for n in sorted(_reads(own) - names.given(file)):
+                bad(c.line, n, f"this step reads {n}, and nobody sets it")
+    return out
+
+
 # ------------------------------------------------------------------ all
 
-def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
-    cmds = parse(text, file)
+def flow_faults(text: str, file: str, qa: Path = QA, names: EnvNames | None = None) -> list[str]:
+    cmds = names.cmds(file) if names is not None else parse(text, file)
     if cmds is None:
         return []
     lines = text.splitlines()
@@ -1022,17 +1141,20 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
+    if names is not None:
+        out += env_names(cmds, lines, file, names)
     return out
 
 
 def all_faults(qa: Path = QA, src: Path = SRC, argv=None) -> list[str]:
     out = []
     rows = merged_rows(src) if src.is_dir() else {}
+    names = EnvNames(qa)
     for p in lint_files.keep(sorted(qa.glob("*.yaml")), argv):
         if p.name in SKIP:
             continue
         body = p.read_text(encoding="utf-8")
-        out += flow_faults(body, p.name, qa)
+        out += flow_faults(body, p.name, qa, names)
         out += merged_labels(body, p.name, rows)
     sh = qa / SHELL.name
     if sh.is_file():
@@ -1055,7 +1177,8 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late, inside-start, "
+          "env-name)")
     return 0
 
 

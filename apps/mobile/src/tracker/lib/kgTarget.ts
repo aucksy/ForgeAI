@@ -159,6 +159,15 @@ export function previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean 
   return hasPlus && !suggestNext;
 }
 
+/**
+ * R-1154 (S5): the same for one card of a live workout. A machine or a cable whose previous sets come from another
+ * routine has no box: its rows ask for the weight, so a total of that other machine is nothing to match. PURE.
+ */
+export function previousBoxOnCard(hasPlus: boolean, suggestNext: boolean, card: { prevElsewhere?: boolean; equipment?: string | null }): boolean {
+  const otherMachine = card.prevElsewhere === true && (card.equipment === 'machine' || card.equipment === 'cable');
+  return !otherMachine && previousBoxFor(hasPlus, suggestNext);
+}
+
 /** R-1154 (S12, T26): the line of the page before a workout. `exercises`: "6 exercises". PURE. */
 export function startPageLine(exercises: string, previousOnly: boolean): string {
   return previousOnly ? `${exercises}. Your previous numbers show when you start.` : `${exercises}, pre-filled with your previous numbers.`;

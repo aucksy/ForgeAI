@@ -778,7 +778,7 @@ export const ALL_HELP_ARTICLES = [
       'A bar shows what you have done: "410 kg done · 355 kg to go". ' +
       'Finish every set and beat or match your previous total, and it turns green: "Done 840 kg · Previous 720 kg". ' +
       'When the weight goes up, the box shows the new weight and a target with fewer reps. When the weight goes down, it shows the lighter weight. ' +
-      'After 6 weeks or more off, the box is hidden for the first workout back. ' +
+      'With suggestions on, the box is hidden for the first workout after 6 weeks off. ' +
       'Body-weight moves like push-ups count reps, not kilos. ' +
       'Tap the X to close a tip. The "i" brings it back.',
   },

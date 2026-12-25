@@ -82,7 +82,7 @@ import {
   spokenBox,
   liveBoxShows,
   liveWhy,
-  previousBoxFor,
+  previousBoxOnCard,
   previousPlan,
   repLiveLine,
   seenAfterOpen,
@@ -325,7 +325,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   // R-60: a move with no kilos gets the same line in reps.
   // R-1154 (S5): with "Suggest my next weight and reps" off there is no Target; the box shows the previous total alone.
   const suggestNext = useTrackerPrefs((s) => s.suggestNext);
-  const previousOnly = !target && !editing && !easyWeek && previousBoxFor(!plusLocked, suggestNext);
+  const previousOnly = !target && !editing && !easyWeek && previousBoxOnCard(!plusLocked, suggestNext, exercise);
   const workingSets = exercise.sets.filter((s) => !s.isWarmup && s.setType !== 'drop').length;
   const kgPlanned = useMemo(
     () =>
@@ -963,7 +963,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
                 style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }, doneLine ? { position: 'absolute', right: 0, bottom: 0 } : { marginTop: -3 }]}
                 testID={`target-tip-open-${exercise.name}`}
               >
-                <WhyIcon state={iconState} open={false} testID={`target-why-${iconState}-${exercise.name}`} />
+                {/* No name of its own: an iPhone hides a name inside a button. Tests read target-tip-open-*. */}
+                <WhyIcon state={iconState} open={false} />
               </Pressable>
             ) : null}
             {headIsNote ? <TipClose name={exercise.name} onClose={closeAllTips} /> : null}

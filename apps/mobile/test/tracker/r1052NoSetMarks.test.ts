@@ -31,11 +31,12 @@ describe('R-1052: no "i" on set numbers', () => {
 });
 
 describe('R-1052: the "i" on the target box stays', () => {
-  it('the box still draws its WhyIcon (target-why-<state>-<exercise>) when it has something behind it, and opens it', () => {
+  it('the box still draws its WhyIcon (in the button target-tip-open-<exercise>) when it has something behind it, and opens it', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
     // R-1154 (X8): the "i" is a button of its own beside the words; a tap on the box itself does nothing.
     expect(card).toMatch(/\{showI \? \(\s*<Pressable\s*onPress=\{openAllTips\}/);
-    expect(card).toContain('<WhyIcon state={iconState} open={false} testID={`target-why-${iconState}-${exercise.name}`} />');
+    // The name stands on the button alone: an iPhone hides a name inside a button (tap lint R-874).
+    expect(card).toMatch(/testID=\{`target-tip-open-\$\{exercise\.name\}`\}\s*>[^<]*<WhyIcon state=\{iconState\} open=\{false\} \/>/);
   });
   it('a reason about some sets only still gives the box its "i", and its words name the set', () => {
     const b = kg.boxWhy([{ kind: 'liftUp', sets: [3], weightKg: 12 }], { workingSets: 3, doneSets: [], finished: false, closedTips: false, seenKey: null }, text);

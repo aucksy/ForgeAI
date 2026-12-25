@@ -7,7 +7,7 @@
  * order they were made in, own exercises, supersets, set targets, photos of every kind — and an
  * empty phone must end up with exactly the same. Made-up data.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
@@ -47,6 +47,15 @@ const MEMBER: OnboardingInput = {
 let db: RealDb;
 const T = Date.UTC(2026, 8, 1, 1, 30); // 7 am IST, far from the demo's times
 const DAY = 86_400_000;
+
+// One fixed day, the day of the backups below: the dates here never grow old against the real clock.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(2026, 9, 25, 9, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const lib = (name: string): string => db.all<{ id: string }>('SELECT id FROM exercises WHERE name = ?', [name])[0].id;
 

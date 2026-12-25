@@ -52,7 +52,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
@@ -63,11 +63,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-card-weight-step-change"
+      FIND: "workout-prefs-card-weight-step-change"
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-card-reps-to-aim-for-change"
+      FIND: "workout-prefs-card-reps-to-aim-for-change"
 - takeScreenshot: rel-r1154-07-settings-off
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- a workout with the previous numbers alone
@@ -121,7 +121,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"

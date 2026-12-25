@@ -93,7 +93,7 @@ The 14 pictures of run 51767855143 showed four small faults. Each repair belongs
 
 **W9 (part 1). One word: "target".** In P12 one row says "2,100 kg target" and the next "908 kg to beat". `kgToBeatLine` and `repsToBeatLine` in `kgTarget.ts` say `target` on every day: "908 kg target · +10% on previous", "45 reps target · +3 on previous", "45 reps target per side · +3 on previous". The names of the functions stay. The finish page keeps "Your number to beat next time.": it speaks about the next workout, not about a target.
 
-**X10 (part 2). The head keeps the full width.** In P4 the "i" took room beside the head, so the head broke in the middle. The "i" stands on the right of the done line, not of the head. The done line is the last line of the totals block, so: a plain `View` holds the totals block (head and done line, `flex: 1` not needed) and the "i"; the "i" is `position: 'absolute', right: 0, bottom: 0`; the done line gets `paddingRight: 32` while the "i" shows, and nothing when it does not. The bar moves out of the accessible block to directly under this `View`: it is hidden from a screen reader today, and it stays hidden. When the box has no done line (a finished line, or a note that leads the box), the "i" stands beside the first line as in X8. The "i" stays a sibling of the accessible block, never inside it. On an iPhone the inner name `target-why-*` cannot be found inside the button, so no iPhone test reads it: they read `target-tip-open-*`.
+**X10 (part 2). The head keeps the full width.** In P4 the "i" took room beside the head, so the head broke in the middle. The "i" stands on the right of the done line, not of the head. The done line is the last line of the totals block, so: a plain `View` holds the totals block (head and done line, `flex: 1` not needed) and the "i"; the "i" is `position: 'absolute', right: 0, bottom: 0`; the done line gets `paddingRight: 32` while the "i" shows, and nothing when it does not. The bar moves out of the accessible block to directly under this `View`: it is hidden from a screen reader today, and it stays hidden. When the box has no done line (a finished line, or a note that leads the box), the "i" stands beside the first line as in X8. The "i" stays a sibling of the accessible block, never inside it. The icon inside the button has no name of its own (an iPhone hides it): every test reads `target-tip-open-*`.
 
 **S12 (part 3). The page before the workout says what it shows.** In P13 the page says "6 exercises, pre-filled with your previous numbers.", but with the switch off its rows show only sets and reps. In `src/app/today.tsx`, with `suggestNext` false and Plus, both sentences end with T26: "6 exercises. Your previous numbers show when you start." With the switch on, and for a member without Plus, the sentence of today stays.
 
@@ -101,13 +101,13 @@ The 14 pictures of run 51767855143 showed four small faults. Each repair belongs
 
 **S1. The setting.** `trackerPrefsStore.ts`: `suggestNext: boolean`, default `true`, action `setSuggestNext`. A saved blob without the key reads `true`; `merge` accepts only a boolean. No new `version`. It is in the backup list `'forgeai-tracker-prefs'`. An older app ignores the key.
 
-**S2. One gate.** `targetStore.ts` gets `export function suggestionsOn(): boolean { return canUseNow('weightSuggestions') && useTrackerPrefs.getState().suggestNext !== false; }`. It replaces `canUseNow('weightSuggestions')` in `loadTargets`, `preloadTargets`, `seedTargets` and the plan subscription. The same reload runs from `useTrackerPrefs.subscribe` when `suggestNext` changed, so an open workout follows at once.
+**S2. One gate.** `targetStore.ts` gets `export function suggestionsOn(): boolean { return canUseNow('weightSuggestions') && useTrackerPrefs.getState().suggestNext !== false; }`. It replaces `canUseNow('weightSuggestions')` in `loadTargets`, `preloadTargets`, `seedTargets` and the plan subscription. The same reload runs from `useTrackerPrefs.subscribe` when `suggestNext` changed, so an open workout follows at once. When the kept answer is right again (the switch on and off at once), `loadTargets` drops the reading that is still on its way, so no Target comes in late.
 
-**S3. The rows show the previous numbers, and nothing else.** With no Target, `fillForSet` still suggests today: after a tick, `sameSetOf` (`lib/sameSetHint.ts`) scales the next set ("11 done after 10" turns 9 into 10), and without it the row copies the row above. Both are wrong when the switch is off. So `fillForSet` reads `useTrackerPrefs.getState().suggestNext === false` and gives it to `baseFillForSet` as a 4th argument `previousOnly`. With `previousOnly`, a working row that has its own previous set returns that set: weight and reps, or seconds, or metres. It reads no other row. This stands after the rule of the plan's own numbers (a trainer's plan stays) and before `mineOff`. A row with no previous set copies the row above, as today. A machine of another routine still asks for its weight, as today. Warm-up and drop rows: no change. A card that was swapped in with "Use my <old move> numbers" (R-750) has no previous set; its carried numbers count as its own here, so they are not scaled either. The card adds `suggestNext` to the inputs of its `rows`, and `workoutPresence.ts` sends again when `suggestNext` changes (beside the settings it watches already). So the watch, the notification card and the "Done" of a rest show the same numbers.
+**S3. The rows show the previous numbers, and nothing else.** With no Target, `fillForSet` still suggests today: after a tick, `sameSetOf` (`lib/sameSetHint.ts`) scales the next set ("11 done after 10" turns 9 into 10), and without it the row copies the row above. Both are wrong when the switch is off. So `fillForSet` reads `useTrackerPrefs.getState().suggestNext === false` and gives it to `baseFillForSet` as a 4th argument `previousOnly`. With `previousOnly`, a working row that has its own previous set returns that set: weight and reps, or seconds, or metres. One thing above it can move its weight, never its reps. **Another weight on a set above** (`weightFromAbove`, for `weight_reps` and `weighted` only): when the previous sets had one weight, from that set down to this row, and the nearest working row above with a weight that the member typed or ticked holds another weight, the row takes that weight and keeps its own previous reps. Previous 60 kg x 10, 9, 8 and set 1 done at 65 kg: sets 2 and 3 show 65 x 9 and 65 x 8, because a member who changed the weight does not go back to the old one. Sets with different previous weights (a pyramid: 60, 70, 80) keep their own. A warm-up, a drop set and an open row that only shows its numbers give nothing. More or fewer reps above change nothing. This stands after the rule of the plan's own numbers (a trainer's plan stays) and before `mineOff`. A row with no previous set copies the row above, as today. A machine of another routine still asks for its weight, as today. Warm-up and drop rows: no change. A card that was swapped in with "Use my <old move> numbers" (R-750) has no previous set; its carried numbers count as its own here, so they are not scaled either. The card adds `suggestNext` to the inputs of its `rows`, and `workoutPresence.ts` sends again when `suggestNext` changes (beside the settings it watches already). So the watch, the notification card and the "Done" of a rest show the same numbers.
 
 **S4. The box with only Previous.** `previousPlan(previousSets, workingSets, logType)` in `kgTarget.ts` returns a `KgPlan` with `previousOnly: true`; `sets` are `previousOnCard(previousSets, workingSets)`: new and pure in `kgTarget.ts`, the first N working sets of the previous workout, drops left out, N = the working rows on the card. It serves this box only; with the switch on, Previous is the whole previous workout, as today. `total` and `last` are their sum, and `lastFor` (the number of rows) is set when the previous workout had more sets (T17, T18). Beside `lastFor`, `setDiffWords` says no "1 set fewer". It is in reps for a move with no kilos, and null for holds, distance, assisted moves, added weight on a body-weight move, a first time, an easy week and a corrected past workout. `liveBox`, `kgLiveLine` and `repLiveLine` read `previousOnly` for the words in "Every word".
 
-**S5. When the card shows it.** `target == null`, and the workout is live, and `suggestNext` is false with Plus. He has not answered question 1 (25 December 2026), so B is built: Plus only. The condition stands in ONE small pure function, `previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean` in `kgTarget.ts`, so that his answer A changes one line there. The sentence T26 of S12 reads the same function. While a Target is still being read with the switch on, nothing shows: no flicker.
+**S5. When the card shows it.** `target == null`, and the workout is live, and `suggestNext` is false with Plus. He has not answered question 1 (25 December 2026), so B is built: Plus only. The condition stands in ONE small pure function, `previousBoxFor(hasPlus: boolean, suggestNext: boolean): boolean` in `kgTarget.ts`, so that his answer A changes one line there. The sentence T26 of S12 reads the same function. The card asks through `previousBoxOnCard(hasPlus, suggestNext, card)`: a machine or a cable whose previous sets are another routine's (`prevElsewhere`) has no box, because its rows ask for the weight. While a Target is still being read with the switch on, nothing shows: no flicker.
 
 **S6. Before the workout.** `getTodaysWorkoutWithTargets` and `getTargetsForPlanDay` do not read the store of S2. With `suggestNext` false they return each Target through `offTarget(t)` (new, `progression.ts`): `{ ...t, free: true, off: true, action: t.action === 'start' ? 'start' : 'hold', version: null, tipNumbers: undefined, change: null, dropNote: undefined, setGoals: [], repGoal: null, reason: '' }`. The action must change too: with only `change: null`, the AI coach would still read "increase". The list must stay, because "See exercises" draws its rows and its Start from it. Distance work and timed cardio (`t.free` already) never had a Target: `offTarget` gives them back unchanged, so they still say "Time and distance". `targetLine` reads `off` before `free`: "3 sets · 8–12 reps", "3 sets" for a hold.
 
@@ -349,7 +349,7 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
@@ -360,11 +360,11 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-card-weight-step-change"
+      FIND: "workout-prefs-card-weight-step-change"
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-card-reps-to-aim-for-change"
+      FIND: "workout-prefs-card-reps-to-aim-for-change"
 - takeScreenshot: rel-r1154-07-settings-off
 - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- a workout with the previous numbers alone
@@ -418,7 +418,7 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
@@ -431,7 +431,7 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
 
 **Flow `qa/uat-rel-r1154-c-before.yaml`** (part 3, runs before flow a, on the demo routine, because the import of flow a replaces the demo). Switch off, Workout, "See exercises": the sentence T26, a row "3 sets · 8–12 reps", no "target", the picture `rel-r1154-10-see-exercises-off`, the Start button is there. Then the switch goes on again. This is the picture of task 3.8.
 
-**iPhone, in `qa/ios-r951-active.yaml`,** after the picture `ios-r951-01-box-and-doing-now-${TAG}`. The demo history of this flow has an exercise whose weight goes up (its own comment, run 48480412647), so a tip is there. This is read from a comment, not seen: the try-out round of task 2.5 proves it. The new weight-day words also change line 100 of this flow: `'.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*|.*(New|Lighter) weight .* target [0-9,]+.(kg|lb)[.] Total of all sets: .*'`.
+**iPhone, in `qa/ios-r951-active.yaml`,** after the picture `ios-r951-01-box-and-doing-now-${TAG}`. The demo history of this flow has an exercise whose weight goes up (its own comment, run 48480412647), so a tip is there. This is read from a comment, not seen: the try-out round of task 2.5 proves it. The new weight-day words also change line 100 of this flow: `'.*(Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps)|(New|Lighter) weight [0-9.]+.(kg|lb)( each)? . target [0-9,]+.(kg|lb)[.] Total of all sets: [0-9,]+.(kg|lb) done).*'`.
 
 ```yaml
 - scrollUntilVisible:
@@ -452,7 +452,14 @@ The flow sets "Reps to aim for" to "Higher reps", so every range is 12 to 20. Th
     visible:
       id: "target-tip-close-.*"
     timeout: 5000
+- scrollUntilVisible:
+    element: '.*, doing now\. Open its history and how-to$'
+    direction: UP
+    centerElement: true
+    timeout: 30000
 ```
+
+The last step goes back up: the tip can stand on a card further down, and the check after Home and back reads ", doing now".
 
 ## Source of truth and refresh
 
@@ -477,6 +484,7 @@ The same shared code. Nothing looks or works differently. The Android watch and 
 | A workout is open while the app is updated | Ticked sets and open rows keep their numbers; the words of the box change. Nothing that was typed changes |
 | The app is closed in the middle of a workout | The switch and the closed tips are saved; the workout opens as it was |
 | New phone, restore of a backup | The switch and the closed tips come back. An old backup without them: switch on, no closed tip |
+| An old backup, from before the switch, restored on a phone in use | The switch keeps the value of this phone, and the closed tips become empty: every tip shows again. That is fine; no code for it |
 | Kilos or pounds | The words use the member's unit |
 | Offline, signed out, no gym, paused | The same: nothing here needs a network, an account or a gym |
 | A past workout is corrected | No Target and no box of part 3, as today |

@@ -183,7 +183,12 @@ export async function loadTargets(q: TargetQuery): Promise<void> {
   const plus = suggestionsOn();
   const sig = targetSignature(q, plus);
   lastQuery = q;
-  if (answered(q, plus) || inflight === sig) return;
+  if (answered(q, plus)) {
+    // R-1154: the kept answer is right again (the switch on and off at once): a reading still on its way is an old one.
+    inflight = null;
+    return;
+  }
+  if (inflight === sig) return;
   inflight = sig;
   let map: Map<string, ProgressionTarget>;
   const prefs = {
@@ -262,7 +267,7 @@ function followSuggestions(): void {
   const q = lastQuery;
   if (!q) return;
   try {
-    if (!answered(q, suggestionsOn())) void loadTargets(q);
+    void loadTargets(q); // reads nothing when the kept answer is still right
   } catch (e) {
     console.warn('[ForgeErr] targets: the plan change could not be followed', e);
   }

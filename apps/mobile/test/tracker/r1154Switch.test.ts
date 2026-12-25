@@ -65,7 +65,7 @@ import { SETTINGS_KEYS } from '@/backup/backupFormat';
 import { parseWorkoutPlan, planRowView } from '@/components/chat/payload';
 import { computeProgressionTarget, freeTarget, offTarget, rowTargetFill, targetBadge, targetLine, toEasyTarget, type ProgressionTarget } from '@/tracker/engine/progression';
 import {
-  beatPlan, kgLiveLine, kgProgress, lineGreen, liveBox, liveBoxShows, previousBoxFor, previousOnCard, previousPlan, repLiveLine, spokenBox, startPageLine, targetWhy,
+  beatPlan, kgLiveLine, kgProgress, lineGreen, liveBox, liveBoxShows, previousBoxFor, previousBoxOnCard, previousOnCard, previousPlan, repLiveLine, spokenBox, startPageLine, targetWhy,
 } from '@/tracker/lib/kgTarget';
 import { goalParts, goalText, todayGoalFrom, type GoalTarget } from '@/tracker/lib/todayGoal';
 import { beatLine } from '@/tracker/phone/widgets';
@@ -170,6 +170,19 @@ describe('the Targets follow the switch (S2)', () => {
     await settle();
     expect(useTargets.getState().targets.size).toBe(1);
   });
+  it('on and off again before the Targets are read: none stays, also when that reading ends later', async () => {
+    off();
+    await loadTargets(query());
+    const asked = plan.asked;
+    useTrackerPrefs.getState().setSuggestNext(true);
+    off();
+    await settle();
+    expect(plan.asked).toBe(asked + 1);
+    expect([useTargets.getState().targets.size, useTargets.getState().plus]).toEqual([0, false]);
+    useTrackerPrefs.getState().setSuggestNext(true);
+    await settle();
+    expect(useTargets.getState().targets.size).toBe(1);
+  });
   it('Plus that ends or starts with the switch off changes neither the switch nor the empty Targets', async () => {
     off();
     plan.plus = false;
@@ -202,10 +215,48 @@ describe('the rows show the previous numbers and nothing else (S3)', () => {
       expect(ex.sets[0]).toMatchObject({ weightKg: 60, reps: n, done: true });
     }
   });
-  it('another weight typed above does not move them either', () => {
-    off();
-    const ex = draft([row('s1', { weightKg: 65, reps: 10, done: true }), row('s2'), row('s3')]);
-    expect(fillForSet(ex, 's2', null)).toEqual({ weightKg: 60, reps: 9 });
+  describe('another weight on a set above, when the previous sets had one weight', () => {
+    const fills = (ex: DraftExercise, keys = ['s2', 's3']): unknown[] => keys.map((k) => fillForSet(ex, k, null));
+    const at = (w: number | null, over: Partial<DraftExercise> = {}, s1: Partial<DraftSet> = { reps: 10, done: true }): DraftExercise =>
+      draft([row('s1', { weightKg: w, ...s1 }), row('s2'), row('s3')], over);
+    const pyramid = [{ weightKg: 60, reps: 10 }, { weightKg: 70, reps: 8 }, { weightKg: 80, reps: 6 }];
+    it('set 1 done at 65 kg: sets 2 and 3 take 65 kg and keep their own reps; lighter too', () => {
+      off();
+      expect(fills(at(65))).toEqual([{ weightKg: 65, reps: 9 }, { weightKg: 65, reps: 8 }]);
+      expect(fills(at(55))).toEqual([{ weightKg: 55, reps: 9 }, { weightKg: 55, reps: 8 }]);
+    });
+    it('typed and not ticked yet counts too; an open row that only shows its numbers does not', () => {
+      off();
+      expect(fills(at(65, {}, {}))).toEqual([{ weightKg: 65, reps: 9 }, { weightKg: 65, reps: 8 }]);
+      expect(fills(at(null, {}, {}))).toEqual([{ weightKg: 60, reps: 9 }, { weightKg: 60, reps: 8 }]);
+    });
+    it('the nearest set with a weight leads: back to 60 kg on set 2 brings set 3 back', () => {
+      off();
+      const ex = draft([row('s1', { weightKg: 65, reps: 10, done: true }), row('s2', { weightKg: 60, reps: 9, done: true }), row('s3')]);
+      expect(fills(ex, ['s3'])).toEqual([{ weightKg: 60, reps: 8 }]);
+    });
+    it('a pyramid stays on its own previous numbers, also a set with the weight of set 1 behind a heavier one', () => {
+      off();
+      expect(fills(at(65, { previousSets: pyramid } as Partial<DraftExercise>))).toEqual(pyramid.slice(1));
+      const back = [pyramid[0], pyramid[1], { weightKg: 60, reps: 12 }];
+      expect(fills(at(65, { previousSets: back } as Partial<DraftExercise>))).toEqual(back.slice(1));
+    });
+    it('added weight follows as well; a move with no kilos and one with help do not', () => {
+      off();
+      const ten = prev(10, [8, 7, 6]);
+      expect(fills(at(12.5, { logType: 'weighted', previousSets: ten } as Partial<DraftExercise>))).toEqual([{ weightKg: 12.5, reps: 7 }, { weightKg: 12.5, reps: 6 }]);
+      expect(fills(at(15, { logType: 'assisted', previousSets: ten } as Partial<DraftExercise>))).toEqual(ten.slice(1));
+      expect(fills(at(5, { logType: 'reps', previousSets: prev(0, [8, 7, 6]) } as Partial<DraftExercise>))).toEqual(prev(0, [7, 6]));
+    });
+    it('never from a warm-up or a drop set, and a drop set keeps its own rule', () => {
+      off();
+      const ex = draft([row('w', { isWarmup: true, weightKg: 40, reps: 10, done: true }), row('s1', { weightKg: 60, reps: 10, done: true }), row('d', { setType: 'drop', weightKg: 45, reps: 8, done: true }), row('s2')] as DraftSet[]);
+      expect(fills(ex, ['s2'])).toEqual([{ weightKg: 60, reps: 9 }]);
+    });
+    it('a card swapped in with the old move\'s numbers follows it too', () => {
+      off();
+      expect(fills(at(65, { previousSets: [], startFrom: { hints: BENCH, logType: 'weight_reps', loadMode: 'one' } } as unknown as Partial<DraftExercise>))).toEqual([{ weightKg: 65, reps: 9 }, { weightKg: 65, reps: 8 }]);
+    });
   });
   it('the same for a hold', () => {
     off();
@@ -308,9 +359,14 @@ describe('when the card shows that box (S5)', () => {
   it('only with Plus and the switch off (his answer to question 1 is one line here)', () => {
     expect([previousBoxFor(true, false), previousBoxFor(true, true), previousBoxFor(false, false), previousBoxFor(false, true)]).toEqual([true, false, false, false]);
   });
+  it("no box for a machine or a cable whose previous sets are another routine's: its rows ask for the weight", () => {
+    const box = (prevElsewhere: boolean | undefined, equipment: string): boolean => previousBoxOnCard(true, false, { prevElsewhere, equipment });
+    expect([box(true, 'machine'), box(true, 'cable'), box(true, 'dumbbell'), box(undefined, 'machine')]).toEqual([false, false, true, true]);
+    expect([previousBoxOnCard(false, false, { equipment: 'barbell' }), previousBoxOnCard(true, true, { equipment: 'barbell' })]).toEqual([false, false]);
+  });
   it('the card asks for it only in a live workout with no Target and no easy week, and follows the switch', () => {
     const card = src('tracker/components/ExerciseLogCard.tsx');
-    expect(card).toContain('const previousOnly = !target && !editing && !easyWeek && previousBoxFor(!plusLocked, suggestNext);');
+    expect(card).toContain('const previousOnly = !target && !editing && !easyWeek && previousBoxOnCard(!plusLocked, suggestNext, exercise);');
     expect(card).toContain('[exercise, fillTarget, earlier, easyWeek, suggestNext]');
     expect(card).toContain('|| (previousOnly && kgLine) ?');
     // The label opens with the plan only when there is one.

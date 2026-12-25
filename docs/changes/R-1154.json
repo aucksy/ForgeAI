@@ -91,7 +91,11 @@
     "apps/mobile/test/tracker/r1154Switch.test.ts",
     "apps/mobile/qa/uat-rel-r1154-b.yaml",
     "apps/mobile/qa/uat-rel-r1154-c-before.yaml",
-    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "apps/mobile/test/tracker/r1154WatchPrevious.test.ts",
+    "scripts/ci/flow_fault_lint.py",
+    "scripts/ci/test_flow_fault_lint.py",
+    "scripts/ci/button-names-baseline.json"
   ],
   "screens": [
     "Workout in progress",

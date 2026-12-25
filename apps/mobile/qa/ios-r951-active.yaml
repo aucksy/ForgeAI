@@ -97,7 +97,7 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 20000
 # The box is read by its spoken label, which opens with its heading (R-951 feel review).
-- assertVisible: '.*Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps).*|.*(New|Lighter) weight .* target [0-9,]+.(kg|lb)[.] Total of all sets: .*'
+- assertVisible: '.*(Total of all sets: (Previous [0-9,]+.(kg|lb|reps) . )?target [0-9,]+.(kg|lb|reps)|(New|Lighter) weight [0-9.]+.(kg|lb)( each)? . target [0-9,]+.(kg|lb)[.] Total of all sets: [0-9,]+.(kg|lb) done).*'
 - takeScreenshot: ios-r951-01-box-and-doing-now-${TAG}
 # ---------------------------------------------------------------- R-1154 (F352): the X closes a tip, the "i" brings it back
 # The X and the "i" stand beside the spoken blocks, never inside, so this phone can find them. The demo has an exercise
@@ -120,6 +120,12 @@ appId: com.mettleup.app
     visible:
       id: "target-tip-close-.*"
     timeout: 5000
+# The tip can stand on a card further down: back up to the exercise being done, which the check after Home reads.
+- scrollUntilVisible:
+    element: '.*, doing now\. Open its history and how-to$'
+    direction: UP
+    centerElement: true
+    timeout: 30000
 # ---------------------------------------------------------------- life event: Home and back
 - pressKey: Home
 - extendedWaitUntil:

@@ -1772,7 +1772,8 @@ const present = (v: number | null | undefined): number | null => (v != null && N
  * "Set 1 felt easy, so try 1 more rep") and its reason line are gone; the hint follows the rules above.
  *
  * R-1154 (S3, owner D4): with "Suggest my next weight and reps" off, a working row with a previous set of its own shows
- * that set and reads no other row: no Target, no scaling by today's form, no top-up.
+ * that set: no Target, no scaling by today's form, no top-up. Only another weight on a set above moves its weight
+ * (`weightFromAbove`), never its reps.
  */
 export function fillForSet(
   ex: DraftExercise,
@@ -2037,6 +2038,24 @@ function pyramidFill(ex: DraftExercise, idx: number, t: TargetFillLike): SetFill
   return null;
 }
 
+/**
+ * R-1154 (S3): suggestions are off, and the member put another weight on a set above. When the previous sets had one
+ * weight, from that set down to this row, the row takes the new weight (60 kg x 10, 9, 8, set 1 done at 65 kg: 65 x 9
+ * and 65 x 8). Sets of different weights (a pyramid) keep their own. Warm-ups, drop sets and a row that only shows its
+ * hint give nothing. null = the row keeps its own previous weight. PURE.
+ */
+function weightFromAbove(ex: DraftExercise, idx: number, own: PrevSet): number | null {
+  for (let k = idx - 1; k >= 0; k--) {
+    const s = ex.sets[k];
+    if (s.isWarmup || s.setType === 'drop') continue;
+    const was = prevForSet(ex, s.key) ?? carriedForSet(ex, s.key);
+    if (!was || Math.abs(was.weightKg - own.weightKg) > 1e-6) return null;
+    const now = present(s.weightKg);
+    if (now != null) return now;
+  }
+  return null;
+}
+
 function baseFillForSet(
   ex: DraftExercise,
   setKey: string,
@@ -2051,7 +2070,7 @@ function rawFillForSet(
   ex: DraftExercise,
   setKey: string,
   target?: TargetFillLike | null,
-  /** R-1154 (S3): suggestions are off: a working row shows its own previous set and nothing else. */
+  /** R-1154 (S3): suggestions are off: a working row shows its own previous set, at the weight of `weightFromAbove`. */
   previousOnly = false,
 ): SetFill | null {
   const lt: LogType = ex.logType ?? 'weight_reps';
@@ -2096,7 +2115,8 @@ function rawFillForSet(
         return { weightKg: 0, reps: 0, ...(durationSec != null ? { durationSec } : {}), ...(distanceM != null ? { distanceM } : {}) };
       }
     } else if (before.reps > 0) {
-      return { weightKg: lt === 'reps' ? 0 : before.weightKg, reps: before.reps };
+      const moved = lt === 'weight_reps' || lt === 'weighted' ? weightFromAbove(ex, idx, before) : null;
+      return { weightKg: lt === 'reps' ? 0 : moved ?? before.weightKg, reps: before.reps };
     }
   }
   // R-698 (H3 = a): a pyramid card. Before the 10 % off-main rule, so a close step (75 under 80) is still a lighter row.

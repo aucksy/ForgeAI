@@ -13,7 +13,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
@@ -55,7 +55,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      ID: "workout-prefs-suggest-next"
+      FIND: "workout-prefs-suggest-next"
 # in-view: the step above brought the switch onto the screen
 - tapOn:
     id: "workout-prefs-suggest-next"
