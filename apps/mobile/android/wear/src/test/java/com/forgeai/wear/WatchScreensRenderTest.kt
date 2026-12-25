@@ -693,7 +693,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   /** The four questions, by the name that their answers get in [tapTheButtons]. */
   private val questions = listOf("heart rate", "alerts", "alarms", "steps")
 
-  /** What a real touch answers on the [page]: the lower half of the upper button, then the upper half of "Not now", then the words. */
+  /** What a real touch answers: on the upper button and the two ends of its finger area, the same for "Not now", and on the words over them. */
   private class Taps(val onAllow: List<String>, val onNotNow: List<String>, val onTheWords: List<String>)
 
   /**
@@ -745,15 +745,19 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       repeat(2) { pass(50L) }
       val content = activity.findViewById<ViewGroup>(android.R.id.content)
       val pills = mutableMapOf<String, Rect>()
+      val areas = mutableMapOf<String, Rect>()
       for (node in root!!.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
         val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
         if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+        if (tag == "allowArea" || tag == "notNowArea") areas[tag] = node.boundsInRoot
       }
       val allow = pills["allow"] ?: throw AssertionError("$name: no Allow button")
       val notNow = pills["notNow"] ?: throw AssertionError("$name: no \"Not now\" button")
+      val allowArea = areas["allowArea"] ?: throw AssertionError("$name: no finger area on the upper button")
+      val notNowArea = areas["notNowArea"] ?: throw AssertionError("$name: no finger area on \"Not now\"")
       val scale = size.px / RingMath.DESIGN_PX
-      // Both are whole on this window, else the places below would be wrong.
-      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 52f * scale, b.height, 2f)
+      // Both are whole on this window (R-1274: 56 px of the design), else the places below would be wrong.
+      for ((tag, b) in pills) assertEquals("$name: the height of \"$tag\" in a window of ${content.width} x ${content.height}", 56f * scale, b.height, 2f)
 
       fun tap(x: Float, y: Float): List<String> {
         answers.clear()
@@ -768,10 +772,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
         return answers.toList()
       }
       return Taps(
-        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f),
-        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f),
-        // Compose lets a small button answer up to 48 dp high: this is over that.
-        onTheWords = tap(allow.center.x, allow.top - 45f * scale),
+        // R-1274: the last two of each are outside the drawn button, at the two ends of its finger area.
+        onAllow = tap(allow.center.x, allow.center.y + allow.height / 4f) + tap(allow.center.x, allow.bottom - 2f) +
+          tap(allow.center.x, allowArea.top + 3f) + tap(allow.center.x, allowArea.bottom - 3f),
+        onNotNow = tap(notNow.center.x, notNow.top + 2f) + tap(notNow.center.x, notNow.center.y - notNow.height / 4f) +
+          tap(notNow.center.x, notNowArea.top + 3f) + tap(notNow.center.x, notNowArea.bottom - 3f),
+        // Over the finger area of the upper button, which is 48 dp high, so Compose makes it no larger.
+        onTheWords = tap(allow.center.x, allowArea.top - 6f),
       )
     } finally {
       controller.pause().stop().destroy()
@@ -784,12 +791,13 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   /**
    * R-1179, Z9: a wet finger on the lower half and the lower edge of "Allow" allows, one on the upper edge and the upper
    * half of "Not now" says not now, each one time. Red when the two answers are swapped or one button reaches over the other.
+   * R-1274: so do the two ends of each finger area, outside the drawn button.
    */
   @Test fun theTouchedButtonIsTheOneThatAnswers() {
     for (page in questions) {
       val t = tapTheButtons(page, ambient = false)
-      assertEquals("${size.name}, $page", List(2) { "$page: allow" }, t.onAllow)
-      assertEquals("${size.name}, $page", List(2) { "$page: not now" }, t.onNotNow)
+      assertEquals("${size.name}, $page", List(4) { "$page: allow" }, t.onAllow)
+      assertEquals("${size.name}, $page", List(4) { "$page: not now" }, t.onNotNow)
       // Negative: the words over the buttons answer nothing.
       assertEquals("${size.name}, $page", emptyList<String>(), t.onTheWords)
     }
