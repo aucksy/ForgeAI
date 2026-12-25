@@ -23,13 +23,21 @@ The app SHALL download the still picture and the film of an exercise from `https
 
 #### Scenario: The film cannot play on this phone
 - **WHEN** the video part reports an error
-- **THEN** the still picture stays and the error is logged
+- **THEN** the still picture stays, the error is logged, and the damaged file is removed and loaded one time more after 5 minutes
+
+#### Scenario: Internet that does not answer
+- **WHEN** the phone has Wi-Fi but no answer comes within 2 seconds
+- **THEN** the start and end drawings show, and the clip takes their place when it is complete
+
+#### Scenario: Film or drawings, never both
+- **WHEN** an exercise has a clip
+- **THEN** the page and the sheet show the clip and not the drawings; when the clip is taken away, they show the drawings
 
 ### Requirement: New clips appear with no app update
 The app SHALL read the list of clips from the site at most one time in 24 hours and SHALL use the last good list when the read fails.
 
 #### Scenario: A clip is added on the site
-- **WHEN** a clip is added to the list, and a member opens the exercise on the next day
+- **WHEN** a clip is added to the list, and a member opens the exercise more than 24 hours after the last read of the list
 - **THEN** the clip shows, with the same app version
 
 #### Scenario: A clip is taken away
@@ -39,6 +47,18 @@ The app SHALL read the list of clips from the site at most one time in 24 hours 
 #### Scenario: A newer version
 - **WHEN** the number of a clip goes from 1 to 2
 - **THEN** the old film plays until the new one is complete, and then the old files are removed
+
+#### Scenario: One bad row
+- **WHEN** one row of the list has no valid number or size
+- **THEN** only that exercise is as without a clip, also after a restart with no internet; no page stops working
+
+#### Scenario: A phone with an older list
+- **WHEN** the site has number 2 of a clip and a phone still asks for number 1
+- **THEN** number 1 loads and plays
+
+#### Scenario: The app is newer than the kept list
+- **WHEN** an app update brings a list with a higher `rev` than the kept one
+- **THEN** the list of the app counts
 
 #### Scenario: A broken list
 - **WHEN** the site answers with an error, with no valid list, or with fewer than half of the clips of the app's own list
@@ -55,24 +75,17 @@ A clip SHALL never stop the sound of another app, keep the screen on, or show in
 - **WHEN** the how-to sheet is open in a workout and the rest ends
 - **THEN** the rest sound and the buzz come as today
 
+#### Scenario: Silent iPhone
+- **WHEN** the silent switch is on, a clip has played, and the rest ends
+- **THEN** there is no sound, as today; the buzz comes
+
+#### Scenario: The how-to sheet over the exercise page
+- **WHEN** the sheet is open on top of the page
+- **THEN** only the film in the sheet plays
+
 #### Scenario: Reduce motion
 - **WHEN** "Remove animations" or "Reduce Motion" is on
 - **THEN** only the still picture shows, and the film is not downloaded
-
-### Requirement: Clips load before they are needed, only on Wi-Fi
-The app SHALL load the clips of the open workout one after the other when the phone is on Wi-Fi, and SHALL never do so on mobile data.
-
-#### Scenario: Workout on Wi-Fi
-- **WHEN** a member starts a workout with 6 exercises that have clips, on Wi-Fi
-- **THEN** all 6 clips are on the phone soon after, and each opens at once
-
-#### Scenario: Workout on the hotspot of another phone
-- **WHEN** the phone is on Wi-Fi that the system marks as costing money
-- **THEN** it behaves as on mobile data
-
-#### Scenario: Workout on mobile data
-- **WHEN** the same workout starts on mobile data
-- **THEN** nothing loads until the member opens an exercise
 
 ### Requirement: The clips use a limited part of the phone
 The clips folder SHALL hold at most 200 MB, SHALL drop the clips that were opened longest ago first, and SHALL never be in a backup of the member.
@@ -98,7 +111,7 @@ The member's own media, the drawings and the old app versions SHALL work as befo
 
 #### Scenario: Erase this phone
 - **WHEN** the member erases the workouts on the phone
-- **THEN** everything of the member goes as today; the clips may stay, because they are the same for everybody
+- **THEN** everything of the member goes as today, also the note of which clips were opened and when; the clips may stay, because they are the same for everybody
 
 #### Scenario: Old app version
 - **WHEN** a member has an app of before this change
