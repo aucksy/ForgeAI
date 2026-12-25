@@ -69,7 +69,7 @@
 - No new design: no screen changes
 - Owner yes: "Once this is built and tested, let's start The Apple Watch app." (23 Dec 2026, 19:15 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - What it covers: building this switch, its guards and its tests. It does NOT cover the lines below.
-- **OPEN, question 1 (the app name `com.mettleup.app.watchkitapp` in his Apple account):** no yes yet. Needed before task 3.1 (`watch` = `try`).
-- **OPEN, question 2 (the test build on TestFlight, only for him):** no yes yet. Needed before task 4.2 (`watch` = `upload`).
+- Question 1, answered A. Owner yes: "I'm good with all your recommendations for rest of the questions." (25 Dec 2026, 09:47 IST, typed in chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217, read in its record by the watch chat) It answers "Apple Watch test build. Apple needs a second app name in your account, and it stays there. Apple also makes the signing papers. A: I make both, then send one test build only to you, on 26 or 27 December." So `watch` = `try` may run.
+- Question 2, answered A by the same words: ONE test build on TestFlight, only for him, when all tests are green. A second test build needs a new yes. `watch` = `upload` still waits for questions 3 and 4.
 - **OPEN, question 3 (which Apple Account TestFlight on his iPhone uses):** must be answered before task 4.2. The address goes only into the secret `TESTFLIGHT_EMAIL`, never into this paper.
 - **OPEN, question 4 (which watchOS his Apple Watch has):** it went to him on 25 Dec 2026, 08:03; must be answered before task 4.2.
