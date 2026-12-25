@@ -22,7 +22,7 @@
   "real_iphone": []
  },
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
- "status": "active",
+ "status": "skipped",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
@@ -84,26 +84,51 @@
    "evidence": "openspec/changes/watch-questions-wait/review.md: goldfish-critic, 24 Dec 2026, 2 P1, 5 P2, 6 P3, 1 P4, all answered"
   },
   "G3_tests_first": {
-   "done": false,
-   "evidence": "c3535556d (watch checks) and 237c64a22 (tests): red on the old code by reading; the cloud runs are still to do"
+   "done": true,
+   "evidence": "watch-feel 51497482868 on the app before the change: K-ask-first and K-hold-front FAIL on both watches; PASS on both in 51522465338 and in 51757874884"
   },
   "G4_build": {
-   "done": false,
-   "evidence": "Build 1 (tasks 2.1 to 2.6) and build 2 (tasks 3.1 to 3.5, 9104eb2a4) are built on build/watch-questions-wait; the green cloud run is still to do"
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
    "done": false,
-   "evidence": "openspec/changes/watch-questions-wait/code-review.md: 0 serious, 1 P2, 2 P4. The review of the pictures is still to do"
+   "evidence": "code: openspec/changes/watch-questions-wait/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026). 1 find(s) on a page of this card stand open, so this gate is not done",
+   "feel_findings": [
+    {
+     "screen": "Watch: Alarms & reminders question",
+     "what": "The same title, bell and promise as the question before it",
+     "status": "open",
+     "note": "Right. Repaired in R-1274 (5e33b6532: ci 51791694798, wear-build 51791691181), which is not on main"
+    },
+    {
+     "screen": "Watch: Alarms & reminders question",
+     "what": "2 of 3 becomes 2 of 2",
+     "status": "not_a_problem",
+     "why": "Two different checks: in the second one the rest alerts were allowed before the start, so two questions were left (K-ask-settings)"
+    },
+    {
+     "screen": "Watch: Heart rate question",
+     "what": "After the system box the same question is back",
+     "status": "not_a_problem",
+     "why": "Right in that check: a workout started while the box was open, so nobody answered it (K-ask-dialog)"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-questions-wait/verify.md: 55 scenarios, 55 PASS. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
    "evidence": ""
   }
  },
- "commits": ["4d0b77e76", "2373ed497", "c3ba2b63a"],
-  "escapes": []
+ "commits": [
+  "4d0b77e76",
+  "2373ed497",
+  "c3ba2b63a"
+ ],
+ "escapes": [],
+ "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }

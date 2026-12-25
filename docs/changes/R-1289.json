@@ -1,0 +1,86 @@
+{
+  "id": "R-1289",
+  "title": "Deletes and repairs are all or nothing, and files hold only your own workouts",
+  "lane": "full",
+  "family": "UNREAD-AS-EMPTY",
+  "findings": [
+    "openspec/changes/deletes-and-own-workouts",
+    "C-67",
+    "D-87",
+    "D-68"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "waiting",
+  "waiting_reason": "Split from R-1132 on 25 Dec 2026: this part was planned there and is not built. It waits for its place in the build order; no code of it is on main.",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/components/settings/BackupCard.tsx",
+    "apps/mobile/src/db/queuedWrites.ts",
+    "apps/mobile/src/onboarding/demoRemoval.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/src/tracker/db/importKeys.ts",
+    "apps/mobile/src/tracker/services/aiSummaryService.ts",
+    "apps/mobile/src/tracker/services/hevyImport.ts",
+    "apps/mobile/src/tracker/services/historyExport.ts",
+    "apps/mobile/src/tracker/services/importClockRepair.ts",
+    "apps/mobile/src/tracker/services/linkFolderRepair.ts",
+    "apps/mobile/src/tracker/services/photoBackup.ts",
+    "apps/mobile/src/tracker/services/prRebuild.ts",
+    "apps/mobile/src/tracker/services/routineMerge.ts",
+    "apps/mobile/src/tracker/services/workoutDelete.ts",
+    "apps/mobile/src/tracker/store/activeWorkoutStore.ts"
+  ],
+  "screens": [
+    "Settings"
+  ],
+  "neighbour_screens": [],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the Play part is Android only",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
