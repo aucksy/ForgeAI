@@ -194,7 +194,12 @@ private struct RestPageBody: View {
         } label: {
           Color.clear
         }
-        .buttonStyle(NextLook(words: { pressed in nextWords(pressed ? .white : paint.accent) }, above: 8, below: 18))
+        .buttonStyle(
+          NextLook(
+            words: { pressed in nextWords(pressed ? .white : paint.accent) },
+            // The line of a black, white or grey gym is white already.
+            pressedOpacity: paint.gym == nil ? 1 : 0.6, above: 8, below: 18)
+        )
         .accessibilityLabel(Text(verbatim: WatchWords.restLineSpoken(face.line)))
         .inkRow(ink)
       } else if face.line != WatchWords.endRest {
@@ -265,14 +270,17 @@ private struct RestPageBody: View {
   }
 }
 
-/// The line that ends the rest: white while a finger is on it. Its tap area is the full width and more above and below.
+/// The line that ends the rest: white while a finger is on it, and with a gym's colour less bright too. Its tap area is
+/// the full width and more above and below.
 private struct NextLook: ButtonStyle {
   let words: (Bool) -> Words
+  let pressedOpacity: Double
   let above: CGFloat
   let below: CGFloat
 
   func makeBody(configuration: Configuration) -> some View {
     words(configuration.isPressed)
+      .opacity(configuration.isPressed ? pressedOpacity : 1)
       .frame(maxWidth: .infinity)
       .contentShape(TapRoom(above: above, below: below))
   }

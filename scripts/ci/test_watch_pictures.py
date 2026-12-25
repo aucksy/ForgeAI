@@ -167,6 +167,13 @@ class SwiftFiles(unittest.TestCase):
         self.assertIn("takeSpoken()", drew)
         self.assertIn("AccessibilityNotification.Announcement(", drew)
 
+    def test_new_pages_know_that_the_arm_is_down(self):
+        model = self.read("WatchModel.swift")
+        self.assertIn("isAsleep: isArmDown", model)
+        for name, value in (("left", "true"), ("woke", "false")):
+            body = model.split(f"func {name}() {{")[1].split("\n  }\n")[0]
+            self.assertEqual(body.strip().split("\n")[0], f"isArmDown = {value}", name)
+
 
 @unittest.skipUnless(PILLOW, "needs Pillow")
 class Pixels(unittest.TestCase):

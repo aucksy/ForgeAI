@@ -193,6 +193,13 @@ final class LogRulesTests: XCTestCase {
     let again = try XCTUnwrap(turn(same, bench, 1))
     XCTAssertEqual(phone(again, typed: "r").r, 16)
     XCTAssertEqual(phone(same, r: 14).r, 14)
+
+    // The same for the weight: he typed the number of the grey hint.
+    let weight = phone(both, typed: "w")
+    XCTAssertEqual(weight.w, 20)
+    XCTAssertEqual(weight.r, 17)
+    let turned = try XCTUnwrap(turn(weight, bench, 1))
+    XCTAssertEqual(phone(turned, typed: "w").w, 22.5)
   }
 
   // A guard: green before the code too.

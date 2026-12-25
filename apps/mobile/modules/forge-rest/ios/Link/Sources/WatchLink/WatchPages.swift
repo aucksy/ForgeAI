@@ -33,7 +33,8 @@ final class WatchPages {
   /// Apple's queue a moment earlier. A page drawn in between would follow a rest whose answers it has not used yet.
   private var seen: PhoneState?
   private var kept: KeptRest
-  private var edit: SetEdit?
+  /// The numbers of each set that he tapped or turned, until Done.
+  private var edits: [RowKey: SetEdit] = [:]
   private var exercise = ExerciseNow()
   private var rowNow: RowKey?
   /// The exercise of the row that stood here before `rowNow`; nil = not known.
@@ -57,13 +58,15 @@ final class WatchPages {
   private var toSpeak: String?
   private var tips: TipCount
 
-  init(engine: WatchEngine, storage: any LinkStorage, clock: any LinkClock) throws {
+  /// `isAsleep`: the arm is down already, so `leaveScreen` came before these pages were made.
+  init(engine: WatchEngine, storage: any LinkStorage, clock: any LinkClock, isAsleep: Bool = false) throws {
     self.engine = engine
     self.storage = storage
     self.clock = clock
     kept = try storage.load(KeptRest.self, from: Self.file) ?? KeptRest()
     tips = try storage.load(TipCount.self, from: Self.tipFile) ?? TipCount()
     seen = engine.state
+    if isAsleep { silent.slept() }
     let now = clock.now()
     // A rest that is over is no rest any more. Its button may still have to reach the phone.
     if let rest = kept.rest, rest.isCut || rest.endsAt <= now { kept.rest = nil }
@@ -242,25 +245,27 @@ final class WatchPages {
 
   // MARK: - The tip
 
-  /// "Tap a box, turn the crown". It counts one time for an exercise, and only when he can see it.
+  /// "Tap a box, turn the crown". It counts one time for an exercise. With the arm down nothing can be tapped: no tip.
   private func addTip(to face: inout SetFace) {
+    if isAsleep { return }
     let exercise = "\(face.workout) \(face.row.exKey)"
     let isHere = tips.countedFor == exercise
     face.tip = TipRules.shows(tips, isHere: isHere, row: face.row, picked: face.picked)
-    guard !isHere, !isAsleep, face.saved == nil else { return }
+    guard !isHere, face.saved == nil else { return }
     guard LogRules.thirdLine(face).text == WatchWords.tapThenTurn else { return }
     tips.shown += 1
     tips.countedFor = exercise
     saveTips()
   }
 
-  /// His numbers after a tap or a turn.
-  private func change(to new: SetEdit?) {
-    if tips.uses < TipRules.mostUses && TipRules.isUse(before: edit, after: new) {
+  /// His numbers of this set after a tap or a turn.
+  private func change(_ shown: ShownSet, to new: SetEdit?) {
+    let key = RowKey(shown)
+    if tips.uses < TipRules.mostUses && TipRules.isUse(before: edits[key], after: new) {
       tips.uses += 1
       saveTips()
     }
-    edit = new
+    edits[key] = new
   }
 
   /// A count that cannot be written still counts; only a restart would forget it.
@@ -306,7 +311,8 @@ final class WatchPages {
 
   private func tap(_ box: Box) {
     guard let shown = setInFront(clock.now()) else { return }
-    change(to: LogRules.tap(edit, box: box, row: shown.row, place: opened(shown).place))
+    let mine = edits[RowKey(shown)]
+    change(shown, to: LogRules.tap(mine, box: box, row: shown.row, place: opened(shown).place))
   }
 
   /// True = a number on the page changed: one click for the finger.
@@ -314,7 +320,8 @@ final class WatchPages {
   func crown(steps: Int, now: Int64) -> Bool {
     guard let shown = setInFront(now) else { return false }
     let before = numbersNow(shown)
-    change(to: LogRules.crown(edit, row: shown.row, place: opened(shown).place, steps: steps))
+    let mine = edits[RowKey(shown)]
+    change(shown, to: LogRules.crown(mine, row: shown.row, place: opened(shown).place, steps: steps))
     let after = numbersNow(shown)
     return before.w != after.w || before.r != after.r
   }
@@ -341,9 +348,9 @@ final class WatchPages {
       notSaved = NotSaved(shown: shown, w: w, r: r)
       newest = nil
       mark = nil
-      return  // `edit` stays: the boxes keep his numbers.
+      return  // `edits` stays: the boxes keep his numbers.
     }
-    edit = nil
+    edits[key] = nil
     newest = NewestSet(id: set.id, hasRest: shown.row.rest > 0)
     if shown.row.rest > 0 {
       dropButton()
@@ -465,9 +472,10 @@ final class WatchPages {
 
   /// The wrist went down, or another app came. The 4-second timer may stop with our app, so the set leaves now.
   func leaveScreen(now: Int64) {
-    if asking != nil { closeEffort(nil, now) }
+    // First: the end of the effort question asks whether the phone is silent, and the words never start on a dim page.
     silent.slept()
     toSpeak = nil
+    if asking != nil { closeEffort(nil, now) }
     sync(now)
   }
 
@@ -485,6 +493,7 @@ final class WatchPages {
     let state = seen
     followWorkout(state, now)
     followRow(state)
+    followEdits()
     followRest(state, now)
     if let waits = notSaved, waits.isLogged(in: state) { notSaved = nil }
     // The answer may have got lost: the phone gives the same one again.
@@ -508,9 +517,21 @@ final class WatchPages {
       cameFrom = rowNow?.workout == key.workout ? rowNow?.exKey : nil
       rowNow = key
     }
-    if let mine = edit {
-      let place = opened(shown).place
-      edit = mine.place.isSameSet(as: place) ? LogRules.fromPhone(mine, place: place) : nil
+  }
+
+  /// A number that he turned stays with its own set, also while another row stands in front or the phone does not name
+  /// the set for a moment. It goes with Done, another unit or another workout; a number typed on the phone wins over it.
+  /// `engine.state`, not `seen`: the row in front comes from there too.
+  private func followEdits() {
+    guard !edits.isEmpty, let state = engine.state, let workout = state.workout else { return }
+    let unit = state.settings.unit
+    for (key, mine) in edits {
+      if key.workout != workout.id || mine.place.unit != unit {
+        edits[key] = nil
+      } else if let row = workout.rows.first(where: { $0.exKey == key.exKey && $0.setKey == key.setKey }) {
+        let shown = ShownSet(workout: workout.id, row: row, unit: unit)
+        edits[key] = LogRules.fromPhone(mine, place: opened(shown).place)
+      }
     }
   }
 
@@ -628,7 +649,9 @@ final class WatchPages {
 
   private func numbersNow(_ shown: ShownSet) -> (w: Double?, r: Int?, picked: Box) {
     let place = opened(shown).place
-    if let mine = edit, mine.place.isSameSet(as: place) { return (w: mine.w, r: mine.r, picked: mine.picked) }
+    if let mine = edits[RowKey(shown)], mine.place.isSameSet(as: place) {
+      return (w: mine.w, r: mine.r, picked: mine.picked)
+    }
     return (w: place.w, r: place.r, picked: .none)
   }
 
@@ -664,7 +687,7 @@ final class WatchPages {
 
 // MARK: - What it remembers
 
-private struct RowKey: Equatable {
+private struct RowKey: Hashable {
   let workout: Int64
   let exKey: String
   let setKey: String

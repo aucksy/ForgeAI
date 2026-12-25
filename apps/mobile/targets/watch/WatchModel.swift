@@ -26,6 +26,8 @@ final class WatchModel {
 
   /// nil = the watch's own files cannot be read yet.
   @ObservationIgnored private var pages: WatchPages?
+  /// Between `left` and `woke`. Kept here too, for pages that are made only after the arm went down.
+  @ObservationIgnored private var isArmDown = false
   /// The newest moment that was drawn: the time of a page never goes back by a few ms.
   @ObservationIgnored private var newest: Int64 = 0
   /// The last moment of the plan: when it is drawn, a new plan is needed. nil = nothing changes by itself.
@@ -57,6 +59,7 @@ final class WatchModel {
 
   /// The screen is bright and our app is in front again.
   func woke() {
+    isArmDown = false
     if let pages = ready() {
       pages.phoneNear = WatchSession.shared.isPhoneNear
       pages.woke(at: clock.now())
@@ -67,6 +70,7 @@ final class WatchModel {
 
   /// The wrist went down, or another app is in front.
   func left() {
+    isArmDown = true
     pages?.leaveScreen(now: moment())
     redraw()
   }
@@ -211,7 +215,9 @@ final class WatchModel {
     let session = WatchSession.shared
     session.take(device: WKInterfaceDevice.current().identifierForVendor?.uuidString)
     guard let own = try? session.own() else { return nil }
-    guard let made = try? WatchPages(engine: own.engine, storage: own.storage, clock: clock) else { return nil }
+    guard
+      let made = try? WatchPages(engine: own.engine, storage: own.storage, clock: clock, isAsleep: isArmDown)
+    else { return nil }
     made.phoneNear = session.isPhoneNear
     pages = made
     // A message that came before the files could be read was not used. Apple still has the newest one.

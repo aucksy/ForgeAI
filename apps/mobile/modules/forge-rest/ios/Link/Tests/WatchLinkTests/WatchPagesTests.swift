@@ -24,9 +24,9 @@ private final class Desk {
     tell()
   }
 
-  func restart() throws {
+  func restart(armDown: Bool = false) throws {
     engine = try WatchEngine(watch: "watch-1", app: "1", storage: disk, transport: air, clock: clock)
-    pages = try WatchPages(engine: engine, storage: disk, clock: clock)
+    pages = try WatchPages(engine: engine, storage: disk, clock: clock, isAsleep: armDown)
   }
 
   // MARK: The phone
@@ -1302,6 +1302,49 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(end.message?.title, "Open MettleUp on your phone")
   }
 
+  // Red when: he taps Done and lowers the arm at once, and the end of the effort question starts the words on the dim
+  // page.
+  func testTheArmGoesDownInTheEffortQuestionOfASilentPhone() throws {
+    let desk = try Desk([noRest[0], resting[1].with { $0.askEffort = true }, resting[2]])
+    try desk.log()
+    desk.live(70_000)
+    XCTAssertEqual(desk.set?.row.setKey, "s2")
+    try desk.log()
+    XCTAssertTrue(desk.asks)
+    desk.clock.pass(1000)
+    desk.pages.leaveScreen(now: desk.now)
+    for wait: Int64 in [0, 10_000] {
+      desk.clock.pass(wait)
+      XCTAssertEqual(desk.rest?.status, "")
+      XCTAssertEqual(desk.rest?.previous, "Previous workout 60 kg × 7")
+      XCTAssertEqual(desk.rest?.pill, Pill.none)
+      XCTAssertNil(desk.pages.takeSpoken())
+    }
+    XCTAssertEqual(try desk.said().sets.map { $0.setKey }, ["s1", "s2"], "the set left with the arm down")
+    desk.pages.woke(at: desk.now)
+    desk.live(4999)
+    XCTAssertEqual(desk.rest?.status, "")
+    desk.live(1)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    XCTAssertEqual(desk.rest?.pill, .savedOnWatch)
+  }
+
+  // Red when: the pages are made only after the arm went down (the files were locked), and the words start there.
+  func testPagesThatAreMadeWithTheArmDown() throws {
+    let desk = try Desk(resting)
+    try desk.log()
+    try desk.restart(armDown: true)
+    desk.pages.phoneNear = true
+    desk.clock.pass(61_000)
+    XCTAssertEqual(desk.rest?.status, "")
+    XCTAssertEqual(desk.rest?.pill, Pill.none)
+    desk.pages.woke(at: desk.now)
+    desk.live(4999)
+    XCTAssertEqual(desk.rest?.status, "")
+    desk.live(1)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+  }
+
   func testTheWordsGoWithTheAnswer() throws {
     let desk = try Desk(resting)
     let first = try desk.log()
@@ -1695,6 +1738,18 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.set?.tip, true)
   }
 
+  // Red when: the dim page says "Tap a box, turn the crown", where nothing can be tapped or turned.
+  func testNoTipWithTheArmDown() throws {
+    let desk = try Desk([firstSet(1).with { $0.last = "60 kg × 7" }])
+    XCTAssertEqual(desk.set?.tip, true)
+    desk.pages.leaveScreen(now: desk.now)
+    let dim = try XCTUnwrap(desk.set)
+    XCTAssertFalse(dim.tip)
+    XCTAssertEqual(LogRules.thirdLine(dim).text, "Previous workout 60 kg × 7")
+    desk.pages.woke(at: desk.now)
+    XCTAssertEqual(desk.set?.tip, true)
+  }
+
   func testARestartInTheTenthExercise() throws {
     let desk = try Desk([])
     for number in 1...10 { show(desk, firstSet(number)) }
@@ -1780,6 +1835,113 @@ final class WatchPagesTests: XCTestCase {
     let set = try desk.log()
     XCTAssertEqual(set.w, 62.5)
     XCTAssertEqual(set.r, 6)
+
+    // The same for the weight.
+    let weight = try Desk([Make.row("s1")])
+    turnBoth(weight)
+    tell(weight, [Make.row("s1", w: 70, r: 6).with { $0.typed = "w" }], unit: "kg")
+    XCTAssertEqual(weight.set?.w, 70)
+    XCTAssertEqual(weight.set?.r, 10)
+    let heavy = try weight.log()
+    XCTAssertEqual(heavy.w, 70)
+    XCTAssertEqual(heavy.r, 10)
+  }
+
+  /// 60 kg × 8 on the page becomes 62.5 kg × 10.
+  private func turnBoth(_ desk: Desk) {
+    _ = desk.page
+    desk.pages.tapWeight()
+    XCTAssertTrue(desk.pages.crown(steps: 1, now: desk.now))
+    desk.pages.tapReps()
+    XCTAssertTrue(desk.pages.crown(steps: 2, now: desk.now))
+  }
+
+  // Red when: the reach of the phone goes on and off, a hold stands in front for that moment, and Done saves 8.
+  func testATurnedNumberStaysWhenAnotherRowStandsInFront() throws {
+    let hold = Make.row("p1", ex: "Plank", w: nil, r: nil).with {
+      $0.wOn = false
+      $0.rOn = false
+    }
+    let desk = try Desk([hold, Make.row("s1"), Make.row("s2")], near: false)
+    turnBoth(desk)
+    desk.pages.phoneNear = true
+    XCTAssertEqual(desk.set?.row.setKey, "p1")
+    XCTAssertNil(desk.set?.r)
+    XCTAssertEqual(desk.set?.picked, Box.none)
+    desk.pages.phoneNear = false
+    XCTAssertEqual(desk.set?.row.setKey, "s1")
+    XCTAssertEqual(desk.set?.w, 62.5)
+    XCTAssertEqual(desk.set?.r, 10)
+    // Near again, and he does the hold on the phone.
+    desk.pages.phoneNear = true
+    XCTAssertEqual(desk.set?.row.setKey, "p1")
+    tell(desk, [Make.row("s1"), Make.row("s2")], unit: "kg")
+    let set = try desk.log()
+    XCTAssertEqual(set.setKey, "s1")
+    XCTAssertEqual(set.w, 62.5)
+    XCTAssertEqual(set.r, 10)
+  }
+
+  // Red when: a turned number goes to another set, also one with the same set key in another exercise, or a turn or Done
+  // on the row in front takes it away.
+  func testATurnedNumberNeverGoesToAnotherSet() throws {
+    for other in [Make.row("s1", w: 40, r: 6), Make.row("s2", ex: "ex-2", w: 40, r: 6)] {
+      let desk = try Desk([Make.row("s2"), Make.row("s3")])
+      turnBoth(desk)
+      // He takes the tick of an earlier set away on the phone: that one stands in front now.
+      tell(desk, [other, Make.row("s2"), Make.row("s3")], unit: "kg")
+      XCTAssertEqual(desk.set?.row.exKey, other.exKey)
+      XCTAssertEqual(desk.set?.row.setKey, other.setKey)
+      XCTAssertEqual(desk.set?.w, 40)
+      XCTAssertEqual(desk.set?.r, 6)
+      XCTAssertEqual(desk.set?.picked, Box.none)
+      XCTAssertTrue(desk.pages.crown(steps: -1, now: desk.now))
+      let first = try desk.log()
+      XCTAssertEqual(first.exKey, other.exKey)
+      XCTAssertEqual(first.setKey, other.setKey)
+      XCTAssertEqual(first.w, 40)
+      XCTAssertEqual(first.r, 5)
+      desk.endRest()
+      let second = try desk.log()
+      XCTAssertEqual(second.exKey, "ex-1")
+      XCTAssertEqual(second.setKey, "s2")
+      XCTAssertEqual(second.w, 62.5)
+      XCTAssertEqual(second.r, 10)
+      desk.endRest()
+      XCTAssertEqual(desk.set?.row.setKey, "s3")
+      XCTAssertEqual(desk.set?.w, 60)
+      XCTAssertEqual(desk.set?.r, 8)
+    }
+  }
+
+  // A guard: green before the code too. Red when: a number that he typed on the phone while another row stood in front
+  // does not count.
+  func testATypedNumberCountsWhileAnotherRowStandsInFront() throws {
+    let desk = try Desk([Make.row("s2")])
+    turnBoth(desk)
+    tell(desk, [Make.row("s1"), Make.row("s2", w: 70, r: 6).with { $0.typed = "wr" }], unit: "kg")
+    XCTAssertEqual(desk.set?.row.setKey, "s1")
+    // He empties the box of the reps again: the turn is gone, and the phone's number shows.
+    tell(desk, [Make.row("s1"), Make.row("s2", w: 70, r: 8).with { $0.typed = "w" }], unit: "kg")
+    tell(desk, [Make.row("s2", w: 70, r: 8).with { $0.typed = "w" }], unit: "kg")
+    XCTAssertEqual(desk.set?.w, 70)
+    XCTAssertEqual(desk.set?.r, 8)
+  }
+
+  // A guard: green before the code too. Red when: 62.5 kg is kept for pounds, or goes on to another workout.
+  func testATurnedNumberGoesWithTheUnitAndWithTheWorkout() throws {
+    let unit = try Desk([Make.row("s2")])
+    turnBoth(unit)
+    tell(unit, [Make.row("s1"), Make.row("s2")], unit: "lb")
+    tell(unit, [Make.row("s2")], unit: "kg")
+    XCTAssertEqual(unit.set?.w, 60)
+    XCTAssertEqual(unit.set?.r, 8)
+
+    let workout = try Desk([Make.row("s2")])
+    turnBoth(workout)
+    workout.send(Make.state(workout.rows, workout: Make.workout + 1))
+    XCTAssertEqual(workout.set?.w, 60)
+    XCTAssertEqual(workout.set?.r, 8)
   }
 
   func testNotSavedAndTheEffortQuestionKeepTheTurn() throws {
