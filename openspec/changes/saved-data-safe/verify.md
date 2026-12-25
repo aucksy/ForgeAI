@@ -11,7 +11,9 @@ Not in this build: tasks 3.1, 3.2, 4.1 and 6.1. The card stays open for them.
 
 How to read it. "Test" = a test with a fitting title in a file that is green in CI; the title was matched and the file's result was read, not each test body. Pictures were read by the picture review of 25 Dec 2026, not again by the writer of this file. OPEN = no full proof was found. iPhone and Android share this code; where only one phone has a picture, the other one has the test.
 
-Count: 43 PASS, 12 OPEN.
+**Split, 25 Dec 2026, about 20:32 IST.** Tasks 3.1, 3.2, 4.1, 6.1 and 6.2 are not built. "still works: delete a workout" goes with them, because it is the neighbour of task 3.1; this build does not change how a workout is deleted. The 11 open scenarios of these parts are now in card R-1289, word for word. Nobody proved them. This list holds only the scenarios of code that is on main.
+
+Count: 43 PASS, 1 OPEN.
 
 ## saved-data
 
@@ -45,12 +47,6 @@ Count: 43 PASS, 12 OPEN.
 | a workout that grew too long | Test: cloudCopy, "a workout copied while short, now too long: the phone keeps the long one"; copyPlan | PASS |
 | still works: rest times of two phones | Test: cloudCopy, "still works: the rest times and the unit of this phone go into the merged copy" | PASS |
 | a real edit | Test: cloudCopy, "a real edit is sent; a second bring-back makes no doubles" | PASS |
-| a delete stops half-way | This part of the plan is not in this build, so there is no proof. | OPEN |
-| records fail after a delete | This part of the plan is not in this build, so there is no proof. | OPEN |
-| the app closes during a record repair | This part of the plan is not in this build, so there is no proof. | OPEN |
-| the "done" mark cannot be read | This part of the plan is not in this build, so there is no proof. | OPEN |
-| the first starts cannot be read | This part of the plan is not in this build, so there is no proof. | OPEN |
-| the exercises of a workout cannot be read | This part of the plan is not in this build, so there is no proof. | OPEN |
 | the first read fails | Test: draftUnread, "the app reads again and the workout opens" | PASS |
 | all reads fail, then a new workout | Test: draftUnread, "then a new workout: the new one is saved, and the older one opens at the next start" | PASS |
 | all reads fail, the member sees that the workout is kept | Pictures rel-r1132-01 and -02 (Android, both phones); ios-r1132-01 and -02 (iPhone run 51547619355, green, on 401cd4f75; the app files of this card are the same on main). Test: draftUnread. | PASS |
@@ -61,14 +57,9 @@ Count: 43 PASS, 12 OPEN.
 | still works: close the app in the middle of a workout | Test: draftUnread, the same title: all sets are there, Finish saves one time | PASS |
 | a watch set from before the pause arrives late | Test: r731IdleEverywhere, green; the 2 new cases are named in tasks.md 3.5 No real watch was used. | PASS |
 | still works: a set done after the pause began | Test: r731IdleEverywhere, green; the 2 new cases are named in tasks.md 3.5 No real watch was used. | PASS |
-| sample data and one own workout | This part of the plan is not in this build, so there is no proof. | OPEN |
-| sample data only | This part of the plan is not in this build, so there is no proof. | OPEN |
-| the sample data is removed | This part of the plan is not in this build, so there is no proof. | OPEN |
 | still works: a really signed-out phone loses the record | Test: f462PlusStays (Android and iPhone store), "sign-out: the record goes at once" | PASS |
 | still works: a backup file reads and restores | Test: slowRestoreStop, "no erase": the profile, the workouts and the settings arrive, from a file and from Drive | PASS |
 | still works: sign in on a second phone brings all back | Test: slowReadsStop, "nothing happens: the profile and both workouts arrive"; cloudCopy, "no duplicate workouts" | PASS |
 | still works: the backup line names the true reason | Test: accountWords, "says what is true now, most urgent first" | PASS |
-| still works: delete a workout | Android shows that it leaves the calendar and the counts (uat-h step 3, both Android runs). No proof was found for Health Connect, the widgets and the photos, and none from an iPhone. | OPEN |
 | still works: records after an edit | Android: uat-h step 2, pictures uh-05 to uh-07, 82.5 x 5 gives heaviest 82.5 kg, still there after a restart (both Android runs). iPhone: tests sessionEdit and phase8Records. | PASS |
 | still works: import the same file again | Android: v0280-j, picture 150-reimport-preview, "All 12 workouts are already here". iPhone: test importsPacketCReal. | PASS |
-| still works: the spreadsheet with no sample data is the same, letter for letter | This part of the plan is not in this build, so there is no proof. | OPEN |

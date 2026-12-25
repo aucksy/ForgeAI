@@ -50,7 +50,9 @@
     "scripts/ci/stale-flow-words-allowlist.json",
     "scripts/ci/test_r874_test_guards.py",
     "scripts/ci/test_tryout_ios.py",
-    "scripts/ci/test_ios_switches.py"
+    "scripts/ci/test_ios_switches.py",
+    "apps/mobile/src/tracker/lib/bodyPartLabel.ts",
+    "apps/mobile/test/tracker/bodyPartLabel.test.ts"
   ],
   "screens": [
     "Edit routine",
@@ -93,17 +95,20 @@
         {
           "screen": "Edit routine",
           "what": "A new routine opens with the title \"Edit routine\".",
-          "status": "open"
+          "status": "open",
+          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release. 0.86.0 has the same title, and about 15 phone tests read it. The new words go in with the polish of the routine editor (R-1288 family)."
         },
         {
           "screen": "Edit routine",
           "what": "The same treadmill has the tag \"Quads\" in the routine and \"Cardio\" in the workout.",
-          "status": "open"
+          "status": "fixed",
+          "fix": "73d15b4dc (branch build/night-apps-3, for the release of 2 January): both pages use one rule for the tag; test/tracker/bodyPartLabel.test.ts"
         },
         {
           "screen": "Workout",
           "what": "Treadmill time: typing 24 gives 0:24, 24 seconds. A member may mean 24 minutes.",
-          "status": "open"
+          "status": "open",
+          "decision": "25 Dec 2026, Mobile: accepted for the 26 December release, and named on the release page. The box shows 24 while the member types and 0:24 when she leaves the box; 2400 gives 24:00 (parseDuration). She can see it and correct it. A clearer time box goes in with the exercise card group (R-1154)."
         }
       ]
     },
