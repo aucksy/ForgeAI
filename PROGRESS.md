@@ -64,9 +64,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
   watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
   "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
-  What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
-  rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
-  asks. To end a rest, tap the bottom line."
+  What's new: whatsNew.ts holds the 5 lines picked for 0.87.0 (26 Dec 2026), hidden until app.json has that version. The
+  watch line is "On your watch, the rest screen can show your heart rate and your daily steps." The owner can pick others.
 - R-1170 watch-small-faults (openspec/changes/watch-small-faults; Wear OS watch, and the old note on the Android phone; NOT on main yet):
   "The watch now has 9.5 for how hard a set was."
   (The release task runs these words through the member-words skill before a member reads them.)
