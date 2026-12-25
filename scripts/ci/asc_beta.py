@@ -40,8 +40,10 @@ def read_notes(text):
 
 
 def pick_build(builds):
-    """PURE. From /builds data (one version), the newest upload that is not expired, or None."""
-    live = [b for b in builds if not (b.get("attributes") or {}).get("expired")]
+    """PURE. From /builds data (one version), the newest upload that is not expired and not marked "internal only" (an
+    Apple Watch test build, R-1275: Apple takes it for no outside tester), or None."""
+    live = [b for b in builds if not (b.get("attributes") or {}).get("expired")
+            and (b.get("attributes") or {}).get("buildAudienceType") != "INTERNAL_ONLY"]
     if not live:
         return None
     return max(live, key=lambda b: (b.get("attributes") or {}).get("uploadedDate") or "")

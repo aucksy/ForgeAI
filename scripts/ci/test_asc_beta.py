@@ -34,6 +34,16 @@ class AscBetaTest(unittest.TestCase):
         self.assertEqual(ab.pick_build(b)["id"], "3")
         self.assertIsNone(ab.pick_build([]))
 
+    # R-1275: an Apple Watch test build is only for the owner; Apple marks it "internal only".
+    WATCH = {"id": "w", "attributes": {"uploadedDate": "2026-12-27T10:00:00Z", "buildAudienceType": "INTERNAL_ONLY"}}
+
+    def test_pick_build_passes_over_a_newer_internal_only_build(self):
+        normal = {"id": "n", "attributes": {"uploadedDate": "2026-12-26T10:00:00Z", "buildAudienceType": "APP_STORE_ELIGIBLE"}}
+        self.assertEqual(ab.pick_build([self.WATCH, normal])["id"], "n")
+
+    def test_pick_build_none_when_all_are_internal_only(self):
+        self.assertIsNone(ab.pick_build([self.WATCH, {**self.WATCH, "id": "w2"}]))
+
     def test_pick_group_external_exact_name(self):
         g = [{"id": "i", "attributes": {"name": "Friends test", "isInternalGroup": True}},
              {"id": "x", "attributes": {"name": "Friends test 2", "isInternalGroup": False}},
