@@ -403,5 +403,15 @@ class ChangedFile(unittest.TestCase):
         self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
 
 
+class ByHandReadsTheWholeBranch(unittest.TestCase):
+    """TF-407 (25 Dec 2026): a ci.yml run started by hand on a branch read only its newest commit, so names that older
+    commits hold ("Old tests read:") were missing and a green group went red."""
+
+    def test_the_push_range_step_runs_for_a_run_by_hand(self):
+        ci = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        step = ci.split("- name: Push range (R-929)", 1)[1].split("run: |", 1)[0]
+        self.assertIn("github.event_name == 'workflow_dispatch') && github.ref != 'refs/heads/main'", step)
+
+
 if __name__ == "__main__":
     unittest.main()
