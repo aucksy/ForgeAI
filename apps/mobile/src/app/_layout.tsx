@@ -598,14 +598,14 @@ export default function RootLayout() {
   useEffect(() => {
     if (status !== 'welcome') return;
     const keep = (url: string | null) => {
+      // R-1334, QA builds only: mettleup://qa-videos?join=1&workout=1 sets made-up links for the Hindi help videos.
+      if (applyQaVideosLink(url)) return;
       // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
       // F446, QA builds only: mettleup://qa-watch?watch=... stands in for Wear OS (the watch cards; app/qa-watch after setup).
       if (applyQaWatchLink(url, Constants.expoConfig?.extra)) return;
       // R-1011, QA builds only: mettleup://qa-google?answer=ok|cancel|error sets SignFirst's made-up Google answer.
       if (keepQaGoogle(qaGoogleFromUrl(url), Constants.expoConfig?.extra)) return;
       if (applyQaSignInLink(url)) return;
-      // R-1334, QA builds only: mettleup://qa-videos?join=1&workout=1 sets made-up links for the Hindi help videos.
-      if (applyQaVideosLink(url)) return;
       // R-917, QA builds only: mettleup://qa-plan?find=found|none sets the verify step's made-up answer on the welcome.
       if (applyQaFindLink(url)) return;
       const code = inviteCodeFromUrl(url);
