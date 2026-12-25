@@ -134,7 +134,24 @@ def row_bar(p):
     return o + [([0., 0., 0.], p.get("eye", [0, -.06, 0]), .010, False)]
 
 
-SHAPES = {"v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
+def ez_curl(p):
+    """The bent curl bar ("ez_curl", 25 Dec 2026, our own shape): one bar, a flat middle and on each side two angled grips with a short kink between and
+    after them; the hands (grip_x) hold the outer grips. slope = degrees the grips rise toward the thumb; the ends (sleeves, plates) lie on the line through both
+    hands. The bends lie in the plane of X and the direction "lie" (y, z), which turns with the forearms: see lie(). Without "lie": the bar's own frame."""
+    g, h, w, r, a = p["grip_x"], p.get("up", .062), p.get("low", .084), p.get("r", .016), math.radians(p["slope"]); c, n = math.cos(a), math.sin(a); y, z = p.get("lie", (1., 0.)); k = p.get("kink", .028)
+    lo, hi = (g - w * c, -w * n), (g + h * c, h * n); x = lo[0] - k; m = p.get("middle", .02)   # the inner grip rises with the same slope from the flat middle
+    L = [(0., lo[1]), (m, lo[1]), (x, lo[1] + (x - m) * n / c), lo, hi, (hi[0] + k, 0.), (p["shaft"] / 2 + .01, 0.)]; o = []
+    for s in (1, -1):
+        q = [[s * u, v * y, v * z] for u, v in L]; o += [(a_, b_, r, i == 3) for i, (a_, b_) in enumerate(zip(q, q[1:]))]
+    return o
+
+
+def lie(q):
+    """which way the bends of an "ez_curl" rise in this pose (y, z): square to the line elbow - hand, like a dumbbell's handle turned inward"""
+    y, z = q["at"][1] - q["pivot"][1], q["at"][2] - q["pivot"][2]; n = math.hypot(y, z); return [z / n, -y / n]
+
+
+SHAPES = {"ez_curl": ez_curl, "v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
 
 
 def grip_line(p, s="L"):
@@ -142,6 +159,8 @@ def grip_line(p, s="L"):
     m = 1. if s == "L" else -1.
     if p["type"] == "rope":
         return [m * p["dir"][0], p["dir"][1], p["dir"][2]]
+    if p["type"] == "ez_curl":
+        a = math.radians(p["slope"]); y, z = p.get("lie", (1., 0.)); return [m * math.cos(a), math.sin(a) * y, math.sin(a) * z]
     if p["type"] == "v_bar":
         a = math.radians(p["slope"]); return [-m * math.cos(a), 0., math.sin(a)]
     if p["type"] not in ("v_handle", "side_grips"):

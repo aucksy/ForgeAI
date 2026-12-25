@@ -178,6 +178,8 @@ class Clip:
                 self.lever_ob, self.rope_pieces, eye = P.lead_rope("FA_" + name, arc.rope(p, q)["parts"]); self.props[name] = self.lever_ob; self.props[name + "_eye"] = eye
             elif p["type"] in ("v_handle", "side_grips", "v_bar", "row_bar"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
                 self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
+            elif p["type"] == "ez_curl":   # "bar": {"type": "ez_curl", "lead": true, "grip_x": m, "slope": deg}: the bent curl bar; it turns with the forearms, pose "lever" has "palm" = slope (25 Dec 2026)
+                self.props[name] = P.ez_curl("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}
                 # (13 Nov 2026). Kept out of self.props: place_cables moves it from the fists (or the ankle) every frame.
@@ -406,6 +408,8 @@ class Clip:
                 self.place_dumbbells(pose, T)
             elif self.lever["type"] == "rope":
                 self.place_rope(pose, T)
+            elif self.lever["type"] == "ez_curl":
+                self.place_ez(pose, T)
             elif "at" in pose["lever"]:
                 self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])); R.update()
             else:
@@ -463,6 +467,14 @@ class Clip:
                 self.hand_obs[s].matrix_world = R.frame_from(at, ax, Vector((0, 0, 1)))
         R.update()
 
+    def place_ez(self, pose, T):
+        """The bent curl bar goes round the elbows and turns with the forearms, so its angled grips stay in the hands (25 Dec 2026)."""
+        q = pose["lever"]; now = {**self.lever, "lie": arc.lie(q)}; self.ez_now = now; y = Vector((0, *now["lie"])); x = Vector((1, 0, 0)); z = x.cross(y)
+        self.lever_ob.matrix_world = Matrix.Translation(Vector(q["at"])) @ Matrix((x, y, z)).transposed().to_4x4()
+        for s in R.SIDES:
+            pose["hands"][s] = {**pose["hands"][s], "axis": list(T.to_3x3().inverted() @ Vector(arc.grip_line(now, s)))}
+        R.update()
+
     def place_rope(self, pose, T):
         """The rope takes this frame's shape (arc.rope); each fist's grip line follows its end of the rope (25 Dec 2026)."""
         q = pose["lever"]; now = self.lever_now = arc.rope(self.lever, q); c = Vector(q["at"])
@@ -507,7 +519,7 @@ class Clip:
         pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
         pv = T.to_3x3() @ pv
         off = (S - goal).normalized() * hoff
-        step = 0.6 if hasattr(self, "hand_goal") or self.lever["type"] == "rope" else 1.0   # a dumbbell or a rope under a nearly straight arm: full steps swing back and forth
+        step = 0.6 if hasattr(self, "hand_goal") or self.lever["type"] in ("rope", "ez_curl") else 1.0   # a dumbbell, a bent bar or a rope under a nearly straight arm: full steps swing back and forth
         for _ in range(14):
             W = goal + off
             d = W - S; dist = d.length; u = d.normalized()

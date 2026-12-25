@@ -218,7 +218,11 @@ def small_gap(P, N, A, B):
 def curl_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar=None, c=None, weights=None):
     """One frame. bar + c = a barbell and its middle, or weights = {"L": matrix, "R": matrix} of the dumbbells. fingers = {name: points} (dumbbells:
     {side: {name: points}}), sets = {side: arm_sets()}, joints = {side: (shoulder, elbow, wrist, hand centre)}, foot / ankle / toe = left foot."""
-    if bar: r = frame(P, part, fingers, c, bar, [], [])
+    if bar:
+        r = frame(P, part, fingers, c, bar, [], [])
+        if bar["type"] == "ez_curl":   # its own bent line in place of the straight one; plates and sleeves as they are
+            d = handle_gap(P, c, bar); g = handle_gap(P, c, bar, True); f = {k: float(g[i].min()) for k, i in fingers.items()}
+            r.update({"bar_" + k: float(d[part[k]].min()) for k in ("trunk", "head", "arm", "leg")}); r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -float(d[part["hand"]].min())
     else:
         r = {k: 9. for k in ("bar_trunk", "bar_head", "bar_arm", "bar_leg", "plate_body", "two_weights")}; r["finger_gap"] = -9.; r["finger_in"] = -9.
         for s, M in weights.items():

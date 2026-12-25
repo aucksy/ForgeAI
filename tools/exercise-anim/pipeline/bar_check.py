@@ -100,11 +100,13 @@ def twist(s):
     return (deg(2 * math.atan2(q.y, q.w)) + 180) % 360 - 180
 
 
-ROPE = bar["type"] == "rope"; rows = []; first = last = before = None; jump = 0.
+EZ = bar["type"] == "ez_curl"; ROPE = bar["type"] == "rope"; rows = []; first = last = before = None; jump = 0.
 for f in range(n):
     sc.frame_set(f); R.update(); P = REP.posed_positions(body); M = clip.lever_ob.matrix_world; c = M.translation
     if ROPE:   # its shape changes from frame to frame
         bar = clip.rope_seen()
+    if EZ:   # it turns with the forearms
+        bar = clip.ez_now
     if first is None:
         first = P; root = W("root"); sh = (W("upperarm01.L") + W("upperarm01.R")) / 2; near = lambda q, d: np.linalg.norm(P[:, 1:] - np.array(q)[1:], axis=1) < d
         part["hips"] = part["trunk"] & near(root, .11) & (np.abs(P[:, 0]) < .14); part["back"] = part["trunk"] & near(sh, .24)
@@ -127,7 +129,7 @@ for f in range(n):
         before = last if last is not None else None
         if ch.get("shorts") is not None and f % 3 == 0:   # the cloth itself, not the skin under it
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
-            g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
+            g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
         g_ = BG.frame(P, part, fingers, c, bar, pads, solids)
         if CARRY:
@@ -137,7 +139,7 @@ for f in range(n):
         real = rig.matrix_world @ rig.pose.bones[f"wrist.{s}"].matrix @ clip.G[s]; ax = real.to_3x3().col[0]
         S, E, Wr = W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"); fo = (Wr - E).normalized()
         r["hand_" + s] = (real.translation - grip(s)).length; r["axis_" + s] = deg(min(ax.angle(Vector((1, 0, 0))), ax.angle(Vector((-1, 0, 0)))))
-        if CABLE or LEGS:
+        if CABLE or LEGS or EZ:
             gl = Vector(BG.arc.grip_line(bar, s)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))

@@ -422,6 +422,20 @@ EZ_GRIPS = {"close": 0.12, "wide": 0.21}   # x of the grip-segment centres (hand
 EZ_GRIP_DEG = math.degrees(math.atan2(EZ_C, 0.06))   # each grip segment's angle off the bar line (26.6 deg)
 
 
+def ez_curl(name, p):
+    """The bent curl bar that LEADS the hands (25 Dec 2026, our own design); its line stands in arc.ez_curl, which the checks use too. Collars, sleeves
+    and plates as on barbell()."""
+    M = _mats(); root = _empty(name)
+    for i, (a, b, r, _) in enumerate(arc.ez_curl({k: v for k, v in p.items() if k != "lie"})):
+        _rod(name + f"_Rod{i}", a, b, r, M["chrome"], root); _ball(name + f"_Bend{i}", r, b, M["chrome"], root)
+    x = p["shaft"] / 2; w = p.get("sleeve", .2)
+    for s in (1, -1):
+        _cyl(name + f"_Collar{s}", 0.040, 0.030, mat=M["chrome"], bevel=0.003, loc=(s * (x + 0.015), 0, 0), parent=root)
+        _cyl(name + f"_Sleeve{s}", 0.025, w, verts=32, mat=M["chrome"], bevel=0.002, loc=(s * (x + 0.03 + w / 2), 0, 0), parent=root)
+        _plates(name + f"_P{s}", root, M, x + 0.035, s, p.get("plates", (0.15,)), p.get("plate_t", 0.04))
+    return root
+
+
 def ez_bar(name="FA_EZBar", plates=(0.2,), plate_t=0.035, sleeve=0.2):
     """EZ curl bar (13 Nov 2026, our own geometry). Origin = halfway between the two grip-segment centres, bar line
     along local X, the camber in the local X-Y plane (+Y = the way the grips angle out). Hands hold the angled grip
