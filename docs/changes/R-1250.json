@@ -51,29 +51,29 @@
       "evidence": "openspec/changes/owner-sees-every-look/proposal.md; the card, Settings, the two help articles, the home page and the data agreement read for the same subject"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-look/design.md; no new control, only words and one list by time"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-look/review.md: three fresh readers, 24 Dec 2026, each find answered"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "written, not yet run: apps/dashboard/test/crm/hqAccess.test.ts, accessWords.test.ts, hinglish.test.ts, trial.test.ts, e2e/forgeaccess.spec.mjs J51a, J51c and J51d, e2e/r449-uat.spec.mjs"
+      "evidence": "apps/dashboard/test/crm/hqAccess.test.ts, accessWords.test.ts, hinglish.test.ts, trial.test.ts, e2e/forgeaccess.spec.mjs J51a, J51c and J51d, e2e/r449-uat.spec.mjs; green in run 51793409350"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "openspec/changes/owner-sees-every-look/review.md: three fresh readers. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the pictures on 25 Dec 2026: the sentence about what is not in the list is the smallest and faintest text of the card.",
       "feel_findings": []
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "openspec/changes/owner-sees-every-look/verify.md: 13 of 14 scenarios PASS. Open: the owner of the demo gym sees the card with \"not switched on for your gym yet\". The panel that was live before (4f559f7ea) has the same condition, so this change did not bring it."
     },
     "G7_delivered": {
       "done": false,

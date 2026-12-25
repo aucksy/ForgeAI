@@ -73,17 +73,17 @@
       "evidence": "24 Dec 2026, 18:41 to 18:45 IST, one file at a time: on the old code hq.test.mjs 7 red, appPhone 1, logic 1, assistCredits 5, brokenBody 3, help 1, razorpayExit 1; on the new code all green (hq 67, appPhone 12, logic 42, assistCredits 11, assist 21, assistPlan 12, aiMatch 32, brokenBody 11, voice 11, help 23, razorpayExit 2, signOutAll 10, alarmPhones 20)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit 9dbad77a2, on main in c29d09e51; run 51793409350 on commit c29d09e51 (main, 25 Dec 2026): green, with the panel unit tests 4285 of 4285, server tests 775 of 775, HQ tests 535 of 535, database checks \"RESULT PASS\" and three browser jobs"
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic read plan and code on 24 Dec 2026, 15 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open: the drawn HQ pages were not looked at.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/server-small-repairs/verify.md: a fresh reader on c29d09e51, 23 of 23 scenarios PASS"
     },
     "G7_delivered": {
       "done": false,
