@@ -605,7 +605,9 @@ def legs_checks(rows, start, end, jump, up, down, move):
 # ("across" the body = palms to the feet, "trunk" = along the trunk, "level" = level and straight forward, palms face each other); without it: a press across, a fly trunk
 BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10, 22)), "press_incline": dict(bench=30, feet=(-.05, .09), side=(35, 80), fore=(12, 24)),
            "fly_flat": dict(bench=0, feet=(-.02, .16), side=(65, 100), fore=None), "fly_incline": dict(bench=30, feet=(-.08, .12), side=(60, 105), fore=None, palms="level"),
-           "press_neutral": dict(bench=0, feet=(.10, .24), side=(15, 55), fore=(10, 22), palms="trunk")}
+           "press_neutral": dict(bench=0, feet=(.10, .24), side=(15, 55), fore=(10, 22), palms="trunk"),
+           # presses overhead on a bench (26 Dec 2026), judged by over_checks: the pose "start" is the bottom, "end" = arms up
+           "over_db": dict(bench=80, over=True), "over_bar": dict(bench=80, over=True), "over_turn": dict(bench=80, over=True, turn=True)}
 
 
 def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, things, bar=None, c=None, weights=None):
@@ -625,12 +627,30 @@ def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, thin
     for s, v in joints.items():
         S, E, W, H = (np.asarray(x, float) for x in v); a = (P - S) @ z; m = part["trunk"] & (a > -.16) & (a < 0) & (np.abs(P[:, 0]) < .20)
         r["feet_" + s] = float((S - H) @ z); r["over_" + s] = float((H - S) @ n - ((P[m] - S) @ n).max()); r["side_" + s] = float(np.degrees(np.arccos(np.clip((S - E) @ z / np.linalg.norm(E - S), -1, 1)))); r["reach_" + s] = float(np.linalg.norm(H - S)); r["el_low_" + s] = float((E - S) @ n)
-        if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1])))))
+        if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1]))))); r["turn_" + s] = float(np.degrees(np.arctan2(x[1], x[0] if s == "L" else -x[0]))) % 360; r["tip_" + s] = float(np.degrees(np.arcsin(min(1, abs(x[2])))))
     return r
 
 
+def over_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR"):
+    """A press overhead done sitting against an upright pad (26 Dec 2026): the standing press's checks plus the bench. Limits set before measuring."""
+    B = BENCHES[move]; mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]; w = "bar" if bar else "dumbbell"; on = lambda k, a, b: a < mn(k) and mx(k) < b
+    C = shoulder_checks(rows, start, end, jump, up, down, "press", bar=bar, sides=sides)
+    C += [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - B["bench"]) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)), ("head to the back pad, nearest (m)", mn("pad_head"), mn("pad_head") > .002),
+          ("arms to the back pad, nearest (m)", mn("pad_arm"), mn("pad_arm") > .005), ("hips and thighs to the seat, skin, least / most (m); the shorts stand off at least 0.0065", two("seat"), on("seat", -.008, .006)), ("arms to the seat, nearest (m)", mn("seat_arm"), mn("seat_arm") > .005),
+          (w + " to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("frame of the bench to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .010)]
+    if bar: C.append(("bar stays in the middle of the body, off to one side at most (m)", mx("bar_mid"), mx("bar_mid") < .001))
+    elif B.get("turn"):
+        a, z = ([round(rows[f]["turn_" + x], 1) for x in s] for f in (start, end)); back = max(max(p["turn_" + x] - q["turn_" + x] for p, q in zip(rows[start:end], rows[start + 1:end + 1])) for x in s)
+        C += [("palms to the body at the start (deg off)", a, max(min(v, 360 - v) for v in a) < 25), ("palms forward at the top (deg off)", [round(abs(180 - v), 1) for v in z], max(abs(180 - v) for v in z) < 25), ("palms turn one way only on the way up, back at most (deg)", back, back < .5),
+              ("dumbbells stay level (deg)", max(mx("tip_" + x) for x in s), max(mx("tip_" + x) for x in s) < 12)]
+    else: C.append(("palms forward, handle off straight across (deg)", max(mx("across_" + x) for x in s), max(mx("across_" + x) for x in s) < 12))
+    return C
+
+
 def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cloth=.022):
-    """start = arms up, end = the bottom; down, up = seconds of the way there and back"""
+    """start = arms up, end = the bottom; down, up = seconds of the way there and back. A press overhead: the other way round, see over_checks"""
+    if BENCHES[move].get("over"):
+        return over_checks(rows, start, end, jump, down, up, move, bar=bar, sides=sides)
     B = BENCHES[move]; mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]; w = "bar" if bar else "dumbbell"
     at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); span = lambda k: max(mx(k + x) - mn(k + x) for x in s); most = lambda k: max(mx(k + x) for x in s); on = lambda k, a, b: a < mn(k) and mx(k) < b
     C = [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - B["bench"]) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)),
