@@ -4,9 +4,9 @@
     {
       "notice": "2026-12-25",
       "tick": "2026-12-21",
-      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone.",
-      "en": "41e7af7376928bc4c4ce35df96a29f4af479dfb410fd00245185a64911ed21e2",
-      "hi": "4e9890378a7f6c89164fdebb235869e9a56e05dfa94c24da27063eeea51285ba"
+      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone. R-1244 (27 Dec 2026): four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent. R-1252 (27 Dec 2026): more exact words, most of them for gym owners and staff: who can reach the records and why, what is deleted for a person under 18. Nothing changed in what the app collects or shares.",
+      "en": "18d51df27a9cdefd40afa02881a0303b3ed59d156577896a1aee1c4c85ae1f30",
+      "hi": "d63626da83ce1a3b2642af0614356203dddf67ac48aef4787dcc95548f534e67"
     }
   ]
 }

@@ -132,6 +132,10 @@ for (const when of ['before', 'after']) {
   });
 }
 
+// The one constant of the version (R-1252): the words and dates below follow it.
+const VERSION = /TERMS_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/crm/auth/terms.ts', import.meta.url), 'utf8'))[1];
+const DAY = new Date(`${VERSION}T12:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
 test('R861-4 the owner who accepted 11 Dec is asked once more; What is new says why', async ({ page }) => {
   const server = await openApp(page);
   server.termsServer = true;
@@ -140,7 +144,7 @@ test('R861-4 the owner who accepted 11 Dec is asked once more; What is new says 
   server.addPerson({ name: 'Ramesh Sharma', phone: '9829012345', role: 'owner', code: SIGN_IN_CODE });
   await typeSignIn(page, '98290 12345', SIGN_IN_CODE);
   await see(page.getByRole('heading', { name: 'Before you go on' }), { timeout: 15_000 });
-  await expect(page.getByRole('main')).toContainText('We updated the MettleUp data agreement on 12 Dec 2026: it now names every AI company that sees your records.');
+  await expect(page.getByRole('main')).toContainText(`We updated the MettleUp terms and the data agreement on ${DAY}.`);
   await expectFitsPhone(page, 'on the updated terms card');
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${DIR}/r861-terms-card-after.png`, fullPage: true });
@@ -151,7 +155,7 @@ test('R861-4 the owner who accepted 11 Dec is asked once more; What is new says 
   await page.getByRole('checkbox', { name: /I agree to the MettleUp terms and the data agreement/ }).check();
   await page.getByRole('button', { name: 'Agree and continue' }).tap();
   await see(page.getByRole('heading', { name: 'Today', exact: true }));
-  expect(server.terms).toMatchObject({ version: '2026-12-12', how: 'sign_in' });
+  expect(server.terms).toMatchObject({ version: VERSION, how: 'sign_in' });
   // Reload after agreeing: never asked again.
   await page.reload();
   await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
