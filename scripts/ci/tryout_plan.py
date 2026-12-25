@@ -41,9 +41,12 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-f444")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-f444", "ios-r1208-near")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
+# R-1208: a trial that only takes pictures for the owner. No round starts it; the main chat starts it by its name.
+BY_NAME = ("ios-r1208-near",)
+BY_NAME_WHY = "not tried in this round: {t} only takes pictures; start it by its name (gh workflow run ios.yml -f only={t})"
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
            ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
@@ -226,6 +229,10 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
     (two run-alone trials and nothing else: the first by name stays); ios-r783-cards brings ios-gate-qr (it reads
     that member); ios-r862-help with ios-gate-qr brings ios-share-r858 (its clean install). Returns the iPhone flows
     and shared-step callers without the dropped trials' flows."""
+    named = sorted(t for t in trials if t in BY_NAME)
+    for t in named:
+        trials.discard(t)
+        refused.append({"test": t, "why": BY_NAME_WHY.format(t=t)})
     alone = sorted(t for t in trials if t in RUN_ALONE)
     others = trials - set(alone)
     drop = alone if others else alone[1:]
@@ -239,7 +246,7 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
             trials.add("ios-share-r858")
 
     def keep(path):
-        return trial_of(path.rsplit("/", 1)[1]) not in drop
+        return trial_of(path.rsplit("/", 1)[1]) not in [*drop, *named]
 
     return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
 
