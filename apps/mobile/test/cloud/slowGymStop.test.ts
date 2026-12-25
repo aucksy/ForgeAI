@@ -668,6 +668,30 @@ describe('joining a gym', () => {
     await soon();
     expect(h.left).toEqual(['key-new']);
   });
+
+  // join-one-journey, "under 18": the tap of the join page is its questions, the age first, and then the join.
+  for (const [what, age, joins] of [['16', 16, false], ['17', 17, false], ['18', 18, true], ['30', 30, true]] as [string, number, boolean][]) {
+    it(`her profile says ${what}: ${joins ? 'the join goes on' : 'the words show, no later question is asked and the gym hears nothing'}`, async () => {
+      db.raw.run('UPDATE user_profile SET age = ?', [age]);
+      const { tapQuestions } = await import('@/onboarding/tapQuestions');
+      const { under18Stop } = await import('@/shop/under18Stop');
+      const { UNDER18_JOIN_WORDS } = await import('@/shop/joinSharing');
+      let later = 0;
+      const asked = await tapQuestions(() => false, [
+        under18Stop,
+        () => {
+          later += 1;
+          return null;
+        },
+      ]);
+      if (asked.kind === 'go') expect(await join()).toBeNull();
+      expect(asked).toEqual(joins ? { kind: 'go' } : { kind: 'words', words: UNDER18_JOIN_WORDS });
+      expect(later).toBe(joins ? 1 : 0);
+      expect(h.asked.filter((x) => x.startsWith('join '))).toEqual(joins ? ['join STEEL2'] : []);
+      if (!joins) expect(h.asked).toEqual([]);
+      expect((await shop()).getState().link?.memberKey).toBe(joins ? 'key-new' : 'key-1');
+    });
+  }
 });
 
 describe('the gym lets the member go (join-one-journey F475)', () => {
