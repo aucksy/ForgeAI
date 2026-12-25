@@ -48,6 +48,12 @@ describe('reading the server', () => {
     ],
   };
 
+  // R-1206 (0199): the server also says whether a pause can be asked for. An app that does not know the word reads the rest as before.
+  it('an answer with `pause` reads the same as one without', () => {
+    expect(planRequestsFromRow({ ...row, pause: { ok: false, why: 'NO_PLAN' } })).toEqual(planRequestsFromRow(row));
+    expect(planRequestsFromRow({ ...row, pause: { ok: true } })).toEqual(planRequestsFromRow(row));
+  });
+
   it('keeps the plans and requests it can read, drops the rest', () => {
     const a = planRequestsFromRow(row);
     expect(a?.ok).toBe(true);

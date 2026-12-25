@@ -224,6 +224,35 @@ test('pushAfter tells HQ only after a successful send or offer, and never change
   assert.deepEqual(kicks, [['https://hq.mettleup.fit/push/run', 'POST']]);
 });
 
+// F402: the Worker itself uses pushAfter for every call that goes through the block-proof address. A new challenge can write
+// 3,000 notes, so it goes with HQ's next minute.
+test('the Worker tells HQ at once after an answer of the desk, once; a new challenge waits for the next minute', async () => {
+  const { default: worker } = await import('./worker.js');
+  const real = globalThis.fetch;
+  const kicks = [];
+  const waits = [];
+  const env = { HQ_PUSH: { fetch: async (u, init) => { kicks.push([u, init.method]); return new Response(null, { status: 202 }); } } };
+  const ctx = { waitUntil: (p) => waits.push(p) };
+  const call = async (name, status = 200) => {
+    globalThis.fetch = async () => new Response('{"ok":true}', { status, headers: { 'Content-Type': 'application/json' } });
+    const res = await worker.fetch(new Request(`https://app.mettleup.fit/sb/rest/v1/rpc/${name}`, { method: 'POST', body: '{}' }), env, ctx);
+    await Promise.all(waits);
+    return [res.status, await res.json()];
+  };
+  try {
+    assert.deepEqual(await call('owner_decide_plan_request'), [200, { ok: true }]);
+    assert.deepEqual(kicks, [['https://hq.mettleup.fit/push/run', 'POST']]);
+    await call('owner_decide_plan_request', 400);
+    await call('owner_save_challenge');
+    await call('member_me');
+    assert.equal(kicks.length, 1);
+    await call('owner_send_message');
+    assert.equal(kicks.length, 2);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 // F402: the answer to a pause request waited up to a minute because nobody added its call to PUSH_RPCS. So every kind of
 // note that the database writes for a member (member_push_notes) stands here with the desk call that sends it at once, or
 // with the reason why it may wait for HQ's next minute. A new kind makes this test red until somebody decides.

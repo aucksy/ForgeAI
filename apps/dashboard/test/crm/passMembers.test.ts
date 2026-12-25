@@ -8,6 +8,8 @@ import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/loc
 import { cameInWithProblem } from '../../src/crm/logic/cameInToday';
 import { atRiskList } from '../../src/crm/logic/attendance';
 import { buildMemberView, needsAttentionToday, STATE_LABEL } from '../../src/crm/logic/membership';
+import { fillBlanksPatch, guessColumns, planImport } from '../../src/crm/logic/importMembers';
+import { lengthBetween } from '../../src/crm/logic/importTerms';
 import { aheadWindow, renewalsDue } from '../../src/crm/logic/ownerNumbers';
 import { dateISOFromEpoch } from '../../src/crm/logic/dates';
 import {
@@ -402,6 +404,79 @@ describe('old pass visits keep their company (R-829)', () => {
     await g.db.undoCheckIn('r', '2026-11-28');
     await g.db.checkIn('r', '2026-11-28', 'desk', '2026-11-28');
     expect(await g.counts()).toEqual({ FITPASS: 12, cultpass: 1 });
+  });
+});
+
+// 25 Dec 2026: the neighbours of the change, each on a member who comes with a pass.
+describe('still works for a pass member (R-829)', () => {
+  const plan = { name: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 150_000, joiningFeeP: 0, ptSessions: null, gstRatePct: null, description: null, active: true };
+
+  it('an import fills blank details and changes neither the pass nor a visit', async () => {
+    const g = await gymWithRiya({ gender: null, address: null });
+    const head = ['Name', 'Mobile', 'Joining date', 'Gender', 'Address'];
+    const p = planImport([head, ['Riya S', '9829044444', '01/01/2026', 'F', 'Vaishali']], 0, guessColumns(head), [riya({ gender: null, address: null })], '2026-11-28');
+    const patch = fillBlanksPatch(riya({ gender: null, address: null }), p.rows[0]!.draft!);
+    expect(patch).toMatchObject({ gender: 'female' });
+    expect(Object.keys(patch).filter((k) => /^pass/.test(k))).toEqual([]);
+    await g.db.updateMember('r', patch);
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+    expect(await g.since()).toBe('2026-11-01');
+  });
+
+  it('a plan from an import, and its undo: the plan and the receipt go, the member, the pass and every visit stay', async () => {
+    const g = await gymWithRiya();
+    const before = await g.visitsOf('r');
+    const term = { planName: 'Quarterly', startsOn: '2026-11-01', endsOn: '2027-01-31', priceP: 450_000, paidP: 300_000, paidOn: '2026-11-01', length: lengthBetween('2026-11-01', '2027-01-31') };
+    await g.db.importTerms([{ phone: '+919829044444', term }], 'import-pass');
+    const held = await g.db.load();
+    expect([held.memberships.length, held.payments.length]).toEqual([1, 1]);
+    await g.db.undoImport('import-pass');
+    const after = await g.db.load();
+    expect([after.memberships.length, after.payments.length]).toEqual([0, 0]);
+    expect(after.members.find((m) => m.id === 'r')).toMatchObject({ passCompany: 'FITPASS', passSince: '2026-11-01', archived: false });
+    expect(await g.visitsOf('r')).toEqual(before);
+  });
+
+  it('a plan sold to a pass member: one plan, one receipt with the full sum, and the visits stay with FITPASS', async () => {
+    const g = await gymWithRiya();
+    const before = await g.visitsOf('r');
+    const sold = await g.db.createPlan(plan as never);
+    const { membership, payment } = await g.db.sellMembership({
+      memberId: 'r', planId: sold.id, startsOn: '2026-11-28', priceP: 150_000, joiningFeeP: 0, notes: null, collectNowP: 150_000, method: 'cash', reference: null, paidOn: '2026-11-28', soldBy: null,
+    });
+    expect([membership.priceP, payment?.amountP]).toEqual([150_000, 150_000]);
+    // The pass is taken off afterwards: the plan, the receipt and the visits of FITPASS stay as they are.
+    await g.set(null);
+    const snap = await g.db.load();
+    expect(snap.memberships.map((m) => [m.memberId, m.priceP])).toEqual([['r', 150_000]]);
+    expect(snap.payments.map((p) => p.amountP)).toEqual([150_000]);
+    expect((await g.visitsOf('r')).map((v) => [v.id, v.visitedOn, v.checkedInAt])).toEqual(before.map((v) => [v.id, v.visitedOn, v.checkedInAt]));
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+  });
+
+  it('"Checked" (not a copy of another member) changes neither the pass nor a visit', async () => {
+    const g = await gymWithRiya({ duplicateOf: 'm' });
+    await g.db.updateMember('r', { duplicateOf: null } as never);
+    expect((await g.db.load()).members.find((m) => m.id === 'r')).toMatchObject({ duplicateOf: null, passCompany: 'FITPASS', passSince: '2026-11-01' });
+    expect(await g.counts()).toEqual({ FITPASS: 12 });
+  });
+
+  it('after the pass is taken off, "Losing the habit" counts the old pass visits as visits', async () => {
+    const g = await gymWithRiya();
+    const before = await g.visitsOf('r');
+    await g.set(null);
+    const after = await g.visitsOf('r');
+    expect(after.every((v) => v.passCompany === 'FITPASS')).toBe(true);
+    const others = Array.from({ length: 28 }, (_, i) => makeVisit({ id: `o${i}`, memberId: 'other', visitedOn: `2026-11-${String(i + 1).padStart(2, '0')}` }));
+    const running = makeMembership({ memberId: 'r', startsOn: '2026-11-01', endsOn: '2027-10-31' });
+    const normal = riya({ passCompany: null, passSince: null });
+    const rows = atRiskList([normal], [running], [...others, ...after], '2026-11-28');
+    expect(rows.map((r) => r.member.id)).toEqual(['r']);
+    expect(rows).toEqual(atRiskList([normal], [running], [...others, ...before], '2026-11-28'));
+  });
+
+  it('the same company typed another way: the new spelling is saved, and the first day stays', () => {
+    expect(passFields(true, 'fitternity', { passCompany: 'Fitternity', passSince: '2026-10-01' }, TODAY)).toEqual({ passCompany: 'fitternity', passSince: '2026-10-01' });
   });
 });
 

@@ -58,6 +58,11 @@ describe('My membership -> the gym unlock', () => {
     expect(gymFactsFrom('m1', ok({ pass: 'FITPASS' }), null)?.endsOn).toBeNull();
     expect(gymFactsFrom('m1', ok({ lastEndedOn: '2026-10-31' }), null)?.endsOn).toBe('2026-10-31');
   });
+  it('R-1199: the plan ended and the paid one starts later: the gym unlock goes on to the end of the new plan', () => {
+    expect(gymFactsFrom('m1', ok({ next: span('2026-12-05', '2027-03-04'), lastEndedOn: '2026-11-30' }), null)).toEqual({
+      memberId: 'm1', gymName: 'Iron Temple', endsOn: '2027-03-04', lockAfterEnd: null,
+    });
+  });
   it('no plan, or the number not linked: the gym unlocks nothing', () => {
     expect(gymFactsFrom('m1', ok({}), null)).toBeNull();
     expect(gymFactsFrom('m1', { ok: false, problem: 'NO_PHONE', gymName: 'Iron Temple' }, null)).toBeNull();

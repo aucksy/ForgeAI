@@ -44,6 +44,12 @@ describe('My membership (OWNER-INBOX #6): reading the answer', () => {
     expect(membershipFromRow(row({ current: { planName: 'X', startsOn: 'x', endsOn: '2026-10-30' } }))).toBeNull();
     expect(membershipFromRow(row({ visitsThisMonth: -2 }))).toMatchObject({ visitsThisMonth: 0 });
   });
+  // R-1199: the server (0196) also says when a trainer pack started. The app does not use it yet, and nothing changes.
+  it('an answer with `packStartsOn` reads the same as one without', () => {
+    const plan = { ...row().current, packStartsOn: '2026-09-15' };
+    expect(membershipFromRow(row({ current: plan }))).toEqual(membershipFromRow(row()));
+    expect(view({ current: { ...plan, packStartsOn: null } })).toEqual(view());
+  });
   it('never carries money, even if the server sent some', () => {
     const a = membershipFromRow(row({ priceP: 900000, current: { ...row().current, priceP: 900000 } }));
     expect(JSON.stringify(a)).not.toMatch(/price/i);
