@@ -460,6 +460,7 @@ class Clip:
         pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
         pv = T.to_3x3() @ pv
         off = (S - goal).normalized() * hoff
+        step = 0.6 if hasattr(self, "hand_goal") else 1.0   # a dumbbell under a nearly straight arm: full steps swing back and forth
         for _ in range(14):
             W = goal + off
             d = W - S; dist = d.length; u = d.normalized()
@@ -477,7 +478,7 @@ class Clip:
             err = goal - real.translation
             if err.length < 2e-4:
                 break
-            off = off + err
+            off = off + err * step
         self.lever_err = getattr(self, "lever_err", {}); self.lever_err[s] = err.length
         if err.length > 0.003:
             print(f"[lever] {s}: hand misses the grip by {err.length:.4f} m (shoulder to wrist {dist:.3f}, arm {L1 + L2:.3f})")
