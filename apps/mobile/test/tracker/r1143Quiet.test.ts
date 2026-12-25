@@ -19,7 +19,10 @@ vi.setConfig({ testTimeout: 30_000 });
 
 /** `never`: the phone's storage does not answer (the saved choices are not read yet). */
 const store = vi.hoisted(() => ({ mem: new Map<string, string>(), never: false }));
+// AsyncStorage and the phone's file package share one stub module (vitest.config.ts): both shapes here.
 vi.mock('@react-native-async-storage/async-storage', () => ({
+  documentDirectory: 'file:///docs/',
+  cacheDirectory: 'file:///cache/',
   default: {
     getItem: (k: string) => (store.never ? new Promise<string | null>(() => undefined) : Promise.resolve(store.mem.get(k) ?? null)),
     setItem: async (k: string, v: string) => void store.mem.set(k, v),

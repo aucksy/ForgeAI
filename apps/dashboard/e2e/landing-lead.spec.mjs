@@ -19,7 +19,7 @@ const CSP = /Content-Security-Policy: (.*)/.exec(readFileSync(new URL('_headers'
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', css: 'text/css' };
 
 /** The landing page at https://mettleup.fit/, its /api/lead answered by the real Worker code. */
-async function openSite(page, { server = 'up' } = {}) {
+async function openSite(page, { server = 'up', query = '' } = {}) {
   const WEB = sqliteD1();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -44,7 +44,7 @@ async function openSite(page, { server = 'up' } = {}) {
     }
     return route.fulfill({ status: 200, body, headers: { 'Content-Type': TYPES[path.split('.').pop()] || 'application/octet-stream', 'Content-Security-Policy': CSP } });
   });
-  await page.goto('https://mettleup.fit/');
+  await page.goto(`https://mettleup.fit/${query}`);
   return { WEB, errors, hq: () => listLeads(WEB) };
 }
 
@@ -114,4 +114,29 @@ test('L5 the sixth try in a day from one address is told to come back tomorrow (
   }
   await expect(top.getByRole('status')).toHaveText('You have sent too many demo requests today. Please try again tomorrow.');
   expect(await site.hq()).toHaveLength(5);
+});
+
+test('L6 R-1248: a demo request says which pamphlet brought it; an unknown word says nothing', async ({ page }) => {
+  const KEY = 'forgeai.home.from';
+  // [address, what the tab kept before ('blocked' = the browser keeps nothing), the source HQ gets]
+  const cases = [
+    ['?from=paper-hi', '', 'paper-hi'],
+    ['?from=paper-en', '', 'paper-en'],
+    ['?from=paper-en', 'member-referral', 'member-referral'], // the first source stays
+    ['', 'paper-hi', 'paper-hi'], // another page of the site, the same tab
+    ['?from=constructor', '', ''],
+    ['?from=paper-en', 'blocked', 'paper-en'],
+  ];
+  await openSite(page);
+  for (const [query, before, source] of cases) {
+    if (before === 'blocked') await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('blocked'); } }));
+    else await page.evaluate(([k, v]) => { sessionStorage.clear(); if (v) sessionStorage.setItem(k, v); }, [KEY, before]);
+    await page.unrouteAll();
+    const site = await openSite(page, { query });
+    const top = page.locator('form.callme');
+    await top.getByPlaceholder('Your WhatsApp number').fill('98290 12347');
+    await top.getByRole('button', { name: 'Call me for a free demo' }).tap();
+    await expect(top.getByRole('status')).toHaveText('Thank you! We will call you soon.');
+    expect((await site.hq()).map((r) => [r.phone, r.source]), `${query} after ${before || 'nothing'}`).toEqual([['9829012347', source]]);
+  }
 });

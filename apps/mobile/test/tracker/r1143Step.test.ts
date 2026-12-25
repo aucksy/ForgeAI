@@ -8,7 +8,10 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mem = vi.hoisted(() => new Map<string, string>());
+// AsyncStorage and the phone's file package share one stub module (vitest.config.ts): both shapes here.
 vi.mock('@react-native-async-storage/async-storage', () => ({
+  documentDirectory: 'file:///docs/',
+  cacheDirectory: 'file:///cache/',
   default: {
     getItem: async (k: string) => mem.get(k) ?? null,
     setItem: async (k: string, v: string) => void mem.set(k, v),

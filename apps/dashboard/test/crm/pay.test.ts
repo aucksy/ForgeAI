@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { upiPayLink, validUpiId } from '../../src/crm/logic/upiPay';
+import { upiBalanceNote, upiPayLink, validUpiId } from '../../src/crm/logic/upiPay';
 import { paidDay, stuckWhy, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
 import { qrPath } from '../../src/crm/pay/PayQr';
 import { offWords, oauthBackWords } from '../../src/crm/pay/PaymentsScreen';
@@ -63,6 +63,17 @@ describe('UPI QR', () => {
     expect(upiReceiptNote('IT/0007')).toBe('Receipt IT-0007');
     expect(upiReceiptNote(null)).toBe('');
     expect(upiReceiptNote('  ')).toBe('');
+  });
+
+  it('F484: the note of a payment from a receipt page names the receipt whose balance it pays, and is empty without a number', () => {
+    expect(upiBalanceNote('2026-27/0042')).toBe('Balance of 2026-27-0042');
+    expect(upiBalanceNote('A/2026-27/0042')).toBe('Balance of A-2026-27-0042');
+    expect(upiBalanceNote(null)).toBe('');
+    expect(upiBalanceNote('  ')).toBe('');
+    // Every letter of it survives in the UPI link.
+    expect(upiPayLink({ upiId: 'iron@okhdfc', payee: 'Iron Temple', amountP: 70_000, note: upiBalanceNote('2026-27/0042') })).toBe(
+      'upi://pay?pa=iron@okhdfc&pn=Iron%20Temple&am=700.00&cu=INR&tn=Balance%20of%202026-27-0042',
+    );
   });
 
   it('only a name@handle UPI ID makes a QR', () => {

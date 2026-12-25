@@ -167,6 +167,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
          "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
          "ios-r1136-undo",  # R-1136: Undo after a removed set, and Reminders on an iPhone (trial only)
+         "ios-r1145-words",  # R-1145: the words on a screen match what happened (trial only)
          "ios-f444"]  # F444: a gym's pop-up on iPhone (trial only, join group)
 
 

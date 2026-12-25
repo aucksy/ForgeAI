@@ -95,7 +95,7 @@ describe('the server says NO_PLAN', () => {
   it('other refusals keep their own words and no code', async () => {
     api.apiAskTrainer.mockResolvedValueOnce({ ok: false, error: { kind: 'other' }, message: 'TOO_MANY' });
     expect(await sendAskQuestion(link, null, 'Hi')).toEqual({ ok: false, words: ASK_WORDS.errTooMany });
-    api.apiAskTrainer.mockResolvedValueOnce({ ok: false, error: { kind: 'offline' } });
+    api.apiAskTrainer.mockResolvedValueOnce({ ok: false, error: { kind: 'offline' }, unreached: true });
     expect(await sendAskQuestion(link, null, 'Hi')).toEqual({ ok: false, words: ASK_WORDS.failedOffline });
   });
   it('the words are plain and say what happened', () => {

@@ -21,7 +21,7 @@ import { exportSnapshot, parseSnapshot, replaceAllInTransaction } from '@/cloud/
 import { eraseMark, stopIfErased } from '@/db/eraseMark';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isAlreadyHere } from '@/tracker/services/hevyImport';
-import { rebuildRecordsSoon } from '@/tracker/services/prRebuild';
+import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuild';
 
 import { demoSessionIds } from './dataActions';
 
@@ -186,9 +186,9 @@ export async function restoreSafetyCopy(
   let touched: string[] = [];
   let keptNewer = 0;
   // ONE queued job: read what is newer, replace, write it back, flags — nothing can be saved
-  // in between and lost.
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  // in between and lost. The records note stands before it (R-1132): a close right after it leaves no record wrong.
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
       if (copy.mark !== undefined) stopIfErased(copy.mark);
       let newer: string[] = [];
       if (copy.sessionIds) {
@@ -200,12 +200,13 @@ export async function restoreSafetyCopy(
       touched = await writeWorkouts(tx, carried);
       await writeDemoMeta(tx, copy.meta);
       keptNewer = carried.sessions.length;
-    }),
+    })),
   );
   if (keptNewer > 0 && touched.length > 0 && (copy.mark === undefined || copy.mark === eraseMark())) {
     // Their records were not in the copy: worked out again. R-764: a failed rebuild waits in the outbox.
     await rebuildRecordsSoon(touched);
   }
+  await recordsDone();
   return { keptNewer };
 }
 

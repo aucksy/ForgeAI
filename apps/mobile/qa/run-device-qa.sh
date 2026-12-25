@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1132 u1131g u1131c u1140 u580 u1136a u1136b u1145w u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2454,6 +2454,7 @@ part_uat() {
   part_u580
   part_u1136a
   part_u1136b
+  part_u1145w
   part_u791
   part_u438
   part_u444
@@ -3116,7 +3117,7 @@ part_u1136a() {
 # flow taps its switch. Whatever happens, the permission is given back; a red b also clears the app's data, which makes
 # every kind new again. Runs alone with only=u1136b. Pictures rel-r1136-b*.png.
 part_u1136b() {
-  local rc=0 bred=0 setup code opened
+  local QA_ONE_TRY_PART=u1136b rc=0 bred=0 setup code opened
   mkdir -p "$OUT/uat-release"
   setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500138 2>&1)
   echo "$setup" | grep '^::add-mask::' || true
@@ -3150,6 +3151,41 @@ part_u1136b() {
   python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1136b gym] /' | tee -a "$OUT/timeline.txt"
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1136-b*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1136-b*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1136B: $(find "$OUT/uat-release" -name 'rel-r1136-b*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1145 (words-match-what-happened, tasks 4.2 and 4.3): the lines that must match what happened, read on one new phone, then
+# a message to the gym with no internet and once more with it. One flow file, three calls (STEP); airplane mode is switched
+# between them. A FRESH "QA UAT Gym" (slot N; the number is used by no other flow). Runs alone with only=u1145w.
+# Pictures rel-r1145-*.png.
+part_u1145w() {
+  local rc=0 setup code
+  mkdir -p "$OUT/uat-release"
+  setup=$(python3 "$QA_DIR/uat_gym.py" setup N "$(adb shell date +%Y-%m-%d | tr -d '\r')" 30 "Priya Sharma" 9876500139 2>&1)
+  echo "$setup" | grep '^::add-mask::' || true
+  echo "$setup" | grep -vE '^(CODE=|ENDS=|::add-mask::)' | sed 's/^/[u1145w gym] /' | tee -a "$OUT/timeline.txt"
+  code=$(echo "$setup" | sed -n 's/^CODE=//p' | tail -1)
+  if [ -z "$code" ]; then
+    log "PART U1145W FAILED: the test gym could not be made (uat_gym.py setup)"; rc=1
+  elif ! uat_flow uatr1145w uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=main; then
+    rc=1
+  else
+    adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
+    adb shell svc wifi disable >/dev/null 2>&1 || true
+    adb shell svc data disable >/dev/null 2>&1 || true
+    sleep 3
+    uat_flow uatr1145woff uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=offline || rc=1
+    # Back on, also when the call above failed: the next part needs the internet.
+    adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
+    adb shell svc wifi enable >/dev/null 2>&1 || true
+    adb shell svc data enable >/dev/null 2>&1 || true
+    sleep 5
+    [ "$rc" != 0 ] || uat_flow uatr1145won uat-r1145-words.yaml -e "CODE=$code" -e "PHONE=9876500139" -e STEP=online || rc=1
+  fi
+  python3 "$QA_DIR/uat_gym.py" sign-out N 2>&1 | sed 's/^/[u1145w gym] /' | tee -a "$OUT/timeline.txt"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1145-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1145-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1145: $(find "$OUT/uat-release" -name 'rel-r1145-*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6046,7 +6082,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 u1136b ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6176,6 +6212,7 @@ qa_runs u1140 && ! qa_runs uat && { upart u1140 part_u1140; }
 qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
 qa_runs u1136a && ! qa_runs uat && { upart u1136a part_u1136a; }
 qa_runs u1136b && ! qa_runs uat && { upart u1136b part_u1136b; }
+qa_runs u1145w && ! qa_runs uat && { upart u1145w part_u1145w; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }

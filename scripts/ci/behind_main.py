@@ -184,7 +184,7 @@ def pre_push(stdin_text: str, git=run_git, fetch: bool = True) -> tuple[int, str
     worst = 0
     judged = False
     for ln in stdin_text.splitlines():
-        parts = ln.split()
+        parts = ln.rsplit(maxsplit=3)  # from the right: a local name like HEAD^{/fix bug} holds spaces
         if len(parts) != 4:
             continue
         _, sha, ref, _ = parts
@@ -207,9 +207,11 @@ def pre_push(stdin_text: str, git=run_git, fetch: bool = True) -> tuple[int, str
 
 
 def main(argv: list[str]) -> int:
+    lines = ""
     try:
         if "--pre-push" in argv:
-            code, text = pre_push(sys.stdin.read())
+            lines = sys.stdin.read()
+            code, text = pre_push(lines)
             if text:
                 print(text, file=sys.stderr)
             return code
@@ -223,7 +225,11 @@ def main(argv: list[str]) -> int:
             gaps = source_gaps(run_git, ref, remote_branches(run_git))
             print("\n".join(f"{n} {c}" for n, c in gaps) or "not behind")
             return 1 if gaps else 0
-    except Exception as e:  # noqa: BLE001 a broken check must be seen, but never traps a push
+    except Exception as e:  # noqa: BLE001 a broken check must be seen; it stops only a push to main (R-1222)
+        if any(p[2:3] == ["refs/heads/main"] for p in (ln.rsplit(maxsplit=3) for ln in lines.splitlines())):
+            print(f"behind_main CRASHED, so this push to main is stopped: {type(e).__name__}: {e}. Run it again; if it "
+                  "crashes again, fix scripts/ci/behind_main.py.", file=sys.stderr)
+            return 1
         print(f"behind_main CRASHED, allowed: {type(e).__name__}: {e}. Fix scripts/ci/behind_main.py.", file=sys.stderr)
         return 0
     print(__doc__)

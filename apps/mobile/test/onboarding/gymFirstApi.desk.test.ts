@@ -625,6 +625,17 @@ describe('F475: gymLetGo, "Join again" and "Skip for now"', () => {
     await going;
     expect(card()).toMatchObject({ step: 'form', held: { code: 'CRISPY', joined: false } });
   });
+  it('she read it on the card: "Skip for now" and "Join again" keep no words, so no pop-up says it a second time', async () => {
+    gone('welcome');
+    expect(letGoIfGone()).toBe(true);
+    expect(linkNow()).toBeNull();
+    expect(useGymShop.getState().notice).toBeNull();
+    useGymShop.setState({ link: GYM as never, notice: null });
+    gone('app');
+    expect(await joinAgain()).toBe('CRISPY');
+    expect(linkNow()).toBeNull();
+    expect(useGymShop.getState().notice).toBeNull();
+  });
   it('in the app: nothing is held any more, and the page of that gym opens', async () => {
     gone('app');
     expect(await joinAgain()).toBe('CRISPY');

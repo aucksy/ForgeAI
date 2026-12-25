@@ -34,8 +34,7 @@
  *
  * All weights kg. History is newest first, sessions BEFORE today, warm-ups excluded.
  */
-import { trimNum } from '@/lib/format';
-import { displayUnits, isImperial, kgToShown, roundToShownStep, stepFor, weightUnitOf } from '@/lib/units';
+import { displayUnits, fmtW, isImperial, roundToShownStep, stepFor } from '@/lib/units';
 import type { GymPlates } from '@/tracker/services/plateMath';
 import type { Exercise, OverloadTarget, UserProfile } from '@/types/models';
 
@@ -327,6 +326,8 @@ export function withEffort(t: ProgressionTarget, rir: number | null, reason: str
   if (rir == null || t.free || t.easy || t.action === 'start' || t.logType === 'time') return t;
   // R-660 (A): a step up already aims fewer reps at the heavier weight; an RPE on top would be a second brake.
   if (t.change === 'up') return t;
+  // D-38: a comeback after a long break already says to start lighter; "1 rep left" would say the opposite.
+  if (t.breakWeeks != null) return t;
   return { ...t, effortRpe: 10 - rir, reason: `${t.reason} ${reason}` };
 }
 
@@ -537,6 +538,8 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   const sessions = all.slice(0, RULE_WINDOW);
   const L = sessions[0];
   const w = L.mainWeight;
+  // R-1147: the words name the weight as it is stored, as PREVIOUS shows it: 135 lb is 61.23 kg (`w` is rounded: 61.24).
+  const previousText = targetKgText(L.mainSets[0].weightKg);
   const repsList = L.mainSets.map((s) => s.reps).join(', ');
   const lowestReps = Math.min(...L.mainSets.map((s) => s.reps));
   const topReps = Math.max(...L.mainSets.map((s) => s.reps));
@@ -1064,7 +1067,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
       return withDrop(
         `Reps fell under ${min} in ${count} in a row, so a step back to ${targetKgText(down)}.`,
         marked(
-          out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${prevKgText(w)}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
+          out('R3', down, Math.max(...b.goals), `You did under ${min} reps in ${count} in a row at ${previousText}. Go one step lighter: ${targetKgText(down)}${aim}.`, null, b.goals, max),
           { extra: b.extra },
         ),
       );
@@ -1090,7 +1093,7 @@ function computeAt(input: ProgressionInput, depth: number): ProgressionTarget {
   // the why names the rack weight. Heavier (17.6 lb -> 20 lb): a step up, so fewer reps, as rule 2 plans them.
   if (!assisted && !bodyweightOnly && w > 0 && !nearSame(same, w)) {
     const kit = exercise.equipment === 'dumbbell' ? 'dumbbell' : 'weight';
-    const near = `${targetKgText(same)} is the nearest ${kit} to your previous ${prevKgText(w)}.`;
+    const near = `${targetKgText(same)} is the nearest ${kit} to your previous ${previousText}.`;
     if (same < w) {
       const goals = again ?? plus;
       return out('R5', same, Math.max(...goals), `${near} Aim for ${goals.join(', ')}.`, null, goals, max);
@@ -1436,8 +1439,7 @@ type LineInput = Pick<OverloadTarget, 'targetWeightKg' | 'targetRepsMin' | 'targ
  * it — 2 decimals in kg ("41.25 kg", never "41.3"), 1 in lb. PURE but for the member's units.
  */
 export function targetKgText(kg: number): string {
-  const u = displayUnits();
-  return `${trimNum(kgToShown(kg, u), u === 'imperial' ? 1 : 2)} ${weightUnitOf(u)}`;
+  return fmtW(kg, displayUnits());
 }
 
 export function targetLine(t: LineInput, fmtKg: (kg: number) => string = targetKgText): string {
@@ -1892,11 +1894,6 @@ function sameWeight(a: number, b: number): boolean {
  */
 function nearSame(a: number, b: number): boolean {
   return Math.abs(a - b) <= 0.02 * Math.max(Math.abs(a), Math.abs(b)) + 1e-9;
-}
-
-/** R-660 (K): a past weight as the PREVIOUS column shows it (90 kg in lb: "198.4 lb"). PURE. */
-function prevKgText(kg: number): string {
-  return `${trimNum(kgToShown(kg), 1)} ${weightUnitOf(displayUnits())}`;
 }
 
 function round3(n: number): number {

@@ -60,9 +60,16 @@ import {
   megabytes,
   planPickValue,
   planWords,
+  newPinLines,
+  ownerBackWords,
+  presentOwnersLine,
   recordCells,
+  removedOwnerLine,
   rupees,
   rupeesExact,
+  ringWords,
+  testWords,
+  leadFrom,
   sortGyms,
   summary,
   testKind,
@@ -390,15 +397,20 @@ function createGymForm(box, { gymName = '', phone = '', leadId = null }) {
   name.focus();
 }
 
-function codeCard(gymName, code, lead, phone) {
+/** `call`: made in "Owner lost their sign-in", while the owner is on the call: 'call' (the saved number) or 'video' (that number is gone). */
+function codeCard(gymName, code, lead, phone, call, moved) {
   const msg = codeMessage(gymName, code, phone);
   const copied = h('span', { class: 'muted' });
   return h('div', { class: 'card good' },
     lead ? h('p', {}, lead) : null,
     h('p', {}, 'The owner’s sign-in code (works once, for 30 minutes):'),
     h('p', { class: 'code' }, code),
-    h('p', { class: 'muted' }, 'Send it on WhatsApp. It is not kept anywhere: copy it now.'),
-    h('textarea', { readonly: true, rows: '6' }, msg),
+    h('p', { class: 'muted' }, call ? 'Read this code out on the same call. It is not kept anywhere.' : 'Send it on WhatsApp. It is not kept anywhere: copy it now.'),
+    call === 'video' ? note(`Do not send it to ${phone}.`, 'warn') : null,
+    // The code belongs to the login, and the login has this number: the owner's own old number does not open it after a move.
+    call === 'video' ? h('p', {}, `The owner taps “Sign in”, types the number ${phone} and this code.${moved ? ' That is not their own number now: then they tap “Change number” in Staff & sign-in at once.' : ''}`) : null,
+    // No message to send when the number is gone: it would go to the lost phone.
+    ...(call === 'video' ? [] : [h('textarea', { readonly: true, rows: '6' }, msg),
     h('button', {
       class: 'button', type: 'button', onclick: async () => {
         try {
@@ -409,7 +421,7 @@ function codeCard(gymName, code, lead, phone) {
           copied.textContent = ' Could not copy: select the text above.';
         }
       },
-    }, 'Copy the message'), copied);
+    }, 'Copy the message'), copied]));
 }
 
 // ------------------------------------------------------------------ One gym
@@ -471,7 +483,81 @@ function planCard(g, id, ready) {
       planOut));
 }
 
-async function gymPage(id, flash = '') {
+/**
+ * The card "Owner lost their sign-in" (R-1188): what happened with a new PIN in the last 14 days, how HQ made sure,
+ * the new sign-in code, and the owners who were removed in the last 30 days. `ownerBack` = { staffId, words } right
+ * after "Bring this owner back": the words show here, and that owner is picked for the code.
+ */
+function resetCard(g, id, ownerBack) {
+  const pins = h('div', { class: 'stack' });
+  const showPins = (rows) => pins.replaceChildren(...newPinLines(rows).map((l) => (l.tone === 'warn' ? note(l.words, 'warn') : h('p', { class: l.tone === 'muted' ? 'muted' : null }, l.words))));
+  showPins(g.newPins);
+
+  const ownerPick = g.owners.length > 1 ? select(g.owners.map((o) => [o.staffId, `${o.name} (${o.phone})`])) : null;
+  if (ownerPick && ownerBack && g.owners.some((o) => o.staffId === ownerBack.staffId)) ownerPick.value = ownerBack.staffId;
+
+  const how = select([
+    ['', 'Choose one'],
+    ['call', 'I called the number that was saved before, and the owner confirmed'],
+    ['video', 'The number is gone: the owner showed the gym and an ID on a video call, and knew 2 things about it'],
+  ], '');
+  const howHint = h('p', { class: 'muted' }, 'Ask 2 things that you can compare on this page: the day the gym started on MettleUp, and its plan or last payment to MettleUp.');
+  // A phone cuts the long choice in its closed box: the whole sentence stands under it.
+  const howSaid = h('p', { class: 'muted' }, '');
+  howSaid.hidden = true;
+  how.addEventListener('change', () => {
+    howSaid.hidden = !how.value;
+    howSaid.textContent = how.value ? `You say: ${how.options[how.selectedIndex].textContent}.` : '';
+    // A choice is made: "Choose how you made sure first." goes. A code that was made stays.
+    for (const out of [resetOut, removedOut]) if (out.querySelector('.note.bad')) out.replaceChildren();
+  });
+  const needHow = () => { if (!how.value) throw new HqError('CONFIRM_CALL'); };
+
+  const resetOut = h('div');
+  const removed = Array.isArray(g.removedOwners) ? g.removedOwners : [];
+  const removedOut = h('div');
+  return h('div', { class: 'card', id: 'owner-signin-card' },
+    h('h2', {}, 'Owner lost their sign-in'),
+    ownerBack ? note(ownerBack.words, 'good') : null,
+    h('ol', {},
+      h('li', {}, 'Call the number that was saved before, never a number from the email.'),
+      h('li', {}, 'Ask the 2 things below on every call: somebody else can hold that number. If an answer is wrong, make no code.'),
+      h('li', {}, 'The code works at once, also while a new PIN waits. All sign-ins of this owner end; they set a new PIN after signing in with this code.')),
+    pins,
+    ownerPick ? field('Which owner', ownerPick) : null,
+    field('How did you make sure?', how),
+    howSaid,
+    howHint,
+    action('Make a new sign-in code', async () => {
+      needHow();
+      const madeSure = how.value;
+      const r = await api('/api/gym/reset-signin', { gymId: id, staffId: ownerPick ? ownerPick.value : null, called: true, how: madeSure });
+      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`, r.phone, madeSure,
+        (Array.isArray(g.newPins) ? g.newPins : []).some((p) => p.newNumber && p.state === 'started')));
+      // The code ended the request that waited: read the lines again. The code on the page must stay in any case.
+      try {
+        showPins((await api(`/api/gym?id=${encodeURIComponent(id)}`)).gym.newPins);
+      } catch (e) {
+        console.warn('[hq] the new PIN lines were not read again', e);
+      }
+    }, { out: resetOut }),
+    resetOut,
+    removed.length
+      ? h('div', { class: 'stack' },
+          h('h3', {}, 'Removed owners, last 30 days'),
+          g.owners.length ? note(presentOwnersLine(g.owners), 'warn') : null,
+          removed.map((o) => h('div', { class: 'stack' },
+            h('p', {}, removedOwnerLine(o)),
+            action('Bring this owner back', async () => {
+              needHow();
+              const r = await api('/api/gym/restore-owner', { gymId: id, staffId: o.staffId, how: how.value });
+              await gymPage(id, '', { staffId: o.staffId, words: r.error === 'ALREADY' ? `${o.name} is on the list already.` : ownerBackWords(r.name) });
+            }, { tone: 'danger', out: removedOut, sure: () => (how.value ? `Bring ${o.name} back? Every other owner of this gym is signed out and needs a new sign-in code.` : null) }))),
+          removedOut)
+      : null);
+}
+
+async function gymPage(id, flash = '', ownerBack = null) {
   loading();
   const data = await api(`/api/gym?id=${encodeURIComponent(id)}`);
   const g = data.gym;
@@ -495,20 +581,7 @@ async function gymPage(id, flash = '') {
     statusActions.push(action('Un-pause the gym', async () => { await api('/api/gym/status', { gymId: id, status: 'active' }); await gymPage(id, 'The gym is working again.'); }, { out }));
   }
 
-  // Reset the owner's sign-in.
-  const called = h('input', { type: 'checkbox' });
-  const ownerPick = g.owners.length > 1 ? select(g.owners.map((o) => [o.staffId, `${o.name} (${o.phone})`])) : null;
-  const resetOut = h('div');
-  const reset = h('div', { class: 'card' },
-    h('h2', {}, 'Owner lost their sign-in'),
-    h('p', { class: 'muted' }, 'Call the gym’s own number first. Make a code only when the owner confirms on that call. The owner’s old PIN stops working; they set a new one after signing in with this code.'),
-    ownerPick ? field('Which owner', ownerPick) : null,
-    h('label', { class: 'check' }, called, ' I called the gym’s own number and the owner confirmed'),
-    action('Make a new sign-in code', async () => {
-      const r = await api('/api/gym/reset-signin', { gymId: id, staffId: ownerPick ? ownerPick.value : null, called: called.checked });
-      resetOut.replaceChildren(codeCard(g.name, r.code, `For ${r.name}, ${r.phone}.`, r.phone));
-    }, { out: resetOut }),
-    resetOut);
+  const reset = resetCard(g, id, ownerBack);
 
   // Sign out everywhere.
   const soWhy = h('input', { placeholder: 'Why (for example: owner reported a lost phone)', maxlength: '300' });
@@ -598,6 +671,7 @@ async function gymPage(id, flash = '') {
     h('div', { class: 'card' }, h('h2', {}, 'What HQ did here'),
       g.recentHq.length ? h('ul', { class: 'plain' }, g.recentHq.map((a) => h('li', {}, `${when(a.at)} · ${actionWords(a.action)}${a.reason ? ` · ${a.reason}` : ''}`))) : h('p', {}, 'Nothing yet.')),
   );
+  if (ownerBack) reset.scrollIntoView({ block: 'start' });
 }
 
 function creditsCard(g, id, data) {
@@ -1020,7 +1094,7 @@ function keyBytes(b64u) {
 }
 
 // R-1238: this device gets the alarms also when HQ is closed. One try each time HQ opens, so a device that the browser or
-// "Sign out of all devices" took off the list comes back by itself. -> 'on' | 'new' (just added) | 'no'. Never throws.
+// "Sign out of all devices" took off the list comes back by itself. -> { state: 'on' | 'no' | 'cannot', lastAt }. Never throws.
 /** The normal "Sign out" (index.html): no more alerts on this device, for example a shared computer. Never throws. */
 async function ringNoMore() {
   try {
@@ -1032,14 +1106,15 @@ async function ringNoMore() {
 }
 
 let ringTry = null;
+let ringAddress = null; // the address that HQ has for this browser
 const ringHere = () => (ringTry ??= (async () => {
   try {
-    if (!('serviceWorker' in navigator)) return 'cannot';
+    if (!('serviceWorker' in navigator)) return { state: 'cannot' };
     const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 10_000))]);
-    if (!reg) return 'no';
-    if (!reg.pushManager) return 'cannot';
+    if (!reg) return { state: 'no' };
+    if (!reg.pushManager) return { state: 'cannot' };
     const res = await fetch('/push/web-key', { credentials: 'same-origin' });
-    if (!res.ok) return 'no';
+    if (!res.ok) return { state: 'no' };
     // The first visit after a deploy: wait until the new service worker works, the old one may not know alerts.
     await reg.update?.().catch((e) => console.warn('[hq] no newer service worker', e));
     const fresh = reg.installing || reg.waiting;
@@ -1052,38 +1127,39 @@ const ringHere = () => (ringTry ??= (async () => {
     }
     const options = { userVisibleOnly: true, applicationServerKey: keyBytes((await res.json()).key) };
     let sub;
+    let was = null; // R-1245: the address before this one: HQ takes it off its list
     try {
       sub = await reg.pushManager.subscribe(options);
     } catch (e) {
       // An old subscription with another key stands in the way: take it away and try once more.
       const old = e.name === 'InvalidStateError' ? await reg.pushManager.getSubscription() : null;
       if (!old) throw e;
+      was = old.endpoint;
       await old.unsubscribe();
       sub = await reg.pushManager.subscribe(options);
     }
     const { endpoint, keys } = sub.toJSON();
-    const saved = await api('/api/alarm-phone', { endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
-    return saved.rang ? (saved.isNew ? 'new' : 'on') : 'no';
+    const saved = await api('/api/alarm-phone', { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, ...(was ? { was } : {}) });
+    if (!saved.took) return { state: 'no' };
+    ringAddress = endpoint;
+    return { state: 'on', lastAt: saved.lastAt };
   } catch (e) {
     console.warn('[hq] this device could not be added for alerts', e);
-    return 'no';
+    return { state: 'no' };
   }
 })());
 
-/** What the Alerts card says once we know if this device rings with HQ closed. */
-const RING_WORDS = {
-  on: ['Alerts are on for this device, even when HQ is closed.', 'good'],
-  new: ['Alerts are on for this device, even when HQ is closed. HQ is sending the first alert now.', 'good'],
-  no: ['Alerts work on this device only while HQ is open. The set-up did not finish: the browser or our server did not answer. Tap "Try again".', 'warn'],
-  cannot: ['Alerts work on this device only while HQ is open. This browser cannot show them when HQ is closed.', 'warn'],
-};
 let ringKnown = null;
 function drawRing(out) {
-  out.replaceChildren(note(...RING_WORDS[ringKnown]), ...(ringKnown === 'no' ? [action('Try again', async () => {
+  const again = ringKnown.state === 'no' && action('Try again', async () => {
     ringTry = null;
     out.replaceChildren(ringWait());
     await showRing(out);
-  }, { out })] : []));
+  }, { out });
+  // Google shows this warning to people on Android only.
+  const covered = ringKnown.state === 'on' && /Android/i.test(navigator.userAgent) && h('p', { class: 'muted' }, 'If Chrome covers an alert with a spam warning, open it and always allow this site.');
+  out.replaceChildren(...[note(...ringWords(ringKnown)), again, covered].filter(Boolean));
+  drawTest();
 }
 const ringWait = () => h('p', { class: 'muted' }, 'HQ is getting alerts ready on this device.');
 async function showRing(out) {
@@ -1108,7 +1184,7 @@ function alertsControl() {
     action('Turn on alerts', async () => {
       const p = await Notification.requestPermission();
       if (p !== 'granted') {
-        out.replaceChildren(note('Alerts stay off. You can still see the number on the menu.', 'warn'));
+        out.replaceChildren(note('Alerts stay off, because this browser does not allow them. Tap the icon to the left of the web address, open the permissions, and allow notifications. In the installed app, allow them in the settings of your phone or computer.', 'warn'));
         return;
       }
       beep();
@@ -1117,6 +1193,149 @@ function alertsControl() {
     }, { out }),
     out);
   return box;
+}
+
+// R-1245: the owner's phone, through the MettleUp app (deploy/hq/appPhone.js). He sends any message in the app, picks it here,
+// and says if the test showed. The box stays the same one, so the look for news each minute never closes a question.
+const appBox = h('div', {});
+let appKnown = null; // { state: 'none' | 'on' | 'dead', lastAt }
+let appOpen = false; // he is adding a phone
+let appSaidAt = 0; // our store can give the old answer for a minute after a change
+
+let appFocus = false; // a tap in this box: the button is switched off while it works, and the browser drops the focus
+appBox.addEventListener('click', () => { appFocus = true; }, true);
+function drawApp(...kids) {
+  const had = appFocus || appBox.contains(document.activeElement);
+  appFocus = false;
+  const title = h('h3', { tabindex: '-1' }, 'Your phone, through the MettleUp app');
+  appBox.replaceChildren(title, ...kids.filter(Boolean));
+  if (had) title.focus({ preventScroll: true }); // the button that he tapped is gone
+}
+const drawButtons = (...kids) => h('div', { class: 'row wrap' }, kids.filter(Boolean));
+const closeApp = () => h('button', { class: 'button', type: 'button', onclick: () => { appOpen = false; drawAppState(); } }, 'Cancel');
+
+function drawAppState() {
+  const out = h('div');
+  const add = h('button', { class: 'button', type: 'button', onclick: askForMessage }, 'Add my phone');
+  if (appKnown.state === 'on') {
+    drawApp(
+      note(`This phone gets the alerts of HQ. The last one went out on ${when(new Date(appKnown.lastAt).toISOString())}.`, 'good'),
+      h('p', { class: 'muted' }, 'If Chrome shows alerts on the same phone too, both can ring.'),
+      drawButtons(action('Take this phone off', async () => {
+        appKnown = await api('/api/app-phone', { what: 'off' });
+        appSaidAt = Date.now();
+        drawAppState();
+      }, { out, sure: 'Take this phone off? The MettleUp app on it then shows no alerts of HQ.' })), out);
+  } else if (appKnown.state === 'dead') {
+    drawApp(note('This phone is not reached any more. MettleUp was deleted there, or the phone is new.', 'warn'), drawButtons(add));
+  } else {
+    drawApp(h('p', { class: 'muted' }, 'HQ can alert your phone through the MettleUp app. This way does not need Chrome.'), drawButtons(add));
+  }
+  drawTest();
+}
+
+let appReading = false;
+async function readApp() {
+  if (appReading || appOpen || Date.now() - appSaidAt < 2 * 60_000) return;
+  appReading = true;
+  if (!appKnown) drawApp(h('p', { class: 'muted' }, 'HQ is looking for your phone.'));
+  try {
+    const d = await api('/api/app-phone');
+    if (appOpen) return;
+    appKnown = d;
+    drawAppState();
+  } catch (e) {
+    console.warn('[hq] the phone app could not be read', e);
+    if (appOpen) return; // he began to add his phone: his step stays
+    drawApp(note('HQ cannot read this right now. Try again in a minute.', 'warn'), drawButtons(action('Try again', readApp)));
+  } finally {
+    appReading = false;
+  }
+}
+
+const HOW_TO_SEND = 'On your phone, open MettleUp. Go to Profile > Settings > Help and feedback. Send any message, for example: HQ.';
+function askForMessage() {
+  appOpen = true;
+  const out = h('div');
+  drawApp(h('p', {}, HOW_TO_SEND), drawButtons(action('I sent it', pickMessage, { out }), closeApp()), out);
+}
+
+async function pickMessage() {
+  const { rows } = await api('/api/app-phone', { what: 'list' });
+  const out = h('div');
+  if (rows.length === 0) {
+    drawApp(note('No message came in the last 10 minutes. Wait a few seconds, then look again.', 'warn'), h('p', { class: 'muted' }, HOW_TO_SEND), drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+    return;
+  }
+  drawApp(
+    h('p', {}, 'Which message is yours?'),
+    ...rows.map((r) => h('div', {},
+      h('p', { class: 'quote' }, r.words, h('br'), h('span', { class: 'muted' }, ago(r.at))),
+      drawButtons(action('This is my phone', () => testPhone(r), { out, sure: r.canPush ? 'Send a test alert to the phone of this message?' : null })))),
+    drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+}
+
+const NOT_SENT = {
+  'no-address': 'This phone sent no address for alerts. It must be an Android phone that is in a gym, with "Messages from your gym" on. Open the Gym tab there one time, then send a new message.',
+  dead: 'This phone cannot be reached. Open MettleUp on it, then send a new message.',
+  gone: 'This message is too old, or it is not there any more. Send a new message.',
+};
+async function testPhone(row) {
+  const { sent } = row.canPush ? await api('/api/app-phone', { what: 'test', id: row.id }) : { sent: 'no-address' };
+  const out = h('div');
+  if (sent !== 'sent') {
+    const why = NOT_SENT[sent];
+    drawApp(note(why ?? 'The test did not go out. Try again in a minute.', 'warn'), drawButtons(why ? action('Look again', pickMessage, { out }) : action('Send the test again', () => testPhone(row), { out }), closeApp()), out);
+    return;
+  }
+  drawApp(
+    h('p', {}, 'The test alert went out. Did your phone show it?'),
+    drawButtons(
+      action('Yes, it showed', async () => {
+        try {
+          appKnown = await api('/api/app-phone', { what: 'yes', id: row.id });
+        } catch (e) {
+          if (!(e instanceof HqError) || e.code !== 'GONE') throw e;
+          // His first "Yes" was saved, but the answer was lost on the way: the phone is on.
+          const d = await api('/api/app-phone');
+          if (d.state === 'on') {
+            appKnown = d;
+            appOpen = false;
+            drawAppState();
+            return;
+          }
+          drawApp(note(NOT_SENT.gone, 'warn'), drawButtons(action('Look again', pickMessage, { out }), closeApp()), out);
+          return;
+        }
+        appOpen = false;
+        appSaidAt = Date.now();
+        drawAppState();
+      }, { out }),
+      h('button', { class: 'button', type: 'button', onclick: () => {
+        drawApp(
+          note('Your phone is not added yet. On your phone, open Settings > Apps > MettleUp > Notifications, and turn on "Messages from your gym".', 'warn'),
+          drawButtons(action('Send the test again', () => testPhone(row), { out }), closeApp()), out);
+      } }, 'No, nothing came')), out);
+}
+
+/** One test for all ways. It stands there when there is a device that can get it. */
+const testBox = h('div', {});
+const testOut = h('div', {});
+const testButton = drawButtons(action('Send me a test', async () => {
+  const d = await api('/api/alarm-test', { endpoint: ringKnown?.state === 'on' ? ringAddress : null });
+  const now = Date.now();
+  // This browser was asked and did not take it: it is not "on" any more, and "Try again" adds it again.
+  if (ringKnown?.state === 'on') ringKnown = d.here ? { state: 'on', lastAt: now } : { state: 'no' };
+  if (d.app.outcome === 'dead') appKnown = { state: 'dead' };
+  else if (d.app.took > 0) appKnown = { state: 'on', lastAt: now };
+  if (ringKnown) for (const el of document.querySelectorAll('[data-ring]')) drawRing(el);
+  if (appKnown && !appOpen) drawAppState();
+  testOut.replaceChildren(note(...testWords(d)));
+}, { out: testOut }));
+function drawTest() {
+  const can = ringKnown?.state === 'on' || appKnown?.state === 'on';
+  if (!can) testBox.replaceChildren();
+  else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
 const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
@@ -1139,6 +1358,7 @@ async function needsPage(withLoading = true) {
   if (!needsData || withLoading) await refreshNeeds();
   const lines = needsLines(needsData);
   const total = needsTotal(needsData);
+  if (withLoading || !appKnown) void readApp();
   show(
     h('div', { class: 'hero' },
       h('h1', {}, 'Needs you'),
@@ -1153,8 +1373,9 @@ async function needsPage(withLoading = true) {
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
     needsData && [needsData.callsWaiting, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
-    h('div', { class: 'card' }, h('h2', {}, 'Alerts'), alertsControl(),
-      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and the 3 devices that you used last show an alert, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
+    h('div', { class: 'card' }, h('h2', {}, 'Alerts'),
+      h('h3', {}, 'This browser'), alertsControl(), appBox, testBox,
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
   );
 }
 
@@ -1168,7 +1389,7 @@ async function leadsPage() {
     h('h1', {}, 'Leads'),
     h('p', { class: 'lead' }, 'Gyms that asked for a free demo on the website. Kept 12 months unless they become a customer.'),
     // F184: leads a member brought in (the "Recommend MettleUp to your gym" link on mettleup.fit).
-    d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}`) : null,
+    d.rows.length ? h('p', {}, `From members’ shared links: ${d.rows.filter((r) => r.source === 'member-referral').length} of ${d.rows.length}. From pamphlets: ${d.rows.filter((r) => ['paper-en', 'paper-hi'].includes(r.source)).length} of ${d.rows.length}.`) : null,
     d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => {
       const st = select(LEAD_STATUS, r.status);
       const nt = h('input', { value: r.note || '', maxlength: '500', placeholder: 'Note' });
@@ -1177,7 +1398,7 @@ async function leadsPage() {
       return h('div', { class: 'card' },
         // The website's top form can send a number without a gym name (deploy/panel/leads.js, 25 Oct).
         h('p', {}, h('strong', {}, r.gym || 'Gym name: not entered'), r.city ? ` · ${r.city}` : '', ' · ', h('a', { href: `tel:+91${r.phone}` }, r.phone)),
-        h('p', { class: 'muted' }, `${when(r.at)}${r.size ? ` · ${r.size} members` : ''}${r.today ? ` · uses ${r.today} today` : ''}${r.lang === 'hi' ? ' · Hindi' : ''}${r.source === 'member-referral' ? ' · from a member’s shared link' : ''}`),
+        h('p', { class: 'muted' }, `${when(r.at)}${r.size ? ` · ${r.size} members` : ''}${r.today ? ` · uses ${r.today} today` : ''}${r.lang === 'hi' ? ' · Hindi' : ''}${leadFrom(r.source)}`),
         h('div', { class: 'row wrap' }, st, nt, action('Save', async () => {
           await api('/api/leads/status', { id: r.id, status: st.value, note: nt.value });
           out.replaceChildren(note('Saved.', 'good'));

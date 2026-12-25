@@ -13,6 +13,7 @@ import { getSessionDetailsBetween } from '../db/sessionDetails';
 import { hasReps } from '../engine/logTypes';
 import { liftsBeatingBest } from '../engine/headline';
 import { buildMonthReport, buildYearReview, type MonthReport, type PictureTotals, type ReportSession, type StrengthPoint, type YearReview } from '../engine/reports';
+import { fullPeriodBefore } from '../engine/statistics';
 import { barSetKg } from '../engine/volume';
 import { monthDays, monthName, monthOf, monthTitle, shiftMonth, yearDays } from '../lib/months';
 import { getRecordEvents, type RecordEventRow } from './recordsService';
@@ -141,20 +142,23 @@ export interface MonthReportData {
 export async function getMonthReport(month: string, today: string = todayISO()): Promise<MonthReportData> {
   const { from, to } = monthDays(month);
   const prev = monthDays(shiftMonth(month, -1));
-  const [rawCur, rawBefore, records, muscles, bw, metres] = await Promise.all([
+  const [rawCur, rawBefore, records, muscles, bw, metres, log] = await Promise.all([
     getSessionDetailsBetween(from, to),
     getSessionDetailsBetween(prev.from, prev.to),
     getRecordEvents({ from, to }),
     getMuscleSetsBetween(from, to),
     getBodyweightTimeline(),
     distanceBetween(from, to).catch(() => 0),
+    getDb().getFirstAsync<{ first: string | null }>('SELECT MIN(date_iso) AS first FROM workout_sessions'),
   ]);
   const ctx = await getVolumeContext(exerciseIdsOf([...rawCur, ...rawBefore]));
+  // D-38: the month before is a fair yardstick only when the log covers it from its 1st day (the rule of Statistics).
+  const fair = fullPeriodBefore({ prev: { from: prev.from } }, log?.first ?? null);
   const report = buildMonthReport({
     month,
     complete: today > to,
     sessions: toReportSessions(rawCur.map((d) => applyVolume(d, ctx))),
-    previous: toReportSessions(rawBefore.map((d) => applyVolume(d, ctx))),
+    previous: fair ? toReportSessions(rawBefore.map((d) => applyVolume(d, ctx))) : [],
     records,
     muscles,
     bodyweight: bw,

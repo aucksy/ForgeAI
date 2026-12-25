@@ -14,6 +14,7 @@ import { create } from 'zustand';
 
 import { initDb, isStaleDbHandle, reopenDb, resetDb } from '@/db';
 import { startupStep } from '@/db/startupError';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { markWelcomeDone } from '@/onboarding/connectGym';
 import { useChat } from '@/store/chatStore';
@@ -167,6 +168,11 @@ async function showFreshLook(): Promise<void> {
 /** One start-up at a time: a double tap on "Try again" joins the run already going. */
 let startRun: Promise<void> | null = null;
 
+/** A one-time repair that failed never stops the start; its "done" mark stays clear. */
+function repairFailed(name: string, e: unknown): void {
+  console.warn(`[ForgeErr] start-up repair: ${name} failed (tries again next start)`, e);
+}
+
 async function openAndUpgrade(): Promise<void> {
   await initDb(); // tags its own failures 'open' / 'upgrade'
   await startupStep('upgrade', async () => {
@@ -175,27 +181,39 @@ async function openAndUpgrade(): Promise<void> {
     await initWorkoutPhotoSchema(); // additive: photos on a workout (15 Oct 2026)
     await initCloudCopySchema(); // additive: the cloud copy's two tables (tracker #50)
   });
-  // Photos whose workout is gone (an import's Replace, Remove demo data, an older restore): rows
-  // and files go. Never blocks start-up; it logs and tries again next launch.
-  await import('@/tracker/services/workoutPhotos')
-    .then(({ sweepOrphanWorkoutPhotos }) => sweepOrphanWorkoutPhotos())
-    .catch((e: unknown) => console.warn('[ForgeErr] workout photo', e));
+  // R-1152: an iPhone may move the app's folder (an update, a new iPhone): the photo rows follow it, before any photo
+  // is read or removed. Never blocks start-up; a failure tries again next launch.
+  const placesRight = await import('@/tracker/services/photoPaths')
+    .then(({ rebasePhotoPaths }) => rebasePhotoPaths())
+    .then(
+      () => true,
+      (e: unknown) => {
+        repairFailed('photo addresses', e);
+        return false;
+      },
+    );
+  // R-1153: photos of a restore that was closed half way, and old pictures after "Replace" that no undo needs. Waited
+  // for, and only once in a process, so it never runs beside a restore. Then the photos whose workout is gone (rows and
+  // files). Never blocks start-up; a failure tries again next launch.
+  await import('@/backup/restoreLeftovers')
+    .then(({ sweepPhotosAtStart }) => sweepPhotosAtStart(placesRight))
+    .catch((e: unknown) => repairFailed('restore leftovers', e));
   // History's paging index (Phase 3). Speed only — History is correct without it — so a failure
   // never blocks start-up. Not inside initTrackerSchema: that returns early once its version is
   // stored, so existing installs would never get the index.
-  await ensureHistoryIndexes().catch(() => undefined);
+  await ensureHistoryIndexes().catch((e: unknown) => repairFailed('history index', e));
   // Once: records an older version stored for a single (100 × 1 as 103.3) are put right. Never
   // blocks start-up; a failure tries again next launch.
   await enqueueWrite(async () => {
     const { fixSingleE1rmRecords } = await import('@/tracker/services/prRebuild');
     await fixSingleE1rmRecords();
-  }).catch(() => undefined);
+  }).catch((e: unknown) => repairFailed('single record fix', e));
   // Once (13 Oct 2026 audit): a long set's 1-rep max stored with every rep counted (70 × 25 as
   // 128.3 over 100 × 5's 116.7) is put right — reps above 12 count as 12. Never blocks start-up.
   await enqueueWrite(async () => {
     const { fixLongSetE1rmRecords } = await import('@/tracker/services/prRebuild');
     await fixLongSetE1rmRecords();
-  }).catch(() => undefined);
+  }).catch((e: unknown) => repairFailed('long-set record fix', e));
   // Once (16 Oct 2026, owner rule): a 1-rep-max record an older version stored for a LIGHTER set
   // (85 × 12 after 100 × 5) leaves the log, rebuilt by today's rule. Wave-2 review: after start-up
   // (off the first frame), queued; a failure tries again next launch.
@@ -212,14 +230,14 @@ async function openAndUpgrade(): Promise<void> {
   try {
     const { repairImportedClockTimes } = await import('@/tracker/services/importClockRepair');
     await repairImportedClockTimes();
-  } catch {
-    // tries again next launch
+  } catch (e) {
+    repairFailed('imported times', e);
   }
   try {
     const { repairLinkFolders } = await import('@/tracker/services/linkFolderRepair');
     await repairLinkFolders();
-  } catch {
-    // tries again next launch
+  } catch (e) {
+    repairFailed('linked folders', e);
   }
   // Phase 2: once per library version, link this member's exercises to the bundled library
   // and add the new ones (a fresh install gets the whole library at onboarding instead). A
@@ -234,7 +252,8 @@ async function openAndUpgrade(): Promise<void> {
   // Gym tab. A phone with no profile yet gets the library from setup itself (completeOnboarding).
   if (member) await enqueueWrite(async () => {
     const [{ fillEmptyExerciseLibrary }, { getDb }] = await Promise.all([import('@/onboarding/db/catalog'), import('@/db')]);
-    const added = await fillEmptyExerciseLibrary(getDb());
+    // One step: a list that is half full is never filled again.
+    const added = await inOneStep(() => fillEmptyExerciseLibrary(getDb()));
     // Preview proof 19 Dec 2026: an info line, not [ForgeErr]: a fresh install starts with an empty list (the normal
     // path), and the device QA robot labels every [ForgeErr] line an app bug.
     if (added > 0) console.log(`[start] the exercise list was empty at start-up: ${added} exercises added`);

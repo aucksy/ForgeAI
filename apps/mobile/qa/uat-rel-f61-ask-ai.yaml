@@ -42,7 +42,7 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "The text you will share"
-- assertVisible: "(?s)My gym workouts from the last 4 weeks \\(.* to .*\\)\\..*workouts? in 4 weeks, about .* a week\\..*Best set .*"
+- assertVisible: "(?s)My gym workouts from the last 4 weeks [(].* to .*[)]\\..*workouts? in 4 weeks, about .* a week\\..*Best set .*"
 - assertNotVisible: "(?s).*(body ?weight|\\+91|Demo).*Best set.*"
 - takeScreenshot: rel-f61-02-ask-ai-text
 - runFlow:

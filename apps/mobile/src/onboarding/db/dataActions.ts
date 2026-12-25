@@ -356,16 +356,19 @@ async function keptExerciseIds(): Promise<string[]> {
 
 /**
  * Records beaten only by the demo's invented lifts never got a row; add them. R-764: a failed rebuild waits in
- * the outbox and is tried again (rebuildRecordsSoon); the removal itself has committed.
+ * the outbox and is tried again (rebuildRecordsSoon); the removal itself has committed. False: the exercises could
+ * not be read, so the note from before the removal must stay (R-1132).
  */
-async function reconcileKeptRecords(): Promise<void> {
+async function reconcileKeptRecords(): Promise<boolean> {
   try {
     const ids = await keptExerciseIds();
-    if (ids.length === 0) return;
+    if (ids.length === 0) return true;
     const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
     await rebuildRecordsSoon(ids);
+    return true;
   } catch (e) {
-    console.warn('[ForgeErr] records after removing the demo: the kept exercises could not be read', e);
+    console.warn('[ForgeErr] records after removing the demo: the kept exercises could not be read; all records are kept to try again', e);
+    return false;
   }
 }
 
@@ -520,17 +523,18 @@ export async function loadDemoData(): Promise<void> {
 export async function removeDemoData(): Promise<{ removed: boolean; keptWorkouts: number; reason?: string }> {
   const until = await demoUntil();
   let removed = false;
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  const { withRecordsNote } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // not the demo (any more): touch nothing
       await stripDemo(tx, until);
       await tx.runAsync('DELETE FROM user_profile');
       removed = true;
-    }),
+    })),
   );
+  await recordsDone(!removed || (await reconcileKeptRecords()));
   const row = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
   if (!removed) return { removed: false, keptWorkouts: row?.n ?? 0, reason: NOT_DEMO_REASON };
-  await reconcileKeptRecords();
   return { removed: true, keptWorkouts: row?.n ?? 0 };
 }
 
@@ -547,8 +551,9 @@ export async function prepareImportOverDemo(name: string): Promise<{ prepared: b
   const targets = computeTargets('muscle', null);
   const today = todayISO();
   let prepared = false;
-  await enqueueWrite(() =>
-    getDb().withExclusiveTransactionAsync(async (tx) => {
+  const { withRecordsNote } = await import('@/tracker/services/prRebuild');
+  const recordsDone = await enqueueWrite(() =>
+    withRecordsNote(() => getDb().withExclusiveTransactionAsync(async (tx) => {
       if (!(await storedDemoFlag(tx))) return; // a real install: its profile and history stay
       prepared = true;
       await stripDemo(tx, until);
@@ -568,10 +573,10 @@ export async function prepareImportOverDemo(name: string): Promise<{ prepared: b
             targets.proteinTargetG, targets.carbsTargetG, targets.fatTargetG, 'metric', 'en'],
         );
       }
-    }),
+    })),
   );
+  await recordsDone(!prepared || (await reconcileKeptRecords()));
   if (!prepared) return { prepared: false, reason: NOT_DEMO_REASON };
-  await reconcileKeptRecords();
   return { prepared: true };
 }
 

@@ -57,7 +57,7 @@ import { GYM_MESSAGES_CHANNEL } from '@/shop/gymPopup';
 import { NOTICE_SWITCH_TITLE } from '@/shop/noticeAlertWords';
 import { reminderCaption, remindersBlocked, remindersBlockedBy, setRemindersModuleForTest } from '@/tracker/phone/reminders';
 import { alertKindFrom, alertKindNote, readAlertKind, setAlertKindModuleForTest, type AlertKind, type AlertKindState } from '@/tracker/services/alertKind';
-import { restAlertStatus } from '@/tracker/services/restAlertAccess';
+import { ONE_REST_ALERT_OFF, openFixFor, restAlertStatus, showAlertStatus, statusText } from '@/tracker/services/restAlertAccess';
 import { clearRestCard, phoneMayRing, ringerMode, setRestNativeForTest, showRestCard } from '@/tracker/services/restCard';
 import { afterTick } from '@/tracker/services/tickFollowUp';
 import { setNotificationsForTests } from '@/tracker/services/workoutAlerts';
@@ -294,17 +294,48 @@ describe('Settings tells the truth about reminders (D10)', () => {
 describe('the workout says it when only the rest alert is off (D11)', () => {
   const on = { notifications: true, exact: true, restricted: false } as const;
 
-  it("the rest alert's own switch counts as off; a muted one does not (the app rings for the rest itself)", () => {
-    expect(restAlertStatus({ ...on, channel: 'blocked' })).toBe('off');
+  it("a rest alert's own switch is told apart from all off; a muted one is neither (the app rings for the rest itself)", () => {
+    expect(restAlertStatus({ ...on, channel: 'blocked' })).toBe('one-off');
     expect(restAlertStatus({ ...on, notifications: false, channel: 'ok' })).toBe('off');
+    expect(restAlertStatus({ ...on, notifications: false, channel: 'blocked' })).toBe('off');
     expect(restAlertStatus({ ...on, channel: 'silenced' })).toBe('silenced');
     expect(restAlertStatus({ ...on, channel: 'ok' })).toBe('on-time');
+  });
+
+  it('the words say one alert, never that no alert comes', () => {
+    expect(ONE_REST_ALERT_OFF).toBe("One rest alert is off in your phone's settings.");
+    expect(showAlertStatus('one-off')).toBe(true);
+    expect(statusText('one-off')).toEqual({
+      title: 'Rest alerts: One is off — tap to fix',
+      caption: "One rest alert is off in your phone's settings. Tap to turn it on",
+    });
+    expect(statusText('off').title).toBe('Rest alerts: Off — notifications are blocked');
+    const bar = read('tracker/components/RestTimerBar.tsx');
+    expect(bar).toContain(`off: { text: "Alerts off — your phone won't buzz when rest is over.", a11y: 'Rest alerts are off. Turn on notifications' },`);
+    expect(bar).toContain("'one-off': { text: ONE_REST_ALERT_OFF, a11y: `${ONE_REST_ALERT_OFF} Turn it on` },");
+  });
+
+  it('"Turn on" opens the page of the blocked alert; with all of them off, the notification page of the app', () => {
+    const opened: string[] = [];
+    const page = (name: string) => () => {
+      opened.push(name);
+      return true;
+    };
+    setRestNativeForTest({ openAlertChannelSettings: page('this alert'), openNotificationSettings: page('all notifications') });
+    openFixFor('one-off');
+    expect(opened).toEqual(['this alert']);
+    openFixFor('off');
+    expect(opened).toEqual(['this alert', 'all notifications']);
+    const bar = read('tracker/components/RestTimerBar.tsx');
+    expect(bar).toContain('if (checks.alertsOff) openFixFor(checks.alertsOff);');
+    expect(bar).not.toContain("openFixFor('off')");
   });
 
   it('the rest bar asks this rule, once in each workout', () => {
     const bar = read('tracker/components/RestTimerBar.tsx');
     const checks = bar.slice(bar.indexOf('function useAlertChecks('), bar.indexOf('export function RestTimerBar('));
-    expect(checks).toContain("if (restAlertStatus(a) === 'off') {");
+    expect(checks).toContain('const status = restAlertStatus(a);');
+    expect(checks).toContain("if (status === 'off' || status === 'one-off') {");
     expect(checks).not.toContain('a.notifications === false');
     expect(checks).toContain('const first = prefs.alertsHintFor !== key;');
   });

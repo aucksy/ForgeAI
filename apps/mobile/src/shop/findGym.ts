@@ -33,9 +33,10 @@ export interface CheckStatus {
 
 /**
  * Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet; BUSY_HERE =
- * F465, too many starts from this network in an hour: the number itself is fine).
+ * F465, too many starts from this network in an hour: the number itself is fine; NO_ANSWER = R-1145, the phone has
+ * internet and our server gave no answer, or a fault with no known word).
  */
-export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
+export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'NO_ANSWER' | 'TRY_AGAIN';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -75,7 +76,9 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
   if (e === 'TOO_SOON') return 'TOO_SOON';
   if (e === 'TOO_MANY') return 'TOO_MANY';
   if (e === 'BUSY_HERE') return 'BUSY_HERE';
-  if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
+  if (e === 'TRY_AGAIN') return 'TRY_AGAIN';
+  if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404) return 'NOT_AVAILABLE';
+  if (status >= 500) return 'NO_ANSWER';
   return 'TRY_AGAIN';
 }
 
@@ -215,6 +218,9 @@ export const FIND_GYM = {
 export const FIND_PHONE_ERROR = 'Type your 10-digit mobile number.';
 export const FIND_NAME_ERROR = 'Type your first name, as your gym has it.';
 
+/** R-1145: the phone has internet, and MettleUp gave no answer. */
+export const NO_ANSWER_WORDS = 'MettleUp did not answer. Try again in a few minutes.';
+
 /** The words for a refused start or a check that went wrong. PURE. */
 export function checkProblemWords(p: CheckProblem): string {
   switch (p) {
@@ -230,6 +236,8 @@ export function checkProblemWords(p: CheckProblem): string {
       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
     case 'OFFLINE':
       return 'No internet. Connect and try again.';
+    case 'NO_ANSWER':
+      return NO_ANSWER_WORDS;
     case 'TRY_AGAIN':
       return 'That did not work. Try again.';
   }
@@ -248,10 +256,11 @@ export function stateWords(s: CheckState, hint?: 'no_code'): string | null {
 }
 
 /** The words for a search the gym server refused. PURE. */
-export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem'] | 'OFFLINE'): string {
+export function findProblemWords(p: Exclude<FindAnswer, { ok: true }>['problem'] | 'OFFLINE' | 'NO_ANSWER'): string {
   if (p === 'BAD_PROOF') return 'This took too long. Tap Start again.';
   if (p === 'NAME_NEEDED') return FIND_NAME_ERROR;
   if (p === 'TOO_MANY') return 'Too many searches. Tap Start again.';
   if (p === 'OFFLINE') return 'No internet. Connect and try again.';
+  if (p === 'NO_ANSWER') return NO_ANSWER_WORDS;
   return 'That did not work. Try again.';
 }

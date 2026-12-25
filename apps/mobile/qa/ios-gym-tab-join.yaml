@@ -3,6 +3,7 @@
 # the made-up answer mship=notlisted needs), with a fresh online test gym (CODE, TGYM).
 # Pictures ios-r1131g-*.png.
 #  1. A set-up app with no gym. Gym tab, "Verify with my phone number", a number on no list: "Which gym do you train at?".
+#     "Done" on the bar over the number pad closes the pad.
 #  2. "Type a gym code" opens the code box on the Gym tab; the gym's code opens "Join <gym>".
 #  3. The number is filled in and needs no second WhatsApp message; the button says "Join <gym>".
 #  4. "Your number is not on the list" with "Become a member" and "Ask the desk to add me". NEGATIVE: no waiting card and
@@ -11,7 +12,7 @@
 #     answer is "Verify your membership"; mship=notlisted (test builds only) shows the card of a number not on the list.
 #  6. She is in a gym now: Find my gym with the same number says "Your number is not on the list" and gives two ways on.
 #  7. A new phone that remembers a gym ("Verify later"): the Gym tab's card opens "Join <gym>" (S14); "Join a different
-#     gym", then steps 1 to 4 again: the code box opens over the remembered gym.
+#     gym", then steps 1 to 4 again: the code box opens over the remembered gym, above the keyboard (R-1156, picture 8a).
 # Review point 1 (the page is never empty while it joins) is covered by verifyShows.test.ts, not here: the join is the
 # real one and ends in a moment, so no made-up answer can hold that page for a picture.
 # The number is made up, and no server is ever asked about it. The made-up sign-in stores no account, and a gym is
@@ -94,14 +95,23 @@ appId: com.mettleup.app
     id: "find-gym-phone"
 - eraseText: 20
 - inputText: "9876501131"
-# The bar "Done" over the number pad.
+# I22: the bar "Done" over the number pad. This is the SECOND time that this number box opens in this run of the app
+# ("Find your gym" at the start was the first), and the bar was missing here (run 51547634224): keep both opens.
+# in-view: the bar stands on the number pad, in front of the page
+- extendedWaitUntil:
+    visible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 15000
 - takeScreenshot: ios-r1131g-1a-number-pad-done
-# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
-- runFlow:
-    file: step-ios-numpad-close.yaml
-    env:
-      AWAY: "We look for your number on the member lists of gyms that use MettleUp[.].*"
-      NEXT: "^Verify with WhatsApp$"
+# in-view: the bar stands on the number pad, seen right above
+- tapOn:
+    id: "pad-done-done-bar-find-gym"
+# The bar is a part of the pad: when it is gone, the pad is closed.
+- extendedWaitUntil:
+    notVisible:
+      id: "pad-done-done-bar-find-gym"
+    timeout: 10000
+- takeScreenshot: ios-r1131g-1b-number-pad-closed
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -247,7 +257,54 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "membership-verify"
+# "Bring a friend" stands under "Message your gym"; in run 51547634224 it lay on the orange button.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Bring a friend$"
+# in-view: brought into view right above
+- extendedWaitUntil:
+    visible:
+      text: "^Bring a friend$"
+      below:
+        text: "^Message your gym.*"
+    timeout: 10000
 - takeScreenshot: ios-r1131g-4-gym-tab-verify
+# R-1156: a message of about 8 lines: the box grows while the keyboard is open, and the line she types must stay above it.
+# Reading picture 4b is the proof. Nothing is sent. The page asks the gym first; with no answer the picture shows that.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Message your gym.*"
+- tapOn:
+    text: "^Message your gym.*"
+- extendedWaitUntil:
+    visible:
+      id: "talk-kind-hint-ready"
+    timeout: 30000
+    optional: true
+# in-view: the page opens at its top, and the hint stands in its first card
+- runFlow:
+    when:
+      visible:
+        id: "talk-kind-hint-ready"
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Your message.*"
+      # in-view: the message box, brought into view right above
+      - tapOn: "^Your message.*"
+      - inputText: "I train in the evening and the leg press is often busy after six. Could you tell me which hours are quiet on weekdays, and if the second leg press will be back this month? I also want to know if the gym is open on the next holiday, and if a friend can come with me for one day. My plan has squats on Monday and I need the rack for half an hour. Last word"
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: ios-r1131g-4b-long-message-over-keyboard
+# in-view: the back arrow stands in the page's own header, which does not scroll
+- tapOn: "^Go back$"
+# in-view: the Gym tab's own sub-tab, at its top
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
 - openLink: "mettleup://qa-plan?mship=notlisted"
 # in-view: iOS's own question, in front of everything
 - tapOn:
@@ -507,6 +564,23 @@ appId: com.mettleup.app
       FIND: "find-gym-none-code"
 - tapOn:
     id: "find-gym-none-code"
+# R-1156: the picture comes before any scroll or tap: the page itself must bring the code box above the keyboard. The
+# checks after it do not prove that: on an iPhone Maestro calls a box under the keyboard "visible".
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-8a-code-box-as-it-opens
+# R-1156: ONE tap and ONE try, on purpose. On the old app the box lay under the keyboard, so the tap at its place pressed
+# the keyboard and the code did not stand in the box: a second try hid it (run 51640519688: needed here, not in step 2).
+# It stands before the checks below, which may scroll the page.
+# in-view: the code box, seen right above
+- tapOn: "Gym code"
+- inputText: "${CODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${CODE}$"
 # The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
 - runFlow:
     file: sub-see.yaml
@@ -524,19 +598,6 @@ appId: com.mettleup.app
     env:
       FIND: "^Gym code$"
 - takeScreenshot: ios-r1131g-8-code-box-remembered-gym
-# in-view: the code box, brought into view right above
-- tapOn: "Gym code"
-- inputText: "${CODE}"
-- runFlow:
-    when:
-      notVisible: "^${CODE}$"
-    commands:
-      # in-view: the same box, tapped right above
-      - tapOn: "Gym code"
-      - eraseText: 10
-      - inputText: "${CODE}"
-# in-view: the code box, typed in right above
-- assertVisible: "^${CODE}$"
 # The keyboard can cover "Join with this code" on an iPhone; its Go key does the same (JoinGymCard onSubmitEditing).
 - pressKey: Enter
 # in-view: the join screen opens at its top

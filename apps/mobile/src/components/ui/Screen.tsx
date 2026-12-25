@@ -10,6 +10,7 @@ import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
 import { useReduceMotion } from './useReduceMotion';
+import { useTypingRoom } from './useTypingRoom';
 
 export interface ScreenProps {
   title?: string;
@@ -207,6 +208,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
     pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
   }, [runPendingReveal]);
+  // R-1156: room for the iPhone keyboard; the box with the cursor stays above it. The clock strip covers the top.
+  const typing = useTypingRoom(scrollRef, insets.top);
 
   return (
     <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -219,9 +222,14 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           }}
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
+            typing.onScroll?.(e);
           }}
           scrollEventThrottle={32}
-          onContentSizeChange={runPendingReveal}
+          onContentSizeChange={() => {
+            runPendingReveal();
+            typing.onContentSizeChange?.();
+          }}
+          automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{

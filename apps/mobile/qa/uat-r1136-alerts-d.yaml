@@ -124,7 +124,9 @@ appId: com.mettleup.app
 # in-view: set 2 would stand right under set 1, which the step above brought to the middle
 - assertNotVisible: "^Barbell Bench Press set 2 weight, kilograms$"
 # ================================================================ the workout is thrown away
-- tapOn: "Minimise workout. It keeps running."
+# in-view: the button stands in the workout's fixed top bar
+- tapOn:
+    id: "active-minimise-workout-it-keeps-running"
 # in-view: the tab bar is pinned at the bottom of the tabs
 - extendedWaitUntil:
     visible: "^Profile$"

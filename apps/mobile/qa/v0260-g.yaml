@@ -95,6 +95,38 @@ appId: com.mettleup.app
     env:
       FIND: '.*This week: \d+ of 3 workouts.*'
 - takeScreenshot: rel-r1143-goal
+# R-1143: Settings says the same number and where it comes from, never "Off".
+- runFlow: sub-settings-open.yaml
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^(Weekly goal, )?From your plan: 3 a week$'
+- takeScreenshot: rel-r1143-goal-settings
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Weekly goal"
+- extendedWaitUntil:
+    visible: '^This number comes from your plan[.] Pick your own number to replace it[.]$'
+    timeout: 15000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^This number comes from your plan[.] Pick your own number to replace it[.]$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^3$'
+- takeScreenshot: rel-r1143-goal-page
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 15000
 # The program is a folder on the Workout tab, open, tagged "Following".
 - scrollUntilVisible:
     element: "Dumbbell Full Body folder, 2 routines, open, Following"

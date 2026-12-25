@@ -20,7 +20,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileInput } from '@forgeai/theme';
-import { ActivityIndicator, AppState, Platform, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -68,7 +68,7 @@ import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Done = Extract<CheckInAnswer, { ok: true }>;
@@ -324,27 +324,30 @@ function CheckInPage(params: { code: string | null; go?: string | string[] }) {
         <Text style={bodyText()}>{ASK_PHONE_TEXT}</Text>
         <View>
           <Text style={label()}>Your mobile number</Text>
-          <TextInput
-            value={phone}
-            onChangeText={(t) => {
-              // R-580: the 10 digits, whatever the keyboard or autofill put in (it was cut at 16 characters first).
-              setPhone(mobileInput(phone, t));
-              if (view.error) setView({ state: 'ask-phone', error: null });
-            }}
-            {...phoneBoxProps()}
-            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('check-in') : undefined}
-            returnKeyType="go"
-            onSubmitEditing={sendPhone}
-            placeholder="98290 12345"
-            placeholderTextColor={color.inkFaint}
-            testID="checkin-phone"
-            accessibilityLabel="Your mobile number"
-            style={shopInputStyle()}
-          />
+          <WithPadDone screen="check-in">
+            {(barId) => (
+              <TextInput
+                value={phone}
+                onChangeText={(t) => {
+                  // R-580: the 10 digits, whatever the keyboard or autofill put in (it was cut at 16 characters first).
+                  setPhone(mobileInput(phone, t));
+                  if (view.error) setView({ state: 'ask-phone', error: null });
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                returnKeyType="go"
+                onSubmitEditing={sendPhone}
+                placeholder="98290 12345"
+                placeholderTextColor={color.inkFaint}
+                testID="checkin-phone"
+                accessibilityLabel="Your mobile number"
+                style={shopInputStyle()}
+              />
+            )}
+          </WithPadDone>
         </View>
         <InlineError message={view.error} />
         <PrimaryButton testID="check-in" label="Check in" onPress={sendPhone} />
-        <NumberPadDone id={doneBarId('check-in')} />
       </Card>
     );
   } else if (view.state === 'problem') {

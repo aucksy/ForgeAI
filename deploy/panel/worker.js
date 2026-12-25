@@ -19,6 +19,8 @@
 //               the gym's plans and prices (self_join_preview, supabase 0077). Never opens an app (the app claims
 //               /j/ and /c/ only). Its form posts to /api/self-join (selfJoin.js): checked, limited, then
 //               self_join_send writes the request into that gym's Enquiries ("Joined online" on Today).
+//  - /r         F484: a member's private receipt page (receipt.html, receiptLink.js); its secret stands after "#", so never here.
+//  - /api/receipt  that page's one question: the secret in the body -> that receipt, or ENDED (receipt_link_open, supabase 0177).
 //  - join.mettleup.fit/<gym>  F207: every gym's own free page and its "Ask the gym" and "Report" forms (gymPageServe.js).
 //               HIDDEN until GYM_PAGES is "live" and the host is routed (docs/gym-page/PLAN.md).
 //  - join.mettleup.fit/f/<CODE>, /m/<CODE>  R-539: the friend invite and "Become a member" pages, outside the admin
@@ -61,8 +63,10 @@ import { handleFeedback } from './feedback.js';
 import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
 import { handleLead } from './leads.js';
+import { countPaperVisit } from './paperVisits.js';
 import { deleteOldFriendAsks, handleFriend } from './friend.js';
 import { handleSelfJoin } from './selfJoin.js';
+import { handleReceipt, receiptPage } from './receiptLink.js';
 import { handleJoinPay, offerForCode } from './joinPay.js';
 import { handleGymPageHost } from './gymPageServe.js';
 import { joinPayOpen, switchesAnswer } from './switches.js';
@@ -106,6 +110,8 @@ export default {
     // LANDING "off" hides both (the old kill switch).
     if (where.kind === 'landing' || where.kind === 'members') {
       if (env.LANDING !== 'live') return Response.redirect(`${APP_ORIGIN}/`, 302);
+      // R-1246: a printed pamphlet's QR code (?from=paper-en, ?from=paper-hi): one total a day, no person.
+      ctx.waitUntil(countPaperVisit(request, env, url));
       return env.ASSETS.fetch(new Request(new URL(where.kind === 'members' ? '/member-site/' : '/home/', url), request));
     }
     // The old address's admin app asks whether to move (src/crm/move); "off" keeps every desk where it is.
@@ -144,6 +150,9 @@ export default {
     if (selfJoin) return joinPage(request, env, ctx, url, selfJoin[1].toUpperCase(), SELFJOIN);
     if (url.pathname.startsWith('/m/')) return joinPage(request, env, ctx, url, null, SELFJOIN);
     if (url.pathname === '/api/self-join') return handleSelfJoin(request, env, rpc);
+    // F484: the private link to one receipt (receiptLink.js).
+    if (url.pathname === '/api/receipt') return handleReceipt(request, env, rpc);
+    if (/^\/(r\/?|receipt(\.html)?)$/.test(url.pathname)) return receiptPage(request, env);
     // R-528: pay online on the join page (joinPay.js): can this gym be paid online, and the page's own payment.
     if (url.pathname.startsWith('/api/self-join/')) return handleJoinPay(request, env, url, rpc);
     // R-411: the update screen's What's new lines, from our own server (GitHub's India download edge failed).

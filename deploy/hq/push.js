@@ -176,6 +176,26 @@ export function fcmHelpReplyMessage(feedbackId, token) {
   };
 }
 
+/** R-1245: the longest text of an HQ alert (alarmPhones.js, the words of every alarm). */
+export const HQ_LINE_MAX = 120;
+
+/**
+ * R-1245: an alarm of HQ on the owner's own phone, through the member app (appPhone.js). The shape of the help reply, on the
+ * same channel (it rings and pops up). NO route: a tap opens the app and no page of it, so the text ends with "Open HQ.".
+ * PURE.
+ */
+export function fcmHqMessage(words, token, tag = 'hq-alarm') {
+  const text = line(String(words).slice(0, HQ_LINE_MAX));
+  const body = { kind: 'gym-message', push: 'hq_alarm' };
+  return {
+    message: {
+      token,
+      data: { title: 'MettleUp HQ', message: `${text} Open HQ.`, channelId: CHANNEL_ID, tag: String(tag).slice(0, 80), body: JSON.stringify(body), push: body.push },
+      android: { priority: 'HIGH', ttl: '86400s' },
+    },
+  };
+}
+
 /**
  * Send one message to one phone now (HQ's help reply). Never throws.
  * -> 'sent' | 'dead' | 'retry' | 'auth' | 'no-secret' | 'google'

@@ -100,9 +100,10 @@ function forgetBoardChoice(): void {
   usePhonePrefs.getState().setMateSharePending(false);
 }
 
-function lostKey(err: GymError): boolean {
+/** `told`: she read it on the page already, so no words are kept and no pop-up says it again. */
+function lostKey(err: GymError, told = false): boolean {
   if (err.kind !== 'BAD_KEY') return false;
-  useGymShop.getState().unlink(UNLINKED_TEXT);
+  useGymShop.getState().unlink(told ? null : UNLINKED_TEXT);
   forgetBoardChoice();
   // C6-15: the gym's messages go with the link (they were kept, hidden, on the phone).
   useGymInbox.getState().clear();
@@ -120,10 +121,11 @@ function lostKey(err: GymError): boolean {
  * lets that gym go, with the same steps as every other gym call. A late answer of an old gym never removes a new one:
  * nothing happens when the present link holds another key. No workout is deleted. As every other gym call, it then looks
  * in the background whether her account is gone too (cloud/deadAccountLook; a caller that must know waits for that look).
+ * `told`: she leaves the "no longer joined" card, so the "No longer in <gym>" pop-up would only repeat it.
  */
-export function gymLetGo(key: string | null): void {
+export function gymLetGo(key: string | null, told = false): void {
   if (!key || useGymShop.getState().link?.memberKey !== key) return;
-  lostKey({ kind: 'BAD_KEY' });
+  lostKey({ kind: 'BAD_KEY' }, told);
 }
 
 /**

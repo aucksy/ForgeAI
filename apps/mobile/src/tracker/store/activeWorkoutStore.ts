@@ -71,7 +71,8 @@ import { buildEditDraft, previousExcludingSession } from '@/tracker/services/edi
 import type { ExerciseKinds, PreviousByExercise } from '@/tracker/services/editDraft';
 import { computeEditedTiming, dayDeltaMs } from '@/tracker/services/sessionTiming';
 import { NO_PAUSE, pauseAt, pauseFromDraft, resumeAt, savedEnd, type PauseSpan } from '@/tracker/services/workoutPause';
-import { reconcilePrsForExercises } from '@/tracker/services/prRebuild';
+import { withPresentMedia } from '@/tracker/services/photoPaths';
+import { rebuildRecordsSoon, withRecordsNote } from '@/tracker/services/prRebuild';
 import { checkMinutes, checkStartTime } from '@/tracker/services/editFields';
 import { correctionRows, draftToRichSets, hasWorkingSet, isCommittable } from '@/tracker/services/draftSets';
 import { cardsToRestore, readRemembered, rememberFromCards, withoutPrefill, writeRemembered } from '@/tracker/services/emptyWorkoutMemory';
@@ -2270,10 +2271,10 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     if (draftTimer) clearTimeout(draftTimer);
     draftTimer = null;
     try {
-      const id = await enqueueWrite(async () => {
+      const { id, recordsDone } = await enqueueWrite(async () => {
         await keepUnreadDraft();
         let made = '';
-        await getDb().withTransactionAsync(async () => {
+        const done = await withRecordsNote(() => getDb().withTransactionAsync(async () => {
           const session = await createSession({
             dateISO: timing.dateISO,
             dayType: s.dayType,
@@ -2292,16 +2293,13 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           ]);
           await addSetsWithMeta(session.id, flat);
           await setMeta(DRAFT_KEY, '');
-        });
+        }));
         endDraftInJob();
-        return made;
+        return { id: made, recordsDone: done };
       });
-      let reconciled = true;
-      try {
-        await enqueueWrite(() => reconcilePrsForExercises([...new Set(flat.filter((f) => !f.isWarmup).map((f) => f.exerciseId))]));
-      } catch {
-        reconciled = false;
-      }
+      // Never throws: what fails, or is stopped by a close of the app, is worked out later (the outbox).
+      const reconciled = await rebuildRecordsSoon(flat.filter((f) => !f.isWarmup).map((f) => f.exerciseId));
+      await recordsDone();
       set({
         active: false,
         committing: false,
@@ -2435,7 +2433,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             previousFrom: snap.previousFrom ?? null,
             easyWeek: snap.easyWeek === true,
             // LW-26: a draft saved by an older version may hold a superset of one.
-            exercises: tidySupersets(snap.exercises),
+            // R-1152: an own exercise photo is looked for in the app's present folder.
+            exercises: tidySupersets(withPresentMedia(snap.exercises)),
             // Pre-W4 drafts have none of these — they restore as a new workout.
             editingSessionId: snap.editingSessionId ?? null,
             editDateISO: snap.dateISO ?? null,
@@ -3412,10 +3411,11 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         // DS-04 / LW-08: the transaction AND the store reset run as ONE job in the app-wide
         // write queue. No other transaction can interleave, and a draft write asked for
         // during the save (a tick while it spins) runs after it and finds the workout ended.
-        const sessionId = await enqueueWrite(async () => {
+        const { sessionId, recordsDone } = await enqueueWrite(async () => {
         await keepUnreadDraft();
         let id = '';
-        await getDb().withTransactionAsync(async () => {
+        // R-1132: with an exercise whose records count from a day, a note to work its records out stands before the save.
+        const done = await withRecordsNote(() => getDb().withTransactionAsync(async () => {
           const session = await createSession({
             dateISO,
             dayType: s.dayType,
@@ -3439,7 +3439,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
             await getDb().runAsync('DELETE FROM personal_records WHERE session_id = ?', [session.id]);
           }
           await setMeta(DRAFT_KEY, '');
-        });
+        }), flat.filter((f) => !f.isWarmup).map((f) => f.exerciseId));
         endDraftInJob();
         // R-436: a finished empty workout is remembered for the next one (never a discarded one,
         // never a routine's). A failed write never fails the saved workout.
@@ -3468,11 +3468,11 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           ...NO_PAUSE,
           ...NOT_EMPTY,
         });
-        return id;
+        return { sessionId: id, recordsDone: done };
         });
         clearAllSaveProblems();
-        // v0.27.0: Health Connect, widgets and reminders follow (quiet, never in the way).
-        void phoneAfterWorkout(sessionId);
+        // v0.27.0: Health Connect, widgets and reminders follow (quiet, never in the way). It ends the records note too.
+        void phoneAfterWorkout(sessionId, recordsDone);
         return sessionId;
       } catch (e) {
         set({ committing: false }); // let the user retry; the workout stays open

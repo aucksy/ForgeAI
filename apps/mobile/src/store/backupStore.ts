@@ -6,10 +6,11 @@ import { create } from 'zustand';
 import type { SettingsBlob } from '@/backup/backupFormat';
 import { deviceBackupIo } from '@/backup/backupIo';
 import { openBackup, type OpenedBackup } from '@/backup/backupOpen';
-import { restoreBackup, restoreRoomShort } from '@/backup/backupRestore';
+import { addedByRun, forgetAddedByRun, putBackRefilled, restoreBackup, restoreRoomShort, stopIfRestoring, type RefilledPhoto } from '@/backup/backupRestore';
 import { saveBackupZip } from '@/backup/backupSave';
 import { deviceSettingsIo } from '@/backup/backupSettings';
 import { noSpaceText, SAVE_EMPTY } from '@/backup/backupText';
+import { UNDO_RESTORE_TTL_MS } from '@/backup/restoreLeftovers';
 import {
   downloadNewestBackup,
   DriveError,
@@ -31,12 +32,15 @@ import {
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark, PhoneErasedError, stopIfErased } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
+import { uuid } from '@/lib/uuid';
 import { clearDemoFlag } from '@/onboarding/db/dataActions';
 import { RESTORE_COPY_FILE } from '@/onboarding/eraseList';
 import { readDemoMeta, writeDemoMeta } from '@/onboarding/db/importSafety';
 import { forgetCatalogSync, resyncExerciseCatalog } from '@/tracker/catalog/catalogSync';
 import { clearMissingExerciseMedia } from '@/tracker/services/exerciseMedia';
+import { presentDocDir, rebasePath } from '@/tracker/services/photoPaths';
 import { useSettings } from '@/store/settingsStore';
 import { countWorkouts } from '@/tracker/services/historyExport';
 
@@ -72,8 +76,47 @@ function safetyUri(): string | null {
   return dir ? `${dir}${RESTORE_COPY_FILE}` : null;
 }
 
-/** How long "Undo the last restore" stays offered. */
-export const UNDO_RESTORE_TTL_MS = 24 * 60 * 60 * 1000;
+/** How long "Undo the last restore" stays offered (its home: the start-up check of leftovers asks for it too). */
+export { UNDO_RESTORE_TTL_MS };
+
+/** R-123: what a restore of a backup FILE added beside the database. */
+export interface AddedByRestore {
+  photoRows: { progress: string[]; workout: string[]; exercise: string[] };
+  /** The picture files it added; never one that filled a row of this phone. */
+  files: string[];
+  /** R-1153: rows of this phone that got their picture back; the undo keeps them. Absent in an older copy. */
+  refilled?: RefilledPhoto[];
+  settings: SettingsBlob | null;
+}
+
+/**
+ * R-1153: a restore that was tried again, seen as one: the undo goes back to before the FIRST try. A row that both tries
+ * filled counts from the address before the first; a row that the first try ADDED goes with the undo, so its newer file
+ * goes too. PURE.
+ */
+export function joinAdded(first: AddedByRestore, second: AddedByRestore): AddedByRestore {
+  const both = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
+  const files = both(first.files, second.files);
+  const refilled = new Map((first.refilled ?? []).map((x) => [`${x.kind} ${x.id}`, x]));
+  for (const x of second.refilled ?? []) {
+    const key = `${x.kind} ${x.id}`;
+    const old = refilled.get(key);
+    if (old) refilled.set(key, { ...x, before: old.before });
+    else if (first.files.includes(x.before)) files.push(x.uri);
+    else refilled.set(key, x);
+  }
+  const kept = new Set([...refilled.values()].map((x) => x.uri));
+  return {
+    photoRows: {
+      progress: both(first.photoRows.progress, second.photoRows.progress),
+      workout: both(first.photoRows.workout, second.photoRows.workout),
+      exercise: both(first.photoRows.exercise, second.photoRows.exercise),
+    },
+    files: files.filter((f) => !kept.has(f)),
+    refilled: [...refilled.values()],
+    settings: first.settings,
+  };
+}
 
 interface SafetyFile {
   kind: 'forgeai-before-restore';
@@ -89,7 +132,21 @@ interface SafetyFile {
    * files, the settings it replaced), so Undo takes those away again too. Absent for a database-only
    * restore.
    */
-  added?: { photoRows: { progress: string[]; workout: string[]; exercise: string[] }; files: string[]; settings: SettingsBlob | null };
+  added?: AddedByRestore;
+  /** R-1153: the id of the restore this copy was last written for. */
+  run?: string;
+  /** The restore that `added` holds last. Another than `run`: that one ended before it could be told here. */
+  addedRun?: string;
+}
+
+/**
+ * R-1153: all that the restore of this copy added. The app may have closed right after the data was in, before the copy was
+ * told: then the restore's own transaction kept it (`addedByRun`). Throws when that cannot be read.
+ */
+async function allAdded(file: SafetyFile): Promise<AddedByRestore | undefined> {
+  const late = file.run && file.run !== file.addedRun ? await addedByRun(file.run) : null;
+  if (!late) return file.added;
+  return file.added ? joinAdded(file.added, late) : late;
 }
 
 /** Has the copy expired? PURE. */
@@ -200,6 +257,14 @@ async function rerunRepairs(): Promise<void> {
 }
 
 /**
+ * R-1152: the data that came back holds the photo addresses of its own day. They are put right, then exercise photos that
+ * are not on this phone are cleared. A failure is logged: nothing is cleared, and the next start puts the addresses right.
+ */
+async function tidyPhotoPaths(): Promise<void> {
+  await clearMissingExerciseMedia().catch((e: unknown) => console.warn('[ForgeErr] restore: the photo addresses were not put right', e));
+}
+
+/**
  * After a restore: take the demo badge off, run the repairs, re-link the library, clear media paths that aren't here.
  * R-1132: `mark` = the restore's; after an erase the steps left are not for this phone.
  */
@@ -213,13 +278,13 @@ async function afterReplace(mark: number): Promise<void> {
   // record fixes: those order workouts by their start.
   await import('@/tracker/services/importClockRepair')
     .then((m) => m.repairImportedClockTimes())
-    .catch(() => 0); // quiet: the mark stays clear, so the next start repairs them
+    .catch((e: unknown) => console.warn('[ForgeErr] start-up repair: imported times failed (tries again next start)', e)); // the mark stays clear
   stopIfErased(mark);
   await rerunRepairs();
   stopIfErased(mark);
   await resyncExerciseCatalog(false).catch(() => undefined);
   stopIfErased(mark);
-  await clearMissingExerciseMedia().catch(() => undefined);
+  await tidyPhotoPaths();
 }
 
 /**
@@ -235,10 +300,15 @@ async function undoAdded(added: NonNullable<SafetyFile['added']>, mark: number):
   await enqueueWrite(async () => {
     stopIfErased(mark);
     const db = getDb();
-    for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
-    for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    await inOneStep(async () => {
+      for (const id of added.photoRows.progress) await db.runAsync('DELETE FROM progress_photos WHERE id = ?', [id]);
+      for (const id of added.photoRows.workout) await db.runAsync('DELETE FROM workout_photos WHERE id = ?', [id]);
+    });
   });
-  for (const f of added.files) deviceBackupIo.remove(f);
+  // R-1153: the rows of before are back; those whose picture was gone name the picture that the file brought.
+  await putBackRefilled(deviceBackupIo, added.refilled ?? [], mark);
+  // R-1152: the app's folder may have moved since the restore; the files moved with it.
+  for (const f of added.files) deviceBackupIo.remove(rebasePath(f, presentDocDir()));
   if (added.settings) await deviceSettingsIo.apply(added.settings, { mark }).catch((e: unknown) => console.warn('[ForgeErr] undo restore: settings not all put back', e));
 }
 
@@ -407,6 +477,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
   restoreFound: async () => {
     const found = get().found;
     if (!found) return false; // already applied / cleared — caller must not claim success
+    stopIfRestoring(); // R-1153: before the undo copy: one written now would hold a phone that is half restored
     set({ busy: true });
     const mark = eraseMark();
     try {
@@ -422,19 +493,21 @@ export const useBackup = create<BackupState>()((set, get) => ({
         const short = await restoreRoomShort(deviceBackupIo, found.file, 'replace');
         if (short) throw new PlainError(noSpaceText(short.needBytes, short.freeBytes));
       }
+      const run = uuid();
       try {
         // The retry of a restore whose tidy-up failed: the copy from before it stays (only the
         // workouts it brings in are updated) — unless the member has saved a workout since.
         const kept = untidyRestore ? await readSafetyFile() : null;
         const copy: SafetyFile =
           kept && (await countNewerWorkouts(kept.restoredSessionIds ?? [])) === 0
-            ? { ...kept, restoredSessionIds }
+            ? { ...kept, restoredSessionIds, added: await allAdded(kept), addedRun: kept.run, run }
             : {
                 kind: 'forgeai-before-restore',
                 savedAt: Date.now(),
                 snapshot: await exportSnapshot(),
                 meta: await readDemoMeta(),
                 restoredSessionIds,
+                run,
               };
         await writeSafetyFile(uri, copy, mark);
       } catch (e) {
@@ -454,14 +527,16 @@ export const useBackup = create<BackupState>()((set, get) => ({
       } else if (found.file) {
         // R-123: the backup FILE (the same restore as "Restore from a backup": photos, settings and
         // records too). What it adds beside the database goes into the safety copy, for Undo.
-        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo, mark });
+        const r = await restoreBackup(deviceBackupIo, found.file, 'replace', { settings: deviceSettingsIo, mark, undoRun: run });
         if (r.kind === 'no-space') throw new PlainError(noSpaceText(r.needBytes, r.freeBytes));
         const kept = await readSafetyFile();
         if (kept) {
-          const withAdded: SafetyFile = { ...kept, added: { photoRows: r.undo.photoRows, files: r.undo.files, settings: r.undo.settings } };
-          await writeSafetyFile(uri, withAdded, mark).catch((e: unknown) => {
+          const now: AddedByRestore = { photoRows: r.undo.photoRows, files: r.undo.files, refilled: r.undo.refilled, settings: r.undo.settings };
+          // The copy holds what a first try added only when this is its second try (a fresh copy has nothing yet).
+          const withAdded: SafetyFile = { ...kept, added: kept.added ? joinAdded(kept.added, now) : now, addedRun: run };
+          await writeSafetyFile(uri, withAdded, mark).then(forgetAddedByRun, (e: unknown) => {
             if (e instanceof PhoneErasedError) throw e;
-            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy', e);
+            console.warn('[ForgeErr] restore: the photos and settings it added are not in the undo copy (they stay in the database)', e);
           });
         }
         deviceBackupIo.remove(found.file.uri);
@@ -500,6 +575,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
   undoRestore: async () => {
     const uri = safetyUri();
     if (!uri) return false;
+    stopIfRestoring();
     set({ busy: true });
     const mark = eraseMark();
     try {
@@ -509,6 +585,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
         return false;
       }
       const env = parseSnapshot(file.snapshot);
+      const added = await allAdded(file); // before anything changes: not readable = no undo now
       await forgetCatalogSync().catch(() => undefined);
       // The data and its demo flags in ONE queued transaction: what was a demo is a demo again.
       await enqueueWrite(() =>
@@ -518,15 +595,16 @@ export const useBackup = create<BackupState>()((set, get) => ({
           await writeDemoMeta(tx, file.meta ?? {});
         }),
       );
-      if (file.added) {
+      if (added) {
         // R-123: the photos and settings a backup file brought in go too.
-        await undoAdded(file.added, mark);
+        await undoAdded(added, mark);
       }
       stopIfErased(mark);
       const demo = (file.meta?.demo_data ?? null) === '1';
       await resyncExerciseCatalog(demo).catch(() => undefined);
-      await clearMissingExerciseMedia().catch(() => undefined);
+      await tidyPhotoPaths();
       await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+      await forgetAddedByRun();
       untidyRestore = false;
       set({ canUndoRestore: false });
       return true;

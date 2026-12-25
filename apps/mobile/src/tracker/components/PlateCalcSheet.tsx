@@ -208,7 +208,7 @@ export function PlateCalcSheet({
                     }}
                   >
                     <Text style={{ fontFamily: type.monoBold, fontSize: type.size.body, color: color.accentBright }}>
-                      {showW(p, units)}
+                      {showW(p, units, 2)}
                     </Text>
                   </View>
                 ))}
@@ -224,7 +224,7 @@ export function PlateCalcSheet({
                   ? `The bar alone is ${showW(result.barKg, units)} ${unit} (target ${showW(result.targetKg, units)} ${unit})`
                   : `Can't make ${showW(result.targetKg, units)} ${unit} with your plates. Shown: ${showW(result.achievableKg, units)} ${unit}.`}
                 {result.higherKg != null && result.higherPerSide
-                  ? ` Next up: ${showW(result.higherKg, units)} ${unit} (${result.higherPerSide.map((p) => showW(p, units)).join(' + ')} a side).`
+                  ? ` Next up: ${showW(result.higherKg, units)} ${unit} (${result.higherPerSide.map((p) => showW(p, units, 2)).join(' + ')} a side).`
                   : ''}
               </Text>
             ) : (

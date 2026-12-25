@@ -71,6 +71,8 @@ appId: com.mettleup.app
 # NEGATIVE: the code request must not end in the offline words (the app still in front with them = a real failure).
 # in-view: the form's error line sits right above the button the flow just tapped
 - assertNotVisible: '^No internet[.] Connect and try again[.]$'
+# in-view: the same error line
+- assertNotVisible: '^MettleUp did not answer[.] Try again in a few minutes[.]$'
 # Back from "WhatsApp" (Safari): the app comes to the front again.
 - pressKey: Home
 - launchApp:

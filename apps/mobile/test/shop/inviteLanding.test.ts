@@ -213,7 +213,7 @@ describe('InviteScreen.tsx (source: no screen renderer in these tests)', () => {
     expect(S).toMatch(/end === 'gymTab'\) \{[\s\S]{0,200}clearJoined\(\);[\s\S]{0,80}requestGymSection\('gym'\);[\s\S]{0,80}router\.replace\('\/shop'\)/);
     // The spinner stays while the dead account is forgotten, so she never types in a form that is drawn again; an answer
     // that comes when she left, or joined another gym, lets no gym go.
-    expect(S).toMatch(/end === 'joinAgain'\) \{[\s\S]{0,200}setOpening\(true\);\s*try \{\s*[^\n]*\s*await lookForDeadAccount\(\);\s*if \(!stillHere\(\)\) return;[\s\S]{0,160}gymLetGo\(key\);\s*clearJoined\(\);\s*\} finally \{\s*setOpening\(false\);/);
+    expect(S).toMatch(/end === 'joinAgain'\) \{[\s\S]{0,200}setOpening\(true\);\s*try \{\s*[^\n]*\s*await lookForDeadAccount\(\);\s*if \(!stillHere\(\)\) return;[\s\S]{0,160}gymLetGo\(key, true\);\s*clearJoined\(\);\s*\} finally \{\s*setOpening\(false\);/);
   });
   it('b: the page finishes its own code; the finished join too', () => {
     expect(S).toContain('finishInvite(code)');

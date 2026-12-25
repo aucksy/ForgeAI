@@ -197,7 +197,7 @@ jobs:
           WEAR_CODE: ${{ steps.version.outputs.wear_code }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease :app:bundleRelease :wear:bundleRelease -PwithWear=true \
+          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease :app:bundleRelease :wear:bundleRelease -PwithWear=true \
             -PappVersionName="$VERSION_NAME" \
             -PappVersionCode="$VERSION_CODE" \
             -PwearVersionCode="$WEAR_CODE" \

@@ -10,9 +10,11 @@
  * 2017 / 2021). So: three jump sizes with the middle one recommended, and the member's own goal
  * as the recommended rep range.
  */
+import type { UnitSystem } from '@/lib/units';
 import type { StuckChoice, WeightJump } from '../engine/progression';
 import type { RepRangeChoice } from '../engine/repRanges';
-import type { MachineStep } from '../engine/weightLadder';
+import { machineStepKg, type MachineStep } from '../engine/weightLadder';
+import { weightStepShown } from './setEntry';
 
 export interface PrefChoice<T extends string> {
   value: T;
@@ -72,6 +74,13 @@ export const MACHINE_STEP_HELP = "How much the weight goes up on your gym's mach
 /** Said under the choices: what the app does with it, and what it leaves alone. */
 export const MACHINE_STEP_WHY = 'The app then suggests only weights your machines and cables really have. Barbells and dumbbells keep their own steps.';
 
+/**
+ * R-1145: the same place while the app is in pounds. The choice counts there as the nearest pound step, for the buttons,
+ * the warm-up sets and the watch (lib/memberStep.ts); the suggested weights use the chosen step in kilograms only.
+ */
+export const MACHINE_STEP_WHY_POUNDS =
+  'In pounds, 2.5 kg counts as 5 lb and 5 kg counts as 10 lb for the + and − buttons and the warm-up sets. The suggested weights follow the weights you log. Barbells and dumbbells keep their own steps.';
+
 /** The line under "Rep range" (the row and the sheet). */
 export const REP_RANGE_HELP = 'Muscle grows in any of these if you finish close to your limit. Strength likes fewer reps.';
 /** Said once in the sheet (review fix): what "Match my goal" and the other choices do to a routine's ranges. */
@@ -85,4 +94,11 @@ export function choiceLabel<T extends string>(choices: readonly PrefChoice<T>[],
 /** The chosen value's one plain line (shown under the row; the longer why lives in the sheet). PURE. */
 export function choiceDetail<T extends string>(choices: readonly PrefChoice<T>[], value: T): string {
   return (choices.find((c) => c.value === value) ?? choices[0]).detail;
+}
+
+/** R-1145: the line of the row "Machine and cable steps", in the member's own unit. PURE. */
+export function machineStepLine(step: MachineStep, units: UnitSystem): string {
+  const kg = machineStepKg(step);
+  if (units !== 'imperial' || kg == null) return choiceDetail(MACHINE_STEP_CHOICES, step);
+  return `In pounds, the + and − buttons and the warm-up sets use steps of ${weightStepShown(kg, units)} lb on machines and cables.`;
 }

@@ -2,20 +2,19 @@
  * Pounds and miles on the screens (v0.27.0). PURE — the small conversions the screens share for
  * what a member TYPES and what a cell SHOWS. Everything stays stored metric (kg, metres, cm).
  *
- * Metric output is byte-identical to before: `showW(kg)` is exactly `trimNum(kg)` under "kg, km",
- * and the typed-weight round trip under "kg, km" is the old `String(kg)` / `parseFloat(text)`.
+ * A-32 (R-1147): `showW` is the one weight rule, `wNum` (up to 2 decimals in kilos, 1 in pounds). Under "kg, km" a
+ * typed weight is stored exactly as typed; the box shows at most 2 decimals of a stored one.
  */
-import { trimNum } from '@/lib/format';
-import { displayUnits, kgToShown, shownToKg, weightUnitOf } from '@/lib/units';
+import { displayUnits, shownToKg, weightUnitOf, wNum } from '@/lib/units';
 import type { UnitSystem } from '@/lib/units';
 
-/** Stored kg → "62.5" / "137.8" (at most `dp` decimals). Metric = trimNum(kg, dp). */
-export function showW(kg: number, u: UnitSystem = displayUnits(), dp = 1): string {
-  return trimNum(kgToShown(kg, u), dp);
+/** Stored kg → "61.25" / "137.8": `wNum`'s rule, or at most `dp` decimals (a plate 2, body weight and an estimate 1). */
+export function showW(kg: number, u: UnitSystem = displayUnits(), dp?: number): string {
+  return wNum(kg, u, dp);
 }
 
-/** Stored kg → "62.5 kg" / "137.8 lb". */
-export function showWU(kg: number, u: UnitSystem = displayUnits(), dp = 1): string {
+/** Stored kg → "61.25 kg" / "137.8 lb". */
+export function showWU(kg: number, u: UnitSystem = displayUnits(), dp?: number): string {
   return `${showW(kg, u, dp)} ${weightUnitOf(u)}`;
 }
 
@@ -69,11 +68,10 @@ export function typedToKg(text: string, u: UnitSystem = displayUnits()): number 
   return u === 'imperial' ? shownToKg(v, u) : v;
 }
 
-/** Stored kg → the text put in a weight box. Metric: String(kg) as before; lb: to 0.1 lb. */
+/** Stored kg → the text put in a weight box: `wNum`'s rule (135 lb in kilos is "61.23"). The stored kg stays exact. */
 export function kgToTyped(kg: number | null, u: UnitSystem = displayUnits()): string {
   if (kg == null) return '';
-  if (u !== 'imperial') return String(kg);
-  return String(Math.round(kgToShown(kg, u) * 10) / 10);
+  return wNum(kg, u);
 }
 
 /**

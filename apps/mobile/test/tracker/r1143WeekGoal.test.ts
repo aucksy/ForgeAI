@@ -7,6 +7,7 @@ import path from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { GOAL_FROM_PLAN, weeklyGoalLine } from '@/components/settings/settingsLines';
 import type { OnboardingInput } from '@/onboarding/form';
 import { planDaysPerWeek, statedDaysPerWeek } from '@/tracker/services/planState';
 import type { FolderSettings } from '@/tracker/db/folderRepo';
@@ -15,7 +16,10 @@ import { bootRealApp, type RealDb } from '../helpers/realDb';
 vi.setConfig({ testTimeout: 30_000 });
 
 const mem = vi.hoisted(() => new Map<string, string>());
+// AsyncStorage and the phone's file package share one stub module (vitest.config.ts): both shapes here.
 vi.mock('@react-native-async-storage/async-storage', () => ({
+  documentDirectory: 'file:///docs/',
+  cacheDirectory: 'file:///cache/',
   default: {
     getItem: async (k: string) => mem.get(k) ?? null,
     setItem: async (k: string, v: string) => void mem.set(k, v),
@@ -92,6 +96,27 @@ describe('the days a week of a plan', () => {
   });
 });
 
+describe('Settings says where the number comes from', () => {
+  const read = (rel: string): string => readFileSync(path.resolve(__dirname, '../../src', rel), 'utf8').replace(/\r\n/g, '\n');
+
+  it('the Settings row reads the goal of the plan at each visit and hands it to its line', () => {
+    const page = read('app/settings/index.tsx');
+    const state = page.slice(page.indexOf('const readState = useCallback('), page.indexOf('useFocusEffect(\n'));
+    expect(state).toMatch(/readPlanGoal\(\)\s*\.then\(setPlanGoal\)\s*\.catch\(/);
+    expect(page).toContain('weeklyGoal: weeklyGoalLine(weeklyGoal, planGoal),');
+  });
+
+  it('the goal page shows the number of the plan, and one line about it only while there is no own goal', () => {
+    expect(GOAL_FROM_PLAN).toBe('This number comes from your plan. Pick your own number to replace it.');
+    const card = read('tracker/components/WorkoutPrefsCard.tsx');
+    expect(card).toContain('const goal = own ?? planGoal;');
+    // − and + start from the number that shows (stepWeeklyGoal itself: phase9Goals.test.ts).
+    expect(card).toContain('const next = stepWeeklyGoal(goal, by);');
+    expect(card).toContain('{weeklyGoal == null && planGoal != null ? <Text style={SECTION_LINE()}>{GOAL_FROM_PLAN}</Text> : null}');
+    expect(card).toContain('const lowest = own == null && (goal == null || goal === 1);');
+  });
+});
+
 describe('on the phone', () => {
   beforeEach(async () => {
     mem.clear();
@@ -103,6 +128,19 @@ describe('on the phone', () => {
   it('3 stated days and 2 routines: 3', async () => {
     await follow(2, { daysPerWeek: 3 });
     expect(await goalOfPlan()).toBe(3);
+  });
+
+  it('the Settings row: the plan, the own goal, the plan again, and "Off" with no plan', async () => {
+    const id = await follow(2, { daysPerWeek: 3 });
+    expect(weeklyGoalLine(null, await goalOfPlan())).toBe('From your plan: 3 a week');
+    expect(weeklyGoalLine(4, await goalOfPlan())).toBe('4 a week');
+    expect(weeklyGoalLine(null, await goalOfPlan())).toBe('From your plan: 3 a week');
+    const { unfollowFolder } = await import('@/tracker/db/folderRepo');
+    await unfollowFolder(id);
+    expect(weeklyGoalLine(null, await goalOfPlan())).toBe('Off');
+    // An own folder states no days: the Workout tab shows no goal, so "Off" is true.
+    await follow(2, {});
+    expect(weeklyGoalLine(null, await goalOfPlan())).toBe('Off');
   });
 
   it('a plan that states no days: no goal, with one routine or with seven', async () => {

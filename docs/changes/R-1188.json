@@ -1,0 +1,67 @@
+{
+  "id": "R-1188",
+  "title": "Sign-in to the gym panel: known devices",
+  "lane": "full",
+  "family": "sign-in",
+  "findings": [],
+  "approved_by": "his yes of 23 Dec 2026, 22:16 IST",
+  "status": "active",
+  "session_id": "",
+  "dark": false,
+  "file_boundary": [
+    "supabase/migrations/0193_known_devices.sql",
+    "supabase/tests/**",
+    "deploy/panel/**",
+    "deploy/hq/**",
+    "apps/hq/**",
+    "apps/dashboard/**",
+    "docs/legal/**",
+    "docs/changes/R-1188.json"
+  ],
+  "screens": [
+    "Sign-in",
+    "Forgot your PIN",
+    "Every panel page (one card at the top)",
+    "Accept the terms",
+    "Staff & sign-in",
+    "HQ gym page"
+  ],
+  "neighbour_screens": [
+    "Bell"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md, Impact map: every way to set a PIN or to open a login was listed and each one is closed or waits"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/new-pin-needs-known-device/design.md; the owner said yes to the build and to the HQ override on 23 Dec 2026, 22:16 IST"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/new-pin-needs-known-device/review.md: 3 critic rounds on 23 Dec 2026, every find answered in the plan"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0193_known_devices.sql, 0193_two_sign_ins.sql, test/crm/newPin.test.ts, apps/hq/test/logic.test.mjs, e2e/known-devices-uat.spec.mjs: the functions and the pages are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 4a2c804b5 on the main of 24 Dec 2026"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "fresh code review of 24 Dec 2026: one must and three shoulds, all repaired; five small finds go to the backlog. Design check of the finished build on 24 Dec 2026 with impeccable and ui-ux-pro-max on the real pictures (review.md, last table): both P1 repaired",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/new-pin-needs-known-device/verify.md: 64 scenarios, 53 pass, 11 partly, 0 without proof; runs 51538372165, 51545562154 and 51549154730. The live proof on the test gym follows after the deploy"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "Database step 0193 live 24 Dec 2026, 22:50 IST: 22 of 22 functions read back, RESULT PASS (218 checks, in two halves), 13 open sign-ins before and after, no test row left; gym panel version 6fe4273e (24 Dec 2026, 23:26 IST); HQ version dffaea52 (24 Dec 2026, 23:28 IST); his yes \"3A\" (24 Dec 2026, 09:19 IST)."
+    }
+  }
+}

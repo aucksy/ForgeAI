@@ -45,4 +45,11 @@ appId: com.mettleup.app
 - assertNotVisible: "^Keep your workouts on MettleUp$"
 - assertNotVisible: "Signed in"
 - takeScreenshot: rel-r942-03-backup-screen
+# R-1132 (D-14): the line about a full phone. The link signs the stand-in member in and names the storage as the reason.
+- openLink: "mettleup://qa-backup?room=show"
+# in-view: the first line under the title of the account card, at the top of the screen
+- extendedWaitUntil:
+    visible: "Your phone.s storage is full, so your newest changes are not saved.*"
+    timeout: 15000
+- takeScreenshot: rel-r947-storage-full
 - openLink: "mettleup://qa-backup?lost=0"

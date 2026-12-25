@@ -70,8 +70,12 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 - **THEN** the Reminders row in Settings says "Reminders on, but your phone blocks them"
 
 #### Scenario: only the rest alert is off
-- **WHEN** a member switched only the rest alert off in the phone's settings and starts a rest
-- **THEN** the workout shows the present "Alerts off" line, one time in this workout
+- **WHEN** an Android member switched only a rest alert off in the phone's settings and starts a rest
+- **THEN** the workout shows "One rest alert is off in your phone's settings." with "Turn on", one time in this workout, and a tap opens the phone's page of this alert
+
+#### Scenario: still works: all notifications are off in a workout
+- **WHEN** a member with all notifications of MettleUp off starts a rest
+- **THEN** the workout shows the "Alerts off" line as before, and "Turn on" opens the notification page of the app
 
 #### Scenario: iPhone lines do not change
 - **WHEN** an iPhone member opens Reminders or Settings

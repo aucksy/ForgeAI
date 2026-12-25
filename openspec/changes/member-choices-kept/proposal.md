@@ -20,7 +20,7 @@ Part A, many members each week:
 
 | # | Today | After |
 |---|---|---|
-| 1 | A member follows a ready 3-day plan and has no own weekly goal. The home-screen widget says "1 of 3", the Workout tab says nothing | Both say it: "This week: 1 of 3 workouts". When a plan does not say how many days a week, the Workout tab shows no goal, as today |
+| 1 | A member follows a ready 3-day plan and has no own weekly goal. The home-screen widget says "1 of 3", the Workout tab says nothing | Both say it: "This week: 1 of 3 workouts". When a plan does not say how many days a week, the Workout tab shows no goal, as today. Settings then says "From your plan: 3 a week", not "Off" |
 | 2 | The AI coach knows the workouts of the week, but not the goal | The coach knows the goal and the days done, the same two numbers as on the Workout tab |
 | 3 | A member taps "Start records fresh". The phone shows new records, the trainer's "New best" line does not | The trainer sees the same "Heaviest weight" records as the phone. A new member's bests show sooner, from the second workout with an exercise |
 

@@ -332,6 +332,13 @@ export function failedRead(r: { error: GymError; unreached?: boolean }): 'offlin
   return r.error.kind === 'offline' && r.unreached === true ? 'offline' : 'noAnswer';
 }
 
+/** Why a message or a question was not confirmed. 'unsure' = a refusal that this app does not know, a server fault or an answer that it cannot read. PURE. */
+export type SendMiss = 'offline' | 'noAnswer' | 'unsure';
+export function failedSend(r: { error: GymError; unreached?: boolean }): SendMiss {
+  if (failedRead(r) === 'offline') return 'offline';
+  return r.error.kind === 'timeout' || r.error.kind === 'offline' ? 'noAnswer' : 'unsure';
+}
+
 const OFFLINE = "No internet. Try again when you're online.";
 const SLOW = "The gym didn't answer. Try again in a moment.";
 

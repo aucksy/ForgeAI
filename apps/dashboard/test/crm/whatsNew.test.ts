@@ -169,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // F444 (iphone-gym-alerts): owners' replies and offers reach iPhones; waits for the HQ deploy and the iPhone release.
       'pending-iphone-gym-alerts',
+      // R-1181 (F484): the receipt's private link; waits for 0177 and the deploy that ships it.
+      'pending-receipt-link',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
@@ -282,11 +284,15 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
 });
 
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
-  it('says one line for each change, and no word of it still waits', () => {
+  it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
+    // By id, not by place: F444's 2026-12-25 stands on top now.
+    const ids = ADMIN_NEWS.map((e) => e.id);
+    expect(ids.indexOf('2026-12-24c')).toBe(ids.indexOf('2026-12-24d') + 1);
+    expect(newsOf('2026-12-24d').lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
     const entry = newsOf('2026-12-24c');
     expect(entry.id).toBe('2026-12-24c');
-    expect(entry.lines).toHaveLength(3);
-    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
+    expect(entry.lines).toHaveLength(4);
+    for (const [i, fact] of ['opens the next request to join', 'one alert, not two', 'ask us to call you', 'Aadhaar numbers in Hindi digits'].entries()) expect(entry.lines[i].text, fact).toContain(fact);
     const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
     expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
   });
@@ -310,8 +316,9 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24c', '2026-12-24b']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24c']);
+    // Four came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
   });
 });
 

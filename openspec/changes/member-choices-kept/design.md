@@ -65,7 +65,8 @@ export async function readPlanGoal(): Promise<number | null> {
 - The Workout tab reads `readPlanGoal` where it reads `getPlanNow` (on focus, with the same retry) and passes `weeklyGoal ?? planGoal`. A failed read means no goal line, as today.
 - One count for both: the coach gets the same two numbers as the Workout tab, in one field `weekGoal: { goal, daysDone }`. `goal` is the own goal, else `readPlanGoal()`. `daysDone` is `getWorkoutCounts(todayISO()).daysThisWeek` (src/tracker/services/upNextService.ts). No goal, or one of the two reads failed: `weekGoal: null`. `workoutsThisWeek` stays as it is: two workouts on one day are 2 workouts and 1 day.
 - The words stay: "This week: 1 of 3 workouts". No plan and no goal: no line, as today.
-- The setting "Weekly goal" and the week card on Charts stay as they are: they speak of the goal that the member typed.
+- Settings says where the number comes from (review of 24 Dec 2026). With no own goal and a plan that states its days, the row "Weekly goal" says "From your plan: 3 a week" (`weeklyGoalLine(goal, planGoal)` in settingsLines.ts). The Weekly goal page shows 3 and the line "This number comes from your plan. Pick your own number to replace it."; minus and plus start from 3. Both read `readPlanGoal` at each visit. "Off" stays for a member with no own goal and no such plan. Nothing new is stored.
+- The week card on Charts stays as it is: it speaks of the goal that the member typed.
 
 ## Part B: one answer about a muscle
 

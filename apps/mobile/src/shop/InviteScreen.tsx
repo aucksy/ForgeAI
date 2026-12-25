@@ -426,7 +426,7 @@ export function InviteScreen() {
         await lookForDeadAccount();
         if (!stillHere()) return;
         // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
-        gymLetGo(key);
+        gymLetGo(key, true);
         clearJoined();
       } finally {
         setOpening(false);

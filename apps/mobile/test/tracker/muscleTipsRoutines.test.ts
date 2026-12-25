@@ -486,7 +486,7 @@ describe('R-492: "Smart suggestion" and the (i) "Why we suggest this"', () => {
     expect(w.change).toBe(
       'Nothing changes unless you tap Add or Swap. Add puts 3 sets of Seated Leg Curl at the end of your Legs routine. Swap puts Seated Leg Curl in place of Leg Extension, with the same sets. You can undo either one right after.',
     );
-    expect(w.off).toBe('You can turn these suggestions off in Settings → "Muscle tips".');
+    expect(w.off).toBe('You can turn these suggestions off in Settings → "More workout choices" → "Muscle tips".');
   });
 
   it('tip 1 (no calf exercise): no Swap words; one routine reads as one', () => {

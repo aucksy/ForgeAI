@@ -69,7 +69,7 @@ import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { VerifyTapButton } from './VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from './WaCheckWaiting';
-import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step =
@@ -412,24 +412,28 @@ export function WelcomePhone({
       {formShown ? (
         <Card style={{ gap: space.sm }}>
           <Text style={label}>{SIGN_IN.phoneLabel}</Text>
-          <TextInput
-            value={phone}
-            editable={!wait}
-            onChangeText={(t) => {
-              if (wait) return;
-              // R-580: the keyboard's own-number suggestion ("+91 98765 43210") becomes the 10 digits. No
-              // maxLength: it cut a long autofill before this line saw it; mobileInput is the limit.
-              setPhone(mobileInput(phone, t));
-              setError(null);
-            }}
-            {...phoneBoxProps()}
-            inputAccessoryViewID={Platform.OS === 'ios' ? doneBarId('welcome-phone') : undefined}
-            placeholder={SIGN_IN.phoneHint}
-            placeholderTextColor={color.inkFaint}
-            accessibilityLabel={SIGN_IN.phoneLabel}
-            testID="welcome-phone-number"
-            style={inputStyle()}
-          />
+          <WithPadDone screen="welcome-phone">
+            {(barId) => (
+              <TextInput
+                value={phone}
+                editable={!wait}
+                onChangeText={(t) => {
+                  if (wait) return;
+                  // R-580: the keyboard's own-number suggestion ("+91 98765 43210") becomes the 10 digits. No
+                  // maxLength: it cut a long autofill before this line saw it; mobileInput is the limit.
+                  setPhone(mobileInput(phone, t));
+                  setError(null);
+                }}
+                {...phoneBoxProps()}
+                inputAccessoryViewID={barId}
+                placeholder={SIGN_IN.phoneHint}
+                placeholderTextColor={color.inkFaint}
+                accessibilityLabel={SIGN_IN.phoneLabel}
+                testID="welcome-phone-number"
+                style={inputStyle()}
+              />
+            )}
+          </WithPadDone>
           <Text style={[label, { paddingTop: space.xs }]}>{SIGN_IN.nameLabel}</Text>
           <TextInput
             value={name}
@@ -480,7 +484,6 @@ export function WelcomePhone({
           <Text style={small}>{SIGN_IN.how}</Text>
           <Text style={small}>{SIGN_IN.privacy}</Text>
           <GhostButton label={SIGN_IN.skip} onPress={onSkip} />
-          <NumberPadDone id={doneBarId('welcome-phone')} />
         </Card>
       ) : null}
 

@@ -73,9 +73,17 @@ The Workout tab and the coach SHALL use the member's own goal, else the days a w
 - **WHEN** the member sets 4 as the weekly goal
 - **THEN** Up next says "of 4 workouts", and with the goal off again it follows the plan
 
+#### Scenario: Settings says that the number comes from the plan
+- **WHEN** a member with no own goal follows a plan that states 3 days a week and opens Settings
+- **THEN** the row "Weekly goal" says "From your plan: 3 a week", and its page shows 3 and says "This number comes from your plan. Pick your own number to replace it."
+
+#### Scenario: a picked number replaces the number of the plan
+- **WHEN** this member taps plus on the Weekly goal page
+- **THEN** the own goal is 4, the line about the plan is gone, and Settings says "4 a week"
+
 #### Scenario: no plan and no goal
 - **WHEN** a member has neither
-- **THEN** no goal line shows and the coach gets no goal
+- **THEN** no goal line shows, Settings says "Off", and the coach gets no goal
 
 #### Scenario: still works: the widget's goal
 - **WHEN** the widget is on the home screen

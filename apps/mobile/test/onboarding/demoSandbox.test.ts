@@ -166,16 +166,15 @@ describe('IM-05: the way back from Replace', () => {
 describe('HI-12: a delete is never "failed" when it worked', () => {
   const deps = (over: Partial<DeleteDeps>): DeleteDeps => ({
     exerciseIds: async () => ['e1'],
-    deleteSession: async () => undefined,
+    deleteSession: async () => ({ recordsCatchUp: false }),
     stillThere: async () => false,
     afterDelete: async () => undefined,
-    reconcile: async () => undefined,
     ...over,
   });
 
   it('a record reconcile that throws after the delete is "deleted, records catch up"', async () => {
     const afterDelete = vi.fn(async () => undefined);
-    const out = await deleteWorkout('s1', deps({ reconcile: async () => Promise.reject(new Error('db')), afterDelete }));
+    const out = await deleteWorkout('s1', deps({ deleteSession: async () => ({ recordsCatchUp: true }), afterDelete }));
     expect(out).toEqual({ deleted: true, recordsCatchUp: true });
     expect(afterDelete).toHaveBeenCalledWith('s1'); // Health Connect and widgets still told
   });

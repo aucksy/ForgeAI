@@ -6,7 +6,7 @@ import type { InboxMessage } from './inbox';
 import { MAX_SEPARATE_POPUPS } from './noticeAlerts';
 
 export const NOTICE_CHANNEL_NAME = 'Messages from your gym';
-export const NOTICE_CHANNEL_DESCRIPTION = 'News from your gym: a holiday, new timings or an offer';
+export const NOTICE_CHANNEL_DESCRIPTION = 'News and offers from your gym, and replies to your messages and questions';
 
 export const NOTICE_SWITCH_TITLE = 'Messages from my gym';
 export const NOTICE_BLOCKED_TITLE = 'Notifications are off for MettleUp';
@@ -18,10 +18,10 @@ export const NOTICE_ASK_SUB = 'Tap here, then tap "Allow". Your iPhone then show
 /** The longest line a pop-up shows before it is cut. */
 export const NOTICE_BODY_MAX = 120;
 
-/** The line under the switch. */
+/** The line under the switch. R-1145: without instant push the phone looks each 15 minutes, or later. */
 export function noticeSwitchCaption(gym: string): string {
   const name = gym.trim() || 'your gym';
-  return `Get a pop-up when ${name} sends news, like a holiday, new timings or an offer. It can take a few minutes to reach you.`;
+  return `Get a pop-up when ${name} sends news or an offer, or replies to you. It can sometimes take 15 minutes or longer.`;
 }
 
 /** The first line of a notice's title, cut to fit a pop-up. PURE. */

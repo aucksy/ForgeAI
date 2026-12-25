@@ -1312,7 +1312,7 @@ export async function askDesk(): Promise<void> {
       // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
       noteLeft('desk');
       useGymFirst.setState({ comeBack: 'asked', requestSent: true });
-      // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
+      // F450: "Their reply will show here": the moment the phone's notification question helps.
       askWhenDrawn();
       return;
     }
@@ -1432,7 +1432,7 @@ function showGone(key: string | null): void {
 export function letGoIfGone(): boolean {
   const s = useGymFirst.getState();
   if (s.step !== 'notOnList' || s.comeBack !== 'gone') return false;
-  gymLetGo(s.goneKey);
+  gymLetGo(s.goneKey, true);
   return true;
 }
 
@@ -1452,7 +1452,7 @@ export async function joinAgain(): Promise<string | null> {
     // looked up, and its next start then still knows the gym (resumeHeld).
     const again = s.host === 'welcome' && s.joined ? heldAgain(s.joined, s.held) : null;
     if (again) await saveHeld(again);
-    gymLetGo(s.goneKey);
+    gymLetGo(s.goneKey, true);
     await lookForDeadAccount();
     const now = useGymFirst.getState();
     if (now.step !== 'notOnList' || now.comeBack !== 'gone') return null;

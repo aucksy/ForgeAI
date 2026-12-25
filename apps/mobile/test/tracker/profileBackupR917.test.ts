@@ -27,6 +27,7 @@ function phone(files: Record<string, number> = {}) {
   const fs: ProfileBackupFs = {
     docDir: DOCS,
     size: async (uri) => map.get(uri) ?? null,
+    gone: async (uris) => new Set(uris.filter((u) => !map.has(u))),
     copy: async (from, to) => {
       log.push(`copy ${from} -> ${to}`);
       map.set(to, map.get(from) ?? 0);
@@ -45,7 +46,7 @@ function phone(files: Record<string, number> = {}) {
 }
 
 function start(fs: ProfileBackupFs, photo: string | null, saved: string[]): ProfileStartDeps {
-  return { fs, current: async () => photo, save: async (u) => void saved.push(u), newId: () => 'back' };
+  return { fs, current: async () => photo, save: async (u) => saved.push(u) > 0, newId: () => 'back' };
 }
 
 describe('R-917 the backup rules carry profile-backup/', () => {

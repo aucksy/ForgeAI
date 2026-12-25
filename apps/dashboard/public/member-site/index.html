@@ -10,12 +10,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MettleUp: free workout log for Android phones and watches</title>
-<meta name="description" content="MettleUp is a free workout log for your Android phone and your Wear OS watch. Every set shows your weight and reps from last time, so you know what to lift today. Log sets from your wrist, catch every record and see your strength grow.">
+<title>MettleUp: free workout log for Android phones</title>
+<meta name="description" content="MettleUp is a free workout log for your Android phone. Every set shows your weight and reps from last time, so you know what to lift today. Catch every record and see your strength grow. If your gym uses MettleUp, you also get the watch app free.">
 <link rel="canonical" href="https://mettleup.fit/">
 <meta property="og:url" content="https://mettleup.fit/">
 <meta property="og:title" content="MettleUp: beat your last workout">
-<meta property="og:description" content="A free workout log for your Android phone and watch. Every set shows what you lifted last time.">
+<meta property="og:description" content="A free workout log for your Android phone. Every set shows what you lifted last time.">
 <meta property="og:image" content="https://mettleup.fit/brand/og-1200x630.png">
 <meta name="theme-color" content="#09090B">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -178,7 +178,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
   .wband .wvis{order:1;margin-top:28px;gap:14px}
   .wband .wvis .watch{--ww:220px}
   .wband .beats{order:2}
-  .wband .chips{order:3}
+  .wband .chips,.wband #watch-free{order:3}
 }
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);font:700 14px var(--text);color:var(--ink2)}
@@ -265,7 +265,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 <section class="hero" aria-labelledby="h1">
   <div class="wrap">
     <div>
-      <span class="kicker"><b data-hi="फ़्री">FREE</b><span data-hi="Android फ़ोन और Wear OS वॉच के लिए">For Android phones and Wear OS watches</span></span>
+      <span class="kicker"><b data-hi="फ़्री">FREE</b><span data-hi="Android फ़ोन के लिए">For Android phones</span></span>
       <h1 id="h1" data-hi="अपना &lt;span class=&quot;hot&quot;&gt;पिछला वर्कआउट&lt;/span&gt; बीट करें।">Beat your <span class="hot">last workout.</span></h1>
       <p class="claim" data-hi="MettleUp एक फ़्री वर्कआउट लॉग है। &lt;strong&gt;हर सेट पर पिछली बार का वज़न और रेप्स दिखते हैं&lt;/strong&gt;, ताकि आपको पता हो कि आज कितना उठाना है।">MettleUp is a free workout log. <strong>Every set shows your weight and reps from last time</strong>, so you know what to lift today.</p>
       <div class="ctas">
@@ -314,7 +314,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
     <div class="txt">
       <span class="eyebrow" data-hi="वॉच ऐप">Watch app</span>
       <h2 id="watch-h" class="h2" data-hi="हर सेट &lt;span class=&quot;hot&quot;&gt;अपनी कलाई से&lt;/span&gt; लॉग करें।">Log every set <span class="hot">from your wrist.</span></h2>
-      <p class="lede" data-hi="फ़्री MettleUp वॉच ऐप Android (Wear OS) वॉच पर चलता है। आपका फ़ोन जेब में रहता है।">The free MettleUp watch app works on Android (Wear OS) watches. Your phone stays in your pocket.</p>
+      <p class="lede" data-hi="MettleUp वॉच ऐप Android (Wear OS) वॉच पर चलता है। आपका फ़ोन जेब में रहता है।">The MettleUp watch app works on Android (Wear OS) watches. Your phone stays in your pocket.</p>
       <ol class="beats" id="watch-beats">
         <li data-beat="1"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M12 8.5V12l2.4 1.6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span><b data-hi="अपना अगला सेट देखें।">See your next set.</b><span data-hi="वेट, रेप्स और पिछली बार के नंबर।">The weight, the reps and last time's numbers.</span></span></li>
         <li data-beat="2"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b data-hi="डायल घुमाएं।">Turn the dial.</b><span data-hi="वेट 2.5 kg के स्टेप में बदलता है।">The weight changes in 2.5 kg steps.</span></span></li>
@@ -322,9 +322,10 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
         <li data-beat="4"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg></span><span><b data-hi="वॉच बताती है जब रेस्ट खत्म हो।">Your watch tells you when rest is over.</b><span data-hi="आपका हार्ट रेट भी स्क्रीन पर रहता है।">Your heart rate stays on the screen too.</span></span></li>
       </ol>
       <div class="chips">
-        <span class="chip"><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="Wear OS वॉच पर फ़्री">Free on Wear OS watches</span></span>
+        <span class="chip"><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="आपका जिम MettleUp पर है तो फ़्री">Free if your gym uses MettleUp</span></span>
         <span class="chip"><span class="tag soon" data-hi="जल्द">Coming soon</span><span data-hi="Apple Watch">Apple Watch</span></span>
       </div>
+      <p class="small" id="watch-free" style="margin-top:12px" data-hi="जिम MettleUp पर नहीं है? MettleUp के पहले 30 दिन वॉच ऐप भी फ़्री है।">No MettleUp gym? The watch app is free for your first 30 days in the app.</p>
     </div>
     <div class="wvis">
       <div class="watchw" id="watch-scene">
@@ -412,11 +413,12 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
         <a class="btn" href="https://app.mettleup.fit/app" data-dl><svg aria-hidden="true"><use href="#i-down"/></svg><span data-hi="Google Play से ऐप लें">Get it on Google Play</span></a>
       </div>
       <p class="note" data-hi="Android फ़ोन के लिए।">For Android phones.</p>
+      <p class="small" id="whats-free" style="margin-top:12px" data-hi="पहले 30 दिन हर फ़ीचर फ़्री है। कार्ड की ज़रूरत नहीं। उसके बाद आपका वर्कआउट लॉग, हिस्ट्री और बैकअप फ़्री रहते हैं। वॉच ऐप और कुछ एक्स्ट्रा फ़ीचर तभी फ़्री रहते हैं जब आपका जिम MettleUp पर हो।">Every feature is free for your first 30 days. No card needed. After that, your workout log, your history and your backup stay free. The watch app and some extras stay free only if your gym uses MettleUp.</p>
       <p class="note ios" hidden data-hi="आप iPhone पर हैं। MettleUp का iPhone ऐप जल्द आ रहा है। अभी यह पेज किसी Android फ़ोन पर खोलें।">You are on an iPhone. The MettleUp iPhone app is coming soon. For now, open this page on an Android phone.</p>
     </div>
     <ul class="plat" aria-label="Where MettleUp works" data-hi-label="MettleUp कहाँ चलता है">
       <li><span class="pi"><svg aria-hidden="true"><use href="#i-phone"/></svg></span><span><b data-hi="Android फ़ोन">Android phone</b><span data-hi="Google Play पर।">On Google Play.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
-      <li><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span><span class="tag free" data-hi="फ़्री">Free</span></li>
+      <li><span class="pi"><svg aria-hidden="true"><use href="#i-watch"/></svg></span><span><b data-hi="Wear OS वॉच">Wear OS watch</b><span data-hi="जब फ़ोन ऐप आपकी वॉच देखता है, तो वह वॉच ऐप ऑफ़र करता है।">The phone app offers the watch app when it finds your watch.</span></span></li>
       <li><span class="pi"><svg aria-hidden="true"><use href="#i-apple"/></svg></span><span><b data-hi="iPhone और Apple Watch">iPhone and Apple Watch</b><span data-hi="हम इन पर काम कर रहे हैं।">We are working on them.</span></span><span class="tag soon" data-hi="जल्द">Coming soon</span></li>
     </ul>
   </div>
@@ -434,7 +436,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
         <li><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="आपकी मेंबरशिप: प्लान, आखिरी तारीख और कितने दिन बचे।">Your membership: your plan, its end date and the days left.</span></li>
         <li><svg aria-hidden="true"><use href="#i-tick"/></svg><span data-hi="डेस्क पर पोस्टर स्कैन करके चेक इन।">Check in by scanning the poster at the desk.</span></li>
       </ul>
-      <p class="small" style="margin-top:14px" data-hi="जिम नहीं है, या आपका जिम MettleUp पर नहीं है? बाकी सब फिर भी चलता है।">Is your gym not on MettleUp? Everything else still works.</p>
+      <p class="small" style="margin-top:14px" data-hi="जिम नहीं है, या आपका जिम MettleUp पर नहीं है? पहले 30 दिन आपको हर फ़ीचर फ़्री मिलता है। उसके बाद वर्कआउट लॉग और पिछली बार के नंबर फ़्री रहते हैं। वॉच ऐप, वज़न के सुझाव, कैलकुलेटर, 3 महीने से पुराने चार्ट और अपने 4 से ज़्यादा रूटीन के लिए आपका जिम MettleUp पर होना चाहिए।">Is your gym not on MettleUp? You get every feature free for your first 30 days. After that, your workout log and last time's numbers stay free. The watch app, weight suggestions, the calculators, charts older than 3 months and more than 4 routines of your own need a gym that uses MettleUp.</p>
       <div class="gymbox">
         <h3 data-hi="अपने जिम को MettleUp बताइए।">Recommend MettleUp to your gym.</h3>
         <p data-hi="जिम ओनर भी अपना जिम चलाने के लिए MettleUp इस्तेमाल कर सकते हैं। MettleUp वाले जिम के हर मेंबर को इस ऐप का हर फ़ीचर फ़्री मिलता है। यह लिंक अपने जिम ओनर को भेजिए।">Gym owners can also use MettleUp to run their gym. Every member of a MettleUp gym gets every feature of this app free. Send this link to your gym owner.</p>
@@ -466,7 +468,7 @@ h1{font-weight:800;font-size:clamp(2.7rem,8vw,5.2rem);line-height:.98;letter-spa
 </footer>
 
 <div class="dock" id="dock">
-  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span data-hi="Android फ़ोन और वॉच के लिए">For Android phones and watches</span></p>
+  <p><b data-hi="फ़्री वर्कआउट लॉग">Free workout log</b><span data-hi="Android फ़ोन के लिए">For Android phones</span></p>
   <a class="btn sm" href="https://app.mettleup.fit/app" data-dl data-hi="ऐप लें">Get the app</a>
 </div>
 

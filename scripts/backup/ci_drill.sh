@@ -51,6 +51,10 @@ insert into public.gym_staff(staff_id, gym_id, name, phone, role, created_at)
 insert into public.gym_sessions(staff_id, key_hash, device, created_at, last_seen_at, ended_at) values
   ('0d000000-0000-4000-8000-000000000002', public._hash_key('drill-open'), 'drill-open', now() - interval '100 days', now() - interval '7 days', null),
   ('0d000000-0000-4000-8000-000000000002', public._hash_key('drill-ended'), 'drill-ended', now() - interval '100 days', now() - interval '40 days', now() - interval '40 days');
+-- 0193: the browser this person uses. It comes back with the copy, so "Forgot PIN" on it works at once after a restore.
+insert into public.gym_known_browsers(mark_hash, gym_id, staff_id, made_at, seen_at)
+  select public._hash_key(repeat('d', 64)), s.gym_id, s.staff_id, now() - interval '100 days', now() - interval '7 days'
+    from public.gym_staff s where s.staff_id = '0d000000-0000-4000-8000-000000000002';
 select r->>'email' as mail, r->>'name_key' as name_key
   from public.phone_account_open(pg_temp.proof('member', '9000179002', repeat('a', 32)), 'Asha') as r \gset
 insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, created_at, updated_at, last_sign_in_at)
@@ -65,10 +69,10 @@ FINGERPRINT=$(cat <<'SQL'
 create or replace function pg_temp.fp() returns table(name text, n bigint, sum text) language plpgsql as $$
 declare t record; j text;
 begin
-  -- 0179: the two left-out tables are checked on their own below; the restore ends open sign-ins (ended_at).
+  -- 0179, 0193: the left-out tables are checked on their own below; the restore ends open sign-ins (ended_at).
   for t in select c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace
             where s.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
-              and c.relname::text not in ('gym_signin_codes', 'gym_staff_pins') order by 1 loop
+              and c.relname::text not in ('gym_new_pin_waits', 'gym_signin_codes', 'gym_staff_pins') order by 1 loop
     j := case when t.relname::text = 'gym_sessions' then '(to_jsonb(x) - ''ended_at''::text)' else 'to_jsonb(x)' end;
     return query execute format(
       'select %L::text, count(*), md5(coalesce(string_agg(%s::text, chr(10) order by %s::text), '''')) from public.%I x',
@@ -111,6 +115,9 @@ insert into public.gym_staff_pins(staff_id, pin_hash, set_at)
   values ('0d000000-0000-4000-8000-000000000002', 'drill-pin-hash-in-no-copy', now() - interval '100 days');
 insert into public.gym_signin_codes(staff_id, code_hash, expires_at)
   values ('0d000000-0000-4000-8000-000000000002', 'drill-code-in-no-copy'::bytea, now() + interval '30 minutes');
+insert into public.gym_new_pin_waits(key_hash, staff_id, phone, pin_hash, starts_at, ends_at)
+  values ('drill-wait-key'::bytea, '0d000000-0000-4000-8000-000000000002', '9000000193', 'drill-waiting-pin-in-no-copy',
+          now() + interval '1 day', now() + interval '3 days');
 update public.gym_sessions set ended_at = null where device = 'drill-open';
 SQL
 echo "$FINGERPRINT" | q -At > "$WORK/before.txt"
@@ -124,16 +131,16 @@ echo "copy: $(wc -c < "$WORK/copy.json") bytes; tables with rows: $(grep -c '|[1
 # R-844 (0135): bytea columns (the demo shops' key fingerprints) travel as base64 and must come back as the same bytes.
 grep -Eq '"b64": ?\{"[a-z0-9_]*": \["' "$WORK/copy.json" || { echo "FAIL: no bytea column was packed as base64 (0135)"; exit 1; }
 
-# 0179: the copy names the two tables under "leftOut" and holds them nowhere; the test values are not in it, also not
+# 0179, 0193: the copy names the three tables under "leftOut" and holds them nowhere; the test values are not in it, also not
 # in base64 or hex. The open sign-in and the phone secret ARE in it ("Forgot PIN" and the members' accounts need them).
 node - "$WORK/copy.json" <<'JS'
 const s = JSON.parse(require('node:fs').readFileSync(process.argv[2], 'utf8'));
-const names = ['gym_signin_codes', 'gym_staff_pins'];
+const names = ['gym_new_pin_waits', 'gym_signin_codes', 'gym_staff_pins'];
 const bad = [];
 if (JSON.stringify(s.leftOut) !== JSON.stringify(names)) bad.push(`leftOut is ${JSON.stringify(s.leftOut)}`);
 for (const part of ['tables', 'counts', 'b64']) for (const t of names) if (t in s[part]) bad.push(`${t} is in "${part}"`);
 const text = JSON.stringify(s);
-for (const v of ['drill-pin-hash-in-no-copy', 'drill-code-in-no-copy']) {
+for (const v of ['drill-pin-hash-in-no-copy', 'drill-code-in-no-copy', 'drill-waiting-pin-in-no-copy']) {
   for (const form of ['utf8', 'base64', 'hex']) if (text.includes(Buffer.from(v).toString(form))) bad.push(`${v} is in the copy (${form})`);
 }
 if (!s.tables.gym_sessions.some((r) => r.device === 'drill-open' && r.ended_at === null)) bad.push('the open sign-in is not in the copy');
@@ -245,9 +252,9 @@ SQL
 [ "$SAME" = "0d000000-0000-4000-8000-000000000003|false|1" ] || { echo "FAIL: the phone member did not get the same account back ($SAME)"; exit 1; }
 echo "ok: the phone member gets the same account with the workout"
 
-# 0179: "Forgot PIN" for the person added 100 days ago who signed in last week (last_seen_at came back, 0123).
+# 0179, 0193: "Forgot PIN" on their known browser, for the person added 100 days ago who signed in last week (last_seen_at came back, 0123).
 FORGOT=$({ echo "$PROOF"; cat <<'SQL'
-select public.staff_reset_pin_with_proof(pg_temp.proof('pin', '9000179001', repeat('c', 32)), '730812')->>'ok';
+select public.staff_ask_new_pin(pg_temp.proof('pin', '9000179001', repeat('c', 32)), '730812', repeat('d', 64))->>'now';
 select count(*) from public.gym_staff_pins
  where staff_id = '0d000000-0000-4000-8000-000000000002' and pin_hash = extensions.crypt('730812', pin_hash);
 SQL
@@ -284,7 +291,7 @@ node scripts/backup/restore.mjs "$WORK/old.json" -o "$WORK/old.sql"
 # A table newer than the copy: the restore works and says its name.
 q -c 'create table public.drill_newer(a int)'
 q -f "$WORK/old.sql" 2> "$WORK/old.txt" || { cat "$WORK/old.txt"; echo "FAIL: the old copy was not restored"; exit 1; }
-grep -q 'nothing was put back into: drill_newer\. ' "$WORK/old.txt" || { cat "$WORK/old.txt"; echo "FAIL: the restore did not name the table that is not in the copy"; exit 1; }
+grep -q 'nothing was put back into: drill_newer, gym_new_pin_waits\. ' "$WORK/old.txt" || { cat "$WORK/old.txt"; echo "FAIL: the restore did not name the table that is not in the copy"; exit 1; }
 q -c 'drop table public.drill_newer'
 echo "$FINGERPRINT" | q -At > "$WORK/old.txt"
 diff -u "$WORK/before.txt" "$WORK/old.txt" || { echo "FAIL: the old copy did not bring back the same rows (diff above)"; exit 1; }

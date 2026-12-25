@@ -13,14 +13,20 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 ### Next phone release after 0.85.0 (What's new draft; nothing tagged)
 - R-1143 part A: the goal of the plan on the Workout tab, and the trainer's new bests follow the phone. What's new: "When
   you follow a ready plan or a plan that you built, Up next shows your week: "This week: 1 of 3 workouts"."
+  - With no own goal, Settings says "From your plan: 3 a week", not "Off", and the Weekly goal page says that the number comes from
+    the plan.
   - Goes into the admin app's What's new on the day of the app release that has R-1143 part A, not before: "New bests in My
     members now follow the member's app. A new member's bests count from the second workout with an exercise. When a member
     taps "Start records fresh", the bests of that exercise start again too, but the strength score still counts the older
     sets."
 - R-1143 part B: one answer about a muscle counts on Up next and on Charts; tips, swaps and Quick workout offer only what
   fits; the machine step counts at the keyboard and on the watch. What's new: "When you put a muscle tip away, Charts stops
-  showing it too." and "The plus and minus buttons and your watch now use the step that you chose for machines."
+  showing it too." and "The plus and minus buttons now use the step that you chose for machines." and, with
+  `androidOnly: true` (an iPhone has no watch app): "Your watch now uses the step that you chose for machines."
 - R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
+- R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
+  iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
+  What's new draft: "On the Gym tab, every card and button now stays in its place."
 - R-1144 (F599), Android: the welcome of a gym comes one time on a phone, also after a leave and a new join; none for a
   member who is on the gym's list for 7 days or more.
   What's new draft: "Your gym now welcomes you only once, also when you leave and join again."
@@ -34,13 +40,27 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   on the alert of its change, and an alert goes once its message was read in the app. Phone runs not done yet.
   What's new draft: "When your gym changes your workout plan, tap the alert and you see the new plan at once."
   What's new draft (part 2, built 24 Dec 2026, phone runs still to come): "If your phone blocks an alert, Settings now tells you and
-  takes you to the right switch."
+  takes you to the right switch." This line gets `androidOnly: true`: an iPhone has no switch for one kind of alert.
+- R-1145: the words on a screen match what happened (openspec/changes/words-match-what-happened; Android and iPhone).
+  Phone runs not done yet.
+  What's new draft: "When a message to your gym does not go through, the app now tells you if it is your internet or if the
+  gym did not answer."
+- R-1132 (openspec/changes/data-holds-full-phone; Android and iPhone): a delete, a record repair or a routine copy is whole or does not happen, a failed read changes nothing, and Settings tells the truth on a full phone. Cloud runs not done yet. No What's new line.
+- R-1147 (openspec/changes/names-and-numbers-agree; Android and iPhone, Health Connect is Android only): names and numbers
+  agree: true plates in the plate calculator, the same weight on each screen and picture, a fair monthly report for new
+  members, and a renamed workout keeps its new name in Health Connect. Phone runs not done yet. The help article "Ask an AI
+  app about your workouts" has one new sentence: it goes live with the next panel deploy after the app release.
+  What's new draft: "The plate calculator now shows each plate with its true weight, like 1.25 kg. Your weights read the same
+  on every screen and on the pictures that you share."
 - R-1131 help article "Join your gym in the app" (names the card "Which gym do you train at?" and its two buttons): goes live only with a panel deploy after the app release that has the card.
 - R-1133 routine-save-number-boxes (F420, F472, C-50), built on build/routine-save, not on main yet: a new routine has "Save
   routine" as its main button; on iPhone a typed number sits in the middle of its box; a treadmill box takes only a number
   that is saved; body fat takes 1 to 75. Android and iPhone.
   What's new draft: "New routine: a Save routine button." At that app release, step 4 of the help article "Make, edit and
   start a routine" names "Save routine"; until then its words are true for the app that members have.
+- R-1146 (F613) safe-exercise-steps (openspec/changes/safe-exercise-steps; Android and iPhone, same text file): safer steps
+  on 97 exercises (safety stops, locks, racks, a spotter, how to get off), and a test that reads every exercise.
+  What's new draft: "Safer steps for 97 exercises. They now say how to set the safety stops, lock the machine and put the bar back."
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'

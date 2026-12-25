@@ -377,10 +377,13 @@ export function termAsSold(m: Pick<Membership, 'startsOn' | 'endsOn' | 'notes'>)
   return { startsOn: m.startsOn, endsOn: exts[0]!.from, extensions: exts };
 }
 
-/** "Extended free by 3 days (gift) to 3 Dec 2026". The reason is its first word: gift, freeze, reward. */
+/**
+ * "Extended free by 3 days (gift) to 3 Dec 2026". Only the panel's own first words: gift, freeze, reward. Any other text
+ * was typed at the desk ("dengue fever", which the AI Assistant saves as it is) and never stands on a receipt.
+ */
 export function extensionWords(e: ExtensionLine): string {
   const head = e.reason.split(' - ')[0]!.trim().toLowerCase();
-  const why = head && head !== 'extra days' ? ` (${head})` : '';
+  const why = head === 'gift' || head === 'freeze' || head === 'reward' ? ` (${head})` : '';
   return `Extended free by ${e.days === 1 ? '1 day' : `${e.days} days`}${why} to ${formatDay(e.to)}`;
 }
 

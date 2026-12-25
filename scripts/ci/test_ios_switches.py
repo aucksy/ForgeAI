@@ -1,7 +1,7 @@
 """iPhone trial switches in one table (R-1099 12a A3.1, task 3.2). Seconds, no network.
 
 Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
-"still works: the iPhone trial names (32 since R-1136)" (each trial's key keeps today's image part).
+"still works: the iPhone trial names (33 since R-1145, 34 with F444)" (each trial's key keeps today's image part).
 """
 import os
 import re
@@ -99,7 +99,7 @@ class Workflow(unittest.TestCase):
     def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 33)  # F444 added ios-f444 (no switch: today's image part)
+        self.assertEqual(len(trials), 34)  # R-1145 added ios-r1145-words, F444 added ios-f444 (no switch: today's image part)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

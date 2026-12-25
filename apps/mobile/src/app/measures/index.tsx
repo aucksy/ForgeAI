@@ -21,7 +21,7 @@ import { getBodyWeightHistory } from '@/db/repos/userRepo';
 import { qaRead } from '@/lib/qaFault';
 import { quietRetryLog, readWithRetry } from '@/lib/retryRead';
 import { dateWithYear, tinyDateWithYear, todayISO } from '@/lib/date';
-import { trimNum } from '@/lib/format';
+import { shownDiff, trimNum } from '@/lib/format';
 import { reportCaught } from '@/lib/reportCaught';
 import { success, tap } from '@/lib/haptics';
 import { kgToShown, shownToKg, weightUnitOf } from '@/lib/units';
@@ -196,7 +196,8 @@ export default function MeasuresScreen() {
   const sorted = useMemo(() => [...rows].sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0)), [rows]);
   const points = sorted.map((r) => ({ x: r.dateISO, y: shown(chip, r.value) }));
   const latest = sorted.length > 0 ? sorted[sorted.length - 1] : null;
-  const change = sorted.length > 1 ? shown(chip, sorted[sorted.length - 1].value) - shown(chip, sorted[0].value) : null;
+  // A-32: the difference of the two values as they show, the same as in the monthly report.
+  const change = sorted.length > 1 ? shownDiff(shown(chip, sorted[0].value), shown(chip, sorted[sorted.length - 1].value)) : null;
 
   // ------------------------------------------------ fix or delete (the flows Body weight and Measurements had)
   const [editing, setEditing] = useState<Row | null>(null);

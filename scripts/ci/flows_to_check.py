@@ -373,6 +373,7 @@ IOS_TRIAL = {
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-r1136-undo": ["ios-r1136-undo.yaml"],
+    "ios-r1145-words": ["ios-r1145-words.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-page.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],

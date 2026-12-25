@@ -35,7 +35,7 @@ import { useGymShop } from '@/shop/gymStore';
 import { JoinAgreement } from '@/shop/JoinAgreement';
 import { useTermsAgreement } from '@/shop/useTermsAgreement';
 import { AppleButton } from '@/onboarding/components/SignFirst';
-import { useAccount } from '@/store/accountStore';
+import { followCopyStatus, useAccount } from '@/store/accountStore';
 import { useAppearance } from '@/theme/appearance';
 import { color, space, type } from '@/theme/tokens';
 
@@ -60,6 +60,7 @@ export function AccountCard() {
   useFocusEffect(
     useCallback(() => {
       void useAccount.getState().init().catch((e: unknown) => console.warn('[account card] could not read the account', e));
+      return followCopyStatus();
     }, []),
   );
 

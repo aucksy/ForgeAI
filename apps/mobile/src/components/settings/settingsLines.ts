@@ -224,10 +224,17 @@ export function workoutsLine(restText: string): string {
   return restText === 'Off' ? 'Rest timer off' : `Rest ${restText}`;
 }
 
-/** "3 a week" / "Off": the weekly goal as the Workout tab counts it. */
-export function weeklyGoalLine(goal: number | null): string {
-  return goal ? `${goal} a week` : 'Off';
+/**
+ * "3 a week" / "From your plan: 3 a week" / "Off": the weekly goal as the Workout tab counts it. R-1143: `planGoal` =
+ * the days a week that the followed plan states; it counts only while the member set no own goal, and "Off" is then untrue.
+ */
+export function weeklyGoalLine(goal: number | null, planGoal: number | null = null): string {
+  if (goal) return `${goal} a week`;
+  return planGoal ? `From your plan: ${planGoal} a week` : 'Off';
 }
+
+/** R-1143: the line on the Weekly goal page while the number shown there is the plan's. member-words */
+export const GOAL_FROM_PLAN = 'This number comes from your plan. Pick your own number to replace it.';
 
 /** "Standard step, Match my goal": the weight step and the reps to aim for, as chosen. */
 export function nextWeightLine(stepLabel: string, repsLabel: string): string {

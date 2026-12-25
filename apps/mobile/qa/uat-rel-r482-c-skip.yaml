@@ -79,6 +79,7 @@ appId: com.mettleup.app
     env:
       FIND: 'Last 7 days'
 # The Balance check sits between the body map and this title: with the title in the middle, a card would be in view.
+# below: this title is the next part of the page, under "Last 7 days" and its body map
 - scrollUntilVisible:
     element: "^Sets per muscle group$"
     centerElement: true

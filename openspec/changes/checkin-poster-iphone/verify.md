@@ -34,3 +34,9 @@ Short names for the proof:
 ## Counts
 
 8 scenarios: 8 PASS, 0 NOT PROVEN, 0 LIVE LATER.
+
+## Live (24 Dec 2026, Websites chat; his yes "1A" of 09:19 IST)
+
+- Gym panel version faa8c9e3 (24 Dec 2026, 11:49 IST), then c4df49c2 (16:31 IST).
+- 21:15 IST: the check-in page of the test gym, asked for with the name of an iPhone, answers 200, says "device: ios" and holds our TestFlight address. With the name of an Android phone it says "device: android" and holds the Google Play address.
+- Still open: task 2.2, a real iPhone with the app that scans the poster.

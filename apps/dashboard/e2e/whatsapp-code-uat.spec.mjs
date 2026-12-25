@@ -1,8 +1,8 @@
 // F187 sign-in codes by WhatsApp (R-383, 6 Nov 2026), UAT on a phone (375 x 812) and a computer (1280 x 900).
 // Every step taps the real screen; pictures go to e2e/.results/uat (CI uploads them as "dashboard-uat-pictures").
 // The MettleUp Worker's /api/phone-code/* is FAKED here (no WhatsApp message is ever sent; deploy/panel/
-// phoneCode.test.mjs tests the real one), and so is the gym server (support.mjs FakeServer + 0061's
-// staff_reset_pin_with_proof). Fake numbers only (+91 90000 0000x).
+// phoneCode.test.mjs tests the real one), and so is the gym server (support.mjs FakeServer + 0193's
+// staff_ask_new_pin). Fake numbers only (+91 90000 0000x).
 //
 // 1. Switched off (no token yet, the default): Sign in and Set up a new gym look and work exactly as before.
 // 2. Forgot PIN: the WhatsApp button, a bad number, the same answer for a number with no account, "wait N
@@ -68,16 +68,16 @@ async function fakeWorker(page, { on = true, accounts = [] } = {}) {
   return w;
 }
 
-/** 0061 staff_reset_pin_with_proof on the pretend gym server: the proof's number gets the new PIN. */
+/** 0193 staff_ask_new_pin on the pretend gym server, on a device this login used before: the new PIN works at once. */
 async function fakeResetPin(page, server) {
   const calls = [];
-  await page.route('**/rest/v1/rpc/staff_reset_pin_with_proof', async (route) => {
+  await page.route('**/rest/v1/rpc/staff_ask_new_pin', async (route) => {
     const args = route.request().postDataJSON() ?? {};
     calls.push(args);
     const phone = String(args.p_proof ?? '').split('.')[2];
     const p = server.people.get(phone);
     const bad = server.pinProblem(args.p_pin, phone);
-    const body = !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, people: 1 });
+    const body = !p ? { error: 'NO_PERSON' } : bad ? { error: bad } : (Object.assign(p, { pin: args.p_pin, pinTries: 0, pinLocked: false }), { ok: true, now: true, people: 1 });
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
   return calls;

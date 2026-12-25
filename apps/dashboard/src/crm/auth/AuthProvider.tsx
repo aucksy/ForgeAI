@@ -20,6 +20,7 @@ import { clearBranchKeys } from '../branches/logic';
 import { clearPushMarker } from '../logic/pushKeepAlive';
 import { cleanOnSignOut } from '../logic/signOutClean';
 import * as authApi from './api';
+import { keepBrowserKnown } from './newPin';
 import { can, roleOf, type Action } from './permissions';
 import { lostWords, SIGNED_OUT_WORDS, type Role, type SignedIn } from './signin';
 
@@ -146,6 +147,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(null);
     setSession(gym);
   }, []);
+
+  // R-1188 (0193): the gym server learns that this browser is this person's, at load, after each sign-in or branch
+  // change, and once a day when the page comes to the front. Not for the demo gym, a gym that lives in this browser
+  // only, or an old owner key (no person). Signing out keeps the mark (newPin.ts).
+  const known = session?.online && session.person && !session.demo && !isDemoLocked() ? session.ownerKey : null;
+  useEffect(() => (known ? keepBrowserKnown(known) : undefined), [known]);
 
   const signOut = useCallback(async () => {
     if (isDemoLocked()) return; // R-119: nothing in the demo signs the real gym out or empties its copy

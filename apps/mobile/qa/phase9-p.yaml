@@ -31,31 +31,36 @@ appId: com.mettleup.app
     direction: UP
     timeout: 30000
 # Oct 2026: the goal is a "− N +" stepper (eight round chips did not fit one row at large text).
-# From whatever it was: down to Off (a tap on the dimmed − does nothing), then up three.
+# R-1143: with a followed plan (part g leaves one on this phone) "no own goal" shows the plan's number in place of "Off",
+# and - and + start from it. So: up to 7 from whatever it was (a tap on the dimmed + does nothing), then down four.
 - repeat:
     times: 7
     commands:
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Fewer workouts a week'
-      - tapOn: "Fewer workouts a week"
+            FIND: 'More workouts a week'
+      # in-view: the step above scrolled to this button
+      - tapOn:
+          id: "workout-prefs-card-more"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Off$'
+      FIND: '^7$'
 - assertVisible:
-    text: "^Off$"
+    text: "^7$"
     below:
       text: "(?i)^weekly goal$"
 - repeat:
-    times: 3
+    times: 4
     commands:
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'More workouts a week'
-      - tapOn: "More workouts a week"
+            FIND: 'Fewer workouts a week'
+      # in-view: the step above scrolled to this button
+      - tapOn:
+          id: "workout-prefs-card-fewer"
 - assertVisible:
     text: "^3$"
     below:
@@ -377,19 +382,21 @@ appId: com.mettleup.app
     element: "(?i)^weekly goal$"
     direction: UP
     timeout: 30000
+# From the 3 set above: three taps down and the own goal is gone.
 - repeat:
-    times: 7
+    times: 3
     commands:
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: 'Fewer workouts a week'
-      - tapOn: "Fewer workouts a week"
+      # in-view: the step above scrolled to this button
+      - tapOn:
+          id: "workout-prefs-card-fewer"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Off$'
-- assertVisible:
-    text: "^Off$"
-    below:
-      text: "(?i)^weekly goal$"
+      # removed-check: R-1143: the step below reads "Off" or the plan's line in one look; the old check knew only "Off".
+      # "Off", or with a followed plan the plan's number and the line about it (R-1143).
+      FIND: '^Off$|^This number comes from your plan[.] Pick your own number to replace it[.]$'
+- takeScreenshot: p9-10-weekly-goal-own-gone

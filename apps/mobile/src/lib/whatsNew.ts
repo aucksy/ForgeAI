@@ -35,7 +35,7 @@ export interface WhatsNewLine {
   feature?: true;
   /**
    * R-721 (30 Nov 2026): a line about MettleUp Plus, Basic or Find my gym. iPhone has every feature open and shows
-   * no Plus words, so an iPhone never shows it (linesForPhone). The Play notes are Android only, so they keep it.
+   * no Plus words, so an iPhone never shows it (linesForPhone). Also a line about a thing that only Android has. The Play notes are Android only, so they keep it.
    */
   androidOnly?: true;
   /**
@@ -658,6 +658,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
         // member-words: Gemini pass, facts checked.
         text: 'Messages and offers from your gym now pop up on your phone right away, even when the app is closed.',
         go: { label: 'Notification settings', href: '/settings/notifications' },
+        // R-1136: this came to Android only, and an iPhone has no row for that page in Settings.
+        androidOnly: true,
       },
       { text: 'During a workout, the "kg to beat" and the PREVIOUS column now come from the same last workout, so the numbers match.' },
       { text: 'If a lighter first set hit the top of its reps last time, the app now suggests your main weight for it.' },

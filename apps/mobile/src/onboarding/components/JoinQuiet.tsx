@@ -14,7 +14,7 @@ import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, InputAccessoryView, Keyboard, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
 import { Card, PrimaryButton } from '@/components/ui';
@@ -42,6 +42,7 @@ import { verifyNumber } from '@/shop/verifyMembership';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { VerifyTapButton } from './VerifyTapButton';
 import { TextLink } from './WelcomeParts';
+import { WithPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
 
 /** NetInfo's answer; null when it could not be read (then the phone counts as online: isOffline). */
@@ -91,8 +92,6 @@ export interface JoinQuietProps {
   /** onboarding-signup-fixes D10: the name boxes as typed, so the host's Back can remember them with the gym. */
   onNames?: (names: { first: string; last: string }) => void;
 }
-
-const DONE_BAR = 'join-quiet-done-bar';
 
 /** Centred gym logo (64, rounded, the gym's own tone; first letter when no logo), as the prototype's qhead. */
 function QuietLogo({ gym }: { gym: GymPreview }) {
@@ -533,24 +532,28 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
             <Text style={key}>{W.phoneRow}</Text>
             <View style={{ flex: stack.phone ? 0 : 1, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.inkMuted }}>{W.prefix}</Text>
-              <TextInput
-                value={number}
-                editable={!wait}
-                onChangeText={(t) => {
-                  if (wait) return;
-                  setVerifyNumber(mobileInput(number, t));
-                  setError(null);
-                }}
-                {...phoneBoxProps()}
-                returnKeyType="done"
-                blurOnSubmit
-                inputAccessoryViewID={Platform.OS === 'ios' ? DONE_BAR : undefined}
-                placeholder={W.phoneHint}
-                placeholderTextColor={color.inkFaint}
-                accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
-                testID="join-quiet-phone"
-                style={{ flex: 1, minHeight: 48, color: color.ink, fontFamily: type.body, fontSize: type.size.body }}
-              />
+              <WithPadDone screen="join-quiet" testID="join-quiet-done">
+                {(barId) => (
+                  <TextInput
+                    value={number}
+                    editable={!wait}
+                    onChangeText={(t) => {
+                      if (wait) return;
+                      setVerifyNumber(mobileInput(number, t));
+                      setError(null);
+                    }}
+                    {...phoneBoxProps()}
+                    returnKeyType="done"
+                    blurOnSubmit
+                    inputAccessoryViewID={barId}
+                    placeholder={W.phoneHint}
+                    placeholderTextColor={color.inkFaint}
+                    accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
+                    testID="join-quiet-phone"
+                    style={{ flex: 1, minHeight: 48, color: color.ink, fontFamily: type.body, fontSize: type.size.body }}
+                  />
+                )}
+              </WithPadDone>
             </View>
           </View>
         )}
@@ -661,16 +664,6 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
           </View>
         ) : null}
       </View>
-
-      {Platform.OS === 'ios' ? (
-        <InputAccessoryView nativeID={DONE_BAR}>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.border, paddingHorizontal: space.md }}>
-            <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }} testID="join-quiet-done">
-              <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{JOIN_VERIFIED_WORDS.done}</Text>
-            </Pressable>
-          </View>
-        </InputAccessoryView>
-      ) : null}
     </View>
   );
 }

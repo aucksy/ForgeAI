@@ -39,12 +39,19 @@ export function exportSteps(app: SourceApp): string[] {
   ];
 }
 
-/** What happens to routines, said before the file is picked. */
+/**
+ * What happens to routines, said before the file is picked. The 3 is `MIN_ROUTINE_USES` of routineRebuild.ts; findRoutines
+ * there leaves out a workout with the app's own name ("Evening workout"), so the line says "their own name".
+ */
 export function routinesAheadText(app: SourceApp): string {
   return app === 'strong'
-    ? 'Strong doesn’t export saved routines. After your workouts come in, we build your routines from the workouts you repeat most.'
-    : 'After your workouts come in, we build your routines from the workouts you repeat most.';
+    ? 'Strong doesn’t export saved routines. After your workouts come in, we build routines from the workouts that have their own name and that you did 3 times or more.'
+    : 'After your workouts come in, we build routines from the workouts that have their own name and that you did 3 times or more.';
 }
+
+/** R-1145: after an import that added workouts and gave no routine: done too few times, or only the app's own names. */
+export const NO_ROUTINES_BUILT =
+  'We made no routines. We make one from a workout that has its own name and was done 3 times or more. You can make one on the Workout tab.';
 
 /** After the import: the routines offer, in the same flow. `n` = routines found (at least 1). */
 export function routinesOfferText(app: SourceApp, n: number): string {

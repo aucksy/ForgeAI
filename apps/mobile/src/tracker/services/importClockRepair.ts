@@ -43,10 +43,10 @@ export function realFromStored(startedAt: number, dateISO: string, endedAt?: num
 
 /** Run once (queued). Returns how many workouts moved; 0 when done before. */
 export async function repairImportedClockTimes(): Promise<number> {
-  if ((await getMeta(CLOCK_REPAIR_KEY).catch(() => null)) === '1') return 0;
+  if ((await getMeta(CLOCK_REPAIR_KEY)) === '1') return 0;
   return enqueueWrite(async () => {
     const db = getDb();
-    if ((await getMeta(CLOCK_REPAIR_KEY).catch(() => null)) === '1') return 0;
+    if ((await getMeta(CLOCK_REPAIR_KEY)) === '1') return 0;
     let moved = 0;
     await db.withTransactionAsync(async () => {
       const rows = await db.getAllAsync<{ id: string; date_iso: string; started_at: number; ended_at: number | null }>(
@@ -64,7 +64,7 @@ export async function repairImportedClockTimes(): Promise<number> {
         moved += 1;
       }
       // The first starts remembered for moved workouts (the importer's extra keys) move too.
-      const raw = await getMeta(ORIGINALS_KEY).catch(() => null);
+      const raw = await getMeta(ORIGINALS_KEY);
       if (raw) {
         try {
           const all = JSON.parse(raw) as Record<string, { startedAt?: unknown; dateISO?: unknown }>;

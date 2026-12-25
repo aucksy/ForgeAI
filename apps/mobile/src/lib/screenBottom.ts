@@ -69,3 +69,24 @@ export function revealScrollBy(p: { boxTop: number; boxBottom: number; viewTop: 
   const roomAbove = Math.max(0, p.boxTop - p.margin - p.viewTop);
   return Math.round(Math.min(below, roomAbove));
 }
+
+/**
+ * R-1156: may this page make room for the iPhone keyboard? The page in front: yes. A page that goes behind while a keyboard
+ * is open keeps it until that keyboard has closed, so the room at its end goes too. PURE.
+ */
+export function typingRoomOn(p: { was: boolean; front: boolean; keyboardUp: boolean }): boolean {
+  return p.front || (p.was && p.keyboardUp);
+}
+
+/**
+ * R-1156: how far the page scrolls so that the box with the cursor ends at the top of the iPhone keyboard; null = no move.
+ * `viewHeight` is the part of the page above the keyboard. A box taller than that part keeps its top in sight when the
+ * keyboard opens (she can tap its first line); when it grew (`grew`), the page follows its bottom, where she types.
+ */
+export function typingBoxTargetY(p: { boxTop: number; boxBottom: number; viewHeight: number; topCover: number; current: number; grew: boolean }): number | null {
+  const tall = p.boxBottom - p.boxTop > p.viewHeight - p.topCover;
+  if (!tall || !p.grew) return revealTargetY({ ...p, margin: 0 });
+  if (!(p.viewHeight > 0)) return null;
+  const target = Math.round(p.boxBottom - p.viewHeight);
+  return target > Math.round(p.current) ? target : null;
+}

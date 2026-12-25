@@ -64,10 +64,12 @@ export function replaceQuestion(removed: number, onlyHere: number): { title: str
 }
 
 /** After the restore. */
-export function restoredText(o: { mode: 'replace' | 'add'; workouts: number; routines: number; measurements: number; photos: number; photosFailed: number; alreadyHere: number }): string {
+export function restoredText(o: { mode: 'replace' | 'add'; workouts: number; routines: number; measurements: number; photos: number; photosFailed: number; alreadyHere: number; photosOtherWorkout?: number }): string {
   const parts = [n(o.workouts, 'workout'), n(o.routines, 'routine'), n(o.measurements, 'measurement'), n(o.photos, 'photo')];
   let s = `Restored ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}.`;
   if (o.mode === 'add' && o.alreadyHere > 0) s += ` ${n(o.alreadyHere, 'workout')} ${o.alreadyHere === 1 ? 'was' : 'were'} already here, so ${o.alreadyHere === 1 ? 'it was' : 'they were'} left out.`;
+  const other = o.photosOtherWorkout ?? 0; // R-1153
+  if (other > 0) s += ` ${n(other, 'photo')} ${other === 1 ? 'was' : 'were'} not added, because ${other === 1 ? 'its' : 'their'} workout is already here from another import.`;
   if (o.photosFailed > 0) s += ` ${n(o.photosFailed, 'photo')} couldn’t be put back.`;
   return s;
 }

@@ -202,7 +202,7 @@ for (const size of Object.keys(SIZES)) {
       await tapLine(page, DESK_ONE);
       letGo();
       const card = page.getByTestId('request-card');
-      await expect(card).toContainText('This request is already finished.', { timeout: 15_000 });
+      await expect(card).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(row(page, 'ask-neha')).toHaveCount(0);
       await noForm(page);
       if (size === 'phone') await expectFitsPhone(page, 'on Today with a request finished elsewhere');
@@ -354,7 +354,7 @@ for (const size of Object.keys(SIZES)) {
       pause.status = 'declined';
       Object.assign(pause, { decidedAt: t, decidedBy: 'Sunita' });
       await tapLine(page, '1 plan request from the app to approve');
-      await expect(gone).toContainText('This request is already finished.', { timeout: 15_000 });
+      await expect(gone).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(gone.getByTestId('request-card-go')).toHaveText('Open Members');
       await expect(row(page, 'pr1')).toContainText('Declined', { timeout: 15_000 });
       await expect(row(page, 'pr1').getByRole('button')).toHaveCount(0);
@@ -366,7 +366,7 @@ for (const size of Object.keys(SIZES)) {
       Object.assign(link, { status: 'approved', decidedAt: t, decidedBy: 'Sunita' });
       await gone.getByTestId('request-card-close').click();
       await tapLine(page, '1 check-in number to confirm');
-      await expect(gone).toContainText('This request is already finished.', { timeout: 15_000 });
+      await expect(gone).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(gone.getByTestId('request-card-go')).toHaveText('Open Members');
       await expect(row(page, 'l1')).toHaveCount(0, { timeout: 15_000 });
       await expect(line(page, '1 check-in number to confirm')).toHaveCount(0);

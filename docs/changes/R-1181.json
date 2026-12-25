@@ -1,0 +1,236 @@
+{
+  "id": "R-1181",
+  "title": "The member gets the real receipt on WhatsApp, by one private link",
+  "lane": "full",
+  "family": "OTHER-SIDE-NOT-ASKED: every message or paper that a member should hold (design table \"Every place that sends or shows a receipt\")",
+  "findings": [
+    "F484",
+    "openspec/changes/receipt-link-on-whatsapp"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217). The new parts around the receipt and the lines that leave the message wait for his own yes",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/f484-receipt-link.spec.mjs",
+    "apps/dashboard/e2e/f484-receipt-page.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/receipt.html",
+    "apps/dashboard/src/crm/brand/GymLogo.tsx",
+    "apps/dashboard/src/crm/brand/LogoTile.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/logic/upiPay.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/shop/invite.ts",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
+    "apps/dashboard/src/crm/ui/ReceiptPaper.tsx",
+    "apps/dashboard/src/crm/ui/ReceiptSend.tsx",
+    "apps/dashboard/src/crm/ui/printPaper.ts",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "apps/dashboard/src/crm/ui/useReceiptLink.ts",
+    "apps/dashboard/src/receipt/ReceiptPage.tsx",
+    "apps/dashboard/src/receipt/hideTicket.ts",
+    "apps/dashboard/src/receipt/main.tsx",
+    "apps/dashboard/src/receipt/receipt.css",
+    "apps/dashboard/src/receipt/receiptData.ts",
+    "apps/dashboard/test/crm/f484ReceiptLink.test.ts",
+    "apps/dashboard/test/crm/pay.test.ts",
+    "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/test/crm/receiptBundle.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/vite.config.ts",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/test/shop/joinAgreement.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "deploy/panel/crash.js",
+    "deploy/panel/crash.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/receiptLink.js",
+    "deploy/panel/receiptLink.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1181.json",
+    "docs/launch/GYM-DELETE.md",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "docs/system-map/journeys/F-web-4004.json",
+    "openspec/changes/receipt-link-on-whatsapp/.openspec.yaml",
+    "openspec/changes/receipt-link-on-whatsapp/design.md",
+    "openspec/changes/receipt-link-on-whatsapp/live-checks.md",
+    "openspec/changes/receipt-link-on-whatsapp/proposal.md",
+    "openspec/changes/receipt-link-on-whatsapp/review.md",
+    "openspec/changes/receipt-link-on-whatsapp/specs/receipt-link/spec.md",
+    "openspec/changes/receipt-link-on-whatsapp/specs/receipt-message/spec.md",
+    "openspec/changes/receipt-link-on-whatsapp/tasks.md",
+    "openspec/changes/receipt-link-on-whatsapp/verify.md",
+    "supabase/migrations/0177_receipt_links.sql",
+    "supabase/tests/0177_receipt_links.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Receipt (admin panel)",
+    "Saved step (admin panel)",
+    "Receipt page of the member (web)"
+  ],
+  "neighbour_screens": [
+    "Member page (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md Every place that sends or shows a receipt"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/design.md; real pictures from lab/ before land/"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic (17) and goldfish-promises (12), 23 Dec 2026, answered in review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "supabase/tests/0177_receipt_links.sql, deploy/panel/receiptLink.test.mjs, apps/dashboard/test/crm/f484ReceiptLink.test.ts, e2e/f484-receipt-link.spec.mjs and f484-receipt-page.spec.mjs: the functions and the page are not in the old code"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commit 64abb7e8a, 24 Dec 2026"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/review.md: a privacy reading (23 Dec), a fresh code and privacy review (24 Dec, 09:58), fresh eyes on 15 pictures (10:11) and the design check with impeccable and ui-ux-pro-max; every must and P1 repaired",
+      "feel_findings": [
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "A cancelled receipt did not say what to do and had no Hinglish",
+          "status": "fixed",
+          "fix": "One line under it, in both languages."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The made-up long gym name shows a UPI ID of another made-up gym",
+          "status": "not_a_problem",
+          "why": "Test data only. The page takes the ID from the gym's own record."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"Already paid?\" confuses a person who paid one minute ago",
+          "status": "fixed",
+          "fix": "The line names the amount that is left."
+        },
+        {
+          "screen": "Member page (admin panel)",
+          "what": "\"Invite poster\" covers a button on the saved step",
+          "status": "fixed",
+          "fix": "F596 moved the button; it is on main before this change."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "The send button with no internet, the number under it, its name while the link is made, its place on a phone",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The dates of free days, much text under the receipt, the sum in one line",
+          "status": "not_a_problem",
+          "why": "It is the same paper as the one the desk prints and hands out; the two must be equal. Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"This receipt link does not work\" could say \"expired\"",
+          "status": "not_a_problem",
+          "why": "The server gives one answer for each closed link on purpose, so nobody can learn which links once worked."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "Another desk cancelled the receipt: the send button went away with no word, and \"Print\" still printed a paper that looks valid",
+          "status": "fixed",
+          "fix": "The line \"This receipt was just cancelled at another desk. Do not give it to the member.\", no \"Print\", and the panel reads the records at once."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "With no internet the send button went away with no reason, and \"Print\" became the big orange button",
+          "status": "fixed",
+          "fix": "The line \"There is no internet. “Send on WhatsApp” comes back when you are connected.\"; \"Print\" stays quiet."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "A cancelled plan read like a running one",
+          "status": "fixed",
+          "fix": "\"This plan was cancelled.\" in red under the name, the dates grey."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The new end date is said three times",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "\"Pay with UPI\" is under the first phone screen",
+          "status": "not_a_problem",
+          "why": "Aakash said yes to the pictures with exactly this (\"4A\", 24 Dec 2026 09:19: build it as in the last picture), so it stays as he approved it."
+        },
+        {
+          "screen": "Receipt page of the member (web)",
+          "what": "The Hinglish of \"could not load\" left out the last step",
+          "status": "fixed",
+          "fix": "The last step is in the Hinglish line too."
+        },
+        {
+          "screen": "Receipt (admin panel)",
+          "what": "\"Open receipt\" and \"Send receipt on WhatsApp\" stood side by side",
+          "status": "fixed",
+          "fix": "One on each line."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-link-on-whatsapp/verify.md (a fresh helper, 24 Dec 2026, run 51588253610, commit cf1f6dc8d): 49 of 62 scenarios proven. The code goes out switched off: without database file 0177 the panel sends the old message and names no link, and that state is proven. The open rows are about the link itself; they are listed in verify.md and must be closed before 0177 goes live, which needs the owner's own yes"
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "436ce25fe",
+    "2b2df2afd",
+    "2fc8f25e8",
+    "844134d23",
+    "244d7e0a0",
+    "4384390cd",
+    "6bbd13eba",
+    "2e686e429",
+    "0b1bdad6b",
+    "21f8cdd3a",
+    "877a5db94",
+    "9cadcd4b7",
+    "8bf11ae37",
+    "046b21074",
+    "9c10081eb",
+    "67d0f5df4",
+    "5a2ace215",
+    "7181c03ce",
+    "8489f8f31",
+    "042063038",
+    "cc52d583b",
+    "71f6a5c0d"
+  ]
+}

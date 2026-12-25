@@ -13,7 +13,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { GhostButton, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { PAY_WORDS as W, askLine, feesToShow, onlineButton, statusLine, upiLink, type MemberPayRequest } from './memberPay';
+import { PAY_WORDS as W, askLine, feesToShow, onlineButton, statusLine, upiLink, type MemberPayRequest, type PayShopProblem } from './memberPay';
 import { apiPayCheck, apiPayMine, apiPayShop } from './memberPayApi';
 import type { GymLink } from './types';
 
@@ -100,7 +100,8 @@ export function MembershipPayPanel({ link }: { link: GymLink }) {
   const load = useCallback(
     async (isLive: () => boolean) => {
       const a = await apiPayMine(link.memberKey);
-      if (!isLive()) return;
+      // R-1145: no answer this time says nothing about the fees, so a fee that shows stays.
+      if (!isLive() || a === 'missed') return;
       setFees(a ? feesToShow(a.requests, Date.now()) : []);
     },
     [link.memberKey],
@@ -159,14 +160,20 @@ export function OrderPay({
   const [req, setReq] = useState<MemberPayRequest | null>(known);
   const [busy, setBusy] = useState(false);
   const [notOn, setNotOn] = useState(false);
+  const [problem, setProblem] = useState<PayShopProblem | null>(null);
 
   useEffect(() => setReq(known), [known]);
 
   const start = async (): Promise<void> => {
     if (busy) return;
+    setProblem(null);
     setBusy(true);
     const r = await apiPayShop(memberKey, orderId);
     setBusy(false);
+    if (r && 'problem' in r) {
+      setProblem(r.problem);
+      return;
+    }
     if (!r || (!r.upiId && !r.url && r.status === 'open')) {
       setNotOn(true);
       return;
@@ -179,5 +186,15 @@ export function OrderPay({
   if (req && req.status === 'paid') return null;
   if (req && req.status === 'open') return <PayRequestView r={req} />;
   if (notOn) return <Text style={small()}>{W.orderNotOn}</Text>;
-  return <GhostButton label={busy ? 'Opening…' : W.orderPay} onPress={() => void start()} />;
+  if (problem === 'refused') return <Text style={small()}>{W.orderAskDesk}</Text>;
+  return (
+    <View style={{ gap: space.xs, alignItems: 'stretch' }}>
+      {problem ? (
+        <Text accessibilityLiveRegion="polite" style={{ ...small(), color: color.criticalText }}>
+          {problem === 'offline' ? W.orderOffline : W.orderNoAnswer}
+        </Text>
+      ) : null}
+      <GhostButton label={busy ? 'Opening…' : W.orderPay} onPress={() => void start()} testID="pay-panel-order-pay" />
+    </View>
+  );
 }
