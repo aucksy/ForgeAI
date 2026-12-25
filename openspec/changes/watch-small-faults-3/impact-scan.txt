@@ -122,3 +122,9 @@ apps/mobile/src: restAlertAccess.ts, RestTimerBar.tsx, RestAlertsStatusRow.tsx, 
 apps/mobile/qa: xc-6-ask-rest.yaml:2-53, phase1-a.yaml:302, run-conditions.sh:24, 28, 151, 719, run-device-qa.sh:327, run-journeys.sh:130 | still works because "Alarms & reminders" there is the phone's own question
 apps/mobile/qa, every other file | none: no file names one of the new or the replaced sentences, or a sentence of the help article
 .maestro | none: the only hit is "Saved as a routine" (ios/f438b-routine.yaml:187), the phone's own message
+
+From the code review (find 3 and 4, task 3.7):
+WEAR/WatchLog.kt LogMath.weight, own, fromPhone, hold, notSaved | changes: the copy knows its unit
+WEAR/SetSender.kt send, sentSet | changes: the entry of Done stays when the unit changed since
+WEAR/LogScreens.kt NextSetScreen, EffortScreen | still works because they read the weight through LogMath.weight or the held set with its own unit
+WEARTEST/WatchR689Test.kt | changes: every call of fromPhone names the fourth argument; the expectations stay

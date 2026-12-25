@@ -15,7 +15,7 @@ No old test changed outside impact-scan.txt
 
 The 12 old files stand in impact-scan.txt with "changes". Not in it: BootReceiverTest.kt, because it is a new file; it stands in task 1.3 and T12.
 
-## The 29 scenarios
+## The 30 scenarios
 "Read in the code only" names a part of a scenario that no test holds.
 
 | # | Scenario | Proof | Result |
@@ -43,9 +43,10 @@ The 12 old files stand in impact-scan.txt with "changes". Not in it: BootReceive
 | 21 | still works: what the buttons of the rest card do | RestCardActionsTest `completeSetIsOnTheRestCardOnlyWithARow`, `plusFifteenOnTheRestCardTellsThePhone`, `skipOnTheRestCardEndsTheRest`; WatchLinkTest and RestWordsTest unchanged | WAITS |
 | 22 | V14 the first pull-up with no help | watchLogging.test.ts, block "R-1274: a box that was empty on the watch" (no help, no added weight, no hint, 20 minutes late, from the queue); restDone.test.ts, "R-1274: a box of help that was empty on the watch stays empty, not the 5 kg of the workout before" | WAITS |
 | 23 | still works: a weight that the watch showed | watchLogging.test.ts, the three "still works" cases of the R-1274 block and Z1 to Z5; restDone.test.ts; firstSetPath.test.ts unchanged | WAITS |
-| 24 | V18 the phone app opens after the turn | WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother` (the reps, two numbers of the phone); SetSenderTest `aTurnedNumberIsSentAfterTheAppOpened`. Read in the code only: a turned weight, in kilos and pounds, that the phone's own number meets (the same line of `fromPhone`) | WAITS |
-| 25 | V19 a number typed on the phone after the turn | WatchR689Test `typedOnPhone`, `thePhonesLaterChangeToTheSameBoxWins` (the weight), `aRepsChangeOnThePhoneShowsAndKeepsTheWatchWeight`. Read in the code only: typed reps over turned reps | WAITS |
+| 24 | V18 the phone app opens after the turn | WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother` (the reps, two numbers of the phone); SetSenderTest `aTurnedNumberIsSentAfterTheAppOpened`; WatchR689Test `aTurnedWeightStaysWhenThePhoneSendsAnother` (a turned weight, in kilos and pounds) | WAITS |
+| 25 | V19 a number typed on the phone after the turn | WatchR689Test `typedOnPhone`, `thePhonesLaterChangeToTheSameBoxWins` (the weight), `aRepsChangeOnThePhoneShowsAndKeepsTheWatchWeight`, `typedRepsWinOverTurnedReps` (typed reps over turned reps) | WAITS |
 | 26 | still works: a number that they did not touch | WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother` (a tap alone), `whileTheSetIsBeingSentOrTheEffortIsAskedNothingMoves`; SetSenderTest `notSavedKeepsAChangedNumber`, `aNumberTypedOnThePhoneAfterNotSavedWins`, `aNumberTypedOnThePhoneDuringTheQuestionWins`; FirstSetPathTest | WAITS |
 | 27 | V15 the watch restarts in a rest | BootReceiverTest `aRunningRestHasItsAlarmAndItsCardAgain`, `aRestThatEndedAMinuteAgoIsQuietlyGone`, `aSecondMessageRightAfterStillGivesOneCard`, `anotherMessageChangesNothing` | WAITS |
 | 28 | V16 one empty answer | WatchLayoutTest `oneEmptyAnswerIsNotEnough` | WAITS |
 | 29 | still works: the link to the phone | WatchLinkTest `goneAfterTwoEmptyAnswers`, `oneEmptyAnswerIsNotARemovedPhoneApp`, `aCheckSawThePhoneApp`; WatchScreensRenderTest: `phoneNotConnected` (picture 12), `phoneAppMissing` | WAITS |
+| 30 | V20 The phone changes from kilos to pounds while a weight was turned on the watch | WatchR689Test `anotherUnitOnThePhoneTakesThePhonesWeight` (kilos to pounds and pounds to kilos, and a row with no weight); SetSenderTest `aChangeToPoundsDuringTheQuestionNeverMakesPoundsOfKilos` (the set on its way, and "Not saved") | WAITS |

@@ -11,7 +11,7 @@ The watch SHALL NOT show the number of a set, how many sets there are, or "final
 #### Scenario: N1 a normal set
 - **WHEN** the phone names "Set 2 of 4" with previous numbers
 - **THEN** the set page shows the exercise name, "Previous workout 20 kg × 15", both boxes and Done, and nothing between the name and the previous line
-- **AND** the boxes and Done stand where they stood, no text is larger than before, and the name stays at its place when "Previous workout ..." changes to "Turn the crown" or "Saved"
+- **AND** the boxes and Done stand where they stood, no text is larger than before, and the name stays at its place when "Previous workout ..." changes to "Turn the crown" or "Saved · Next set"
 #### Scenario: N2 a warm-up
 - **WHEN** the phone names "Warm-up 1 of 2"
 - **THEN** the pill under the name says "Warm-up"

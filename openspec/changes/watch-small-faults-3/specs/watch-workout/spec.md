@@ -100,7 +100,7 @@ When a set comes from the watch without a weight, and the watch got its numbers 
 - **THEN** the saved number is that of before: the weight of the watch, the typed weight, or the row opens and asks for the weight
 
 ### Requirement: A number that they turned on the watch stays
-A number that the member turned on the watch SHALL stay in its box until that set is done. A number that they did not touch SHALL follow the phone. A number that they type on the phone for the same set after that SHALL win in its box.
+A number that the member turned on the watch SHALL stay in its box until that set is done. A number that they did not touch SHALL follow the phone. A number that they type on the phone for the same set after that SHALL win in its box. When the phone changes between kilos and pounds, its own weight SHALL stand in the box: a number SHALL never be saved in another unit than the one it was turned in.
 #### Scenario: V18 the phone app opens after the turn
 - **WHEN** they turn the reps of the next set from 8 to 10 on the watch, and then open MettleUp on the phone, which sends 9 reps (first the hint of the workout before, a moment later the target)
 - **THEN** the box still says 10, also after the second number, and Done saves 10 reps
@@ -108,6 +108,10 @@ A number that the member turned on the watch SHALL stay in its box until that se
 #### Scenario: V19 a number typed on the phone after the turn
 - **WHEN** they turned the reps on the watch, and then type other reps for the same set on the phone
 - **THEN** the watch shows the typed reps, and a weight that they turned on the watch stays
+#### Scenario: V20 The phone changes from kilos to pounds while a weight was turned on the watch
+- **WHEN** they turned the weight to 60 kg and the reps to 10 on the watch, and then change kilos to pounds on the phone before Done (or pounds to kilos)
+- **THEN** the box shows the phone's weight in pounds, never "60 lb", the reps still say 10, and Done saves what the boxes show
+- **AND** when they had already tapped Done, the set goes as 60 kg, and after "Not saved" the box shows the phone's weight in pounds
 #### Scenario: still works: a number that they did not touch
 - **WHEN** the phone sends another number for the set on the watch, and the member did not turn that box (also when they only tapped it), or a set was not saved and they tap OK, or the effort question stands there
 - **THEN** a box that they did not touch shows the phone's number, "Not saved" gives their own numbers back, and the effort question changes no number that they turned

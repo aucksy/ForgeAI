@@ -53,6 +53,7 @@
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",

@@ -98,8 +98,8 @@ private fun OfferPill(text: String, ambient: Boolean, px: Px, ready: Boolean, on
       .clip(Pill)
       .border(px.dp(2f), pal.done, Pill)
       .then(if (ambient || !ready) Modifier else Modifier.clickable(role = Role.Button, onClick = onTap))
-      .padding(horizontal = px.dp(24f))
-      .testTag("offer"),
+      .testTag("offer")
+      .padding(horizontal = px.dp(24f)),
     contentAlignment = Alignment.Center,
   ) {
     Line(text, px, 20f, FontWeight.SemiBold, pal.text, tag = if (ready) "offerText" else "")
@@ -287,7 +287,7 @@ private fun Modifier.fingerArea(up: Dp, down: Dp): Modifier = layout { inner, li
   layout(p.width, (p.height - u - d).coerceAtLeast(0)) { p.place(0, -u) }
 }
 ```
-In `PermissionScreen`: `val half = px.dp(12f)`, `val reach = (48.dp - px.dp(PILL_H) - half).coerceAtLeast(0.dp)`. The Column gets `spacedBy(px.dp(24f))` in place of 8. Allow: `Modifier.padding(top = px.dp(8f)).fingerArea(reach, half).fillMaxWidth().then(click).padding(top = reach, bottom = half)`; "Not now": `Modifier.fingerArea(half, reach).fillMaxWidth().then(click).padding(top = half, bottom = reach)` (its `padding(top = 16)` goes). Inside each stands the drawn button as today, without its `clickable`: `Box(Modifier.height(px.dp(PILL_H)).widthIn(min = px.dp(184f)).fillMaxWidth().clip(Pill).indication(press, LocalIndication.current)…testTag("allow"))`. The dim page has no `clickable`.
+In `PermissionScreen`: `val half = px.dp(12f)`, `val reach = (48.dp - px.dp(PILL_H) - half).coerceAtLeast(0.dp)`. The Column gets `spacedBy(px.dp(24f))` in place of 8. Allow: `Modifier.padding(top = px.dp(8f)).fingerArea(reach, half).fillMaxWidth().then(click).padding(top = reach, bottom = half)`; "Not now": `Modifier.fingerArea(half, reach).fillMaxWidth().then(click).padding(top = half, bottom = reach)` (its `padding(top = 16)` goes). Inside each stands the drawn button as today, without its `clickable`: `Box(Modifier.height(px.dp(PILL_H)).widthIn(min = px.dp(184f)).fillMaxWidth().clip(Pill).indication(press, LocalIndication.current).testTag("allow").padding(horizontal = …))`, with the tag before the inner padding: only then it has the bounds of the whole drawn button, which `allowAndNotNowStandApart` measures. The dim page has no `clickable`.
 Each button has one `val press = remember { MutableInteractionSource() }` for both parts: `click` of the finger area is `Modifier.clickable(interactionSource = press, indication = null, role = Role.Button, onClick = …)`, so the press is drawn on the round button inside and never as a square around it (imports `androidx.compose.foundation.indication`, `androidx.compose.foundation.LocalIndication`, `androidx.compose.foundation.interaction.MutableInteractionSource`).
 On the smallest watch: Allow drawn 258 to 314 px, finger area 212 to 326; "Not now" drawn 338 to 394, finger area 326 to 440. The page goes from 74 to 394 px (78 to 390 today) and stays 11 px under the clock. 60 px high was looked at: the page then comes too near to the clock.
 
@@ -372,7 +372,7 @@ In `LogMath`, after `workoutOf`:
 ```
 - `LogUi` gets `val mineW: Boolean = false` and `val mineR: Boolean = false` at its end: "R-1274: they turned this number on the watch."
 - `own`: a new copy has `mineW = false, mineR = false`. `crown`: a step that changes the weight sets `mineW = true`, one that changes the reps `mineR = true` (a tap alone, or a step at the limit, sets nothing).
-- `fromPhone(ui, e, rowKey, typed: Typed = Typed())`: the two first lines and `wNew`, `rNew` stay. Then:
+- `fromPhone(ui, e, rowKey, typed: Typed)`, with no default value, so that a caller that forgets it does not compile: the two first lines stay, then `val u = inUnit(ui, e)` (below), and `wNew`, `rNew` compare with `u`. In the code `u` stands for `ui` here:
 ```kotlin
     val wTakes = wNew && (typed.weight || !ui.mineW)
     val rTakes = rNew && (typed.reps || !ui.mineR)
@@ -386,6 +386,7 @@ In `LogMath`, after `workoutOf`:
     )
 ```
  `baseW` and `baseR` always follow the phone, so the same number that comes again changes nothing.
+- **Kilos and pounds (code review, find 3):** `LogUi` gets `val unit: String = ""`, the unit of the copy; `own` and `notSaved` set it. `LogMath.otherUnit(ui, e)` is true when the phone uses another unit now. Then `inUnit` (used by `fromPhone` and `own`) takes the phone's weight into `weight` and `baseW` and sets `mineW = false`; the reps keep their number and their mark. `LogMath.weight` shows the phone's weight at once, and `hold` does not count the weight as turned. SetSender.kt, `send`: the set that waits for its answer keeps the entry of Done when the unit changed since, so that "Not saved" knows the unit of its weight. A set that waits or goes keeps its own number with its own unit (`heldNow`, `withLog`), as before.
 - `hold`: `wMine = mine && ui.mineW`, `rMine = mine && ui.mineR`. `notSaved` gives them back: `mineW = back.wMine, mineR = back.rMine`. `heldNow` does not change.
 - WEAR/MainActivity.kt:965: `snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row), LogMath.typedOnPhone(snap.row, it)) }`.
 
@@ -419,6 +420,8 @@ Each fact of today stays in it: installing, opening with the workout, the crown,
 - **"Not now" on an opened page:** for rest alerts and "Get alerts on time" it holds until MettleUp leaves the screen and is not saved. For heart rate and steps its date is saved on the watch, and the button rests for 30 days.
 - **"Track RPE" and an empty box** (known and left): with "Track RPE" on, the effort question stands up to 4 seconds after Done. When MettleUp opens on the phone in that time and needs more than 3 seconds for its targets, the phone sends the 5 kg of the workout before for the same set, and `LogFlow.heldNow` (WEAR/WatchLog.kt:458) takes them, because the member did not turn that box. The phone itself shows the same number then. So V14 promises only what the watch showed at Done and sent.
 - **A number typed on the phone that is the grey hint's own number** looks like the hint: a number that they turned on the watch then stays (2.9).
+- **Kilos to pounds with no weight on the phone's row** (known and left): they turned help or added weight on the watch, the phone's row has none, and then the unit changes. The box is then empty and says so, and Done saves the set with no help. The number is not converted.
+- **Steps are the only thing that is off, and the watch never says whether it can count** (known and left, code review find 5): the button's place stays empty, so the page stands about 35 px higher than without it. Taking the place away after 3 seconds would move the texts while the member reads them, which V6 forbids.
 - **A slow watch:** when Android refuses without a box and needs more than one second for it, the answer counts as "Not now": the button for rest alerts is back at the next opening, the one for heart rate or steps after 30 days. The saved "blocked" word then makes the page say "Open settings".
 - **Android 12 and older (Wear OS 3):** alerts need no question there; switched off in the settings they are offered with "Open settings".
 - **The first question about heart rate** still comes on a watch with no heart sensor, as today; only the offer looks for the sensor.
@@ -510,7 +513,8 @@ Made by reading, and by a search on 25 Dec 2026, one folder at a time: `apps/mob
 
 - **T14 (V17), WatchAsksTest.aButtonThatRests:** put off on day 0: after 29 days `rests` is true, after 31 days false, at exactly 30 days false; 0 (never put off) false; a clock that stands before the "Not now" false. `restKey` is null for alerts and alarms, and two different names for heart rate and steps.
 - **T15 (V18, V19), WatchR689Test, SetSenderTest:** `aTurnedNumberStaysWhenThePhoneSendsAnother` (WatchR689Test): 15 reps turned to 17, the phone sends 12 and then 14: 17 stays; the weight, not touched, follows from 20 to 25; a tap with no turn follows too. `aTurnedNumberIsSentAfterTheAppOpened` (SetSenderTest, with FakePhone): "bench-2" is 60 kg × 8, `dial(60.0, 10)`, the phone names it with 9 reps: the boxes say 60 × 10, and Done sends 60 × 10. `typedOnPhone` (new name, WatchR689Test): hint "22.5|8||" with 22.5 kg, and with 49.6 lb: nothing typed; with 50 lb: the weight; with 9 reps: the reps; "none" with 60 × 8: both; "0|8||" with an empty box: nothing; an open row with all its numbers, or a row with no `values`: nothing; an open row with a weight and no reps: the weight; a set with no weight box: never the weight.
- The old case `thePhonesLaterChangeToTheSameBoxWins` keeps its expectations; its call gets the fourth argument `LogMath.typedOnPhone("{\"setKey\":\"set-2\",\"values\":\"20|15||\"}", e.copy(w = 25.0))`. The other cases of WatchR689Test stay as they are. In `phoneSpoke` of SetSenderTest.kt:963 and FirstSetPathTest.kt:249 the call gets `LogMath.typedOnPhone(s.row, it)`, as in MainActivity.
+ From the code review: `aTurnedWeightStaysWhenThePhoneSendsAnother` (a turned weight, kilos and pounds), `typedRepsWinOverTurnedReps`, `anotherUnitOnThePhoneTakesThePhonesWeight` (kilos to pounds and back) in WatchR689Test, and `aChangeToPoundsDuringTheQuestionNeverMakesPoundsOfKilos` in SetSenderTest. Every call of `fromPhone` in WatchR689Test names its fourth argument.
+ The old case `thePhonesLaterChangeToTheSameBoxWins` keeps its expectations; its call gets the fourth argument `LogMath.typedOnPhone("{\"setKey\":\"set-2\",\"values\":\"20|15||\"}", e.copy(w = 25.0))`. The other cases of WatchR689Test keep their expectations. In `phoneSpoke` of SetSenderTest.kt:963 and FirstSetPathTest.kt:249 the call gets `LogMath.typedOnPhone(s.row, it)`, as in MainActivity.
 - **T16 (task 6.4), helpArticles.test.mjs,** new test 'R-1274: the watch article says where rest alerts, heart rate and steps are turned on again': the text has 'one button turns rest alerts, heart rate or steps on', '"Skip"', '"Add Gym right now"', 'Health Connect' and '"Sleep and workouts"'.
 
 **Red first.** The first commit holds only tests that use names which exist today, so everything compiles and each red has one cause.
@@ -533,6 +537,7 @@ T1, T2, T3, T13, T14, `typedOnPhone` of T15, `TITLE_ALARMS` and the tag "savedRe
 | "Not now" on a page that the button opened | V2, V17 |
 | A number turned on the watch, then MettleUp opens on the phone (its row changes one or two times) | V18 |
 | A number typed on the phone after the turn | V19 |
+| The phone changes between kilos and pounds after the turn | V20 |
 | Refused two times in the watch's box | The page says "Open settings" (V3) |
 | Switched off later in the watch's settings | V1, V3 |
 | Everything allowed; no heart sensor; a watch that cannot count steps | V4 |
