@@ -94,6 +94,8 @@ data class LogUi(
   /** R-1274: they turned this number on the watch: the weight, the reps ([LogFlow.crown]). */
   val mineW: Boolean = false,
   val mineR: Boolean = false,
+  /** R-1274: the unit of [weight] and [baseW] ("kg" / "lb"); "" = no copy yet. */
+  val unit: String = "",
 )
 
 /** R-1274: which of the two numbers of a row the member typed on the phone for this set ([LogMath.typedOnPhone]). */
@@ -264,8 +266,12 @@ object LogMath {
   /** R-455: a dial turn [now] within [WAKE_TURN_MS] of the screen waking at [wokeAt] (0 = never) only wakes it. PURE. */
   fun wakeTurn(wokeAt: Long, now: Long): Boolean = wokeAt > 0L && now - wokeAt in 0L until WAKE_TURN_MS
 
+  /** R-1274: the phone changed between kilos and pounds since the watch took its copy: 60 kg must never stand there as 60 lb. PURE. */
+  fun otherUnit(ui: LogUi, e: SetEntry): Boolean = ui.unit.isNotEmpty() && ui.unit != e.unit
+
   /** The weight and reps shown now: the member's changes for this row, else what the phone sent. */
-  fun weight(ui: LogUi, e: SetEntry, rowKey: String): Double? = if (ui.edited && ui.rowKey == rowKey) ui.weight else e.w
+  fun weight(ui: LogUi, e: SetEntry, rowKey: String): Double? =
+    if (ui.edited && ui.rowKey == rowKey && !otherUnit(ui, e)) ui.weight else e.w
 
   fun repsNow(ui: LogUi, e: SetEntry, rowKey: String): Int? = if (ui.edited && ui.rowKey == rowKey) ui.reps else e.r
 
@@ -401,34 +407,43 @@ object LogFlow {
    */
   private fun own(ui: LogUi, e: SetEntry, rowKey: String): LogUi =
     if (ui.edited && ui.rowKey == rowKey) {
-      ui
+      inUnit(ui, e)
     } else {
       ui.copy(
         rowKey = rowKey, weight = e.w, reps = e.r, edited = true, adjust = Adjust.NONE, baseW = e.w, baseR = e.r,
-        mineW = false, mineR = false,
+        mineW = false, mineR = false, unit = e.unit,
       )
     }
+
+  /**
+   * R-1274: the copy in the unit that the phone uses now. After a change between kilos and pounds the phone's weight
+   * stands in the box, and a turned weight does not count as turned any more. The reps have no unit and stay. PURE.
+   */
+  private fun inUnit(ui: LogUi, e: SetEntry): LogUi =
+    if (LogMath.otherUnit(ui, e)) ui.copy(weight = e.w, baseW = e.w, mineW = false, unit = e.unit) else ui
 
   /**
    * R-689 (F245 / O-01, F246 / O-02): the phone sent the same row again with a box changed since the watch took its
    * copy. R-1274: a number that they turned on the watch stays until that set is done, because the phone changes its
    * numbers by itself too (when MettleUp opens there); one that was [typed] on the phone for this set wins. A box that
-   * they did not turn follows the phone. Nothing moves while the set is being sent or the effort is asked (the numbers
-   * are already chosen), for another row, or when the watch holds no copy (it then shows the phone's numbers anyway). PURE.
+   * they did not turn follows the phone. In another unit the phone's weight comes first ([inUnit]). Nothing moves while the
+   * set is being sent or the effort is asked (the numbers are already chosen), for another row, or when the watch holds no
+   * copy (it then shows the phone's numbers anyway). [typed] has no default: a caller that forgets it does not compile. PURE.
    */
-  fun fromPhone(ui: LogUi, e: SetEntry, rowKey: String, typed: Typed = Typed()): LogUi {
+  fun fromPhone(ui: LogUi, e: SetEntry, rowKey: String, typed: Typed): LogUi {
     if (!ui.edited || ui.rowKey != rowKey) return ui
     if (ui.phase == LogPhase.SENDING || ui.phase == LogPhase.EFFORT) return ui
-    val wNew = e.w != ui.baseW
-    val rNew = e.r != ui.baseR
-    if (!wNew && !rNew) return ui
-    val wTakes = wNew && (typed.weight || !ui.mineW)
-    val rTakes = rNew && (typed.reps || !ui.mineR)
-    return ui.copy(
-      weight = if (wTakes) e.w else ui.weight,
-      reps = if (rTakes) e.r else ui.reps,
-      mineW = ui.mineW && !wTakes,
-      mineR = ui.mineR && !rTakes,
+    val u = inUnit(ui, e)
+    val wNew = e.w != u.baseW
+    val rNew = e.r != u.baseR
+    if (!wNew && !rNew) return u
+    val wTakes = wNew && (typed.weight || !u.mineW)
+    val rTakes = rNew && (typed.reps || !u.mineR)
+    return u.copy(
+      weight = if (wTakes) e.w else u.weight,
+      reps = if (rTakes) e.r else u.reps,
+      mineW = u.mineW && !wTakes,
+      mineR = u.mineR && !rTakes,
       baseW = e.w,
       baseR = e.r,
     )
@@ -484,7 +499,7 @@ object LogFlow {
       weight = w,
       reps = r,
       at = now,
-      wMine = mine && ui.mineW,
+      wMine = mine && ui.mineW && (e == null || !LogMath.otherUnit(ui, e)),
       rMine = mine && ui.mineR,
     )
   }
@@ -579,7 +594,7 @@ object LogFlow {
     } else {
       ui.copy(
         rowKey = back.key, weight = back.weight, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r,
-        mineW = back.wMine, mineR = back.rMine,
+        mineW = back.wMine, mineR = back.rMine, unit = sentEntry.unit,
       )
     }
     return own.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", sentSet = null)

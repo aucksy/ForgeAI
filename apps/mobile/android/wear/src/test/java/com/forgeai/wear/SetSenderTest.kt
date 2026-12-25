@@ -1125,4 +1125,33 @@ class SetSenderTest {
     doneWithEffort()
     assertSentOnce("bench-2", 60.0, 10, 8.0)
   }
+
+  /**
+   * R-1274: they turn 60 kg to 62.5 and tap Done, and the phone changes to pounds during the effort question. The set goes as
+   * 62.5 kg. No answer: the box then has the phone's 132.3 lb, never 62.5 lb, and the turned reps are still there.
+   */
+  @Test
+  fun aChangeToPoundsDuringTheQuestionNeverMakesPoundsOfKilos() {
+    phone.sets = benchSets()
+    phone.name()
+    silent = true
+    dial(62.5, 10)
+    sender.doneTapped()
+    assertEquals(LogPhase.EFFORT, ui.phase)
+    val set = phone.set("bench-2")
+    val pounds = snap().entry!!.copy(w = 132.3, unit = "lb", step = 5.0)
+    phone.workout(title = set.exercise, text = set.label, done = phone.row(set), lines = NextSet(set.label, "", ""), entry = pounds)
+    phoneSpoke()
+    clock += 2_000L
+    sender.send(8.0)
+    assertLost(1, "bench-2", 62.5, 10)
+    assertEquals("kg", logOf(lost.last()).getString("unit"))
+    noAnswer()
+    ok()
+    assertBoxes("bench-2", 132.3, 10)
+    // The same after the phone names the set again.
+    phoneSpoke()
+    assertBoxes("bench-2", 132.3, 10)
+    assertFalse("the weight of now is the phone's", ui.mineW)
+  }
 }
