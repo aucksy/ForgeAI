@@ -1,5 +1,7 @@
 name: iPhone upload to TestFlight (draft, not in use yet)
 # Never rename this file: GitHub counts its runs by the file name, and that count is the build number (R-1275).
+# R-1275: an Apple Watch test build has its own name in the list of runs, so nobody reads it as "the newest iPhone build".
+run-name: "${{ (inputs.watch == 'try' || inputs.watch == 'upload') && format('Apple Watch test build for Aakash, {0}', inputs.watch) || 'iPhone upload to TestFlight (draft, not in use yet)' }}"
 
 # 19 Nov 2026 (owner: "set up a backend entry point to automatically push releases ... I don't want to
 # start the app development right now"). Groundwork only. The iPhone app is still paused (R-348), so this
@@ -17,15 +19,65 @@ name: iPhone upload to TestFlight (draft, not in use yet)
 #   ASC_ISSUER_ID   the Issuer ID shown above the key list
 #   ASC_KEY_P8      the full text of the downloaded AuthKey_<id>.p8 file
 # Signing is automatic: xcodebuild uses the API key to make the certificate and profile itself.
+#
+# R-1275 (plan apple-watch-first-test-build): the input `watch`. off = the normal upload. try = the same app with the
+# Apple Watch app inside is built and signed, and nothing is sent. upload = it goes to TestFlight, marked by Apple as
+# "internal only", to one group with only the owner in it. try and upload need the owner's yes (proposal.md, Gate).
 on:
   workflow_dispatch:
+    inputs:
+      watch:
+        description: "Apple Watch test build: off = the normal upload; try = build and sign, send nothing; upload = TestFlight, only for Aakash"
+        type: choice
+        options: ['off', try, upload]
+        default: 'off'
 
 concurrency:
-  group: ios-release
+  # GitHub keeps one waiting run for each group: a watch run in the same group could throw out a waiting normal upload.
+  group: ${{ (inputs.watch == 'try' || inputs.watch == 'upload') && 'ios-release-watch' || 'ios-release' }}
   cancel-in-progress: false
 
 jobs:
+  # R-1275. One minute on Linux before a Mac starts. try and upload: makes the app name com.mettleup.app.watchkitapp in the
+  # Apple account when it is not there. upload: stops when the build could harm the normal iPhone app or reach another tester.
+  watch-first:
+    name: watch-first (may this Apple Watch build go)
+    if: ${{ (inputs.watch == 'try' || inputs.watch == 'upload') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Apple key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          python3 scripts/ci/asc_key.py "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+      - name: Install the token library
+        run: python3 -m pip install --quiet "pyjwt[crypto]==2.9.0"
+      - name: The checks and the app name
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_WATCH_MODE: ${{ inputs.watch }}
+          TESTFLIGHT_EMAIL: ${{ secrets.TESTFLIGHT_EMAIL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/asc_watch.py first --mode "$APPLE_WATCH_MODE" --number "$GITHUB_RUN_NUMBER"
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
   upload:
+    needs: watch-first
+    if: ${{ !cancelled() && (needs.watch-first.result == 'success' || needs.watch-first.result == 'skipped') }}
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -35,6 +87,9 @@ jobs:
       # R-902: the App Store pictures' sample switch is pinned OFF for every store build (the release check reads this line).
       EXPO_PUBLIC_STORE_SAMPLE: ''
       HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+      # R-1275: '1' only in an Apple Watch test build; plugins/apple-watch/withAppleWatch.js reads it.
+      METTLEUP_WATCH: ${{ (inputs.watch == 'try' || inputs.watch == 'upload') && '1' || '' }}
+      APPLE_WATCH_MODE: ${{ inputs.watch }}
     steps:
       - name: Stop here until the Apple key exists
         if: env.HAS_KEY != 'true'
@@ -46,7 +101,7 @@ jobs:
       - name: A re-run sends no build (R-1275)
         if: env.HAS_KEY == 'true' && github.run_attempt > 1
         run: |
-          echo "::error::This is a re-run of run $GITHUB_RUN_NUMBER, and the first try may have sent its build already. Look in TestFlight for build $GITHUB_RUN_NUMBER. Apple can take 45 minutes to show it. If it is there, the upload is done. If it is not there, start a new run: gh workflow run ios-release.yml --ref $GITHUB_REF_NAME"
+          echo "::error::This is a re-run of run $GITHUB_RUN_NUMBER, and the first try may have sent its build already. Look in TestFlight for build $GITHUB_RUN_NUMBER. Apple can take 45 minutes to show it. If it is there, the upload is done. If it is not there, start a new run: gh workflow run ios-release.yml --ref $GITHUB_REF_NAME -f watch=$APPLE_WATCH_MODE"
           exit 1
 
       - name: Checkout
@@ -70,7 +125,16 @@ jobs:
           git fetch --quiet origin main || true
           # R-924: the iPhone release check (change-360 section 7) runs that card check and also lists, by name, every open
           # real-iPhone item and the checks the cloud runs do not do yet (iPad, oldest iOS, dark). Those inform; they never block.
-          python3 scripts/ci/ios_gate.py --head HEAD --cards-ref origin/main --summary "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/ios_gate.py --head HEAD --cards-ref origin/main --summary "$GITHUB_STEP_SUMMARY" \
+            || [ "$METTLEUP_WATCH" = 1 ] # R-1275: a test build for one person is no release; it only reads the list
+
+      # R-1275. It only warns, until the public release of the Apple Watch app.
+      - name: Does this upload take the Apple Watch app away (R-1275)
+        if: env.HAS_KEY == 'true' && env.METTLEUP_WATCH != '1'
+        continue-on-error: true # R-1168, task 10.3 takes this line away, with the public release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/watch_app_stays.py --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node
         if: env.HAS_KEY == 'true'
@@ -82,6 +146,13 @@ jobs:
       - name: Install JS dependencies
         if: env.HAS_KEY == 'true'
         run: npm ci
+
+      # R-1275. The package is never in package.json (see plugins/apple-watch/withAppleWatch.js). No script of it may run here.
+      - name: Apple Watch, the package that makes the watch app
+        if: env.HAS_KEY == 'true' && env.METTLEUP_WATCH == '1'
+        run: |
+          npm install --no-save --ignore-scripts @bacons/apple-targets@5.0.0
+          git diff --exit-code -- package.json package-lock.json apps/mobile/package.json
 
       - name: Exercise pictures (RepDB, fetched at build time)
         if: env.HAS_KEY == 'true'
@@ -169,6 +240,10 @@ jobs:
         if: env.HAS_KEY == 'true'
         run: python3 scripts/ci/build_number.py read "$RUNNER_TEMP/MettleUp.xcarchive" "${{ github.run_number }}"
 
+      - name: Apple Watch, the watch app is in the archive (R-1275)
+        if: env.HAS_KEY == 'true' && env.METTLEUP_WATCH == '1'
+        run: python3 scripts/ci/watch_archive.py archive "$RUNNER_TEMP/MettleUp.xcarchive" apps/mobile/app.json --mode "$APPLE_WATCH_MODE"
+
       # Only uploads to App Store Connect (TestFlight). Never submits for App Review and never releases.
       - name: Upload to App Store Connect (TestFlight)
         if: env.HAS_KEY == 'true'
@@ -176,15 +251,20 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          # R-1275: a build with the watch app is marked "internal only", so Apple takes it for no other tester and for no
+          # App Review. `try` signs and sends nothing.
+          DEST=upload; ONLY=""
+          if [ "$METTLEUP_WATCH" = 1 ]; then ONLY="<key>testFlightInternalTestingOnly</key><true/>"; fi
+          if [ "$APPLE_WATCH_MODE" = try ]; then DEST=export; fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>${DEST}</string>
             <key>teamID</key><string>${TEAM_ID}</string>
             <key>signingStyle</key><string>automatic</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>manageAppVersionAndBuildNumber</key><false/>${ONLY}
           </dict></plist>
           PLIST
           set +e
@@ -205,4 +285,40 @@ jobs:
 
       - name: Remove the key file
         if: always() && env.HAS_KEY == 'true'
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
+      - name: Apple Watch, what Apple signed (R-1275)
+        if: env.HAS_KEY == 'true' && env.APPLE_WATCH_MODE == 'try'
+        run: python3 scripts/ci/watch_archive.py export "$RUNNER_TEMP/export" --summary "$GITHUB_STEP_SUMMARY"
+
+  # R-1275. On Linux, because Apple needs 5 to 45 minutes to read a build. It runs also when the Mac job went red: a build
+  # can be at Apple all the same. A job that was skipped (watch-first said no) has sent nothing.
+  watch-after:
+    name: watch-after (only Aakash gets it)
+    needs: [watch-first, upload]
+    if: ${{ always() && inputs.watch == 'upload' && needs.upload.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apple key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          python3 scripts/ci/asc_key.py "$KEY"
+          echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet "pyjwt[crypto]==2.9.0"
+      - name: Marked "internal only", and only for Aakash
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TESTFLIGHT_EMAIL: ${{ secrets.TESTFLIGHT_EMAIL }}
+          UPLOAD: ${{ needs.upload.result }}
+        run: python3 scripts/ci/asc_watch.py after --number "$GITHUB_RUN_NUMBER" --upload "$UPLOAD" --notes docs/release/apple-watch-test.txt
+      - name: Remove the key file
+        if: always()
         run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 import yaml
@@ -18,6 +19,19 @@ WRITE = "The build number is the run number (R-1275)"
 ARCHIVE = "Archive (ad hoc signed; App Store signing happens at upload)"
 READ = "The archive has this build number (R-1275)"
 UPLOAD = "Upload to App Store Connect (TestFlight)"
+WATCH = "(inputs.watch == 'try' || inputs.watch == 'upload')"
+TITLE = "iPhone upload to TestFlight (draft, not in use yet)"
+# The export options of 25 Dec 2026, byte for byte.
+OPTIONS = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>teamID</key><string>6LR22K4WZ9</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+"""
 # The steps of 25 Dec 2026, in their order, each with its condition. A step of another change may stand between them.
 # F444 replaces the step of the push entitlement, so both of its names are good.
 STEPS = [
@@ -131,6 +145,101 @@ class BetaReview(unittest.TestCase):
         check = next(s for s in steps if (s.get("name") or "").startswith("iPhone release check"))
         self.assertEqual(steps[at]["if"], check["if"])
         self.assertEqual(steps[at]["if"], "inputs.read_only != 'true' && inputs.link_limit == ''")
+
+
+class AppleWatch(unittest.TestCase):
+    """Task 2.6: the input `watch`. off, or no input at all, is the normal upload."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.flow = load(FILE)
+        cls.jobs = cls.flow["jobs"]
+        cls.steps = {s.get("name"): s for s in cls.jobs["upload"]["steps"]}
+
+    def test_the_input(self):
+        watch = self.flow[True]["workflow_dispatch"]["inputs"]["watch"]  # yaml reads the key `on` as True
+        self.assertEqual((watch["type"], watch["options"], watch["default"]), ("choice", ["off", "try", "upload"], "off"))
+
+    def test_the_title_and_the_groups(self):
+        self.assertEqual(self.flow["name"], TITLE)
+        self.assertEqual(self.flow["run-name"], "${{ " + WATCH + " && format('Apple Watch test build for Aakash, {0}', "
+                                                "inputs.watch) || '" + TITLE + "' }}")
+        self.assertEqual(self.flow["concurrency"], {
+            "group": "${{ " + WATCH + " && 'ios-release-watch' || 'ios-release' }}", "cancel-in-progress": False})
+
+    def test_the_jobs_and_when_they_run(self):
+        self.assertEqual(list(self.jobs), ["watch-first", "upload", "watch-after"])
+        self.assertEqual(self.jobs["watch-first"]["if"], "${{ " + WATCH + " }}")
+        self.assertEqual(self.jobs["upload"]["needs"], "watch-first")
+        self.assertEqual(self.jobs["upload"]["if"], "${{ !cancelled() && (needs.watch-first.result == 'success' || "
+                                                    "needs.watch-first.result == 'skipped') }}")
+        self.assertEqual(self.jobs["watch-after"]["needs"], ["watch-first", "upload"])
+        self.assertEqual(self.jobs["watch-after"]["if"],
+                         "${{ always() && inputs.watch == 'upload' && needs.upload.result != 'skipped' }}")
+
+    def test_the_switch_is_on_only_in_a_watch_build(self):
+        env = self.jobs["upload"]["env"]
+        self.assertEqual(env["METTLEUP_WATCH"], "${{ " + WATCH + " && '1' || '' }}")
+        self.assertEqual(env["APPLE_WATCH_MODE"], "${{ inputs.watch }}")
+
+    def test_four_steps_ask_for_the_watch(self):
+        asks = {name: s["if"] for name, s in self.steps.items()
+                if "METTLEUP_WATCH" in s.get("if", "") or "APPLE_WATCH_MODE" in s.get("if", "")}
+        self.assertEqual(asks, {
+            "Does this upload take the Apple Watch app away (R-1275)": KEY + " && env.METTLEUP_WATCH != '1'",
+            "Apple Watch, the package that makes the watch app": KEY + " && env.METTLEUP_WATCH == '1'",
+            "Apple Watch, the watch app is in the archive (R-1275)": KEY + " && env.METTLEUP_WATCH == '1'",
+            "Apple Watch, what Apple signed (R-1275)": KEY + " && env.APPLE_WATCH_MODE == 'try'"})
+
+    def options(self, watch, mode):
+        """The real shell of the upload step up to `set +e` -> the ExportOptions.plist that it writes."""
+        script, found, _ = self.steps[UPLOAD]["run"].partition("set +e\n")
+        self.assertTrue(found)
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = bash(script, RUNNER_TEMP=tmp.replace(os.sep, "/"), TEAM_ID="6LR22K4WZ9", METTLEUP_WATCH=watch,
+                             APPLE_WATCH_MODE=mode)
+            self.assertEqual(code, 0, out)
+            with open(os.path.join(tmp, "ExportOptions.plist"), "rb") as f:
+                return f.read().decode()
+
+    def test_a_normal_upload_has_the_export_options_of_before(self):
+        for mode in ("", "off"):
+            with self.subTest(mode=mode):
+                self.assertEqual(self.options("", mode), OPTIONS)
+
+    def test_a_watch_build_is_marked_and_a_try_sends_nothing(self):
+        marked = OPTIONS.replace("<false/>", "<false/><key>testFlightInternalTestingOnly</key><true/>")
+        self.assertEqual(self.options("1", "upload"), marked)
+        self.assertEqual(self.options("1", "try"), marked.replace("<string>upload</string>", "<string>export</string>"))
+
+    def test_the_release_check_stops_only_a_normal_upload(self):
+        refused = "git() { :; }; python3() { echo REFUSED; return 1; }\n"
+        script = refused + self.steps["iPhone release check (R-924, iPhone proof on every card)"]["run"]
+        for watch, wanted in (("", 1), ("1", 0)):
+            with self.subTest(watch=watch):
+                code, out = bash(script, METTLEUP_WATCH=watch, GITHUB_STEP_SUMMARY="x")
+                self.assertEqual((code, out.strip()), (wanted, "REFUSED"))
+
+    def test_a_re_run_names_the_same_kind_of_build(self):
+        # Without it the command of a watch build would start a normal upload from its branch.
+        for mode in ("off", "try", "upload"):
+            with self.subTest(mode=mode):
+                out = bash(self.steps[AGAIN]["run"], GITHUB_RUN_NUMBER="57", GITHUB_REF_NAME="b", APPLE_WATCH_MODE=mode)[1]
+                self.assertTrue(out.rstrip().endswith(f"gh workflow run ios-release.yml --ref b -f watch={mode}"), out)
+
+    def test_the_warning_never_stops_a_normal_upload(self):
+        s = self.steps["Does this upload take the Apple Watch app away (R-1275)"]
+        self.assertIs(s["continue-on-error"], True)
+        self.assertIn("scripts/ci/watch_app_stays.py", s["run"])
+        self.assertNotIn("--stop", s["run"])
+
+    def test_the_package_runs_no_script_beside_the_key(self):
+        run = self.steps["Apple Watch, the package that makes the watch app"]["run"]
+        self.assertIn("npm install --no-save --ignore-scripts @bacons/apple-targets@5.0.0\n", run)
+
+    def test_his_address_is_only_in_the_two_small_jobs(self):
+        self.assertEqual([n for n, job in self.jobs.items() if "TESTFLIGHT_EMAIL" in str(job)],
+                         ["watch-first", "watch-after"])
 
 
 if __name__ == "__main__":
