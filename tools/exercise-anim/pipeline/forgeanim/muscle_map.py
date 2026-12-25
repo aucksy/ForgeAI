@@ -13,6 +13,9 @@ RT, YC = 0.13, -0.03              # trunk: nominal radius, depth of its middle l
 TR = (-0.03, 0.42, 0.98, 1.62)    # trunk chart: x from, to (m of arc), z from, to
 RA = 0.055                        # arm: nominal radius
 AR = (-0.20, 0.32, -0.14, 0.46)   # arm chart: along (m), round (m of arc; angle 0 = front, + = outward and back)
+FRONT = os.environ.get("FA_FRONT", "0") == "1"   # recipe env FA_FRONT "1": chest and front shoulder, seen flat from the front (25 Dec 2026)
+FH = (-0.18, -0.80)               # their place on the arm chart: x + FH[0], z + FH[1]; only then the chart is taller
+if FRONT: AR = AR[:3] + (0.78,)
 SH = (-0.20, -1.10)               # the rear shoulder, seen flat from behind, has its own place above it: x + SH[0], z + SH[1]
 BLANK = (0.002, 0.002)
 
@@ -30,10 +33,19 @@ SHAPES = {
                    [[(.14, 1.473), (.205, 1.470), (.275, 1.415)]]),
     "biceps": ("arm", [("p", .30, 8), ("p", .42, 40), ("p", .60, 50), ("p", .78, 42), ("p", .93, 12), ("p", .95, -5), ("p", .80, -45), ("p", .60, -55), ("p", .42, -42), ("p", .31, -10)],
                [[("p", .40, 0), ("p", .62, 3), ("p", .88, 0)]]),
+    # (x, z) as seen from the front in the rest pose (FA_FRONT)
+    "chest": ("front", [(.007, 1.488), (.045, 1.503), (.095, 1.512), (.140, 1.508), (.168, 1.486), (.192, 1.458), (.207, 1.432), (.199, 1.413), (.174, 1.386), (.150, 1.359),
+                        (.122, 1.340), (.080, 1.333), (.040, 1.338), (.012, 1.358), (.006, 1.42)],
+              [[(.03, 1.478), (.095, 1.480), (.160, 1.462)], [(.02, 1.432), (.095, 1.443), (.175, 1.436)], [(.025, 1.385), (.095, 1.400), (.175, 1.420)], [(.075, 1.352), (.122, 1.372), (.166, 1.403)]]),
+    "front_delts": ("front", [(.156, 1.518), (.190, 1.527), (.228, 1.522), (.255, 1.497), (.276, 1.460), (.296, 1.418), (.308, 1.378), (.290, 1.388), (.262, 1.410), (.232, 1.432), (.205, 1.460), (.182, 1.490)],
+                    [[(.195, 1.508), (.232, 1.470), (.285, 1.408)]]),
+    "triceps": ("arm", [("p", .30, 145), ("p", .27, 178), ("p", .32, 204), ("p", .50, 209), ("p", .70, 206), ("p", .86, 194), ("p", .95, 178), ("p", .86, 158), ("p", .74, 126), ("p", .56, 104), ("p", .40, 112)],
+                [[("p", .50, 170), ("p", .70, 172), ("p", .90, 177)], [("p", .42, 134), ("p", .58, 134), ("p", .76, 150)]]),
 }
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts")   # later ones lie on top
-MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps"}
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts")   # later ones lie on top
+MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
+             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps"}
 
 
 def size(chart):
@@ -85,6 +97,7 @@ def resolve(pts, chart, P, N, S, E):
     for q in pts:
         if q[0] == "a": out.append((np.radians(q[1]) * RT, q[2])); continue
         if q[0] == "p": out.append((q[1] * np.linalg.norm(E - S), np.radians(q[2]) * RA)); continue
+        if chart == "front": out.append((q[0] + FH[0], q[1] + FH[1])); continue
         d = np.hypot(P[back, 0] - q[0], P[back, 2] - q[1]); i = back[np.argsort(d)[:4]]; w = 1 / (np.sort(d)[:4] + 1e-4); y = (P[i, 1] * w).sum() / w.sum()
         p = np.array([[max(q[0], 0), y, q[1]]]); c = trunk_xy(p)[0] if chart == "trunk" else arm_xy(p, S, E)[0][0]
         if chart == 'shoulder': c = (q[0] + SH[0], q[1] + SH[1])
@@ -123,7 +136,10 @@ def loops(P, N, faces, arm_w, S, E):
         f = list(f); w = arm_w[f].mean()
         ut += [tuple(tu[i]) for i in f] if w < .5 and P[f][:, 2].mean() > .95 else [BLANK] * len(f)
         c = P[f].mean(0)
-        if N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
+        if FRONT:   # the chest has no arm share to cut it off at the armpit, so its faces go by where they look
+            if N[f][:, 1].mean() < -.05 and 1.30 < c[2] < 1.56 and abs(c[0]) < (.325 if c[2] > 1.365 else .20):
+                ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + FH[0], P[f][:, 2] + FH[1]]), AR))]; continue
+        elif N[f][:, 1].mean() > -.15 and .085 < abs(c[0]) < .32 and 1.36 < c[2] < 1.55:
             ua += [tuple(q) for q in np.column_stack(n(np.column_stack([np.abs(P[f][:, 0]) + SH[0], P[f][:, 2] + SH[1]]), AR))]; continue
         if w > .5 and r[f].max() < .15 and a[f][:, 0].max() < AR[1] - .005:
             v = au[f].copy(); v[:, 1] -= full * ((v[:, 1] - v[:, 1].min()) > full / 2); v = np.clip(v, 0, 1); ua += [tuple(q) for q in v]

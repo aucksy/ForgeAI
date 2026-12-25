@@ -155,8 +155,12 @@ class Clip:
                 self.props[name] = P.handle("FA_" + name, p.get("length", 0.13))
             elif p["type"] == "barbell":
                 # "bar": {"type": "barbell", "shaft": 1.31, "sleeve": 0.42, "plates": [0.225]} (13 Nov 2026)
-                kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("shaft", "sleeve", "plates", "plate_t")}
+                kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("shaft", "sleeve", "plates", "plate_t", "shaft_r")}
                 self.props[name] = P.barbell("FA_" + name, **kw)
+                if p.get("lead"):
+                    # the BAR leads and the hands follow it (25 Dec 2026): "lead": true, "grip_x": hand centre off the
+                    # middle; the pose says where the bar is: "lever": {"at": [x, y, z], "pole": [...]}
+                    self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "cable":
                 # "h": {"type": "cable", "handle": "d"|"bar"|"rope"|"ankle", "column": 0, "length": 0.6, "foot": "L"}
                 # (13 Nov 2026). Kept out of self.props: place_cables moves it from the fists (or the ankle) every frame.
@@ -267,7 +271,11 @@ class Clip:
                 out[k] = {"loc": lerp(va.get("loc", vb.get("loc")), vb.get("loc", va.get("loc")), u),
                           "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), u)}
             elif k == "lever":
-                out[k] = {"deg": va["deg"] + (vb["deg"] - va["deg"]) * u, "pole": lerp(va["pole"], vb["pole"], u)}
+                out[k] = {"pole": lerp(va["pole"], vb["pole"], u)}
+                if "at" in va:
+                    out[k]["at"] = lerp(va["at"], vb["at"], u)   # a leading bar moves on a straight line
+                else:
+                    out[k]["deg"] = va["deg"] + (vb["deg"] - va["deg"]) * u
             elif k == "bones":
                 names = set(va) | set(vb)
                 out[k] = {n: lerp(va.get(n, [0, 0, 0]), vb.get(n, [0, 0, 0]), u) for n in names}
@@ -337,7 +345,10 @@ class Clip:
                 ft.rotation_quaternion = Euler([math.radians(a) for a in f["rot"]], "XYZ").to_quaternion() @ self.foot_rest[s]
         R.update()
         if pose.get("lever"):
-            self.place_lever(pose["lever"]["deg"])
+            if "at" in pose["lever"]:
+                self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])); R.update()
+            else:
+                self.place_lever(pose["lever"]["deg"])
         for s, h in pose.get("hands", {}).items():
             if h.get("lever"):
                 self.pose_arm_lever(s, h, T, pose["lever"]["pole"])
@@ -380,7 +391,9 @@ class Clip:
         R.update()
 
     def lever_grip(self, s):
-        """World centre of the grip for that hand: a fixed point of the lever."""
+        """World centre of the grip for that hand: a fixed point of the lever (or of a leading bar)."""
+        if self.lever.get("lead"):
+            return self.lever_ob.matrix_world @ Vector((self.lever["grip_x"] * (1 if s == "L" else -1), 0, 0))
         gx = self.lever["grip_x"]; y, z = self.lever["grip"]
         return self.lever_ob.matrix_world @ Vector((-gx if s == "L" else gx, y, z))
 
