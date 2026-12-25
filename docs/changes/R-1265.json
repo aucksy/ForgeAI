@@ -1,0 +1,75 @@
+{
+  "id": "R-1265",
+  "title": "\"Tell my gym\" and the demo forms have their own daily numbers; a sign-in code from MettleUp support is explained to the owner",
+  "lane": "standard",
+  "family": "two things share one number",
+  "findings": [
+    "A-03"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/auth/hqAccess.ts",
+    "apps/dashboard/test/crm/hqAccess.test.ts",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/panel/leads.js",
+    "deploy/panel/leads.test.mjs",
+    "deploy/panel/limitsAtOnce.test.mjs",
+    "docs/system-map/features.json",
+    "docs/changes/R-1265.json"
+  ],
+  "screens": [
+    "Settings: MettleUp access",
+    "HQ: what we did"
+  ],
+  "neighbour_screens": [
+    "gyms.mettleup.fit: demo form"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "servers and HQ only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "the two forms were the only ones that shared a daily number"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "one more condition in the same count; one more sentence in an existing list"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "fresh critic, 25 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "leads.test.mjs: 3 new tests red on the old code (429 instead of 201)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "25 Dec 2026: leads 14, limitsAtOnce 40, HQ logic 53 passed on the laptop; the whole run follows"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

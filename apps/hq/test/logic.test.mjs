@@ -705,6 +705,7 @@ test('HQ sees the waiting PIN: a moved number is a warning, no request says so, 
   assert.deepEqual(newPinLines(undefined), [], 'still works: the gym page in HQ');
   assert.equal(removedOwnerLine({ name: 'Ravi', phone: '9800000002', removedAt: '2026-12-20T08:30:00Z' }), 'Ravi (9800000002), removed on 20 Dec 2026.');
   assert.equal(actionWords('restore_owner'), 'Brought a removed owner back');
+  assert.equal(actionWords('support_signin_code'), 'Made a sign-in code for an owner in the database, without HQ'); // R-1265
 });
 
 test('HQ brings an owner back: the present owners are named first, and the desk is checked after', () => {

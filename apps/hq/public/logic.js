@@ -246,6 +246,7 @@ const ACTIONS = {
   restore_gym: 'Un-paused a gym',
   create_gym: 'Made a gym',
   reset_owner_signin: 'Made a new sign-in code for an owner',
+  support_signin_code: 'Made a sign-in code for an owner in the database, without HQ',
   restore_owner: 'Brought a removed owner back',
   sign_out_gym: 'Signed a gym out everywhere',
   delete_request_added: 'Wrote down a delete request',
