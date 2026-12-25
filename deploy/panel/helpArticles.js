@@ -459,12 +459,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Answer members\' workout questions (Member questions)',
     text:
-      'Members ask from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
+      'Members ask from "Message your gym" on the Gym tab, by picking "A trainer". Older apps show "Ask about your workout". ' +
       'Only the person the member picked sees it; "Any trainer or the owner" questions go to every trainer and the owner. ' +
-      '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
-      '2. "Waiting for your reply" lists them, the longest wait first. ' +
+      '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). ' +
+      '2. "Waiting for your reply" lists them, longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
-      'The member sees it in their app, with an alert if they allowed messages from the gym. ' +
+      // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone, and on iPhones after 6 January 2027, with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -475,12 +476,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Read and reply to member messages, feedback and complaints (Member messages)',
     text:
-      'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab of the MettleUp app. ' +
+      'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab. ' +
       '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
-      '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
-      'The member reads your reply in the app, with an alert if they turned alerts on, and can write back. ' +
-      'Feedback sent without a name shows as "A member (name hidden)". You can still reply.',
+      '3. When it is settled, tap "Mark as done". If the member writes again, it moves back to "Waiting for a reply". ' +
+      // F444 (iphone-gym-alerts): iPhones only from that date (tasks.md 5.9 takes the date out); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone, and on iPhones after 6 January 2027, with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
+      'Feedback without a name shows as "A member (name hidden)". You can still reply.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },
   {
@@ -514,11 +516,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Run a challenge and see the leaderboard',
     text:
-      'A challenge gives members a goal for a number of days. Everyone who reaches it wins. ' +
-      'The fastest way: open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge, such as "Workout habit". "Change" picks its goal, days or free days. "Turn off" stops it. ' +
-      'To make your own, tap "New challenge", pick "What counts", the "First day", "How many days" and the goal, then tap "Start challenge". ' +
-      'Members see it in the MettleUp app within 10 minutes. ' +
-      'The page also shows the "Leaderboard · last 30 days". "Copy this list" copies it for WhatsApp. Only the owner can start or change a challenge.',
+      'Everyone who reaches a challenge\'s goal wins. Only the owner can start one. Open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge. You can also change it or turn it off. ' +
+      'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". "Copy this list" copies the winners for WhatsApp. ' +
+      'The page also shows the leaderboard. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight, not body weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -748,11 +748,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'Open Profile, tap Settings, and look under "Your gym". ' +
-      '1. "What my gym can see" explains what your gym gets. Switch on "Show my name on my gym\'s leaderboard" to show your name; otherwise others see "A member". "Let my gym mates see my workouts" and "Share my workouts with my trainers" are there too. ' +
-      '2. "Gym logo on my home screen" adds your gym\'s icon to your phone. ' +
-      '3. The "Leave" row with your gym\'s name leaves the gym. Your workouts stay on this phone. ' +
-      'The leaderboard is in the Gym tab, under "Ranking". Tap a member\'s name to see the workouts they share.',
+      'In Profile, tap Settings, then "Your gym". "What my gym can see" lists what it sees. You can turn these on or off there: "Show my name on my gym\'s leaderboard" (if off, others see "A member"), ' +
+      '"Let my gym mates see my workouts" and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
+      'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
+      'From app version 0.88.0, pull-ups and dips count only added weight. The totals in Profile also count body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
       'apps/mobile/src/app/settings/gym.tsx',
@@ -986,7 +985,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
-      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise new to a routine gets its target from your other workouts. ' +
+      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise that is new to a routine gets its numbers from your newest other workout with it. The same happens when you have not done it in this routine for 8 weeks but did it in another workout since then. ' +
       '"Muscle tips": now and then, when Up next shows a routine, it suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
@@ -1121,7 +1120,7 @@ export const ALL_HELP_ARTICLES = [
     title: 'Ask an AI app about your workouts',
     text:
       'Open Profile, tap Settings, then "Ask an AI about your workouts" under Your data. ' +
-      'The page shows a short text of your last 4 weeks of workouts: each exercise, your best set and how it is going, with a question at the end. ' +
+      'The page shows a short text of your workouts of the last 4 weeks, or since you started: each exercise, your best set and how it is going, with a question at the end. ' +
       'Tap "Share to an AI app" and pick ChatGPT, Gemini or any app on your phone. MettleUp sends nothing itself; you choose where the text goes. Your name, phone number and body weight are left out.',
     screens: ['apps/mobile/src/app/settings/ask-ai.tsx'],
   },
@@ -1214,6 +1213,7 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/qa-google.tsx': 'Redirect: a test-build link that gives the first screen\'s "Continue with Google" a made-up answer for one phone test (R-1011); goes straight back.',
   'apps/mobile/src/app/qa-signin.tsx': 'Redirect: a test-build link that switches "Continue with your phone number" on for one phone test (F203); goes straight back.',
   'apps/mobile/src/app/qa-help.tsx': 'Redirect: a test-build link that adds a made-up answered question for the reply pictures (R-452); goes straight back.',
+  'apps/mobile/src/app/qa-videos.tsx': 'Redirect: a test-build link that sets made-up links for the Hindi help videos (R-1334); goes straight back.',
   'apps/mobile/src/app/qa-push.tsx': 'Redirect: a test-build link that makes the gym message channels for the cloud pop-up check (R-501); goes straight back.',
   'apps/mobile/src/app/qa-gym-note.tsx': 'Redirect: a test-build link that gives a phone test a made-up plan change, gym message and trainer reply (R-1136); goes straight back.',
   'apps/mobile/src/app/qa-fail.tsx':'Redirect: a test-build link that makes one named read fail on purpose for the "Couldn\'t load" pictures (R-634); goes straight back.',

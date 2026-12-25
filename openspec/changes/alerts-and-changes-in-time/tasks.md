@@ -26,24 +26,35 @@ Never edit: src/engine/*, src/db/schema.ts, src/**/restDone.ts, src/**/restDoneR
 
 ## 4. Part 2, the alerts are heard (apps/mobile)
 - [x] 4.1 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: 5 new cases in AlertRingTest.kt (they run only in the cloud) and the new check in r590GymRing.test.ts. Not proven: that the Kotlin compiles, the red on main, and a real OPPO (5.4).
 - [x] 4.2 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: the case in restCard.test.ts. Not proven: that the phone's page of a kind opens (picture 02 of 5.1).
 - [x] 4.3 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: r1136Alerts.test.ts (the rule, the words, remindersBlockedBy, the caption, the source checks). Not proven: phase6PhoneA.test.ts, the type check, the red on main, and the row on a real screen (5.1).
 - [x] 4.4 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: the 4 cases and a source check of the page in r1136Alerts.test.ts. Not proven: the red on main and the line on a real screen (picture 03 of 5.1).
 - [x] 4.5 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: the rule and the source check in r1136Alerts.test.ts. Not proven: the red on main, and the line "One rest alert is off in your phone's settings." and its tap on a real screen (no phone flow switches a rest alert off).
 - [x] 4.6 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: 4 cases in r1136Alerts.test.ts (ringing, silent and vibrate, no native part, the source checks) and the two cases of the notes (`notificationsEnabled` false, `phoneTakesSound` true). Not proven: the red on main, that restTimerExpiry, auditC5RestBell and phase2RestTimer stay green (not edited), and the sound on a real phone.
 - [x] 4.7 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): built on 24 Dec 2026, no proof ran yet. Written: 2 cases in sharedPieces.test.ts and 2 source checks in r1136Alerts.test.ts; `active-undo` is out of test-name-exempt.txt; the comments of uat-rel-r638-a-drop.yaml and uat-r.yaml say 6 s. Not proven: the red on main, the type check, the bar on a real screen, the 20 seconds with a real screen reader, and that an iPhone reads it out (5.2).
 
 ## 5. Part 2, phone runs
 - [x] 5.1 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): written and joined; never run yet (5.3).
 - [x] 5.2 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): written and joined; never run yet (5.3).
 - [x] 5.3 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
 - [x] 5.4 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
 - [x] 5.5 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
 
 ## 6. Close
 - [x] 6.1 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
+  - Night branch (build/night-apps-3): done.
 - [x] 6.2 MOVED to card R-1290 (openspec/changes/alerts-are-heard) on 25 Dec 2026. It is not built, and nothing here proves it.
-- [ ] 6.3 In `docs/designs/R-799.md`, `docs/designs/R-800.md` and `docs/designs/R-803.md` add under the title: "24 Dec 2026: the smallest parts are in openspec/changes/alerts-and-changes-in-time (R-1136). Read that change first." Proof: the 3 lines.
+  - Night branch (build/night-apps-3): done, and the line is marked `androidOnly: true`.
+- [x] 6.3 In `docs/designs/R-799.md`, `docs/designs/R-800.md` and `docs/designs/R-803.md` add under the title: "24 Dec 2026: the smallest parts are in openspec/changes/alerts-and-changes-in-time (R-1136). Read that change first." Proof: the 3 lines.
 - [ ] 6.4 In `openspec/changes/alerts-and-changes-in-time/` a fresh helper that built nothing writes verify.md, one row for each scenario with its exact title, the proof and PASS. Then archive. No version, no tag. Proof: verify.md.
 
 ## Open from build
@@ -60,22 +71,23 @@ Never edit: src/engine/*, src/db/schema.ts, src/**/restDone.ts, src/**/restDoneR
 - 3.1 (step 1): the page of an old routine saves each change by itself, with no "Save routine" button; the trainer's version 2 has 4 sets. Answer: the member goes from 3 to 5 sets, so the number is their own, and goes back.
 - 3.1 (step 6): "gone" could pass by luck when the phone's list did not open. Answer: both pop-ups are read in the list before the member reads anything, and each later look has one pop-up that must be there (at the end step=4 once more, which changes no plan).
 - Review of part 1 (24 Dec 2026), a routine open in the editor: a new version wrote each exercise with a new id, so the editor saved to rows that were gone. Answer: `mergeRows` carries the row's id and the save keeps it; only a new exercise gets a new id. A routine keeps its id as before. `updateRoutineExercise`, `replaceRoutineExercise` and `updateRoutine` throw `RoutineGoneError` (src/tracker/lib/routineGone.ts) when nothing was there to write, and the editor tells the member in the app's own sheet. "Update routine?" and the set and rest editors: the first finds its rows by exercise when the member says yes, the others save through the same three functions.
-- Review of part 1, the words of that sheet had NO check by Gemini (its credits are used up, error 402). They follow the member-words rules; run the check before the release.
-- Review of part 1, the kept line: `keptIn` holds routine ids, not names (this replaces the answer to 1.6 above and D6's text on names); `keptLine(keptIn, routines)` makes the names.
-- Review of part 1, the Diet plan page: src/shop/dietRound.ts is one look at the gym; `syncGymDiets` says `failed` when the ask had no answer, also when the Gym tab asked just before.
-- Review of part 1, `overtaken` in gymBodySync.ts: compares with the newest GOOD read, not the newest that started.
-- Review of part 1, the phone flows: "Delete folder" has no test id (TrackerSheet.tsx gives a row with no value to the shared Sheet.tsx), so it is tapped by its words; the iPhone flow waits for iOS's late question (TF-191).
+- Review of part 1, the words of that sheet had NO check by Gemini (its credits are used up, error 402). They follow the member-words rules; run the check before the release. Answer: a fresh helper that knows nothing of the app reads them before the release, as in the other changes while that service has no credits.
+- 4.1 and 4.3, OPPO with "None" picked: when the phone did not lower the kind (importance 4), the app obeys "None" and stays quiet, but the text said that "None" will not mute. Answer: only the text changed, not the rule: "MettleUp can play the sound for these messages itself, even if you choose "None" in your phone's settings. To stop the sound and the pop-ups, turn off "Messages from my gym"." It is true in both cases. The app cannot say which case it is: the library does not tell who took the sound away. Changed in alertKind.ts, D8, the spec and the test. These words had no check by Gemini (no credits); run it before the release, with the words of 1.7's review.
+- 4.3: D8 reads only the permission for 'all-off', but remindersBlocked() also asks the phone itself. Answer: readAlertKind asks both, so with all notifications off the page never shows the line of one kind beside the button "Turn on notifications".
+- 4.3: D8 reads the kind when the row opens and when the app comes to the front. Answer: also when the member turns the switch on, because the row draws nothing while the switch is off.
+- 4.3: reminders.ts had no way for a test to say what the phone allows. Answer: `setRemindersModuleForTest` and, in alertKind.ts, `setAlertKindModuleForTest`, tests only, as the other services have.
+- 4.3: "Workout reminders" stands inside a card, the gym's two switches do not. Answer: only there the row has the card's room under it (space.md, as the parts beside it).
+- 4.6: the end of a plank on a phone on silent or vibrate gives only the buzz. Answer: as D12 has it; an iPhone keeps its own silent switch.
+- 4.7: a read that fails (screen reader, the phone's time for messages) counts as "no" and 6 seconds, and is logged. Answer: the bar never waits for the phone; it starts with 6 seconds and gets the extra time when the phone answers.
+- 4.7: the plan did not name uat-r.yaml, which also taps this Undo. The button's label is now "Undo: Set removed". Answer: both flows look for 'Undo: Set removed|^Undo$', as the flows of the other Undo bars do.
+
+- 4.5, review of 24 Dec 2026: with only a rest alert blocked, "Turn on" opened the general notification page, where the main switch is on already. Answer: a new state 'one-off' in restAlertAccess.ts; its tap calls `openAlertChannelSettings()`, which opens the page of the blocked alert. Settings, Rest timer and sounds had the same fault and has the same repair.
+- 4.5, review: "Alerts off" is untrue when one rest alert is blocked and another still comes. Answer: "One rest alert is off in your phone's settings." The words "Alerts off" stay for all notifications off. The phone's part names only the first blocked alert, so the line says the same when two are blocked.
+- 5.2, review: part 2 of ios-r1136-undo.yaml could not fail, because an iPhone always answers null. Answer: the part is gone; the case "an iPhone ... say nothing" in r1136Alerts.test.ts holds it.
+- 6.2, review: the What's new line about a blocked alert is untrue on an iPhone. Answer: it is marked `androidOnly: true` in PROGRESS.md.
+- Review: the 0.59.0 button "Notification settings" opened the Reminders page on an iPhone, where Settings has no row for it and no reminder is set. Answer: that line is `androidOnly` in whatsNew.ts, with a case in whatsNew.test.ts.
 
 ## Notes for the next builder
-- Done and committed: 1.1 to 1.8, 2.1, 2.2, and the phone flows of 3.1 and 3.2 (written and wired, never run). Next: 3.3.
-- For 3.2 (iPhone): every iPhone test build has the stand-ins 'gymNote' and 'joinProof' (ios.yml), so mettleup://qa-gym-note and qa-plan?find=found work with no line in TRIAL_SWITCHES and the trial need not run alone. Look at ios-sub-join-gym.yaml for the join (its number may be fixed: this flow uses its own, 9876500137) and at ios-sub-open-prompt.yaml for the "Open" question after a link.
-- For 3.2, each place that a new iPhone trial name goes is in `git show c34813cd9` (ios-r1131-gym): in ios.yml the description of `only`, TRIAL_NAMES, the "join" group, trial_only, the step, and the outcome lists at the end; flows_to_check.py, whole-run-allowlist.json, and the counts in test_r874_test_guards.py and test_tryout_ios.py. land.py, tryout_plan.py and test_ios_switches.py are only for a trial that runs alone.
-- For 3.2: the buttons "+" of a routine share the id `routines-button-2`, the folder's three dots `workout-routines-press`; the flow of 3.1 taps them by id and words together. An iPhone reads the folder's row as one label.
-- No type check ran on 1.1 to 2.2. Read its first cloud run before anything else.
-- The link is `mettleup://qa-gym-note?step=<n>` (src/tracker/services/qaGymNote.ts); the member must be in a gym first. The exercise that step=2 adds reads "Barbell Squat". On an iPhone step=2 opens the Workout tab by itself.
-- step=3: the message in Messages is "QA gym news", its pop-up `gym-notice-qa`. The trainer's pop-up `trainer-reply-qa` reads "QA answer from my trainer"; "QA question to my trainer" on "Message your gym" proves that this page's read has ended. Wait for it, then look at the phone's list.
-- That question shows only when the live gym answers both `readAskChoices` and `readAskQuestions` (GymTalkScreen.tsx `fetchAll`). When it does not come in the try-out, the member of the flow may not ask a trainer: look there first.
-- The Android pop-ups need the notification permission. Look at how part u501 and part un in run-device-qa.sh give it.
-- `setAskQuestionForQa` and the stand-in list are in both test builds; test/onboarding/r1057SignIn.test.ts holds the iPhone list word for word.
-- The laptop's stand-in runner cannot run test/shop/gymWod.test.ts, test/tracker/auditPhase5Fixes.test.ts, test/library/r702-plans-at-limit.test.ts and test/plan/r729ExerciseLimit.test.ts at all, and fails 1 to 3 tests of test/shop/gymTalk.test.ts, r505AskPlan.test.ts, trainerJoinDay.test.ts and test/plan/r721RoutineLimit.test.ts for its own reasons; read them in the cloud run.
-- After 3.1 and 3.2, before the last commit: changed_words_guard.py and flows_to_check.py --gate, both against the merge-base with origin/main. They did not run yet for 1.7 to 2.2.
+- 5.1 and 5.2: "wait 5 seconds, then Undo" leaves 1 second for the tap, because the bar goes after 6 seconds. Answer: the flow holds a finger on "Set removed" for about 3 seconds (the bar waits for a finger), then taps Undo at about 5 seconds; the bar of before went after 4 seconds, so an old build still goes red. The last look waits until the bar is gone (15 seconds at most, 30 on iPhone).
+
+State and notes of the build: build-notes.md.
