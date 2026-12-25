@@ -186,6 +186,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val file = File(out, "${size.name}-$name.png")
     TextFit.cut.clear()
     TextFit.size.clear()
+    TextFit.lines.clear()
     TextFit.spoken.clear()
     TextFit.box.clear()
     TextFit.shown.clear()
@@ -750,19 +751,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Triple("L21-long-name-rest-wide", wide, 0f),
       Triple("L21-long-name-rest-library", library, 8f),
     )
-    // Still works: a name that fits in one line has the place and the size of before. How high one line is comes from a
-    // short name on the same glass (28 to 30 px, it grows with the watch), never from a number written here.
-    val oneLine = mutableMapOf<Boolean, Float>()
+    // Still works: a name that fits in one line stays in one line, at the place of a short name. Its letters are 22 px, or a
+    // little smaller where the glass is narrower (20 to 22), as before. In two lines they are 17 px or 16.
     for (ambient in listOf(false, true)) {
       val dim = if (ambient) "-ambient" else ""
       shot("L21-one-line-short$dim", Shot(resting(), ring = true, whole = listOf("restExercise")), ambient)
-      val shortBox = TextFit.box.getValue("restExercise")
-      oneLine[ambient] = shortBox.height * design
+      val top = TextFit.box.getValue("restExercise").top
       shot("L21-one-line$dim", Shot(resting("Dumbbell Romanian Deadlift"), ring = true, whole = listOf("restExercise")), ambient)
-      val box = TextFit.box.getValue("restExercise")
-      assertEquals("${size.name}$dim: the place of a name in one line", shortBox.top, box.top, 1f)
-      assertEquals("${size.name}$dim: a name in one line is as high as a short one", shortBox.height, box.height, 1f)
-      assertEquals("${size.name}$dim: the size of a name in one line", if (ambient) 21f else 20f, TextFit.size["restExercise"] ?: -1f, 0.01f)
+      assertEquals("${size.name}$dim: the place of a name in one line", top, TextFit.box.getValue("restExercise").top, 1f)
+      assertEquals("${size.name}$dim: the lines of a name that fits", 1, TextFit.lines["restExercise"])
+      val letters = TextFit.size["restExercise"] ?: -1f
+      assertTrue("${size.name}$dim: the size of a name in one line is $letters", letters in 19.99f..22.01f)
     }
     for ((name, title, space) in names) for (ambient in listOf(false, true)) {
       val file = if (ambient) "$name-ambient" else name
@@ -771,8 +770,9 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       // [both] checks that nothing moves when the watch dims; its dim picture is the newest one.
       if (ambient) both(name, s) else shot(file, s, ambient = false)
       assertEquals("${size.name}-$file", title, TextFit.shown["restExercise"])
+      assertEquals("${size.name}-$file: the lines of a long name", 2, TextFit.lines["restExercise"])
       val high = TextFit.box.getValue("restExercise").height * design
-      assertTrue("${size.name}-$file: the name is $high px high, not two lines", high in (oneLine.getValue(ambient) + 3f)..45f)
+      assertTrue("${size.name}-$file: the name is $high px high", high <= 45f)
       val free = lettersOf(file, "countdown").top - lettersOf(file, "restExercise").bottom
       assertTrue("${size.name}-$file: $free px between the name and the countdown", free >= space)
     }

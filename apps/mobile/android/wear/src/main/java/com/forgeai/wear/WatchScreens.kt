@@ -482,6 +482,7 @@ internal fun Line(
         TextFit.cut[tag] = r.hasVisualOverflow
         TextFit.shown[tag] = r.layoutInput.text.text
         TextFit.size[tag] = shown
+        TextFit.lines[tag] = r.lineCount
       }
     },
   )
@@ -513,6 +514,9 @@ internal object TextFit {
 
   /** Round 4: each tagged line's text size (design px), for the "the top row never jumps" check. */
   val size = mutableMapOf<String, Float>()
+
+  /** R-1274: how many lines each tagged text really took, for the "a long name stands in two lines" check. */
+  val lines = mutableMapOf<String, Int>()
 
   /** R-636 G5 round 7: what a screen reader is given for each tagged line ("" = its own words), for the render tests. */
   val spoken = mutableMapOf<String, String>()
