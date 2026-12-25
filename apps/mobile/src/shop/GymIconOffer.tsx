@@ -12,6 +12,7 @@
  * who tapped Cancel sees "Not added". And when the gym lets this
  * phone go (the tab disappears), the member is told why.
  */
+import { useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 
@@ -20,6 +21,7 @@ import { InlineError } from '@/components/ui/InlineError';
 import { tell } from '@/lib/tell';
 import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
+import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import {
   addGymShortcut,
@@ -50,6 +52,10 @@ export function GymIconOfferHost() {
   const [busy, setBusy] = useState(false);
   const [words, setWords] = useState<string | null>(null);
   const opening = useGymTheme((s) => s.opening);
+  const workout = useActiveWorkout((s) => s.active || !s.hydrated);
+  const onTabs = useSegments()[0] === '(tabs)';
+  /** R-801: never in a workout and never on its summary. */
+  const quiet = onTabs && !workout;
   const checking = useRef(false);
   // D7: the gym link, finished workouts (`count` rises on leaving a saved workout's summary) and app-to-front.
   const link = useGymShop((s) => s.link);
@@ -74,6 +80,7 @@ export function GymIconOfferHost() {
     let live = true;
     void (async () => {
       const seen = await linkSeenAt(linkCode);
+      if (!live || !quiet) return;
       const last = await lastFinishedAt();
       if (!live || offerBusy.current) return;
       if (!shouldOfferGymIcon({ linkSeen: seen, lastFinished: last })) return;
@@ -87,7 +94,7 @@ export function GymIconOfferHost() {
     return () => {
       live = false;
     };
-  }, [linkCode, workoutsDone, toFront]);
+  }, [linkCode, workoutsDone, toFront, quiet]);
 
   // The gym letting this phone go (its words in `notice`). D7: a NEW gym no longer offers here.
   useEffect(() => {
@@ -118,7 +125,7 @@ export function GymIconOfferHost() {
 
   // Once the welcome opening has gone: offer it, if this phone can pin it and it was never offered.
   useEffect(() => {
-    if (!queued || opening) return undefined;
+    if (!queued || opening || !quiet) return undefined;
     let live = true;
     const t = setTimeout(() => {
       // The opening came up meanwhile: wait for it to go (this runs again then).
@@ -142,7 +149,7 @@ export function GymIconOfferHost() {
       live = false;
       clearTimeout(t);
     };
-  }, [queued, opening]);
+  }, [queued, opening, quiet]);
 
   // R-782: the verify-membership pop-up waits while this offer is deciding or up.
   useEffect(() => {
