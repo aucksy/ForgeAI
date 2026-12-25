@@ -27,6 +27,7 @@ import {
   exportSnapshot,
   parseSnapshot,
   replaceAllInTransaction,
+  replaceForUndo,
   type BackupInfo,
 } from '@/cloud/snapshot';
 import { getDb, getMeta, setMeta } from '@/db';
@@ -514,7 +515,7 @@ export const useBackup = create<BackupState>()((set, get) => ({
       await enqueueWrite(() =>
         getDb().withExclusiveTransactionAsync(async (tx) => {
           stopIfErased(mark);
-          await replaceAllInTransaction(tx, env);
+          await replaceForUndo(tx, env);
           await writeDemoMeta(tx, file.meta ?? {});
         }),
       );

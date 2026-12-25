@@ -7,7 +7,7 @@ import { onIphone } from '@/lib/onIphone';
 import { MEMBER_SCHEMA_VERSION } from '@/onboarding/db/memberSchema';
 import { TRACKER_SCHEMA_VERSION } from '@/tracker/db/trackerSchema';
 
-import { MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_COUNTING_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { backupVersionWords, PlainError } from './backupWords';
 
 /**
@@ -283,6 +283,17 @@ export async function importSnapshot(env: BackupEnvelope): Promise<void> {
 }
 
 /**
+ * R-1330: an UNDO puts this phone's own data back, so the book of how its exercises count (copyCounting.ts) goes around the
+ * replace: read before it, written back after it. The next copy then sees the undo as a change made now, and it wins over
+ * what a copy between the restore and the undo sent.
+ */
+export async function replaceForUndo(tx: TxLike, env: BackupEnvelope): Promise<void> {
+  const book = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
+  await replaceAllInTransaction(tx, env);
+  if (book) await tx.runAsync('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [COPY_COUNTING_KEY, book.value]);
+}
+
+/**
  * `importSnapshot`'s work inside the CALLER's transaction (a caller already running in a queued
  * job, which must also read or write around the replace atomically — the import's safety copy).
  */
@@ -314,5 +325,6 @@ export async function replaceAllInTransaction(tx: TxLike, env: BackupEnvelope): 
   // server's copy back first, so the restored (older) rows never delete or overwrite newer ones there.
   const copied = await tx.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cloud_copy_state'");
   if (copied) await tx.runAsync('DELETE FROM cloud_copy_state');
+  await tx.runAsync('DELETE FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
   await tx.runAsync("INSERT INTO meta(key, value) VALUES(?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'", [MERGE_PENDING_KEY]);
 }

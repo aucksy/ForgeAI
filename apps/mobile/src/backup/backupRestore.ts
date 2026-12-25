@@ -200,6 +200,18 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   }
 
   const merge: MergePlan = { apply: toApply(items), remove: [], remember: [], serverDeletes: [], keptLocal: 0 };
+  // R-1330: how the file's library exercises count, before its sets go in: a set that this phone's exercise would count
+  // another way keeps the file's counting. Add: only an exercise without sets here and without a counting of its own.
+  for (const [ref, , loadMode] of file.libraryEdits) {
+    const r = parseRef(ref);
+    if (!r || !r.library || loadMode == null) continue;
+    await tx.runAsync(
+      mode === 'add'
+        ? 'UPDATE exercises SET load_mode = ? WHERE catalog_key = ? AND load_mode IS NULL AND id NOT IN (SELECT exercise_id FROM set_entries)'
+        : 'UPDATE exercises SET load_mode = ? WHERE catalog_key = ?',
+      [loadMode, r.key],
+    );
+  }
   // The counting of the file's library exercises goes with it: a set can land on an own exercise of that name (R-1260 D12).
   const applied = await applyInTransaction(tx, merge, new Map(file.libraryEdits.map(([ref, , loadMode]) => [ref, loadMode])));
 
@@ -261,16 +273,15 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
     }
   }
 
-  // What the member changed on library exercises (Add: only where the phone has nothing of its own).
-  for (const [ref, logType, loadMode] of file.libraryEdits) {
+  // How the member logs library exercises (Add: only where the phone has nothing of its own). The counting went in first.
+  for (const [ref, logType] of file.libraryEdits) {
     const r = parseRef(ref);
     if (!r || !r.library) continue;
-    const keepMine = mode === 'add';
     await tx.runAsync(
-      keepMine
-        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?), load_mode = COALESCE(load_mode, ?) WHERE catalog_key = ?'
-        : 'UPDATE exercises SET log_type = COALESCE(?, log_type), load_mode = COALESCE(?, load_mode) WHERE catalog_key = ?',
-      [logType, loadMode, r.key],
+      mode === 'add'
+        ? 'UPDATE exercises SET log_type = COALESCE(log_type, ?) WHERE catalog_key = ?'
+        : 'UPDATE exercises SET log_type = COALESCE(?, log_type) WHERE catalog_key = ?',
+      [logType, r.key],
     );
   }
 

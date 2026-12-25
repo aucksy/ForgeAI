@@ -34,6 +34,11 @@ export const LAST_USER_KEY = 'cloud_copy_owner';
 export const MERGE_PENDING_KEY = 'cloud_copy_merge_pending';
 /** R-1132 D3: the pack.ts SET_DETAIL_VERSION this phone last brought its copy back with. */
 export const COPY_DETAIL_KEY = 'cloud_copy_detail';
+/**
+ * R-1330: how this member counts and logs library exercises, for the account copy (copyCounting.ts). It is always deleted
+ * together with the copy records (cloud_copy_state), so a phone never takes a missing list for a deleted one.
+ */
+export const COPY_COUNTING_KEY = 'cloud_copy_counting';
 
 /**
  * R-1132: another account signed in on a phone that holds only someone's set-up answers: the ONE set-up body weight, as

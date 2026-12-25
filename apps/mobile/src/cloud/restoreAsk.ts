@@ -19,7 +19,7 @@ import { create } from 'zustand';
 import { getDb, getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
-import { FRESH_PENDING_KEY, getStoredAccount, MERGE_PENDING_KEY, RESTORE_ASK_KEY, SETUP_WEIGHT_KEY } from './accountMeta';
+import { COPY_COUNTING_KEY, FRESH_PENDING_KEY, getStoredAccount, MERGE_PENDING_KEY, RESTORE_ASK_KEY, SETUP_WEIGHT_KEY } from './accountMeta';
 import type { ServerItem } from './copyPlan';
 import { initCloudCopySchema } from './copyLocal';
 import { packHash, unpackProfile } from './pack';
@@ -214,6 +214,7 @@ export async function recordRestoreAnswer(userId: string, a: RestoreAnswer): Pro
       await put(SETUP_WEIGHT_KEY, '');
       await tx.runAsync('DELETE FROM cloud_copy_queue');
       await tx.runAsync('DELETE FROM cloud_copy_state');
+      await tx.runAsync('DELETE FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
     }),
   );
   console.log(`[cloud copy] restore question answered: ${a.choice}`);

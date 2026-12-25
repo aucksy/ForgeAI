@@ -19,7 +19,7 @@
  *    (`needsMerge`), which puts the server's newer copy back on the phone. A delete whose exact
  *    content is still on the phone under a new id (a "Replace" import) is always sent.
  */
-import { MAX_PACKED_CHARS, type ItemKind } from './pack';
+import { COUNTING_ID, MAX_PACKED_CHARS, type ItemKind } from './pack';
 
 /** One thing on the phone, packed. `guess`: its edit time if it was never copied (ms). */
 export interface LocalItem {
@@ -218,7 +218,8 @@ export function planMerge(
       plan.remember.push({ kind: s.kind, id: s.id, hash, editedAt: s.editedAt });
       continue;
     }
-    if (l.id !== s.id || s.editedAt >= localEdit(l)) {
+    // R-1330: the list of countings always comes in: the two lists are joined, so a newer one here loses nothing.
+    if (l.id !== s.id || s.editedAt >= localEdit(l) || (s.kind === 'p' && s.id === COUNTING_ID)) {
       // A twin takes the server's id (same content: nothing changes for the member).
       plan.apply.push({ kind: s.kind, id: s.id, data: s.data, editedAt: s.editedAt, ...(l.id !== s.id ? { replaces: l.id } : {}) });
       plan.remember.push({ kind: s.kind, id: s.id, hash, editedAt: s.editedAt });

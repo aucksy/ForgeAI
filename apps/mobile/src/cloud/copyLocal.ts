@@ -14,18 +14,20 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
-import { COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_COUNTING_KEY, COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { joinRows, keysWithSets, readBook, takeCounting } from './copyCounting';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { countingOf } from '@/tracker/db/exerciseInfo';
-import type { LoadMode } from '@/tracker/engine/logTypes';
+import { isLoadMode, type LoadMode } from '@/tracker/engine/logTypes';
 import { LAST_EMPTY_KEY, parseRemembered, serializeRemembered, type RememberedWorkout } from '@/tracker/services/emptyWorkoutMemory';
 import { ROUTINE_FROM_KEY, parseSavedFrom, serializeSavedFrom } from '@/tracker/services/routineFromWorkout';
 
 import type { DeletedHere, LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
 import {
+  COUNTING_ID,
   EMPTY_WORKOUT_ID,
   exerciseRef,
   measurementId,
@@ -35,6 +37,7 @@ import {
   packRoutineFrom,
   unpackRoutineFrom,
   packBodyWeight,
+  packCounting,
   packExercise,
   packFolder,
   packHash,
@@ -46,6 +49,7 @@ import {
   parseRef,
   splitMeasurementId,
   unpackBodyWeight,
+  unpackCounting,
   unpackExercise,
   unpackFolder,
   unpackPrefs,
@@ -189,6 +193,10 @@ export async function readLocalItems(db: Tx = getDb()): Promise<LocalItem[]> {
   const fromItem = routineFromItem(parseSavedFrom(routineFrom?.value));
   if (fromItem) out.push(fromItem);
 
+  // R-1330: how library exercises count, as the book has it (copyCounting.ts noteChanges keeps it up to date).
+  const book = await readBook(db);
+  if (book && book.list.length > 0) out.push(item('p', COUNTING_ID, packCounting(book.list)));
+
   for (const b of await db.getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight')) {
     out.push(item('b', b.date_iso, packBodyWeight(b.weight_kg)));
   }
@@ -216,7 +224,7 @@ export async function readState(db: Tx = getDb()): Promise<StateRow[]> {
   return rows.map((r) => ({ kind: r.kind, id: r.item_id, hash: r.hash, editedAt: r.edited_at }));
 }
 
-async function remember(db: Tx, rows: readonly StateRow[]): Promise<void> {
+export async function remember(db: Tx, rows: readonly StateRow[]): Promise<void> {
   for (const r of rows) {
     await db.runAsync(
       `INSERT INTO cloud_copy_state(kind, item_id, hash, edited_at) VALUES(?, ?, ?, ?)
@@ -330,6 +338,7 @@ export async function queueSize(db: Tx = getDb()): Promise<number> {
 export async function forgetCopiedState(tx: Tx): Promise<void> {
   const t = await tx.getFirstAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cloud_copy_state'");
   if (t) await tx.runAsync('DELETE FROM cloud_copy_state');
+  await tx.runAsync('DELETE FROM meta WHERE key = ?', [COPY_COUNTING_KEY]);
   await tx.runAsync("INSERT INTO meta(key, value) VALUES(?, '1') ON CONFLICT(key) DO UPDATE SET value = '1'", [MERGE_PENDING_KEY]);
 }
 
@@ -339,8 +348,8 @@ export async function clearCopyTables(): Promise<void> {
   await enqueueWrite(async () => {
     await getDb().runAsync('DELETE FROM cloud_copy_queue');
     await getDb().runAsync('DELETE FROM cloud_copy_state');
-    // R-1132: what the last scan and bring-back noted for the account that goes.
-    await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);
+    // R-1132: what the last scan and bring-back noted for the account that goes. R-1330: and its list of countings.
+    await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY, COPY_COUNTING_KEY]);
   });
 }
 
@@ -381,8 +390,10 @@ export async function applyExclusive(plan: MergePlan): Promise<ApplyResult> {
 }
 
 /**
- * `libraryCounting`: how the other phone counts a library exercise, by ref ("c:key"), where the member changed it. A backup
- * file knows it (`libraryEdits`); the account copy does not (R-1330), and then the library's own counting is taken (D12).
+ * `libraryCounting`: how the other phone counts a library exercise, by ref ("c:key"), where the member changed it. Given =
+ * a backup file (`libraryEdits`): every set of the file keeps the file's counting. Not given = the account copy: its own
+ * item knows it (R-1330, copyCounting.ts). That list is joined with this phone's first, and used for the exercises that
+ * have no set here, before any set is written; an exercise with sets here stays as it is, and no set is stamped for it.
  */
 export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCounting?: ReadonlyMap<string, string | null>): Promise<ApplyResult> {
   const result: ApplyResult = { workouts: 0, other: 0, removed: 0, exerciseIds: [], skipped: [] };
@@ -398,6 +409,15 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCountin
   const landed: Landed[] = [];
   const notRemembered = new Set<string>();
 
+  const fromFile = libraryCounting !== undefined;
+  /** R-1330: the library exercises with sets on this phone, before anything is written. */
+  const held = fromFile ? new Set<string>() : await keysWithSets(tx);
+  const theirs = plan.apply.find((a) => a.kind === 'p' && a.id === COUNTING_ID);
+  const book = fromFile ? null : await joinRows(tx, (theirs && unpackCounting(theirs.data)) ?? []);
+  if (book) for (const id of await takeCounting(tx, book, held)) touched.add(id);
+  /** The same for the account, from the joined list. Never passed as `libraryCounting`: account sets are not stamped. */
+  const accountCounting = new Map<string, string | null>((book?.list ?? []).map(([, ref, loadMode]) => [ref, typeof loadMode === 'string' ? loadMode : null]));
+
   // R-123: a library exercise's row, once per ref (a 500-workout backup asks thousands of times).
   const libraryRow = new Map<string, string>();
   const resolve = async (ref: string): Promise<string> => {
@@ -406,18 +426,26 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCountin
       const known = libraryRow.get(r.key);
       if (known) return known;
       const row = await tx.getFirstAsync<{ id: string }>('SELECT id FROM exercises WHERE catalog_key = ? ORDER BY rowid LIMIT 1', [r.key]);
+      const entry = catalogEntry(r.key);
+      const counting = (libraryCounting ?? accountCounting).get(ref) ?? null;
       if (row) {
+        // R-1330: this phone's exercise counts another way than the file: the file's sets keep the file's.
+        if (fromFile) await noteCounting(tx, ref, countingOf(counting, entry), row.id, keepCounting, true);
         libraryRow.set(r.key, row.id);
         return row.id;
       }
-      const entry = catalogEntry(r.key);
       const id = await ensureExercise(tx, entry?.name ?? r.key, {
         catalogKey: r.key,
         muscleGroup: entry ? COARSE_OF[entry.primary[0]] ?? 'core' : 'core',
         equipment: entry?.equipment ?? 'other',
       });
+      // R-1330: a library row made just now counts (and, from the account, is logged) as in the copy.
+      if (isLoadMode(counting)) {
+        await tx.runAsync('UPDATE exercises SET load_mode = ? WHERE id = ? AND catalog_key = ? AND load_mode IS NULL', [counting, id, r.key]);
+      }
+      if (book) await takeCounting(tx, book, held, r.key);
       // It can be the member's own exercise that took the library's name.
-      if (entry) await noteCounting(tx, ref, countingOf(libraryCounting?.get(ref) ?? null, entry), id, keepCounting);
+      if (entry) await noteCounting(tx, ref, countingOf(counting, entry), id, keepCounting, fromFile);
       libraryRow.set(r.key, id);
       return id;
     }
@@ -517,11 +545,12 @@ interface Landed {
 
 /**
  * Remember the copy's counting for `ref` when this phone's exercise `id` counts another way. Not when `id` is that very library
- * exercise, made just now: the caller gives the row itself the member's counting.
+ * exercise: the account's list gives the row itself the member's counting, or leaves a phone in use alone. `always` (a
+ * backup file, R-1330): then too, so each set of the file keeps its total.
  */
-async function noteCounting(tx: Tx, ref: string, was: LoadMode, id: string, keep: Map<string, LoadMode>): Promise<void> {
+async function noteCounting(tx: Tx, ref: string, was: LoadMode, id: string, keep: Map<string, LoadMode>, always = false): Promise<void> {
   const here = await tx.getFirstAsync<{ catalog_key: string | null; load_mode: string | null }>('SELECT catalog_key, load_mode FROM exercises WHERE id = ?', [id]);
-  if (here && ref !== `c:${here.catalog_key}` && countingOf(here.load_mode, catalogEntry(here.catalog_key)) !== was) keep.set(ref, was);
+  if (here && (always || ref !== `c:${here.catalog_key}`) && countingOf(here.load_mode, catalogEntry(here.catalog_key)) !== was) keep.set(ref, was);
 }
 
 async function deleteWorkout(tx: Tx, id: string, touched: Set<string>): Promise<void> {
@@ -648,6 +677,8 @@ async function applyOne(
     case 'p': {
       if (a.id === EMPTY_WORKOUT_ID) return applyEmptyWorkout(tx, a, sameAs, localHash);
       if (a.id === ROUTINE_FROM_ID) return applyRoutineFrom(tx, a, localHash);
+      // R-1330: used before the first exercise (applyInTransaction); damaged: not remembered.
+      if (a.id === COUNTING_ID) return unpackCounting(a.data) ? 'ok' : 'skip';
       const rows = unpackPrefs(a.data);
       if (!rows) return 'skip';
       for (const p of rows) {

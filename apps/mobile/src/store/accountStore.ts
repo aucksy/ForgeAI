@@ -380,8 +380,10 @@ export const useAccount = create<AccountState>()((set, get) => ({
     let ok = false;
     try {
       forgetCopyStamp();
-      const r = await bringBackCopy(Date.now, undefined, { settles: true });
-      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : copyFailureWords(r.failure);
+      const r = await bringBackCopy(Date.now, undefined, { settles: true, idle: true });
+      // R-1330: a workout started while the copy was read: nothing was written.
+      const inWorkout = !r.ok && useActiveWorkout.getState().active;
+      const note = r.ok ? ACCOUNT_WORDS.broughtBack(r.result.workouts) : inWorkout ? ACCOUNT_WORDS.finishWorkoutFirst : copyFailureWords(r.failure);
       if (r.ok) {
         ok = true;
         // R-942: everything waiting goes now (it may have waited hours after a sign-in came back).
