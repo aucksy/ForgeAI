@@ -48,6 +48,7 @@
   "CONTEXT.md",
   "docs/ios/APP-STORE-SETUP.md",
   "docs/release/apple-watch-test.txt",
+  "scripts/ci/fixtures/r1275/apple-watch-test.txt",
   "docs/system-map/features.json",
   "docs/qa/test-faults.jsonl",
   "openspec/changes/apple-watch-screens/real-watch.md",

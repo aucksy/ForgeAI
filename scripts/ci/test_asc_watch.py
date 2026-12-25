@@ -960,10 +960,11 @@ class Clean(World):
 
 class Words(unittest.TestCase):
     def test_the_text_for_testflight(self):
-        with open(os.path.join(aw.ROOT, "docs", "release", "apple-watch-test.txt"), encoding="utf-8") as f:
+        # A copy of docs/release/apple-watch-test.txt of 25 Dec 2026: a test never reads a live file of docs (risky_lines.py).
+        with open(os.path.join(aw.ROOT, "scripts", "ci", "fixtures", "r1275", "apple-watch-test.txt"), encoding="utf-8") as f:
             text = aw.ab.read_notes(f.read())
         self.assertTrue(text.startswith("This is the first MettleUp with an Apple Watch app. Only you have it."))
-        self.assertTrue(text.endswith("Then follow the list that I sent you."))
+        self.assertTrue(text.endswith("The iPhone app works as before."))
 
 
 if __name__ == "__main__":

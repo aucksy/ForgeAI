@@ -206,7 +206,7 @@ Made by reading the files named here; the impact scan was not run, because no ap
 
 ## 10. Words
 `docs/release/apple-watch-test.txt`, "What to Test" in TestFlight:
-"This is the first MettleUp with an Apple Watch app. Only you have it. Your watch shows your next set, how hard it was, and your rest. Heart rate, steps and a buzz from the watch come in the next test build. Please switch off automatic updates for MettleUp in TestFlight. Then follow the list that I sent you."
+"This is the first MettleUp with an Apple Watch app. Only you have it. On an Apple Watch, MettleUp shows the next set, asks how hard it was, and counts the rest. Heart rate, steps and a buzz from the watch come in the next test build. The iPhone app works as before."
 
 The list for his watch is `real-watch.md` in this folder. It takes points 1 to 10 of R-1167 and points 11 and 12 of R-1168, in simple words. Those two papers point to it (task 5.1).
 
