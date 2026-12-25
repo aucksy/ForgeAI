@@ -258,7 +258,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap Members, then "Import from Excel". ' +
       '2. Tap "Choose file" and pick a .xlsx, .xls or .csv file. "Download sample file" shows the layout. ' +
-      'If the file has more sheets, your list of members opens first. Pick another under "Sheet". ' +
+      'If the file has more sheets, your member list opens first. Pick another under "Sheet". ' +
       '3. Under "Which column is which", check the columns. The name and mobile number columns are needed. ' +
       '4. Under "Check the list", see which rows will be added, are already members, or have problems, and each new plan with its length. ' +
       '5. Tap the "Add ... members" button. ' +
@@ -449,10 +449,10 @@ export const ALL_HELP_ARTICLES = [
     title: 'Trainer pages and personal-training bookings',
     text:
       'Open Trainers (on a phone, under More). Each person ticked "Trainer" in Staff & sign-in has a card. ' +
-      '"Open page" shows their hours and their members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
+      '"Open page" shows their hours and members with classes left. "Edit page" adds a photo, what they teach and their hours. ' +
       'To book: under "Personal training this week", pick the day, tap "Free" next to the time, pick the member and tap "Book". ' +
       'A member needs classes left, and the time must be free. Outside working hours, tap "Book anyway". ' +
-      'Tap a booking to cancel it. Booking does not use up a class. ' +
+      'Tap a booking to cancel it. Booking does not use a class. ' +
       'After you book or cancel, a message for the member opens. Tap "Send on WhatsApp", or "Done". Nothing is sent by itself.',
     screens: ['apps/dashboard/src/crm/ui/screens/Trainers.tsx'],
   },
@@ -582,7 +582,7 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". Below it you can add a branch. ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of your main records), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (your main records in Excel), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
       '"MettleUp access", on Help and feedback, lists when MettleUp support looked at your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
@@ -1057,7 +1057,7 @@ export const ALL_HELP_ARTICLES = [
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" shows how long you slept, after a lighter workout. ' +
+      '"Sleep and workouts" shows your sleep after a lighter workout. ' +
       'Not every phone has every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
