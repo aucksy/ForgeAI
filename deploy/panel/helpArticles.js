@@ -1056,8 +1056,8 @@ export const ALL_HELP_ARTICLES = [
       '"Widgets": tap "Add Next workout" or "Add This week". ' +
       'Gym members: "Add Gym right now" shows how busy it is. ' +
       '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
-      '"Sleep and workouts" shows how long you slept, after a lighter workout. ' +
-      'Your phone may not have every row.',
+      '"Sleep and workouts" says if you slept under 6 hours. ' +
+      'Not every phone has every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
       'apps/mobile/src/app/settings/widgets.tsx',
