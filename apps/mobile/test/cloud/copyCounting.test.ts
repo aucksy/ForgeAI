@@ -563,7 +563,7 @@ describe('undo, and a workout that runs', () => {
       const own = async (): Promise<number> => (await (await import('@/tracker/services/volumeService')).getSessionTotalsBetween('2026-10-02', '2026-10-02'))[0].volumeKg;
       expect(await own()).toBe(400);
 
-      sync = await newPhone(server, Date.now());
+      sync = await newPhone(server, Math.max(...[...server.rows.values()].map((r) => r.editedAt)) + DAY);
       expect(workouts().map((w) => w.id)).toContain(mine);
       expect(await own()).toBe(400);
     });
