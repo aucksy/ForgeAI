@@ -229,3 +229,9 @@ test('no help that is live names the private link of a receipt before it works',
   for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
   assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
 });
+
+// R-1274: what got "Not now" on the watch can be turned on again; every other fact of the article stays.
+test('R-1274: the watch article says where rest alerts, heart rate and steps are turned on again', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'watch-widgets-health');
+  for (const w of ['one button turns rest alerts, heart rate or steps on', '"Skip"', '"Add Gym right now"', 'Health Connect', '"Sleep and workouts"']) assert.ok(a.text.includes(w), w);
+});

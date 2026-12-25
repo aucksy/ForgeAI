@@ -1,0 +1,51 @@
+# Verify: watch-small-faults-3 (R-1274)
+
+25 Dec 2026. No cloud run exists yet, so each row says WAITS. Task 6.6 puts the result and the run id in each row.
+
+## The review was read first (task 1.1)
+review.md, "Second round": 16 rows, 1 to 15 and J, each with an answer.
+
+## The test files (task 1.2)
+No old test changed outside impact-scan.txt
+
+`git diff --name-only aadbe01eb HEAD` for the two test folders, on 0c3071f46 (aadbe01eb is the commit before 8cf0c640f), gives 13 files:
+- apps/mobile/android/wear/src/test/java/com/forgeai/wear/: FirstSetPathTest.kt, RestCardActionsTest.kt, SetSenderTest.kt, WatchAsksTest.kt, WatchLayoutTest.kt, WatchLogRenderTest.kt, WatchLogTest.kt, WatchR689Test.kt, WatchScreensRenderTest.kt
+- apps/mobile/test/tracker/: restDone.test.ts, watchContract.test.ts, watchLogging.test.ts
+- New: BootReceiverTest.kt (T12).
+
+The 12 old files stand in impact-scan.txt with "changes". Not in it: BootReceiverTest.kt, because it is a new file; it stands in task 1.3 and T12.
+
+## The 29 scenarios
+"Read in the code only" names a part of a scenario that no test holds.
+
+| # | Scenario | Proof | Result |
+|---|---|---|---|
+| 1 | V1 a member said "Not now" on the first day | WatchScreensRenderTest: `offerOnTheCalmPage` (pictures 07b, four), WatchAsksTest `theOfferIsTheBiggestLossFirst`, `theButtonSaysWhatItTurnsOn`; cloud watch K-offer, step 3 | WAITS |
+| 2 | V2 the same question again | WatchScreensRenderTest: `offeredQuestion` (no number, "Allow"); WatchAsksTest `notNowToAlertsPutsTheAlarmsOffToo`; cloud watch K-offer, steps 4 to 7 and 9 | WAITS |
+| 3 | V17 "Not now" to heart rate or steps rests for 30 days | WatchAsksTest `aButtonThatRests` (29, 30 and 31 days). Read in the code only: the date outlives a new start of the app, and a thing that was on in between is offered at once (`forgetRest`) | WAITS |
+| 4 | V3 Android does not ask any more | WatchScreensRenderTest: `offeredQuestion` ("Open settings"); WatchAsksTest `aNoFasterThanAFingerHadNoBox`; cloud watch K-offer, step 8 (the settings of Alarms & reminders). Read in the code only: two refusals in the watch's own box, then the same button and "Open settings" | WAITS |
+| 5 | V4 nothing to offer | WatchScreensRenderTest: `noOfferNoButton`; WatchAsksTest `theButtonWaitsForTheQuestions` (a watch that cannot count steps). Read in the code only: no heart sensor (`refreshOffers`) | WAITS |
+| 6 | V5 a workout comes | cloud watch K-offer-tap (the tap in the first half second), K-offer, steps 10 (15 seconds after the phone's link) and 12 (no button over a set); WatchLinkTest `aWorkoutClosesTheAllowBoxWithoutTheLink`; WatchAsksTest `aWorkoutWhileHeIsInTheSettingsIsNoAnswer` | WAITS |
+| 7 | V6 the page stays calm | WatchScreensRenderTest: `offerWaitsWithNoJump`, `offerOnTheCalmPage` (each size, bright and dim); WatchAsksTest `theButtonWaitsForTheQuestions` | WAITS |
+| 8 | still works: the first questions | WatchAsksTest, the older cases unchanged; BridgingSyncTest; watchContract.test.ts; cloud watch K-ask-first, K-ask-steps, K-ask-revoked, K-ask-settings | WAITS |
+| 9 | still works: the calm page with nothing off | WatchScreensRenderTest: `nothingOpen` (picture 07, beside the one of wear-build 51692593063), `noOfferNoButton` | WAITS |
+| 10 | still works: the other pages with no workout open | WatchScreensRenderTest: `noOfferNoButton`, and the pictures 12, 13, 14, 17 and 20 | WAITS |
+| 11 | V7 the questions of the first day | WatchScreensRenderTest: `theThirdQuestionHasItsOwnPicture`, `permissionAlarmsOnly` (picture 09b); WatchLayoutTest, the case with the exact words of `REASON_ALARMS` and `TITLE_ALARMS` | WAITS |
+| 12 | V8 a wet finger between the two | WatchScreensRenderTest: `fingerAreasDoNotOverlap` | WAITS |
+| 13 | still works: "Not now" as a button | WatchScreensRenderTest: `allowAndNotNowStandApart` (unchanged), and the pictures 08, 09, 09b and 21 | WAITS |
+| 14 | V9 Single-Arm Overhead Dumbbell Extension | WatchLogRenderTest: `longNameRest` (pictures L21, L21 wide, L21 library) | WAITS |
+| 15 | still works: the rest page | WatchLogRenderTest: `longNameRest` (its part for a name in one line), `restTimer`, `restAllSetsDone`, `restSavedChip`, `restHeartAndSteps`; RestTapTest unchanged | WAITS |
+| 16 | V10 Done with no rest | WatchLogRenderTest: `savedWithNoRest` (pictures L71), `savedThenTheTip`; WatchLogTest `memberWordsStayPlain` | WAITS |
+| 17 | V11 a long name and a new exercise | WatchLogRenderTest: `savedWithNoRest`, the cases "long-name" and "new-short-name" | WAITS |
+| 18 | V12 "New exercise" on the dim screen | WatchLogRenderTest: `newExerciseIsAsBrightAsDropSet` (picture L69, dim) | WAITS |
+| 19 | still works: Done with no rest | WatchLogRenderTest: `sendingSaysSaving`, `savedThenTheTip`, `warmUp`, `dropSet`, `restOverNewExercise` (picture L72), `notSaved`; SetSenderTest `aSecondTapOnDoneNeverLogsTheNextSet`; the check of `d_is` of task 3.2 | WAITS |
+| 20 | V13 a glance at the card | RestCardActionsTest `eachButtonOfTheRestCardHasItsOwnPicture`, `completeSetIsOnTheRestCardOnlyWithARow` | WAITS |
+| 21 | still works: what the buttons of the rest card do | RestCardActionsTest `completeSetIsOnTheRestCardOnlyWithARow`, `plusFifteenOnTheRestCardTellsThePhone`, `skipOnTheRestCardEndsTheRest`; WatchLinkTest and RestWordsTest unchanged | WAITS |
+| 22 | V14 the first pull-up with no help | watchLogging.test.ts, block "R-1274: a box that was empty on the watch" (no help, no added weight, no hint, 20 minutes late, from the queue); restDone.test.ts, "R-1274: a box of help that was empty on the watch stays empty, not the 5 kg of the workout before" | WAITS |
+| 23 | still works: a weight that the watch showed | watchLogging.test.ts, the three "still works" cases of the R-1274 block and Z1 to Z5; restDone.test.ts; firstSetPath.test.ts unchanged | WAITS |
+| 24 | V18 the phone app opens after the turn | WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother` (the reps, two numbers of the phone); SetSenderTest `aTurnedNumberIsSentAfterTheAppOpened`. Read in the code only: a turned weight, in kilos and pounds, that the phone's own number meets (the same line of `fromPhone`) | WAITS |
+| 25 | V19 a number typed on the phone after the turn | WatchR689Test `typedOnPhone`, `thePhonesLaterChangeToTheSameBoxWins` (the weight), `aRepsChangeOnThePhoneShowsAndKeepsTheWatchWeight`. Read in the code only: typed reps over turned reps | WAITS |
+| 26 | still works: a number that they did not touch | WatchR689Test `aTurnedNumberStaysWhenThePhoneSendsAnother` (a tap alone), `whileTheSetIsBeingSentOrTheEffortIsAskedNothingMoves`; SetSenderTest `notSavedKeepsAChangedNumber`, `aNumberTypedOnThePhoneAfterNotSavedWins`, `aNumberTypedOnThePhoneDuringTheQuestionWins`; FirstSetPathTest | WAITS |
+| 27 | V15 the watch restarts in a rest | BootReceiverTest `aRunningRestHasItsAlarmAndItsCardAgain`, `aRestThatEndedAMinuteAgoIsQuietlyGone`, `aSecondMessageRightAfterStillGivesOneCard`, `anotherMessageChangesNothing` | WAITS |
+| 28 | V16 one empty answer | WatchLayoutTest `oneEmptyAnswerIsNotEnough` | WAITS |
+| 29 | still works: the link to the phone | WatchLinkTest `goneAfterTwoEmptyAnswers`, `oneEmptyAnswerIsNotARemovedPhoneApp`, `aCheckSawThePhoneApp`; WatchScreensRenderTest: `phoneNotConnected` (picture 12), `phoneAppMissing` | WAITS |

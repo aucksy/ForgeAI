@@ -28,6 +28,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   to do.
 - R-1179 watch-small-faults-2 (openspec/changes/watch-small-faults-2; Android phone and Wear OS watch, NOT on main yet):
   "In pounds, a planned set logged on the watch keeps its exact weight."
+- R-1274 watch-small-faults-3 (openspec/changes/watch-small-faults-3; Wear OS watch and shared code of the Android phone app, NOT on main yet):
+  "Said Not now on your watch? With no workout open, one button turns rest alerts, heart rate or steps on again."
+  (The release task runs these words through the member-words skill before a member reads them.)
 - R-1177 watch-no-set-number (openspec/changes/watch-no-set-number, F604; Wear OS watch only, NOT on main yet):
   "The Android watch no longer says which set it is. The phone still does. With no rest, the watch says Saved after Done."
   No line in the What's new draft 0.87.0: it has 3 watch lines and the watch shows 2; the owner can pick this one at the release.

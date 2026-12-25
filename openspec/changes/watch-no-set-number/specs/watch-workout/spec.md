@@ -35,9 +35,9 @@ The watch SHALL NOT show the number of a set, how many sets there are, or "final
 - **AND** a first-time normal set with no numbers shows only "Rest over", then its boxes after 5 seconds
 #### Scenario: N8 Done with no rest
 - **WHEN** the phone saves a set and no rest comes: a normal set with rest "Off", a warm-up before a warm-up with rest "Off", or a drop set before a drop set, also with the same numbers
-- **THEN** the set page shows "Saved" in the place of the previous line for 2 seconds, then the previous line again; the name, the boxes and Done do not move
-- **AND** a tap on Done in the first second after "Saved" logs nothing
-- **AND** after "Not saved" the set page does not show "Saved" for that set, unless the phone answers late that it saved it
+- **THEN** the set page shows "Saved · Next set" in the place of the previous line for 2 seconds, then the previous line again; the name, the boxes and Done do not move
+- **AND** a tap on Done in the first second after "Saved · Next set" logs nothing
+- **AND** after "Not saved" the set page does not show "Saved · Next set" for that set, unless the phone answers late that it saved it
 #### Scenario: N9 the alert of the watch
 - **WHEN** a rest starts or ends and the phone sent "Bench Press, set 3"
 - **THEN** the watch's own card says "Next: Bench Press"
