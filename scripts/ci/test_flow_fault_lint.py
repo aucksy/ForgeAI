@@ -490,6 +490,22 @@ class InsideStart(unittest.TestCase):
         self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
 
 
+class MidWordErase(unittest.TestCase):
+    """TF-416 (run 51795406522): "stomach vacuum" was erased from its middle and left "uum"."""
+    OLD = HEAD + '- tapOn: "Search exercises"\n- eraseText\n- inputText: " bicep curls"\n'
+    NEW = HEAD + ('- tapOn:\n    id: "exercise-picker-list-clear-the-search"\n- tapOn: "Search exercises"\n'
+                  '- inputText: " bicep curls"\n')
+
+    def test_the_old_flow_fails_and_the_cross_passes(self):
+        self.assertEqual(["mid-word-erase" in f for f in F.flow_faults(self.OLD, "x.yaml")], [True])
+        self.assertEqual(F.flow_faults(self.NEW, "x.yaml"), [])
+
+    def test_a_reason_or_another_box_passes(self):
+        self.assertEqual(F.flow_faults(self.OLD.replace("- eraseText", "# erase-ok: the box holds one letter\n- eraseText"),
+                                       "x.yaml"), [])
+        self.assertEqual(F.flow_faults(self.OLD.replace("Search exercises", "Gym code"), "x.yaml"), [])
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

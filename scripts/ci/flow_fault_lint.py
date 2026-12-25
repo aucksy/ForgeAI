@@ -57,6 +57,10 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    exists, or the group that will write it ("waits"). For a row that starts outside the app the flow
                    holds no such link (waiver or not) and starts from a new phone; for S02 the app is also closed
                    after the gym's link and opened from its icon.
+  mid-word-erase   (R-1260, TF-416, run 51795406522; before it PART CLIP, run 47740074623) a tap on a search box and
+                   then eraseText. The tap puts the cursor where the finger lands: in a long word that is the middle, so
+                   the erase leaves the end of the word and the next search finds nothing while the app is right. Empty
+                   the box with its own cross (exercise-picker-list-clear-the-search). Waiver '# erase-ok: <reason>'.
 
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
@@ -1010,6 +1014,20 @@ def start_file_faults(path: Path = STARTS, qa: Path = QA) -> list[str]:
 
 # ------------------------------------------------------------------ all
 
+# ------------------------------------------------------------------ mid-word-erase
+
+def mid_word_erases(cmds, lines, file):
+    out = []
+    for tap, erase in zip(cmds, cmds[1:]):
+        if erase.name != "eraseText" or tap.name != "tapOn":
+            continue
+        t = text_target(tap.val) or ""
+        if re.match(r"\^?Search\b", t) and not waived(lines, erase.line, "erase-ok"):
+            out.append(f"{file}:{erase.line}: mid-word-erase: the tap on '{t}' can put the cursor inside the old word, "
+                       f"and eraseText then leaves its end. Tap the box's own cross first")
+    return out
+
+
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     cmds = parse(text, file)
     if cmds is None:
@@ -1022,6 +1040,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += countdown_loops(cmds, lines, file, qa)
     out += inuse_late(cmds, lines, file)
     out += inside_links(cmds, lines, file)
+    out += mid_word_erases(cmds, lines, file)
     return out
 
 

@@ -280,8 +280,10 @@ appId: com.mettleup.app
 - assertVisible: "Personal records"
 - takeScreenshot: 64-pull-up-records
 - back
+# in-view: the search box with its cross is fixed at the top of the list; it does not scroll away.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText
 - inputText: " bench press"
 - hideKeyboard
 - tapOn:

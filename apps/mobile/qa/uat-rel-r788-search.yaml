@@ -41,8 +41,10 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-1-back
 # ---------------------------------------------------------------- peeth (Hindi: back)
+# in-view: the search box with its cross is fixed at the top of the list; it does not scroll away.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "peeth"
 - hideKeyboard
 - extendedWaitUntil:
@@ -50,8 +52,10 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-2-peeth
 # ---------------------------------------------------------------- legs
+# in-view: the search box with its cross is fixed at the top of the list; it does not scroll away.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "legs"
 # R-788 G5 (coordinator check): the first result must show above the OPEN keyboard at the largest text.
 - extendedWaitUntil:
@@ -64,8 +68,10 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-3-legs
 # ---------------------------------------------------------------- core
+# in-view: the search box with its cross is fixed at the top of the list; it does not scroll away.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "core"
 - hideKeyboard
 - extendedWaitUntil:
@@ -73,8 +79,10 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: rel-r788-4-core
 # ---------------------------------------------------------------- an exact name stays first
+# in-view: the search box with its cross is fixed at the top of the list; it does not scroll away.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText: 20
 - inputText: "barbell bench press"
 - hideKeyboard
 - extendedWaitUntil:
