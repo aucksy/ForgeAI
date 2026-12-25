@@ -58,8 +58,8 @@ From 27 January 2027 Google wants a form from every Android app that asks for ex
 ### Other side
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
-| Owner saves the spot | Linked members | The sheet | In the app | At the next workout start |
-| Owner turns it off | Linked members | No more visits; the row goes away | In the app | The server refuses at once; the row goes at the next workout start or when the app asks the gym |
+| Owner saves the spot | Linked members | The sheet | In the app | At the first workout start after the phone has read the spot, at most 12 hours later |
+| Owner turns it off | Linked members | No more visits; the row goes away | In the app | The server refuses at once; the row goes when the phone reads the spot again, at most 12 hours later |
 | Member saves a workout done at the gym | Owner and desk | The visit, tag "Location", with the time the member was seen at the gym | Visits page; no alert, like the QR | 60 seconds after the save (target; the same as a QR visit) |
 | A member earns free days with days by location | Owner and desk | "Ready for reward" and the line with the number | The offer list, as today | At the next open of the list |
 | Same, plan ended | Member and desk | Member: "Your visit is saved. Your gym membership is not active today. Please see the desk." | A line in the app, once a day | 15 seconds |
