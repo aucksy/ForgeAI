@@ -257,7 +257,7 @@ export function clearWatch(): void {
 | Member erases, then starts a workout | His watch | The new workout | The workout item of today | As today, before or after the "forget" |
 
 ## Impact map
-Made by reading the files named here. The main chat runs the impact scan before the build and puts its list beside the plan; task 1.1 says what the builder does with it.
+Made by reading the files named here. The main chat ran the impact scan on 25 Dec 2026, on the built branch; its list is `impact-scan.txt`, and the last four rows come from it; task 1.1 says what the builder does with it.
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
@@ -269,6 +269,10 @@ Made by reading the files named here. The main chat runs the impact scan before 
 | `WorkoutStarted` | Opening the watch app at a start, its card | still works: a normal workout after an erase (opening the watch app at a start; its card) | WatchLinkTest, the opening cases |
 | The key list of the link | Every item and message between phone and watch | still works: a normal workout after an erase | watchContract.test.ts |
 | `signOutAccount`, `deleteAccount` | The backup page, the under-18 sign-out | Signing out on the phone (the backup page; the under-18 sign-out) | eraseClearsWatch.test.ts, the negative case |
+| `AmbientDiag.forget` (F-watch-114, F-watch-115) | The dim screen in a workout; the screen diary for support | still works: a normal workout after an erase (the dim screen in a workout; the screen diary for support starts again, empty) | WatchLinkTest `anEraseClearsTheWatch`; watchDiag.test.ts |
+| The gym's colour on the watch (F-watch-117, F-phone-1214) | Each page of the watch | still works: a normal workout after an erase (each page of the watch gets the colour with the next workout or rest that the phone sends) | WatchLinkTest `anEraseClearsTheWatch`, `aNewWorkoutSurvivesTheForget` |
+| `WearSync`, `WearWire` (F-phone-1212, F-phone-1213) | The live workout on the watch; the watch's buttons that log on the phone | still works: a normal workout after an erase (the live workout on the watch; the watch's buttons that log on the phone) | WearWireTest, ClosedAppDoneTest, watchContract.test.ts |
+| `ForgeRestModule` and `restCard.ts`: one new function each, `clearWatch` (F-phone-614, 615, 617, 1200, 1202, 1203) | The rest card; the alert and its sounds; the card of an open workout | none: nothing that exists there changes, one function is added at each end | restCard.test.ts, the native tests of forge-rest (all run again) |
 
 ## Test cases
 In `WatchLinkTest` the "forget" goes through the helper that is there, `hand("/forge/clear", m, fresh)`, so it passes `WatchSync.apply` as a real item. New helper: `private fun clearItem(from: FakePhone, upTo: Long = from.seq, upToLink: String = <the link of from>, at: Long = now()): DataMap` with `upTo`, `upToLink`, `at`, `link`, and `seq` = a counter of the test that starts at 1,000,000, so the "forget" always has a higher number than any workout.
