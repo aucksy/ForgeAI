@@ -27,7 +27,7 @@ When the server answers that a gym's space is full, the panel SHALL say so with 
 
 #### Scenario: an import finds no space
 - **WHEN** an import stops because the space is full
-- **THEN** the page says the reason and to undo and import again after space is added, and does not blame the internet
+- **THEN** the page says the reason and does not blame the internet; for plans it says to undo and import again after space is added, for members to try again
 
 #### Scenario: a "Start demo" gym
 - **WHEN** the space of a demo gym is full
