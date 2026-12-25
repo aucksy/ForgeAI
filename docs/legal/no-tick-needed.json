@@ -1,6 +1,13 @@
 {
-  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device: not saved, not sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
+    {
+      "notice": "2026-12-26",
+      "tick": "2026-12-21",
+      "why": "R-1181 (F484): the receipt that a gym already sends to its own member on WhatsApp now has a private link. It opens the same receipt, for that member, for 90 days. No new data is asked for, no new company gets data, and the desk still decides to send each message; the message itself says what the link is. The notice names it (sections 4B, 4E, 5 and 6). A new tick would stop each member at the next opening of the app for a paper they get from their own gym. The lines of 25 Dec stand in it with no other word.",
+      "en": "29489821c5299360476c22f88308f76def465cd4ea462a23ce466bbb07b35c9b",
+      "hi": "0c0b6567d5610e7f23bf6e15eb3afeebe54f33a39ee887483f0fd5ecc31a0783"
+    },
     {
       "notice": "2026-12-25",
       "tick": "2026-12-21",
