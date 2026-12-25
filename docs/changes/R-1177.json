@@ -1,0 +1,102 @@
+{
+ "id": "R-1177",
+ "framework": 3,
+ "title": "The Android watch no longer says \"Set x of y\"; with no rest after Done it says \"Saved\" for 2 seconds",
+ "lane": "full",
+ "family": "A screen repeats what the next screen beside it already shows (the phone has the set number), so the thing to read gets less space",
+ "findings": [
+  "openspec/changes/watch-no-set-number",
+  "F604"
+ ],
+ "touches": [
+  "watch",
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The change is only in the Wear OS app. The Apple Watch app gets the same words in its own plan (apple-watch-screens, R-1167).",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"I want to remove the phrase set x of x to reduce the amount of information. So whenever we show the previous and then next, it says what set number it is. That can go.\" (24 Dec 2026, 10:42 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member lifts, taps Done and reads the watch for one second. Before, the page said \"Set 2 of 4\" between the name and the previous line, and the rest page said \"Next: set 3 of 4, 62.5 kg × 8\". With the change it says only what they need for the next set: \"Next: 62.5 kg × 8\".",
+ "screens": [
+  "Watch: next set",
+  "Watch: rest timer",
+  "Watch: Rest is over"
+ ],
+ "neighbour_screens": [
+  "Watch: How hard was it?",
+  "Phone: rest card",
+  "Phone: open workout"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchR674Test.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchWordPicksTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FirstSetPathTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTapTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTextTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+  "scripts/ci/watch_feel.sh",
+  "scripts/ci/watch_dim_uat.sh",
+  "scripts/ci/watch_dim_aod_off_uat.sh",
+  "scripts/ci/watch_keep_screen_uat.sh",
+  "scripts/ci/watch_video.sh",
+  "branding/mettleup/store/wear/",
+  "openspec/changes/watch-no-set-number/",
+  "openspec/changes/watch-first-sets/specs/watch-workout/spec.md",
+  "openspec/changes/watch-weight-reps-always/specs/watch-workout/spec.md",
+  "openspec/changes/f378-watch-rest-screen/specs/watch-rest-screen/spec.md",
+  "docs/system-map/features.json",
+  "docs/OWNER-INBOX.md",
+  "PROGRESS.md",
+  "docs/changes/R-1177.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-no-set-number/proposal.md (mentor view; the Apple Watch pages have the same rule in their own plan)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-no-set-number/design.md; no new design: words go away and the lines get their space"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-no-set-number/review.md: fresh critic, 24 Dec 2026, 2 P1, 1 P2, 5 P3 and 4 P4, all answered in the plan"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": [],
+ "commits": ["ecffa2706", "78136ffa0", "90ccf5cd5", "821365b53", "6c9722ff9"]
+}

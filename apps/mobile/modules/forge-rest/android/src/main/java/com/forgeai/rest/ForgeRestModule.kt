@@ -23,7 +23,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *                                    (exKey null = no Done) and its grey hint; called just
  *                                    before show();
  *  - takePendingDone()             — the kept Done tap, once ({ workout, exKey, setKey, endsAt,
- *                                    at, open, label, values } or null);
+ *                                    at, open, label, values, log } or null);
+ *  - peekPendingDone()             — the same map, only looked at: the tap stays kept (R-1164);
  *  - postDoneNote(title, text)     — a quiet note that opens the app (a tap it could not act on);
  *  - doneSettled()                 — the app acted on the Done tap: its broadcast may end.
  * 13 Oct 2026 (the live workout card, Hevy's):
@@ -37,7 +38,9 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * v0.37.1 (notification audit):
  *  - showWorkoutCard / hideWorkoutCard take a 5th argument, `plan` (JSON, livePlan.ts): the sets
  *    ahead, so a tap with the app closed works on the phone ([OfflineTick]);
- *  - takeQueuedTicks()             — those taps' ticks (JSON array), once;
+ *  - peekQueuedTicks()             — those taps' ticks (JSON array), only looked at (R-1175);
+ *  - keepQueuedTick(tick)          — a Done that the open app ticks now waits there too, until its save (R-1175);
+ *  - forgetQueuedTicks(ticks)      — the app saved these, or will not save them: they go (R-1175);
  *  - setRestAllDone(on)            — the next rest follows the last set (before show());
  *  - dismissRestOver()             — an old "Rest is over" goes, the live card is back;
  *  - setAccent(hex)                — the gym's accent for both cards.
@@ -225,19 +228,13 @@ class ForgeRestModule : Module() {
       val c = ctx ?: return@Function null
       // A cold start by an "open" Done: the tap rides on the launch intent.
       RestCard.captureDoneIntent(c, appContext.currentActivity?.intent)
-      val d = RestCard.takePending(c) ?: return@Function null
-      mapOf(
-        "workout" to d.workout.toDouble(),
-        "exKey" to d.exKey,
-        "setKey" to d.setKey,
-        "endsAt" to d.endsAt.toDouble(),
-        "at" to d.at.toDouble(),
-        "open" to d.open,
-        "label" to d.label,
-        "values" to d.values,
-        // Watch logging (3 Nov 2026): the numbers logged on the watch (JSON), or null.
-        "log" to d.log,
-      )
+      RestCard.takePending(c)?.toMap()
+    }
+
+    // R-1164: the Done that waits, only looked at. It stays for takePendingDone, and the launch intent is not read.
+    Function("peekPendingDone") {
+      val c = ctx ?: return@Function null
+      RestCard.peekPending(c)?.toMap()
     }
 
     Function("doneSettled") {
@@ -253,12 +250,17 @@ class ForgeRestModule : Module() {
 
     Function("showWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
-      WorkoutCard.show(c, title, text, image, done, plan, clock)
+      val shown = WorkoutCard.show(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard: OfflineTick.run takes the two locks in the other order
+      RestCard.followApp(c, done) // R-1172: the button of a rest that began with the app closed
+      shown
     }
 
     Function("hideWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
       WorkoutCard.hide(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard, as in showWorkoutCard
+      RestCard.followApp(c, done) // R-1172, as in showWorkoutCard
       true
     }
 
@@ -270,9 +272,21 @@ class ForgeRestModule : Module() {
     }
 
     // v0.37.1 (C1): the ticks a "Complete set" / Done made while ForgeAI was closed (JSON array).
-    Function("takeQueuedTicks") {
+    // R-1175: only looked at; they go with forgetQueuedTicks, after the app has saved them.
+    Function("peekQueuedTicks") {
       val c = ctx ?: return@Function null
-      OfflineTick.take(c)
+      OfflineTick.peek(c)
+    }
+
+    // R-1175: a Done with the app open waits in the same list until the app has saved it.
+    Function("keepQueuedTick") { tick: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.keep(c, tick)
+    }
+
+    Function("forgetQueuedTicks") { ticks: String ->
+      val c = ctx ?: return@Function false
+      OfflineTick.forget(c, ticks)
     }
 
     // v0.37.1 (C9): the next rest follows the workout's last set.

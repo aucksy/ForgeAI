@@ -12,6 +12,8 @@ package com.forgeai.wear
 enum class WatchScreenKind {
   PERMISSION_HEART_RATE,
   PERMISSION_ALERTS,
+  /** F378: the one-time question about the steps of the day; only with no workout open. */
+  PERMISSION_STEPS,
   PHONE_NOT_CONNECTED,
   /** R-269: the phone is connected but has no MettleUp app ([PhoneApp.missing]). */
   PHONE_APP_MISSING,
@@ -40,30 +42,35 @@ object ScreenSelector {
     saved: Boolean = false,
     news: Boolean = false,
     locked: Boolean = false,
+    askSteps: Boolean = false,
   ): WatchScreenKind = when {
     // R-730: the lock first. Before the permission asks (the locked app uses neither) and before "phone not
     // connected" (the words came from the phone and stay true while it is away).
     locked -> WatchScreenKind.LOCKED
-    // 1. Unasked permissions: heart rate first, then alerts.
-    askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
-    askAlerts -> WatchScreenKind.PERMISSION_ALERTS
-    // 2. Rest running, then rest ended and the set after it not logged yet. Before "phone not
+    // 1. Rest running, then rest ended and the set after it not logged yet. Before "phone not
     //    connected" (0.61.0 review): the watch runs the countdown and the buzz itself, so a phone left
     //    in a locker mid-rest must not hide them.
     workoutOpen && restRunning -> WatchScreenKind.REST_TIMER
     workoutOpen && restOver -> WatchScreenKind.REST_IS_OVER
     // R-269: the workout was just saved on the phone: "Workout saved" for a few seconds.
     !workoutOpen && saved -> WatchScreenKind.WORKOUT_SAVED
+    // 2. Unasked permissions: heart rate first, then alerts. R-1171: never while a workout is open (they stood over
+    //    a new member's first set), and after "Workout saved".
+    !workoutOpen && askHeartRate -> WatchScreenKind.PERMISSION_HEART_RATE
+    !workoutOpen && askAlerts -> WatchScreenKind.PERMISSION_ALERTS
     // R-723 (owner, 30 Nov 2026): "New on your watch" once after an update, never during a workout. Before
     // "phone not connected": the news is the watch's own and needs no phone; it waits behind "Workout saved".
     !workoutOpen && news -> WatchScreenKind.WHATS_NEW
+    // F378: the question about steps, one time and never in a workout. Before "phone not connected": the watch
+    // counts the steps itself.
+    !workoutOpen && askSteps -> WatchScreenKind.PERMISSION_STEPS
     // 3. Phone disconnected.
     !phoneConnected -> WatchScreenKind.PHONE_NOT_CONNECTED
     // R-269: connected, but MettleUp is not on the phone: say how to get it.
     !workoutOpen && phoneAppMissing -> WatchScreenKind.PHONE_APP_MISSING
     // 4. No workout open.
     !workoutOpen -> WatchScreenKind.NOTHING_OPEN
-    // 6. Otherwise.
+    // 5. Otherwise.
     else -> WatchScreenKind.BETWEEN_RESTS
   }
 
@@ -76,6 +83,7 @@ object ScreenSelector {
     phoneAppMissing: Boolean = false,
     now: Long = 0L,
     news: Boolean = false,
+    askSteps: Boolean = false,
   ): WatchScreenKind = select(
     askHeartRate = askHeartRate,
     askAlerts = askAlerts,
@@ -87,6 +95,7 @@ object ScreenSelector {
     saved = WorkoutSaved.showing(snap.savedAt, now),
     news = news,
     locked = snap.locked,
+    askSteps = askSteps,
   )
 }
 
@@ -128,6 +137,13 @@ object PhoneApp {
    */
   fun missing(connected: Boolean, hasCapability: Boolean, seenBefore: Boolean, declared: Boolean = false): Boolean =
     connected && !hasCapability && (declared || !seenBefore)
+
+  /** R-1161 (P2): empty answers in a row after one more answer; an answer that names the app starts over. PURE. */
+  fun emptyInARow(before: Int, has: Boolean): Int = if (has) 0 else before + 1
+
+  /** R-1161 (P2): the same as [missing] on a connected phone, but only after two empty answers in a row. PURE. */
+  fun missingAfter(empty: Int, seenBefore: Boolean, declared: Boolean): Boolean =
+    empty >= 2 && missing(connected = true, hasCapability = false, seenBefore = seenBefore, declared = declared)
 
   /** The phone's Play Store page for [pkg] (the watch app has the phone app's package name). */
   fun playStoreUri(pkg: String): String = "market://details?id=$pkg"
@@ -260,18 +276,30 @@ object WatchCopy {
   const val TICK_IT_ON_YOUR_PHONE = "Log this set on your phone"
   const val OK = "OK"
   const val SAVED = "Saved"
+  /** R-1179: over the boxes from Done until the phone answers, when no rest runs. */
+  const val SAVING = "Saving…"
   const val SKIP = "Skip"
   const val HOW_HARD = "How hard was it?"
   const val EFFORT_SCALE = "6 easy · 10 max"
   /** R-674 item 11: the watch has a crown, not a dial; the step size is left out (he sees it change). */
   const val TURN_THE_CROWN = "Turn the crown"
 
-  /** R-455: the one-time tip on the first set of an exercise, in place of "Previous ..." ([LogMath.showsTip]). */
-  const val DIAL_TIP = "Tap a number, then turn the crown"
-  const val NEXT_EXERCISE = "Next exercise"
+  /** R-1179: the one-time tip on the first set of an exercise. The crown changes the reps at once (R-455), so it stands first. */
+  const val DIAL_TIP = "Turn the crown for reps, tap for weight"
+  const val DIAL_TIP_REPS = "Turn the crown to change the reps"
+  const val DIAL_TIP_WEIGHT = "Turn the crown to change the weight"
+
+  /** The tip for the boxes that this set has, as [LogMath.crownPick] turns them. PURE. */
+  fun dialTip(e: SetEntry): String = if (e.wOn && e.rOn) DIAL_TIP else if (e.rOn) DIAL_TIP_REPS else DIAL_TIP_WEIGHT
+  /** R-873: over the boxes and on "Rest over", on the first set of an exercise that comes after another one ([LogFlow.newExercise]). */
+  const val NEW_EXERCISE = "New exercise"
   const val NEXT = "Next"
   /** R-674 item 11: written out (a lone "W" read as "weight"). */
   const val WARM_UP_CHIP = "Warm-up"
+  /** R-1177 (F604): a drop set, on the set page and on "Rest over". */
+  const val DROP_SET = "Drop set"
+  /** R-1177: the orange line of the rest screen when the next set is known but has no numbers. */
+  const val NEXT_SET = "Next set"
   /** R-674 item 11: the rest buttons say they are seconds. */
   const val MINUS_15 = "−15s"
   const val PLUS_15 = "+15s"
@@ -288,12 +316,14 @@ object WatchCopy {
   const val GOT_IT = "Got it"
   const val ALLOW = "Allow"
   const val NOT_NOW = "Not now"
-  const val STEP_HEART_RATE = "1 of 2"
-  const val STEP_ALERTS = "2 of 2"
   const val TITLE_HEART_RATE = "Heart rate"
   const val TITLE_ALERTS = "Rest alerts"
   const val REASON_HEART_RATE = "Shows how hard your heart works while you rest."
   const val REASON_ALERTS = "Your watch buzzes when rest is over."
+
+  /** F378: the one-time question about the steps of the day (no "1 of 2" line: it stands alone). */
+  const val TITLE_STEPS = "Steps"
+  const val REASON_STEPS = "See your daily steps while you rest."
 
   /**
    * UAT 1 Nov 2026: the "Rest alerts" screen's second step. After notifications were allowed, the same
@@ -308,6 +338,10 @@ object WatchCopy {
    * workout's name, so after the last set nothing said the workout was done.
    */
   const val ALL_SETS_DONE = "All sets done. Tap Finish on your phone."
+
+  /** F378: the same two parts on the rest screen: the first in the place of the exercise name, the second under the countdown. */
+  const val ALL_SETS_DONE_SHORT = "All sets done"
+  const val TAP_FINISH = "Tap Finish on your phone"
   const val ADD_AN_EXERCISE = "Add an exercise on your phone."
 
   private const val PAUSED = "Paused · "
@@ -351,6 +385,16 @@ object WatchCopy {
     return i to n
   }
 
+  /**
+   * R-1177 (F604, owner, 24 Dec 2026: "remove the phrase set x of x"): the kind of the set, "Warm-up" or "Drop set"; ""
+   * for a normal set. Never which set it is: the phone shows that. [label] is the phone's ("Set 4 of 4 · drop"). PURE.
+   */
+  fun kindOfSet(label: String, warm: Boolean): String = when {
+    warm || LogMath.warmLabelPill(label) -> WARM_UP_CHIP
+    label.contains("drop", ignoreCase = true) -> DROP_SET
+    else -> ""
+  }
+
   fun card(snap: WatchState.Snapshot): SetCard = card(snap.title, snap.next)
 
   fun card(exercise: String, next: NextSet): SetCard {
@@ -368,18 +412,42 @@ object WatchCopy {
   }
 
   /**
-   * R-674 item 11: the rest screen's line names the set that comes next and its numbers: "Next: set 3 of 4,
-   * 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; the numbers alone when the phone sent no set
-   * count; null when it sent no numbers (the screen then keeps [SetCard.next]).
+   * R-674 item 11: the rest screen's line says the numbers of the set that comes next: "Next: 62.5 kg × 8", "Next:
+   * warm-up, 20 kg × 10", "Next: drop set, 40 kg × 10". R-1177 (F604): never which set it is ([kindOfSet]). null when
+   * the phone sent no numbers ([restLine] then says what is known).
    */
   fun restNext(c: SetCard, warm: Boolean): String? {
     val goal = c.next?.removePrefix("Next ")?.trim().orEmpty()
     if (goal.isEmpty()) return null
-    return when {
-      warm -> "Next: warm-up, $goal"
-      c.setCount > 0 && c.setIndex == c.setCount -> "Next: final set, $goal"
-      c.setCount > 0 -> "Next: set ${c.setIndex} of ${c.setCount}, $goal"
-      else -> "Next: $goal"
+    val kind = kindOfSet(c.setLabel, warm).lowercase()
+    return if (kind.isEmpty()) "Next: $goal" else "Next: $kind, $goal"
+  }
+
+  /** F378: the orange line of the rest screen when it cannot name a set, and what a screen reader says for its tap. */
+  const val END_REST = "End rest"
+  const val END_REST_SPOKEN = "End the rest and open the next set"
+
+  /** F378: all that a screen reader says for the tap area over the orange [line]: the line itself, then what a tap does. PURE. */
+  fun restLineSpoken(line: String): String = if (line == END_REST) END_REST_SPOKEN else "$line. $END_REST_SPOKEN"
+
+  /** F378: how long the rest screen waits for the phone to name the next set before the line says [END_REST]. */
+  const val REST_LINE_WAIT_MS = 3_000L
+
+  /**
+   * F378: the orange line of the rest screen; a tap on it ends the rest, so a rest always gets one. [restNext] when
+   * the next set has numbers; without numbers its kind ("Next: warm-up", "Next: drop set"), else [NEXT_SET] (R-1177);
+   * [END_REST] when no set is left or the phone named none. While the phone has not named the next
+   * set ([nextKnown] false) the card still holds the set just done: null, then [END_REST] once [waitedMs] (since the
+   * set was sent) reaches [REST_LINE_WAIT_MS]. More than that below 0 (the watch's clock went back) counts as waited
+   * too, so a rest can always be ended. PURE.
+   */
+  fun restLine(card: SetCard, warm: Boolean, nextKnown: Boolean, waitedMs: Long): String? {
+    if (!nextKnown) return if (waitedMs in -REST_LINE_WAIT_MS until REST_LINE_WAIT_MS) null else END_REST
+    val kind = kindOfSet(card.setLabel, warm).lowercase()
+    return restNext(card, warm) ?: when {
+      kind.isNotEmpty() -> "Next: $kind"
+      card.setLabel.isNotEmpty() -> NEXT_SET
+      else -> END_REST
     }
   }
 
@@ -488,11 +556,11 @@ object WatchCopy {
    * G5 round 6 (30 Nov 2026, fresh code review, important): the sensor can keep saying it reads while it sends only 0
    * (a slipped strap). After a good number ([hold] has one and its last reading was a 0, [HeartHold.zero]) that is drawn
    * as searching (WAITING): the number grey for the hold, then "Reading…", never the live colour for a pulse that is
-   * not coming. With no number before the 0s nothing changes.
+   * not coming. C-80: with no good number yet: "Reading…" too.
    */
   fun shownStatus(measuring: Boolean, status: HeartRate.Status, hold: HeartHold = HeartHold()): HeartRate.Status = when {
     !measuring && status != HeartRate.Status.NO_SENSOR -> HeartRate.Status.UNAVAILABLE
-    status == HeartRate.Status.READING && hold.zero && hold.bpm != null -> HeartRate.Status.WAITING
+    status == HeartRate.Status.READING && (hold.zero || hold.bpm == null) -> HeartRate.Status.WAITING
     else -> status
   }
 }
@@ -519,4 +587,11 @@ data class HeartHold(val bpm: Double? = null, val atMs: Long = 0L, val zero: Boo
 
   /** How long from [nowMs] until the hold is over and the screen must redraw ("Reading…"); null = nothing to wake for. */
   fun wakeInMs(nowMs: Long): Long? = ageMs(nowMs)?.let { WatchCopy.HEART_HOLD_MS + 50L - it }?.takeIf { it > 0L }
+
+  /**
+   * R-1175: does the screen change with [next], which came at [nowMs]? Another number, a 0 after a number (grey) or a good
+   * reading after it, or a number again after "Reading…". The same number again draws nothing. PURE.
+   */
+  fun draws(next: HeartHold, nowMs: Long): Boolean =
+    RestText.bpm(bpm) != RestText.bpm(next.bpm) || zero != next.zero || (ageMs(nowMs) ?: 0L) > WatchCopy.HEART_HOLD_MS
 }

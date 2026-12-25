@@ -59,7 +59,7 @@ UAT_SPLIT = {
     # ends near the A..R chain of shard 1 (the floor; shard 1 now carries only u701, which needs part D).
     # Was (R-884/R-932): 6 shards of ~183-196 min each, so a whole run waited ~3 h 20 min.
     "2-gym-backup": "u358 u782b u727 u1014 u728 u704 u1131c",               # 57 + gate 20 + 49 + 17 = ~143 min (u1131c: R-1131)
-    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+    "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484 uf510",              # 66 + 76 = ~142 (uf510: R-1164)
     "4-workout": "uatc u763 u461 u630 u444 uf438a u401",                     # W 16 + uatc 72 + 35 + F438 ~20 (guess until its first run) = ~143
     "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501 u1131",       # ~141 (u1131: R-1131)
     "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u420 u198 u404 u1131g",  # ~137 (u420: R-1133, u1131g: R-1131)
@@ -100,10 +100,11 @@ PART_MINUTES = {
     # u580 (R-1134, 23 Dec 2026): 1 new phone, four short calls, a guess until its first run.
     # u1136a (R-1136, 24 Dec 2026): 1 new phone, one flow, a guess until its first run.
     # u420 (R-1133, 23 Dec 2026): one flow from the demo, a guess until its first run.
+    # uf510 (R-1164): its two clean runs alone (51643897037, 51643971601) took 14.6 and 14.1 min with the phone's start.
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
     "u763": 10.2, "u878": 9.9, "u917": 12.0, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
     "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u420": 4.0, "u729": 6.0, "u781": 25.0,
-    "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
+    "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "uf510": 12.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
               "5-uat-b": 0.0, "6-uat-c": 0.0, "7-uat-d": 0.0, "8-uat-e": 0.0, "9-uat-f": 0.0}
