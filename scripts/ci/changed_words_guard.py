@@ -473,14 +473,12 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
 # that calls that rule (r917Build.test.ts, "iPhone ... saved off") still expected the old answer. No words changed, so
 # the word check above could not see it; the chat had searched for words, not for every test that calls the rule.
 # So: every exported function or const whose code this change edits -> every test that imports it from that module
-# and is NOT changed in the same range must be read. Pass by updating the test, or by naming it in a commit line
-#   Old tests read: <path>[, <path>...]
-# (the test still holds after the change). Same family as TF-189 (old tests not updated, owner 20 Dec 2026).
+# and is NOT changed in the same range is named, to be read. A remark only: it stops no push (R-1294, owner 25 Dec
+# 2026). Same family as TF-189 (old tests not updated, owner 20 Dec 2026).
 EXPORT_DECL = re.compile(r"^export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)")
 TOP_DECL = re.compile(r"^(?:export\s|function\s|const\s|let\s|class\s|type\s|interface\s|async\s+function\s)")
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.M)
 IMPORT_RX = re.compile(r"import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['\"]([^'\"]+)['\"]", re.S)
-READ_LINE = re.compile(r"^Old tests read:\s*(.+)$", re.M | re.I)
 
 
 def changed_lines(diff_u0: str) -> set[int]:
@@ -533,14 +531,6 @@ def imports_from(test_text: str, key: str) -> set[str]:
     return names
 
 
-def read_names(messages: str) -> set[str]:
-    """PURE. Paths named in 'Old tests read:' commit lines."""
-    out = set()
-    for m in READ_LINE.finditer(messages or ""):
-        out.update(x.strip().strip("`") for x in re.split(r"[,\s]+", m.group(1)) if x.strip())
-    return out
-
-
 NEAR = 15  # a test edit this many lines from a call counts as "this test was updated for the rule"
 
 
@@ -553,10 +543,9 @@ def touched_near(text: str, lines: set[int], names: list[str]) -> bool:
     return any(abs(c - n) <= NEAR for c in calls for n in lines)
 
 
-def rule_hits(edits: dict[str, set[str]], tests: dict[str, str], test_edits: dict[str, set[int]],
-              read: set[str]) -> list[str]:
+def rule_hits(edits: dict[str, set[str]], tests: dict[str, str], test_edits: dict[str, set[int]]) -> list[str]:
     """PURE. edits: source path -> changed export names; test_edits: test path -> its changed lines in the range.
-    One line per unread test that imports a changed name and was not edited near a call of it (a test edited only
+    One line per test that imports a changed name and was not edited near a call of it (a test edited only
     elsewhere, e.g. by a stacked change, still counts as not updated)."""
     hits = []
     for src, names in sorted(edits.items()):
@@ -564,8 +553,7 @@ def rule_hits(edits: dict[str, set[str]], tests: dict[str, str], test_edits: dic
             continue
         key = module_key(src)
         for t, text in sorted(tests.items()):
-            stem = re.sub(r"\.(test|spec)\.[cm]?[jt]sx?$", "", t.rsplit("/", 1)[-1])
-            if t in read or stem in read or t.rsplit("/", 1)[-1] in read or not t.endswith(CODE_EXT):
+            if not t.endswith(CODE_EXT):
                 continue
             used = sorted(imports_from(text, key) & names)
             if used and touched_near(text, test_edits.get(t, set()), used):
@@ -592,8 +580,7 @@ def run_rules(root: Path, base: str) -> list[str]:
     for t in git("diff", "--name-only", base, cwd=root).splitlines():
         if t in tests:
             test_edits[t] = changed_lines(git("diff", "-U0", "--no-color", base, "--", t, cwd=root))
-    messages = git("log", "--format=%B", f"{base}..HEAD", cwd=root)
-    return rule_hits(edits, tests, test_edits, read_names(messages))
+    return rule_hits(edits, tests, test_edits)
 
 
 def git(*args: str, cwd: Path = ROOT) -> str:
@@ -765,8 +752,7 @@ def main(argv=None) -> int:
               f"(diff {base[:12]}..working tree):")
         for h in rules:
             print("  " + h)
-        print("Read each one. If it expects the old rule, update it in this change. If it still holds, add a commit "
-              "line: Old tests read: <path>[, <path>...]")
+        print("A remark, it stops nothing (R-1294). Read each one: if it expects the old rule, update it in this change.")
     if hits:
         print(f"changed-words guard: {len(hits)} test check(s) still expect text the app no longer has "
               f"(diff {base[:12]}..working tree, {n} app file(s)):")
@@ -774,7 +760,7 @@ def main(argv=None) -> int:
             print("  " + h)
         print("Update this test in the same commit (or make it a negative check that the old text is gone).")
         return 1
-    if rules or pins:
+    if pins:
         return 1
     print(f"changed-words guard: no test expects removed app text ({n} app file(s) changed since {base[:12]}).")
     return 0
