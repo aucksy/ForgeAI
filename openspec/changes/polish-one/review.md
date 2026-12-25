@@ -37,14 +37,14 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
 - **Left to the builder:** The design says "Six callers" but lists seven calls and misses an eighth, `todayStart.ts:48`. It does not say which `rest` value each caller gets. "Discard 2 sets and log the past one" is not in the owner's table.
 - **Likelihood:** Medium. Proven by code.
 - **Repair:** Count every ticked set, including warm-ups. If only typed numbers exist, say "Your typed numbers will be deleted." List all eight calls with their value, and make "start new" the default.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired on `openWorkoutQuestion` of R-1292 (commit fb4ae32da). Design F: every ticked set counts, warm-ups too; only typed numbers gives "If you discard it, your typed numbers will be deleted."; a table with each state and each button; all eight callers with their value, "start new" as the default (`todayStart.ts:48` asks only over an edit or a past workout). T4 and T5 in the owner's table hold each button. Spec: "only typed numbers" and the two "still works" scenarios. Task F1 names each test and flow with its line.
 
 **6. "3 days at the gym this month" will often be wrong.**
 - **What goes wrong:** The count comes from the membership answer, with "No new request to the server" (design.md:74, 112). The phone's kept copy is older than this check-in, so it misses the visit she just made. On the 1st it shows the previous month's total. A missing number is also read as 0 (`membership.ts:116`).
 - **Contradiction:** The plan also says to wait 2 seconds for the number, which only makes sense with a new request.
 - **Likelihood:** High. Proven by code and plan.
 - **Repair:** Make one new `apiMembership` read after the server says yes. Show the line only from that answer, only for the same month, and only when it is 1 or more. Never use the kept copy.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design D: one new `apiMembership` read after the yes, never the kept copy; `daysLine` gives no line for 0 (a missing number reads as 0), another month, a failed read, or an answer after 2 seconds. "Source of truth" says that this is the one new request. Spec: "the count of days", "the count is not there". Task D2.
 
 **7. "New record: <exercise>, <weight> × <reps>" does not fit most records.**
 - **Wrong form:** There are nine kinds of record, including time, pace, distance, reps and whole workout (`records.ts:56`). A plank has no weight × reps. Added weight needs "+10 kg" and dumbbells need "each" (`recordText.ts:42-81`).
@@ -57,7 +57,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
   - Set `recordShown` only when the kg card is drawn.
   - Wait for the milestone before drawing the bold line.
   - Pick another function name.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design E: `finishRecordLine` in `src/tracker/lib/finishRecord.ts` with `recordValueText`; one written order for which record wins; a total and an estimate carry their name; the bold line only where the kg card is drawn, else the small line stays; `milestone` starts as `undefined` and the line waits for it. T6 and T7 say the same. Spec: three new scenarios. Task E1.
 
 **8. The weekly goal line can disagree with the Workout tab.**
 - **Wrong goal:** The Workout tab uses her own goal or, without one, the goal of her plan (`workout.tsx:332`). The plan only says "No goal: no line". A member on a plan sees the line on one page and not on the other.
@@ -65,7 +65,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
 - **Midnight (suspected):** The count uses the week of "today". A workout begun on Sunday and finished after midnight could say "0 of 3".
 - **Likelihood:** High for plan members. First two parts proven by code.
 - **Repair:** Use `weeklyGoal ?? planGoal`. Use the week of the workout's own date. Over the goal, say "Weekly goal done: 4 workouts this week".
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design E, idea 5: `weeklyGoal ?? planGoal`, the week of `session.dateISO` (the day it started), and "Weekly goal done: 4 workouts this week". T8, three new scenarios, task E3 with a workout over midnight.
 
 **9. The no-internet line and the real failure come from two different sources.**
 - **Wrong old words:** T17 replaces "Couldn't load, in red", but the Gym tab words I found are "No internet. Try again when you're online." and "Couldn't refresh — showing the last list." (`gym.ts:342, 366-369`).
@@ -77,7 +77,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
   - Clear the red line only after a load that worked.
   - If the reload fails, show today's failure words with "Try again".
   - Do not edit the shared `OFFLINE` text, because join uses it too.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design H names `gymPageLine`, `useGymPageLine`, `ShopScreen.tsx:352-358`, `InboxScreen.tsx:72` and `gymActions.ts:339`; T17 has the true old words. The red words go only after a load that worked; a failed reload and Wi-Fi without internet show today's words with "Try again". The shared `OFFLINE` text does not change. Task H4.
 
 **10. Old phone tests will go red, and some will pass while checking nothing.**
 - **False green:** These assert that "You're checked in at …" is NOT visible. With T10 those words never exist, so they can no longer catch a check-in without a tap: `checkin-f2b.yaml:22`, `ios-gate-qr.yaml:237`, `uat-rel-r781-a-card.yaml:19, 33`, `uat-rel-r781-c-first.yaml:20`, `uat-rel-r781-d-again.yaml:14`.
@@ -90,7 +90,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
   - `checkIn.test.ts:158`
 - **Likelihood:** Certain. Proven by code.
 - **Repair:** Add these files to tasks C1, C2, D2 and E1. Change the negative checks to `You're checked in.*`.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Task D2 lists each check-in flow and unit test with its lines, in three groups; each "is not there" check is `You're checked in.*`, with a proof that it can fail. Tasks E1, F1 and F2 name theirs. `helpVideoPlaces`, `verifyTapPages` and `r1059JoinVerified` stand in tasks C2 and C3. `f438OrangeCard.test.ts` reads the orange card and is added to task E1.
 
 **11. The check-in page still jumps in three cases, and one sentence disappears without the owner being told.**
 - **Jump:** "The ready card stays" covers only the first tap. Check-in also starts from the phone-number card, the "not on the list" card and the "Try again" card (`CheckInScreen.tsx:244-251, 350, 365-372, 386`). Those would switch to another card.
@@ -99,7 +99,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
 - **Screen reader:** The time leaves the spoken headline, and nobody hears "Checking you in…" or the slow line.
 - **Likelihood:** Medium. Proven by code.
 - **Repair:** Keep whichever card she tapped. Decide on that sentence in the table. With no time, show only the gym. Announce the new lines.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design D: the state `working` is gone, so each card stays while the phone waits. The sentence has its own row, T20: "Have a good workout, Asha." Without a time only the gym shows. The three new texts are spoken one time each. Spec: three new scenarios. Task D2.
 
 **12. This plan directly contradicts `smooth-loading` on page changes.**
 - **What goes wrong:** F5 changes the page animation to `default` (design.md:97). The neighbour says "`fade_from_bottom` stays" (its design.md:141). Whoever lands second undoes or breaks the other. Task 0.3 settles only who lands first.
@@ -113,13 +113,13 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
 - **Not checked:** `expo-haptics` is not installed in this worktree, so I could not confirm that the new calls follow the phone's setting.
 - **Likelihood:** High for the double buzz. First part proven by code.
 - **Repair:** `afterTick` returns whether a record was made. Add a scenario: with touch vibration off there is no buzz, and every warning still has visible, spoken words.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design "Buzz": `afterTick` returns true for a record, and one table of answers gives one buzz for each tap; the green words of the target box have no buzz of their own. The Android call follows the phone's setting for touch feedback (Android documentation); the iPhone does nothing with System Haptics off (Expo documentation). For the older Android call no source proves it, so task A2 measures it on the test phone and says what changes. Each `warn()` of today was read and has words. Spec: "touch vibration is off".
 
 **14. "All 512 workouts are here. The first is from 12 March 2023." can be false.**
 - **What goes wrong:** An import can skip rows it could not use (`import/index.tsx:695-698`). The date is read from the phone (design.md:108), so older workouts already there give a date that is not in her file. One workout reads "All 1 workouts are here".
 - **Likelihood:** Medium. Skipped rows proven by code. The rest follows from the plan.
 - **Repair:** Say "All" only when nothing was skipped, else "498 of 512 workouts are here". Take the date from the imported file. Add words for one workout.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. Design H: `importedLine`; "All" only when nothing was left out; the date is `preview.dateRange.fromISO`, from the file; words for one workout and for 498 of 512. T18, two new scenarios, task H5.
 
 **15. Smaller number gaps.**
 - **T14:** "2 December" has no year, so after a year away it looks recent. Use the app's date-with-year form.
@@ -127,7 +127,7 @@ I found 15 gaps in `polish-one`. The first four should be repaired before any co
 - **T9:** "49.8k" has no unit. The same chart also shows time and reps (`HistoryChartCard.tsx:58`). The plan does not say where the line goes, what shows when she picks an older point, or what a Monday with no workout says.
 - **Likelihood:** High, low harm. Proven by code and plan.
 - **Repair:** Use `chartValueText` with its unit. Show the line only when no point is picked and the value is above 0.
-- **Answer:** open. Not repaired yet.
+- **Answer:** repaired. T14 uses `tinyDateWithYear` ("2 Dec 2025"). Profile shows no zero either (F11). T9 uses `chartValueText` with its unit, has its place above the hint, is hidden while a point is picked, and a Monday without a workout has no line and no fall to zero. Tasks F2 and F4.
 
 **Limits of this review**
 - `smooth-loading` was searched, not read in full.

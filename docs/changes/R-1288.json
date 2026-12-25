@@ -39,7 +39,7 @@
     "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
     "apps/mobile/src/tracker/lib/inUse.ts",
     "apps/mobile/src/tracker/lib/upNext.ts",
-    "apps/mobile/src/tracker/lib/finishHeadline.ts",
+    "apps/mobile/src/tracker/lib/finishRecord.ts",
     "apps/mobile/src/tracker/lib/streakCards.ts",
     "apps/mobile/src/tracker/lib/useWorkoutActions.ts",
     "apps/mobile/src/tracker/services/finishSummary.ts",
@@ -73,7 +73,15 @@
     "apps/mobile/src/app/edit-profile.tsx",
     "apps/mobile/src/app/bodyweight.tsx",
     "apps/mobile/src/app/photos/index.tsx",
-    "apps/mobile/src/components/ui/scaledText.tsx"
+    "apps/mobile/src/components/ui/scaledText.tsx",
+    "apps/mobile/src/lib/importedLine.ts",
+    "apps/mobile/src/tracker/services/tickFollowUp.ts",
+    "apps/mobile/src/tracker/services/upNextService.ts",
+    "apps/mobile/src/tracker/services/workoutFirstView.ts",
+    "apps/mobile/src/shop/ShopScreen.tsx",
+    "apps/mobile/src/shop/InboxScreen.tsx",
+    "apps/mobile/src/app/(tabs)/profile.tsx",
+    "apps/mobile/src/tracker/engine/historyChart.ts"
   ],
   "screens": [
     "Open workout",

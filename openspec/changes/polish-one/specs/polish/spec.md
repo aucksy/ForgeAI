@@ -20,6 +20,10 @@ An open set SHALL show an empty box. A done set SHALL show a green box with a ti
 - **WHEN** she taps the box and the weight or the reps are missing
 - **THEN** the box stays empty, the line of today says what is missing, and the phone gives the warning buzz
 
+#### Scenario: touch vibration is off
+- **WHEN** a member switched off touch vibration on her phone and she taps, ticks a set, leaves a number out or makes a record
+- **THEN** the phone does not buzz, and each warning still has its words on the page, spoken by a screen reader
+
 #### Scenario: the page opens with done sets
 - **WHEN** a member opens a workout that has done sets, also after the app was killed
 - **THEN** the rows are green without movement and without a buzz
@@ -127,11 +131,28 @@ The first page SHALL show the three lines of T3 and the Google G in its four col
 - **THEN** the line about the trainer does not show
 
 ### Requirement: A check-in is clear from two metres
-After a check-in the page SHALL show a green tick circle of 96, "You're checked in", the time with the gym, and the count of days this month.
+After a check-in the page SHALL show a green tick circle of 96, "You're checked in", the time with the gym, "Have a good workout" with her name, and the count of days this month when the gym has just answered with it.
 
 #### Scenario: a member with an active plan checks in
 - **WHEN** the server says yes
 - **THEN** the tick jumps in within 400 ms, and the phone gives one success buzz
+- **AND** the page says "12:14 pm at" with the gym, and "Have a good workout," with her name
+
+#### Scenario: the visit has no time
+- **WHEN** the gym answers without a time
+- **THEN** the line under "You're checked in" shows only the name of the gym
+
+#### Scenario: the count of days
+- **WHEN** the gym answers within 2 seconds after the check-in with 3 days in the same month
+- **THEN** the final line says "3 days at the gym this month." and nothing above it moves
+
+#### Scenario: she checks in from another card
+- **WHEN** she taps "Check in" on the card with the phone number, on "not on the list" or after a try that failed
+- **THEN** that card stays until the gym answers, and a second tap does nothing
+
+#### Scenario: a screen reader is on
+- **WHEN** she taps "Check in" with a screen reader on
+- **THEN** she hears "Checking you in…", the slow line when it shows, and "You're checked in" with the time and the gym, each one time
 
 #### Scenario: the plan is not active
 - **WHEN** the visit is recorded and no plan covers this day
@@ -147,15 +168,27 @@ After a check-in the page SHALL show a green tick circle of 96, "You're checked 
 - **AND** at the time limit of today the message of today shows with "Try again"
 
 #### Scenario: the count is not there
-- **WHEN** the count of days did not arrive within 2 seconds
-- **THEN** the line does not show and nothing waits for it
+- **WHEN** the count did not arrive within 2 seconds, is 0, is of another month, or the read failed
+- **THEN** the line does not show, no older count shows in its place, and nothing waits for it
 
 ### Requirement: The finish page starts with the good news
-A new record SHALL be the bold line. The big total stays the largest number.
+A new record SHALL be the bold line of the kg card. The big total stays the largest number.
 
 #### Scenario: one record
 - **WHEN** a member finishes a workout with one lift that beat its best
-- **THEN** the bold line says "New record:" with the exercise, the weight and the reps, and the total of the previous workout is a plain line
+- **THEN** the bold line says "New record:" with the exercise and the value in the words that the app uses for that record, and the total of the previous workout is a plain line
+
+#### Scenario: one lift with more than one record
+- **WHEN** one lift has a new heaviest weight and a new estimated 1-rep max
+- **THEN** the bold line shows the heaviest weight
+
+#### Scenario: a record without a kg card
+- **WHEN** she finishes a run with a new longest distance
+- **THEN** there is no bold record line, and the small line says "1 lift beat its best"
+
+#### Scenario: a first workout
+- **WHEN** she finishes her first own workout, also after the demo
+- **THEN** no record line shows at any moment
 
 #### Scenario: three records
 - **WHEN** three lifts beat their best
@@ -168,6 +201,18 @@ A new record SHALL be the bold line. The big total stays the largest number.
 #### Scenario: she has a weekly goal
 - **WHEN** a member with a goal of 3 finishes the second workout day of the week
 - **THEN** the page says "This week: 2 of 3 workouts", the same as the Workout tab
+
+#### Scenario: the goal comes from her plan
+- **WHEN** she has no goal of her own and her plan has 3 workouts a week
+- **THEN** the line counts against 3, the same as the Workout tab
+
+#### Scenario: more than the goal
+- **WHEN** she finishes the fourth workout day with a goal of 3
+- **THEN** the page says "Weekly goal done: 4 workouts this week"
+
+#### Scenario: a workout over midnight
+- **WHEN** she starts on Sunday at 23:30 and finishes on Monday at 00:20
+- **THEN** the line counts the week that ends on that Sunday
 
 #### Scenario: two workouts on one day
 - **WHEN** another workout was finished earlier on the same day
@@ -189,44 +234,60 @@ The bar SHALL move to its new place within 380 ms, and the green words SHALL com
 
 #### Scenario: she beats the previous total
 - **WHEN** a tick takes the total over the previous one
-- **THEN** the words are green at once, the tick jumps in and the phone gives one success buzz
+- **THEN** the words are green at once, the tick jumps in, and the only buzz is the one of the tick
 
 ### Requirement: The safe button is first
 When a workout is open, "Resume workout" SHALL be first and orange, and the delete button second.
 
 #### Scenario: a workout with 2 done sets is open
-- **WHEN** she starts another workout from any of the six places
-- **THEN** the sheet says "You have a workout open with 2 sets." and the second button says "Discard 2 sets and" with the action
+- **WHEN** she starts another workout from any of the places that ask, and ticked warm-ups count too
+- **THEN** the sheet says "You have a workout open with 2 done sets." and the second button says "Discard 2 sets and" with the action
 
 #### Scenario: a workout without done sets is open
-- **WHEN** no set is done
+- **WHEN** no set is done and she typed nothing
 - **THEN** the text has no number and the button says "Discard and start new" or "Discard it and" with the action
+
+#### Scenario: only typed numbers
+- **WHEN** no set is done and she typed a weight or reps
+- **THEN** the text says "If you discard it, your typed numbers will be deleted."
 
 #### Scenario: a past workout is being logged
 - **WHEN** she types in a past workout with 2 done sets and starts another one
 - **THEN** the sheet says "You are logging a past workout" and "It is not saved yet. Resume it, or discard it and go on. Discarding deletes its 2 sets.", and "Resume logging" is first
 
 ### Requirement: A break is not held against her
-History SHALL not show a streak of zero, and the Workout tab SHALL greet a member after a long break.
+History and Profile SHALL not show a streak of zero after a first workout, and the Workout tab SHALL greet a member after a long break.
 
 #### Scenario: the streak is broken
 - **WHEN** a member with 48 workouts has no week in a row
-- **THEN** the first card says "Workouts", 48, "in all"
+- **THEN** the first card of History says "Workouts", 48, "in total", and Profile shows Workouts and Records without a Streak number
 
 #### Scenario: a long time without a workout
 - **WHEN** the previous workout was more than 7 days before
-- **THEN** the second card says "Previous workout" and its date
+- **THEN** the second card says "Previous workout" and its date, with the year when it is not this year
 
 #### Scenario: she comes back after 14 days
 - **WHEN** a member without a plan from a trainer opens the Workout tab
 - **THEN** the line T15 shows above the next workout until she finishes one, and it never says how many days she was away
+
+#### Scenario: the warm line never comes in late
+- **WHEN** the date of her previous workout is not in the first view of the Workout tab
+- **THEN** the line does not show in that visit, and Start stays at its place
 
 ### Requirement: The week that runs does not look bad
 The workout chart on Profile SHALL start at zero and draw the period that still runs as a dashed line with an open dot.
 
 #### Scenario: a week that is not finished
 - **WHEN** she opens Profile on a Wednesday
-- **THEN** the last part is dashed and the words say "This week so far:" with the number of the chart
+- **THEN** the final part is dashed and the words say "This week so far:" with the value and its unit, for example "49,800 kg"
+
+#### Scenario: she picks an older point
+- **WHEN** she taps an older point of the chart
+- **THEN** "This week so far" is hidden and the chart does not move
+
+#### Scenario: a Monday without a workout
+- **WHEN** the week has no workout yet
+- **THEN** no "so far" line shows and the line of the chart does not fall to zero
 
 ### Requirement: Pages, cursor and switch look like the phone
 Pages SHALL use the page change of the phone. On Android the cursor SHALL have the colour of the look, and each switch SHALL be 52 wide and 32 high.
@@ -250,6 +311,10 @@ The gym logo SHALL show in full one time a day, and never over an open workout.
 - **WHEN** a gym member starts the app again on the same day
 - **THEN** the logo fades out within 160 ms after the app is ready
 
+#### Scenario: a workout is being opened again
+- **WHEN** the app was closed with a workout open, and it starts again and is still reading that workout
+- **THEN** no logo shows over it, and the logo can still show in full later that day
+
 ### Requirement: Waits are quiet and honest
 Loading shapes SHALL be visible in the light look. Without internet the gym pages SHALL say that the workouts are saved. An import SHALL show its true count.
 
@@ -260,10 +325,31 @@ Loading shapes SHALL be visible in the light look. Without internet the gym page
 #### Scenario: the internet goes and comes back
 - **WHEN** the phone has no internet for 2 seconds on the Gym tab
 - **THEN** the grey line T17 shows, and after the internet is back it goes and the page loads by itself
+- **AND** this counts as a new visit, so the cards that waited may come in
+
+#### Scenario: the reload fails
+- **WHEN** the internet is back and the load by itself fails
+- **THEN** the failure words of before this change show with "Try again"
+
+#### Scenario: Wi-Fi without internet
+- **WHEN** the phone is connected but no answer comes
+- **THEN** the failure words of before this change stay with "Try again" until a load works, and T17 does not show
+
+#### Scenario: gym messages without internet
+- **WHEN** she opens the gym messages without internet and has messages on the phone
+- **THEN** the line says "No internet. These are your earlier messages."
 
 #### Scenario: an import of 512 workouts
 - **WHEN** the import runs
-- **THEN** the page says "140 of 512 workouts" with the true number, and at the end the date of the first workout
+- **THEN** the page says "140 of 512 workouts" with the true number, and at the end "All 512 workouts are here." with the date of the first workout in the file
+
+#### Scenario: an import that leaves some out
+- **WHEN** 14 of the 512 workouts have no sets
+- **THEN** the page says "498 of 512 workouts are here. The others have no sets in the file." and never "All"
+
+#### Scenario: an import of one workout
+- **WHEN** the file has one workout
+- **THEN** the page says "Your workout is here." with its date
 
 ### Requirement: Less motion shows the end at once
 With "less motion" on, each part of this change SHALL show its final picture in the first frame and keep its buzz.
@@ -338,6 +424,50 @@ The neighbours of the changed parts SHALL work as before.
 #### Scenario: still works: log a past workout from the calendar
 - **WHEN** a workout is open and she logs a past one from History
 - **THEN** "Resume workout" opens the open one, and the second button goes on to the past one
+
+#### Scenario: still works: an edit of a saved workout is open
+- **WHEN** she starts a workout while an edit of a saved workout is open
+- **THEN** the sheet says that the saved workout stays as it was, and "Resume editing" opens the edit
+
+#### Scenario: still works: start from the exercises she picked
+- **WHEN** a workout is open, she picks exercises and taps "Start workout"
+- **THEN** "Resume workout" opens the open one, and nothing in it has changed
+
+#### Scenario: still works: a record from the watch
+- **WHEN** the watch ticks a set that is a record
+- **THEN** the phone shows the record card one time, as before
+
+#### Scenario: still works: the goal line on the Workout tab
+- **WHEN** she opens the Workout tab after a workout
+- **THEN** its line "This week: 2 of 3 workouts" is as before
+
+#### Scenario: still works: the check-in page of another day
+- **WHEN** the page was left open and it is the next day
+- **THEN** it goes back to "Check in", as before
+
+#### Scenario: still works: check-in after a declined request
+- **WHEN** the gym declined her request to join and she taps "Check in"
+- **THEN** the kind words of before show
+
+#### Scenario: still works: the plan card on the Gym tab
+- **WHEN** she opens the Gym tab after a check-in
+- **THEN** her plan and the days this month show as before
+
+#### Scenario: still works: the shop list without internet
+- **WHEN** she opens the shop list without internet
+- **THEN** the kept list shows with its age, as before
+
+#### Scenario: still works: the bag without internet
+- **WHEN** she opens the bag without internet
+- **THEN** her things are in it and its words are as before
+
+#### Scenario: still works: the bell on the Gym tab
+- **WHEN** a new gym message came and she opens the Gym tab
+- **THEN** the bell shows its count as before
+
+#### Scenario: still works: a warning on another page
+- **WHEN** an import, a backup or a sign-in fails
+- **THEN** its words show as before, with the warning buzz when touch vibration is on
 
 #### Scenario: still works: start a routine
 - **WHEN** a workout is open and she taps "Start routine"
