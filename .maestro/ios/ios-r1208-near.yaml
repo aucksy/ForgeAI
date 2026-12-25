@@ -1,0 +1,324 @@
+# iPhone only. R-1208 (openspec checkin-by-location, task 0.2), trial ios-r1208-near (trial only, alone), part 2 of 2: the
+# iPhone twin of apps/mobile/qa/u1208d-near.yaml, with the same 17 pictures, numbers and names (ios-r1208-<number>-<name>).
+# After ios-r1208-first.yaml the workflow allows location, puts the phone at 19.0760, 72.8777, and runs this file once for each
+# STAGE, so one that fails does not stop the others. The spot, the answers and what the phone allows are made up by
+# mettleup://qa-plan?near... (test builds only, src/shop/nearCheckInQa.ts).
+#  sheet     07 the row "set up", 01 the sheet          lost   02 the "could not find" line, 11 the row "not found"
+#  far       10 the row "not near"                      here   09 the row "at the gym"
+#  saved     03 "Saving", 04 saved, 08 the row "on"     ended  05 plan ended, 17 its row      offline  06 no internet
+#  off       12 switched off    phone  15 a rough place, 16 location off, 13 one time only, 14 blocked
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# A new start of the app ends what the stage before left: an open page, and every made-up value. It keeps the gym.
+- launchApp
+- runFlow: ../../apps/mobile/qa/ios-sub-not-now.yaml
+- runFlow: ios-sub-near-tabs.yaml
+# The made-up sign-in of the join leaves no account on the phone, and the row is only for a signed-in member.
+- runFlow:
+    file: ios-sub-near-open.yaml
+    env:
+      LINK: "mettleup://qa-backup?room=show"
+# ---------------------------------------------------------------- our sheet, and the row before it
+- runFlow:
+    when:
+      true: ${STAGE == 'sheet'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=28.6129,77.2295&nearwait=900"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Let your gym visits be saved by themselves[.]$"
+            SHOT: "ios-r1208-07-row-set-up"
+      - runFlow: ../../apps/mobile/qa/sub-workout-fresh.yaml
+      # in-view: the step above ends with this button in the middle
+      - tapOn: "Start empty workout"
+      # in-view: the phone's own question about notifications, in front of everything
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      # in-view: the sheet comes by itself, 2 seconds after the workout is on the screen
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 40000
+      # in-view: the sheet's own title
+      - assertVisible: "^Get checked in by itself$"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: ios-r1208-01-sheet
+      # in-view: the button of the sheet, just seen
+      - tapOn:
+          id: "near-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "near-sheet"
+          timeout: 15000
+# ---------------------------------------------------------------- no look could tell: the line in the workout, then the row
+- runFlow:
+    when:
+      true: ${STAGE == 'lost'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=lost&nearday=new&nearwait=2&nearphone=real"
+            HERE: "no"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      # in-view: the line is pinned above the workout's bottom bar; two looks of 12 seconds at most come before it
+      - extendedWaitUntil:
+          visible:
+            id: "near-line"
+          timeout: 60000
+      - takeScreenshot: ios-r1208-02-could-not-find
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+          waitToSettleTimeoutMs: 300
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^At .* we could not find your location[.] Scan the QR to check in[.]$"
+            SHOT: "ios-r1208-11-row-not-found"
+# ---------------------------------------------------------------- far from the gym
+- runFlow:
+    when:
+      true: ${STAGE == 'far'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=28.6129,77.2295&nearday=new&nearwait=900&nearphone=real"
+            HERE: "no"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+          waitToSettleTimeoutMs: 300
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^At .* you were not near .*[.] Are you there[?] Scan the QR[.]$"
+            SHOT: "ios-r1208-10-row-not-near"
+# ---------------------------------------------------------------- at the gym, the workout runs
+- runFlow:
+    when:
+      true: ${STAGE == 'here'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real"
+            HERE: "yes"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      # in-view: the button stands in the workout's fixed top bar
+      - tapOn:
+          id: "active-minimise-workout-it-keeps-running"
+          waitToSettleTimeoutMs: 300
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^You.re at .*[.] Your visit is saved when you save this workout[.]$"
+            SHOT: "ios-r1208-09-row-at-the-gym"
+# ---------------------------------------------------------------- the summary page: saving, then saved
+- runFlow:
+    when:
+      true: ${STAGE == 'saved'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=slow"
+            HERE: "yes"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      - runFlow: ios-sub-near-save.yaml
+      # in-view: the words stand in the orange card at the top of the summary page
+      - extendedWaitUntil:
+          visible: "^Saving your gym visit.*"
+          timeout: 20000
+      - takeScreenshot: ios-r1208-03-saving
+      # in-view: the words stand in the orange card at the top of the summary page
+      - extendedWaitUntil:
+          visible: "^You.re checked in at .*[.]$"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ios-r1208-04-saved
+      - runFlow: ios-sub-near-done.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Your visit is saved when you work out at .* and save the workout[.]$"
+            SHOT: "ios-r1208-08-row-on"
+# ---------------------------------------------------------------- the plan has ended. The page also holds this sentence unseen, for its height: read the picture
+- runFlow:
+    when:
+      true: ${STAGE == 'ended'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=planended"
+            HERE: "yes"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml
+      # in-view: the words stand in the orange card at the top of the summary page
+      - extendedWaitUntil:
+          visible: "^Your visit is saved[.] Your gym membership is not active today[.] Please see the desk[.]$"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ios-r1208-05-plan-ended
+      - runFlow: ios-sub-near-done.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Your visit is saved[.] Your gym membership is not active today[.] Please see the desk[.]$"
+            SHOT: "ios-r1208-17-row-plan-ended"
+# ---------------------------------------------------------------- no internet at the save
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=here&nearday=new&nearwait=900&nearphone=real&nearanswer=offline"
+            HERE: "yes"
+      - runFlow: ../../apps/mobile/qa/ios-sub-saved-workout-new.yaml
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-add.yaml
+      - runFlow:
+          file: ../../apps/mobile/qa/ios-sub-r858-set.yaml
+          env:
+            EX: "Dips"
+            N: "1"
+            REPS: "8"
+      - runFlow: ../../apps/mobile/qa/ios-sub-r858-finish.yaml
+      # in-view: the words stand in the orange card at the top of the summary page
+      - extendedWaitUntil:
+          visible: "^Your visit at .* is saved when the internet is back[.]$"
+          timeout: 30000
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - takeScreenshot: ios-r1208-06-no-internet
+# ---------------------------------------------------------------- the member's own switch
+- runFlow:
+    when:
+      true: ${STAGE == 'off'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=28.6129,77.2295&nearday=new&nearwait=900&nearphone=real"
+            HERE: "no"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-see-id.yaml
+          env:
+            FIND: "near-row-switch"
+      - tapOn:
+          id: "near-row-switch"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Off[.] Scan the QR to check in[.]$"
+            SHOT: "ios-r1208-12-row-off"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-see-id.yaml
+          env:
+            FIND: "near-row-switch"
+      - tapOn:
+          id: "near-row-switch"
+# ---------------------------------------------------------------- what the phone allows
+- runFlow:
+    when:
+      true: ${STAGE == 'phone'}
+    commands:
+      - runFlow:
+          file: ios-sub-near-link.yaml
+          env:
+            LINK: "mettleup://qa-plan?near=28.6129,77.2295&nearday=new&nearwait=900&nearphone=real"
+            HERE: "no"
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "mettleup://qa-plan?nearphone=rough"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Your phone shares only a rough location, .*"
+            SHOT: "ios-r1208-15-row-rough"
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "mettleup://qa-plan?nearphone=off"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Location is off on this phone[.] Turn it on, or scan the QR[.]$"
+            SHOT: "ios-r1208-16-row-location-off"
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "mettleup://qa-plan?nearphone=no"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Your phone allowed this one time only[.]$"
+            SHOT: "ios-r1208-13-row-one-time"
+      # in-view: the button of the row, just seen whole
+      - tapOn: "^Set up$"
+      # in-view: the button stands at the foot of the sheet just opened
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 10000
+      # in-view: the button of the sheet, just seen
+      - tapOn:
+          id: "near-continue"
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-near-row.yaml
+          env:
+            WORDS: "^Your phone does not let MettleUp see your location[.]$"
+            SHOT: "ios-r1208-14-row-blocked"
+      - runFlow:
+          file: ios-sub-near-open.yaml
+          env:
+            LINK: "mettleup://qa-plan?nearphone=real"

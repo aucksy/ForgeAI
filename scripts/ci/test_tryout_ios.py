@@ -20,12 +20,12 @@ import flows_to_check as F  # noqa: E402
 
 IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
 
-# The 30 trial names (R-1131 added ios-r1131, ios-r1131-gym and ios-r1131c, R-1132 ios-r1132, R-1140 ios-r1140, R-1134 ios-f580, R-1133 ios-f420-save-routine, R-1136 ios-r1136-gym-change) test_r874_test_guards.py pins (still works).
+# The 31 trial names (R-1208 added ios-r1208-near, R-1131 added ios-r1131, ios-r1131-gym and ios-r1131c, R-1132 ios-r1132, R-1140 ios-r1140, R-1134 ios-f580, R-1133 ios-f420-save-routine, R-1136 ios-r1136-gym-change) test_r874_test_guards.py pins (still works).
 TRIAL22 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
            "ios-r1023", "ios-r1131", "ios-r1132", "ios-r1131-gym", "ios-r1131c", "ios-r1140", "ios-f580", "ios-f420-save-routine",
-           "ios-r1136-gym-change", "ios-update"]
+           "ios-r1136-gym-change", "ios-update", "ios-r1208-near"]
 
 
 def wf_text():
@@ -130,7 +130,7 @@ class TrialNames(unittest.TestCase):
     def test_trial_names_value_holds_exactly_30_and_no_tryout(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         names = m.group(1).split()
-        self.assertEqual(len(names), 30)  # R-1140 added ios-r1140
+        self.assertEqual(len(names), 31)  # R-1208 added ios-r1208-near (pictures, alone), R-1140 added ios-r1140
         self.assertEqual(sorted(names), sorted(TRIAL22))
         self.assertNotIn("ios-tryout", names)
 

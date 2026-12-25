@@ -1,0 +1,11 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: from the summary page of a saved workout to the tabs.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: ../../apps/mobile/qa/sub-find.yaml
+    env:
+      FIND: "^Done$"
+- tapOn:
+    text: "^Done$"
+    waitToSettleTimeoutMs: 300
+- runFlow: ios-sub-near-tabs.yaml

@@ -161,7 +161,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1140",  # R-1140: a later try links a found member; the terms page comes first (trial only)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine",  # R-1133: Save routine, and the treadmill's Incline box (trial only)
-         "ios-r1136-gym-change"]  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
+         "ios-r1208-near"]  # R-1208: the pictures of check-in by location (trial only, alone, by its name)
 
 
 class Workflow(unittest.TestCase):

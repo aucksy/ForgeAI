@@ -431,6 +431,9 @@ IOS_TRIAL = {
     "ios-r1132": ["ios-saved-workout.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
     "ios-r1131c": ["ios-join-answer.yaml"],
+    # The steps that only this trial runs are here too, so a change of one never becomes a try-out round of its own.
+    "ios-r1208-near": ["ios-r1208-first.yaml", "ios-r1208-near.yaml", "ios-sub-near-done.yaml", "ios-sub-near-link.yaml",
+                       "ios-sub-near-open.yaml", "ios-sub-near-save.yaml", "ios-sub-near-tabs.yaml"],
     "ios-r1140": ["ios-r1140-link-late.yaml", "ios-r1140-terms-first.yaml", "ios-join-signin-order.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
     "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
@@ -483,7 +486,7 @@ def ios_list(hits) -> list[str]:
     for f in hits:
         for g in [f, *sorted(callers_of(f))]:
             n = ios_trial_name(g)
-            if n:
+            if n and n not in BY_NAME:
                 want.add(n)
     for n in list(want):
         if n in IOS_NEEDS:
@@ -685,8 +688,8 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
             "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-", "plus-", "apple-")))}
 
 
-# R-1208: parts that only take pictures for the owner. They start by name (only=<part>), never by a changed word or flow.
-BY_NAME = {"u1208d"}
+# R-1208: parts that only take pictures for the owner. They start by name (only=<part or iPhone trial>), never by a changed word or flow.
+BY_NAME = {"u1208d", "ios-r1208-near"}
 
 
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:

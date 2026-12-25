@@ -1,0 +1,55 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: the iPhone twin of apps/mobile/qa/sub-near-link.yaml. Opens LINK
+# (mettleup://qa-plan?near..., test builds only) from the tabs, waits 12 s more when HERE = yes (near=here may need them for the
+# phone's place), and answers our sheet with "Continue" when this member has not answered it yet. It ends on the Gym tab.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: ios-sub-near-open.yaml
+    env:
+      LINK: "${LINK}"
+- runFlow:
+    when:
+      true: ${HERE == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 12000
+          optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "near-row"
+- scrollUntilVisible:
+    element:
+      id: "near-row"
+    visibilityPercentage: 100
+    timeout: 15000
+    optional: true
+# in-view: the row stands whole on the screen after the scroll above
+- runFlow:
+    when:
+      visible: "^Let your gym visits be saved by themselves[.]$"
+    commands:
+      - runFlow:
+          file: ../../apps/mobile/qa/sub-see.yaml
+          env:
+            FIND: "^Set up$"
+      # in-view: the button of the row, just seen whole
+      - tapOn: "^Set up$"
+      # in-view: the button stands at the foot of the sheet just opened
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 10000
+      # in-view: the button of the sheet, just seen
+      - tapOn:
+          id: "near-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "near-sheet"
+          timeout: 15000

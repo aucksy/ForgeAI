@@ -408,6 +408,12 @@ class IosTrialRules(unittest.TestCase):
         self.assertIn("ios-r1014", why)
         self.assertIn("runs alone", why["ios-r950"])
 
+    def test_the_picture_trial_never_starts_by_a_round(self):
+        # R-1208: it only takes pictures, so a changed flow leaves it out, also when nothing else changed.
+        out = _plan(changed=[".maestro/ios/ios-r1208-near.yaml"], trial_of={"ios-r1208-near.yaml": "ios-r1208-near"}.get)
+        self.assertEqual((out["ios_trials"], out["ios_flows"]), ([], []))
+        self.assertIn("start it by its name", out["refused"][0]["why"])
+
     def test_a_run_alone_trial_by_itself_still_runs(self):
         out = _plan(changed=[".maestro/ios/ios-r950.yaml"], trial_of={"ios-r950.yaml": "ios-r950"}.get)
         self.assertEqual(out["ios_trials"], ["ios-r950"])
