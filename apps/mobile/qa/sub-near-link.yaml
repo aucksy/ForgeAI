@@ -37,11 +37,11 @@ appId: com.mettleup.app
       visible: "^Let your gym visits be saved by themselves[.]$"
     commands:
       - runFlow:
-          file: sub-see-id.yaml
+          file: sub-see.yaml
           env:
-            FIND: "near-row-set-up"
-      - tapOn:
-          id: "near-row-set-up"
+            FIND: "^Set up$"
+      # in-view: the button of the row, just seen whole
+      - tapOn: "^Set up$"
       # in-view: the button stands at the foot of the sheet just opened
       - extendedWaitUntil:
           visible:
