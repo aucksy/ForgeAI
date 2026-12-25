@@ -48,6 +48,14 @@ export function writeSavedFrom(map: Record<string, string>): Promise<void> {
   return enqueueWrite(() => setMeta(ROUTINE_FROM_KEY, serializeSavedFrom(map)));
 }
 
+/** R-1287: drop routines that were started once from the kept map, as it is now (a day marked meanwhile stays). */
+export function dropStartedFrom(startedRoutineIds: readonly string[]): Promise<void> {
+  return enqueueWrite(async () => {
+    const map = parseSavedFrom(await getMeta(ROUTINE_FROM_KEY));
+    await setMeta(ROUTINE_FROM_KEY, serializeSavedFrom(pruneSavedFrom(map, startedRoutineIds)));
+  });
+}
+
 /** Remember that routine `routineId` was saved from a workout done on `dateISO`. */
 export function markSavedFrom(routineId: string, dateISO: string): Promise<void> {
   return enqueueWrite(async () => {

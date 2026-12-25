@@ -11,8 +11,9 @@ import { getActivePlan, type PlanDayFull } from '@/db/repos/planRepo';
 import { todayISO } from '@/lib/date';
 import type { DayType, TodaySummary, TodaysWorkout } from '@/types/models';
 
-import { followedFolder, listFolders } from '../db/folderRepo';
+import { followedFolder } from '../db/folderRepo';
 import { todayPlan, todayWords, type TodaySessionInput, type TodayStatus, type TodayWords } from '../plans/todayPlan';
+import { getWorkoutFolders } from './workoutFolders';
 
 /** Workouts read to place the rotation (the frozen rotation read 10). */
 const RECENT = 30;
@@ -138,7 +139,7 @@ export async function getTodayPlan(today: string = todayISO()): Promise<TodayInf
 
 /** Redesign R1: no folder followed — Up next from every folder (rules 2–4 of `todayPlan`). */
 async function upNextWithoutPlan(today: string): Promise<TodayInfo> {
-  const [folders, recent, newest] = await Promise.all([listFolders(), recentSessions(today, null), newestRoutineSession(today)]);
+  const [folders, recent, newest] = await Promise.all([getWorkoutFolders(), recentSessions(today, null), newestRoutineSession(today)]);
   const sessions = newest && !recent.some((s) => s.id === newest.id) ? [...recent, newest] : recent;
   const input = folders.map((f) => ({
     id: f.id,
