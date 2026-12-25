@@ -78,7 +78,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic read plan and code on 24 Dec 2026, 15 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open: the drawn HQ pages were not looked at.",
+      "evidence": "openspec/changes/server-small-repairs/review.md: a fresh critic read plan and code on 24 Dec 2026, 15 finds, all answered. A second fresh reader read the joined panel (9dbad77a2) on 25 Dec 2026: no serious find in the parts of this change. Open after a fresh look at the four drawn HQ pages (r1249-01 to 04 of run 51794160614) on 25 Dec 2026: after a failed pop-up the button \"Send reply\" sends only the pop-up, and the box above it says \"Send another reply\"; the error of a limit does not name the limit. HQ is read by the owner of MettleUp only.",
       "feel_findings": []
     },
     "G6_proven": {

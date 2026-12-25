@@ -72,8 +72,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": "openspec/changes/owner-sees-every-look/verify.md: 13 of 14 scenarios PASS. Open: the owner of the demo gym sees the card with \"not switched on for your gym yet\". The panel that was live before (4f559f7ea) has the same condition, so this change did not bring it."
+      "done": true,
+      "evidence": "openspec/changes/owner-sees-every-look/verify.md: 14 of 14 scenarios PASS; row 14 with the real browser tests J51h and J51i of run 51794160614"
     },
     "G7_delivered": {
       "done": false,

@@ -21,14 +21,14 @@ J51a to J51e = forgeaccess.spec.mjs, job "journeys (2 of 3)", all green. Unit te
 | 11 | still works: the emergency alert leads to the card | PASS | r1003-uat.spec "R-1224 pictures ...": "See why" opens the page with the card; J51c: an emergency line with its reason. Two halves, two tests |
 | 12 | still works: the free trial line | PASS | trial.spec J97a: 41 days, 7 days, ended, and no line with a plan |
 | 13 | still works: a paused gym reads why | PASS | J51b: the pause and "Reason: Unpaid for 3 months" |
-| 14 | a demo gym or a desk person | FAIL | Demo gym: the card IS there. Page test demo2.vt.tsx with the real demo server, the real sign-in part and the real page: the owner of the demo gym sees "MettleUp access", the long text, and "MettleUp access is not switched on for your gym yet." The demo gym counts as online, and the page asks only "online and owner" (Feedback.tsx line 136). The desk, a trainer and a gym that is not online: no card, as wanted (demo2.vt.tsx, page.vt.tsx) |
+| 14 | a demo gym or a desk person | PASS | Real browser, whole run 51794160614 on commit 793c3dbda (the same condition and the same card file as c29d09e51), access-card-states-uat.spec: J51i: the demo gym of the welcome page has no card and the server is not asked; in the sales demo (/demo) the whole page is switched off ("This works in your own gym"); J51h: the front desk has no card. Picture r1250-09-demo, read on 25 Dec 2026: no card |
 
-## The FAIL in row 14
+## Row 14 was first a FAIL
 
-Small. A visitor of the demo gym who opens Help and feedback reads a card that says that something is not switched on. No data, no button, nothing breaks. Every visitor who opens that page as the owner sees it. If it was so before this change was not checked (no history search). Repair: one more condition, "not the demo gym", in Feedback.tsx line 136.
+The first reader drew the Help page alone, outside the app, and saw the card for the owner of the sales demo. In the real app that page is switched off in the sales demo, so nobody can open it there. The browser run counts more than the page test.
 
 The finds of review.md: all are answered in the code of c29d09e51, except find 13: the line for the owners (tasks.md 2.1) is not in ADMIN_NEWS of 25 Dec.
 
 LIVE LATER (tasks.md 2.2, not a scenario): after the deploy, open Help and feedback in the test gym and read the card.
 
-Counts: 13 PASS, 0 NOT PROVEN, 1 FAIL, 0 LIVE LATER.
+Counts: 14 PASS, 0 NOT PROVEN, 0 FAIL, 0 LIVE LATER.
