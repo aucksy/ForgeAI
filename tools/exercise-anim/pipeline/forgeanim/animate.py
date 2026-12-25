@@ -182,7 +182,7 @@ class Clip:
             elif p["type"] == "rope":   # "bar": {"type": "rope", "lead": true, "length": m, "wheel": [x, y, z]}: leads the hands; pose "lever" has "rope": {"x", "dir"}, see arc.rope (25 Dec 2026)
                 self.lever = p; q = next(v["lever"] for v in self.spec["poses"].values() if "lever" in v)
                 self.lever_ob, self.rope_pieces, eye = P.lead_rope("FA_" + name, arc.rope(p, q)["parts"]); self.props[name] = self.lever_ob; self.props[name + "_eye"] = eye
-            elif p["type"] in ("v_handle", "side_grips", "v_bar", "row_bar", "pull_bar"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
+            elif p["type"] in ("v_handle", "side_grips", "v_bar", "row_bar", "pull_bar", "v_down"):   # "bar": {"type": "v_handle", "lead": true, "grip_x": 0.05}: leads the hands, palms in (25 Dec 2026, cable rows); "side_grips" = two fixed handles beside the hips (leg machines)
                 self.props[name] = P.v_handle("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "ez_curl":   # "bar": {"type": "ez_curl", "lead": true, "grip_x": m, "slope": deg}: the bent curl bar; it turns with the forearms, pose "lever" has "palm" = slope (25 Dec 2026)
                 self.props[name] = P.ez_curl("FA_" + name, p); self.lever = p; self.lever_ob = self.props[name]

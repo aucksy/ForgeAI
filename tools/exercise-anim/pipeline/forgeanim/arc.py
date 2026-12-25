@@ -189,7 +189,17 @@ def pull_bar(p):
     y = -p.get("front", .13); return [([s * g, p.get("back", .075), 0.], [s * g, y, 0.], r, True) for s in (1, -1)] + [([-h, y, 0.], [h, y, 0.], .018, False)]
 
 
-SHAPES = {"pull_bar": pull_bar, "ez_curl": ez_curl, "v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
+def v_down(p):
+    """The close handle of a high cable ("v_down", 26 Dec 2026, our own shape): two grips front to back, `grip_x` off the middle, palms in, thumbs toward the face; a rod
+    from each end goes up to a short ridge in the middle, over it the eye. slant = degrees the thumb's end stands higher; front / back = length of the grips from the hand's middle."""
+    g, r, a = p["grip_x"], p.get("r", .016), math.radians(p.get("slant", 0)); e = p.get("eye", [0, 0, .12]); t = e[2] - .035; o = []; q = lambda y: [y * math.cos(a), y * math.sin(a)]
+    fr, bk = -p.get("front", .095), p.get("back", .075); u, v = [0., fr * .5, t], [0., bk * .5, t]
+    for s in (1, -1):
+        A, B = [s * g, *q(fr)], [s * g, *q(bk)]; o += [(A, B, r, True), (A, u, .008, False), (B, v, .008, False)]
+    return o + [(u, v, .010, False), ([0., 0., t], list(e), .012, False)]
+
+
+SHAPES = {"pull_bar": pull_bar, "v_down": v_down, "ez_curl": ez_curl, "v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
 
 
 def grip_line(p, s="L"):
@@ -201,6 +211,8 @@ def grip_line(p, s="L"):
         a = math.radians(p["slope"]); y, z = p.get("lie", (1., 0.)); return [m * math.cos(a), math.sin(a) * y, math.sin(a) * z]
     if p.get("neutral"):
         return [0., 1., 0.]
+    if p["type"] == "v_down":
+        a = math.radians(p.get("slant", 0)); return [0., math.cos(a), math.sin(a)]
     if p["type"] == "v_bar":
         a = math.radians(p["slope"]); return [-m * math.cos(a), 0., math.sin(a)]
     if p["type"] not in ("v_handle", "side_grips"):

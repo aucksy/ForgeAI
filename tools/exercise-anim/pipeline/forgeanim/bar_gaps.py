@@ -85,7 +85,8 @@ def lat_line(c, p):
 def lat_frame(P, part, fingers, c, bar, eye, wheel, cable_r, things):
     """One frame. eye = height of the cable's lower end over the bar, wheel = its upper end, things = [(name, role, shape,
     matrix, size)] of the fixed machine; role "pad" = the seat, "thigh" = the thigh pad, "" = frame."""
-    L = lat_line(c, bar); rad = bar.get("r", .016); d = np.min([capsule(P, a, b, rad) for a, b in zip(L, L[1:])], 0); r = {}
+    L = lat_line(c, bar); rad = bar.get("r", .016); own = bar["type"] in arc.SHAPES; d = handle_gap(P, c, bar) if own else np.min([capsule(P, a, b, rad) for a, b in zip(L, L[1:])], 0); r = {}
+    if own: L = np.array([q for a, b, _, _ in handle_parts(c, bar) for q in (a, b)])   # a close handle: its own rods
     body = part["trunk"] | part["head"] | part["arm"] | part["leg"] | part["hand"]; seated = part["trunk"] | part["leg"]
     for k in ("trunk", "head", "arm", "leg"):
         r["bar_" + k] = float(d[part[k]].min())
@@ -114,6 +115,28 @@ def lat_checks(rows, start, end):
             ("cable to the head, nearest (m)", mn("cable_head"), mn("cable_head") > .04), ("cable to the body, nearest (m)", mn("cable_body"), mn("cable_body") > .02),
             ("cable off upright, worst (m)", mx("cable_tilt"), mx("cable_tilt") < .002), ("frame to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .03),
             ("plates rise as much as the bar goes down, worst (m)", rise, rise < .001), ("way of the bar and plates (m)", mx("rise"), mx("rise") > .4)]
+
+
+# a pulldown with the close handle (26 Dec 2026): lat_checks stay as they are, these come on top. Limits set from coaching knowledge before any measuring.
+DOWNS = {"close_pulldown": dict(start=(5, 20), end=(90, 145), out=(-.05, .10), hands=(.03, .10))}
+
+
+def close_frame(P, F, part, sets, joints, bar, c):
+    """what the close handle adds to lat_frame; sets = arm_sets per side, joints = {side: (shoulder, elbow, wrist, hand)}"""
+    N = normals(P, F); g = handle_gap(P, c, bar, False); r = {k: min(small_gap(P, N, *v[k]) for v in sets.values()) for k in ("arm_trunk", "fore_upper")}; r["hand_rods"] = float(g[part["hand"]].min())
+    r["hand_trunk"] = min(small_gap(P, N, np.where(part["hand"] & ((1 if s == "L" else -1) * P[:, 0] > 0))[0][::3], v["arm_trunk"][1]) for s, v in sets.items()); r["hand_mid"] = float(np.abs(P[part["hand"], 0]).min())
+    for s, q in joints.items():
+        S, E, W, H = (np.asarray(v, float) for v in q); m = 1 if s == "L" else -1; u, v = (E - S) / np.linalg.norm(E - S), (W - E) / np.linalg.norm(W - E)
+        r["bend_" + s] = float(np.degrees(np.arccos(np.clip(u @ v, -1, 1)))); r["el_out_" + s] = float(m * (E[0] - S[0])); r["hand_out_" + s] = float(m * H[0]); r["el_down_" + s] = float(S[2] - E[2])
+    return r
+
+
+def close_checks(rows, start, end, move):
+    L = DOWNS[move]; A, Z = rows[start], rows[end]; s = [x for x in "LR" if "bend_" + x in A]; at = lambda k, r: [round(r[k + x], 3) for x in s]; ok = lambda v, lo, hi: all(lo < x < hi for x in v); mn = lambda k: min(r[k] for r in rows)
+    return [("arms nearly straight at the top, elbow bend (deg)", at("bend_", A), ok(at("bend_", A), *L["start"])), ("elbows well bent at the chest (deg)", at("bend_", Z), ok(at("bend_", Z), *L["end"])), ("elbows close to the sides at the chest, outside the shoulder joint (m)", at("el_out_", Z), ok(at("el_out_", Z), *L["out"])),
+            ("elbows down at the chest, under the shoulder joint (m)", at("el_down_", Z), ok(at("el_down_", Z), .12, .4)), ("hands close together, from the middle (m)", at("hand_out_", Z), ok(at("hand_out_", Z), *L["hands"])), ("hands off each other: to the middle line (m)", mn("hand_mid"), mn("hand_mid") > .002),
+            ("hands to the rods of the handle, nearest (m)", mn("hand_rods"), mn("hand_rods") > .002), ("hands to the trunk, nearest (m)", mn("hand_trunk"), mn("hand_trunk") > -.004),
+            ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030)]
 
 
 # ---- a bar that lies on the back and is carried, the athlete squats (25 Dec 2026) ----

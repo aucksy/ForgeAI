@@ -40,7 +40,7 @@ for i, t in enumerate(top):
     if t.startswith("finger"):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
-CABLE = spec.get("check", {}).get("move") in BG.CABLES; LAT = bar["type"] == "lat_bar" and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
+CABLE = spec.get("check", {}).get("move") in BG.CABLES; CLOSE = spec.get("check", {}).get("move") in BG.DOWNS; LAT = (bar["type"] == "lat_bar" or CLOSE) and not CABLE; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
 CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in BG.HINGES; LEGS = MOVE in BG.LEGS; PULL = MOVE in BG.PULLS; BENCH = MOVE in BG.BENCHES; machine = []; CURL = PULL or HINGE or CABLE or LEGS or BENCH or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); FREE = bar["type"] == "free"; DB = bar["type"] == "dumbbell" or FREE; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 HANGING = PULL or BENCH and BG.BENCHES[MOVE].get("rolls")   # a decline bench: the feet are off the floor
 SEATED = spec.get("check", {}).get("seated"); posts = []   # posts = what the resting hand holds, see post_frame
@@ -70,14 +70,14 @@ for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
             pads.append((M, pt["size"]))
 fps, keys, _ = clip.timeline(); at = {k[1]: min(n - 1, int(round(k[0] * fps))) for k in keys}
 hair = ch.get("hair"); deg = math.degrees
-if CARRY or CURL:
+if CARRY or CURL or CLOSE:
     rest = np.array([tuple(p) for p in character.rest_positions(body)])
     FACES = np.array([tuple(p.vertices) for p in body.data.polygons if len(p.vertices) == 4]); FOOT = np.where(sw("foot", "toe") & (rest[:, 0] > 0))[0]
 CHIN = BG.chin_point(rest, part["head"]) if PULL else None
 SQUAT = MOVE in BG.SQUATS; GOB = bar["type"] == "goblet"   # the weight in front: goblet and front squat
 if CARRY or HINGE or LEGS:
     FOLDS = BG.folds(rest, FACES, top)
-if CURL or SQUAT:
+if CURL or SQUAT or CLOSE:
     SETS = {s: BG.arm_sets(rest, FACES, top, s) for s in R.SIDES}; HF = {s: {k: v for k, v in fingers.items() if k.endswith(s)} for s in R.SIDES}
 
 
@@ -121,6 +121,8 @@ for f in range(n):
         part["hips"] = part["trunk"] & near(root, .11) & (np.abs(P[:, 0]) < .14); part["back"] = part["trunk"] & near(sh, .24)
     if LAT:
         g_ = {**BG.lat_frame(P, part, fingers, c, bar, cable["a"]["loc"][2], cable["b"], cable["size"][0], things), "rise": lifted[0].matrix_world.translation.z - lifted[1]}
+        if CLOSE:   # close handle: arms, elbows and hands too
+            g_.update(BG.close_frame(P, FACES, part, SETS, {s: tuple(np.array(v) for v in (W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"), grip(s))) for s in R.SIDES}, bar, c))
     elif CURL:
         J = {s: tuple(np.array(v) for v in (W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"), grip(s))) for s in R.SIDES}
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
@@ -198,7 +200,7 @@ CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("
           ("fingers and thumb off the bar, worst (m)", mx("finger_gap"), mx("finger_gap") < .002), ("skin inside the bar, worst (m)", mx("finger_in"), mx("finger_in") < .004),
           ("bar off level, worst (deg)", mx("level"), mx("level") < .1), ("bar path off its straight line (m)", off, off < .002)]
 if LAT:
-    CHECKS += BG.lat_checks(rows, at["start"], at["end"])
+    CHECKS += BG.lat_checks(rows, at["start"], at["end"]) + (BG.close_checks(rows, at["start"], at["end"], MOVE) if CLOSE else [])
 elif SQUAT:
     tm = {p1: round(t1 - t0, 3) for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]) if p0 != p1}
     CHECKS = [CHECKS[i] for i in ((0, 1, 2, 3, 5) if GOB else range(6))] + BG.squat_checks(rows, 0, curl_at["end"], jump, tm["start"], tm["end"], MOVE)
