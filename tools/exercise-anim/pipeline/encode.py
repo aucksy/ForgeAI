@@ -40,12 +40,12 @@ def compose_drawn(ims, side=768):
     return out
 
 
-WHITE = {"card": 960, "pad": 0.05, "radius": 0.055, "page": (7, 8, 12)}   # muscle look: card size in points, air, corner, the app's dark page
+WHITE = {"card": 960, "pad": 0.05, "radius": 0.055}   # muscle look: card size in points, air, corner
 
 
 def compose_white(ims):
     """Every RGBA frame on one plain white square (24 Dec 2026, the "muscle" look), one crop for all frames so nothing
-    but the athlete and the lever moves. The round corners come later: see-through in the WebP, dark page in the MP4."""
+    but the athlete and the lever moves. The round corners come later: see-through in the WebP and the poster; the MP4 stays a plain white square."""
     al = np.maximum.reduce([np.asarray(im)[..., 3] for im in ims]) > 10
     ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     s = int(round(max(x1 - x0, y1 - y0) * (1 + 2 * WHITE["pad"]))); ox, oy = int(round(s / 2 - (x0 + x1) / 2)), int(round(s / 2 - (y0 + y1) / 2))
@@ -78,10 +78,10 @@ def main():
 
     ims = [Image.open(p) for p in frames]
     white = json.load(open(os.path.join(os.path.dirname(HERE), "specs", key + ".json"), encoding="utf-8")).get("style") == "muscle"
-    if white:   # coloured-muscle look: a white card with round corners for the app's dark page
-        ims = compose_white(ims); src = os.path.join(d, "flat"); os.makedirs(src, exist_ok=True); m = corners(WHITE["card"])
-        for i, im in enumerate(ims):
-            pg = Image.new("RGB", im.size, WHITE["page"]); pg.paste(im, (0, 0), m); pg.save(os.path.join(src, f"f{i:04d}.png"))
+    if white:   # coloured-muscle look: a white card
+        ims = compose_white(ims); src = os.path.join(d, "flat"); os.makedirs(src, exist_ok=True)
+        for i, im in enumerate(ims):   # the MP4 is a plain white square: in the app it stands on a white card
+            im.save(os.path.join(src, f"f{i:04d}.png"))
     elif ims[0].mode == "RGBA":   # drawn look: lay every frame on the app's card with ONE crop and ONE floor ellipse
         ims = compose_drawn(ims)
         flat = os.path.join(d, "flat"); os.makedirs(flat, exist_ok=True)
