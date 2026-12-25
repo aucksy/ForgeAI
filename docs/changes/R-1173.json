@@ -13,7 +13,7 @@
   "privacy"
  ],
  "approved_by": "\"Option A is good, but the bench press, that is the name of the exercise, is a bit closer to the time. I like how it is done in option B, specifically the top part, the time, the exercise name. So let's do that. So take the top section, the time and the exercise from the B, and I like the lower section in A. Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST)",
- "status": "active",
+ "status": "skipped",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "dark": false,
  "file_boundary": [
@@ -127,5 +127,6 @@
  "commits": [
   "534f553b5",
   "61c11048c"
- ]
+ ],
+ "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }

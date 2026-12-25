@@ -20,7 +20,7 @@
   "real_iphone": []
  },
  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
- "status": "active",
+ "status": "skipped",
  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
  "also_sessions": [],
  "dark": false,
@@ -91,5 +91,6 @@
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }
