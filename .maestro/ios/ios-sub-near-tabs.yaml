@@ -1,0 +1,25 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: answers what may stand over the tabs (the phone's question about
+# notifications, the offer to put the gym on the home screen). It ends with the tab bar on screen.
+appId: com.mettleup.app
+---
+# in-view: the phone's own question about notifications, in front of everything
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000

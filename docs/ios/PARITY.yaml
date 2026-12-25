@@ -364,6 +364,13 @@ features:
     covers:
       plugins: [./plugins/ios-no-background-audio/withNoBackgroundAudio.js]
 
+  - id: check-in-by-location
+    name: Check in by location - the visit is saved with a workout done at the gym (R-1208, F221)
+    android: done
+    ios: done
+    reason: The same code and the same screens on both phones (expo-location, only while the app is open). Two differences - on iPhone our sheet has one button, Continue, because Apple wants a page before its own question to lead only to that question; and only Android can say that a place is pretended. Not proven on a phone yet - Android part u1208d and iPhone trial ios-r1208-near take the pictures, near-checkin.yaml comes with task 3.12.
+    blocking: false
+
   - id: shared-expo-plugins
     name: Expo plugins that work on both phones as they are
     android: done

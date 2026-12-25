@@ -17,7 +17,7 @@ IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-r1208-near:memberPlan"
 
 
 def today_case(only: str) -> str:
@@ -25,7 +25,7 @@ def today_case(only: str) -> str:
     if ",ios-r1132," in only:  # R-1132, after the table: its own switch
         return " +readFail"
     # ios-r1131-gym and ios-r1131c (R-1131) and ios-boardkg (R-1157) came after that line; they need the same switch.
-    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c")) else ""
+    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-r1208-near")) else ""
 
 
 def new_image_part(only: str) -> str:
@@ -99,7 +99,7 @@ class Workflow(unittest.TestCase):
     def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 36)  # R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 and R-1157 ios-boardkg (no switch: today's image part)
+        self.assertEqual(len(trials), 37)  # R-1208 added ios-r1208-near (pictures, alone), R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 and R-1157 ios-boardkg (no switch: today's image part)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

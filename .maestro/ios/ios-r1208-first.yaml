@@ -1,0 +1,58 @@
+# iPhone only. R-1208 (openspec checkin-by-location, task 0.2), trial ios-r1208-near (trial only, alone), part 1 of 2: a new
+# app joins the fresh online test gym that the workflow made (CODE, TGYM), as ios-r1014-declined.yaml does. It takes no
+# picture; ios-r1208-near.yaml takes them all. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+# The test answer first (the app is open, so the link reaches it), then the gym's link.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- openLink: "forgeai://j/${CODE}"
+- tapOn:
+    text: "^Open$"
+    optional: true
+# R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
+# WhatsApp proof, which the made-up answer above stands in for.
+- runFlow: ../../apps/mobile/qa/ios-sub-welcome-quiet.yaml
+- assertNotVisible: "(?i).*join now, verify later.*"
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-join-quiet-form.yaml
+    env:
+      FIRST: "Asha"
+      LAST: "QA"
+      PHONE: "9876501234"
+# found: "Opening <gym>..." then straight into the app. R-1099 F445 (1b, design W1/W2): a verify on the welcome lands
+# on the Workout tab with "Your <gym> membership is verified."; its "See your membership" opens the Gym tab's "My gym".
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 30000
+# in-view: the card is the first notice at the top of the Workout tab the app lands on
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 30000
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see.yaml
+    env:
+      FIND: "^Your ${TGYM} membership is verified\\.$"
+- tapOn:
+    id: "workout-verified-see"
+# in-view: the Gym tab's own sub-tab, where "See your membership" lands
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
