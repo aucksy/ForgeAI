@@ -180,3 +180,20 @@ export async function takeCounting(tx: Tx, book: CountingBook, held: ReadonlySet
   await saveBook(tx, book);
   return taken;
 }
+
+/**
+ * After a bring-back (design D9.10): an exercise that got its FIRST sets from the account, has no row in the list, and has
+ * a setting of its own here. That setting was never told (noteChanges). It goes into `here` as it is, so the next look does
+ * not take it for a change made now, which would change those workouts on every later phone.
+ */
+export async function noteBroughtBack(tx: Tx, book: CountingBook, held: ReadonlySet<string>): Promise<void> {
+  const listed = new Set(book.list.map((r) => r[1]));
+  const now = await keysWithSets(tx);
+  for (const row of await libraryRows(tx)) {
+    const key = row.catalog_key;
+    if (held.has(key) || !now.has(key) || listed.has(`c:${key}`)) continue;
+    const setting = settingOf(row, catalogEntry(key));
+    if (setting[0] !== null || setting[1] !== null) book.here[key] = setting;
+  }
+  await saveBook(tx, book);
+}

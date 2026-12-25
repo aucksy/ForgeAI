@@ -77,6 +77,7 @@ These win over D2 to D8 where they differ.
 7. A library that corrects the LOG TYPE of an exercise can look like a change of the member. Accepted: a new phone then logs as the old one. Correct the sentence in D2.
 8. `noteChanges` first puts the stored `here` value into the null form of the library as it is now, then compares.
 9. (Builder, 25 Dec 2026) A library row that a restore makes, with no row in the list and not named in the file, gets the library's own log type: an empty one reads as "weight and reps" and looked like a change of the member.
+10. (Fresh review, 25 Dec 2026) A setting on an exercise without sets is not told to the account (D3). When a bring-back gives that exercise its first sets and the list has no row for it, the setting goes into `here` as it is (`noteBroughtBack`): this phone stays as today and tells nothing. A change made after that is told. An exercise that still has no sets is left out of `here`, so its setting is told with its first set, as in D3.
 
 ## The 6 points
 1. User states: specs, one scenario each. 2. Other side: tables in the proposal. 3. Feedback: no new control. 4. Fresh data on retry: a bring-back reads the whole account; a retry of the item reads it again. 5. Kill, offline: the queue is in the database; a cut read writes nothing. 6. Platforms: one shared code for Android and iPhone; watches none.
