@@ -1477,6 +1477,58 @@
    "sha": "e41d9083144b4a141211d6c2b43fc9d7bf0981f1",
    "green_after": true,
    "why": "[qa] PART W FAILED"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-gym-tab-join.yaml",
+   "part": "u1131g",
+   "date": "2026-12-25",
+   "run": 51764132048,
+   "red_run": 51764132048,
+   "sha": "d5edab5e5fb7bb07ff7eddc885b0dc90a7fe1bb6",
+   "green_after": true,
+   "why": "uat-gym-tab-join: UNKNOWN: wanted id 'find-gym-phone': not on the saved screen, nor after scrolling; the screen shows 'Verify with my phone number', 'Use the number you gave your gym. It ...', 'Scan t"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r795-coach-delete-card.yaml",
+   "part": "u795",
+   "date": "2026-12-25",
+   "run": 51764132048,
+   "red_run": 51764132048,
+   "sha": "d5edab5e5fb7bb07ff7eddc885b0dc90a7fe1bb6",
+   "green_after": true,
+   "why": "uat-rel-r795-coach-delete-card: UNKNOWN: wanted text '^Kept your workout$': not on the saved screen, nor after scrolling; the screen shows 'Coach', 'Iron Temple Fitness', 'Lateral Raise', 'Previous: 1"
+  },
+  {
+   "flow": "uat-rel-r878-b-gym-tab.yaml",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51764132048,
+   "sha": "d5edab5e5fb7bb07ff7eddc885b0dc90a7fe1bb6",
+   "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-1a-signup.yaml",
+   "part": "u1023",
+   "date": "2026-12-25",
+   "run": 51804348408,
+   "red_run": 51804348408,
+   "sha": "fab5306f7565a972d8c61ae2cf39dc39a2043e6c",
+   "green_after": true,
+   "why": "uat-1a-signup: UNKNOWN: wanted text '^Loading your gym\u2026$': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r728-a-progress.yaml",
+   "part": null,
+   "date": "2026-12-25",
+   "run": 51804350916,
+   "red_run": 51804350916,
+   "sha": "fab5306f7565a972d8c61ae2cf39dc39a2043e6c",
+   "green_after": true,
+   "why": "[qa] PART UATR728A FAILED (uat-rel-r728-a-progress.yaml: part-uatr728a.log, uatr728a-failed.png, uatr728a-hierarchy.json)"
   }
  ],
  "nights": [
