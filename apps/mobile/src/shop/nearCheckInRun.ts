@@ -209,14 +209,36 @@ function keptDay(v: unknown): Pick<NearState, 'doneDay' | 'saidDay' | 'newest' |
   return { doneDay: d?.done ?? null, saidDay: d?.said ?? null, newest: d?.newest ?? null, planEnded: d?.planEnded === true };
 }
 
-/** 3.9: nothing of this gym stays on the phone. Never throws. */
-export async function forgetNearCheckIn(): Promise<void> {
+/**
+ * 3.9: nothing of this gym stays on the phone; a gym that is there now is asked at once. `nobody` ("Delete my account"):
+ * the gym link that stays belongs to nobody, so the next person who signs in does not become its owner; a new join
+ * sets one again. Never throws.
+ */
+export async function forgetNearCheckIn(how?: { nobody: true }): Promise<void> {
+  const link = linkNow();
+  const owner: AskState['owner'] = how && link ? { memberId: link.memberId, account: null } : null;
   epoch += 1;
-  loaded = Promise.resolve();
-  loadedMark = eraseMark();
   running?.stop();
-  put(EMPTY);
-  await Promise.all(NEAR_KEYS.map((k) => keep(k, null)));
+  put({ ...EMPTY, owner });
+  // Everything else waits for `loaded`, so nothing of a new gym is written before the old values are gone.
+  loaded = clearKept(owner);
+  loadedMark = eraseMark();
+  if (link) soon(allAgain);
+  await loaded;
+}
+
+async function clearKept(owner: AskState['owner']): Promise<void> {
+  const mark = eraseMark();
+  try {
+    // Read first: a database that is not open keeps nothing, and a write that fails makes every page read again.
+    await getMeta(NEAR_OWNER_KEY);
+    await enqueueWrite(async () => {
+      if (mark !== eraseMark()) return;
+      for (const k of NEAR_KEYS) await setMeta(k, k === NEAR_OWNER_KEY && owner ? JSON.stringify(owner) : '');
+    });
+  } catch (e) {
+    console.warn('[ForgeErr] near check-in: could not forget the kept values', e);
+  }
 }
 
 // ------------------------------------------------------------------ who holds the phone, and what the phone allows
@@ -233,7 +255,10 @@ async function readWho(): Promise<void> {
   const [account, under18, demo] = [(await getStoredAccount())?.userId ?? null, await profileUnder18(), await isDemoData()];
   if (linkNow()?.memberId !== link.memberId) return readWho();
   const kept = now().owner;
-  if (kept && kept.memberId !== link.memberId) void forgetNearCheckIn();
+  if (kept && kept.memberId !== link.memberId) {
+    await forgetNearCheckIn();
+    return readWho();
+  }
   put({ memberId: link.memberId, account, under18, demo });
   if (!now().owner && account && !demo) {
     const owner = { memberId: link.memberId, account };

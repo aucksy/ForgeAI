@@ -280,7 +280,7 @@ Spot: the server table; the phone keeps a copy. Visit: the server record. Permis
 | Key | Holds | Ends |
 |---|---|---|
 | `near_spots` | code, gym name, lat, lng, when read | read anew after 12 hours (D6); with the gym link |
-| `near_owner` | member id of the gym link, the signed-in account | with the gym link |
+| `near_owner` | member id of the gym link, the signed-in account; after "Delete my account" the mark "nobody" | with the gym link; only a new join sets an owner after "nobody" |
 | `near_ask` | for this gym: not asked, yes, no; the day of the answer; the newest day on which the phone said yes; if the sheet came a second time | with the gym link |
 | `near_on` | the switch | with the gym link |
 | `near_try` | one workout: its start time, number of finished looks, time of the "near" look or none | the next workout start writes over it, after the look back of D6 |

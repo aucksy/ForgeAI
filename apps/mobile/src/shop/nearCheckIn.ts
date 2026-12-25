@@ -104,8 +104,8 @@ export interface AskState {
   /** The member id of the gym link on this phone, and the account that is signed in now. */
   memberId: string;
   account: string | null;
-  /** Whose gym link this is (`near_owner`). */
-  owner: { memberId: string; account: string } | null;
+  /** Whose gym link this is (`near_owner`); `account` null = nobody's, until the next join. */
+  owner: { memberId: string; account: string | null } | null;
   ask: NearAsk | null;
   /** The member's own switch. */
   on: boolean;
