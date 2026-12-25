@@ -74,8 +74,10 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
-def part_map(subs: bool = True) -> dict[str, set[str]]:
-    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only)."""
+def part_map(subs: bool = True, outside: set | None = None, stems=()) -> dict[str, set[str]]:
+    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only).
+    R-1293: outside (a set) gets the flows the runners use outside every part; stems = flow names without .yaml that
+    also count when a line names them."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
     lines = text.splitlines()
     funcs: dict[str, list[str]] = {}
@@ -113,12 +115,16 @@ def part_map(subs: bool = True) -> dict[str, set[str]]:
             if ln.lstrip().startswith("#"):
                 continue
             out |= set(yaml_ref.findall(ln))
+            if stems:
+                out |= {w + ".yaml" for w in re.findall(r"[A-Za-z0-9_.-]+", ln) if w in stems}
             for name in re.findall(r"\b(\w+)\b", ln):
                 if name in funcs and name not in seen:
                     seen.add(name)
                     out |= flows_of(funcs[name], seen)
         return out
 
+    if outside is not None:
+        outside |= flows_of([ln for part, ln in top if not part], set())
     by_flow: dict[str, set[str]] = {}
     for part, ln in top:
         if not part:
@@ -154,6 +160,54 @@ def sub_flows(flow: str, depth: int = 0) -> set[str]:
             out |= sub_flows(m.group(1), depth + 1)
     _subs[flow] = out
     return out
+
+
+FLOW_NAME = re.compile(r"[A-Za-z0-9_.-]+\.ya?ml")
+
+
+def named_flows(text: str) -> set[str]:
+    """PURE. Every flow file a text names, comment lines left out."""
+    return {n for ln in text.splitlines() if not ln.lstrip().startswith("#") for n in FLOW_NAME.findall(ln)}
+
+
+def flow_files(flow: str) -> set[str]:
+    """R-1293: a flow and every flow file it names, followed to the end (wider than sub_flows: paths, .yml, env)."""
+    seen: set[str] = set()
+    todo = [flow]
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        p = QA / f
+        if p.is_file():
+            todo += named_flows(p.read_text(encoding="utf-8", errors="replace")) - seen
+    return seen
+
+
+def part_flows() -> dict:
+    """R-1293 (only_red.touched): the flow files of every phone part, iPhone trial and the journeys at ROOT, and the
+    flows used outside the parts. A part whose flows the runner names in a way this reader cannot see has none."""
+    import qa_shards
+    outside: set[str] = set()
+    stems = {p.stem for p in QA.glob("*.yaml")}
+    android: dict[str, set[str]] = {p: set() for p in qa_shards.whole_round_parts()}
+    for f, parts in part_map(subs=False, outside=outside, stems=stems).items():
+        for p in parts:
+            android.setdefault(p, set()).update(flow_files(f))
+    ios = {n: {x for f in files for x in flow_files(f)} for n, files in IOS_TRIAL.items()}
+    wf = ROOT / ".github" / "workflows" / "ios.yml"
+    tops = {f for files in IOS_TRIAL.values() for f in files}
+    used = named_flows(wf.read_text(encoding="utf-8", errors="replace")) if wf.is_file() else set()
+    journeys = {p.name for p in QA.glob("xj-*.yaml")}
+    journeys |= named_flows(JOURNEYS.read_text(encoding="utf-8", errors="replace")) if JOURNEYS.is_file() else set()
+
+    def reach(names):
+        return sorted({x for f in names if (QA / f).is_file() for x in flow_files(f)})
+
+    return {"android": {p: sorted(fs) for p, fs in sorted(android.items())}, "outside_android": reach(outside),
+            "ios": {n: sorted(fs) for n, fs in ios.items()}, "outside_ios": reach(used - tops),
+            "journeys": reach(journeys)}
 
 
 def callers_of(sub: str) -> set[str]:
@@ -1127,6 +1181,9 @@ def main(argv):
             return args[i + 1] if i + 1 < len(args) else default
         return default
 
+    if "--part-flows" in args:  # R-1293: the landing robot asks which flow files each part runs
+        print(json.dumps(part_flows()))
+        return 0
     head = opt("--head", "HEAD")
     head = git("rev-parse", head).strip() or head
     base = opt("--base")

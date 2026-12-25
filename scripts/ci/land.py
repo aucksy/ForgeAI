@@ -33,7 +33,9 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
                                          default profile (F406: changes 10 and 11 landed untested); it starts them on the
                                          branch with the change key in the run name, cancels runs of an older push,
                                          and lands only when every one passed (a red one: PHONES RED, branch kept;
-                                         cancelled twice: red). Never for land/release-* (the release round follows);
+                                         cancelled twice: red). A push that repairs only phone-test flows keeps every
+                                         part that passed on the same app with the same flows, and lets its going runs
+                                         finish (R-1293, only_red.py). Never for land/release-* (the release round follows);
                                          a tip with "Fixes red:" or "Phones-skip: <reason>" passes, logged.
 
 Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-at-a-time queue loses nothing.
@@ -51,6 +53,7 @@ Tests: scripts/ci/test_land.py. First fast-forward trial: land/r929-trial2 (R-92
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -67,6 +70,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
 import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
+import qa_shards  # noqa: E402
+import only_red  # noqa: E402  R-1293: after a repair of a phone test only the red parts run again
 
 CI_FILE = "ci.yml"
 LAND_PREFIX = "land/"
@@ -459,8 +464,12 @@ def item_result(item, runs, red_ids=(), named=None):
     exactly the item's title count; the newest first. red_ids: cancelled runs with a failed job (a red canary) count as
     red. named (landing-train E): {run id: (who, why)} of runs cancelled with scripts/ci/cancel_run.py; the newest run
     named -> "cancelled" (the robot waits for a new push or a re-run); named runs never count toward "cancelled twice"."""
-    mine = sorted((r for r in runs if r.get("display_title") == item["title"]),
-                  key=lambda r: r.get("created_at") or "", reverse=True)
+    return runs_result([r for r in runs if r.get("display_title") == item["title"]], red_ids, named)
+
+
+def runs_result(mine, red_ids=(), named=None):
+    """PURE. item_result for runs that are already known to be the item's own (R-1293: or one part's own)."""
+    mine = sorted(mine, key=lambda r: r.get("created_at") or "", reverse=True)
     ok = next((r for r in mine if r.get("status") == "completed" and r.get("conclusion") == "success"), None)
     if ok:
         return "pass", ok
@@ -552,12 +561,13 @@ def sweep_event(env):
     return "schedule" if env.get("REARM_RUN") else env.get("GITHUB_EVENT_NAME", "")
 
 
-def stale_runs(runs, key):
-    """PURE. Runs of another change key still queued or running on the branch: they test an older push."""
+def stale_runs(runs, key, same=lambda r: False):
+    """PURE. Runs of another change key still queued or running on the branch: they test an older push. R-1293: a run
+    of a push with the same app (same) goes on; its parts count."""
     out = []
     for r in runs:
         m = LAND_KEY_RE.search(r.get("display_title") or "")
-        if m and m.group(1) != key and r.get("status") != "completed":
+        if m and m.group(1) != key and r.get("status") != "completed" and not same(r):
             out.append(r)
     return out
 
@@ -595,14 +605,16 @@ def phone_line(ph):
     return f"phones [{ph['key']}]: " + ", ".join(bits) if bits else "phones: none needed"
 
 
-def change_key(base, head, cwd=None):
+def change_key(base, head, cwd=None, flows=True):
     """The first 12 characters of the stable patch-id of the branch's own code diff with no context lines (git diff
     -U0; paperwork, *.md, docs/ and openspec/ left out). A clean rebase, an edit on main next to the branch's lines and
-    a card or notes push keep it; a new code push changes it. None when there is no code diff."""
+    a card or notes push keep it; a new code push changes it. None when there is no code diff.
+    flows=False (R-1293, the app key): phone-test flow files are left out too, so two pushes with one app key test the
+    same app with the same tools."""
     names = subprocess.run(["git", "diff", "--name-only", base, head], capture_output=True, text=True,
                            cwd=cwd).stdout.splitlines()
     code = [p for p in names if p and not ci_scope.is_paper(p) and not p.endswith(".md")
-            and not p.startswith(("docs/", "openspec/"))]
+            and not p.startswith(("docs/", "openspec/")) and (flows or not only_red.is_flow(p))]
     if not code:
         return None
     d = subprocess.run(["git", "diff", "-U0", base, head, "--", *code], capture_output=True, cwd=cwd).stdout
@@ -614,14 +626,17 @@ def change_key(base, head, cwd=None):
 
 def phone_plan(mb, head):
     """flows_to_check.py --json from main's own scripts, run on the branch's files (a temporary worktree of head)."""
+    return ask_flows(head, "--json", "--base", mb, "--head", head)
+
+
+def ask_flows(head, *args):
     wt = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "land-plan-" + head[:12])
     git("worktree", "add", "--quiet", "--detach", wt, head)
     try:
-        r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), "--json", "--base", mb,
-                            "--head", head], cwd=wt, env={**os.environ, "FLOWS_ROOT": wt}, capture_output=True,
+        r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), *args], cwd=wt, env={**os.environ, "FLOWS_ROOT": wt}, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=600)
         if r.returncode != 0 or not r.stdout.strip():
-            raise RuntimeError(f"flows_to_check.py --json failed on {head[:12]}: {(r.stderr or '').strip()[-300:]}")
+            raise RuntimeError(f"flows_to_check.py {args[0]} failed on {head[:12]}: {(r.stderr or '').strip()[-300:]}")
         return json.loads(r.stdout.strip().splitlines()[-1])
     finally:
         git("worktree", "remove", "--force", wt, check=False)
@@ -640,6 +655,76 @@ def branch_runs(branch, workflow, alone=False):
         return mine
     q = urllib.parse.quote(branch, safe="")
     return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
+
+
+class OldRuns:
+    """R-1293: what the runs of this branch's earlier pushes still prove for the new head (only_red.judge)."""
+
+    def __init__(self, mb, head, main_sha, key, runs):
+        self.mb, self.head, self.main, self.key, self.runs = mb, head, main_sha, key, runs
+        self.apps, self.files, self.app, self.reach, self.alive = {}, {}, None, None, set()
+
+    def names(self, a, b):
+        out = git("diff", "--no-renames", "--name-only", a, b, "--", *only_red.FLOW_DIRS, check=False)
+        return [p for p in out.splitlines() if only_red.is_flow(p)]
+
+    def same(self, run):
+        """The run's commit has the same app and tools as the new head. A commit that cannot be read: no."""
+        sha = run.get("head_sha") or ""
+        if sha not in self.apps:
+            self.app = self.app or change_key(self.mb, self.head, flows=False)
+            base = None
+            if sha and self.app and (git_ok("cat-file", "-e", sha + "^{commit}")
+                                     or git_ok("fetch", "--quiet", "origin", sha)):
+                base = git("merge-base", self.main, sha, check=False)
+            self.apps[sha] = base if base and change_key(base, sha, flows=False) == self.app else None
+        return self.apps[sha] is not None
+
+    def changed(self, run, lane, parts):
+        sha = run["head_sha"]
+        if sha not in self.files:
+            self.files[sha] = (self.names(sha, self.head),
+                               self.names(self.mb, self.head) + self.names(self.apps[sha], sha))
+        diff, own = self.files[sha]
+        if not diff:
+            return set(), ""
+        if self.reach is None:
+            try:
+                self.reach = ask_flows(self.head, "--part-flows")
+                self.alive = set(git("ls-tree", "-r", "--name-only", self.head, "--", *only_red.FLOW_DIRS).splitlines())
+            except Exception as e:  # noqa: BLE001 no map of the flows = nothing can be kept
+                print(f"::warning::The flows of each part could not be read: {e}", flush=True)
+                self.reach = {}
+        if not self.reach:
+            return None, "the flows of each part could not be read"
+        return only_red.touched(diff, own, self.alive, self.reach, lane, parts)
+
+    def settled(self, run):
+        """A run of THIS push that began after `run` ended is still going or red: the reds of `run` were read when it
+        was started, and the branch waits (or is red) anyway. Saves about 30 API calls in each robot run."""
+        return any(only_red.key_of(r) == self.key and (r.get("created_at") or "") > (run.get("updated_at") or "9")
+                   and (r.get("status") != "completed" or r.get("conclusion") in RED)
+                   for rs in self.runs.values() for r in rs)
+
+    def read(self, run, lane, parts):
+        """{part: state}; None = not readable now (network, limit), so the robot waits and starts nothing twice."""
+        pg = only_red.pg
+        if run.get("conclusion") in RED and lane != "journeys" and self.settled(run):
+            return None
+        saved = pg.api, pg.REPO, pg.TOKEN
+        pg.api, pg.REPO = api, REPO  # count and share the calls of this robot run
+        pg.TOKEN = pg.TOKEN or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+        try:
+            return only_red.states_of(run, lane, parts)
+        except (OSError, http.client.HTTPException) as e:
+            print(f"::warning::Run {run['id']} could not be read now: {e}", flush=True)
+            return None
+        except Exception as e:  # noqa: BLE001 a log this reader does not understand proves nothing
+            print(f"::warning::Run {run['id']} was not understood ({type(e).__name__}: {e}); its parts run again",
+                  flush=True)
+            return {}
+        finally:
+            pg.api, pg.REPO, pg.TOKEN = saved
 
 
 def phones_state(branch, head, main_sha, deadline=None):
@@ -679,17 +764,29 @@ def phones_state(branch, head, main_sha, deadline=None):
                 rec = cancel_record(r)
                 if rec is not None:
                     named[r["id"]] = rec
-        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids, named) for i in items}, named, canary
+        def one(i):
+            lane, parts = only_red.lane_of(i), only_red.item_parts(i, whole)
+            return only_red.judge(i, runs[i["workflow"]], key, whole, old.same,
+                                  lambda r: old.changed(r, lane, parts), lambda r: old.read(r, lane, parts),
+                                  lambda mine: runs_result(mine, red_ids, named))
+        return {i["id"]: one(i) for i in items}, named, canary
 
-    results, named, canary = read(runs)
+    def results_of(judged):
+        return {iid: (j["result"], j["run"]) for iid, j in judged.items()}
+
+    old, whole = OldRuns(mb, head, main_sha, key, runs), qa_shards.whole_round_parts()
+    judged, named, canary = read(runs)
+    results = results_of(judged)
     # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
     # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
     again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
     if again:
         runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
-        results, named, canary = read(runs)
-    stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
-    return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
+        judged, named, canary = read(runs)
+        results = results_of(judged)
+    stale = [r for rs in runs.values() for r in stale_runs(rs, key, old.same)]
+    items = [judged[i["id"]]["item"] for i in items]
+    return {"kept": only_red.kept_line(judged), "key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
             "named": named, "canary": canary}
 
 
@@ -1079,6 +1176,8 @@ def _sweep(dry=False, only=None):
             ph = st.get("phones")
             if ph and ph.get("skip"):
                 say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
+            if ph and ph.get("kept"):
+                say(lines, f"  {b}: {ph['kept']}")
             if ph and ph["key"] and ph["items"] and not dry and not paused:
                 low = api_budget_low()
                 if low:
