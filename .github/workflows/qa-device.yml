@@ -440,6 +440,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages pillow numpy imageio-ffmpeg || python3 -m pip install --quiet pillow numpy imageio-ffmpeg
           python3 apps/mobile/qa/tools/test_steady.py
+          python3 apps/mobile/qa/tools/test_uload_film.py
 
       - name: Run the workout QA on an emulator
         id: qa

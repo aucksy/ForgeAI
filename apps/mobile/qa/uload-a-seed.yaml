@@ -174,9 +174,11 @@ appId: com.mettleup.app
       - assertVisible: "${output.imported} imported"
       - takeScreenshot: uload-a-3-imported
       - scrollUntilVisible:
-          element: "Bring my routines in"
+          element:
+            id: "import-bring-my-routines-in(-2)?"
           timeout: 15000
-      - tapOn: "Bring my routines in"
+      - tapOn:
+          id: "import-bring-my-routines-in(-2)?"
       - extendedWaitUntil:
           visible: "We found 3 routines in your Hevy workouts"
           timeout: 60000
@@ -202,18 +204,20 @@ appId: com.mettleup.app
           env:
             FIND: 'Follow (this|these) as your plan\?'
       - runFlow:
-          file: sub-see.yaml
+          file: sub-see-id.yaml
           env:
-            FIND: '^Follow (it|them)$'
-      - tapOn: "^Follow (it|them)$"
+            FIND: "routine-import-steps-save-2"
+      - tapOn:
+          id: "routine-import-steps-save-2"
       - extendedWaitUntil:
           visible: "3 routines in From Hevy"
           timeout: 20000
       - runFlow:
-          file: sub-see.yaml
+          file: sub-see-id.yaml
           env:
-            FIND: 'Open routines'
-      - tapOn: "Open routines"
+            FIND: "routine-import-steps-open-routines"
+      - tapOn:
+          id: "routine-import-steps-open-routines"
       - runFlow: sub-back-to-tabs.yaml
 - extendedWaitUntil:
     visible: "^Workout$"
