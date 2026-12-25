@@ -365,7 +365,7 @@ class Clip:
         for s in R.SIDES:
             hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
-        return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"]}, "knees": knees}
+        return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"], **({"handle": q["handle"]} if "handle" in q else {})}, "knees": knees}
 
     def apply(self, pose):
         rig = self.rig; pb = rig.pose.bones

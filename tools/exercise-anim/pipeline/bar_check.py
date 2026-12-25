@@ -126,7 +126,7 @@ for f in range(n):
             g_["rise"] = lifted[0].matrix_world.translation.z - lifted[1]
         if HINGE:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
-            g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2])); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
+            g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], WM and WM["L"])); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
         if before is not None:   # how much the step of a skin point changes: a pop shows here
             jump = max(jump, float(np.linalg.norm(P - 2 * last + before, axis=1)[code >= 0].max()))
         before = last if last is not None else None
@@ -177,7 +177,7 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE)) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + ((lambda *q, **k: BG.cable_checks(*q, MOVE)) if CABLE else (lambda *q, **k: BG.legs_checks(*q, MOVE)) if LEGS else (lambda *q, **k: BG.bench_checks(*q, MOVE, **k)) if BENCH else (lambda *q, **k: BG.curl_checks(*q, **k, reach=.012 if spec.get("check", {}).get("palm_turns") else .008)) if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE, bar=k["bar"])) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0) + tm.get("other", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
     if SEATED:
         CHECKS += BG.seat_checks(rows)
     if "other" in at:   # one arm after the other

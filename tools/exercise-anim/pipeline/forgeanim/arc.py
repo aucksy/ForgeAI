@@ -61,9 +61,18 @@ def track(rows, u):
 
 def hinge(h, u):
     """Deadlifts (25 Dec 2026): recipe "hinge": {"knots": [[root y, root z, lean, bar y, bar z], ...], "knee": deg}, pose "hinge": {"u": 0..1}.
-    Hips, trunk and bar go through the same knots, so the bar keeps its line close to the legs while the arms stay straight."""
-    y, z, lean, by, bz = track(h["knots"], u)
-    return {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
+    Hips, trunk and bar go through the same knots, so the bar keeps its line close to the legs while the arms stay straight.
+    Two dumbbells (26 Dec 2026): each knot has two more numbers, hand x (left hand) and turn: 0 = handles across, palms to the legs; 90 = handles
+    front to back, palms facing each other."""
+    y, z, lean, by, bz, *w = track(h["knots"], u); o = {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
+    if w:
+        o["at"][0] = w[0]; o["handle"] = turned(w[1])
+    return o
+
+
+def turned(deg):
+    """direction of a dumbbell's level handle toward the thumb, left hand, arm hanging: 0 = across (palm to the legs), 90 = front to back (palm in)"""
+    a = math.radians(deg); return [-math.cos(a), -math.sin(a), 0.]
 
 
 def v_handle(p):
