@@ -177,6 +177,20 @@ jobs:
           again npm install --no-save @bacons/apple-targets@5.0.0
           git diff --exit-code -- package.json package-lock.json apps/mobile/package.json
 
+      # The same made-up answers as in the other iPhone test builds (ios.yml): 'googleSignIn' keeps "Other ways to start"
+      # on the first page, and behind it "Load demo data instead", where the flows of the pair start. Without it the first
+      # page is the one of the App Store app (run 51682795733). Never in a store build: ios-release.yml has no such line.
+      - name: Switch on, the made-up sign-in answers of a test build
+        run: |
+          python3 - <<'PY'
+          import json
+          f = 'apps/mobile/app.json'
+          j = json.load(open(f, encoding='utf-8'))
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof']
+          open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
+          print('qaStandIns', j['expo']['extra']['qaStandIns'])
+          PY
+
       - name: Switch on, the iPhone project
         working-directory: apps/mobile
         env:

@@ -498,6 +498,21 @@ class Words(unittest.TestCase):
         for flow, picture in zip(["ios-aw-link", "ios-aw-both"], reached):
             self.assertIn(f"takeScreenshot: {picture}\n", (QA / f"{flow}.yaml").read_text(encoding="utf-8"))
 
+    def test_the_build_has_the_made_up_answers_of_every_iphone_test_build(self):
+        """Run 51682795733: the flows start behind "Other ways to start", which only a build with 'googleSignIn' shows."""
+        workflows = ROOT / ".github/workflows"
+        lists = {}
+        for name in ("ios.yml", "apple-watch.yml"):
+            text = (workflows / name).read_text(encoding="utf-8")
+            found = [m for m in re.finditer(r"\['qaStandIns'\] = \[([^\]]*)\]", text)]
+            self.assertEqual(len(found), 1, name)
+            lists[name] = set(re.findall(r"'(\w+)'", found[0].group(1)))
+            project = "prebuild --platform ios" if name == "ios.yml" else "      - name: Switch on, the iPhone project"
+            self.assertLess(found[0].start(), text.index(project, found[0].start()), f"{name}: before the project is made")
+        self.assertIn("googleSignIn", lists["apple-watch.yml"])
+        self.assertEqual(lists["ios.yml"], lists["apple-watch.yml"])
+        self.assertNotIn("qaStandIns", (workflows / "ios-release.yml").read_text(encoding="utf-8"), "never in a store build")
+
     def test_the_flows_pass_the_flow_lints(self):
         try:
             import yaml  # noqa: F401
