@@ -16,9 +16,9 @@ import { useNearCheckIn } from './nearCheckInRun';
 import { useNearDeskLine } from './nearHooks';
 import { savedLine } from './nearWords';
 
-const words = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 18, color: color.onEmber } as const;
-
 export function NearSavedLine({ startedAt }: { startedAt: number }) {
+  // Read at each draw: a gym's own colours change the token.
+  const words = { fontFamily: type.bodySemi, fontSize: type.size.sub, lineHeight: 18, color: color.onEmber } as const;
   const reduced = useReduceMotion();
   const line = useNearCheckIn((s) => s.line);
   const memberId = useNearCheckIn((s) => s.memberId);

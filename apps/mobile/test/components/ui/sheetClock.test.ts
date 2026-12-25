@@ -131,7 +131,7 @@ describe('R-1208: a sheet that must be answered (iPhone, before the phone asks f
     expect(sheet).toContain('const stay = () => {};');
     // The two places that close by a tap are each left out; the dimmed background stays, as a plain view.
     expect(sheet.match(/onPress=\{onClose\}/g)).toHaveLength(2);
-    expect(sheet).toMatch(/\{mustAnswer \? \(\s*<View style=\{scrim\} \/>\s*\) : \(\s*<Pressable/);
+    expect(sheet).toMatch(/\{mustAnswer \? \(\s*<View style=\{\{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: SCRIM \}\} \/>\s*\) : \(\s*<Pressable/);
     expect(sheet).toMatch(/\{mustAnswer \? null : \(\s*<Pressable/);
   });
 });

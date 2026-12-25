@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 
 import { todayISO } from '@/lib/date';
+import { FRESH, isFresh } from '@/lib/freshness';
 import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 
 import { deskOnlyLine, type AskState } from './nearCheckIn';
@@ -21,7 +22,8 @@ export function useNearState(): NearState & AskState {
 
 /**
  * "For your workout offer, check in at the desk." for this member, from the kept offer; null = no such line,
- * undefined = not read yet. Read again when `again` changes.
+ * undefined = not read yet. An offer read more than 48 hours ago gives no line, as on the offer card (R-763). Read
+ * again when `again` changes.
  */
 export function useNearDeskLine(memberId: string, again?: unknown): string | null | undefined {
   const [read, setRead] = useState<{ memberId: string; desk: string | null } | null>(null);
@@ -30,15 +32,16 @@ export function useNearDeskLine(memberId: string, again?: unknown): string | nul
     const job = async (): Promise<string | null> => {
       if (!memberId) return null;
       const [kept, consent] = [await readKeptOffer(memberId), await readConsent()];
-      return deskOnlyLine(kept?.answer ?? null, consent, todayISO(), memberId);
+      return deskOnlyLine(kept && isFresh(kept.at, Date.now(), FRESH.gymFacts) ? kept.answer : null, consent, todayISO(), memberId);
+    };
+    const show = (desk: string | null): void => {
+      if (live) setRead({ memberId, desk });
     };
     job()
+      .then(show)
       .catch((e: unknown) => {
         console.warn('[ForgeErr] near check-in: could not read the kept offer', e);
-        return null;
-      })
-      .then((desk) => {
-        if (live) setRead({ memberId, desk });
+        show(null);
       });
     return () => {
       live = false;

@@ -45,7 +45,7 @@ export interface SheetProps {
   mustAnswer?: boolean;
 }
 
-const scrim = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' } as const;
+const SCRIM = 'rgba(0,0,0,0.55)';
 const stay = () => {};
 
 export function Sheet({ visible, title, subtitle, onClose, children, footer, closeLabel = 'Close', mustAnswer = false }: SheetProps) {
@@ -81,9 +81,15 @@ export function Sheet({ visible, title, subtitle, onClose, children, footer, clo
           onLayout={(e) => setWindowH(e.nativeEvent.layout.height)}
         >
           {mustAnswer ? (
-            <View style={scrim} />
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: SCRIM }} />
           ) : (
-            <Pressable testID="sheet-scrim" style={scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+            <Pressable
+              testID="sheet-scrim"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: SCRIM }}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+            />
           )}
           <View
             accessibilityViewIsModal

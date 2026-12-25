@@ -105,7 +105,7 @@ describe('the place of the phone stays out of logs, kept values and calls (3.10)
 
   it('the test link: a typed place ends before the line that prints the link (3.11)', () => {
     const src = code(readFileSync(path.resolve(SHOP, '../app/qa-plan.tsx'), 'utf8').replace(/\r\n/g, '\n'));
-    const at = src.indexOf("if ('near' in params || 'nearanswer' in params || 'nearwait' in params) {");
+    const at = src.indexOf("if (Object.keys(params).some((k) => k.startsWith('near'))) {");
     expect(at).toBeGreaterThan(0);
     const body = inside(src, src.indexOf('{', at));
     expect(body).toContain('setQaNear(p, isQaPlanBuild())');
