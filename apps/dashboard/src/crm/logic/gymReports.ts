@@ -13,6 +13,12 @@ import { dateISOFromEpoch, formatDay } from './dates';
 
 export type ReportStatus = 'pending' | 'sent' | 'declined' | 'expired';
 
+/**
+ * Can the member see the question in the app (0205, worked out at each read)? 'none': not found in the app; 'shared': the
+ * number is on more than one person; 'no_number'; 'archived'. null: a server before 0205, or nothing waits.
+ */
+export type ReportReach = 'ok' | 'none' | 'shared' | 'no_number' | 'archived';
+
 export interface ReportRow {
   id: string;
   status: ReportStatus;
@@ -31,6 +37,7 @@ export interface ReportRow {
   sets: number | null;
   firstDay: DateISO | null;
   lastDay: DateISO | null;
+  reach: ReportReach | null;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,6 +46,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const day = (v: unknown): DateISO | null => (typeof v === 'string' && ISO.test(v) ? v : null);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const STATUSES: readonly ReportStatus[] = ['pending', 'sent', 'declined', 'expired'];
+const REACHES: readonly ReportReach[] = ['ok', 'none', 'shared', 'no_number', 'archived'];
 
 /** One request from owner_report_requests / owner_request_report / owner_report_file; null when it is not one. PURE. */
 export function reportRowFrom(v: unknown): ReportRow | null {
@@ -64,6 +72,7 @@ export function reportRowFrom(v: unknown): ReportRow | null {
     sets: num(r.sets),
     firstDay: day(r.firstDay),
     lastDay: day(r.lastDay),
+    reach: REACHES.find((x) => x === r.reach) ?? null,
   };
 }
 
@@ -98,10 +107,26 @@ export const GYM_REPORT_DESK_WORDS = {
 /** Day of an instant, for the status line ("—" when there is none). PURE. */
 const onDay = (ms: number | null): string => (ms == null ? '—' : formatDay(dateISOFromEpoch(ms)));
 
+/** Why the member cannot see the question yet, and what to do ("" when they can, or an older server does not say). PURE. */
+function unseenWords(reach: ReportReach | null): string {
+  switch (reach) {
+    case 'none':
+      return 'We did not find this member in the MettleUp app, so nobody has seen the question yet. Ask them to join your gym in the app and to verify the mobile number that you have here.'; // member-words
+    case 'shared':
+      return 'More than one person on your list has this mobile number, so the app does not know who this is. Give each person their own number.'; // member-words
+    case 'no_number':
+      return 'There is no full mobile number here for this member, so the app cannot show them the question. Add their mobile number first.'; // member-words
+    case 'archived':
+      return 'This member is archived, so the app cannot show them the question. Tap “Restore member” first.'; // member-words
+    default:
+      return '';
+  }
+}
+
 /**
  * The status line under the button:
  *   pending  "Asked on 12 Mar 2026. Waiting for the member to say yes in the app."
- *            (agreed: "The member said yes. The report is on its way.")
+ *            (agreed: "The member said yes. The report is on its way."; nobody in the app can see it: unseenWords)
  *   sent     "Sent on 14 Mar 2026: 12 workouts, from 10 Mar 2026 to 13 Mar 2026."
  *   declined "The member said no on 13 Mar 2026. No report was sent. You can ask again later."
  *   expired  "No report came within 30 days. You can ask again."
@@ -112,7 +137,7 @@ export function reportStatusLine(r: ReportRow): string {
     case 'pending':
       return r.agreed
         ? 'The member said yes. The report is on its way.' // member-words
-        : `Asked on ${onDay(r.createdAt)}. Waiting for the member to say yes in the app.`; // member-words
+        : `Asked on ${onDay(r.createdAt)}. ${unseenWords(r.reach) || 'Waiting for the member to say yes in the app.'}`; // member-words
     case 'sent': {
       const n = r.workouts ?? 0;
       const count = n === 1 ? '1 workout' : `${n} workouts`;

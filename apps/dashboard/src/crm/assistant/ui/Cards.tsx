@@ -529,16 +529,24 @@ export function pageName(path: string): string {
  * The card's problems (block the button) and warnings (said, the button still works). R-1201 `boxOpen`: the money box is
  * on the screen and says "This amount cannot be read" under itself, so it is not said here too; the button is blocked.
  */
-function Checks({ dr, data, card, boxOpen = false }: { dr: Draft; data: PlanData; card: DraftCard; boxOpen?: boolean }) {
+function Checks({ dr, data, card, ctl, boxOpen = false }: { dr: Draft; data: PlanData; card: DraftCard; ctl: CardControls; boxOpen?: boolean }) {
   const { problems, warnings } = checkDraft(dr, data);
+  // R-514: "Pick the day the gym is closed" shows under the day itself, not twice.
+  const shown = problems.filter((p) => p.field !== 'day' && !(boxOpen && p.message.text === UNREAD_AMOUNT_WORDS));
+  const memberId = 'memberId' in dr ? dr.memberId : null;
   return (
     <>
-      {/* R-514: "Pick the day the gym is closed" shows under the day itself, not twice. */}
-      {problems.filter((p) => p.field !== 'day' && !(boxOpen && p.message.text === UNREAD_AMOUNT_WORDS)).map((p, i) => (
+      {shown.map((p, i) => (
         <p key={`p${i}`} role="alert" style={{ ...quiet, color: color.criticalText, fontWeight: 700 }}>
           {say(p.message)}
         </p>
       ))}
+      {/* R-1210: the line sends the owner to the member's page, so the way there is under it. */}
+      {memberId && shown.some((p) => p.memberPage) ? (
+        <Button variant="ghost" full wrap data-testid="assist-open-member" onClick={() => ctl.go(`/members/${memberId}`)}>
+          {t('Open their page')}
+        </Button>
+      ) : null}
       {warnings.map((w, i) => (
         <p key={`w${i}`} style={{ margin: 0, padding: '10px 12px', borderRadius: 10, background: 'rgba(250,178,25,0.12)', color: color.warning, fontFamily: font.body, fontSize: 13, lineHeight: 1.45 }}>
           {say(w)}
@@ -749,7 +757,7 @@ function MessageView({ turnId, card, dr, data, ctl }: { turnId: string; card: Dr
         ) : null}
       </div>
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
-        <Checks dr={dr} data={data} card={card} />
+        <Checks dr={dr} data={data} card={card} ctl={ctl} />
         <div ref={sendRow}>
           {inApp === 0 ? (
             <p style={{ ...quiet, color: color.ink }}>
@@ -939,7 +947,7 @@ function ChangeView({ turnId, card, dr, data, ctl, title }: { turnId: string; ca
       </dl>
       {editing ? <EditFields dr={dr} data={data} set={set} onTyping={setTyping} /> : null}
       <div style={{ padding: `14px ${space.lg}px ${space.lg}px`, display: 'grid', gap: 10 }}>
-        <Checks dr={dr} data={data} card={card} boxOpen={editing} />
+        <Checks dr={dr} data={data} card={card} ctl={ctl} boxOpen={editing} />
         {/* R-1183: money taken here and refused by the server, before the same money is taken once more. */}
         {dr.tool === 'record_payment' || dr.tool === 'renew' ? <HeldMoneyLine memberId={dr.memberId} /> : null}
         {dr.tool === 'add_member' ? <RefusedMemberNote phone={normalizePhone(dr.form.dialCode, dr.form.phone)?.e164 ?? null} /> : null}

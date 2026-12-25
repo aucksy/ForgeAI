@@ -188,3 +188,4 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 25 Dec 2026, R-1263: after each question of Help and of the AI Assistant the server counts if the AI service answered, and why not (key,
   credit, model, busy, down), so that HQ can tell the owner of MettleUp when it stops. Only counts and times are kept: no question, person or
   gym. No test question is sent. No new data goes to any AI.
+- 25 Dec 2026, R-1210: a card that sends the owner to the member's page now has a button to it.

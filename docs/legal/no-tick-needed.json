@@ -1,12 +1,19 @@
 {
-  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device: not saved, not sent. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
+  "_about": "F378 (23 Dec 2026). Privacy notices that ask nobody to tick again (TERMS_AGREED_VERSION in apps/mobile/src/shop/joinTerms.ts stays). Only for data that stays on the member's own device (not saved, not sent), or for data that a gym or MettleUp has already and sends only to the person it is about. One entry = the exact date of the notice, the tick version that stays, the reason, and the sha256 of the English and the Hindi words (docs/legal/privacy.body.html, privacy-hi.body.html; line ends as \\n, no empty end), so a second change of the notice cannot hide behind it. Read by apps/mobile/test/shop/termsReask.test.ts and scripts/legal_pages.py.",
   "notices": [
+    {
+      "notice": "2026-12-26",
+      "tick": "2026-12-21",
+      "why": "R-1181 (F484): the receipt that a gym already sends to its own member on WhatsApp now has a private link. It opens the same receipt, for that member, for 90 days. No new data is asked for, no new company gets data, and the desk still decides to send each message; the message itself says what the link is. The notice names it (sections 4B, 4E, 5 and 6). A new tick would stop each member at the next opening of the app for a paper they get from their own gym. R-1244: four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent. R-1252: more exact words, most of them for gym owners and staff: who can reach the records and why, what is deleted for a person under 18. Nothing changed in what the app collects or shares.",
+      "en": "66329b3e62e2274737aff059a223238d0eab0af2cab60af27c0596469a7b641c",
+      "hi": "f00472ffb498213fc94273ba5f534f41bdc668f77b3800e6220044e57b54e346"
+    },
     {
       "notice": "2026-12-25",
       "tick": "2026-12-21",
-      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone. R-1244 (27 Dec 2026): four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent. R-1252 (27 Dec 2026): more exact words, most of them for gym owners and staff: who can reach the records and why, what is deleted for a person under 18. Nothing changed in what the app collects or shares.",
-      "en": "18d51df27a9cdefd40afa02881a0303b3ed59d156577896a1aee1c4c85ae1f30",
-      "hi": "d63626da83ce1a3b2642af0614356203dddf67ac48aef4787dcc95548f534e67"
+      "why": "F378: the watch shows its own step count. Nothing is saved or sent, and the consent is given on the watch. The lines for gym owners and staff (browsers signed in, requests for a new PIN) are on main since 24 Dec 2026 with no new tick; they change nothing for a member. R-1196: the lines about emails to contact@mettleup.fit and about a request for a call from the admin app's sign-in page are only for a person who writes to us or asks us for a call; no record of the member app or of a gym is used in a new way. The line about progress photos now says that MettleUp never gets 'these photos' (R-1131): the same fact in clearer words, the photos stay on the phone.",
+      "en": "41e7af7376928bc4c4ce35df96a29f4af479dfb410fd00245185a64911ed21e2",
+      "hi": "4e9890378a7f6c89164fdebb235869e9a56e05dfa94c24da27063eeea51285ba"
     }
   ]
 }
