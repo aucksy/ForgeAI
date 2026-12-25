@@ -372,11 +372,26 @@ def _between(a, b, u):
 
 
 def key_effort(value, frame):
-    """The muscles' colour follows the effort: key it on one frame."""
+    """The muscles' colour follows the effort: key it on one frame. value = [left, right]: each side of the body by itself (see split_effort)."""
+    if isinstance(value, (list, tuple)):
+        node = bpy.data.materials["FA_Skin"].node_tree.nodes
+        for n_, v in zip(("FA_EFFORT", "FA_EFFORT_R"), value):
+            ef = node[n_].outputs[0]; ef.default_value = v; ef.keyframe_insert("default_value", frame=frame)
+        return
     for nm in ("FA_Skin", "FA_Shorts"):   # the shorts have it only with leg muscles
         mat = bpy.data.materials.get(nm); node = mat.node_tree.nodes.get("FA_EFFORT") if mat else None
         if node:
             ef = node.outputs[0]; ef.default_value = value; ef.keyframe_insert("default_value", frame=frame)
+
+
+def split_effort(body, rest_x):
+    """One arm works while the other rests (26 Dec 2026, alternating curl): a second effort value for the right half of the body, which is marked by the
+    point attribute "fa_right" (from the rest pose). Only called when a recipe's "effort" gives [left, right]."""
+    me = body.data; a = me.attributes.get("fa_right") or me.attributes.new("fa_right", "FLOAT", "POINT"); a.data.foreach_set("value", [1.0 if x < 0 else 0.0 for x in rest_x])
+    nt = bpy.data.materials["FA_Skin"].node_tree; N, L = nt.nodes, nt.links; left = N["FA_EFFORT"]; to = [l.to_socket for l in left.outputs[0].links]
+    right = N.new("ShaderNodeValue"); right.name = "FA_EFFORT_R"; at = N.new("ShaderNodeAttribute"); at.attribute_name = "fa_right"
+    mx = N.new("ShaderNodeMix"); mx.data_type = "FLOAT"; L.new(at.outputs["Fac"], mx.inputs[0]); L.new(left.outputs[0], mx.inputs[2]); L.new(right.outputs[0], mx.inputs[3])
+    for s in to: L.new(mx.outputs[0], s)
 
 
 def muscle_skin(name="FA_Skin"):

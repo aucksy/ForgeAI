@@ -1,28 +1,289 @@
 {
-  "key": "alternating_dumbbell_curl",
-  "name": "Alternating Dumbbell Curl",
-  "primary": ["biceps"],
-  "secondary": ["forearms"],
-  "props": {"db_L": {"type": "dumbbell"}, "db_R": {"type": "dumbbell"}},
-  "camera": {"yaw": -50, "pitch": 8, "lens": 50, "fill": 0.9, "res": 640, "samples": 20},
-  "timing": {"fps": 30, "keys": [[0, "start"], [1, "end"], [2, "start"]]},
-  "poses": {
-    "start": {
-      "feet": {"L": {"at": [0.13, -0.01, 0.074], "rot": [0, 0, 6]}, "R": {"at": [-0.13, -0.01, 0.074], "rot": [0, 0, -6]}},
-      "knees": {"L": [0.16, -1.0, 0.52], "R": [-0.16, -1.0, 0.52]},
-      "hands": {
-        "L": {"prop": "db_L", "axis": [1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 124, "bend": [0, 1, 0], "tilt": 0}},
-        "R": {"prop": "db_R", "axis": [-1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 13, "bend": [0, 1, 0], "tilt": 0}}
-      }
-    },
-    "end": {
-      "feet": {"L": {"at": [0.13, -0.01, 0.074], "rot": [0, 0, 6]}, "R": {"at": [-0.13, -0.01, 0.074], "rot": [0, 0, -6]}},
-      "knees": {"L": [0.16, -1.0, 0.52], "R": [-0.16, -1.0, 0.52]},
-      "hands": {
-        "L": {"prop": "db_L", "axis": [1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 13, "bend": [0, 1, 0], "tilt": 0}},
-        "R": {"prop": "db_R", "axis": [-1, 0, 0], "arm": {"elev": 7, "plane": 56, "elbow": 124, "bend": [0, 1, 0], "tilt": 0}}
-      }
-    }
+ "key": "alternating_dumbbell_curl",
+ "name": "Alternating Dumbbell Curl",
+ "style": "muscle",
+ "primary": [
+  "biceps"
+ ],
+ "secondary": [
+  "forearms"
+ ],
+ "grip_fit": {
+  "r": 0.016,
+  "angles": {
+   "2": [
+    29.0,
+    37.0,
+    55.0
+   ],
+   "3": [
+    39.0,
+    49.0,
+    51.0
+   ],
+   "4": [
+    42.0,
+    25.0,
+    65.0
+   ],
+   "5": [
+    27.0,
+    11.0,
+    53.0
+   ],
+   "1": [
+    [
+     51.8,
+     22.2,
+     39.5
+    ],
+    0.0,
+    38.9
+   ]
   },
-  "research": "Two moments of the alternation: picture 1 left curled (elbow 124) with right hanging (elbow 13); picture 2 the reverse. Both upper arms elev 7, plane 56 (by the side, slightly forward), fold forward, palms up (axis +x left, -x right). Angles converted from the approved dumbbell_curl clip positions: down hand-pivot (0.039, 0.10, -0.306) -> 13 deg; top (0.011, 0.249, 0.209) -> 124 deg. S1 Marcolin 2018 (this exact exercise, range 123 +- 12 deg, trunk policed), S2 Kleiber 2015, S3 ACE (elbows by the sides). Standing rest feet. Facts: research/alternating_dumbbell_curl.json."
+  "c": [
+   0.03422,
+   0.10568,
+   0.00125
+  ],
+  "axis": [
+   -0.06744,
+   0.29604,
+   0.95279
+  ]
+ },
+ "props": {
+  "db_L": {
+   "type": "dumbbell",
+   "lead": true
+  },
+  "db_R": {
+   "type": "dumbbell",
+   "lead": true
+  }
+ },
+ "camera": {
+  "yaw": 25,
+  "pitch": 8,
+  "lens": 50,
+  "fill": 0.9,
+  "res": 768,
+  "still_res": 1024,
+  "samples": 16
+ },
+ "timing": {
+  "fps": 30,
+  "keys": [
+   [
+    0,
+    "start"
+   ],
+   [
+    1.0,
+    "end"
+   ],
+   [
+    1.15,
+    "end"
+   ],
+   [
+    2.5,
+    "start"
+   ],
+   [
+    2.6,
+    "start"
+   ],
+   [
+    3.6,
+    "other"
+   ],
+   [
+    3.75,
+    "other"
+   ],
+   [
+    5.1,
+    "start"
+   ],
+   [
+    5.2,
+    "start"
+   ]
+  ]
+ },
+ "effort": {
+  "start": [
+   0.0,
+   0.0
+  ],
+  "end": [
+   1.0,
+   0.0
+  ],
+  "other": [
+   0.0,
+   1.0
+  ]
+ },
+ "defaults": {
+  "root": {
+   "loc": [
+    0,
+    0.066,
+    0.976
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "feet": {
+   "L": {
+    "at": [
+     0.15,
+     0,
+     0.074
+    ],
+    "rot": [
+     0,
+     0,
+     14
+    ]
+   }
+  },
+  "knees": {
+   "L": [
+    0.33,
+    -1.0,
+    0.97
+   ]
+  },
+  "hands": {
+   "L": {
+    "lever": true,
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "bones": {
+   "clavicle.L": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "poses": {
+  "start": {
+   "lever": {
+    "at": [
+     0.34,
+     -0.1652,
+     0.8612
+    ],
+    "pivot": [
+     0.0,
+     -0.0213,
+     1.2001
+    ],
+    "pole": [
+     0.1736,
+     0.0469,
+     -0.9837
+    ],
+    "palm": 0
+   }
+  },
+  "end": {
+   "lever": {
+    "at": [
+     0.3,
+     -0.3402,
+     1.4598
+    ],
+    "pivot": [
+     0.0,
+     -0.0678,
+     1.2058
+    ],
+    "pole": [
+     0.1736,
+     0.217,
+     -0.9606
+    ],
+    "palm": 0,
+    "R": {
+     "at": [
+      0.34,
+      -0.1652,
+      0.8612
+     ],
+     "pivot": [
+      0.0,
+      -0.0213,
+      1.2001
+     ],
+     "pole": [
+      0.1736,
+      0.0469,
+      -0.9837
+     ],
+     "palm": 0
+    }
+   }
+  },
+  "other": {
+   "lever": {
+    "at": [
+     0.34,
+     -0.1652,
+     0.8612
+    ],
+    "pivot": [
+     0.0,
+     -0.0213,
+     1.2001
+    ],
+    "pole": [
+     0.1736,
+     0.0469,
+     -0.9837
+    ],
+    "palm": 0,
+    "R": {
+     "at": [
+      0.3,
+      -0.3402,
+      1.4598
+     ],
+     "pivot": [
+      0.0,
+      -0.0678,
+      1.2058
+     ],
+     "pole": [
+      0.1736,
+      0.217,
+      -0.9606
+     ],
+     "palm": 0
+    }
+   }
+  }
+ },
+ "env": {
+  "FA_TINT": "orange",
+  "FA_HULL_ON": "0",
+  "FA_FIBRE": ".0011",
+  "FA_BORDER": ".0026",
+  "FA_MIN_STROKE": "9",
+  "FA_EQ_STROKE": "5",
+  "FA_FORE": "1"
+ },
+ "leg_solver": "direct"
 }

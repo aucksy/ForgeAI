@@ -263,6 +263,13 @@ def curl_checks(rows, start, end, jump, up, down, bar=True, cloth=.022, sides="L
                 ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
 
 
+def alternate_checks(rows):
+    """one arm after the other (26 Dec 2026): the resting hand stays down, first the left, then the right; limits set before measuring"""
+    h = {s: np.array([r["hand_up_" + s] for r in rows]) for s in "LR"}; low = {s: h[s] - h[s].min() for s in "LR"}; both = float(np.minimum(low["L"], low["R"]).max()); a, b = int(h["L"].argmax()), int(h["R"].argmax()); up = {s: float(low[s].max()) for s in "LR"}
+    return [("one arm rests while the other works, both hands off their lowest place by at most (m)", both, both < .005), ("left arm first, then the right (frames of the tops)", (a, b), a < b),
+            ("both arms go equally high (m)", (round(up["L"], 4), round(up["R"], 4)), abs(up["L"] - up["R"]) < .003 and up["L"] > .4)]
+
+
 # ---- standing shoulder moves: raises to the side or the front, presses overhead (25 Dec 2026); the numbers come from curl_frame ----
 
 def shoulder_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR", cloth=.022):

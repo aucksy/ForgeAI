@@ -1454,6 +1454,8 @@ class Clip:
         for (t0, p0, *_), (t1, p1, *kd) in zip(keys, keys[1:]):
             if t0 <= sec <= t1:
                 u = ease((sec - t0) / (t1 - t0), kd[0] if kd else "smooth") if t1 > t0 else 0.0
+                if isinstance(lv[p0], list):   # [left, right] (alternating moves)
+                    return [x + (y - x) * u for x, y in zip(lv[p0], lv[p1])]
                 return lv[p0] + (lv[p1] - lv[p0]) * u
         return lv[keys[-1][1]]
 
@@ -1487,6 +1489,9 @@ class Clip:
             animated.append(self._lm_tube)   # the landmine tube turns with the bar
         finger_bones = [f"{b}.{s}" for b in R.FINGER_BONES for s in R.SIDES if f"{b}.{s}" in pb] if self._shapes else []
         self.ground_poses(cache)
+        if look.MUSCLE and any(isinstance(v, list) for v in (self.spec.get("effort") or {}).values()):
+            from . import character
+            look.split_effort(self.ch["body"], [p[0] for p in character.rest_positions(self.ch["body"])])
         for f in range(n):
             scene.frame_set(f)
             self.apply(self.pose_at(f / fps, keys, cache))
