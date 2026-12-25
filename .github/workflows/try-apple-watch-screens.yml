@@ -7,12 +7,14 @@ name: Apple Watch pictures
 # Part B (24 Dec 2026): the same job also builds the real watch app without the iPhone app around it (WatchAppCheck in
 # project.yml) and opens its live page one time. When it does not compile, the pictures are still taken and the job is red
 # at its end. This file never goes to main: apple-watch.yml gets the picture job.
+# A push to check/try/apple-watch-kit (scripts/ci/quick_check.py apple-watch-kit --to try) runs only the job `kit`, on Linux:
+# the tests of the shared rules, with no Mac. There a red test makes the run red.
 on:
   push:
-    branches: [lab/apple-watch-design, try/apple-watch-pictures]
+    branches: [lab/apple-watch-design, try/apple-watch-pictures, check/try/apple-watch-kit]
 
 concurrency:
-  group: apple-watch-screens
+  group: apple-watch-screens-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -53,11 +55,13 @@ jobs:
           {
             echo "Link tests: $said"
             grep -E "error: |failed \(" "$RUNNER_TEMP/test.log" | head -20 || true
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_REF_NAME" = check/try/apple-watch-kit ] && [ "$said" != green ]; then exit 1; fi
 
   pictures:
     name: pictures (3 watch sizes)
     needs: kit
+    if: ${{ github.ref_name != 'check/try/apple-watch-kit' }}
     runs-on: macos-26
     timeout-minutes: 40
     env:
@@ -196,6 +200,7 @@ jobs:
   # if the missing signature is the reason of a "no". An answer "no" is not red.
   talk-probe:
     name: talk-probe (do two simulated devices talk at all)
+    if: ${{ false }} # its answer is known since run 51682795733: the two devices talk
     runs-on: macos-26
     timeout-minutes: 115
     env:
