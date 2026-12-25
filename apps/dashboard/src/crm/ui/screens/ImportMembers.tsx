@@ -74,7 +74,6 @@ import { pastImports, planUndo } from '../../logic/undoImport';
 import { bestSheet, offerNext, readSheets, sheetKind, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
 import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
-import { t } from '../../lang/lang';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
