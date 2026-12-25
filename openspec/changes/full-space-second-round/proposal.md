@@ -2,7 +2,7 @@
 
 ## Owner summary
 
-Six small repairs after a fresh reader looked at R-1322 (the desk says that a gym's space is full). A check-in that waits for space can be taken back. New money goes at once after space is added, not after five minutes. A plan with nothing paid now cannot be sold two times. In a long list the small things no longer stand behind three big ones. A refused receipt keeps its true reason. No new screen and no new words. It costs nothing. No question for you.
+Six small repairs after a fresh reader looked at R-1322 (the desk says that a gym's space is full). A check-in that waits for space can be taken back. New money goes at once after space is added, not after five minutes. A plan with nothing paid now cannot be sold two times. In a long list the small things no longer stand behind three big ones. A refused receipt keeps its true reason. No new screen. One new line, for Undo on a device that is out of space. It costs nothing. No question for you.
 
 ### Who sees what
 

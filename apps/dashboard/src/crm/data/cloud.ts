@@ -405,6 +405,9 @@ export const STUCK_CANCEL_WORDS =
 export const NOT_KEPT_WORDS =
   "Nothing was saved: this device is out of space. Free up space, or try again when the internet is back.";
 
+/** The same for Undo of a check-in that waits on this device. */
+export const NOT_REMOVED_WORDS = 'This check-in was not removed: this device is out of space. Free up space and try again.'; // member-words
+
 /** Review nit: the server says the date is later than its today (this device's clock is ahead). */
 export const CLOCK_AHEAD_WORDS =
   "Not sent yet: its date is later than today on the internet, so this device's clock may be wrong. It goes by itself when that day comes, or an owner can send it with today's date.";
@@ -1423,9 +1426,11 @@ export class CloudCrmData implements CrmData {
           (i) => i.memberId === moneyFor && ((push(i) && !isReceiptCancel(i)) || (sale && i.kind === 'sale' && i.waitReason === GYM_FULL_WAITS_WORDS)),
         );
         await this.flushOutbox('look', moneyFor);
-        if (this.offlineSince !== null) throw new Error(OFFLINE_SAVE_WORDS);
+        const landed = twice.some((i) => !this.items.some((x) => x.id === i.id));
+        // Landed, and then the internet dropped: never "no internet", because then the same money is kept here to be sent again.
+        if (this.offlineSince !== null && !landed) throw new Error(OFFLINE_SAVE_WORDS);
         // Same rule as the in-memory push below: a save that got no answer just landed. Stop.
-        const lateSave = (hadPush && !this.items.some(push)) || twice.some((i) => !this.items.some((x) => x.id === i.id));
+        const lateSave = landed || (hadPush && !this.items.some(push));
         if (lateSave && !lateSaveIsSafe) {
           throw new Error(LATE_SAVE_WORDS);
         }
@@ -1720,7 +1725,7 @@ export class CloudCrmData implements CrmData {
         const it = this.items.find(
           (i) => i.kind === 'checkIn' && i.records.some((r) => r.k === 'visit' && (r.d as Visit).memberId === memberId && (r.d as Visit).visitedOn === day),
         );
-        if (it) await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== it.id) }));
+        if (it && !(await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== it.id) })))) throw new Error(NOT_REMOVED_WORDS);
         return it !== undefined;
       });
     let taken = false;

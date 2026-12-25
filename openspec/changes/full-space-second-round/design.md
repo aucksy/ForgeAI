@@ -19,6 +19,7 @@ All in `apps/dashboard/src/crm/data/cloud.ts`.
 | Two members' payments without an answer wait, space added, a new sheet for one of them | the waiting one is saved, the new one is not |
 | 8 new members wait, space full | round 1 asks 1 to 3, round 2 asks 4 to 6, round 3 asks 7, 8 and 1 |
 | Refused receipt, "Save as cancelled receipt", space full | the reason stays, the tap says that the space is full |
+| Undo of a waiting check-in, the device cannot write | "This check-in was not removed: this device is out of space. Free up space and try again."; it stays on the screen |
 | Space not full | one change: a plan with nothing paid is not sold while a payment of that member has no answer yet (with no internet it was so before) |
 
 Risk: money. Undo: this commit back.

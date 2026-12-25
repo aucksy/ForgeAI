@@ -25,6 +25,10 @@ When the server answers that a gym's space is full, the panel SHALL say so with 
 - **WHEN** online payments of two members got no answer and wait, and only the one of the member at the desk is sent just before new money is saved
 - **THEN** the new money is not saved, and the desk is told to look first
 
+#### Scenario: the internet drops while waiting payments are sent
+- **WHEN** a waiting payment of the member at the desk is saved, and the internet drops before the new money is saved
+- **THEN** the new money is not kept to send later, and the desk is told to look first
+
 #### Scenario: space is added
 - **WHEN** there is space again and the desk taps Refresh
 - **THEN** all that waited is saved, in order, each thing once
