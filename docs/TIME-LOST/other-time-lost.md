@@ -7,14 +7,26 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 ## 25 Dec 2026 (00:00 to 13:15 IST): Saturday's landing, two tests that met their time limit, main manager chat
 Counted on GitHub at 13:15: 79 red runs. 39 are quick checks (309 min together): they stop a paper or word fault before any phone starts, that is their job. 40 are other runs (1,520 min on the clock together). Faulty tests are in time-lost-to-faulty-tests.md (TF-312 to TF-319, TF-324).
 - WAIT, the biggest one: the Saturday batch landed at 12:50. Its first phone round (02:28) had three red groups: two old tests and one starved cloud Mac (TF-313, TF-314, TF-315). Its workout part then went red once more (TF-319) and ran again from 09:04 to about 11:57. No app bug in any of them.
-- PROCESS, main manager: the iPhone try-out part of lab/exercises-round (51723592944) met its 90-minute limit, 101 machine minutes of one Mac. The branch stood on the Saturday batch, so the plan counted all 42 iPhone tests of that batch as changed. No landing waited: the exercise tests themselves are green in 51724499731. Repair still to do (TF-396): the plan splits by number, or says that it is too much for one part.
+- PROCESS and a test tool, main manager: the iPhone try-out part of lab/exercises-round (51723592944) met its 90-minute limit, 101 machine minutes of one Mac. The branch stood on the Saturday batch, so the plan chose 14 iPhone tests, also some of that batch. The part "launch" alone used most of the time, because the test tool lost its own tap and tried again. No landing waited: the exercise tests themselves are green in 51724499731.
 - PROCESS, main manager: the same round held up to 27 of the 40 machines from 10:13 on. The landing and the evening panel waited behind it, and three full code runs were stopped to make room (51736650748, 51731360069, 51733759979).
 - PROCESS, Watch: the Apple signing try 51734105894 went red at its last step after 51 minutes on the clock, and its words hid the reason. The step prints the reason now; the second try 51742494510 is green. The watch builds 51732127904 (30 min) and 51738365649 (29 min) were red; Watch writes their causes.
 - PROCESS, main manager, 12:53 to 13:01: three pushes ran at the same time from this laptop, because I gave the line to nobody. My push was cut after 400 seconds; alone, the same push took 55 seconds.
 - PROCESS, main manager: one helper got three exercises and a long reading list, and used 214,000 tokens with no recipe. Two helpers with one job each then finished the bench press recipe and both other poses in 17 minutes.
 - RED ON PURPOSE, not lost time: tests that must fail before the repair is there (51680350306, 51680354329, 51652514310, 51689445909, 51689343834, 51689339467, 51686080342, 51728367720).
 - NOT LOOKED UP here: the other red runs of the Mobile, Watch, Admin and Websites chats. Each chat writes its own.
+- PROCESS, main manager, later the same day: the first Preview build of the exercise pictures (51767558046) stopped at its own rule, because it needs a green phone round of the same code first. I started it too early. No phone started.
 - Stops next time: a lab/ round starts only when the branch under it is on main; one name in the push line at a time; one exercise for one helper.
+
+## 25 Dec 2026: the Android watch and the Apple Watch, Watch Apps chat
+- No landing went red and nothing was released. All red runs were on test branches. Times are cloud minutes.
+- CLOUD, 9 min: the first start of watch build 51718127954. The public library server refused one machine three times; a new start was green (TF-397).
+- CLOUD, probably, 52 min of a Mac: the first signing of the Apple Watch app (51734105894) ended with an error that hid its reason. The second try (51742494510) was green. That Apple was only making the papers for the first time is likely, not proven (TF-395).
+- Faulty tests, 140 min: 51730986688 (TF-393, a day written by hand) and 51732127904, 51732131781, 51738365649 (TF-394, a guessed size; my first repair guessed again and cost the third run). They are in time-lost-to-faulty-tests.md.
+- PROCESS: ten quick checks went red on mistakes in my own changes, all repaired: 51683341357, 51683848962, 51690468644, 51691411137, 51715021395, 51717152315, 51717448787, 51718496832, 51728283835, 51728768758.
+- PROCESS, small: two pushes were refused at 13:05 and 13:14, because the branches did not hold the newest main. No run was started.
+- Red on purpose (new tests on the old code): 51686080342, 51689339467, 51689343834, 51689445909, 51731167306.
+- REAL BUG found in the pictures, not by a run: after a set, the watch said "Saved · Next set" under the long name of a new exercise. Changed in 52b8695f3, not tested in the cloud yet.
+- Stops next time: (1) a red signing step prints Apple's own reason, and a try asks again (da40da6aa); (2) a test compares with the real thing, not with a day or a size written by hand (6e7d69b2c, 02f85889d); (3) join main before a push to check/, not after the refusal.
 
 ## 25 Dec 2026: the gym panel package of the evening, Admin Panel and HQ chat
 - No landing waited and nothing went live with a fault. All red runs were on test branches. Times are IST.
