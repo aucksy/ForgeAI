@@ -247,7 +247,7 @@ def id_clash(ref, main_rows, pushed_rows, files):
     probs = tf.id_problems(pushed_rows, main_rows)
     if not probs:
         return None
-    return (f"prepush_fast: the push of {ref} is stopped: the fault log's numbers clash with main's.\n  "
+    return (f"prepush_fast: the push of {ref} is stopped: the fault log's numbers clash.\n  "
             + "\n  ".join(probs))
 
 

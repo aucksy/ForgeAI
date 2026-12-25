@@ -230,7 +230,7 @@ class IdClashesStopPushes(unittest.TestCase):
 
     def test_a_rebased_log_with_main_s_number_twice_stops(self):
         h = self.hold(self.MAIN + [self.B])
-        self.assertIn("the fault log's numbers clash with main's", h)
+        self.assertIn("the fault log's numbers clash", h)
         self.assertIn("TF-123 is used by 2 rows", h)
         self.assertIn("run python3 scripts/ci/test_faults.py renumber", h)
 
@@ -242,6 +242,10 @@ class IdClashesStopPushes(unittest.TestCase):
 
     def test_a_new_number_passes(self):
         self.assertIsNone(self.hold(self.MAIN + [dict(self.B, id="TF-124")]))
+
+    def test_a_run_in_two_rows_stops_the_push(self):
+        two = [dict(self.B, id="TF-124"), dict(self.B, id="TF-125", signature="another fault")]
+        self.assertIn("run 2 stands in 2 rows (TF-124, TF-125)", self.hold(self.MAIN + two))
 
     def test_a_push_that_does_not_change_the_log_passes(self):
         self.assertIsNone(self.hold([self.B], files=("README.md",)))
