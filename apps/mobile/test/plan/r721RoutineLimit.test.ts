@@ -68,6 +68,8 @@ const NAMED = new Set(
     'tracker/services/plansService.ts',
     'tracker/services/firstRoutineGuide.ts',
     'tracker/services/saveFirstRoutine.ts',
+    // R-1287: the save of a closed app, made with no card, as before (WorkoutRoutines.tsx made it until then).
+    'tracker/services/workoutFirstView.ts',
     'tracker/services/routineShare.ts',
     'tracker/services/gymPlansSync.ts',
     'tracker/services/gymWodSync.ts',

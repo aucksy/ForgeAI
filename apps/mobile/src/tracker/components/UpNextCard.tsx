@@ -89,7 +89,7 @@ export function UpNextCard({
             <PrimaryButton
               label={primary.label}
               icon={live ? 'clock' : 'dumbbell'}
-              loading={starting && primary.action === 'start'}
+              loading={starting && (primary.action === 'start' || primary.action === 'resume')}
               onPress={() => onAction(primary.action)}
               testID="up-next-card-action"
             />

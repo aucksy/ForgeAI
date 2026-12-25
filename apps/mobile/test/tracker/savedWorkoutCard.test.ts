@@ -62,7 +62,7 @@ describe('savedWorkoutCard', () => {
 
 describe('the card on the Workout tab', () => {
   it('sits right above Up next, opens the workout as Resume does, and is no notice', () => {
-    expect(src('app/(tabs)/workout.tsx')).toMatch(/<SavedWorkoutCard onOpen=\{goActive\} \/>\n\n {10}\{card\.kind !== 'none' \? \(\n {12}<UpNextCard/);
+    expect(src('app/(tabs)/workout.tsx')).toMatch(/<SavedWorkoutCard onOpen=\{goActive\} \/> : null\}\n\n[^\n]*\n {10}\{view\.upNext === 'grey' \? <Skeleton [^\n]*\n {10}\{view\.upNext === 'card' && card\.kind !== 'none' \? \(\n {12}<UpNextCard/);
     expect(src('lib/workoutNotices.ts')).not.toMatch(/savedWorkout/i);
   });
 

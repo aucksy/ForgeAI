@@ -33,6 +33,7 @@ type Pic = { id: string; name: string; catalogKey: string | null; mediaUri: stri
 
 export function NotSavedCard({
   active,
+  wait = false,
   refreshKey,
   onStartEmpty,
   onSaved,
@@ -41,6 +42,8 @@ export function NotSavedCard({
 }: {
   /** A workout (or an edit) is open: the card hides. */
   active: boolean;
+  /** R-1287: the routines are not on the page yet: this card comes with them, not before them. */
+  wait?: boolean;
   /** Read again when this changes (the tab's own refresh). */
   refreshKey: number;
   /** "Do it again": the tab's "Start empty workout" (it fills in the remembered exercises). */
@@ -86,7 +89,7 @@ export function NotSavedCard({
   useEffect(() => {
     onShows?.(shows);
   }, [shows, onShows]);
-  if (!shows || !remembered) return null;
+  if (!shows || wait || !remembered) return null;
 
   const { w, pics } = remembered;
   const more = pics.length - NOT_SAVED_PICTURES;

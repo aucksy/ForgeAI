@@ -92,7 +92,10 @@ describe('the days a week of a plan', () => {
   it('the Workout tab passes the own goal, else the goal of the plan', () => {
     const src = readFileSync(path.resolve(__dirname, '../../src/app/(tabs)/workout.tsx'), 'utf8');
     expect(src).toContain('weeklyGoal: weeklyGoal ?? planGoal');
-    expect(src).toContain('readWithRetry(readPlanGoal, retry)');
+    expect(src).toContain('const planGoal = data.goal ?? null;');
+    const reads = readFileSync(path.resolve(__dirname, '../../src/tracker/services/workoutFirstView.ts'), 'utf8');
+    expect(reads).toContain("goal: tried('workout/plan-goal-read', readPlanGoal)");
+    expect(reads).toContain('return await readWithRetry(read);');
   });
 });
 

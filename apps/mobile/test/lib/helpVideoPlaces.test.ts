@@ -102,7 +102,7 @@ describe('the workout row', () => {
       '{!active && bodySize && tidy ? helpVideo : null}',
       '<NotSavedCard',
     );
-    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={active} refreshKey={tick} />}');
+    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={active || opening != null} refreshKey={fresh} />}');
   });
   it('draws nothing until the count is known, and reads the "still coming" mark before the count', () => {
     expect(FIRST).toContain('useState<boolean | null>(null)');
