@@ -90,7 +90,8 @@ def remote_branches(git) -> list[tuple[str, str]]:
 
 def source_gaps(git, ref: str, branches: list[tuple[str, str]]) -> list[tuple[str, int]]:
     """(source branch, commits it has that `ref` lacks) for each branch `ref` was made from after main. A source is a
-    lower-ranked branch (rank()) that shares history with `ref` beyond main and moved on after that point."""
+    lower-ranked branch (rank()) that shares history with `ref` beyond main and moved on after that point. A check/
+    branch (F614) is never a source: it is a copy sent to be checked, and it stays behind with a red commit on it."""
     shas = dict(branches)
     if ref not in shas or "main" not in shas:
         return []
@@ -98,7 +99,7 @@ def source_gaps(git, ref: str, branches: list[tuple[str, str]]) -> list[tuple[st
     main_mb = git("merge-base", main, head)
     gaps = []
     for name, sha in branches:
-        if name in (ref, "main") or rank(name) >= rank(ref) or is_release(name):
+        if name in (ref, "main") or rank(name) >= rank(ref) or is_release(name) or name.startswith("check/"):
             continue
         try:
             mb = git("merge-base", sha, head)
@@ -211,7 +212,8 @@ def main(argv: list[str]) -> int:
     try:
         if "--pre-push" in argv:
             lines = sys.stdin.read()
-            code, text = pre_push(lines)
+            # F614: the shared hook says so when its own fetch, seconds ago, worked.
+            code, text = pre_push(lines, fetch=not os.environ.get("MU_MAIN_FETCHED"))
             if text:
                 print(text, file=sys.stderr)
             return code
