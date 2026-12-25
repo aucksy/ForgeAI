@@ -474,7 +474,7 @@ test('R-1267: another member after a lost answer, a session cancelled before, th
   expect(atSix()).toHaveLength(1);
   atSix()[0].cancelled = true;
   await book.getByRole('button', { name: 'Book', exact: true }).tap();
-  await expect(book.getByTestId('book-problem')).toContainText('Your first try was saved, and then it was cancelled on another device. Nothing is booked now. Tap "Book" to book again.');
+  await expect(book.getByTestId('book-problem')).toContainText('Your first try was saved, and then it was cancelled on another device. This class is not booked now. Tap "Book" to book it again.');
   await shot(page, 'r1267-phone-cancelled-between', false);
   expect(atSix()).toHaveLength(0);
   await book.getByRole('button', { name: 'Book', exact: true }).tap();

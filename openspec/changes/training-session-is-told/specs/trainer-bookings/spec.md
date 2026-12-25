@@ -43,5 +43,5 @@ After the desk books or cancels a session that has not started, the panel SHALL 
 #### Scenario: the first try was saved and cancelled before the second tap
 - **GIVEN** the answer of the first "Book" was lost, and another desk cancelled that booking
 - **WHEN** the desk taps "Book" again
-- **THEN** no message is offered; the sheet says that the first try was saved and then cancelled, and that nothing is booked now
+- **THEN** no message is offered; the sheet says that the first try was saved and then cancelled, and that this class is not booked now
 - **AND** one more tap on "Book" books the session
