@@ -51,7 +51,7 @@ import {
   type NearTry,
   type PhoneSays,
 } from './nearCheckIn';
-import { noteQaNear, qaNearAnswer, qaNearSpot, qaNearWaitMs } from './nearCheckInQa';
+import { noteQaNear, qaNearAnswer, qaNearPhone, qaNearSpot, qaNearWaitMs, takeQaNearNewDay } from './nearCheckInQa';
 import { sendOfferDatesAgain } from './offerActions';
 
 // ------------------------------------------------------------------ the seven kept values (this phone only)
@@ -294,6 +294,8 @@ async function readPhone(): Promise<void> {
 }
 
 async function phoneNow(): Promise<Pick<NearState, 'phone' | 'locationOn'>> {
+  const made = qaNearPhone();
+  if (made) return made;
   let phone: PhoneSays = 'no';
   let locationOn = false;
   try {
@@ -592,7 +594,8 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
   const slow = setTimeout(() => line('waiting'), LINE_MS);
   let sent: NearSent;
   try {
-    sent = qaNearAnswer(link.gymName, v.day) ?? await apiCheckInNear(v.key, v.code, Math.max(0, age) / 60_000);
+    const made = qaNearAnswer(link.gymName, v.day);
+    sent = made ? await made : await apiCheckInNear(v.key, v.code, Math.max(0, age) / 60_000);
   } catch (e) {
     console.warn('[ForgeErr] near check-in: the send', e);
     sent = { ok: false, error: { kind: 'other' } };
@@ -634,6 +637,10 @@ async function allAgain(): Promise<void> {
   await ready();
   if (!linkNow()) return;
   await readWho();
+  if (takeQaNearNewDay()) {
+    keepWaiting([]);
+    keepDay({ doneDay: null, saidDay: null, newest: null, planEnded: false });
+  }
   await readSpots();
   await sendWaiting();
   await step();
