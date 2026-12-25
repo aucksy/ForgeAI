@@ -19,7 +19,7 @@
 import { DragGrip } from './DragGrip';
 import { DragList } from './DragList';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -302,6 +302,7 @@ export function WorkoutRoutines({
   cardSize,
   onPickNext,
   onChanged,
+  helpVideo,
 }: {
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
   up: UpNextRef;
@@ -320,6 +321,8 @@ export function WorkoutRoutines({
   onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
+  /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
+  helpVideo?: ReactNode;
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
@@ -668,6 +671,7 @@ export function WorkoutRoutines({
     <View style={{ gap: space.lg }}>
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
       {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {!active && bodySize && !tidy ? helpVideo : null}
       {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
@@ -720,6 +724,7 @@ export function WorkoutRoutines({
       {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
       {buttons}
+      {!active && bodySize && tidy ? helpVideo : null}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
       <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />

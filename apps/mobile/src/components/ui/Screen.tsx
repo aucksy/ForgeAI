@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { fixedPageGaps, pinnedBarEnd, revealTargetY, screenEndRoom } from '@/lib/screenBottom';
+import { fixedPageGaps, keyboardCover, pinnedBarEnd, revealTargetY, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -47,6 +47,10 @@ export const REVEAL_WAIT_MS = 300;
 /** F438: how long after an opening every new page length checks again that the opened part shows. */
 export const REVEAL_WINDOW_MS = 1000;
 export const ScreenReveal = createContext<((node: View | null) => void) | null>(null);
+/**
+ * R-1156: the same for a part with a text box (useAboveKeyboard.ts): the page shows the whole part above the open keyboard.
+ */
+export const ScreenTypingReveal = createContext<((node: View | null) => void) | null>(null);
 
 /**
  * R-934: the bottom bar's height this page must keep clear itself (Android navigation bar, iPhone home indicator):
@@ -171,6 +175,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const offsetY = useRef(0);
   // The scrolling part's own height (its onLayout), for revealTargetY.
   const scrollH = useRef(0);
+  // R-1156: how much of this page the open iPhone keyboard covers, only while a part asked for room (revealTyping).
+  const keyboardOver = useRef(0);
   // F438 build find (21 Dec 2026, run 50686836291): the target is worked out in page terms (the box's place in the
   // page's content), so a check made while an earlier scroll is still moving asks for the same end point.
   const revealNow = useCallback((node: View) => {
@@ -181,7 +187,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
     node.measureLayout(
       inner as unknown as Parameters<View['measureLayout']>[0],
       (_x, y, _w, h) => {
-        const to = revealTargetY({ boxTop: y, boxBottom: y + h, viewHeight: scrollH.current, topCover: insets.top, margin: space.md, current: offsetY.current });
+        const to = revealTargetY({ boxTop: y, boxBottom: y + h, viewHeight: scrollH.current - keyboardOver.current, topCover: insets.top, margin: space.md, current: offsetY.current });
         if (to != null) scrollRef.current?.scrollTo({ y: to, animated: !reduced });
       },
       () => undefined,
@@ -210,6 +216,30 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   }, [runPendingReveal]);
   // R-1156: room for the iPhone keyboard; the box with the cursor stays above it. The clock strip covers the top.
   const typing = useTypingRoom(scrollRef, insets.top);
+  // R-1156: a part with a text box AND its button (useAboveKeyboard.ts) shows whole above the keyboard. On Android the page
+  // itself gets shorter (KeyboardRoom); on the iPhone useTypingRoom makes the room, and here only the covered part is measured.
+  // While the box has the cursor, every new page length looks again (a card can come in above it when the server answers);
+  // null ends that: the box let go of the cursor.
+  const revealTyping = useCallback((node: View | null) => {
+    if (!node) {
+      if (pendingReveal.current) pendingReveal.current.until = 0;
+      return;
+    }
+    const top = Platform.OS === 'ios' ? Keyboard.metrics()?.screenY : undefined;
+    if (top != null) {
+      frameRef.current?.measureInWindow((_x, y, _w, h) => {
+        keyboardOver.current = Keyboard.isVisible() ? keyboardCover({ pageBottom: y + h, keyboardTop: top }) : 0;
+      });
+    }
+    reveal(node);
+    if (pendingReveal.current) pendingReveal.current.until = Number.POSITIVE_INFINITY;
+  }, [reveal]);
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardOver.current = 0;
+    });
+    return () => sub.remove();
+  }, []);
 
   return (
     <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -219,6 +249,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           ref={scrollRef}
           onLayout={(e) => {
             scrollH.current = e.nativeEvent.layout.height;
+            runPendingReveal();
           }}
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
@@ -227,7 +258,8 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           scrollEventThrottle={32}
           onContentSizeChange={() => {
             runPendingReveal();
-            typing.onContentSizeChange?.();
+            // R-1156: while a part with its button is kept in sight, the box alone must not pull the page back.
+            if (pendingReveal.current?.until !== Number.POSITIVE_INFINITY) typing.onContentSizeChange?.();
           }}
           automaticallyAdjustKeyboardInsets={typing.automaticallyAdjustKeyboardInsets}
           showsVerticalScrollIndicator={false}
@@ -242,7 +274,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
           {header}
           {/* R-934: this scroll's own end room already clears the bar, so nothing inside adds it again (BubbleRoom). */}
           <ScreenBottomHeld.Provider value>
-            <ScreenReveal.Provider value={reveal}>{children}</ScreenReveal.Provider>
+            <ScreenReveal.Provider value={reveal}>
+              <ScreenTypingReveal.Provider value={revealTyping}>{children}</ScreenTypingReveal.Provider>
+            </ScreenReveal.Provider>
           </ScreenBottomHeld.Provider>
         </ScrollView>
       ) : (

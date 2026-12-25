@@ -204,20 +204,28 @@
       "evidence": "review.md (goldfish-critic 23 Dec 2026: 19 findings, all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the unit tests of groups B, C and D, in the same commits"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the commits named in this card, on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: Find my gym, the join, the desk answers on all three phones",
+      "feel_findings": [
+        {
+          "status": "fixed",
+          "fix": "R-1156, the commit that names it",
+          "what": "the keyboard covers the gym code box or its button",
+          "screen": "Gym tab"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165 and iPhone 51640519688, 51640526019 (same app code); pictures rel-r1131g-1 to -10, rel-r1131c-01 to -29, and the same names with ios-"
     },
     "G7_delivered": {
       "done": false,

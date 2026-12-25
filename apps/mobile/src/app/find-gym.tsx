@@ -46,6 +46,7 @@ import { checkStatus, findGyms, keepLooseProof, noteQaProof, qaFindAnswer, remem
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
@@ -550,6 +551,16 @@ export default function FindGymScreen() {
             </View>
             <Text style={small}>{FIND_GYM.noneSmall}</Text>
           </Card>
+        ) : null}
+
+        {/* R-1334: how to join, in Hindi; the card titled "Your number is not on the list" has its own words. */}
+        {formShown || step.kind === 'none' ? (
+          <HelpVideoRow
+            kind="join"
+            spot="find"
+            words={step.kind === 'none' && findNoneCard(from) !== 'list' && none.card === 'inGym' && link && notListed ? 'notOnList' : 'join'}
+            busy={wait}
+          />
         ) : null}
       </View>
       <BubbleRoom />

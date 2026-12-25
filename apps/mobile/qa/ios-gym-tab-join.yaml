@@ -12,7 +12,9 @@
 #     answer is "Verify your membership"; mship=notlisted (test builds only) shows the card of a number not on the list.
 #  6. She is in a gym now: Find my gym with the same number says "Your number is not on the list" and gives two ways on.
 #  7. A new phone that remembers a gym ("Verify later"): the Gym tab's card opens "Join <gym>" (S14); "Join a different
-#     gym", then steps 1 to 4 again: the code box opens over the remembered gym, above the keyboard (R-1156, picture 8a).
+#     gym", then steps 1 to 4 again: the code box opens over the remembered gym.
+# R-1334: the Hindi video rows on the way (made-up links, mettleup://qa-videos): the first page, the Workout tab, the Gym
+# tab, Find my gym, "Join <gym>", "Your number is not on the list", "My membership" (and NEGATIVE: no link, no row), Help.
 # Review point 1 (the page is never empty while it joins) is covered by verifyShows.test.ts, not here: the join is the
 # real one and ends in a moment, so no made-up answer can hold that page for a picture.
 # The number is made up, and no server is ever asked about it. The made-up sign-in stores no account, and a gym is
@@ -27,6 +29,33 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Get stronger every week$"
     timeout: 120000
+# R-1334: the Hindi video "how to join your gym" on the first page. The made-up links are kept on the phone, so the
+# page has the row from its first draw at the next start; a page never changes while it is on the screen.
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- launchApp:
+    stopApp: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-first"
+- takeScreenshot: ios-r1131g-00-first-page-video
 # The made-up answer: this account has a profile and no gym, so the app opens by itself.
 - openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
 # TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
@@ -63,6 +92,21 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Gym$"
     timeout: 60000
+# R-1334: the made-up video links; the workout video stands on the Workout tab before the first finished workout.
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-workout-tab"
+- takeScreenshot: ios-r1131g-0a-workout-video
 - openLink: "mettleup://qa-plan?find=none"
 # in-view: iOS's own question, in front of everything
 - tapOn:
@@ -79,6 +123,48 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-door"
+- takeScreenshot: ios-r1131g-0b-gym-tab-video
+# R-1156: a new member types a gym code in the Gym tab. The page itself brings the code box AND its button above the
+# keyboard: the picture comes before any scroll by hand.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-set-typing"
+- tapOn:
+    id: "join-gym-card-set-typing"
+# in-view: the code box takes the cursor as it opens
+- extendedWaitUntil:
+    visible: "^Gym code$"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0c-code-box-and-button
+# A code that is too short, sent with the button while the keyboard is open: the error line comes in between box and
+# button, and the button stays above the keyboard.
+- inputText: "AB"
+# in-view: the button, above the keyboard; under the keyboard this tap would press a letter
+- tapOn: "^Join with this code$"
+# in-view: the error line, right under the box
+- extendedWaitUntil:
+    visible: "^The code is 6 letters or numbers.*"
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0d-short-code-line
+- eraseText: 10
+# The keyboard closes (a tap on plain words). Picture 0e comes before any scroll: no empty space may stay at the page's end.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If your gym uses MettleUp.*"
+- tapOn: "^If your gym uses MettleUp.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1131g-0e-keyboard-closed
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -126,6 +212,10 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "find-gym-none-code"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-find"
 - takeScreenshot: ios-r1131g-1-which-gym
 # The made-up answer goes off; the page stays under the link. The number that she verified is kept.
 - openLink: "mettleup://qa-plan?find=off"
@@ -192,6 +282,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
+      FIND: "help-video-join-quiet"
+- takeScreenshot: ios-r1131g-2c-join-page-video
+- runFlow:
+    file: sub-see-id.yaml
+    env:
       FIND: "join-quiet-go"
 - tapOn:
     id: "join-quiet-go"
@@ -211,6 +306,10 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-verify"
 - takeScreenshot: ios-r1131g-3-not-on-the-list
 - runFlow:
     file: sub-see-id.yaml
@@ -330,7 +429,46 @@ appId: com.mettleup.app
       FIND: "membership-ask-desk"
 - assertNotVisible:
     id: "membership-verify"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-membership"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*What to do when your number is not on the list.*"
 - takeScreenshot: ios-r1131g-5-gym-tab-not-on-the-list
+# R-1334: NEGATIVE: with no link there is no row, and the card is as before.
+- openLink: "mettleup://qa-videos?join=0&workout=0"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# in-view: the parts are pinned under the page title. The membership card is on "My gym"; the tab opens on "Shop"
+- tapOn: "^My gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-ask-desk"
+- assertNotVisible:
+    id: "help-video-join-membership"
+- openLink: "mettleup://qa-videos?join=1&workout=1"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the link brings the app back
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
 - openLink: "mettleup://qa-plan?mship=off"
 # in-view: iOS's own question, in front of everything
 - tapOn:
@@ -388,12 +526,35 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "find-gym-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-find"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*What to do when your number is not on the list.*"
 - takeScreenshot: ios-r1131g-6-find-gym-in-a-gym
 - openLink: "mettleup://qa-plan?find=off"
 # in-view: iOS's own question, in front of everything
 - tapOn:
     text: "^Open$"
     optional: true
+# R-1334: both videos stay in Settings, "Help and feedback".
+- openLink: "mettleup://settings/feedback"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-workout-help"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "help-video-join-help"
+- takeScreenshot: ios-r1131g-6b-help-videos
 # ================================================================ 7. A new phone that remembers a gym
 - launchApp:
     clearState: true
@@ -564,23 +725,16 @@ appId: com.mettleup.app
       FIND: "find-gym-none-code"
 - tapOn:
     id: "find-gym-none-code"
-# R-1156: the picture comes before any scroll or tap: the page itself must bring the code box above the keyboard. The
-# checks after it do not prove that: on an iPhone Maestro calls a box under the keyboard "visible".
+# R-1156: the page itself brings the code box AND its button above the keyboard. The picture comes before any scroll or tap.
 # in-view: the code box takes the cursor as it opens
 - extendedWaitUntil:
     visible: "^Gym code$"
     timeout: 20000
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: ios-r1131g-8a-code-box-as-it-opens
-# R-1156: ONE tap and ONE try, on purpose. On the old app the box lay under the keyboard, so the tap at its place pressed
-# the keyboard and the code did not stand in the box: a second try hid it (run 51640519688: needed here, not in step 2).
-# It stands before the checks below, which may scroll the page.
-# in-view: the code box, seen right above
-- tapOn: "Gym code"
-- inputText: "${CODE}"
-# in-view: the code box, typed in right above
-- assertVisible: "^${CODE}$"
+- takeScreenshot: ios-r1131g-8a-code-box-and-button
+# in-view: the button under the box. On an iPhone this passes under the keyboard too: picture 8a and the tap below are the proof
+- assertVisible: "^Join with this code$"
 # The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
 - runFlow:
     file: sub-see.yaml
@@ -598,8 +752,36 @@ appId: com.mettleup.app
     env:
       FIND: "^Gym code$"
 - takeScreenshot: ios-r1131g-8-code-box-remembered-gym
-# The keyboard can cover "Join with this code" on an iPhone; its Go key does the same (JoinGymCard onSubmitEditing).
-- pressKey: Enter
+# R-1156: a tap on plain words closes the keyboard.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^If your gym uses MettleUp.*"
+- tapOn: "^If your gym uses MettleUp.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+# The keyboard opens a second time, and the page brings box and button above it again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: "${CODE}"
+- runFlow:
+    when:
+      notVisible: "^${CODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${CODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${CODE}$"
+# in-view: the button, tapped with the keyboard still open: under the keyboard this tap would press a letter (R-1156)
+- tapOn: "^Join with this code$"
 # in-view: the join screen opens at its top
 - extendedWaitUntil:
     visible:

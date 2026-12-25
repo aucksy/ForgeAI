@@ -170,7 +170,7 @@ describe('R-1156: the box stays in sight when the page changes under an open key
     expect(hook.slice(hook.indexOf("'keyboardDidShow'"), hook.indexOf("'keyboardDidHide'"))).toContain('show(false);');
     expect(hook).toContain('const onContentSizeChange = useCallback(() => show(true), [show]);');
     expect(hook).toContain('Math.max(0, y + h - keyboard.screenY)');
-    expect(code.get('components/ui/Screen.tsx')).toMatch(/runPendingReveal\(\);\s*typing\.onContentSizeChange\?\.\(\);/);
+    expect(code.get('components/ui/Screen.tsx')).toMatch(/runPendingReveal\(\);\s*if \(pendingReveal\.current\?\.until !== Number\.POSITIVE_INFINITY\) typing\.onContentSizeChange\?\.\(\);/);
     expect(code.get('components/ui/Screen.tsx')).toContain('typing.onScroll?.(e);');
   });
   it('one tap on a button works while the keyboard is open on the joined Gym tab', () => {

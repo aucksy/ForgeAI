@@ -32,6 +32,8 @@ import { getProfile } from '@/db/repos/userRepo';
 import { FEATURES, profileParts } from '@/lib/features';
 import { goBack } from '@/lib/goBack';
 import { navigateOnce } from '@/lib/guardedAction';
+import { HELP_VIDEOS_SETTINGS_LINE } from '@/lib/helpVideos';
+import { useHelpVideoLinks } from '@/lib/helpVideosStore';
 import { useLitSpots } from '@/lib/newDotsStore';
 import { onIphone } from '@/lib/onIphone';
 import { useUnits } from '@/lib/useUnits';
@@ -204,6 +206,8 @@ export default function SettingsScreen() {
     }, [readState]),
   );
 
+  // R-1334: the grey line under "Help and feedback" shows Hindi letters while a video is there.
+  const videos = useHelpVideoLinks();
   const plusAccess = useMemberAccess();
   const previous = PREVIOUS_FROM_CHOICES.find((c) => c.value === previousFrom) ?? PREVIOUS_FROM_CHOICES[0];
   const lines: Partial<Record<SettingsRowKey, string | null>> = {
@@ -228,6 +232,7 @@ export default function SettingsScreen() {
     widgets: widgetsLine(placed),
     watch: watchRowLine(watch),
     gymJoin: 'Type your gym’s code or scan its poster',
+    feedback: videos.join || videos.workout ? HELP_VIDEOS_SETTINGS_LINE : null,
     about: versionLine(Constants.expoConfig?.version),
   };
 
