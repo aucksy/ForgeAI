@@ -768,7 +768,7 @@ test.describe('R-1244: a member under 18', () => {
     const edit = page.getByRole('dialog');
     await see(edit.getByLabel(GUARDIAN));
     await expect(edit).toContainText('This member is under 18. Type the name when a parent or guardian agrees.');
-    await edit.getByLabel(GUARDIAN).scrollIntoViewIfNeeded();
+    await see(edit.getByLabel(GUARDIAN));
     await expectFitsPhone(page, 'in Edit member, under 18');
     await shot(page, 'r1244-03-old-member-calm-line', false);
     await edit.getByLabel('Notes (optional)').fill('Evening');
@@ -784,7 +784,7 @@ test.describe('R-1244: a member under 18', () => {
     await main.getByRole('button', { name: 'Edit', exact: true }).tap();
     await see(edit.getByLabel('Maata-pita ya guardian, jinhone haan kaha'));
     await expect(edit).toContainText('Jab maata-pita ya guardian haan kahein, tab unka naam likhein.');
-    await edit.getByLabel('Maata-pita ya guardian, jinhone haan kaha').scrollIntoViewIfNeeded();
+    await see(edit.getByLabel('Maata-pita ya guardian, jinhone haan kaha'));
     await expectFitsPhone(page, 'in Edit member, under 18, Hinglish');
     await shot(page, 'r1244-03-old-member-hinglish', false);
   });
