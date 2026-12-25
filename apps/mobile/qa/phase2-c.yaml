@@ -61,8 +61,11 @@ appId: com.mettleup.app
 - back
 # Audit Phase 4 (EX-01): search understands how people type — plurals and the muscle as a word
 # ("bicep curls" finds the curls) and no space ("benchpress" finds Barbell Bench Press).
+# Run 51795406522 (owner phone): a tap on the middle of the box puts the cursor INSIDE a long word ("stomach vac|uum"), and
+# eraseText then leaves its end. The box's own cross empties it whole.
+- tapOn:
+    id: "exercise-picker-list-clear-the-search"
 - tapOn: "Search exercises"
-- eraseText
 - inputText: " bicep curls"
 - hideKeyboard
 - extendedWaitUntil:
