@@ -71,4 +71,23 @@ class WatchR689Test {
     val sending = ui.copy(phase = LogPhase.SENDING)
     assertSame(sending, LogFlow.fromPhone(sending, e.copy(r = 12), "set-2"))
   }
+
+  /**
+   * R-1274, V18: MettleUp opens on the phone and sends its own numbers, two times: first the hint of the workout before,
+   * then the target. Nobody typed them. The reps that were turned on the watch stay, and the other box follows the phone.
+   */
+  @Test fun aTurnedNumberStaysWhenThePhoneSendsAnother() {
+    var ui = LogFlow.crown(LogFlow.tapReps(LogUi(), e, "set-2", 0L), e, "set-2", 2, 10L)
+    assertEquals(17, ui.reps)
+    val first = e.copy(r = 12)
+    ui = LogFlow.fromPhone(ui, first, "set-2")
+    assertEquals("the hint of the workout before", 17, LogMath.repsNow(ui, first, "set-2"))
+    val second = e.copy(w = 25.0, r = 14)
+    ui = LogFlow.fromPhone(ui, second, "set-2")
+    assertEquals("the target", 17, LogMath.repsNow(ui, second, "set-2"))
+    assertEquals("the weight was not turned", 25.0, LogMath.weight(ui, second, "set-2")!!, 1e-9)
+    // Only tapped, not turned: that box follows the phone.
+    val tapped = LogFlow.fromPhone(LogFlow.tapReps(LogUi(), e, "set-2", 0L), first, "set-2")
+    assertEquals("a tap alone", 12, LogMath.repsNow(tapped, first, "set-2"))
+  }
 }

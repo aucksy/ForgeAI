@@ -925,7 +925,7 @@ class WatchLayoutTest {
     assertEquals("Phone not connected", WatchCopy.PHONE_NOT_CONNECTED)
     assertEquals("Keep your phone near you with Bluetooth on.", WatchCopy.KEEP_PHONE_NEAR)
     assertEquals("Open MettleUp on your phone. Your rest timer shows up here.", WatchCopy.NOTHING_OPEN_HINT)
-    assertEquals("Turn on Alarms & reminders so your watch buzzes on time.", WatchCopy.REASON_ALARMS)
+    assertEquals("Turn on Alarms & reminders so the buzz is not late.", WatchCopy.REASON_ALARMS)
     assertEquals("Open settings", WatchCopy.OPEN_SETTINGS)
     assertEquals("Allow", WatchCopy.ALLOW)
     assertEquals("Not now", WatchCopy.NOT_NOW)

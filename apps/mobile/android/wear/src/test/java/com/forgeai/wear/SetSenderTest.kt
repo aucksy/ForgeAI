@@ -1111,4 +1111,18 @@ class SetSenderTest {
     assertEquals("\"Saved\" shows", clock, ui.savedAt)
     assertBoxes("new-2", 62.5, 8)
   }
+
+  /** R-1274, V18: the reps turned from 8 to 10, then MettleUp opens on the phone and names the same set with 9: Done saves 10. */
+  @Test
+  fun aTurnedNumberIsSentAfterTheAppOpened() {
+    phone.sets = benchSets()
+    phone.name()
+    dial(60.0, 10)
+    phone.set("bench-2").r = 9
+    phone.name()
+    phoneSpoke()
+    assertBoxes("bench-2", 60.0, 10)
+    doneWithEffort()
+    assertSentOnce("bench-2", 60.0, 10, 8.0)
+  }
 }

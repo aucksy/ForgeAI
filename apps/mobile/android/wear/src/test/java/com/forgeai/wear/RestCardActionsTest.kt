@@ -76,17 +76,40 @@ class RestCardActionsTest {
     val rest = WatchState.Rest(startedAt = now - 1_000L, endsAt = now + 60_000L, next = "Bench Press", done = done)
 
     RestAlerts.restStarted(ctx, rest)
-    assertEquals(listOf("Complete set", "+15 s", "Skip"), buttons(RestAlerts.LIVE_ID))
+    assertEquals(listOf("Complete set", "+15s", "Skip"), buttons(RestAlerts.LIVE_ID))
     tap("Complete set")
     assertEquals("the phone gets the row unchanged", listOf("/forge/act/done $done"), sent)
 
     RestAlerts.restStarted(ctx, rest.copy(done = ""))
-    assertEquals("an open row", listOf("+15 s", "Skip"), buttons(RestAlerts.LIVE_ID))
+    assertEquals("an open row", listOf("+15s", "Skip"), buttons(RestAlerts.LIVE_ID))
 
     RestAlerts.restOver(ctx, rest, done)
     assertNull("the rest card is gone", card(RestAlerts.LIVE_ID))
     assertNotNull("\"Rest over\" shows", card(RestAlerts.OVER_ID))
     assertEquals("\"Rest over\" has no button", emptyList<String>(), buttons(RestAlerts.OVER_ID))
+  }
+
+  /** R-1274, V13: three buttons, three pictures; only the small picture of the card is the MettleUp mark. */
+  @Test
+  fun eachButtonOfTheRestCardHasItsOwnPicture() {
+    val now = System.currentTimeMillis()
+    val row = """{"workout":1764400000001,"exKey":"bench","setKey":"s-2","values":"60|8","label":"Set 2"}"""
+    RestAlerts.restStarted(ctx, WatchState.Rest(startedAt = now - 1_000L, endsAt = now + 60_000L, next = "Bench Press", done = row))
+    val rest = card(RestAlerts.LIVE_ID)!!
+    val pictures = rest.actions.map { it.getIcon().resId }
+    assertEquals("three buttons", 3, pictures.size)
+    assertEquals("the small picture of the card", R.drawable.ic_stat_forge, rest.smallIcon.resId)
+    assertFalse("a button has the MettleUp mark: $pictures", R.drawable.ic_stat_forge in pictures)
+    assertEquals("the pictures differ: $pictures", 3, pictures.toSet().size)
+  }
+
+  /** R-1274, V13, still works: the middle button asks the phone for 15 seconds more. */
+  @Test
+  fun plusFifteenOnTheRestCardTellsThePhone() {
+    val now = System.currentTimeMillis()
+    RestAlerts.restStarted(ctx, WatchState.Rest(startedAt = now - 1_000L, endsAt = now + 60_000L, next = "Bench Press"))
+    tap("+15s")
+    assertEquals(listOf("/forge/act/add"), sent)
   }
 
   /** f378 "still works: rest card in the notification list": Skip tells the phone, and its answer ends the rest here. */
