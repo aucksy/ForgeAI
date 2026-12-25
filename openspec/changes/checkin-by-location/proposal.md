@@ -58,8 +58,8 @@ From 27 January 2027 Google wants a form from every Android app that asks for ex
 ### Other side
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
-| Owner saves the spot | Linked members | The sheet | In the app | At the next workout start |
-| Owner turns it off | Linked members | No more visits; the row goes away | In the app | The server refuses at once; the row goes at the next workout start or when the app asks the gym |
+| Owner saves the spot | Linked members | The sheet | In the app | At the first workout start after the phone has read the spot, at most 12 hours later |
+| Owner turns it off | Linked members | No more visits; the row goes away | In the app | The server refuses at once; the row goes when the phone reads the spot again, at most 12 hours later |
 | Member saves a workout done at the gym | Owner and desk | The visit, tag "Location", with the time the member was seen at the gym | Visits page; no alert, like the QR | 60 seconds after the save (target; the same as a QR visit) |
 | A member earns free days with days by location | Owner and desk | "Ready for reward" and the line with the number | The offer list, as today | At the next open of the list |
 | Same, plan ended | Member and desk | Member: "Your visit is saved. Your gym membership is not active today. Please see the desk." | A line in the app, once a day | 15 seconds |
@@ -115,11 +115,12 @@ Middle. Step 1 database (small) -> step 2 panel (small to middle) -> step 3 app 
 
 ## Gate
 - Lane: Full (member data, a new permission, visits)
-- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
+- Chat: 11d67284-c9be-4198-8f6c-df36abea49a8, ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: new work
 - Owner answers: 25 Dec 2026 18:37, all four (above).
-- Owner yes: "prioritize this build for the next release, not this one, but the next one" (25 Dec 2026 18:37)
-- Design board: open. Real cloud pictures of the build; the member app part lands only after his yes to them.
+- His build yes, used after the pictures: "prioritize this build for the next release, not this one, but the next one" (25 Dec 2026, 18:37 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- Pictures only: "1A 2wait 3A 4A 5A" (24 Dec 2026 09:19, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+- Design board: not yet: real cloud pictures from lab/r1208-design. The member app part lands only after his yes to them; until then only parts that show nothing are built (tasks 3.1, 3.2, 3.3, 3.5).
 - Critic review: first read NOT READY (review.md, 20 finds), second read NOT READY (review-2.md, 18 finds); all repaired on paper, 24 Dec 2026. Changed on 25 Dec after his answers; the third fresh read (19 finds, NOT READY) is in review-3.md; each find is answered there and repaired in the plan.
 - Preview: yes: it changes what a member sees and does in the Android app
 - Needs his own yes later: the live database step by name, the panel deploy, the app release

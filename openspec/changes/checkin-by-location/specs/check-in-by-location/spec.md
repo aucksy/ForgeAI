@@ -6,8 +6,12 @@
 The app SHALL ask for location only when the member's own gym has a spot that is on, the server says that it is for this member, and a workout has started. It SHALL show its own sheet before the phone's question.
 
 #### Scenario: the first workout after the gym set its spot
-- **WHEN** a linked member starts a workout and was never asked for this gym, also right after joining, verifying, or the owner's save
+- **WHEN** a linked member starts a workout and was never asked for this gym, also right after joining or verifying, and at most 12 hours after the owner's save
 - **THEN** the workout opens and its clock runs; 2 seconds later the sheet comes; "Continue" opens the phone's own question; on an iPhone the sheet has only "Continue", no × and no close by a tap beside it
+
+#### Scenario: the app asks the gym for its spot
+- **WHEN** a member opens the app 5 times and starts 2 workouts within 12 hours
+- **THEN** the app asks the gym for its spot one time, also when the gym has none; after 12 hours it asks one more time; after a join, a switch of gym, or the first time that the gym knows this member it asks at once; after a failed read, or when the phone's clock was set back, the next app start or workout start asks again
 
 #### Scenario: not now, or no
 - **WHEN** the member taps "Not now" or closes the sheet on Android, or says no to the phone's question
@@ -99,6 +103,18 @@ The app SHALL look at most two times for each started workout, only while it is 
 #### Scenario: still works: saving a workout
 - **WHEN** a member saves any workout, with or without internet, with location on, off or refused
 - **THEN** the save, the records and the summary page are as before, and the save never waits for the visit
+
+#### Scenario: still works: records of a saved workout
+- **WHEN** a member saves a workout with a new best, at the gym or not
+- **THEN** the same records are saved and shown as before; a visit by location adds and removes none
+
+#### Scenario: still works: streaks
+- **WHEN** a member saves a workout, and the visit is saved, refused or still waiting
+- **THEN** the weeks in a row count the saved workout as before; a visit alone never counts for them
+
+#### Scenario: still works: the watch
+- **WHEN** a member with a watch saves or discards a workout on the phone
+- **THEN** the watch hears "saved" or "not saved" as before, and does not wait for the visit
 
 #### Scenario: the server says no
 - **WHEN** the server refuses the visit

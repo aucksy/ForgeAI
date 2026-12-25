@@ -73,7 +73,8 @@ So the limit is 150 m, up to 250 m when the phone is unsure. The saved spot itse
 - This workout has no "near" look yet, this start has fewer than 2 finished looks, and no visit by location was sent and no `alreadyIn` came for the India day of this look.
 
 How it goes:
-- The spots are read again at each workout start (at most 4 seconds, else the kept copy) and in `checkGymNow`. So a member who has just joined or verified, and a spot that the owner has just saved, work at the next workout start.
+- **The spot is read at most once in 12 hours.** A good answer stays valid for 12 hours, also the answer "this gym has no spot". In that time nothing asks the gym, not a workout start and not `checkGymNow`. After it, the next of the two asks (at a workout start for at most 4 seconds, else the kept copy). A read that failed is not an answer, so the next one asks again. A clock that was set back makes the answer old.
+- **Read at once:** after a join, a leave or a switch of gym; when the person of the gym link signs in; and when the gym knows the member for the first time (verified, or added by the desk) and had said "no spot" before. So a member who has just joined or verified gets the sheet at the next workout start. A spot that the owner saves, moves or turns off reaches a phone with a valid answer within 12 hours; a visit after "off" is refused by the server at once.
 - First look: at once. Second look: only after "far" or "cannot tell", 10 minutes or more after the first one, at the first moment when the app is in front.
 - A look: `getLastKnownPositionAsync({maxAge: 30000, requiredAccuracy: 50})`; when that is not "near", `getCurrentPositionAsync({accuracy: High, mayShowUserSettingsDialog: false})` with our own limit of 12 seconds (the package has none). The `false` stops Android's own "turn on location" box.
 - **A "near" look is only kept** (`near_try`: the start time of the workout, the number of looks, the time of the "near" look). Nothing is sent and nothing is shown, except the row in the Gym tab.
@@ -147,7 +148,7 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 **Panel card**
 - Title: "Check-in by location"
 - No spot: "Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too."
-- Under it, always: "Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location."
+- Under it, always: "Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location."
 - Buttons: "Use this spot" (while it reads: "Finding this spot…"); "Paste it from Google Maps"
 - Under the button: "Stand inside your gym with your phone, then tap."
 - Paste box: label "Spot from Google Maps", hint "In Google Maps, hold your finger on your gym. Copy the two numbers and paste them here.", button "Next"
@@ -210,14 +211,46 @@ A waiting visit holds the gym's code and the time of the "near" look, for 48 hou
 - **Google Play, background location:** no form; the app has none.
 - **Apple, notes for the reviewer:** "Location is used only while a workout is open, to see if the member is at their own gym. The phone compares the position itself. The position is never sent or kept; only the visit (the gym and the time) is saved, together with the workout."
 
+## Who sees what
+The same as in proposal.md, with the place of each thing.
+| Who | Sees | Can do | Where it is decided |
+|---|---|---|---|
+| Member: linked, verified, 18 or over, the gym's spot is on, not asked yet | The sheet, 2 seconds after the first workout start | Continue; on Android also Not now | D6, D7 |
+| Member who allowed exact location | After the save one line on the summary page; a row with a switch in the Gym tab | Switch it off | D8 |
+| Member who said no, allowed it one time only, shares a rough location, or has location off | The row in the Gym tab with the reason | "Set up", "Open settings" or "Scan QR" | D7, Words |
+| Member in an offer that counts only the desk | The same, plus "For your workout offer, check in at the desk." | Go to the desk | D8 |
+| Member with no gym, not verified, under 18, a pass member, or whose gym has no spot or more than one branch | Nothing new | Desk or QR, as today | D2, D6, D14 |
+| Owner, no spot yet | The card "Check-in by location" in Settings | "Use this spot", or paste two numbers | D12 |
+| Owner, spot set | The gym's name, the day it was saved, the visits by location of 7 days, a map link | Set again, turn off, turn on | D12 |
+| Owner with more than one branch | The card with one sentence: for gyms with one branch for now | Nothing new | D14 |
+| Front desk | No card; the tag "Location" on a visit, "In by location" beside the member | "Check in" (the visit becomes the desk's), undo a visit | D3, D4, D13 |
+| Owner or desk, a member earned free days | "{n} of {total} days are by location only." beside "Give" | Give, or not | D2, Words |
+
+## Other side
+| Action | Who must know | What their screen shows | How told | How fast |
+|---|---|---|---|---|
+| The owner saves the spot, or turns it on | Linked members of that gym | The sheet, for a member who was not asked yet | In the app, no message | At the first workout start after the phone has read the spot: at most 12 hours later (D6) |
+| The owner turns the spot off | Linked members | No more visits; the row goes away | In the app, no message | The server refuses at once; the row goes when the phone reads the spot again, at most 12 hours later while the app is used (D6) |
+| A member saves a workout done at the gym | Owner and desk | The visit with the tag "Location" and the time of the look | The Visits page; no alert, like a QR visit | 60 seconds after the save (target, the same as a QR visit); with no internet when the app is next in front with internet, 48 hours at most |
+| A member discards the workout, or was not near | Nobody | The gym sees nothing | Not told | Never |
+| A member whose plan has ended saves a workout done at the gym | The member, and the desk | Member: "Your visit is saved. Your gym membership is not active today. Please see the desk." Desk: the visit | A line in the app, once; the Visits page | 15 seconds for the member |
+| A member earns free days, some by location only | Owner and desk | "Ready for reward" and the line with the number | The offer list, as today | When the list is opened next |
+| The desk taps "Check in" for a member who is in by location | The member | Nothing changes: the same day, counted once | Not told, as today | - |
+| The desk undoes a visit by location | The member | "Days at the gym this month" goes down | Not told, as today | When the Gym tab is opened next |
+
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Test that proves it |
 |---|---|---|---|
 | Visits with `source` 'app' | QR check-in (poster, old app, a number of two people) | still works: the QR check-in | 0015_qr_checkin.sql, 0048_security_fixes.sql, 0917_claim_any_plan.sql, not edited; the function does not change |
 | "Check in" in the Gym tab | the scanner | still works: "Check in" opens the scanner | the Gym tab flow, run again |
-| `_offer_give`, one new line | giving free days by hand, by itself, taking back | still works: free days | 0025_workout_offer.sql, not edited; new rows in the new SQL test |
+| `_offer_give`, one new line | giving free days by hand | still works: free days | 0025_workout_offer.sql, not edited; new rows in the new SQL test |
+| `_offer_give`, one new line | giving free days by itself | still works: giving free days by itself | 0025_workout_offer.sql, part 11 ("11 auto", "11 once"), not edited; the new SQL test: 0 days by location = given |
+| `_offer_give`, one new line | taking back free days | still works: taking back free days | 0025_workout_offer.sql, part 9 ("9 back", "9 desk regive"), not edited; the new SQL test: the owner gives after a take-back |
 | `owner_offers`, one more number | the offer list of the panel, old open pages | still works: free days | 0025_workout_offer.sql, not edited; an old page does not read the number |
-| `finish()` of a workout (called, not changed) | saving a workout, records, streaks, the watch | still works: saving a workout | the save flows, run again; nearCheckInRun.test.ts: the save is done before the visit is sent |
+| `finish()` of a workout (called, not changed) | saving a workout | still works: saving a workout | the save flows, run again; nearCheckInRun.test.ts: the save is done before the visit is sent |
+| `finish()` of a workout (called, not changed) | records | still works: records of a saved workout | test/db/finishReal.test.ts and test/tracker/recordStart.test.ts, not edited |
+| `finish()` of a workout (called, not changed) | streaks | still works: streaks | test/tracker/history.test.ts and test/tracker/phase3Numbers.test.ts, not edited |
+| `finish()` of a workout (called, not changed) | the watch | still works: the watch | test/tracker/watchWorkoutSaved.test.ts, not edited |
 | app/session/finish.tsx, one line | the summary page | still works: the summary page | a picture with and without the line |
 | `checkClaim` | workout code | still works: the workout code | claimMatch.test.ts, new rows |
 | Visit records | Losing the habit | still works: Losing the habit | attendance.test.ts, one new row |
@@ -246,8 +279,8 @@ Spot: the server table; the phone keeps a copy. Visit: the server record. Permis
 **The seven kept values** (settings table, this phone only, never in the backup):
 | Key | Holds | Ends |
 |---|---|---|
-| `near_spots` | code, gym name, lat, lng, when read | read anew at each workout start |
-| `near_owner` | member id of the gym link, the signed-in account | with the gym link |
+| `near_spots` | code, gym name, lat, lng, when read | read anew after 12 hours (D6); with the gym link |
+| `near_owner` | member id of the gym link, the signed-in account; after "Delete my account" the mark "nobody" | with the gym link; only a new join sets an owner after "nobody" |
 | `near_ask` | for this gym: not asked, yes, no; the day of the answer; the newest day on which the phone said yes; if the sheet came a second time | with the gym link |
 | `near_on` | the switch | with the gym link |
 | `near_try` | one workout: its start time, number of finished looks, time of the "near" look or none | the next workout start writes over it, after the look back of D6 |

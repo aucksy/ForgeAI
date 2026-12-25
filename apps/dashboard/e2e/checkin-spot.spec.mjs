@@ -23,7 +23,7 @@ const SPOT = { latitude: 19.076, longitude: 72.8777 };
 const NEAR = { source: 'app', how: 'near' };
 
 const NO_SPOT = `Set the spot of ${GYM} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.`;
-const ALWAYS = 'Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location.';
+const ALWAYS = 'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.';
 const BLOCKED = 'Your browser does not share its location with this page. Allow location for this page, then tap again. Or paste the spot from Google Maps.';
 const NOT_EXACT = 'This device cannot find the exact spot. Open this page on your phone, inside your gym, and tap again. Or paste the spot from Google Maps.';
 const BRANCHES = 'Check-in by location is for gyms with one branch for now. Members of your branches use the QR poster or the desk.';

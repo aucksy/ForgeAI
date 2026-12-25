@@ -218,7 +218,7 @@ export const ALL_HELP_ARTICLES = [
       'The visit shows in Visits after the save, with a "Location" tag. A workout that is not saved gives no visit. ' +
       'It counts for a workout offer, unless the offer counts the desk only. You see how many days are by location only. ' +
       'A home next door can count as a visit: tap "Undo" there. ' +
-      'It is for gyms with one branch for now. "Turn off" stops it.',
+      'A new or changed spot reaches phones within 12 hours. It is for gyms with one branch for now. "Turn off" stops it.',
     unreleased: 'app 0.88.0: F221, members need the app version that brings check-in by location, and database part 0208; delete this line in the panel deploy after both are out.',
   },
   {

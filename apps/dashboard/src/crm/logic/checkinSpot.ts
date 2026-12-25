@@ -18,7 +18,7 @@ export const CHECKIN_SPOT_WORDS = {
   noSpot:
     'Set the spot of {gym} once. After that, a member who works out at your gym and saves the workout in MettleUp is checked in automatically. Members can always use the QR poster too.',
   always:
-    'Members need the newest MettleUp app. These visits also count for a workout offer, and you see how many came by location.',
+    'Members need the newest MettleUp app. A new or changed spot reaches their phones within 12 hours. These visits also count for a workout offer, and you see how many came by location.',
   here: 'Use this spot',
   finding: 'Finding this spot…',
   paste: 'Paste it from Google Maps',
