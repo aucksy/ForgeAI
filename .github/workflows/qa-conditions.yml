@@ -140,7 +140,10 @@ jobs:
           if [ "$SIDE" = new ]; then CODE=$(( CODE + 900 )); NAME="${VERSION}-conditions"; fi
           echo "$SIDE: versionName $NAME, versionCode $CODE"
           chmod +x gradlew
-          bash ../../../scripts/ci/download_retry.sh ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PappVersionName="$NAME" -PappVersionCode="$CODE" --no-daemon --stacktrace
+          # R-1285: the previous release's tag may be older than this helper, so both sides take it from this run's commit.
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:scripts/ci/download_retry.sh" > "$RUNNER_TEMP/download_retry.sh"
+          bash "$RUNNER_TEMP/download_retry.sh" ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PappVersionName="$NAME" -PappVersionCode="$CODE" --no-daemon --stacktrace
           mkdir -p "$GITHUB_WORKSPACE/apk-out"
           cp "$(find app/build/outputs/apk/release -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/apk-out/qa-$SIDE.apk"
           ls -la "$GITHUB_WORKSPACE/apk-out"
