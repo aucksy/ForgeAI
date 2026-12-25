@@ -40,6 +40,7 @@ appId: com.mettleup.app
     timeout: 60000
 - takeScreenshot: rel-r801-02-next-start
 # The backdrop and the x are also called "Close": tap the button under "See your plan" (as uat-rel-r461-plus.yaml).
+# in-view: the button at the foot of a pop-up sheet over the page, it does not scroll
 - tapOn:
     text: "^Close$"
     below:
@@ -69,6 +70,7 @@ appId: com.mettleup.app
     visible: "^Your free month has 5 days left$"
     timeout: 30000
 - takeScreenshot: rel-r801-03-after-later
+# in-view: the button at the foot of a pop-up sheet over the page, it does not scroll
 - tapOn:
     text: "^Close$"
     below:
@@ -124,6 +126,7 @@ appId: com.mettleup.app
     visible: "^Your free month has ended$"
     timeout: 30000
 - takeScreenshot: rel-r801-05-after-summary
+# in-view: the button at the foot of a pop-up sheet over the page, it does not scroll
 - tapOn:
     text: "^Close$"
     below:

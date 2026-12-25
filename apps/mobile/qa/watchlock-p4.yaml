@@ -3,6 +3,11 @@
 appId: com.mettleup.app
 ---
 # R-801: the free month's pop-up waits for a main tab: leave P3's "Workout complete" first, then close it.
+- scrollUntilVisible:
+    element: "Workout complete"
+    direction: UP
+    timeout: 5000
+    optional: true
 - runFlow:
     when:
       visible: "Workout complete"

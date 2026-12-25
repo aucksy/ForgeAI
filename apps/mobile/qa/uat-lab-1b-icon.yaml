@@ -140,6 +140,8 @@ appId: com.mettleup.app
     timeout: 3000
 - launchApp:
     stopApp: false
+# removed-check: nothing is taken away. This is only the 8 s wait before the NEW check that the offer is not here;
+# the old check that the offer comes stands below, unchanged.
 - extendedWaitUntil:
     visible: "^Put ${BGYM} on your home screen$"
     timeout: 8000
