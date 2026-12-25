@@ -124,7 +124,7 @@ test('R-1204 proof: typed for one branch and not saved, then another branch is o
   await net.attach(page.context());
   await fixClock(page, NOW);
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'Start demo' })).toBeVisible();
+  await see(page.getByRole('button', { name: 'Start demo' }));
   await startOnlineGym(page, { gym: 'Shakti Gym' });
 
   // The second branch, made in Settings.
@@ -143,7 +143,7 @@ test('R-1204 proof: typed for one branch and not saved, then another branch is o
   const gym = (i) => net.servers[i].records.get('gym:gym')?.d ?? {};
   const openBranch = async (label) => {
     await branch.selectOption({ label });
-    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible({ timeout: 15_000 });
+    await see(page.getByRole('heading', { name: 'Today', exact: true }), { timeout: 15_000 });
     await go(page, '/settings');
     await see(upi, { timeout: 15_000 });
   };
