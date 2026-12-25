@@ -30,6 +30,10 @@ The app SHALL open the free month's pop-up only on a main tab, with no workout o
 - **WHEN** the member has seen the pop-up and opens the app again on the same day
 - **THEN** it does not open again
 
+#### Scenario: still works: "See your plan", which opens the plan page
+- **WHEN** the member taps "See your plan" on the pop-up
+- **THEN** the plan page opens as before
+
 #### Scenario: still works: a gym member, a new member, an iPhone, no internet
 - **WHEN** the member's gym plan is linked, or the free month has more than 5 days left, or the phone is an iPhone
 - **THEN** no free month's pop-up opens

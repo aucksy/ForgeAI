@@ -154,10 +154,10 @@ An offer that is on the screen already is not touched.
 |---|---|---|---|
 | Phone update pop-up, orange update line, "New in this version" card | Every member with an update waiting | still works: the app update comes first | `qa/uat-rel-r336-update.yaml` |
 | `src/components/WatchUpdatePrompt.tsx`, watch update pop-up | Members with a Wear OS watch | still works: the watch update | `test/tracker/watchUpdateCard.test.ts`, `test/tracker/r723WatchNews.test.ts` |
-| `src/shop/GymIconOffer.tsx`, gym icon offer | The notification question and the verify pop-up that follow it | still works: the first workout on the phone; still works: straight after a join | `test/shop/gymIconOffer.test.ts`, `test/shop/r1103NotifyAsk.test.ts`, `qa/uat-lab-1b-icon.yaml` |
+| `src/shop/GymIconOffer.tsx`, gym icon offer | the first workout on the phone; straight after a join (the notification question and the verify pop-up come after it) | still works: the first workout on the phone; still works: straight after a join | `test/shop/gymIconOffer.test.ts`, `test/shop/r1103NotifyAsk.test.ts`, `qa/uat-lab-1b-icon.yaml` |
 | The pinned gym icon | Settings, "Gym logo on my home screen" | still works: the gym logo from Settings | `qa/uat-rel-t74-gym-icon.yaml` |
-| `src/plan/PlanNotice.tsx`, the free month's pop-up | The plan page from "See your plan" | still works: shown once | `qa/uat-rel-r461-plus.yaml` |
-| The words "Your free month has ended" | The phone tests `uat-rel-r702-limit`, `uat-rel-r721-routines`, `uat-rel-f438b-routine`: the pop-up comes 4 seconds later there | still works: shown once | the three flows wait for the words before they go on |
+| `src/plan/PlanNotice.tsx`, the free month's pop-up | "See your plan", which opens the plan page | still works: "See your plan", which opens the plan page | `qa/uat-rel-r461-plus.yaml` |
+| The words "Your free month has ended" | none: only phone tests read them | none: no journey, only tests; the pop-up comes 4 seconds later there | `uat-rel-r702-limit`, `uat-rel-r721-routines`, `uat-rel-f438b-routine` wait for the words before they go on |
 
 ## Who sees what
 | Who | Before | After |
