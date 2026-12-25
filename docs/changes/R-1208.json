@@ -67,7 +67,9 @@
   "package-lock.json",
   "scripts/ci/apple_basics.py",
   "scripts/ci/approved-permissions.txt",
-  "scripts/ci/test_apple_basics.py"
+  "scripts/ci/test_apple_basics.py",
+  "apps/mobile/src/shop/nearCheckIn.ts",
+  "apps/mobile/test/shop/nearCheckIn.test.ts"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",
