@@ -61,7 +61,7 @@ class World(unittest.TestCase):
         self.put("apps/mobile/app.json", json.dumps({"expo": {"version": X}}))
         self.put("notes.txt", "Hello")
         self.asked, self.waited, self.git_asked = [], 0, []
-        self.fail = {}  # "METHOD path" -> errors, one for each request
+        self.errors_of = {}  # "METHOD path" -> errors, one for each request
         self.page = 200
         # Apple
         self.users = ["other@example.com", HIM.upper()]
@@ -93,7 +93,7 @@ class World(unittest.TestCase):
     # ---- the doubles
     def call(self, method, path, body=None, params=None):
         self.asked.append((method, path, body, params))
-        errors = self.fail.get(f"{method} {path.split('?')[0]}")
+        errors = self.errors_of.get(f"{method} {path.split('?')[0]}")
         if errors:
             e = errors.pop(0)
             if e == "arrives":  # Apple does it, and the answer gets lost
@@ -390,7 +390,7 @@ class First(World):
 
     def test_apple_refuses_the_app_name(self):
         self.bundle_ids = []
-        self.fail["POST /bundleIds"] = [apple_error(403, "This key may not do that")]
+        self.errors_of["POST /bundleIds"] = [apple_error(403, "This key may not do that")]
         code, out = self.first("try")
         self.assertEqual(code, 1)
         self.assertIn("This key may not do that", out)
@@ -398,24 +398,34 @@ class First(World):
 
     def test_the_answer_got_lost_but_the_name_was_made(self):
         self.bundle_ids = []
-        self.fail["POST /bundleIds"] = ["arrives"]
+        self.errors_of["POST /bundleIds"] = ["arrives"]
         self.assertEqual(self.first("try")[0], 0)
         self.assertEqual(len(self.sent("POST")), 1)
+
+    def test_the_app_name_is_made_but_not_shown(self):
+        class Behind(list):
+            def append(self, _):
+                pass
+        self.bundle_ids = Behind()
+        code, out = self.first()
+        self.assertEqual(code, 1, out)
+        # A re-run of this job starts the job `upload` too, and that one takes no re-run.
+        self.assertIn("does not show it. Start a new run, not a re-run.", out)
 
     # the tries
     def test_two_errors_and_then_an_answer(self):
         for e in (urllib.error.URLError("x"), apple_error(429), apple_error(503)):
             self.setUp()
-            self.fail["GET /users"] = [e, e]
+            self.errors_of["GET /users"] = [e, e]
             self.assertEqual(self.first()[0], 0)
             self.assertEqual(self.waited, 20)
 
     def test_three_errors_are_not_known(self):
-        self.fail["GET /users"] = [apple_error(500)] * 6
+        self.errors_of["GET /users"] = [apple_error(500)] * 6
         self.bad("not known: the users of the Apple team")
 
     def test_a_refusal_is_an_answer(self):
-        self.fail["GET /users"] = [apple_error(403, "no right")]
+        self.errors_of["GET /users"] = [apple_error(403, "no right")]
         code, out = self.first()
         self.assertEqual((code, self.waited), (1, 0))
         self.assertIn("no right", out)
@@ -518,7 +528,7 @@ class After(World):
 
     def test_no_mark_and_apple_does_not_switch_it_off(self):
         self.builds[-1]["attributes"]["buildAudienceType"] = None
-        self.fail[f"PATCH /builds/{self.bid}"] = [apple_error(409)]
+        self.errors_of[f"PATCH /builds/{self.bid}"] = [apple_error(409)]
         out = self.red("could NOT be switched off")
         self.assertNotIn("nobody can install it", out)
 

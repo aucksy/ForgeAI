@@ -401,7 +401,7 @@ def app_name():
         return
     if not make("/bundleIds", {"data": {"type": "bundleIds", "attributes": {
             "identifier": WATCH_ID, "name": APP_ID_NAME, "platform": "IOS"}}}, there):
-        raise Stop(f"Apple took the app name {WATCH_ID}, but does not show it. Start this job again.")
+        raise Stop(f"Apple took the app name {WATCH_ID}, but does not show it. Start a new run, not a re-run.")
     print("The app name was made.")
 
 
