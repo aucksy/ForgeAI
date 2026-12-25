@@ -33,7 +33,7 @@ New file `test/cloud/copyCounting.test.ts` (copy `FakeServer`, `phone`, `signIn`
 
 ## 4. Notes and map
 - [x] 4.1 `docs/system-map` rows F-phone-1521, 1522, 1511, 1021: one line each. `PROGRESS.md` waiting list and the What's new draft (member-words skill): "Your totals stay the same when you get your workouts back on a new phone." Correct D12's sentence in `openspec/changes/exercises-and-pictures/design.md` (or the archived spec): the account copy now knows the counting. Done: notes in LIVE-STATE.md, sources in features.json, PROGRESS.md; the member-words check of the draft line is still to do at the release.
-- [ ] 4.2 New `test/backup/copyCoverage.test.ts`: every column of `exercises`, `set_entries`, `exercise_prefs`, `workout_sessions`, `plan_exercises`, each with "account: kept" or "account: left out, because ...". Red when the database has a column that the list lacks.
+- [x] 4.2 New `test/backup/copyCoverage.test.ts`: every column of `exercises`, `set_entries`, `exercise_prefs`, `workout_sessions`, `plan_exercises`, each with "account: kept" or "account: left out, because ...". Red when the database has a column that the list lacks. Done: 3 tests green, one a real move between two phones; red proven by taking `machine_level` out of the list and by calling `rest_plan_sec` kept. Found: `set_entries.rest_sec` and `rest_plan_sec` are not in the account copy (no total depends on them); listed as left out.
 
 ## 5. Check and land
 - [ ] 5.1 Review by a fresh helper, high effort, with `design.md` D3 to D5 and the question: "Can the update of one phone change a total, a workout or a newer setting on another phone?" Fix every real find.
