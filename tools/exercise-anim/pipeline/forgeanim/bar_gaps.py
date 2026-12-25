@@ -477,7 +477,7 @@ def split_frame(P, F, part, leg, foot, joints, turn, weights, bench=()):
     more = {}
     if bench:
         gap = lambda Q: min(float(box(Q, *t).min()) for t in bench); r_ = np.setdiff1d(np.where(part["leg"])[0], foot["R"]); more = {"foot_bench": gap(P[foot["R"]]), "leg_bench": gap(P[r_]), "weight_bench": min(gap(weight_points(M)) for M in weights.values())}
-    f = P[foot["L"]]; more.update(low_L=float(f[:, 2].min()), mid_L=float(foot_mid(f)), heel_R=float(q[q[:, 1] > a[1]][:, 2].min(initial=9.)), front_R=float(q[q[:, 1] < a[1] - .08][:, 2].min(initial=9.)), ankle_y_L=float(A[1]), ankle_y_R=float(a[1]))
+    f = P[foot["L"]]; more.update(low_L=float(f[:, 2].min()), heel_R=float(q[q[:, 1] > a[1]][:, 2].min(initial=9.)), front_R=float(q[q[:, 1] < a[1] - .08][:, 2].min(initial=9.)), ankle_y_L=float(A[1]), ankle_y_R=float(a[1]))
     return {**more, "hips_level": float(abs(H[2] - h[2])), "hips_square": float(abs(H[1] - h[1])), "knee_L": ang(K - H, A - K), "knee_R": ang(k - h, a - k), "knee_floor": float(low[:, 2].min()), "ball_R": float(q[:, 2].min()), "back_mid": y,
             "knee_toes": float(P[foot["L"]][:, 1].min() - K[1]), "shin_fwd": float(np.degrees(np.arctan2(-w[1], w[2]))), "back_side": float(abs(k[0] - h[0] - (a[0] - h[0]) * np.linalg.norm(k - h) / (np.linalg.norm(k - h) + np.linalg.norm(a - k)))),
             "pitch": float(turn[2]), "back_ankle": float(-lean - turn[2]), "between": float((H[1] - A[1]) / (y - A[1])), "legs_apart": float(min(np.linalg.norm(V[i:i + 300, None] - U[None], axis=2).min() for i in range(0, len(V), 300))),
@@ -510,8 +510,8 @@ def split_checks(rows, start, end, jump, up, down, move):
 
 
 def stands(rows, s, ref):
-    """is the foot s ("L" / "R") on the floor where it stands in the frame ref? one answer for each frame"""
-    low, mid = ("low_L", "mid_L") if s == "L" else ("ball_R", "back_mid")
+    """is the foot s ("L" / "R") on the floor where it stands in the frame ref? one answer for each frame. The left foot lands on its heel and rolls down: its lowest point runs from heel to ball, so its ankle tells the place"""
+    low, mid = ("low_L", "ankle_y_L") if s == "L" else ("ball_R", "back_mid")
     return [abs(r[low] - ref[low]) < .002 and abs(r[mid] - ref[mid]) < .03 for r in rows]
 
 
@@ -524,11 +524,13 @@ def lunge_checks(rows, start, end, jump, up, down, move):
     while j < len(rows) - 1 and far[j + 1]:
         j += 1
     down_ = rows[i:j + 1]; C = split_checks(down_, 0, end - i, jump, up, down, move); every = {n: (n, v, ok) for n, v, ok in split_checks(rows, start, end, jump, up, down, move)}
-    ALL = ("hips level", "hips square", "trunk nearly", "front: knee", "arms", "weights", "plates", "lower legs", "arm pressed", "forearm", "calf", "belly", "deepest") + (("front: skin",) if s == "R" else ("back: ball", "back: the ball"))
+    ALL = ("hips level", "hips square", "trunk nearly", "arms", "weights", "plates", "lower legs", "arm pressed", "forearm", "calf", "belly", "deepest") + (("front: skin", "front: knee") if s == "R" else ("back: ball", "back: the ball"))
     C = [every[c[0]] if c[0].startswith(ALL) and "at the bottom" not in c[0] else c for c in C]; two = lambda R_, k: (round(min(r[k] for r in R_), 4), round(max(r[k] for r in R_), 4)); A, Z = rows[start], rows[end]; H = Z["hip_z"] + (down_[0]["hip_z"] - Z["hip_z"]) * .67
     if s == "L":   # it lands on the heel: the ball of the foot follows at once
+        span = lambda k, R_: max(r[k] for r in R_) - min(r[k] for r in R_); v = span("ankle_y_R", [r for r in rows if r["pitch"] < 15]), span("back_mid", [r for r in rows if r["pitch"] >= 15])   # flat, the lowest point is anywhere under the sole
+        C = [(c[0], max(v), max(v) < Q.get("slide", .03)) if c[0].startswith("back: the ball") else c for c in C]
         v = two([r for r in down_ if r["hip_z"] < H], "ball"); C = [(c[0] + ", from the first third of the way down", v, -.004 < v[0] and v[1] < .002) if c[0].startswith("front: skin of the ball") else c for c in C]
-    low = "low_L" if s == "L" else "ball_R"; mid = "mid_L" if s == "L" else "back_mid"; start_ = [r for r, n in zip(rows, near) if n]; air = [r for r, n, f in zip(rows, near, far) if not n and not f]; ank = "ankle_y_" + s; flat = [A[k] for k in ("heel", "ball", "heel_R", "front_R")]; over = A["ankle_y_L"] - A["hip_y"]; n = len(rows) / 30; high = max(r[low] for r in rows)
+    low = "low_L" if s == "L" else "ball_R"; mid = "ankle_y_L" if s == "L" else "back_mid"; start_ = [r for r, n in zip(rows, near) if n]; air = [r for r, n, f in zip(rows, near, far) if not n and not f]; ank = "ankle_y_" + s; flat = [A[k] for k in ("heel", "ball", "heel_R", "front_R")]; over = A["ankle_y_L"] - A["hip_y"]; n = len(rows) / 30; high = max(r[low] for r in rows)
     slide = max(max(r[mid] for r in R_) - min(r[mid] for r in R_) for R_ in (start_, down_)); other = "R" if s == "L" else "L"; o_ = "ball_R" if s == "L" else "ball"
     return C + [("standing: both feet flat on the floor, skin least / most (m)", (round(min(flat), 4), round(max(flat), 4)), -.004 < min(flat) and max(flat) < .002), ("standing: feet side by side, one in front of the other at most (m)", abs(A["ankle_y_L"] - A["ankle_y_R"]), abs(A["ankle_y_L"] - A["ankle_y_R"]) < .02),
                 ("standing: knee bend left, right (deg)", (round(A["knee_L"], 1), round(A["knee_R"], 1)), Q["stand"][0] < min(A["knee_L"], A["knee_R"]) and max(A["knee_L"], A["knee_R"]) < Q["stand"][1]), ("standing: hips in front of the ankles (m)", over, Q["over"][0] < over < Q["over"][1]),
