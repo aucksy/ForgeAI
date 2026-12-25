@@ -173,6 +173,11 @@ begin
   checks := checks + 2;
   fails := fails || pg_temp.t205_is('7on', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '6 1 30');
   fails := fails || pg_temp.t205_is('7online', pg_temp.t205_line(dp, ma), 'Your gym changed your diet plan: Lean bulk 2. Tap to see your meals.');
+  -- The same, but the 30 minutes are over: at once.
+  perform pg_temp.t205_older(dp, interval '31 minutes');
+  update public.gym_diet_plans set assign = '{"memberIds":["r-bina"],"planIds":[]}' where plan_id = dp;
+  update public.gym_diet_plans set assign = '{"memberIds":["r-asha","r-bina"],"planIds":[]}' where plan_id = dp;
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7over', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '6 1 0');
   -- A new name alone: no new pop-up, and the ones that wait say the new name.
   update public.gym_diet_plans set title = 'Lean bulk 3' where plan_id = dp;
   checks := checks + 1; fails := fails || pg_temp.t205_is('7name', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_line(dp, ma) || ' ' || pg_temp.t205_line(dp, mb),
