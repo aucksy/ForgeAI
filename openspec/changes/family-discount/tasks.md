@@ -54,7 +54,7 @@ desk-small-2 (D36, tasks 36.1 to 36.4) plans the same hiding in another way. Onl
 ## 4. Words, help and records
 
 - [x] 4.1 src/crm/logic/whatsNew.ts: the entry `pending-family-discount`, first in `ADMIN_NEWS_PENDING`, with the two lines of the design. test/crm/whatsNew.test.ts: the same id, first in the list of waiting ids. It moves to `ADMIN_NEWS` in the commit of the deploy. Proof: that file. (built, not run)
-- [ ] 4.2 deploy/panel/helpArticles.js: the new article of the design, after `plans-and-prices`. deploy/panel/helpArticles.test.mjs: `MAX_TOTAL_CHARS` goes up by 700 from what origin/main has, with a comment that names this change. Proof: that test and deploy/hq/english.test.mjs.
+- [x] 4.2 deploy/panel/helpArticles.js: the new article of the design, after `plans-and-prices`. deploy/panel/helpArticles.test.mjs: `MAX_TOTAL_CHARS` goes up by 700 from what origin/main has, with a comment that names this change. Proof: that test and deploy/hq/english.test.mjs.
 - [ ] 4.3 docs/system-map: the rows F-panel-707, F-panel-1112, F-panel-406, F-panel-1110, F-panel-726 and F-panel-808 say how it works now, and the two new screen files and logic/familyDiscount.ts join the map. docs/OWNER-INBOX.md row F314. Proof: the diff.
 
 ## 5. Going live

@@ -13,7 +13,8 @@ const MAX_WORDS = 120;
 // The whole library goes into one cached prompt (help.js): keep it under this many characters.
 // Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
-const MAX_TOTAL_CHARS = 46500;
+// Raised 46,500 -> 47,200 (R-1209, 25 Dec 2026): the family discount is a new thing on Plans and has its own article.
+const MAX_TOTAL_CHARS = 47200;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 

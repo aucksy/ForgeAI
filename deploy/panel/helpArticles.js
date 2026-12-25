@@ -268,6 +268,17 @@ export const ALL_HELP_ARTICLES = [
     screens: ['apps/dashboard/src/crm/ui/screens/Plans.tsx'],
   },
   {
+    id: 'family-discount',
+    who: 'owner',
+    title: 'Give a discount to families',
+    text:
+      'Open Plans. Under your plans, "Family discount" sets one discount for families: a percent or an amount in rupees. ' +
+      'When you sell or renew a gym plan, tap "Family discount" on the Payment step and pick the family member who is on your list. ' +
+      'It is not taken off the joining fee or a PT plan. ' +
+      'For a request from the app, "Approve" uses the plan price. For a family discount, sell with "Renew" instead, and the request closes by itself. ' +
+      'To end the discount, pick "Off" on Plans.',
+  },
+  {
     id: 'send-messages-to-members',
     who: 'owner',
     title: 'Send a message or offer to members',
