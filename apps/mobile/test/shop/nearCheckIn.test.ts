@@ -23,6 +23,7 @@ import {
   type NearAsk,
   type NearSpot,
 } from '@/shop/nearCheckIn';
+import { noteQaNear, qaNearAnswer, qaNearLine, qaNearSpot, qaNearWaitMs, setQaNear } from '@/shop/nearCheckInQa';
 
 const SPOT: NearSpot = { code: 'AB23CD', gymName: 'Iron Temple', lat: 19.076, lng: 72.8777 };
 /** Metres to the north of the spot, as degrees. */
@@ -388,5 +389,49 @@ describe('the desk-only line (D8)', () => {
     ['the consent of another member', offer(), { ...consent, memberId: 'm2' }],
   ])('nothing: %s', (_name, o, c) => {
     expect(deskOnlyLine(o, c, TODAY, 'm1')).toBeNull();
+  });
+});
+
+describe('the switches of a test build (3.11, D10)', () => {
+  const LINK = { near: '19.0760, 72.8777', nearanswer: 'planended', nearwait: '5' };
+  const all = () => [qaNearSpot('AB23CD', 'Iron Temple'), qaNearAnswer('Iron Temple', '2026-12-28'), qaNearWaitMs(), qaNearLine()];
+
+  it('not a test build: nothing changes, an older value goes, and a pretended place is refused', async () => {
+    expect(await setQaNear(LINK, true)).toBe(true);
+    noteQaNear(fix(84, 23), [SPOT], 'near', true);
+    expect(all()).toEqual([
+      SPOT,
+      { ok: true, data: { ok: true, alreadyIn: false, gymName: 'Iron Temple', day: '2026-12-28', planOk: false } },
+      5000,
+      'Test build: 84 m away, error 23 m, near',
+    ]);
+    expect(await setQaNear(LINK, false)).toBe(false);
+    expect(all()).toEqual([null, null, null, null]);
+    noteQaNear(fix(84, 23), [SPOT], 'near', false);
+    expect(qaNearLine()).toBeNull();
+    expect(nearAnswer(fix(10, 5, true), [SPOT], false).answer).toBe('unsure');
+  });
+
+  it.each([
+    ['one number', { near: '19.0760' }],
+    ['a word', { near: 'gym' }],
+    ['not on the earth', { near: '119.0760,72.8777' }],
+    ['an unknown answer', { nearanswer: 'yes' }],
+    ['no wait', { nearwait: '0' }],
+    ['a wait that is no number', { nearwait: 'soon' }],
+  ])('a word that it does not know changes nothing: %s', async (_name, p) => {
+    await setQaNear({}, false);
+    expect(await setQaNear(p, true)).toBe(false);
+    expect(all()).toEqual([null, null, null, null]);
+  });
+
+  it('the line of the row: the nearest spot, no error, no position', async () => {
+    await setQaNear(LINK, true);
+    const other: NearSpot = { ...SPOT, code: 'ZZ99ZZ', lat: north(5000) };
+    noteQaNear(fix(4000, null), [SPOT, other], 'unsure', true);
+    expect(qaNearLine()).toBe('Test build: 1000 m away, error unknown, cannot tell');
+    noteQaNear(null, [SPOT], 'unsure', true);
+    expect(qaNearLine()).toBe('Test build: no position, cannot tell');
+    await setQaNear({}, false);
   });
 });
