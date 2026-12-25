@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom';
 
 import type { GymBrand } from '@forgeai/theme';
 
-import { savePage } from '../../gympage/api';
+import { getPage, savePage } from '../../gympage/api';
 import { draftFrom, pageAddress, pageLive, saveErrorOf, savePayload, thrownWords, type SavedPage } from '../../gympage/logic';
 import { useJoinPayOn, usePagesOpen } from '../../gympage/pagesOpen';
 import { rememberPage, useWebPage } from '../../gympage/pageState';
@@ -277,10 +277,13 @@ function PagePart({ ownerKey, gymId, page, notNow, onSaid }: { ownerKey: string;
     setBusy(true);
     setProblem(null);
     try {
-      const r = await savePage(ownerKey, savePayload({ ...draftFrom(page, gymInfo), published: false }, page));
+      // Only "published" changes here: everything else is saved as the newest page has it (R-1205).
+      const newest = (await getPage(ownerKey))?.page;
+      if (!newest) throw new Error('no answer for the web page');
+      const r = await savePage(ownerKey, savePayload({ ...draftFrom(newest, gymInfo), published: false }, newest));
       if ('error' in r) {
         console.warn('[web page] the gym server refused turning the page off:', r.error);
-        setProblem(saveErrorOf(r.error, page.slug).words);
+        setProblem(saveErrorOf(r.error, newest.slug).words);
         return;
       }
       rememberPage(ownerKey, { page: r.page, canEdit: true });

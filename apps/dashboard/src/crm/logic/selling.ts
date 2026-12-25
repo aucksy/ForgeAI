@@ -14,13 +14,14 @@
  * Anything the form decides now lives here.
  */
 
-import type { DateISO, Membership, Paise, Payment, Plan } from '../types';
+import type { DateISO, Member, Membership, Paise, Payment, Plan } from '../types';
 import { addDays, diffDays, formatDay } from './dates';
 import { coverageEndsOn, endDateForPlan, nextTermStart } from './membership';
 import { formatINR } from './money';
 import { EARLIEST_DATE } from '../data/adapter';
 import { MIN_TERM_DAYS } from './businessGrowth';
 import { gymPlansOnly, isPtMembership, isPtPlan } from './pt';
+import { t } from '../lang/lang';
 import { DESK_BACKDATE_DAYS, priceProblem, receiptDateProblem } from './receiptRules';
 
 export interface SaleDefaults {
@@ -205,12 +206,6 @@ export interface SaleInput {
 }
 
 /**
- * Validate a sale before it is written. Returns the first problem, or null.
- *
- * `overlapsExisting` is the one that matters: a term that starts on or before the
- * end of existing cover would be sold on top of time the member already owns.
- */
-/**
  * The Discount box in paise (R-978 parity row 17, the live maths moved here so it is tested): rupees as typed
  * (`typed` in paise), or a percent of the price (`typed` = paise of "percent x 100", the rupee box's parse), rounded
  * DOWN to whole rupees. PURE.
@@ -218,6 +213,40 @@ export interface SaleInput {
 export function discountPaise(baseP: Paise, typed: Paise, percent: boolean): Paise {
   return percent ? Math.floor((baseP * (typed / 100)) / 100 / 100) * 100 : typed;
 }
+
+/**
+ * R-1207 (D38): more off than the plan costs. `typed` is what discountPaise gets (paise, or percent x 100). A discount
+ * as big as the price, and 100%, are right: the plan is free. PURE.
+ */
+export function discountTooHigh(baseP: Paise, typed: Paise, percent: boolean): boolean {
+  return percent ? typed > 10_000 : typed > baseP;
+}
+
+/** One rule, one text: while the desk types (useSale) and before the save (validateSale). */
+export const discountTooHighWords = (priceP: Paise): string =>
+  t('The discount cannot be more than the plan price of {price}.', { price: formatINR(priceP) });
+export const overPaidWords = (): string => t('Amount received is more than the total.');
+
+/**
+ * The front desk may not lower the joining fee of someone with no plan here yet, exactly as the server (0019); a
+ * renewal may skip it. The words for the Joining fee box, or null.
+ */
+export function joiningFeeProblem(
+  role: 'owner' | 'staff',
+  hasPlans: boolean,
+  joiningFeeP: Paise,
+  listJoiningFeeP: Paise | null | undefined,
+): string | null {
+  if (role !== 'staff' || hasPlans || listJoiningFeeP == null || joiningFeeP >= listJoiningFeeP) return null;
+  return t('The joining fee for a new member is {fee}. Only the owner can remove it.', { fee: formatINR(listJoiningFeeP) });
+}
+
+/**
+ * Validate a sale before it is written. Returns the first problem, or null.
+ *
+ * `overlapsExisting` is the one that matters: a term that starts on or before the
+ * end of existing cover would be sold on top of time the member already owns.
+ */
 
 export function validateSale(
   input: SaleInput,
@@ -247,18 +276,13 @@ export function validateSale(
 
   // R-893: no desk discount limit (owner, 4 Dec 2026); a discount is never more than the plan price.
   if (input.listPriceP != null && input.priceP < 0) {
-    return { field: 'priceP', message: `The discount cannot be more than the plan price of ${formatINR(input.listPriceP)}.` };
+    return { field: 'priceP', message: discountTooHighWords(input.listPriceP) };
   }
   if (input.discountReason !== undefined && input.listPriceP != null && input.priceP < input.listPriceP && !(input.discountReason ?? '').trim()) {
     return { field: 'discountReason', message: 'Pick a reason for the discount.' };
   }
-  // Only for someone with no plan here yet, exactly as the server (0019): a renewal may skip it.
-  if (role === 'staff' && memberships.length === 0 && input.listJoiningFeeP != null && input.joiningFeeP < input.listJoiningFeeP) {
-    return {
-      field: 'joiningFeeP',
-      message: `The joining fee for a new member is ${formatINR(input.listJoiningFeeP)}. Only the owner can remove it.`,
-    };
-  }
+  const feeWords = joiningFeeProblem(role, memberships.length > 0, input.joiningFeeP, input.listJoiningFeeP);
+  if (feeWords) return { field: 'joiningFeeP', message: feeWords };
 
   const total = input.priceP + input.joiningFeeP;
   // C7-29: the money taken at a sale has its own date ("Kis din mile"), like the Collect sheet.
@@ -274,7 +298,7 @@ export function validateSale(
   const priceWords = priceProblem(input.priceP, 'price') ?? priceProblem(input.joiningFeeP, 'joining fee');
   if (priceWords) return { field: priceProblem(input.priceP, 'price') ? 'priceP' : 'joiningFeeP', message: priceWords };
   if (input.collectNowP > total) {
-    return { field: 'collectNowP', message: 'Amount received is more than the total.' };
+    return { field: 'collectNowP', message: overPaidWords() };
   }
   // R-893: something still due needs the day the member will pay the rest: today or later, within 60 days.
   const stillDue = total - input.collectNowP;
@@ -314,4 +338,39 @@ export function validateSale(
   }
 
   return null;
+}
+
+/** What a sale did with the member's place on the Members list. */
+export type BackOnList = 'not-needed' | 'back' | 'still-archived';
+
+/**
+ * desk-day-fixes (24 Dec 2026): an archived member who buys a plan comes back to the Members list. Called after the sale
+ * is saved, so it never throws: the money is saved already, and the page says that he must be restored by hand.
+ */
+export async function bringBackAfterSale(
+  member: Pick<Member, 'id' | 'archived'>,
+  restore: (id: string, archived: boolean) => Promise<unknown>,
+): Promise<BackOnList> {
+  if (!member.archived) return 'not-needed';
+  try {
+    await restore(member.id, false);
+    return 'back';
+  } catch (e) {
+    console.warn('[ForgeErr] sale: member stays archived', e);
+    return 'still-archived';
+  }
+}
+
+/**
+ * Is this member archived with a plan that was sold AFTER he was archived? Archiving writes `updatedAt` and a sale does
+ * not touch it. Somebody archived on purpose while a plan runs (a duplicate) gives false. Known limit: a later change of
+ * his details hides it; a wrong "restore him" is worse. PURE.
+ */
+export function boughtAfterArchive(
+  member: Pick<Member, 'id' | 'archived' | 'updatedAt'>,
+  memberships: readonly Membership[],
+  today: DateISO,
+): boolean {
+  if (!member.archived) return false;
+  return memberships.some((m) => m.memberId === member.id && !m.cancelled && m.endsOn >= today && m.createdAt > member.updatedAt);
 }

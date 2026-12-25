@@ -20,6 +20,14 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-402, TF-414: on a very slow Mac the first try gives up while the link opens. The iPhone question "Open in MettleUp?"
+# then stays over the app in the second try. This flow opens the link itself, so an old question is closed here.
+- runFlow:
+    when:
+      visible: "^Open in .MettleUp.\\?$"
+    commands:
+      # in-view: a box of the iPhone itself, over the app
+      - tapOn: "^Cancel$"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
@@ -130,6 +138,14 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r917-${TAG}-04-join-after-lock
 # ================================================================ 3. the join's WhatsApp check starts on the live server
 # The 18+ box shows here only when this phone has no tick yet (D3; this test build came in by "Other ways to start").
+# After the lock and unlock the page can stand at its top again, and on the small iPhone the box is then below the edge
+# (run 51710643112: the test left the box out and the app rightly said "Please tick the box"). So the page is scrolled to
+# it first; optional, because a phone with the tick has no box.
+- scrollUntilVisible:
+    element: "I'm 18 or older.*"
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - runFlow:
     when:
       visible: "I'm 18 or older.*"

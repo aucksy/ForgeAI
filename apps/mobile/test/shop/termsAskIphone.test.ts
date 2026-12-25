@@ -14,6 +14,7 @@ vi.mock('@/tracker/phone/phonePrefs', () => ({ usePhonePrefs: { getState: () => 
 vi.mock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: null }) } }));
 vi.mock('@/shop/gymMessagesAsk', () => ({ askGymMessages: h.ask }));
 
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 import { setTermsPaused, setUnder18Hold } from '@/shop/termsReask';
 import { askAfterTerms } from '@/shop/termsTickRun';
 
@@ -22,6 +23,7 @@ const ON = { trainers: false, machines: false, messages: true };
 beforeEach(() => {
   h.plat.OS = 'ios';
   h.ask.mockClear();
+  setIphoneGymAlertsForTests(true); // gym pop-ups on iPhone are switched off in a normal build (iphoneGymAlerts.ts)
   setTermsPaused(false);
   setUnder18Hold(false);
 });

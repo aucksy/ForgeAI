@@ -143,29 +143,30 @@
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/saved-data-safe/review.md"
+      "evidence": "openspec/changes/saved-data-safe/review.md (goldfish-critic, 23 Dec 2026: 15 findings, all answered in the plan)"
     },
     "G3_tests_first": {
-      "done": true,
-      "evidence": "the unit tests of each commit of this card, in the same commits"
+      "done": false,
+      "evidence": "PARTLY. Red before the code, then green (counts in tasks.md): copyPlan 3 of 28, accountWords 2 of 8, cloudCopy 5 of 23, then 28 of 43 green before the repair and 43 of 43 after it. draftUnread and r731IdleEverywhere: the red cases are named in tasks.md 3.4 and 3.5. Not found: a red count for f462PlusStays (task 1.1). The unbuilt tasks are now card R-1289."
     },
     "G4_build": {
       "done": true,
-      "evidence": "the commits that name R-1132, on main b1ac9876a"
+      "evidence": "Tasks 1.1, 2.1, 2.2, 3.3, 3.4 and 3.5 are on main. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results. Tasks 3.1, 3.2, 4.1, 6.1 and 6.2 are not built and are now card R-1289."
     },
     "G5_review": {
       "done": true,
-      "evidence": "Fresh picture reader, 25 Dec 2026: the kept workout card on both Android settings and on the iPhone, no fault; the set 61 x 9 = 549 kg is still there",
+      "evidence": "The parts on main had fresh code reviews on 23 and 24 Dec 2026; their repairs are commits, for example 818564db4, c36163fe2, fbc1de4bf and 24c42c395. Picture review of 25 Dec 2026: the kept workout passes on Android (both phones) and iPhone, with no fault in its pictures.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; pictures rel-r1132-01 to -05; the iPhone pictures ios-r1132-01 to -05 are of 51547619355 (green, an app version of one day before)"
+      "done": false,
+      "evidence": "PARTLY. verify.md: 43 scenarios PASS, 1 OPEN (\"the refusal names what the member can do on that screen\": the words have a test, no picture of the screen). On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings); iPhone 51547619355 green (401cd4f75, the same files for this card)."
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "split": "25 Dec 2026: the parts that are not built (tasks 3.1, 3.2, 4.1, 6.1, 6.2; 11 open scenarios) moved to card R-1289. This card now covers only code that is on main. The split proves nothing."
 }

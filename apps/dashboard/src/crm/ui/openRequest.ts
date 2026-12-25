@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { requestIdOf, type RequestRow } from '../logic/openRequest';
 import { pathFromHash } from './addressChanges';
 import { navigate, replace } from './router';
+import { forgetTyped } from './unsavedWork';
 
 /** One ask: which alert, and when it was tapped. A second tap on the same alert is a new ask. */
 export interface AskedRequest {
@@ -62,6 +63,7 @@ export function openPanelRoute(route: string): void {
  * then opens it. The sign-in forms put "/" there in every case, so the request was lost (cloud run 51419730508).
  */
 export function homeAfterSignIn(): void {
+  forgetTyped(); // the number and the PIN are used: "Reload" has nothing to ask about them
   if (requestIdOf(pathFromHash(window.location.hash)) === null) replace('/');
 }
 

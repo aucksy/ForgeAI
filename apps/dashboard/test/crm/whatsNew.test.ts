@@ -270,7 +270,7 @@ it('the updates stand newest first, one per deploy', () => {
 describe('F444: owners hear beforehand that Apple will carry their messages', () => {
   it('is on top, with the same date as the data agreement, the privacy notice, the terms sheet and the help pages', () => {
     const entry = ADMIN_NEWS[0];
-    expect(entry.id).toBe('2026-12-25');
+    expect(entry.id).toBe('2026-12-26');
     expect(entry.lines).toHaveLength(1);
     const date = /after (\d{1,2} [A-Z][a-z]+ \d{4})/i.exec(entry.lines[0].text)![1];
     for (const fact of ['Apple will carry', 'data agreement', 'do not need to do anything']) expect(entry.lines[0].text, fact).toContain(fact);
@@ -285,9 +285,20 @@ describe('F444: owners hear beforehand that Apple will carry their messages', ()
   });
 });
 
+describe('the evening deploy of 25 Dec 2026', () => {
+  it('stands under the Apple news with 10 lines, tells to load the page again once, and no word of it still waits', () => {
+    const entry = ADMIN_NEWS[1];
+    expect(entry.id).toBe('2026-12-25');
+    expect(entry.lines).toHaveLength(10);
+    expect(entry.lines[2].text).toContain('load the page again once on each computer');
+    const waits = new Set(ADMIN_NEWS_PENDING.flatMap((e) => e.lines.map((l) => l.text)));
+    expect(entry.lines.filter((l) => waits.has(l.text))).toEqual([]);
+  });
+});
+
 describe('the evening deploy of 24 Dec 2026 (one alert, the next request, a call when you cannot sign in)', () => {
   it('stands under the safer new PIN, one line for each change, and no word of it still waits', () => {
-    // By id, not by place: F444's 2026-12-25 stands on top now.
+    // By id, not by place: newer deploys stand on top.
     const ids = ADMIN_NEWS.map((e) => e.id);
     expect(ids.indexOf('2026-12-24c')).toBe(ids.indexOf('2026-12-24d') + 1);
     expect(newsOf('2026-12-24d').lines.map((l) => l.text)).toEqual(['Safer new PIN: if someone asks for a new PIN on a new phone, you see it at once and can stop it.']);
@@ -318,9 +329,9 @@ describe('the second deploy of 24 Dec 2026 (the desk, money and alerts of the ni
   });
 
   it('a browser that saw the update of that morning shows this one too', () => {
-    // Four came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
-    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
-    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-25', '2026-12-24d', '2026-12-24c']);
+    // Five came after that morning; one look shows the newest 3 (SHOWN_UPDATES), so 24b is no longer among them.
+    expect(newsToShow('2026-12-24').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
+    expect(newsToShow('2026-12-24b').map((e) => e.id)).toEqual(['2026-12-26', '2026-12-25', '2026-12-24d']);
   });
 });
 

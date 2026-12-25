@@ -7,6 +7,10 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1287, R-1288. Pages load in jumps; the polish build - 25 Dec 2026
+He said (Mobile chat, about 19:54): "Yes, you can start with the polish build, But do let me know if you replace any text or any functionality changes. For all polish decisions, go ahead and do it. There's one specific polish that I need that I've experienced in the app at this point of time. In the current state, the pages do not load, appropriately. It's all kind of stuttery, something would load and then after some time something else would load. That's an analysis you'll have to do and go on research and find out what are some elements can be added in UI enhancement that increases user satisfaction."
+Done: rows F626 (R-1287, smooth loading: measure first) and F627 (R-1288, first polish group). Both for the release after the coming one. Duty: a list of every replaced text and every change of what something does goes to him.
+
 ## R-1262 RESUME (chat "Metal Up AWS migration evaluation", 24 Dec 2026 15:30)
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. He talks in ELI5 style (short simple English).

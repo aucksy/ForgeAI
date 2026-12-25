@@ -63,14 +63,18 @@ appId: com.mettleup.app
 - runFlow: sub-r709-pause.yaml
 - inputText: "5"
 - runFlow: sub-r709-pause.yaml
-# in-view: the same first row, and the plates of one side under it.
+# in-view: the same first row.
 - assertVisible:
     text: "^ ?62\\.5$"
     rightOf: "^Target$"
-- assertVisible: "^1\\.25$"
+# The phone's number pad covers the plates (run 51825518275), so it goes down before they are read.
+- hideKeyboard
+# in-view: the calculator does not scroll; with the pad down the plates of one side stand under the bars
+- extendedWaitUntil:
+    visible: "^1\\.25$"
+    timeout: 10000
 - assertNotVisible: "^1\\.3$"
 - takeScreenshot: rel-709-c2b-plates-62-5
-- hideKeyboard
 # R-1042: no centring swipe while the sheet is open: since R-985 the sheet's top sits below the swipe's start, so
 # the swipe landed on the dimmed backdrop and closed the sheet (default run 49024087908).
 # in-view: the plate calculator does not scroll; its "1-rep max and %" link is in its bottom row.

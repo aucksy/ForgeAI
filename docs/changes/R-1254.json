@@ -1,0 +1,85 @@
+{
+  "id": "R-1254",
+  "title": "The web database is part of deleting a gym, and the gym's payments to MettleUp stay for tax",
+  "lane": "full",
+  "family": "a delete covers each place where a gym has rows, and a new place needs a rule",
+  "findings": [
+    "openspec/changes/web-rows-go-with-the-gym"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "deploy/hq/api.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/web.js",
+    "deploy/hq/wrangler.jsonc",
+    "deploy/panel/pay.js",
+    "deploy/panel/removeTestMember.test.mjs",
+    "deploy/panel/wrangler.jsonc",
+    "docs/changes/R-1254.json",
+    "docs/designs/R-1254.md",
+    "docs/legal/data-flows.json",
+    "docs/system-map/features.json",
+    "openspec/changes/web-rows-go-with-the-gym",
+    "supabase/migrations/0201_deleted_gym_payments_stay.sql",
+    "supabase/tests/0201_deleted_gym_payments_stay.sql"
+  ],
+  "screens": [
+    "HQ Delete requests"
+  ],
+  "neighbour_screens": [
+    "HQ Log",
+    "HQ System (AI cost of the month)"
+  ],
+  "touches": [
+    "screen",
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "HQ's Worker, page and one database file only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/web-rows-go-with-the-gym/design.md, part 1: each table of the web database has a rule, and a test reads them all"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design: one card and one sentence in HQ, made of parts that the page has (openspec/changes/web-rows-go-with-the-gym/design.md)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/web-rows-go-with-the-gym/review.md: 15 finds; 10 repaired, 3 tied to a switch that is off, 2 known gaps"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

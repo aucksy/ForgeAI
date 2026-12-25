@@ -12,6 +12,7 @@ import {
   SORTS,
   STATUS_WORDS,
   actionWords,
+  afterReply,
   ago,
   aiCostRows,
   assistMonthWords,
@@ -24,6 +25,7 @@ import {
   csvName,
   dateWords,
   daysLeft,
+  deletedWords,
   endOfIndiaDay,
   errorWords,
   filterNeedsTrial,
@@ -39,8 +41,10 @@ import {
   CALL_CHECK,
   spacedNumber,
   CALL_ME_SCREEN,
+  answerLink,
   callMatches,
   callRequest,
+  mailOf,
   logRows,
   needsRose,
   needsTotal,
@@ -67,6 +71,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  replyWords,
   ringWords,
   testWords,
   leadFrom,
@@ -694,7 +699,7 @@ function creditsCard(g, id, data) {
     h('div', { class: 'stack' },
       field('Credits', howMany, 'Packs: 50 (₹149), 150 (₹399), 500 (₹999). A minus number takes free credits back.'),
       field('What it is', kind),
-      field('Note', why, 'Written in the log.'),
+      field('Note', why, 'Written in the log. No names, please.'),
       action('Add AI credits', async () => {
         const r = await api('/api/gym/ai-credits', { gymId: id, credits: Number(howMany.value), kind: kind.value, note: why.value });
         await gymPage(id, `Saved: ${g.name} now has ${count(r.balance, 'AI credit')}.`);
@@ -869,6 +874,8 @@ async function systemPage() {
 // ------------------------------------------------------------------ Feedback
 // R-1194: asks for a call from the sign-in page are closed here, after the call.
 const CALL_STATUS = { new: 'Waiting', done: 'Done', spam: 'Not real' };
+// R-1196: emails to contact@mettleup.fit (deploy/mail saves them) are answered in his mail program and closed here.
+const MAIL_STATUS = { mail: 'Waiting', done: 'Done', spam: 'Not real' };
 const FB_STATUS = [['new', 'New'], ['bug', 'Bug'], ['idea', 'Idea'], ['question', 'Question'], ['praise', 'Praise'], ['spam', 'Spam'], ['done', 'Done']];
 
 /** R-319 item 10: what the AI said, and whether it helped, in words. */
@@ -895,15 +902,17 @@ async function feedbackPage(filter = '') {
     console.warn('[hq] gyms not read for the asks for a call', e);
     return null;
   }) : null;
-  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
+  const pick = select([['', 'Everything'], ['call-me', 'Asks for a call'], ['mail', 'Emails'], ['needs-reply', 'Needs reply'], ...FB_STATUS], filter);
   pick.addEventListener('change', () => {
     location.hash = pick.value ? `feedback/${pick.value}` : 'feedback';
   });
   show(
     h('div', { class: 'page-head' }, h('h1', {}, 'Feedback'), field('Show', pick)),
-    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
-    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
-      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : 'Nothing here.'),
+    h('p', { class: 'lead' }, filter === 'call-me' ? 'These people cannot sign in to the admin app. They cannot read a reply there, so call them.'
+      : filter === 'mail' ? 'Emails to contact@mettleup.fit. “Answer” opens your mail program. Then tap “Done”.' : 'What members and gyms sent from the apps, with the AI’s answer. “Needs reply”: the AI could not help them. Your reply shows in their app’s Help and feedback.'),
+    d.more ? h('p', { class: 'muted' }, 'Showing the first 500 emails.') : null,
+    d.rows.length ? h('div', { class: 'stack' }, d.rows.map((r) => (r.source === 'email' ? mailCard(r) : r.screen === CALL_ME_SCREEN ? callCard(r, gyms) : feedbackCard(r))))
+      : h('p', {}, filter === 'needs-reply' ? 'No question is waiting for a reply.' : filter === 'call-me' ? 'Nobody asks for a call.' : filter === 'mail' ? 'No emails here.' : 'Nothing here.'),
   );
 }
 
@@ -935,12 +944,50 @@ function callCard(r, gyms) {
     out);
 }
 
-function feedbackCard(r) {
+/** R-1196: one email to contact@. A stranger wrote it, so everything of it is plain text, and only "Answer" is a link. */
+function mailCard(r) {
+  const m = mailOf(r.text);
+  const link = answerLink(m);
+  const robot = r.input === 'robot';
+  const open = r.status === 'mail';
+  const canAnswer = open && !robot && Boolean(link);
+  const out = h('div');
+  const then = async () => {
+    await refreshNeeds();
+    await feedbackPage('mail');
+  };
+  const close = (status, words) => action(words, async () => {
+    await api('/api/feedback/status', { id: r.id, status, note: '' });
+    await then();
+  }, { out });
+  return h('div', { class: `card mail${open ? ' warn' : ''}` },
+    h('p', { class: 'muted' }, h('span', { class: `flag${open ? ' bad' : ''}` }, MAIL_STATUS[r.status] || r.status), ` ${when(r.at)} · Email to contact@mettleup.fit${robot ? ' · From a robot' : ''}`),
+    m.proven ? null : h('p', {}, h('span', { class: 'flag warn' }, 'Sender not proven')),
+    h('p', {}, h('strong', {}, m.subject || 'No subject')),
+    h('p', {}, `From: ${[m.from, m.address].filter(Boolean).join(', ')}`),
+    m.text ? h('p', { class: 'quote' }, m.text) : h('p', {}, `HQ has no text of this email.${r.app === 'copy sent' ? ' It is in the copy in Gmail.' : ''}`),
+    h('p', { class: 'muted' }, r.app === 'copy sent' ? 'Files and the rest of a long text are in the copy in Gmail.' : 'Gmail has not taken the copy yet. Files are only in that copy.'),
+    canAnswer && m.answerTo.toLowerCase() !== m.address.toLowerCase() ? note(`Your answer goes to another address: ${m.answerTo}.`, 'warn') : null,
+    link ? null : h('p', {}, 'This email has no address to answer to.'),
+    note('Anybody can write a name in an email. Before you give a code, or change or delete something, call the number that is saved for the gym.', 'warn'),
+    h('div', { class: 'row wrap' },
+      canAnswer ? h('a', { class: 'button primary', href: link }, 'Answer') : null,
+      open ? [close('done', 'Done'), close('spam', 'Not real')] : close('mail', 'Put it back'),
+      action('Delete', async () => {
+        await api('/api/mail/delete', { id: r.id });
+        await then();
+      }, { out, tone: 'danger', sure: 'Delete this email from HQ? The copy in Gmail stays. Delete it there too if the person asked for it.' })),
+    out);
+}
+
+// `after`: { words, tone, text } right after a reply (R-1249): what happened, and the words that stay in the box.
+function feedbackCard(r, after = null) {
   const st = select(FB_STATUS, r.status);
   const nt = h('input', { value: r.note || '', maxlength: '500', placeholder: 'Note (only you see it)' });
   const out = h('div');
-  const replyOut = h('div');
+  const replyOut = h('div', {}, after ? note(after.words, after.tone) : null);
   const box = h('textarea', { rows: '3', maxlength: '1500', placeholder: 'Your reply. The person reads it in the app’s Help and feedback.' });
+  box.value = after?.text || '';
   const ai = aiLine(r);
   // R-452: every reply sent, oldest first (a correction or a top-up shows under the first one).
   const sentList = Array.isArray(r.replyList) && r.replyList.length ? r.replyList : r.reply ? [{ text: r.reply, at: r.reply_at || '' }] : [];
@@ -950,7 +997,7 @@ function feedbackCard(r) {
     : null;
   // Panel migration 0014 applied: a new reply is added under the others; before it, it replaces the one shown.
   const addsUnder = r.replyListKept === true;
-  return h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
+  const card = h('div', { class: `card${r.needsReply ? ' warn' : ''}` },
     h('p', { class: 'muted' },
       r.needsReply ? h('span', { class: 'flag bad' }, 'Needs reply') : null, r.needsReply ? ' ' : null,
       `${when(r.at)} · ${r.source === 'admin' ? 'Admin app' : 'Member app'}${r.app ? ` ${r.app}` : ''}${r.gym ? ` · gym ${r.gym}` : ''}${r.screen ? ` · ${r.screen}` : ''}`),
@@ -962,13 +1009,15 @@ function feedbackCard(r) {
     r.covered ? h('div', { class: 'stack' },
       field(r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
-          ? 'Their phone also gets a pop-up: “The MettleUp team replied”.'
+          ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
           : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
       englishTools(r, box, replyOut),
       action('Send reply', async () => {
-        const res = await api('/api/feedback/reply', { id: r.id, reply: box.value });
-        replyOut.replaceChildren(note(res.pushed === 'sent' ? 'Sent. Their phone got a pop-up.' : 'Sent. They see it the next time they open the app.', 'good'));
-        box.value = '';
+        const text = box.value;
+        const res = await api('/api/feedback/reply', { id: r.id, reply: text });
+        // The words stay only when the pop-up can be tried again; the note he was typing stays too.
+        const next = afterReply({ ...r, note: nt.value }, text.trim(), res, new Date().toISOString());
+        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed), text: res.pushed === 'retry' ? text : '' }));
         void refreshNeeds();
       }, { out: replyOut, tone: 'primary' }),
       replyOut) : null,
@@ -978,6 +1027,7 @@ function feedbackCard(r) {
       void refreshNeeds();
     }, { out })),
     out);
+  return card;
 }
 
 /** This month's English helper cost, in small words. */
@@ -1338,7 +1388,7 @@ function drawTest() {
   else if (!testBox.contains(testButton)) testBox.replaceChildren(testButton, testOut);
 }
 
-const NEEDS_ICONS = { calls: 'leads', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
+const NEEDS_ICONS = { calls: 'leads', mails: 'feedback', 'mail-full': 'feedback', 'mail-quiet': 'feedback', outage: 'system', help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 /** R-1243: a line whose page is this page is no link and has no arrow: a tap on it did nothing. */
 const needsBox = (l) => {
@@ -1364,18 +1414,18 @@ async function needsPage(withLoading = true) {
       h('h1', {}, 'Needs you'),
       h('p', { class: 'lead' }, total
         ? `${count(total, 'thing')} to do.${tapWords(lines)}`
-        : lines.length ? 'Nothing to do. Only new feedback to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
+        : lines.length ? 'Nothing to do. Only messages to read.' : 'Nothing is waiting. New leads, feedback, gyms and payments show here.')),
     lines.length
       ? h('div', { class: 'stack' }, lines.map((l) => h(...needsBox(l),
           h('span', { class: 'needs-ic' }, icon(NEEDS_ICONS[l.key] || 'needs')),
           h('span', { class: 'needs-words' }, l.words),
           l.href === '#needs' ? null : h('span', { class: 'needs-go' }, icon('next')))))
       : h('div', { class: 'card all-clear' }, h('div', { class: 'needs-ic' }, icon('needs')), h('h2', {}, 'All clear'), h('p', { class: 'muted' }, 'HQ checks again every minute.')),
-    needsData && [needsData.callsWaiting, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
+    needsData && [needsData.callsWaiting, needsData.mailsWaiting, needsData.mailsQuiet, needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
     h('div', { class: 'card' }, h('h2', {}, 'Alerts'),
       h('h3', {}, 'This browser'), alertsControl(), appBox, testBox,
-      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am. For an outage, it is at any hour.')),
   );
 }
 
@@ -1435,11 +1485,24 @@ async function deletesPage() {
 
   const open = d.requests.filter((r) => !r.doneAt && !r.cancelledAt);
   const closed = d.requests.filter((r) => r.doneAt || r.cancelledAt);
+  // R-1254: a gym that is deleted, with rows still in the web database. The card stays until they are gone.
+  const unfinished = closed.filter((r) => (d.webLeft || []).includes(r.requestId)).map((r) => {
+    const said = h('div');
+    return h('div', { class: 'card warn' },
+      h('p', {}, h('strong', {}, `${r.gymName} (${r.joinCode})`), ` · deleted ${when(r.doneAt)}`),
+      h('p', {}, 'The gym’s rows in the web database still have to go. Tell the gym it is done after that.'),
+      action('Finish the delete', async () => {
+        await api('/api/delete-requests/web-rows', { requestId: r.requestId });
+        await deletesPage();
+      }, { out: said }), said);
+  });
   show(
     h('h1', {}, 'Delete requests'),
     h('p', { class: 'lead' }, 'The privacy notice promises a delete within 30 days. Each step is written in the log.'),
     out,
     waiting.length ? h('div', { class: 'stack' }, h('h2', {}, 'New from the admin app'), waiting) : null,
+    d.webLeft ? null : note('We could not look in the web database. Load this page again.', 'warn'),
+    unfinished.length ? h('div', { class: 'stack' }, h('h2', {}, `Not finished (${unfinished.length})`), unfinished) : null,
     h('h2', {}, `Open (${open.length})`),
     open.length ? h('div', { class: 'stack' }, open.map(requestCard)) : h('p', {}, 'None open.'),
     h('div', { class: 'card' }, h('h2', {}, 'Write down a request that came another way'),
@@ -1470,7 +1533,8 @@ function requestCard(r) {
       r.kind === 'gym'
         ? h('li', {}, 'Delete: nothing can be brought back after this.', h('div', { class: 'row' }, typed, action('Delete the gym for ever', async () => {
             const res = await api('/api/delete-requests/delete-gym', { requestId: r.requestId, typedCode: typed.value });
-            out.replaceChildren(note(`Deleted ${res.gymName}. Checked ${res.tablesChecked} tables: nothing left. Pictures removed: ${res.filesRemoved}.${res.filesLeft.length ? ` ${res.filesLeft.length} pictures are left: remove them in the Supabase dashboard (Storage).` : ''} Now tell the gym it is done.`, 'good'));
+            const said = deletedWords(res);
+            out.replaceChildren(note(said.words, said.tone));
           }, { tone: 'danger', out, sure: () => `Delete ${r.gymName} for ever? Every member, receipt and record of this gym is erased. This cannot be undone.` })))
         : null),
     h('div', { class: 'row' }, cancelWhy, action('Cancel the request', async () => {

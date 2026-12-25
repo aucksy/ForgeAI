@@ -39,7 +39,10 @@ export interface LongerPlanOffer {
   plan: Plan;
   months: number;
   priceP: Paise;
-  savingP: Paise;
+  /** R-1201 (D6): the months of the member's own plan, the one the saving compares with. */
+  fromMonths: number;
+  /** Null when the longer plan is not a whole number of the member's own plans (6 months against 4): no saving to name. */
+  savingP: Paise | null;
 }
 
 /**
@@ -51,7 +54,7 @@ export function longerPlanOffer(v: MemberView, plans: readonly Plan[] | undefine
   const now = renewPlanOf(v, plans);
   if (!now || !plans || now.durationUnit !== 'month' || now.durationCount < 1 || now.priceP <= 0) return null;
   const perMonth = now.priceP / now.durationCount;
-  let best: LongerPlanOffer | null = null;
+  let best: { plan: Plan; months: number; priceP: Paise; savingP: Paise } | null = null;
   for (const p of plans) {
     if (!gymPlan(p) || p.id === now.id || p.durationUnit !== 'month' || p.durationCount <= now.durationCount) continue;
     if (p.priceP <= 0) continue;
@@ -61,5 +64,7 @@ export function longerPlanOffer(v: MemberView, plans: readonly Plan[] | undefine
     // 12 months is the plan owners push; otherwise the bigger saving.
     if (!best || (offer.months === 12 && best.months !== 12) || (best.months !== 12 && offer.savingP > best.savingP)) best = offer;
   }
-  return best;
+  if (!best) return null;
+  // R-1201 (D6): the plans are compared by the true sum above, so the same plan is offered; only the words change.
+  return { ...best, fromMonths: now.durationCount, savingP: best.months % now.durationCount === 0 ? best.savingP : null };
 }

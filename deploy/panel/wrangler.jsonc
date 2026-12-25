@@ -73,7 +73,7 @@
   // `wrangler deploy` replaces the Worker's plain vars with exactly this list: a var typed in the dashboard is wiped by
   // the next deploy. Every switch is written here with its value, so this file is the one place that says what is on.
   // Secrets (keys, tokens) are separate (`npx wrangler secret put`) and are never written here.
-  //   GYM_PAGES          "live" opens gym web pages (switches.js). Off.
+  //   GYM_PAGES          "live" opens gym web pages (switches.js). Off. Before it goes on: R-1254 design, "Before a switch goes on".
   //   PAGE_AI            "live" opens the AI helper chat on gym web pages (F208, pageChat.js; needs GYM_PAGES too). Off.
   //   JOIN_LINK_PLAY     "on" sends an Android browser from the gym link /j/<CODE> straight to Google Play with the gym code
   //                      (R-1013, appLink.js). Off until app 0.83.0+ is the production Android app (in-app Become a member).
@@ -87,8 +87,8 @@
   //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). OFF since R-1113 (owner, 21 Dec 2026 19:40 IST,
   //                      "Yes, desk only"): a plain UPI "I have paid" is not proof, so members pay at the desk until the
   //                      pay-to-join fix (openspec/changes/pay-to-join-safe, F429-F432) ships. It also holds online renewal (renewPay.js).
-  //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off.
-  //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off.
+  //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off. Before it goes on: R-1254 design, the same part.
+  //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off. The same.
   //   AI_CREDITS_CHARGE  "on" takes members' AI answers from the gym's AI credits (questionCredits.js). On (owner's pick, R-555).
   //   JOIN_HOST          "join.mettleup.fit" points invite and join links there (hosts.js); empty = app.mettleup.fit.
   //   APP_STORE_URL      R-579: the iPhone app's App Store address (https://apps.apple.com/.../app/.../id...). EMPTY today: an

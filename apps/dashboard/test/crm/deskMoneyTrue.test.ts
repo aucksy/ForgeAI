@@ -416,7 +416,6 @@ describe('one rule for each fact: no second copy', () => {
   it('only these files read outstandingP', () => {
     expect(files.length).toBeGreaterThan(100);
     expect(having(/\boutstandingP\b/)).toEqual([
-      'assistant/answer.ts',
       'logic/collections.ts',
       'logic/membership.ts',
       'types.ts',

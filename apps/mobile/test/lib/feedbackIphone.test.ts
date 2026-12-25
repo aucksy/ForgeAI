@@ -26,10 +26,12 @@ vi.mock('react-native', () => ({
 }));
 
 import { sendFeedback } from '@/lib/feedback';
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 
 beforeEach(() => {
   h.sent.length = 0;
   h.sync.mockClear();
+  setIphoneGymAlertsForTests(true); // gym pop-ups on iPhone are switched off in a normal build (iphoneGymAlerts.ts)
 });
 
 describe('F444: a help question from an iPhone', () => {

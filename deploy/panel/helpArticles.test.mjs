@@ -223,9 +223,27 @@ test('the article "Forgot your PIN" names every way back in', () => {
   for (const w of ['WhatsApp', '90 days', 'sign-in code', 'Can’t use WhatsApp? Other ways back in', 'Ask MettleUp to call me']) assert.ok(a.text.includes(w), w);
 });
 
+// R-1207, lines 10 and 16: help is true with every switch off, and has the facts people asked for.
+test('R-1207: help says how people really join and pay, with part payment, branches and the message limits', () => {
+  const text = (id) => HELP_ARTICLES.find((a) => a.id === id).text;
+  assert.ok(text('join-online-admin').includes('They pay at the desk. The request shows'));
+  for (const a of HELP_ARTICLES) assert.ok(!a.text.includes('pay online on the page'), a.id);
+  for (const a of ALL_HELP_ARTICLES) assert.ok(!/[a-z]\.[A-Z]/.test(a.text), `${a.id}: two sentences with no space between`);
+  assert.ok(text('renew-or-take-payment').includes('the full or part amount'));
+  assert.ok(text('gym-settings-admin').includes('you can add a branch'));
+  assert.ok(text('branding-logo-colours').includes('Each branch has its own look.'));
+  assert.ok(text('send-messages-to-members').includes('App limits: 10 messages a day'));
+});
+
 // F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
 test('no help that is live names the private link of a receipt before it works', () => {
   assert.ok(ALL_HELP_ARTICLES.some((a) => a.id === 'send-a-receipt'), 'delete this test when the article goes live');
   for (const a of HELP_ARTICLES) assert.ok(!/private link|receipt link/i.test(a.text), a.id);
   assert.ok(!/private link that opens this receipt/i.test(helpSystem()));
+});
+
+// R-1274: what got "Not now" on the watch can be turned on again; every other fact of the article stays.
+test('R-1274: the watch article says where rest alerts, heart rate and steps are turned on again', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'watch-widgets-health');
+  for (const w of ['one button turns rest alerts, heart rate or steps on', '"Skip"', '"Add Gym right now"', 'Health Connect', '"Sleep and workouts"']) assert.ok(a.text.includes(w), w);
 });

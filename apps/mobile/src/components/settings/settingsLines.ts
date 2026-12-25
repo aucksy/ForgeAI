@@ -9,6 +9,7 @@
  * different jobs; those rows are the Workouts group now. PURE (the screen reads the state; these say it).
  */
 import type { UnitSystem } from '@/lib/units';
+import { iphoneGymAlertsOn } from '@/shop/iphoneGymAlerts';
 
 export type SettingsRowKey =
   | 'profile'
@@ -98,8 +99,8 @@ export function settingsGroups(ctx: SettingsContext): SettingsGroup[] {
     // Light mode (owner, 9 Nov 2026): follows the phone unless the member picks Light or Dark.
     { key: 'look', title: 'Light or dark', href: '/settings/look' }, // member-words
   ];
-  // F444 (R1): on iPhone too, for "Messages from my gym" (gym pop-ups now reach iPhones).
-  you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
+  // F444 (R1): on iPhone for "Messages from my gym", while the switch for gym pop-ups on iPhone is on.
+  if (!ctx.iphone || iphoneGymAlertsOn()) you.push({ key: 'reminders', title: 'Reminders', href: '/settings/notifications' });
   if (ctx.coach) you.push({ key: 'coach', title: 'AI coach', href: '/settings/coach' });
 
   // R-284: the four a member changes; the rarely changed three sit behind "More workout choices".

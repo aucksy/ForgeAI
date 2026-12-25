@@ -17,6 +17,7 @@ import { useHelpHistory } from '@/lib/helpHistoryStore';
 import { whyNoAnswer } from '@/lib/noAnswer';
 import { keepOutbox } from '@/lib/outbox';
 import { uuid } from '@/lib/uuid';
+import { iphoneGymAlertsOn } from '@/shop/iphoneGymAlerts';
 import { savedPushFrom } from '@/shop/pushPlan';
 
 /** shop/pushToken.ts PUSH_TOKEN_KEY (not imported: that file loads the notification library). */
@@ -252,7 +253,7 @@ function newHelpKey(): string {
  */
 async function pushAddress(): Promise<string> {
   try {
-    if (onIphone()) {
+    if (onIphone() && iphoneGymAlertsOn()) {
       const { usePhonePrefs } = await import('@/tracker/phone/phonePrefs');
       if (!usePhonePrefs.getState().gymMessagesOn) return '';
       void import('@/shop/pushToken')

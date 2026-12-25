@@ -216,7 +216,7 @@ export function paymentStatus(p: MettleUpPayment): { tone: StatusTone; title: st
   return {
     tone: 'bad',
     title: 'Not confirmed',
-    text: `${what}. Reason: ${p.rejectReason ?? 'not given'}. Check the reference number and send it again, or message MettleUp.`,
+    text: `${what}. Reason: ${p.rejectReason ?? 'not given'}. Check the reference number and send it again, or write to MettleUp from Help and feedback.`,
   };
 }
 
@@ -240,7 +240,7 @@ export function planNow(o: Pick<PayOverview, 'plan' | 'billing' | 'paidUntil' | 
 /** Plain words for a refusal from 0060's functions; null for anything else. PURE. */
 export function payErrorWords(err: unknown): string | null {
   const t = typeof err === 'object' && err && 'message' in err ? String((err as { message: unknown }).message) : String(err ?? '');
-  if (/\bNOT_OPEN\b/.test(t)) return 'Paying here is not available yet. Message MettleUp to pay.';
+  if (/\bNOT_OPEN\b/.test(t)) return 'Paying here is not available yet. To pay, write to MettleUp from Help and feedback.';
   if (/\bDUPLICATE_REFERENCE\b/.test(t)) return 'This reference number was already sent. Check the list above.';
   if (/\bTOO_MANY\b/.test(t)) return 'You have 3 payments waiting for confirmation. Wait for MettleUp to check them first.';
   if (/\bBAD_REFERENCE\b/.test(t)) return 'That reference number does not look right. Copy it from your UPI app or bank.';

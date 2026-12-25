@@ -5,11 +5,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { gymMessagesLine, NOT_ON_IPHONE_YET, notificationsLine, settingsGroups } from '@/components/settings/settingsLines';
+import { setIphoneGymAlertsForTests } from '@/shop/iphoneGymAlerts';
 
 const BASE = { gymName: null, canAddGymLogo: false, hasHealth: true, coach: false, watch: true };
+
+afterEach(() => setIphoneGymAlertsForTests(null));
 
 describe('Settings on iPhone', () => {
   it('Android keeps every row and no note', () => {
@@ -19,11 +22,17 @@ describe('Settings on iPhone', () => {
     expect(g.some((x) => x.note)).toBe(false);
   });
 
-  it('iPhone leaves out watch, Health and widgets and says so; F444 R1: Reminders shows (for "Messages from my gym")', () => {
-    const g = settingsGroups({ ...BASE, iphone: true });
-    const keys = g.flatMap((x) => x.rows.map((r) => r.key));
+  it('F444 R1, the switch on: Reminders shows on iPhone (for "Messages from my gym"); watch, Health and widgets do not', () => {
+    setIphoneGymAlertsForTests(true);
+    const keys = settingsGroups({ ...BASE, iphone: true }).flatMap((x) => x.rows.map((r) => r.key));
     for (const k of ['watch', 'health', 'widgets']) expect(keys).not.toContain(k);
     expect(keys).toContain('reminders');
+  });
+
+  it('iPhone leaves out reminders, watch, Health and widgets and says so', () => {
+    const g = settingsGroups({ ...BASE, iphone: true });
+    const keys = g.flatMap((x) => x.rows.map((r) => r.key));
+    for (const k of ['reminders', 'watch', 'health', 'widgets']) expect(keys).not.toContain(k);
     const phone = g.find((x) => x.title === 'Phone and watch');
     expect(phone?.rows).toEqual([]);
     expect(phone?.note).toBe(NOT_ON_IPHONE_YET);

@@ -314,8 +314,12 @@ appId: com.mettleup.app
       visible:
         id: "gym-section-loading"
     commands:
+      # NOT CERTAIN either: the row can end between the look above and this one (owner run 51207601596, red two times with
+      # the right end screen in the picture), so the words are read only while the row is still there.
       # in-view: the loading row's words sit in the row just seen
-      - assertVisible: "^Loading your gym…$"
+      - assertVisible:
+          text: "^Loading your gym…$"
+          optional: true
       # No "Check in" negative here: while loading, the parts are drawn see-through (gymSectionReady.tsx, opacity 0,
       # so they keep reading) and Maestro still reads their words (run 50652115673, uat1a-failed.png). The picture
       # below is the proof that nothing else shows; the STRICT step after it proves "all at once".

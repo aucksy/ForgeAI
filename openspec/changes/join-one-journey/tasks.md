@@ -45,10 +45,10 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 - [ ] 6.7 QA stand-ins `desk=in|gone|noanswer|offline` (`src/shop/membershipQa.ts`); flows `uat-join-answer.yaml`, `ios-join-answer.yaml`: each F475 and F477 scenario, also with the app closed and opened from its icon. Regression: uat-lab-1b-desk, invite-a to invite-e. Push `land/join-answers`. Proof: run ids, pictures, fresh review. State 24 Dec 2026: the stand-ins, both flows, the parts `u1131c` and `ios-r1131c`, and the rows S18 and S22 are written. Laptop proof: qaDeskAnswers.test.ts 12 of 12, the flow lints and their self-tests. Open: no phone has run a flow yet, and nothing is pushed (see build-notes.md).
 
 ## 7. Group D, welcome back (apps/mobile): F474 and D6
-- [ ] 7.1 Before any fix: walk D6 rows 8 to 15 on an iPhone simulator and rows 1 to 15 on Android on `lab/join-back`, and both causes of F474 (0.84.0 updated; old data put back by phone backup), as design-answers.md. Write each end here, seen or different. A row that differs from the table: write it in "Open from build" and stop that row. Proof: run ids and one picture for each row, here.
-- [ ] 7.2 `src/onboarding/restoreGate.ts` `goneStep`; `restoreGateRun.ts`; `RestoreSignIn.tsx`: D3, with each erase inside `keepLinksOver` (S23). Proof: test/onboarding/restoreGate.test.ts, red first; negative: offline, timeout, error, old server and `gone` never erase; a newer workout never erases; an erase that throws shows "Welcome back"; a busy sign-in stops the erase.
-- [ ] 7.3 The faults 1, 4, 5, 6, 7 of D6: `WelcomeScreen.tsx`, `JoinQuiet.tsx` `otherWaysLabel`, `gymFirstApi.ts`, `welcomeBack.ts`, `welcomeBackMark.ts` `markStep`. Proof: r1061WelcomeBack.test.ts, r1061BackNoCode.test.ts, one case for each fault, red first.
-- [ ] 7.4 Flows `uat-restore-reset.yaml`, `uat-welcome-back.yaml`, `ios-welcome-back.yaml` with `qa-backup?state=reset|gone|here`. Proof: run ids, pictures. The real server delete is read live after migration 0175 is live.
+- [x] 7.1 MOVED to card R-1291 (openspec/changes/welcome-back-true) on 25 Dec 2026. It is not built, and nothing here proves it.
+- [x] 7.2 MOVED to card R-1291 (openspec/changes/welcome-back-true) on 25 Dec 2026. It is not built, and nothing here proves it.
+- [x] 7.3 MOVED to card R-1291 (openspec/changes/welcome-back-true) on 25 Dec 2026. It is not built, and nothing here proves it.
+- [x] 7.4 MOVED to card R-1291 (openspec/changes/welcome-back-true) on 25 Dec 2026. It is not built, and nothing here proves it.
 
 ## 8. Group D, first-day wave 2 (apps/mobile)
 - [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.ts. State 23 Dec 2026: built on build/first-day-w2; no test has run yet (cloud), no picture of the card yet.

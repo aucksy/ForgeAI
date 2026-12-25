@@ -25,6 +25,10 @@ const srv = vi.hoisted(() => ({
   duringMembership: (): void => undefined,
   /** What happens on the phone while the claim is asked. */
   duringClaim: (): void | Promise<void> => undefined,
+  /** The desk: which gym key asked it to add her, which one read its answer, and that answer. */
+  deskAsks: [] as string[],
+  deskReads: [] as string[],
+  desk: 'waiting' as 'waiting' | 'in',
   /** R-1140: the calls in their order, and the "verified" cards. */
   order: [] as string[],
   cards: [] as string[],
@@ -47,6 +51,14 @@ vi.mock('@/shop/gymApi', () => ({
     const answer = srv.claim;
     await srv.duringClaim();
     return answer;
+  },
+  apiAskDesk: async (key: string) => {
+    srv.deskAsks.push(key);
+    return { ok: true, linked: false };
+  },
+  apiDeskRead: async (key: string) => {
+    srv.deskReads.push(key);
+    return srv.desk;
   },
   apiFindGyms: async () => ({ ok: true, gyms: srv.search, nameCheck: false }),
   apiMembership: async () => {
@@ -157,6 +169,7 @@ vi.mock('react-native', async () => {
 import { mem, resetFakes } from './eraseFakes';
 import {
   applyQaFindLink,
+  askDesk,
   clearJoined,
   dropBackFind,
   dropHeldJoin,
@@ -171,6 +184,7 @@ import {
   keepTryingShown,
   keptProofEnds,
   openVerify,
+  readComeBack,
   resumeHeld,
   setVerifyNumber,
   startBackFind,
@@ -209,7 +223,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, order: [], cards: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, duringClaim: () => undefined, notOnList: { ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }, deskAsks: [], deskReads: [], desk: 'waiting', order: [], cards: [], letGo: [], dead: false, looks: 0, duringLook: async () => undefined, deletes: 0, plusAsks: 0 });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -853,6 +867,31 @@ describe('B2: a switch and /verify-gym use the kept proof too', () => {
     expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
     expect(srv.claims).toEqual(['p1']);
     expect(useGymFirst.getState().step).toBe('found');
+  });
+  it('a switch, not on the new gym\'s list, added later: one join, and she ends in the new gym', async () => {
+    oldGym();
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', ME);
+    holdSwitch(JOIN);
+    await startVerify();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', notOnList: { ok: true, onList: false } });
+    expect(useGymShop.getState().link?.joinCode).toBe('IRONPA');
+
+    // She asks the desk of the NEW gym; until it answers, the card waits.
+    await askDesk();
+    expect(srv.deskAsks).toEqual(['k-IRONPA']);
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'asked', requestSent: true });
+    await readComeBack();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'deskWait', notYet: true });
+
+    // The desk added her: "Refresh" ends the switch.
+    srv.desk = 'in';
+    await readComeBack();
+    expect(srv.deskReads).toEqual(['k-IRONPA', 'k-IRONPA']);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'found', joined: { code: 'IRONPA', gymName: 'Iron Paradise' } });
+    expect(useGymShop.getState().link).toMatchObject({ gymId: 'gym-IRONPA', memberKey: 'k-IRONPA' });
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
+    expect(srv.checks).toEqual([]);
   });
   it('a switch with another number: WhatsApp, and she stays in the old gym until then', async () => {
     oldGym();

@@ -21,7 +21,7 @@ import { useAuth, useCan } from '../../auth/AuthProvider';
 import { SignInCard } from '../../auth/GoOnlineCard';
 import { InstallCard } from '../InstallCard';
 import { GymPhoneFields, useGymPhoneDraft } from '../GymPhoneFields';
-import { gymPhonePatch } from '../../logic/deskPhone';
+import { GYM_PHONE_UNTOUCHED, gymPhonePatch, gymPhoneSaved, gymPhoneTried } from '../../logic/deskPhone';
 import { ThemeToggle } from '../ThemeToggle';
 import { t } from '../../lang/lang';
 import { JoinCodeCard } from '../../shop/JoinCode';
@@ -59,7 +59,8 @@ import { useBranches } from '../../branches/context';
 import { useTerms } from '../../auth/TermsGate';
 import { acceptedLine } from '../../auth/terms';
 import { DownloadDataCard, GymDataActions } from '../GymDataActions';
-import { cleanUpiId, gymDetailsForm, gymFormKey, upiIdError } from '../../logic/upiPay';
+import { gymBoxesLanded, gymBoxesSaved, gymBoxesTried, gymTexts, gymTextsPatch, typeInGymBox, type GymBox, type TypedGym } from '../../logic/ownChanges';
+import { gymDetailsForm, gymFormKey, upiIdError } from '../../logic/upiPay';
 import { ClearDeviceCard } from '../offline';
 import { BusyMachinesCard } from './BusyMachines';
 import { BringAFriendCard } from './BringAFriend';
@@ -68,6 +69,7 @@ import { EntryMachinesCard } from './EntryMachines';
 import { PayMettleUpCard } from './PayMettleUp';
 import { AlertsSettingsCard } from '../AlertsCards';
 import { useNewFeatures } from '../NewDots';
+import { forgetTyped, useUnsavedWork } from '../unsavedWork';
 import { settingsRowLit, settingsTabLit } from '../../logic/newDots';
 
 export type SettingsTab = 'gym' | 'app' | 'data';
@@ -107,29 +109,35 @@ export function SettingsScreen({ section }: { section?: string }) {
   // Fresh-eyes review (15 Nov 2026): the phone and address lines name the web page only while gym web pages are open.
   const pagesOpen = usePagesOpen();
 
-  const [name, setName] = useState(gym.name);
+  // owner-forms-own-fields (R-1204): a box shows the newest saved text until this person changes it, and a save sends only
+  // what this person changed.
+  // `upiId` (launch audit 3 Nov 2026): the gym's UPI ID, for the pay link in fee and renewal messages.
+  const saved = gymDetailsForm(gym);
+  const [typed, setTyped] = useState<TypedGym>({});
+  const boxes = gymTexts(saved, typed);
+  const [saving, setSaving] = useState(false);
+  const typeIn = (k: GymBox) => (text: string) => setTyped((cur) => typeInGymBox(cur, k, boxes[k], text));
   // R-950: the phone box and its "This number is on WhatsApp" switch (the switch is saved only once touched).
   const [phoneDraft, setPhoneDraft] = useGymPhoneDraft(gym);
-  const [address, setAddress] = useState(gym.address ?? '');
-  const [gstin, setGstin] = useState(gym.gstin ?? '');
-  // Launch audit 3 Nov 2026: the gym's UPI ID, for the pay link in fee and renewal messages.
-  const [upiId, setUpiId] = useState(gym.upiId ?? '');
   const [upiError, setUpiError] = useState<string | null>(null);
   // UAT 5 Nov 2026 (money): another gym opened under this screen (Load demo gym, Erase and start
   // fresh): its boxes start again from that gym, so Save never gives it the old gym's UPI ID.
   const formKey = gymFormKey(gym);
   const [formFor, setFormFor] = useState(formKey);
   if (formFor !== formKey) {
-    const f = gymDetailsForm(gym);
     setFormFor(formKey);
-    setName(f.name);
-    setPhoneDraft({ phone: f.phone, whatsApp: false, touched: false });
-    setAddress(f.address);
-    setGstin(f.gstin);
-    setUpiId(f.upiId);
+    setTyped({});
+    setPhoneDraft(GYM_PHONE_UNTOUCHED);
     setUpiError(null);
   }
-  const [saving, setSaving] = useState(false);
+  // The saved texts are new: a box whose text is the saved one now follows the gym again (gymBoxesLanded).
+  const savedKey = JSON.stringify(saved);
+  const [savedFor, setSavedFor] = useState(savedKey);
+  if (savedFor !== savedKey) {
+    setSavedFor(savedKey);
+    setTyped((cur) => gymBoxesLanded(cur, saved));
+  }
+  useUnsavedWork(Object.keys({ ...gymTextsPatch(saved, typed), ...gymPhonePatch(phoneDraft) }).length > 0);
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<{ field: 'name' | 'gstin'; message: string } | null>(null);
@@ -148,24 +156,26 @@ export function SettingsScreen({ section }: { section?: string }) {
 
   const save = async () => {
     // C7-11 / C7-41: a wrong GSTIN or a blank name is said on its field, never saved with "Saved.".
-    const problem = checkGymDetails({ name, gstin });
+    const problem = checkGymDetails(boxes);
     setFieldError(problem);
-    const upiProblem = upiIdError(upiId);
+    const upiProblem = upiIdError(boxes.upiId);
     setUpiError(upiProblem);
     if (problem || upiProblem) return;
     setSaving(true);
     setError(null);
+    // Until "Saved." the boxes remember what is sent now: it can arrive at the gym also after an error.
+    setTyped((cur) => gymBoxesTried(cur, boxes));
+    setPhoneDraft((cur) => gymPhoneTried(cur, phoneDraft));
     try {
-      await updateGym({
-        name: name.trim(),
-        ...gymPhonePatch(phoneDraft),
-        address: address.trim() || null,
-        gstin: gstin.trim().toUpperCase() || null,
-        upiId: cleanUpiId(upiId),
-      });
-      // The app shows members the gym's name, so a rename goes to the cloud too.
-      await renameCloudGym(name.trim());
-      setPhoneDraft({ ...phoneDraft, touched: false });
+      const patch = { ...gymTextsPatch(saved, typed), ...gymPhonePatch(phoneDraft) };
+      // Nothing changed = an empty patch: no record differs, so nothing is sent.
+      await updateGym(patch);
+      // The app shows members the gym's name, so a rename goes to the cloud too: only when the name was changed here. A
+      // gym in this browser only: with every save, as before.
+      if (!online || patch.name !== undefined) await renameCloudGym(boxes.name.trim());
+      setTyped((cur) => gymBoxesSaved(cur, boxes));
+      setPhoneDraft((cur) => gymPhoneSaved(cur, phoneDraft));
+      forgetTyped(); // "Reload" has nothing to ask about them (ui/unsavedWork.ts)
       flash('Saved.');
     } catch (e) {
       // Without this, a failed write (storage full) just stopped the spinner and
@@ -206,7 +216,7 @@ export function SettingsScreen({ section }: { section?: string }) {
         />
       </div>
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && tab !== 'gym' && <ErrorBanner>{error}</ErrorBanner>}
 
       {tab === 'gym' && (
       <>
@@ -232,8 +242,8 @@ export function SettingsScreen({ section }: { section?: string }) {
         <SectionTitle>{multi ? 'This branch’s details' : 'Gym details'}</SectionTitle>
         <TextField
           label={multi ? 'Branch name' : 'Gym name'}
-          value={name}
-          onChange={setName}
+          value={boxes.name}
+          onChange={typeIn('name')}
           error={fieldError?.field === 'name' ? fieldError.message : null}
           hint={t(multi ? SETTING_LINES.branchName : SETTING_LINES.gymName)}
         />
@@ -246,18 +256,18 @@ export function SettingsScreen({ section }: { section?: string }) {
           />
           <TextField
             label="GSTIN (optional)"
-            value={gstin}
-            onChange={setGstin}
+            value={boxes.gstin}
+            onChange={typeIn('gstin')}
             error={fieldError?.field === 'gstin' ? fieldError.message : null}
             hint={t(multi ? SETTING_LINES.gstinBranch : SETTING_LINES.gstin)}
           />
         </Grid>
-        <TextField label="Address" value={address} onChange={setAddress} multiline hint={t(pagesOpen ? SETTING_LINES.address : SETTING_LINES.addressNoPage)} />
+        <TextField label="Address" value={boxes.address} onChange={typeIn('address')} multiline hint={t(pagesOpen ? SETTING_LINES.address : SETTING_LINES.addressNoPage)} />
         <TextField
           label="Gym UPI ID (optional)"
-          value={upiId}
+          value={boxes.upiId}
           onChange={(v) => {
-            setUpiId(v);
+            typeIn('upiId')(v);
             setUpiError(null);
           }}
           placeholder="irontemple@okhdfc"
@@ -265,6 +275,8 @@ export function SettingsScreen({ section }: { section?: string }) {
           hint={t(SETTING_LINES.upiId)}
         />
         <div style={{ marginTop: space.lg }}>
+          {/* Right above the button: at the top of the page a phone did not show it (design check, 24 Dec 2026). */}
+          {error && <ErrorBanner>{error}</ErrorBanner>}
           <Button onClick={save} disabled={saving} needsInternet>
             {saving ? 'Saving…' : 'Save details'}
           </Button>

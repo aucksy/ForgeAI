@@ -252,3 +252,12 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   the member leaves the gym and the gym cannot be told yet (`leaveGym`): the iPhone stops at once, the next join starts it.
 - R21 After one failed read of Apple's address, the app asks the iPhone's own module: the library repeats the failure
   until the app restarts.
+- **R22. The switch (25 Dec 2026).** This change lands with the other night work, but gym owners were told that iPhones get
+  pop-ups after 6 January 2027, and he has not tried them on his iPhone yet. So the iPhone part is in the code and
+  switched off in every normal build: `apps/mobile/src/shop/iphoneGymAlerts.ts`, `iphoneGymAlertsOn()`. While off, an
+  iPhone works as before this change: no question for gym messages, no address read or saved, no banner, no "Reminders"
+  row, no "messages" choice in the joins and the terms sheet. A choice that is not shown is saved off, as before, so
+  opening the switch later turns nothing on for a member who chose nothing there. The checks stand in the shared
+  functions, not in their callers. Android never asks the switch. The trial ios-f444 opens it in its own test build with
+  the stand-in 'iphoneGymAlerts' (ios.yml, TRIAL_SWITCHES). To open it for members: `OPEN = true` (task 5.10).
+  ios-release.yml writes no stand-in, so the TestFlight build of his preview needs a way to open the switch: task 5.10.

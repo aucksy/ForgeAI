@@ -52,6 +52,20 @@ export const CALL_ME_SCREEN = 'sign-in/call-me';
 /** They hold a mobile number: kept 30 days (privacy page). */
 const CALL_ME_DAYS = 30;
 
+/** R-1196: emails to contact@mettleup.fit (deploy/mail/worker.js writes them). Not feedback; their open status is their own. */
+const MAIL_OPEN = 'mail';
+/** Their rows, found by the index feedback_ip: at most 3,000, and at most 600 of them wait (the limits of deploy/mail/worker.js, SAVE_SQL). */
+const MAIL_ROWS = "ip_hash >= 'mail:' AND ip_hash < 'mail;'";
+/** The list of emails in HQ shows this many. */
+export const MAIL_LIST = 500;
+/** Robots after they came, and "Not real" ones after the tap (privacy page). */
+const MAIL_DAYS = 30;
+
+/** All emails are read for "HQ is full" one time in 10 minutes: 3,000 rows a minute would use up the free rows of a day. */
+const FULL_MS = 10 * 60 * 1000;
+/** env.WEB -> { at, full }. */
+const fullSeen = new WeakMap();
+
 /**
  * The same rule in SQL, for counting (keep it beside needsReply). F554 (R-1231): the open statuses by name, so the index
  * feedback_status finds them. "Needs you" asks every minute; with NOT IN it read every message, the finished ones too.
@@ -66,15 +80,18 @@ export function missingColumn(e) {
 }
 
 /**
- * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call, the open ones first
- * (so a flood never hides one). Before
- * migrations 0008/0009 the rows come without the help columns (every row answer '' and so on).
+ * Feedback rows, newest first. `status` filters by status; 'needs-reply' by needsReply; 'call-me' the asks for a call, the open
+ * ones first (so a flood never hides one); 'mail' the emails to contact@ (waiting persons, other waiting ones, closed), which
+ * stand in no other list. Before migrations 0008/0009 the rows come without the help columns (every row answer '' and so on).
  */
 export async function listFeedback(db, { status = null, limit = 200 } = {}) {
-  const lim = Math.min(Math.max(Number(limit) || 200, 1), 500);
+  const lim = Math.min(Math.max(Number(limit) || 200, 1), MAIL_LIST + 1);
   const read = async (cols, where = '', args = [], first = '') =>
     (await db.prepare(`SELECT ${cols} FROM feedback ${where} ORDER BY ${first}at DESC LIMIT ?`).bind(...args, lim).all()).results ?? [];
-  const where = status && FEEDBACK_STATUS.includes(status) ? ['WHERE status = ?', [status]] : ['', []];
+  if (status === MAIL_OPEN) {
+    return read(`${FEEDBACK_COLS}, input`, `WHERE ${MAIL_ROWS} AND source = 'email'`, [], `(status = '${MAIL_OPEN}') DESC, (status = '${MAIL_OPEN}' AND input = 'person') DESC, `);
+  }
+  const where = status && FEEDBACK_STATUS.includes(status) ? ["WHERE status = ? AND source <> 'email'", [status]] : ["WHERE source <> 'email'", []];
   const help = async (cols) =>
     status === 'call-me' ? await read(cols, 'WHERE screen = ?', [CALL_ME_SCREEN], "status = 'new' DESC, ")
     : status === 'needs-reply' ? (await read(cols, `WHERE ${NEEDS_REPLY_SQL}`)).map(withNeeds) : (await read(cols, ...where)).map(withNeeds);
@@ -142,12 +159,14 @@ export function replyListOf(raw, reply = '', replyAt = '') {
 
 /**
  * Save the team's reply to one message; the message is marked done. -> { pushTo } (the phone's push
- * address, '' when none; cleared here so it is used once) or null when there is no such message.
+ * address, '' when none) or null when there is no such message, or when another reply was saved at the same moment twice.
+ * R-1249 (C-93): the address stays here; api.js takes it with claimPushTo right before the pop-up. The same text as the
+ * newest reply is not added again (`again: true`): "Send reply" pressed twice tries only the pop-up.
  * R-452: with panel migration 0014 a new reply is ADDED under the earlier ones (a correction or a top-up
  * after the AI's answer or an earlier reply); `reply` / `reply_at` always hold the newest, for older apps.
  * Before 0014 the new reply replaces the old one, as before.
  */
-export async function saveReply(db, id, reply, now) {
+export async function saveReply(db, id, reply, now, tries = 2) {
   if (!Number.isInteger(id) || id < 1 || !reply) return null;
   const at = now.toISOString();
   let row;
@@ -159,18 +178,38 @@ export async function saveReply(db, id, reply, now) {
     const old = await db.prepare('SELECT id, push_to FROM feedback WHERE id = ?').bind(id).first();
     if (!old) return null;
     await db
-      .prepare("UPDATE feedback SET reply = ?, reply_at = ?, push_to = '', status = 'done', sorted_at = ? WHERE id = ?")
+      .prepare("UPDATE feedback SET reply = ?, reply_at = ?, status = 'done', sorted_at = ? WHERE id = ?")
       .bind(reply, at, at, id)
       .run();
     return { pushTo: String(old.push_to || '') };
   }
   if (!row) return null;
-  const list = [...replyListOf(row.replies, row.reply, row.reply_at), { text: reply, at }].slice(-MAX_TEAM_REPLIES);
-  await db
-    .prepare("UPDATE feedback SET reply = ?, reply_at = ?, replies = ?, push_to = '', status = 'done', sorted_at = ? WHERE id = ?")
-    .bind(reply, at, JSON.stringify(list), at, id)
+  const pushTo = String(row.push_to || '');
+  const before = replyListOf(row.replies, row.reply, row.reply_at);
+  if (before.at(-1)?.text === reply) {
+    await db.prepare("UPDATE feedback SET status = 'done', sorted_at = ? WHERE id = ?").bind(at, id).run();
+    return { pushTo, again: true };
+  }
+  const list = [...before, { text: reply, at }].slice(-MAX_TEAM_REPLIES);
+  // Only on top of the list that was read: a reply that another tab saved in between is never lost. Then once more.
+  const r = await db
+    .prepare("UPDATE feedback SET reply = ?, reply_at = ?, replies = ?, status = 'done', sorted_at = ? WHERE id = ? AND replies = ?")
+    .bind(reply, at, JSON.stringify(list), at, id, row.replies)
     .run();
-  return { pushTo: String(row.push_to || '') };
+  if (r?.meta?.changes) return { pushTo };
+  return tries > 1 ? saveReply(db, id, reply, now, tries - 1) : null;
+}
+
+/** R-1249 (C-93): take the phone's address of one message for one pop-up. False = another request has it. */
+export async function claimPushTo(db, id, pushTo) {
+  const r = await db.prepare("UPDATE feedback SET push_to = '' WHERE id = ? AND push_to = ?").bind(id, pushTo).run();
+  return Boolean(r?.meta?.changes);
+}
+
+/** The pop-up did not leave (a passing fault): the address goes back for the next try. */
+export async function putBackPushTo(db, id, pushTo) {
+  const r = await db.prepare("UPDATE feedback SET push_to = ? WHERE id = ? AND push_to = ''").bind(pushTo, id).run();
+  return Boolean(r?.meta?.changes);
 }
 
 /**
@@ -198,9 +237,22 @@ export async function getHelpQuestion(db, id) {
 
 /**
  * What waits for the owner in Cloudflare's database (HQ's "Needs you"): new leads, new feedback, help
- * questions that need a reply. A part that cannot be read (a migration not applied) is null.
+ * questions that need a reply, emails to contact@. A part that cannot be read (a migration not applied) is null.
  */
-export async function webNeeds(db) {
+export async function webNeeds(db, now = Date.now()) {
+  // HQ asks every minute, so this reads the waiting emails only (index feedback_status).
+  let mails = null;
+  try {
+    const n = await db.prepare(`SELECT COALESCE(SUM(input = 'person'), 0) AS waiting, COALESCE(SUM(input <> 'person'), 0) AS quiet FROM feedback WHERE status = '${MAIL_OPEN}'`).first();
+    if (!(now - fullSeen.get(db)?.at < FULL_MS)) {
+      const all = await db.prepare(`SELECT COUNT(*) >= 3000 OR COALESCE(SUM(length(text)), 0) >= 4000000
+        OR COALESCE(SUM(input = 'person' AND at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')), 0) >= 200 AS no_room FROM feedback WHERE ${MAIL_ROWS}`).first();
+      fullSeen.set(db, { at: now, full: Boolean(Number(all.no_room)) });
+    }
+    mails = { ...n, full: Number(n.waiting) >= 400 || fullSeen.get(db).full };
+  } catch (e) {
+    console.warn('[hq-web] the emails could not be counted', e instanceof Error ? e.message : 'error');
+  }
   const count = async (sql) => {
     try {
       return Number((await db.prepare(sql).first())?.n) || 0;
@@ -212,6 +264,11 @@ export async function webNeeds(db) {
   const notCall = `screen <> '${CALL_ME_SCREEN}'`;
   return {
     callsWaiting: await count(`SELECT COUNT(*) AS n FROM feedback WHERE status = 'new' AND screen = '${CALL_ME_SCREEN}'`),
+    mailsWaiting: mails ? Number(mails.waiting) || 0 : null,
+    /** Robots and senders that failed the check: shown, never counted in the red number. */
+    mailsQuiet: mails ? Number(mails.quiet) || 0 : null,
+    /** The mail Worker saves no more emails of persons now: 400 wait, 200 came in 24 hours, or 3,000 (or 4 million letters) are kept. */
+    mailFull: mails ? mails.full : null,
     leadsNew: await count("SELECT COUNT(*) AS n FROM leads WHERE status = 'new'"),
     // New feedback that is not already counted as a help question waiting for a reply.
     feedbackNew:
@@ -228,11 +285,19 @@ export async function newFeedbackByGym(db) {
 }
 
 export async function setFeedbackStatus(db, id, status, note, now) {
-  if (!Number.isInteger(id) || id < 1 || !FEEDBACK_STATUS.includes(status)) return false;
+  if (!Number.isInteger(id) || id < 1 || !(status === MAIL_OPEN || FEEDBACK_STATUS.includes(status))) return false;
   const r = await db
-    .prepare('UPDATE feedback SET status = ?, note = ?, sorted_at = ? WHERE id = ?')
+    .prepare(`UPDATE feedback SET status = ?, note = ?, sorted_at = ? WHERE id = ?${status === MAIL_OPEN ? " AND source = 'email'" : ''}`)
     .bind(status, String(note ?? '').slice(0, 500), now.toISOString(), id)
     .run();
+  return Boolean(r && r.meta && r.meta.changes);
+}
+
+/** "Delete" on the card of an email. Never another row. -> was there one */
+export async function deleteMail(db, id) {
+  if (!Number.isInteger(id) || id < 1) return false;
+  const r = await db.prepare("DELETE FROM feedback WHERE id = ? AND source = 'email'").bind(id).run();
+  fullSeen.delete(db); // there can be room now
   return Boolean(r && r.meta && r.meta.changes);
 }
 
@@ -388,6 +453,59 @@ export async function setAiLimit(db, gymId, perDay, now) {
     .run();
 }
 
+// ------------------------------------------------------------------ the web database is part of deleting a gym (R-1254)
+/**
+ * What the delete of a gym does with each table that has a gym in it. A new table of deploy/panel/migrations with a gym
+ * needs a line here (hq.test.mjs reads them all). Plan: openspec/changes/web-rows-go-with-the-gym/design.md, part 1.
+ */
+export const GYM_ROWS = Object.freeze({
+  /** Rows that hang on a payment request (request_id): deleted before the requests. */
+  byRequest: ['pay_events', 'pay_said', 'pay_link_holds'],
+  /** Rows with the gym's id (gym_id): deleted. */
+  byGym: ['pay_requests', 'pay_connections', 'pay_gyms', 'pay_switches', 'ai_usage', 'ai_limits', 'assist_limits', 'once_keys'],
+  /** Kept for the time that the privacy notice gives them (nightlyWeb below). */
+  kept: { feedback: '1 year: the message of the person who sent it', leads: '12 months: the website form (one marked "won" goes off "won" with its gym, so that the 12 months count)' },
+});
+
+/** What HQ writes in the note of a website form when it makes the gym (api.js); the gym delete finds the form by it. */
+export const MADE_NOTE = 'Gym made in HQ: ';
+
+/** The tables that are there now: one missing table would stop the whole batch. */
+async function tablesNow(db) {
+  const rows = (await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results ?? [];
+  return new Set(rows.map((r) => r.name));
+}
+
+/** Deletes a gym's rows, all or none (D1 runs a batch as one transaction). Safe to run again. -> how many rows went or changed. */
+export async function deleteGymRows(db, gymId, joinCode = '') {
+  const now = await tablesNow(db);
+  const code = /^[A-Z0-9]{6}$/.test(joinCode) ? joinCode : '';
+  const sql = [
+    ...(now.has('pay_requests') ? GYM_ROWS.byRequest.filter((t) => now.has(t)).map((t) => `DELETE FROM ${t} WHERE request_id IN (SELECT id FROM pay_requests WHERE gym_id = ?)`) : []),
+    ...GYM_ROWS.byGym.filter((t) => now.has(t)).map((t) => `DELETE FROM ${t} WHERE gym_id = ?`),
+  ];
+  const list = sql.map((s) => db.prepare(s).bind(gymId));
+  // Not a customer any more: the nightly clean-up keeps only a "won" form longer than 12 months.
+  if (code && now.has('leads')) list.push(db.prepare("UPDATE leads SET status = 'lost' WHERE status = 'won' AND instr(note, ?) > 0").bind(MADE_NOTE + code));
+  if (list.length === 0) return 0;
+  const done = await db.batch(list);
+  return done.reduce((n, r) => n + (Number(r?.meta?.changes) || 0), 0);
+}
+
+/** Which of these gyms ({ gymId, joinCode }) still have a row to delete, or a form marked "won"? -> their ids. One query a table: D1 allows only a few parts in one UNION. */
+export async function gymsWithRows(db, gyms) {
+  if (gyms.length === 0) return [];
+  const now = await tablesNow(db);
+  const tables = GYM_ROWS.byGym.filter((t) => now.has(t));
+  const ids = JSON.stringify(gyms.map((g) => g.gymId));
+  const list = tables.map((t) => db.prepare(`SELECT DISTINCT gym_id FROM ${t} WHERE gym_id IN (SELECT value FROM json_each(?))`).bind(ids));
+  if (now.has('leads')) list.push(db.prepare("SELECT note FROM leads WHERE status = 'won' AND instr(note, ?) > 0").bind(MADE_NOTE));
+  if (list.length === 0) return [];
+  const rows = (await db.batch(list)).flatMap((r) => r?.results ?? []);
+  const won = gyms.filter((g) => g.joinCode && rows.some((r) => String(r.note ?? '').includes(MADE_NOTE + g.joinCode)));
+  return [...new Set([...rows.map((r) => r.gym_id).filter(Boolean), ...won.map((g) => g.gymId)])];
+}
+
 const claudeUse = (r) => ({ calls: Number(r?.calls) || 0, rupees: costRupees('claude', r?.tin, r?.tout) });
 
 /** R-1236 (audit D-60): the AI Assistant's use since a day, all gyms together: { calls, rupees }. Throws when it cannot be read. */
@@ -408,7 +526,7 @@ export async function webTotals(db, now) {
     (a, g) => ({ calls: a.calls + g.calls, failed: a.failed + g.failed, rupees: a.rupees + g.rupees }),
     { calls: 0, failed: 0, rupees: 0 },
   );
-  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback WHERE screen <> ?").bind(CALL_ME_SCREEN).first();
+  const fb = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM feedback WHERE screen <> ? AND source <> 'email'").bind(CALL_ME_SCREEN).first();
   const ld = await db.prepare("SELECT COUNT(*) AS n, SUM(status = 'new') AS fresh FROM leads").first();
   return {
     aiThisMonth: totals,
@@ -418,14 +536,19 @@ export async function webTotals(db, now) {
 }
 
 /**
- * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), asks for a call older than 30 days, leads
- * older than 12 months without a deal (the lead form says so), AI usage older than 1 year.
+ * The nightly clean-up of this database: feedback older than 1 year (the privacy notice), asks for a call older than 30 days, emails of robots
+ * and "Not real" ones after 30 days (the other emails stay 1 year, as feedback), leads older than 12 months without a deal (the lead form says so), AI usage older than 1 year.
  */
 export async function nightlyWeb(db, now) {
   const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
   const f = await db.prepare('DELETE FROM feedback WHERE at < ?').bind(yearAgo).run();
   const callsBefore = new Date(now.getTime() - CALL_ME_DAYS * 24 * 60 * 60 * 1000).toISOString();
   await db.prepare('DELETE FROM feedback WHERE screen = ? AND at < ?').bind(CALL_ME_SCREEN, callsBefore).run();
+  const mailsBefore = new Date(now.getTime() - MAIL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db
+    .prepare(`DELETE FROM feedback WHERE ${MAIL_ROWS} AND source = 'email' AND ((status = 'spam' AND sorted_at < ?) OR (input = 'robot' AND at < ?))`)
+    .bind(mailsBefore, mailsBefore)
+    .run();
   const l = await db.prepare("DELETE FROM leads WHERE at < ? AND status <> 'won'").bind(yearAgo).run();
   const a = await db.prepare('DELETE FROM ai_usage WHERE day < ?').bind(yearAgo.slice(0, 10)).run();
   return { feedback: f?.meta?.changes ?? 0, leads: l?.meta?.changes ?? 0, aiUsage: a?.meta?.changes ?? 0 };

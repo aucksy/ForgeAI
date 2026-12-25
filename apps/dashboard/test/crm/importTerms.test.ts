@@ -92,9 +92,9 @@ describe('any sheet layout', () => {
 });
 
 describe('saving: memberships and receipts, never twice', () => {
-  const make = async () => {
+  const make = async (today?: string) => {
     let clock = 1_000;
-    const db = new LocalCrmData({ store: memoryStore(), now: () => (clock += 1), seed: () => emptySnapshot(0, 'Test Gym') });
+    const db = new LocalCrmData({ store: memoryStore(), now: () => (clock += 1), seed: () => emptySnapshot(0, 'Test Gym'), ...(today ? { today: () => today } : {}) });
     await db.createMembers([
       { fullName: 'Riya Sharma', phone: '+919876543210', email: null, gender: 'female', dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null, joinedOn: '2026-08-01', photoUri: null, notes: null, archived: false, batch: null },
       { fullName: 'Asha Verma', phone: '+919829012345', email: null, gender: 'female', dateOfBirth: null, address: null, emergencyName: null, emergencyPhone: null, joinedOn: '2026-08-01', photoUri: null, notes: null, archived: false, batch: null },
@@ -142,6 +142,30 @@ describe('saving: memberships and receipts, never twice', () => {
     const snap = await db.load();
     expect(snap.memberships).toHaveLength(1);
     expect(snap.payments).toHaveLength(1);
+  });
+
+  it('R-1207: says which archived members got a new plan that still runs', async () => {
+    const ASHA = '+919829012345';
+    const archivedAsha = async () => {
+      const db = await make(TODAY);
+      const asha = (await db.load()).members.find((m) => m.phone === ASHA)!;
+      await db.setMemberArchived(asha.id, true);
+      return { db, id: asha.id };
+    };
+    const runs = [{ phone: ASHA, term: term('Two months', '2026-10-01', '2026-11-30', 200000, 0) }];
+
+    const a = await archivedAsha();
+    expect((await a.db.importTerms(runs, 'import-1')).cameWithPlan).toEqual([{ id: a.id, fullName: 'Asha Verma', startsOn: '2026-10-01' }]);
+    expect(await a.db.importTerms(runs, 'import-2')).not.toHaveProperty('cameWithPlan');
+
+    const b = await archivedAsha();
+    expect(await b.db.importTerms([{ phone: ASHA, term: term('Old', '2026-08-01', '2026-09-30', 200000, 0) }], 'import-1')).not.toHaveProperty('cameWithPlan');
+    expect(await b.db.importTerms([{ ...runs[0]!, phone: '+919876543210' }], 'import-1')).not.toHaveProperty('cameWithPlan');
+
+    const c = await archivedAsha();
+    const two = await c.db.importTerms([...runs, { phone: ASHA, term: term('Next year', '2026-12-01', '2027-11-30', 900000, 0) }], 'import-1');
+    expect(two.memberships).toBe(2);
+    expect(two.cameWithPlan).toEqual([{ id: c.id, fullName: 'Asha Verma', startsOn: '2026-12-01' }]);
   });
 });
 

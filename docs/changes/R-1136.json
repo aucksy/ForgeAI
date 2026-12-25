@@ -1,6 +1,6 @@
 {
   "id": "R-1136",
-  "title": "Alerts are heard, and the app shows what the gym or the trainer changed as soon as the member taps",
+  "title": "The app shows what the gym or the trainer changed as soon as the member taps",
   "lane": "full",
   "family": "D-57, C-57, D-62 (the app does not show the change) and C-27, D-51, C-58 (alerts that stay silent)",
   "findings": [
@@ -17,6 +17,7 @@
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
+    "apps/mobile/test/shop/inboxSeenSent.test.ts",
     "apps/mobile/src/shop/gymFresh.ts",
     "apps/mobile/src/shop/trayClear.ts",
     "apps/mobile/src/shop/noticeAlertsRun.ts",
@@ -98,37 +99,38 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "openspec/changes/alerts-and-changes-in-time/proposal.md, Root cause and the findings tables"
+      "evidence": "Openspec/changes/alerts-and-changes-in-time/proposal.md, Root cause and the findings tables"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/alerts-and-changes-in-time/design.md"
+      "evidence": "Openspec/changes/alerts-and-changes-in-time/design.md"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/alerts-and-changes-in-time/review.md"
+      "evidence": "Openspec/changes/alerts-and-changes-in-time/review.md (goldfish-critic, 24 Dec 2026: 12 findings for both parts, all answered in the plan)"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "the unit tests of the alerts and of the gym changes, in the same commits"
+      "evidence": "Red first, then green, for tasks 1.1 to 1.7 and 2.1 (counts in tasks.md: gymFresh, r1136GymChange, gymPlans, trayClear, r1136GymPlansReal)."
     },
     "G4_build": {
       "done": true,
-      "evidence": "commits R-1136 on main b1ac9876a"
+      "evidence": "Commits 8ea7ddb91 to 1361abae5, repairs d350335af, a4ba84a32, 8577aaff1 and 0cb71ccda. CI 51689967952 (e41d90831) green: 731 test files, 10,005 tests. The landing run 51745717568 (b1ac9876a) is green and took over these results."
     },
     "G5_review": {
       "done": true,
-      "evidence": "Fresh picture reader, 25 Dec 2026: the gym plan changed on both Android settings and on the iPhone, no fault",
+      "evidence": "A fresh code review on 24 Dec 2026; repairs d350335af, a4ba84a32, 8577aaff1, 0cb71ccda and 621d549d2. Picture review of 25 Dec 2026: rel-r1136-01 to -06 (Android, both phones) and ios-r1136-01 and -02 pass.",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; pictures rel-r1136-01 to -06; the two iPhone pictures are of 51547602494 (an app version of one day before)"
+      "done": false,
+      "evidence": "Verify.md, 43 scenarios PASS, 3 OPEN. On phones: the whole Android phone set is green on e41d90831: 51690471644 (default phone, attempt 2) and 51690474456 (owner's phone settings). The two iPhone pictures are from 51547602494, which ended red in two other tests; its job \"gym\" is green."
     },
     "G7_delivered": {
       "done": false,
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "split": "25 Dec 2026: part 2, the alerts (tasks 4.1 to 4.7, 5.1 to 5.5, 6.1, 6.2; 32 open scenarios) moved to card R-1290, because it is not built. This card now covers only part 1, which is on main. The split proves nothing."
 }

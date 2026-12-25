@@ -1544,6 +1544,14 @@ class Verdict(Fakes):
         self.assertEqual((self.gate()[0], len(naps)), (0, 1))
 
 
+class IosAsks(unittest.TestCase):
+    """R-1098: a trial whose test build has a switch runs alone in ios.yml, so the release check asks for it alone."""
+
+    def test_a_trial_with_a_switch_is_asked_alone(self):
+        self.assertEqual(pg.ios_asks(["ios-r917", "ios-f444", "ios-r1132", "ios-r1140"]),
+                         ["ios-f444", "ios-r1132", "ios-r1140,ios-r917"])
+
+
 class IosVerdict(Fakes):
     """ios_gate() with fake runs: the whole run on R, the three night trials on R, the release is S."""
 
