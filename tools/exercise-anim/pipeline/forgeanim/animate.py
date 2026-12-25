@@ -529,7 +529,7 @@ class Clip:
         pv = Vector(pole); pv.x *= 1.0 if s == "L" else -1.0
         pv = T.to_3x3() @ pv
         off = (S - goal).normalized() * hoff
-        step = 0.6 if hasattr(self, "hand_goal") or self.lever["type"] in ("rope", "ez_curl") else 1.0   # a dumbbell, a bent bar or a rope under a nearly straight arm: full steps swing back and forth
+        step = 0.6 if hasattr(self, "hand_goal") or self.lever["type"] in ("rope", "ez_curl") else self.spec.get("grip_step", 1.0)   # recipe field "grip_step" (26 Dec 2026): palms-up arms on a straight bar; a dumbbell, a bent bar or a rope under a nearly straight arm: full steps swing back and forth
         for _ in range(14):
             W = goal + off
             d = W - S; dist = d.length; u = d.normalized()

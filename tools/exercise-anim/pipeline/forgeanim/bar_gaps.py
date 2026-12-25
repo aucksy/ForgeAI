@@ -465,9 +465,9 @@ def shrug_checks(rows, start, end, jump, up, down, move, bar=True):
 # ---- a handle on a cable that is not a wide pulldown: pushdowns and seated rows (25 Dec 2026); arms and feet from curl_frame, trunk from hinge_frame ----
 
 # limits per move, set from coaching knowledge before any measuring. out = elbow outside the shoulder joint, least / most on any frame (m); along = handle at the end, 0 = hips,
-# 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); apart = the rope's ends off each other at the start / end (m)
+# 1 = neck; back = elbows behind the trunk's middle line at the end, at least (m); flare = elbows out at the end, at least (m); palm = palms up at the start: the bar lies on the hand, at least so far over the forearm's line (m); apart = the rope's ends off each other at the start / end (m)
 CABLES = {"pushdown": dict(out=(-.03, .10)), "cable_row": dict(out=(-.03, .10), along=(.10, .34), back=.06),
-          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)),
+          "rope_pushdown": dict(out=(-.03, .10), apart=((.10, .24), (.34, .52))), "v_pushdown": dict(out=(-.08, .06)), "reverse_pushdown": dict(out=(-.03, .10), palm=.015),
           "cable_row_bar": dict(out=(-.03, .19), along=(.10, .34), back=.06), "cable_row_wide": dict(out=(-.02, .28), along=(.34, .62), back=.03, flare=.13)}
 
 
@@ -503,7 +503,7 @@ def cable_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, bar, c, whe
     r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -min(float(g[part["hand"]].min()), min(f.values()))
     r["hand_frame"] = float(handle_gap(P[part["hand"]], c, bar, False).min()); r["hand_mid"] = float(np.abs(P[part["hand"], 0]).min())   # the rest of the handle to the hands; the hands to the middle line
     N = normals(P, F); r["hand_trunk"] = min(small_gap(P, N, np.where(part["hand"] & ((1 if s == "L" else -1) * P[:, 0] > 0))[0][::3], v["arm_trunk"][1]) for s, v in sets.items())
-    r["hand_leg"] = arm_leg(P, F, part["hand"], part["leg"])
+    r["hand_leg"] = arm_leg(P, F, part["hand"], part["leg"]); e, w, h = (np.asarray(v, float) for v in joints["L"][1:4]); f = (w - e) / np.linalg.norm(w - e); r["palm_up"] = float(((h - w) - (h - w) @ f * f)[2])   # which way the palm looks: the grip off the forearm's line, + = up
     if bar["type"] == "rope":   # turn = from the line of the fist to the line fist - eye
         t = np.asarray(bar["parts"][0][1], float); q = np.asarray(bar["eye"], float) - t; r["apart"], r["strand"] = 2 * bar["grip_x"], bar["strand"]; r["rope_turn"] = float(np.degrees(np.arccos(np.clip(q @ bar["dir"] / np.linalg.norm(q), -1, 1))))
     eye = c + bar.get("eye", [0, 0, .05]); w = capsule(P, eye, wheel, cable_r); r["cable_head"] = float(w[part["head"]].min())
@@ -548,6 +548,8 @@ def cable_checks(rows, start, end, jump, up, down, move):
               ("upper arms held still, turn in all (deg)", turn, turn < 5.5), ("elbows bent at the start (deg)", at("bend_", A), within(at("bend_", A), 88, 102)), ("hand over the elbow at the start: forearm a little above level (m)", [round(a - b, 4) for a, b in zip(at("hand_up_", A), at("el_up_", A))], within([a - b for a, b in zip(at("hand_up_", A), at("el_up_", A))], 0, .08)),
               ("arms nearly straight at the end, elbow bend (deg)", at("bend_", Z), within(at("bend_", Z), 4, 12)), ("bar in front of the thighs at the end, skin (m); the shorts stand off up to 0.02", Z["bar_leg"], .022 < Z["bar_leg"] < .09), ("bar to the legs, skin, nearest on any frame (m)", mn("bar_leg"), mn("bar_leg") > .022),
               ("bar to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .02), ("knees soft, bend least / most (deg)", two("knee_bend"), 3 < mn("knee_bend") and mx("knee_bend") < 20)]
+        if "palm" in lim:
+            C += [("palms up at the start: the bar lies over the line of the forearms (m)", A["palm_up"], A["palm_up"] > lim["palm"])]
         if "apart" in lim:
             (a0, a1), (z0, z1) = lim["apart"]; C += [("the two ends of the rope go apart, start / end (m)", (round(A["apart"], 4), round(Z["apart"], 4)), a0 < A["apart"] < a1 and z0 < Z["apart"] < z1),
                   ("the rope keeps its length, least / most (m)", two("strand"), mx("strand") - mn("strand") < .001), ("turn of the rope at the fist, most (deg)", mx("rope_turn"), mx("rope_turn") < 70)]
