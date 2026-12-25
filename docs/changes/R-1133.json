@@ -75,24 +75,38 @@
       "evidence": "openspec/changes/routine-save-number-boxes/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/routine-save-number-boxes/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the unit tests of the number boxes and of the Save routine button, in the same commits"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commits R-1133 on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: Save routine and the number boxes, all three phones",
+      "feel_findings": [
+        {
+          "status": "not_a_problem",
+          "why": "the title was there before this change; the button under it says Save routine, and the routine is saved",
+          "what": "a new routine opens with the title \"Edit routine\"",
+          "screen": "Edit routine"
+        },
+        {
+          "status": "not_a_problem",
+          "why": "the box shows 0:24 as soon as she leaves it, so she sees seconds and can write 24:00",
+          "what": "typing 24 as treadmill time gives 0:24",
+          "screen": "Workout"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165 and iPhone 51643216867 (same app code); pictures f420-01 to -07, rel-690-01, rel-709-b1 to -b8"
     },
     "G7_delivered": {
       "done": false,

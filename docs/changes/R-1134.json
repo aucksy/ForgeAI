@@ -76,24 +76,32 @@
       "evidence": "openspec/changes/verify-tap-answers/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/verify-tap-answers/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the unit tests of the button states, in the same commits"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commits R-1134 on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: the WhatsApp button on all three phones",
+      "feel_findings": [
+        {
+          "status": "not_a_problem",
+          "why": "the line answers her earlier tap; the button works, and the next tap takes the line away",
+          "what": "the red line \"No internet. Connect and try again.\" stays above the join button after the internet is back",
+          "screen": "Join gym"
+        }
+      ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165 and iPhone 51643211326 (same app code); pictures rel-r1134-00 to -25, ios-r1134-00 to -10"
     },
     "G7_delivered": {
       "done": false,

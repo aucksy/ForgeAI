@@ -82,24 +82,25 @@
       "evidence": "openspec/changes/saved-data-safe/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/saved-data-safe/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the unit tests of each commit of this card, in the same commits"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the commits that name R-1132, on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: the kept workout card on both Android settings and on the iPhone, no fault; the set 61 x 9 = 549 kg is still there",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; pictures rel-r1132-01 to -05; the iPhone pictures ios-r1132-01 to -05 are of 51547619355 (green, an app version of one day before)"
     },
     "G7_delivered": {
       "done": false,

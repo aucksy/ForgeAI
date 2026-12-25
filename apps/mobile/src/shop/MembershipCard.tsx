@@ -11,6 +11,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
+import { HelpVideoRow } from '@/components/HelpVideoRow';
 import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
@@ -18,6 +19,7 @@ import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
 import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
+import { joinVideoOnMembership, joinWordsOnMembership } from '@/lib/helpVideos';
 import { color, space, type } from '@/theme/tokens';
 
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
@@ -348,6 +350,12 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
             onPress={() => v.desk && openDesk(v.desk, shown.answer.gymName, link.name, v.deskWhy ?? 'renew')}
             testID="membership-desk"
           />
+        </View>
+      ) : null}
+      {/* R-1334: how to join, in Hindi, while she is not verified, not found or has no plan yet. */}
+      {joinVideoOnMembership(shown.answer) ? (
+        <View style={{ marginTop: space.sm }}>
+          <HelpVideoRow kind="join" spot="membership" words={joinWordsOnMembership(shown.answer)} />
         </View>
       ) : null}
       {/* F121: "Send your report to the gym?" - only while this gym's desk has asked, and only once

@@ -1,18 +1,19 @@
-# Critic, 25 Dec 2026 (a fresh reader with the plan and the code)
+# Critic review: help-videos-in-hindi (R-1334), 25 Dec 2026
 
-No serious find. 10 finds:
+Result: go after repairs. 11 finds, all taken in.
 
-| # | Find | What was done |
+| # | Find | Answer |
 |---|---|---|
-| 1 | A link in a help answer cannot be tapped (member app and panel show plain text) | said in the plan; the rows on the Help pages are the ones to tap; asked Mobile and Admin |
-| 2 | `helpArticles.test.mjs` does not know `onlyVideos` | repaired |
-| 3 | "Connect my watch" found the video article | title is "Help videos in Hindi"; test |
-| 4 | A question in Hindi letters found nothing without AI | words in Hindi letters are read whole; Hindi in the title and the lines; test |
-| 5 | After "Join opened nothing" the row stood between the steps and the gym code | the row moves under the gym code; test and picture |
-| 6 | No answer from the gym server: the row pushed "Try again" down | the row stands under "Try again"; test and picture |
-| 7 | A scanner's own view may not open a new window | task 1.8, on a cloud phone before the links are set |
-| 8 | "At most 10 minutes" is not true for an app that is not asked | words changed; told Mobile: "" takes the kept link away |
-| 9 | A channel passed the rule for a link | the rule asks for one video; test |
-| 10 | HQ's helper for replies does not know the videos | said in the impact map; no change |
+| 1 | The "Join <gym>" page after a QR scan had no row | It is the first place in D3, spot `quiet`, on every look where she still has to join |
+| 2 | A late answer moved the page | D1: the first ask goes out from the sign-in page; a place changes only at its next focus. On the not-on-list views the row is under "Skip for now" |
+| 3 | "No plan yet" and a declined request without online joining had no row | D3: the rule reads the whole membership answer |
+| 4 | The iPhone flow was not written out | Task 4.2, 9 steps |
+| 5 | The tap out to YouTube could break the steps after it | Task 4.1 point 10: the last step before the next clean start |
+| 6 | The join is for 18 or older, and the video could say something else | Handoff to Marketing in the proposal, checked in task 5.5 |
+| 7 | Pages in the background, and an open workout, could ask | D1: only places in focus; `active` of the workout store stops it |
+| 8 | One failed ask left a new member without the video | D1: one more ask 30 seconds or more later |
+| 9 | One scenario covered two layouts of the Workout tab | Two scenarios |
+| 10 | "The same page" is not true when the phone closed the app | D3 and a scenario say where she lands |
+| 11 | "How to join" does not fit a number that is not on the list | D2: a second title for the same video, on every card with that title |
 
-Words: the small line is "Hindi video on YouTube" ("Watch" can be read as a wristwatch). The big line stays "जिम कैसे जॉइन करें? वीडियो देखें": the reader found it clear, and it is the same as in the app.
+Impact scan at the build (task 0.1, 25 Dec 2026, the 10 files of design D3 to D5): each place is in the impact map. SignFirst.tsx is not in the system map; the scan links it to WelcomeScreen.tsx (the first page, a row of the impact map) and AccountCard.tsx (uses only its Apple button, not changed).
