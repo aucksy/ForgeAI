@@ -169,7 +169,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1136-gym-change",  # R-1136: the gym changes a workout plan, the own change is kept (trial only)
          "ios-r1136-undo",  # R-1136: Undo after a removed set, and Reminders on an iPhone (trial only)
          "ios-r1145-words",  # R-1145: the words on a screen match what happened (trial only)
-         "ios-f444"]  # F444: a gym's pop-up on iPhone (trial only, join group)
+         "ios-f444",  # F444: a gym's pop-up on iPhone (trial only, join group)
+         "ios-r1152-photos"]  # R-1152: the member's photos after the iPhone moved the app's folder (trial only)
 
 
 class Workflow(unittest.TestCase):

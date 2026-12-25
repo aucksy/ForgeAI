@@ -325,6 +325,26 @@ describe('a restore from Google Drive and its undo', () => {
     expect(addresses()).toEqual(at(NEW));
   });
 
+  const ANDROID = 'file:///data/user/0/com.mettleup.app/files/';
+  for (const [name, from, to] of [
+    ['an Android backup on an iPhone', ANDROID, NEW],
+    ['an iPhone backup on an Android phone', NEW, ANDROID],
+  ] as const) {
+    it(`${name}: the photos that came over show, and an exercise photo that did not come over is cleared`, async () => {
+      await memberWithPhotos(from);
+      const { exportSnapshot, describeSnapshot, parseSnapshot } = await import('@/cloud/snapshot');
+      const json = await exportSnapshot();
+      phone.files.clear();
+      phone.docs = to;
+      phone.files.set(to + NAMES.progress, 'came over');
+      const { useBackup } = await import('@/store/backupStore');
+      useBackup.setState({ found: { ...describeSnapshot(parseSnapshot(json)), json } });
+      expect(await useBackup.getState().restoreFound()).toBe(true);
+      expect(addresses()).toEqual([to + NAMES.progress, to + NAMES.workout, null, to + NAMES.profile]);
+      expect(phone.files.has(addresses()[0] as string)).toBe(true);
+    });
+  }
+
   it('a photo that is not on this phone is cleared as before', async () => {
     await memberWithPhotos(OLD);
     phone.files.delete(OLD + NAMES.exercise);

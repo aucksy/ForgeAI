@@ -36,6 +36,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - F350: With Same routine, Previous shows your newest numbers when you have not done the exercise in that routine for
   8 weeks. (R-1151, openspec/changes/previous-is-the-newest; Android and iPhone; cloud and phone runs not done yet.)
   What's new draft: "With Same routine, Previous shows your newest numbers when you have not done the exercise in that routine for 8 weeks."
+- R-1152 (F327, first part) photo-addresses (openspec/changes/photo-addresses; Android and iPhone, the same code), built on
+  build/photo-addresses, not on main yet: progress, workout, exercise and profile photos stay in place when the iPhone
+  gives the app a new folder (an app update, or a new iPhone set up from an iCloud Backup). iPhone trial not done yet.
+  What's new draft: "Your photos now stay in place after an app update, and on a new iPhone set up from your iCloud Backup."
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
   What's new draft: "On the Gym tab, every card and button now stays in its place."

@@ -55,24 +55,24 @@ Four columns hold a full address: `progress_photos.uri`, `workout_photos.uri`, `
 
 A simulator gives an app a new folder when it is uninstalled and installed again. The step puts the app's files back into that new folder. That is what a new iPhone does after an iCloud Backup.
 
-**Where:** `.github/workflows/ios.yml`, new step `ios_photos`, directly after the step "Hand over the previous release's app". It runs `if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1152-photos,')`, with `continue-on-error: true` and 45 minutes, as its neighbours. It uses only today's app (`$APP`).
+**Where:** `.github/workflows/ios.yml`, new step `ios_photos`, directly after the step "Hand over the previous release's app". It runs `if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1152-photos,')`, with `continue-on-error: true` and 60 minutes (the step waits for the new day when midnight is less than 25 minutes away). It uses only today's app (`$APP`).
 
 **The step, in this order:**
 1. Uninstall and install `$APP`. Run the present flow `ios-share-r858-a.yaml`: demo data, then a saved Dips workout. Stop the app.
-2. `OLD` = `simctl get_app_container ... data`, then `/Documents`. Pillow is on the machine already: draw four pictures of 1200 x 1200 in one flat colour each. Workout: magenta 255,0,255 (`workout-photos/qa-w.jpg`). Progress: cyan 0,255,255 (`progress-photos/qa-p.jpg`). Exercise: orange 255,128,0 (`exercise-media/qa-e.jpg`). Profile: blue 0,0,255 (`profile-photo/qa-me.jpg`). No person is in them.
+2. `OLD` = `simctl get_app_container ... data`, then `/Documents`. A trial Mac has no Pillow, so the step installs it. Draw four pictures of 1200 x 1200 in one flat colour each. Workout: magenta 255,0,255 (`workout-photos/qa-w.jpg`). Progress: cyan 0,255,255 (`progress-photos/qa-p.jpg`). Exercise: green 0,255,0 (`exercise-media/qa-e.jpg`); not orange, because the app's own orange is 255,122,59. Profile: blue 0,0,255 (`profile-photo/qa-me.jpg`). No person is in them.
 3. With `sqlite3` on `forgeai.db`: a row in `workout_photos` for the newest workout, a row in `progress_photos` with the date of that day, `media_uri` and `media_type = 'image'` on the exercise of its sets, `photo_uri` in `user_profile`. Each address is `file://$OLD/<folder>/<name>`.
 4. Copy `Documents` and `Library` to a safe folder. Uninstall, install `$APP` again, and copy both back.
 5. `NEW` = the present container. Print both. `OLD` = `NEW`: red with "the folder did not move: nothing was tested".
-6. Input `photos_old_addresses` (true or false, false as the normal value), the proof that the test can fail: add a trigger in the phone's own store that refuses each new photo address. The step MUST end red then, and the run counts as no result.
+6. Input `photos_old_addresses` (true or false, false as the normal value), the proof that the test can fail: add a trigger in the phone's own store that refuses each new photo address. The step MUST end red then, and the run counts as no result. It is a proof only when the picture of the Profile page is there (the app opened) and all four addresses are still in `OLD`; else the step says "NO PROOF".
 7. Run `ios-r1152-photos.yaml`. Stop the app.
 8. Read the four addresses with `sqlite3`: each starts with `file://$NEW/`, and each file is there with the size of step 2. Else red with "addresses: <the wrong one>".
-9. Each of the four pictures holds at least 2,000 points within 40 of its colour. Else red with "picture: <name>".
+9. Each of the four pictures holds at least 2,000 points within 40 of its colour, or of the same colour in the wide colour range of an iPhone. Else red with "picture: <name>".
 
 **The flow `apps/mobile/qa/ios-r1152-photos.yaml`:** open the app with `clearState: false`; "Not now" when it asks, as in `ios-update-b-read.yaml`; wait for "Profile".
 - Tap "Profile", wait for "Edit profile": picture `ios-r1152-01-profile`.
 - `ios-sub-update-read.yaml` opens the workout and reads its sets; scroll to `id: workout-photos-photo-open`: picture `ios-r1152-02-workout`.
-- Tap the name "Dips" in the workout, wait for `id: exercise-set-demo`: picture `ios-r1152-03-exercise`.
-- Back to the tabs. Open "Progress photos" on the way that `ios-r878-camera-b.yaml` uses; wait for `id: photos-progress-photo`: picture `ios-r1152-04-progress`.
+- Tap the name "Dips" in the workout, tap the tab "How to", wait for `id: exercise-set-demo`: picture `ios-r1152-03-exercise`.
+- Open "Progress photos" (link `forgeai://photos`) on the way that `ios-r878-camera-b.yaml` uses; wait for `id: photos-progress-photo`: picture `ios-r1152-04-progress`.
 
 The flow gets no words of its own to read about photos, because an empty square has the same label as a photo. The colours are the proof.
 
