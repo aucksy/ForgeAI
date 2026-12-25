@@ -2508,4 +2508,17 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Emergency number': 'Emergency number',
   Notes: 'Notes',
   'Can train at every branch': 'Can train at every branch',
+  // The gym's space is full, or its pictures of the day are added (shop/gymFull.ts). Words: member-words.
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. Write to contact@mettleup.fit and we will add space.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'This was not saved, because your gym’s space on MettleUp is full. Everything saved before is safe. To go on, open Settings and follow “This is the demo gym”.':
+    'Yeh save nahi hua, kyunki MettleUp par aapke gym ki jagah bhar gayi hai. Pehle ka sab kuch safe hai. Aage badhne ke liye Settings kholo aur “This is the demo gym” mein jo likha hai woh karo.',
+  'No more pictures can be added today. Everything else still saves. Try again after 24 hours, or write to contact@mettleup.fit.':
+    'Aaj aur photos nahi jod sakte. Baaki sab save hota hai. 24 ghante baad phir try karo, ya contact@mettleup.fit par likho.',
+  'An earlier payment of this member is kept on this device and goes by itself when there is space. Do not take it again. Write to contact@mettleup.fit and we will add space.':
+    'Is member ka pehle wala payment is device par rakha hai. Jagah milte hi woh apne aap chala jayega. Woh paisa dobara mat lo. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'No more member photos can be added yet. Everything else still saves. Write to contact@mettleup.fit and we will add space.':
+    'Abhi members ki aur photos nahi jod sakte. Baaki sab save hota hai. contact@mettleup.fit par likho, hum jagah badha denge.',
+  'Nothing in this browser was lost. After we add space, tap “Finish going online”.':
+    'Is browser mein kuch bhi nahi khoya. Jagah badhne ke baad “Finish going online” dabao.',
 };

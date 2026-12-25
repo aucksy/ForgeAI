@@ -74,6 +74,7 @@ import { pastImports, planUndo } from '../../logic/undoImport';
 import { bestSheet, offerNext, readSheets, sheetKind, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
 import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
+import { saysGymFull } from '../../shop/gymFull';
 import { downloadCsv } from '../download';
 import { Button, Card, ChipToggle, ErrorBanner, Grid, PageHeader, Pill, Row, SectionTitle, SelectField, TextField, TOUCH, color, font, radius, space } from '../kit';
 import { navigate } from '../router';
@@ -1415,7 +1416,7 @@ function FixRow({
 /** R-1207 line 4: "Import finished" names at most this many members a line, then "and 5 more". */
 const NAMES_SHOWN = 10;
 
-function DoneCard({
+export function DoneCard({
   result,
   multi,
   currentGymId,
@@ -1512,9 +1513,14 @@ function DoneCard({
         .map((b) => (
           <div key={`terms-${b.gymId}`} style={{ marginTop: space.md }}>
             <ErrorBanner>
-              {multi
-                ? `${named(b.gymId)}: members are saved, but not all their plans and payments. ${b.termsError} Open that branch and tap “Undo this import” on this page. Then import the same file again, so every payment comes in only once.`
-                : `Members are saved, but not all their plans and payments. ${b.termsError} Tap “Undo this import” below. Then import the same file again, so every payment comes in only once.`}
+              {/* The gym's space is full: undoing and importing again helps only after MettleUp adds space. */}
+              {saysGymFull(b.termsError)
+                ? multi
+                  ? `${named(b.gymId)}: members are saved, but not all their plans and payments, because your gym’s space on MettleUp is full. Write to contact@mettleup.fit. After we add space, open that branch and tap “Undo this import” on this page, then import the same file again.`
+                  : 'Members are saved, but not all their plans and payments, because your gym’s space on MettleUp is full. Write to contact@mettleup.fit. After we add space, tap “Undo this import”, then import the same file again.' // member-words
+                : multi
+                  ? `${named(b.gymId)}: members are saved, but not all their plans and payments. ${b.termsError} Open that branch and tap “Undo this import” on this page. Then import the same file again, so every payment comes in only once.`
+                  : `Members are saved, but not all their plans and payments. ${b.termsError} Tap “Undo this import” below. Then import the same file again, so every payment comes in only once.`}
             </ErrorBanner>
           </div>
         ))}
@@ -1524,7 +1530,14 @@ function DoneCard({
         </p>
       )}
       {result.branches
-        .filter((b) => b.stopped && !b.openError)
+        .filter((b) => saysGymFull(b.stopped) && !b.openError)
+        .map((b) => (
+          <div key={`space-${b.gymId}`} style={{ marginTop: space.md }}>
+            <ErrorBanner>{`${multi ? `${named(b.gymId)}: ` : ''}${b.stopped}`}</ErrorBanner>
+          </div>
+        ))}
+      {result.branches
+        .filter((b) => b.stopped && !saysGymFull(b.stopped) && !b.openError)
         .map((b) => (
           <div key={`stopped-${b.gymId}`} style={{ marginTop: space.md }}>
             <ErrorBanner>

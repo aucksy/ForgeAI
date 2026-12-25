@@ -1,0 +1,91 @@
+{
+  "id": "R-1322",
+  "title": "When a gym's space on MettleUp is full, the desk says so, keeps the work and never takes money twice",
+  "lane": "full",
+  "family": "one answer of the server without its own words",
+  "findings": [],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/gym-full.spec.mjs",
+    "apps/dashboard/src/crm/auth/GoOnlineCard.tsx",
+    "apps/dashboard/src/crm/auth/signin.ts",
+    "apps/dashboard/src/crm/brand/brandLogic.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/gympage/logic.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/importSave.ts",
+    "apps/dashboard/src/crm/logic/memberPhoto.ts",
+    "apps/dashboard/src/crm/shop/gymFull.ts",
+    "apps/dashboard/src/crm/shop/logic.ts",
+    "apps/dashboard/src/crm/shop/photo.ts",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/ui/offline.tsx",
+    "apps/dashboard/src/crm/ui/screens/ImportMembers.tsx",
+    "apps/dashboard/test/crm/gymFull.test.ts",
+    "docs/changes/R-1322.json",
+    "docs/system-map",
+    "openspec/changes/full-space-said-at-the-desk"
+  ],
+  "screens": [
+    "Bar at the top (gym panel)",
+    "Import members",
+    "Collect payment"
+  ],
+  "neighbour_screens": [
+    "Member page",
+    "Today",
+    "Shop",
+    "Diet plans",
+    "Gym page",
+    "Put gym online"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/full-space-said-at-the-desk/proposal.md, Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/full-space-said-at-the-desk/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/full-space-said-at-the-desk/review.md: two fresh critics, 25 Dec 2026, 10 and 8 finds, 17 settled, 1 accepted"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
