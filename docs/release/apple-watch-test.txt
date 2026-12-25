@@ -1,0 +1,1 @@
+This is the first MettleUp with an Apple Watch app. Only you have it. Your watch shows your next set, how hard it was, and your rest. Heart rate, steps and a buzz from the watch come in the next test build. Please switch off automatic updates for MettleUp in TestFlight. Then follow the list that I sent you.
