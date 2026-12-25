@@ -84,20 +84,39 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": ""
+   "evidence": "The tests are green on the landed code; a red run without the fix is on its way (branch red/watch-old-faults)"
   },
   "G4_build": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "",
-   "feel_findings": []
+   "done": true,
+   "evidence": "code: openspec/changes/f378-watch-rest-screen/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Watch: rest timer",
+     "what": "Clock and countdown have the same form",
+     "status": "not_a_problem",
+     "why": "The countdown is much bigger and stands in the ring; the owner picked this page from real pictures on 23 Dec 2026"
+    },
+    {
+     "screen": "Watch: rest timer",
+     "what": "-15s and +15s are grey",
+     "status": "not_a_problem",
+     "why": "As the owner picked it, and as before this card"
+    },
+    {
+     "screen": "Watch: rest timer",
+     "what": "Check strap stands over bpm",
+     "status": "not_a_problem",
+     "why": "Accepted on 24 Dec 2026 (review.md, find 6): nothing jumps when the number comes back"
+    }
+   ]
   },
   "G6_proven": {
    "done": false,
-   "evidence": ""
+   "evidence": "openspec/changes/f378-watch-rest-screen/verify.md: 47 scenarios, 47 PASS. Still open: the new sentence on the live privacy page can be read only after the panel deploy (task 3.8). Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
@@ -105,5 +124,8 @@
   }
  },
  "escapes": [],
- "commits": ["534f553b5", "61c11048c"]
+ "commits": [
+  "534f553b5",
+  "61c11048c"
+ ]
 }

@@ -75,19 +75,33 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": "613d74ded (K-done-killed in the watch check) and e06fc2091 (T1, T3, T7): red on the old code by reading; the green cloud run is still to do"
+   "evidence": "The tests are green on the landed code; a red run without the fix is on its way (branch red/watch-old-faults)"
   },
   "G4_build": {
-   "done": false,
-   "evidence": "Built, tasks 2.1 to 3.1, and X8 (no effort question for a timed or distance set) in 23c23f7d0; joined in build/watch-questions-wait. The green cloud run is still to do"
+   "done": true,
+   "evidence": "Built and on main with c095b8d58 (25 Dec 2026, one landing for all the watch changes): ci 51752900248 green (10,244 phone tests); wear-build 51750222977 green (1,312 watch tests, 151 of the phone's native part, 3 cloud watches); watch-feel 51757874884 with no FAIL; Android phone rounds 51752991829 and 51752994415 green; iPhone 51752999233, 51753001594, 51753003871 and 51752996842 (its second try) green"
   },
   "G5_review": {
-   "done": false,
-   "evidence": "openspec/changes/watch-small-faults/code-review.md: the code was reviewed, each find is answered. The review of the pictures is still to do"
+   "done": true,
+   "evidence": "code: openspec/changes/watch-small-faults/code-review.md, each find answered; pictures: openspec/changes/f378-watch-rest-screen/pictures-review-landed.md (a fresh eye, 73 pictures of the landed code, 25 Dec 2026)",
+   "feel_findings": [
+    {
+     "screen": "Watch: How hard was it?",
+     "what": "Nine choices stand close together",
+     "status": "not_a_problem",
+     "why": "The phone has the same nine, and one page keeps it at one tap. The gaps are measured on 7 sizes (theEffortGrid). A tap on the neighbour is half a step of effort, never the weight or the reps"
+    },
+    {
+     "screen": "Watch: How hard was it?",
+     "what": "The grey ring has no label",
+     "status": "not_a_problem",
+     "why": "It empties in 4 seconds and the page goes on by itself; a picture cannot show that"
+    }
+   ]
   },
   "G6_proven": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults/verify.md: 12 scenarios, 12 PASS; one neighbour (each new screen looks for a kept set after a swipe) is proven by a text test only. Checked by fresh helpers on the built app; the landing runs stand in that file"
   },
   "G7_delivered": {
    "done": false,
