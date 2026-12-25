@@ -2,7 +2,7 @@
 
 **Result: 22 scenarios. All WAIT: no cloud run of this change was started yet.** (24 Dec 2026, by the builder. The watch chat starts the runs of tasks 1.3 and 3.3 and writes their ids here; a fresh agent fills in the results.)
 
-Runs: red run (task 1.3): not started. wear-build, ci and watch-feel (task 3.3): not started.
+Runs: red run (task 1.3), red ON PURPOSE: wear-build 51686080342 on 6d0c8135c, 374 of 1,207 watch tests red, exactly the planned ones (the pictures of WatchLogRenderTest with a named set, FirstSetPathTest, RestTapTest 2, RestTextTest, WatchLayoutTest 2, WatchR674Test, WatchWordPicksTest; the other red ones, HeartReadingTest and SelfDimTest, belong to R-1178). The effort pages stayed green. ci (task 3.3): 51690110048 on cf8f33cbf, green. wear-build 51690106591 on cf8f33cbf: the build job with all watch tests is green, its 3 cloud watches still run. watch-feel: not started.
 
 Short names: **T** = watch unit tests of wear-build, `Class.test`. **P** = pictures of the same run, 7 watch sizes, bright and `-ambient` (dim). **W** = watch-feel, part rest. **N/J** = the phone's tests, not changed here.
 
@@ -18,7 +18,7 @@ Short names: **T** = watch unit tests of wear-build, `Class.test`. **P** = pictu
 | 8 | N7 rest over | LogScreens `RestOverScreen` | T WatchLogRenderTest.restOver, restOverNewExercise; P L09, L72 | WAITS: next run |
 | 9 | N8 Done with no rest | `SavedChip` in `NextSetScreen`, WatchLog `showSaved` (unchanged) | T WatchLogRenderTest.savedWithNoRest, WatchLogRenderTest.savedThenTheTip, WatchLogTest.savedNeverShowsAfterNotSaved, SetSenderTest.aLateAnswerShowsTheNextSetsNumbers (a late answer after OK), aRefusedSetNeverSaysSaved, aLateAnswerLeavesTheNextQuestionOpen, SetSenderTest (the late second tap, unchanged); P L71 | WAITS: next run |
 | 10 | N9 the alert of the watch | RestText `nextLine`, `withoutNumber` | T RestTextTest.nextLine | WAITS: next run |
-| 11 | N10 the pictures | Task 4.1, not done yet | The 11 pictures, read by eye | WAITS: next run |
+| 11 | N10 the pictures | Task 4.1 | The 11 pictures of run 51690106591 (`site-pictures/`, 7 for the website; `branding/mettleup/store/wear/`, 4 for the store), read by eye on 25 Dec 2026: no set number in any, nothing cut | PASS |
 | 12 | N11 the dim screen | The same functions, `ambient` | T WatchLogRenderTest, each `-ambient` picture; W D-dim-heart of wear-build | WAITS: next run |
 | 13 | still works: the phone's card | No phone code changed | J liveCard.test.ts, notifAudit.test.ts, r638DropSet.test.ts | WAITS: next run |
 | 14 | still works: the tip | `showsTip` unchanged | T WatchLogTest (the tip), WatchLogRenderTest.dialTip, dialTipNotOnSetTwo, newExerciseTip; P L23, L27, L49 | WAITS: next run |
