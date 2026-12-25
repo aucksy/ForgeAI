@@ -1,27 +1,56 @@
 /**
- * Profile → Backup → "Include photos in my backup" (audit PG-17, owner decision D11 = A).
- * Default OFF. On: the newest progress photos that fit are copied into the folder Android's
- * own backup carries, capped so the whole backup stays well under Android's 25 MB limit (over
- * it, Android backs up nothing at all). The card says exactly what is covered:
- * "Backing up your newest 42 photos (15 MB)". Off: the copies are deleted.
+ * Settings → "Backup and restore" → the "Photos" card (R-1150, design D8, W1 to W6b; before: audit PG-17).
+ * Android: the switch "Keep copies of my photos". On: small copies of the newest photos that fit go into the folder that
+ * Android's own backup carries, capped so the whole backup stays well under Android's 25 MB limit (over it, Android backs
+ * up nothing at all), and the card says exactly what is covered. Off: the copies are deleted.
+ * iPhone: no switch, for iCloud Backup carries the photos themselves; the card says when they come back.
+ * Both: the button to the file that holds every photo.
  */
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
+import { Card, GhostButton } from '@/components/ui';
+import { navigateOnce } from '@/lib/guardedAction';
 import { color, space, type } from '@/theme/tokens';
 import { isPhotoBackupOn, syncPhotoBackup, togglePhotoBackup } from '@/tracker/services/photoBackup';
-import { photoBackupLine } from '@/tracker/services/photoBackupPlan';
+import { PHOTO_WORDS, photoBackupLine } from '@/tracker/services/photoBackupPlan';
+import { QA_CARD_COUNTS, useQaPhotos } from '@/tracker/services/qaPhotos';
 
 import { ToggleRow } from './SettingRow';
+
+export function PhotoBackupCard() {
+  const router = useRouter();
+  const nav = useRef(false);
+  return (
+    <Card>
+      <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+        {PHOTO_WORDS.cardTitle}
+      </Text>
+      {Platform.OS === 'ios' ? (
+        <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19, marginTop: space.xs }}>{PHOTO_WORDS.iphoneCard}</Text>
+      ) : (
+        <CopiesSwitch />
+      )}
+      <View style={{ marginTop: space.lg }}>
+        <GhostButton
+          label={PHOTO_WORDS.saveFile}
+          oneLine
+          onPress={() => navigateOnce(nav, () => router.push('/settings/save-backup'))}
+          testID="photo-card-save-file"
+        />
+      </View>
+    </Card>
+  );
+}
 
 /**
  * Review fix (Phase 5): the switch always ends on the STORED choice. Before, a copy run that
  * failed after "on" was saved flipped the switch back to "off" while the setting stayed on.
  * Copy runs go one at a time in the service; "off" waits for a running one, then deletes.
  */
-export function PhotoBackupCard() {
+function CopiesSwitch() {
+  const sample = useQaPhotos((s) => s.card); // QA builds only (lab pictures)
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
@@ -54,6 +83,10 @@ export function PhotoBackupCard() {
 
   const onChange = async (next: boolean): Promise<void> => {
     if (busy) return;
+    if (sample) {
+      useQaPhotos.setState({ card: next ? 'on' : 'off' });
+      return;
+    }
     const id = ++req.current;
     setBusy(true);
     setError(null);
@@ -72,27 +105,19 @@ export function PhotoBackupCard() {
     }
   };
 
+  const shownOn = sample ? sample !== 'off' : on;
+  const shownLine = sample ? (sample === 'off' ? null : photoBackupLine(QA_CARD_COUNTS[sample])) : line;
+
   return (
-    <Card>
-      <ToggleRow
-        title="Include photos in my backup"
-        caption="Your newest progress photos go into Android’s backup to your Google account, as far as room allows."
-        value={on}
-        onChange={(v) => void onChange(v)}
-      />
-      <View style={{ gap: space.xs }}>
-        {line ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>{line}</Text> : null}
-        {!on ? (
-          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 16 }}>
-            Off: photos stay on this phone only. To keep one anywhere else, open it and tap “Save to phone gallery”.
-          </Text>
-        ) : (
-          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 16 }}>
-            Android’s backup holds 25 MB for the whole app, so older photos may not fit. Turning this off deletes the copies.
-          </Text>
-        )}
+    <>
+      <ToggleRow title={PHOTO_WORDS.switchTitle} caption={PHOTO_WORDS.switchCaption} value={shownOn} onChange={(v) => void onChange(v)} />
+      <View style={{ gap: space.sm }}>
+        {shownLine ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 19 }}>{shownLine}</Text> : null}
+        <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, lineHeight: 16 }}>
+          {shownOn ? PHOTO_WORDS.switchOn : PHOTO_WORDS.switchOff}
+        </Text>
         {error ? <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.criticalText }}>{error}</Text> : null}
       </View>
-    </Card>
+    </>
   );
 }

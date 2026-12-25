@@ -1,0 +1,32 @@
+# iPhone only, lab, R-1150 (photos-come-back, task 1.2; branch lab/r1150-design, never merged), trial ios-r1150-card: the
+# "Photos" card on "Backup and restore" as an iPhone shows it (words only, no switch). Its Android twin is
+# lab-r1150-design.yaml. No gym, no stand-in. Picture ios-r1150-card-06-iphone.
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- runFlow: ios-sub-welcome.yaml
+- openLink: "mettleup://settings/backup"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Backup and restore$"
+- scrollUntilVisible:
+    element:
+      id: "photo-card-save-file"
+    visibilityPercentage: 100
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your photos and videos are part of your iPhone.s iCloud Backup when it is on in iPhone settings[.].*'
+- assertNotVisible: "^Keep copies of my photos$"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-r1150-card-06-iphone

@@ -4,7 +4,7 @@
  * R-320 (owner, 4 Nov 2026: "Backups - Lets go with A"; R-319: two backup options looked unprofessional):
  * ONE backup, the MettleUp account (AccountCard: sign in with Google, then every workout is saved by
  * itself). Below it, the member's own copy for their records ("Download my data", the backup file) and
- * bringing a saved file back. Google Drive backup is no longer offered: a member with an old Drive backup
+ * bringing a saved file back; then the "Photos" card (R-1150: small copies in the phone's own backup). Google Drive backup is no longer offered: a member with an old Drive backup
  * (a new phone) brings it in with the small link at the bottom, while one is still possible.
  * TODO(R-320, remove ~Feb 2027): the "Bring back a Google Drive backup" link and its page.
  */
@@ -15,6 +15,7 @@ import { Pressable, Text } from 'react-native';
 import { isDriveConfigured } from '@/cloud/drive';
 import { driveRestoreHere } from '@/cloud/googleHere';
 import { AccountCard } from '@/components/settings/AccountCard';
+import { PhotoBackupCard } from '@/components/settings/PhotoBackupCard';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { BACKUP_FILE_ROWS } from '@/components/settings/settingsLines';
 import { LinkRow } from '@/components/stats/parts';
@@ -40,6 +41,7 @@ export default function BackupPage() {
       {BACKUP_FILE_ROWS.map((r) => (
         <LinkRow key={r.key} title={r.title} sub={BACKUP_PAGE_WORDS[r.key as 'saveBackup' | 'restoreBackup']} onPress={() => go(r.href)} />
       ))}
+      <PhotoBackupCard />
       {/* R-715: the Drive restore needs Google sign-in, which is Android only. */}
       {isDriveConfigured() && driveRestoreHere() ? (
         <Pressable accessibilityRole="link" onPress={() => go('/settings/drive-restore')} style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }} testID="backup-go">

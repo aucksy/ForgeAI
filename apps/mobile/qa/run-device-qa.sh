@@ -399,7 +399,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1150d"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4243,6 +4243,33 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1150 lab try-out (25 Dec 2026, branch lab/r1150-design, never merged): 5 pictures of the "Photos" card and the "Not
+# here" square for the owner's yes, dark, 360 x 800 dp, text size 1.0 (sample numbers, mettleup://qa-photos). Pictures
+# lab-r1150-01 .. 05 (copied into uat-release). Runs alone with only=u1150d (one try).
+part_u1150d() {
+  local rc=0 was dpi font QA_ONE_TRY_PART=u1150d  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  log "LAB R1150: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1), font scale $(adb shell settings get system font_scale | tr -d '\r'), $(adb shell cmd uimode night | tr -d '\r')"
+  if gate_flow u1150d_seed gate-demo.yaml; then
+    mkdir -p "$OUT/uat-release"
+    uat_flow u1150d_shots lab-r1150-design.yaml || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "lab-r1150-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "lab-r1150-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+    log "LAB R1150: $(find "$OUT/uat-release" -name "lab-r1150-*.png" 2>/dev/null | wc -l | tr -d ' ') of 5 pictures"
+  else
+    rc=1
+  fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -6357,7 +6384,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1150d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6497,6 +6524,7 @@ qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
+qa_runs u1150d && ! qa_runs uat && { upart u1150d part_u1150d; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

@@ -1,0 +1,120 @@
+# Lab, R-1150 (photos-come-back, task 1.2; branch lab/r1150-design, never merged): 5 of the 6 pictures for the owner's yes.
+# Part u1150d (run-device-qa.sh) seeds the demo and sets dark, 360 x 800 dp, text 1.0. The numbers and the two photos are
+# samples of the QA build (mettleup://qa-photos, tracker/services/qaPhotos.ts).
+#  lab-r1150-01-card-on, -02-card-off, -03-card-newest-42, -04-workout-not-here, -05-progress-photos-not-here
+# The iPhone card is ios-r1150-card.yaml.
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- the card on "Backup and restore": on
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-photos?card=on"
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Backup and restore"
+# The whole card in one picture: down only until its last part, the button, is whole on screen.
+- scrollUntilVisible:
+    element:
+      id: "photo-card-save-file"
+    visibilityPercentage: 100
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Ready for your phone.s backup: 12 photos \(1[.]8 MB\)[.]$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-r1150-01-card-on
+# ---------------------------------------------------------------- off
+- openLink: "mettleup://qa-photos?card=off"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Your photos are only on this phone[.] If you remove the app, you lose them[.]$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-r1150-02-card-off
+# ---------------------------------------------------------------- newest 42 of 60
+- openLink: "mettleup://qa-photos?card=newest"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Ready for your phone.s backup: your newest 42 of 60 photos \(15 MB\)[.] The older ones are only on this phone[.]$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-r1150-03-card-newest-42
+- scrollUntilVisible:
+    element:
+      id: "photo-card-save-file"
+    visibilityPercentage: 100
+    timeout: 20000
+- tapOn:
+    id: "photo-card-save-file"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Save the backup file$'
+# ---------------------------------------------------------------- a workout: one photo here, one not
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-photos?card=on&gone=1"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- scrollUntilVisible:
+    element: '.*\. Open$'
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    text: '.*\. Open$'
+    index: 0
+# in-view: the day and time stand at the top of the page just opened
+- extendedWaitUntil:
+    visible: '[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]{2} \d{4} · \d\d:\d\d.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "photos-not-here-restore"
+    visibilityPercentage: 100
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^1 photo is not on this phone any more[.] If you saved a backup file, you can bring it back[.]$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-r1150-04-workout-not-here
+# in-view: the squares stand right above the line and the button that the steps above just saw
+- tapOn:
+    id: "workout-photos-not-here"
+# in-view: a pop-up
+- extendedWaitUntil:
+    visible: '^Remove this photo\?$'
+    timeout: 10000
+# in-view: the pop-up's own button
+- tapOn: "^Cancel$"
+- extendedWaitUntil:
+    notVisible: '^Remove this photo\?$'
+    timeout: 10000
+# in-view: the picture above was taken with this button whole on screen, and nothing scrolled since
+- tapOn:
+    id: "photos-not-here-restore"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Choose backup file$'
+# ---------------------------------------------------------------- "Progress photos": the same
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://photos"
+- extendedWaitUntil:
+    visible:
+      id: "photos-not-here"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^1 photo is not on this phone any more[.] If you saved a backup file, you can bring it back[.]$'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-r1150-05-progress-photos-not-here

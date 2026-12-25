@@ -76,12 +76,50 @@ export function photoBackupLine(s: { kept: number; total: number; bytes: number;
   if (failed > 0) {
     const notFit = s.total - s.kept - failed > 0;
     if (s.kept === 0) return `No photos backed up: ${photosText(failed)} couldn’t be copied${notFit ? '; the others don’t fit' : ''}.`;
-    return `Backing up ${s.kept} of your ${photosText(s.total)} (${mbText(s.bytes)}). ${photosText(failed)} couldn’t be copied${notFit ? '; older ones stay on this phone only' : ''}.`;
+    return `Ready for your phone’s backup: ${s.kept} of your ${photosText(s.total)} (${mbText(s.bytes)}). ${photosText(failed)} couldn’t be copied${notFit ? '; the older ones are only on this phone' : ''}.`;
   }
   if (s.kept === 0) return 'No room for photos: your workouts fill the backup. Use "Save to phone gallery" instead.';
-  if (s.kept < s.total) return `Backing up your newest ${s.kept} photos (${mbText(s.bytes)}). Older ones stay on this phone only.`;
-  if (s.total === 1) return `Backing up your 1 photo (${mbText(s.bytes)}).`;
-  return `Backing up all ${s.total} photos (${mbText(s.bytes)}).`;
+  if (s.kept < s.total) return `Ready for your phone’s backup: your newest ${s.kept} of ${s.total} photos (${mbText(s.bytes)}). The older ones are only on this phone.`;
+  return `Ready for your phone’s backup: ${photosText(s.total)} (${mbText(s.bytes)}).`;
+}
+
+/**
+ * R-1150 (photos-come-back, design D8, W1 to W10): every word about where the photos are, in one place. The app promises
+ * only what it knows: it made copies; it does not know whether the phone's own backup is on or when it ran.
+ */
+export const PHOTO_WORDS = {
+  cardTitle: 'Photos',
+  switchTitle: 'Keep copies of my photos',
+  switchCaption:
+    'MettleUp keeps small copies of your newest photos for your phone’s own Google backup. If that backup is on, the copies come back when you install MettleUp again with the same Google account.',
+  switchOn:
+    'You turn the backup itself on in your phone’s settings. Videos are too big, so they are not copied. Your MettleUp account does not keep photos.',
+  switchOff: 'Your photos are only on this phone. If you remove the app, you lose them.',
+  iphoneCard:
+    'Your photos and videos are part of your iPhone’s iCloud Backup when it is on in iPhone settings. They come back when you set up an iPhone from that backup. If you delete the app and install it again, they do not come back. Your MettleUp account does not keep photos.',
+  saveFile: 'Save a file with all my photos',
+  notHere: 'Not here',
+  restore: 'Restore from a backup',
+  addSheet: 'Up to 4. Private.',
+} as const;
+
+/** W7, for a screen reader: `n` = the photo's place in the row, from 1. PURE. */
+export function notHereSpoken(n: number): string {
+  return `Photo ${n} is not on this phone. Remove`;
+}
+
+/** W8: the line under photos that are gone ("" for none). PURE. */
+export function missingLine(n: number): string {
+  if (n <= 0) return '';
+  return n === 1
+    ? '1 photo is not on this phone any more. If you saved a backup file, you can bring it back.'
+    : `${n} photos are not on this phone any more. If you saved a backup file, you can bring them back.`;
+}
+
+/** W9: where the photos are, under "Photos" on a workout and under "Progress photos". PURE. */
+export function photoPlaceLine({ iphone, on }: { iphone: boolean; on: boolean }): string {
+  if (iphone) return 'Private. They are on this phone, and in its iCloud Backup when that is on.';
+  return on ? 'Private. Your phone’s own backup can keep small copies.' : 'Private. They are only on this phone.';
 }
 
 /** The backup copy's file name for a photo copied as-is: its id and its own extension. */

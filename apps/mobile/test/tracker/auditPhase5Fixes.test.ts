@@ -204,7 +204,7 @@ describe('1 / 4 / 9 / 10: the photo backup — real SQL', () => {
     s = await pb.syncPhotoBackup({ ...fs, shrink });
     expect(s).toMatchObject({ kept: 1, total: 2, failed: 1 });
     expect(fs.calls.shrink.filter((f) => f.endsWith('x.jpg'))).toHaveLength(2);
-    expect(photoBackupLine(s)).toBe('Backing up 1 of your 2 photos (0.2 MB). 1 photo couldn’t be copied.');
+    expect(photoBackupLine(s)).toBe('Ready for your phone’s backup: 1 of your 2 photos (0.2 MB). 1 photo couldn’t be copied.');
   });
 
   it('10: the photo that does not fit is shrunk once, not again on every run', async () => {
@@ -331,10 +331,10 @@ describe('4: a photo is decoded once and every native image is released', () => 
 describe('10: the backup line says when copies failed', () => {
   it('names failures, and older photos only when some did not fit', () => {
     expect(photoBackupLine({ kept: 40, total: 45, bytes: 8 * MB, failed: 2 })).toBe(
-      'Backing up 40 of your 45 photos (8 MB). 2 photos couldn’t be copied; older ones stay on this phone only.',
+      'Ready for your phone’s backup: 40 of your 45 photos (8 MB). 2 photos couldn’t be copied; the older ones are only on this phone.',
     );
     expect(photoBackupLine({ kept: 0, total: 1, bytes: 0, failed: 1 })).toBe('No photos backed up: 1 photo couldn’t be copied.');
-    expect(photoBackupLine({ kept: 42, total: 60, bytes: 15 * MB, failed: 0 })).toBe('Backing up your newest 42 photos (15 MB). Older ones stay on this phone only.');
+    expect(photoBackupLine({ kept: 42, total: 60, bytes: 15 * MB, failed: 0 })).toBe('Ready for your phone’s backup: your newest 42 of 60 photos (15 MB). The older ones are only on this phone.');
   });
 });
 

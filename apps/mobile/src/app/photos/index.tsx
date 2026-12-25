@@ -20,7 +20,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Linking, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Modal, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,12 +37,14 @@ import { popupBarsFollowLook } from '@/theme/appearance';
 import { inkTint, tint } from '@/theme/tint';
 import { BeforeAfterShare } from '@/tracker/components/BeforeAfterShare';
 import { DatePickerSheet } from '@/tracker/components/DatePickerSheet';
+import { NotHereFill, PhotosNotHereNote } from '@/tracker/components/PhotosNotHere';
 import { Glyph } from '@/tracker/components/TrackerGlyph';
 import { SheetRow, TrackerSheet } from '@/tracker/components/TrackerSheet';
 import { ZoomImage } from '@/tracker/components/ZoomImage';
 import { setPhotoDate } from '@/tracker/db/bodyEntries';
 import { photoRows, tileWidth, type PhotoRow } from '@/tracker/lib/photoGrid';
 import { isPhotoBackupOn, refreshPhotoBackup, relinkPhotosFromBackup } from '@/tracker/services/photoBackup';
+import { notHereSpoken, photoPlaceLine } from '@/tracker/services/photoBackupPlan';
 import { savePhotoToGallery } from '@/tracker/services/photoSave';
 import {
   addPhotoFromCamera,
@@ -52,10 +54,12 @@ import {
   keepPendingPhoto,
   type ProgressPhoto,
 } from '@/tracker/services/progressPhotos';
+import { photoSource, QA_MISSING, QA_PROGRESS_PHOTOS, useQaPhotos } from '@/tracker/services/qaPhotos';
 import { useBubbleRoom } from '@/components/BubbleRoom';
 
 const COLS = 3;
 const GAP = 8;
+const NONE_MISSING: ReadonlySet<string> = new Set();
 
 /** The space between two rows of tiles (the grid's old wrap gap). */
 function RowGap() {
@@ -91,7 +95,13 @@ export default function ProgressPhotosScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [photos, setPhotos] = useState<ProgressPhoto[] | null>(null);
+  const [readPhotos, setPhotos] = useState<ProgressPhoto[] | null>(null);
+  const sampleCard = useQaPhotos((s) => s.card); // QA builds only (lab pictures)
+  const sampleGone = useQaPhotos((s) => s.gone);
+  const photos = sampleGone ? QA_PROGRESS_PHOTOS : readPhotos;
+  const missing = sampleGone ? QA_MISSING : NONE_MISSING;
+  // Two photos side by side: only photos that are on this phone.
+  const herePhotos = useMemo(() => (photos ?? []).filter((p) => !missing.has(p.id)), [photos, missing]);
   // PG-23: a failed read never shows "No photos yet". R-691 S27/S28 (G2 critic 11): the read is tried
   // again quietly first; only then a calm card says "Couldn't load your photos just now." (the whole card is Try again).
   const [failed, setFailed] = useState(false);
@@ -228,6 +238,10 @@ export default function ProgressPhotosScreen() {
       destructive: true,
     });
     if (!ok) return;
+    if (sampleGone) {
+      useQaPhotos.setState({ gone: false });
+      return;
+    }
     setViewing(null);
     try {
       await deleteProgressPhoto(photo);
@@ -263,6 +277,11 @@ export default function ProgressPhotosScreen() {
   };
 
   const onTap = (photo: ProgressPhoto) => {
+    if (missing.has(photo.id)) {
+      if (!picking) void onDelete(photo);
+      return;
+    }
+    if (sampleGone) return;
     if (!picking) {
       setViewing(photo);
       return;
@@ -283,14 +302,16 @@ export default function ProgressPhotosScreen() {
 
   const renderTile = (p: ProgressPhoto) => {
     const order = picked.indexOf(p.id);
+    const gone = missing.has(p.id);
     return (
       <Pressable
         key={p.id}
         onPress={() => onTap(p)}
         accessibilityRole="button"
-        accessibilityLabel={`Progress photo, ${dateWithYear(p.dateISO)}${picking ? (order >= 0 ? ', picked' : ', tap to pick') : ''}`}
-        style={{ width: tile, gap: 4 }}
-        testID="photos-progress-photo"
+        disabled={gone && picking}
+        accessibilityLabel={gone ? notHereSpoken((photos ?? []).indexOf(p) + 1) : `Progress photo, ${dateWithYear(p.dateISO)}${picking ? (order >= 0 ? ', picked' : ', tap to pick') : ''}`}
+        style={{ width: tile, gap: 4, opacity: gone && picking ? 0.45 : 1 }}
+        testID={gone ? 'photos-not-here' : 'photos-progress-photo'}
       >
         <View
           style={{
@@ -303,7 +324,7 @@ export default function ProgressPhotosScreen() {
             borderColor: order >= 0 ? color.accent : color.border,
           }}
         >
-          <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />
+          {gone ? <NotHereFill /> : <Image source={photoSource(p)} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />}
           {order >= 0 ? (
             <View
               style={{
@@ -332,7 +353,7 @@ export default function ProgressPhotosScreen() {
   return (
     <Screen
       title="Progress photos"
-      subtitle={backupOn ? "Private. Your newest are in your phone's backup too." : 'Private. They stay on this phone.'}
+      subtitle={photoPlaceLine({ iphone: Platform.OS === 'ios', on: sampleCard ? sampleCard !== 'off' : backupOn })}
       onBack={() => goBack(router, '/profile')}
       scroll={false}
     >
@@ -370,10 +391,10 @@ export default function ProgressPhotosScreen() {
                 {photos === null && failed ? null : (
                   <PrimaryButton label="Add a photo" icon="camera" loading={busy} onPress={() => setAdding(true)} testID="photos-add-a-photo" />
                 )}
-                {photos && photos.length >= 2 ? (
+                {herePhotos.length >= 2 ? (
                   <GhostButton label="Compare two photos" icon="camera" onPress={() => setPicking(true)} />
                 ) : null}
-                {photos && photos.length >= 2 ? (
+                {herePhotos.length >= 2 ? (
                   <GhostButton label="Share before and after" icon="send" onPress={() => setSharingPair(true)} />
                 ) : null}
               </View>
@@ -394,6 +415,13 @@ export default function ProgressPhotosScreen() {
               />
             ) : null}
           </View>
+        }
+        ListFooterComponent={
+          missing.size > 0 ? (
+            <View style={{ paddingTop: space.lg }}>
+              <PhotosNotHereNote count={(photos ?? []).length - herePhotos.length} />
+            </View>
+          ) : null
         }
         ListEmptyComponent={
           photos === null && failed ? (
@@ -474,7 +502,7 @@ export default function ProgressPhotosScreen() {
         </GestureHandlerRootView>
       </Modal>
 
-      {photos && photos.length >= 2 ? <BeforeAfterShare visible={sharingPair} photos={photos} onClose={() => setSharingPair(false)} /> : null}
+      {herePhotos.length >= 2 ? <BeforeAfterShare visible={sharingPair} photos={herePhotos} onClose={() => setSharingPair(false)} /> : null}
 
       <DatePickerSheet
         visible={dating != null}

@@ -2,7 +2,7 @@
  * Settings cards about the member's own copies of their data. R-320 (owner, 4 Nov 2026): the MettleUp
  * account is the one backup (AccountCard). Here: the spreadsheet files ("Save as a spreadsheet") and the
  * card that brings back an old Google Drive backup (Drive backup itself is no longer offered). The old
- * "Android backs this up" card and the "Include photos in my backup" switch left the Backup page with it
+ * "Android backs this up" card left the Backup page with it; its photo switch is back there since R-1150
  * (`PhoneBackupCard`, kept on a page no row links to, for the cloud check of Android's own backup, part M).
  */
 import type { ReactNode } from 'react';
@@ -80,7 +80,7 @@ export function workoutsLine(n: number | null): string {
 /**
  * Android's own backup (audit SH-27, DS-01, DS-12): Android carries the workouts to the member's Google
  * account when backup is on in the phone's settings (the app's backup rules include the database); Android
- * never tells an app WHEN, so no time is claimed. Photos only with "Include photos in my backup" (PG-17).
+ * never tells an app WHEN, so no time is claimed. Photos: the card below it (R-1150).
  * R-320: no longer on the Backup page (one backup: the MettleUp account). Kept on /settings/phone-backup,
  * which no row links to, so the cloud check of Android's backup (qa part M) can still open it.
  */
@@ -105,7 +105,6 @@ export function PhoneBackupCard() {
         <Text style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{workoutsLine(workouts)}</Text>
         <Body>
           Android backs this up to your Google account when backup is on in your phone’s settings.
-          Photos stay on this phone unless you include them below.
         </Body>
       </Card>
       <PhotoBackupCard />

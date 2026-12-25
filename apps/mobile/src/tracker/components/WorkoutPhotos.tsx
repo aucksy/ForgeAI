@@ -14,7 +14,7 @@
  */
 import { Image } from 'expo-image';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +25,9 @@ import { inkTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { getWorkoutPhotos } from '../db/workoutPhotoRepo';
+import { isPhotoBackupOn } from '../services/photoBackup';
+import { notHereSpoken, PHOTO_WORDS, photoPlaceLine } from '../services/photoBackupPlan';
+import { photoSource, QA_MISSING, QA_WORKOUT_PHOTOS, useQaPhotos } from '../services/qaPhotos';
 import {
   addPhotoErrorText,
   addWorkoutPhotoFromCamera,
@@ -37,11 +40,13 @@ import {
   type WorkoutPhoto,
 } from '../services/workoutPhotos';
 
+import { NotHereFill, PhotosNotHereNote } from './PhotosNotHere';
 import { Glyph } from './TrackerGlyph';
 import { SheetRow, TrackerSheet } from './TrackerSheet';
 import { ZoomImage } from './ZoomImage';
 
 const SQUARE = 76;
+const NONE_MISSING: ReadonlySet<string> = new Set();
 
 const warn = (e: unknown): void => console.warn('[ForgeErr] workout photo', e);
 
@@ -56,6 +61,9 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
   // R-878 G5: the camera pick found no camera; the line says "choose from the gallery", so that button shows.
   const [cameraMissing, setCameraMissing] = useState(false);
   const [viewing, setViewing] = useState<WorkoutPhoto | null>(null);
+  const [copiesOn, setCopiesOn] = useState(false);
+  const sampleCard = useQaPhotos((s) => s.card); // QA builds only (lab pictures)
+  const sampleGone = useQaPhotos((s) => s.gone);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -80,6 +88,9 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
 
   useEffect(() => {
     void load();
+    isPhotoBackupOn()
+      .then((on) => alive.current && setCopiesOn(on))
+      .catch((e: unknown) => warn(e));
   }, [load]);
 
   const changed = (): void => {
@@ -120,6 +131,10 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
       destructive: true,
     });
     if (!ok) return;
+    if (sampleGone) {
+      useQaPhotos.setState({ gone: false });
+      return;
+    }
     setViewing(null);
     setNote(null);
     setDenied(false);
@@ -139,7 +154,9 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
     });
   };
 
-  const list = photos ?? [];
+  const list = sampleGone ? QA_WORKOUT_PHOTOS : (photos ?? []);
+  const missing = sampleGone ? QA_MISSING : NONE_MISSING;
+  const missingHere = list.filter((p) => missing.has(p.id)).length;
   const left = photoSlotsLeft(list.length);
 
   return (
@@ -162,20 +179,35 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
           <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.inkMuted }}>{workoutPhotoCountText(list.length)}</Text>
         ) : null}
       </View>
-      <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>Private. They stay on this phone.</Text>
+      <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted }}>
+        {photoPlaceLine({ iphone: Platform.OS === 'ios', on: sampleCard ? sampleCard !== 'off' : copiesOn })}
+      </Text>
 
       {list.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {list.map((p, i) => (
+          {list.map((p, i) => missing.has(p.id) ? (
+            <Pressable
+              key={p.id}
+              onPress={() => void remove(p)}
+              accessibilityRole="button"
+              accessibilityLabel={notHereSpoken(i + 1)}
+              style={{ width: SQUARE, height: SQUARE, borderRadius: radius.md, backgroundColor: color.surfaceRaised, borderWidth: 1, borderColor: color.border }}
+              testID="workout-photos-not-here"
+            >
+              <NotHereFill />
+            </Pressable>
+          ) : (
             <View key={p.id} style={{ width: SQUARE, height: SQUARE }}>
               <Pressable
-                onPress={() => setViewing(p)}
+                onPress={() => {
+                  if (!sampleGone) setViewing(p);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={`Photo ${i + 1}. Open`}
                 style={{ width: SQUARE, height: SQUARE, borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.surfaceRaised, borderWidth: 1, borderColor: color.border }}
                 testID="workout-photos-photo-open"
               >
-                <Image source={{ uri: p.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />
+                <Image source={photoSource(p)} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory" />
               </Pressable>
               <Pressable
                 onPress={() => void remove(p)}
@@ -202,6 +234,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
           ))}
         </View>
       ) : null}
+      <PhotosNotHereNote count={missingHere} />
 
       {loadFailed && photos === null ? (
         <View style={{ gap: space.sm }}>
@@ -231,7 +264,7 @@ export const WorkoutPhotos = memo(function WorkoutPhotos({ sessionId, onChanged 
       {denied ? <GhostButton label="Open settings" icon="settings" onPress={openSettings} /> : null}
       {note && cameraMissing ? <GhostButton label="Choose from gallery" onPress={() => void add('gallery')} /> : null}
 
-      <TrackerSheet visible={adding} title="Add a photo to this workout" subtitle="Up to 4. Private: they stay on this phone." onClose={() => setAdding(false)}>
+      <TrackerSheet visible={adding} title="Add a photo to this workout" subtitle={PHOTO_WORDS.addSheet} onClose={() => setAdding(false)}>
         <View style={{ gap: 2 }}>
           <SheetRow label="Take a photo" leading={<Icon name="camera" size={20} color={color.accent} />} onPress={() => void add('camera')} />
           <SheetRow label="Choose from gallery" leading={<Glyph name="image" size={20} color={color.accent} />} onPress={() => void add('gallery')} />
