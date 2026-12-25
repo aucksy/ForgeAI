@@ -7,7 +7,8 @@
 -- WHAT:
 --   1. A changed diet or workout plan: the pop-up goes at once. When the member had one about this plan in the 30 minutes
 --      before, the change waits, and one "changed" pop-up tells all of them at the end of the 30 minutes. A new name or
---      goal alone sends none. Taken back, or this member taken off: a pop-up that still waits is deleted.
+--      goal alone sends none. Taken back: a pop-up that still waits is deleted. This member taken off: it does not go
+--      out; put back, the member is told of the change then.
 --      `created_at` of a waiting note is the time when it is due (hq_push_direct_next hands nothing out before it), so
 --      0168's 10 minutes for the phone's address and the 6 hours of "too late" count from that time.
 --      The 30 minutes run from `done_at` of the last note that was really sent.
@@ -35,44 +36,54 @@ create or replace function public._push_note_rosters(p_gym uuid, p_assign jsonb,
                                                      p_kind text, p_ref uuid, p_version text,
                                                      p_line_new text, p_line_changed text, p_route text) returns int
   language plpgsql security definer set search_path = public as $$
-declare r text; m uuid; n int := 0; tg text; due timestamptz;
+declare r text; m uuid; n int := 0; tg text; due timestamptz; was boolean;
 begin
-  -- 0205: taken off the plan: a pop-up that still waits about it goes too.
-  -- Only when one waits at all: a big plan would else cost up to 2,000 look-ups at each save.
+  -- 0205: a pop-up about this plan waits. Only then: a big plan would else cost up to 2,000 look-ups at each save.
   if exists (select 1 from public.member_push_notes q
               where q.gym_id = p_gym and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null) then
+    -- Taken off the plan: a "new" one goes; a "changed" one is closed and told when the member is put back.
     for r in select x from unnest(coalesce(p_before, '{}')) x
               where x not in (select a from public._assigned_rosters(p_gym, p_assign) a where a is not null) limit 2000 loop
       delete from public.member_push_notes q
+       where q.gym_id = p_gym and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null and q.tag like '%:new:%'
+         and q.member_id in (select public._roster_app_members(p_gym, r));
+      update public.member_push_notes q set done_at = now(), why_done = 'taken-off'
        where q.gym_id = p_gym and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null
          and q.member_id in (select public._roster_app_members(p_gym, r));
     end loop;
+    -- The ones that still wait say the plan's name of now.
+    update public.member_push_notes q
+       set line = left(case when q.tag like '%:new:%' then p_line_new else p_line_changed end, 200)
+     where q.gym_id = p_gym and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null;
   end if;
   for r in select x from public._assigned_rosters(p_gym, p_assign) x limit 2000 loop
-    if r = any(coalesce(p_before, '{}')) then
-      if not p_changed then continue; end if;
-      for m in select * from public._roster_app_members(p_gym, r) loop
-        -- 0205: one pop-up about this plan waits already: it tells this change too.
-        update public.member_push_notes q
-           set line = case when q.tag like '%:new:%' then q.line else left(p_line_changed, 200) end
-         where q.gym_id = p_gym and q.member_id = m and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null;
-        if found then continue; end if;
-        tg := format('%s:%s:%s:%s:%s', p_kind, p_ref, p_version, (extract(epoch from clock_timestamp()) * 1000)::bigint, m);
-        perform public._push_note(p_gym, m, p_kind, p_ref, tg, p_line_changed, p_route);
-        -- 0205: the one before went out less than 30 minutes ago: this one goes when the 30 minutes are over.
-        select max(q.done_at) + interval '30 minutes' into due from public.member_push_notes q
-         where q.gym_id = p_gym and q.member_id = m and q.kind = p_kind and q.ref_id = p_ref and q.why_done = 'sent';
-        if due > now() then
-          update public.member_push_notes q set created_at = due where q.tag = tg;
+    was := r = any(coalesce(p_before, '{}'));
+    if was and not p_changed then continue; end if;
+    for m in select * from public._roster_app_members(p_gym, r) loop
+      -- 0205: one pop-up about this plan waits already: it tells this change too.
+      perform 1 from public.member_push_notes q
+       where q.gym_id = p_gym and q.member_id = m and q.kind = p_kind and q.ref_id = p_ref and q.done_at is null;
+      if found then continue; end if;
+      if not was then
+        -- 0205: put back, and a change was not told when the member was taken off: it is told now, once.
+        update public.member_push_notes q set why_done = 'taken-off-told'
+         where q.gym_id = p_gym and q.member_id = m and q.kind = p_kind and q.ref_id = p_ref and q.why_done = 'taken-off';
+        if not found then
+          perform public._push_note(p_gym, m, p_kind, p_ref, format('%s:%s:new:%s', p_kind, p_ref, m), p_line_new, p_route);
+          n := n + 1;
+          continue;
         end if;
-        n := n + 1;
-      end loop;
-    else
-      for m in select * from public._roster_app_members(p_gym, r) loop
-        perform public._push_note(p_gym, m, p_kind, p_ref, format('%s:%s:new:%s', p_kind, p_ref, m), p_line_new, p_route);
-        n := n + 1;
-      end loop;
-    end if;
+      end if;
+      tg := format('%s:%s:%s:%s:%s', p_kind, p_ref, p_version, (extract(epoch from clock_timestamp()) * 1000)::bigint, m);
+      perform public._push_note(p_gym, m, p_kind, p_ref, tg, p_line_changed, p_route);
+      -- 0205: the one before went out less than 30 minutes ago: this one goes when the 30 minutes are over.
+      select max(q.done_at) + interval '30 minutes' into due from public.member_push_notes q
+       where q.gym_id = p_gym and q.member_id = m and q.kind = p_kind and q.ref_id = p_ref and q.why_done = 'sent';
+      if due > now() then
+        update public.member_push_notes q set created_at = due where q.tag = tg;
+      end if;
+      n := n + 1;
+    end loop;
   end loop;
   return n;
 end $$;

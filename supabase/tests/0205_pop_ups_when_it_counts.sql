@@ -163,12 +163,21 @@ begin
   -- 7. "the plan is taken back while a pop-up waits"
   update public.gym_diet_plans set notes = 'C' where plan_id = dp;
   checks := checks + 1; fails := fails || pg_temp.t205_is('7waits', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '5 1, 5 1');
-  -- Asha is taken off it: hers goes, Bina's stays.
+  -- Asha is taken off it: hers does not go out, Bina's stays.
   update public.gym_diet_plans set assign = '{"memberIds":["r-bina"],"planIds":[]}' where plan_id = dp;
-  checks := checks + 1; fails := fails || pg_temp.t205_is('7off', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '4 0, 5 1');
-  -- "Stop sending": Bina's goes too. The ones that went out stay.
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7off', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '5 0, 5 1');
+  -- "taken off and put back while a pop-up waits": Asha is told of the change, once, when the 30 minutes are over.
+  update public.gym_diet_plans set assign = '{"memberIds":["r-asha","r-bina"],"planIds":[]}' where plan_id = dp;
+  checks := checks + 2;
+  fails := fails || pg_temp.t205_is('7on', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '6 1 30');
+  fails := fails || pg_temp.t205_is('7online', pg_temp.t205_line(dp, ma), 'Your gym changed your diet plan: Lean bulk 2. Tap to see your meals.');
+  -- A new name alone: no new pop-up, and the ones that wait say the new name.
+  update public.gym_diet_plans set title = 'Lean bulk 3' where plan_id = dp;
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7name', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_line(dp, ma) || ' ' || pg_temp.t205_line(dp, mb),
+    '6 1 Your gym changed your diet plan: Lean bulk 3. Tap to see your meals. Your gym changed your diet plan: Lean bulk 3. Tap to see your meals.');
+  -- "Stop sending": the ones that wait go. The ones that went out stay.
   update public.gym_diet_plans set withdrawn = true where plan_id = dp;
-  checks := checks + 1; fails := fails || pg_temp.t205_is('7back', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '4 0, 4 0');
+  checks := checks + 1; fails := fails || pg_temp.t205_is('7back', pg_temp.t205_n(dp, ma) || ', ' || pg_temp.t205_n(dp, mb), '5 0, 4 0');
 
   -- 8. "a member who is new on a plan"
   insert into public.gym_diet_plans(gym_id, title, meals, assign) values (gid, 'Cut', fresh::jsonb, '{"memberIds":["r-asha"],"planIds":[]}') returning plan_id into dp;
@@ -178,6 +187,11 @@ begin
   fails := fails || pg_temp.t205_is('8bina', pg_temp.t205_line(dp, mb) || ' ' || pg_temp.t205_due(dp, mb), 'New diet plan from your gym: Cut. Tap to see your meals. 0');
   fails := fails || pg_temp.t205_is('8asha', pg_temp.t205_n(dp, ma) || ' ' || pg_temp.t205_due(dp, ma), '2 1 20');
   fails := fails || pg_temp.t205_is('8hq', pg_temp.t205_hq(dp), '1');
+  -- "taken off and put back with no change": Asha knows this plan and all its changes, so no pop-up.
+  perform pg_temp.t205_sent(dp, interval '1 hour');
+  update public.gym_diet_plans set assign = '{"memberIds":["r-bina"],"planIds":[]}' where plan_id = dp;
+  update public.gym_diet_plans set assign = '{"memberIds":["r-asha","r-bina"],"planIds":[]}' where plan_id = dp;
+  checks := checks + 1; fails := fails || pg_temp.t205_is('8again', pg_temp.t205_n(dp, ma), '2 0');
 
   -- 9. "a pop-up that reached no phone does not count"
   foreach x in array array['no-phone', 'late'] loop
