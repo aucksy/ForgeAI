@@ -515,8 +515,8 @@ def hinge_checks(rows, start, end, jump, up, down, move, bar=True):
             C += [("order at the bottom: knee under hip under shoulder (m)", (round(-st["hip_under_knee"], 3), round(st["sh_z"] - st["hip_z"], 3)), st["hip_under_knee"] < -.05 and st["sh_z"] - st["hip_z"] > .08),
                   ("hips and shoulders rise together, hips / shoulders in the first third", rise, .5 < rise < 1.7), ("plates never under the floor, lowest (m)", mn("plate_low"), mn("plate_low") > -.002)]
     if db.get("back"):
-        C = [c for c in C if not c[0].startswith(("bar to the trunk", "bar to the head", "bar stays", "bar at the bottom", "arms straight", "shoulders over", "trunk at the top"))] + [
-            ("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 10)]
+        C = [c for c in C if not c[0].startswith(("bar to the trunk", "bar to the head", "bar stays", "bar at the bottom", "bar to the arms", "arms straight", "shoulders over", "trunk at the top"))] + [
+            ("bar on the upper back, least / most on any frame (m)", two("bar_trunk"), -.006 < mn("bar_trunk") and mx("bar_trunk") < .002), ("bar to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015), ("bar to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("trunk at the top, off upright (deg)", top["lean"], -4 < top["lean"] < 10)]
     if db.get("free"):   # empty hands: what is said of a bar or weights says nothing
         C = [c for c in C if not c[0].startswith(("bar", "plates", "dumbbell", "arms straight", "shoulders over"))] + free_checks(rows, start, end, move)
     return C + [("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050),
