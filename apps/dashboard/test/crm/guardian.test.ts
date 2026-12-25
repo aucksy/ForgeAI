@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
-import { GUARDIAN_WORDS, guardianName, guardianPatch, guardianState, isUnder18 } from '../../src/crm/logic/guardian';
+import { birthDateNeedsYes, GUARDIAN_WORDS, guardianName, guardianPatch, guardianState, isUnder18 } from '../../src/crm/logic/guardian';
 
 const TODAY = '2026-12-24';
 const CHILD = '2010-05-10';
@@ -140,5 +140,18 @@ describe('the words and the form', () => {
     const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../src/crm/${p}`, import.meta.url)), 'utf8');
     expect(read('ui/forms/MemberFormSheet.tsx')).toContain('guardianState(');
     for (const p of ['logic/members.ts', 'data/local.ts', 'data/cloud.ts']) expect(read(p), p).not.toMatch(/guardianState|isUnder18/);
+  });
+});
+
+describe('birthDateNeedsYes: "Same person" with a typed birth date', () => {
+  const yes = { name: 'Sunita Rao', on: '2026-10-17', by: 'Ramesh Sharma' };
+  it('under 18 and no yes in the record: not saved', () => {
+    expect(birthDateNeedsYes({ guardian: null }, '2010-05-10', '2026-10-17')).toBe(true);
+    expect(birthDateNeedsYes({}, '2010-05-10', '2026-10-17')).toBe(true);
+  });
+  it('an adult date, no date, or a yes in the record: saved as before', () => {
+    expect(birthDateNeedsYes({}, '1990-05-10', '2026-10-17')).toBe(false);
+    expect(birthDateNeedsYes({}, null, '2026-10-17')).toBe(false);
+    expect(birthDateNeedsYes({ guardian: yes }, '2010-05-10', '2026-10-17')).toBe(false);
   });
 });

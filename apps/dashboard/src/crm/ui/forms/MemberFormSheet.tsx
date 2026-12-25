@@ -58,7 +58,7 @@ import { DECLINE_WORDS, firstName, isAlreadyDone } from '../../logic/decline';
 import { earlierPassVisits, isPassMember, moveBackFrom, normalizePassCompany, passCompanyChoices, passCompanyKey, passCompanyOf, passFields, PASS_COMPANY_MAX, samePass } from '../../logic/passMembers';
 import { DayField } from '../DayField';
 import { NumberStopsLine } from '../NumberStopsLine';
-import { GUARDIAN_NAME_MAX, GUARDIAN_WORDS, guardianPatch, guardianState } from '../../logic/guardian';
+import { birthDateNeedsYes, GUARDIAN_NAME_MAX, GUARDIAN_WORDS, guardianPatch, guardianState } from '../../logic/guardian';
 import { HeldMoneyLine, RefusedMemberNote } from '../offline';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
@@ -260,7 +260,7 @@ export function MemberFormSheet({
   const errorFor = (field: MemberField) => fieldErrors.find((e) => e.field === field)?.message ?? null;
 
   // R-1244: the box shows for a birth date under 18. Not for "Same person" or a member already saved: they are on the
-  // list, and the birth date typed here is not saved.
+  // list, and a birth date under 18 typed here is saved on their own page, with the yes (detailsNotSaved).
   const guardian = guardianState({
     dob: linked || savedMember ? '' : form.dateOfBirth,
     old: editing ? { dob: openedGuardian.dob || null, guardian: openedGuardian.guardian } : null,
@@ -326,6 +326,9 @@ export function MemberFormSheet({
     const saved = snapshot.members.find((m) => m.id === member.id) ?? link;
     const atOpen = journeyForm(initial, today);
     const patch = linkedDetails(saved, value, atOpen);
+    // R-1244: never a birth date under 18 without the yes of a parent or guardian.
+    const child = patch.dateOfBirth !== undefined && birthDateNeedsYes(saved, patch.dateOfBirth, today);
+    if (child) delete patch.dateOfBirth;
     const ok = Object.keys(patch).length === 0 || (await saveDetails(() => updateMember(member.id, patch)));
     const left = detailsLeftOut(saved, {
       joinedOn: value.joinedOn,
@@ -333,7 +336,7 @@ export function MemberFormSheet({
       passCompany: pass ? normalizePassCompany(passCompany) : null,
       allBranches: canSetBranches && allBranches,
     });
-    const missing = [...(ok ? [] : Object.keys(patch)), ...left];
+    const missing = [...(ok ? [] : Object.keys(patch)), ...left, ...(child ? ['dateOfBirth', 'guardian'] : [])];
     return missing.length === 0 ? null : t(ONE_FORM_WORDS.detailsNotSaved, { name: member.fullName, details: detailNames(missing) });
   };
 

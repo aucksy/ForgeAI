@@ -63,6 +63,15 @@ export interface GuardianState {
   wrong: boolean;
 }
 
+/**
+ * "Same person": the desk typed a birth date for a member who is on the list already, and the form has no box for the
+ * yes of a parent there. True: that date is under 18 and the record has no yes, so it is not saved; the desk is told
+ * to add both on the member's page, where the form asks for the name. PURE.
+ */
+export function birthDateNeedsYes(saved: { guardian?: Guardian | null }, typed: string | null | undefined, today: DateISO): boolean {
+  return isUnder18(typed, today) && !saved.guardian;
+}
+
 /** The box and what a save keeps. `old` = null for a new member. The table is in the design of R-1244 (A1). */
 export function guardianState(o: {
   dob: string;

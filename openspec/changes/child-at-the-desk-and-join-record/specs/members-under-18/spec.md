@@ -27,7 +27,7 @@ The desk MUST type the name of the parent or guardian who agreed before a new me
 
 #### Scenario: the same person is on the list
 - WHEN the desk picks "Same person"
-- THEN no box is shown, because the typed birth date is not saved
+- THEN no box is shown; a typed birth date under 18 is not saved on that person when the record has no yes, and the form says that the birth date and the parent or guardian are not saved and where to add them
 
 #### Scenario: the page of a child
 - WHEN the desk opens the page of a member under 18

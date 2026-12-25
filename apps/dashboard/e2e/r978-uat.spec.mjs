@@ -733,8 +733,8 @@ test.describe('R-1244: a member under 18', () => {
     await shot(page, 'r1244-04-member-page');
   });
 
-  test('"Same person": no box, because the birth date typed here is not saved', async ({ page }) => {
-    await openApp(page);
+  test('"Same person": no box; the birth date under 18 is not saved, and the form says so', async ({ page }) => {
+    const server = await openApp(page);
     await startOnlineGym(page);
     await addMember(page, { name: 'Rahul Sharma', phone: '98290 41155' });
     const add = await toMoreDetails(page, 'Kabir Rao', '98290 41202');
@@ -749,6 +749,15 @@ test.describe('R-1244: a member under 18', () => {
     await formStep(add, 'check');
     await see(add.getByLabel('Date of birth (optional)'));
     await expect(add.getByLabel(GUARDIAN)).toHaveCount(0);
+    // Fresh review, 25 Dec 2026: the date was saved on Rahul, and nobody was asked for a parent.
+    await add.getByTestId('member-form-save').tap();
+    await see(add.getByText('Rahul Sharma is saved, but these details are not: Date of birth, Parent or guardian who agreed. Open Rahul Sharma’s page, tap Edit, and add them there.'), { timeout: 15_000 });
+    await expectFitsPhone(page, 'after "Same person" with a birth date under 18');
+    await shot(page, 'r1244-05-same-person-not-saved', false);
+    await page.waitForTimeout(1000);
+    expect(people(server, 'Rahul Sharma')).toHaveLength(1);
+    expect(people(server, 'Rahul Sharma')[0].d.dateOfBirth ?? null).toBeNull();
+    expect(people(server, 'Kabir Rao')).toHaveLength(0);
   });
 
   test('an old member under 18 is edited and saved with an empty box, in English and Hinglish', async ({ page }) => {

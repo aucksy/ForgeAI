@@ -18,7 +18,7 @@
 ## 2. Live (each step waits for the owner's own yes)
 
 - [ ] 2.0 R-1254 (`docs/changes/R-1254.json`) is live first, or goes live together with this change: section 9 of the agreement says that payments to MettleUp are kept after a gym is deleted. Proof: its own dated live read.
-- [ ] 2.1 `apps/dashboard/src/crm/logic/whatsNew.ts`, in the commit of the panel deploy: this line goes into ADMIN_NEWS. Test: `apps/dashboard/test/crm/whatsNew.test.ts`. The line:
+- [x] 2.1 `apps/dashboard/src/crm/logic/whatsNew.ts`, in the commit of the panel deploy: this line goes into ADMIN_NEWS. Test: `apps/dashboard/test/crm/whatsNew.test.ts`. The line:
   "Owners: the terms and the data agreement for gyms have a new version of 24 Dec 2026. It says who can reach your gym's records for work on our servers, and which records you can download. One owner accepts it once for the whole business. Your staff are not asked."
 - [ ] 2.2 The database step `supabase/migrations/0200_terms_version_2026_12_24.sql` goes live, before the panel. Proof: a dated live read of the list with 2026-12-24 as its last entry. Then `docs/release/live-db.json` names 0200 with his words.
 - [ ] 2.3 `deploy/panel/wrangler.jsonc`: the panel deploy; nothing in the file changes. Proof, with date and time: https://mettleup.fit/data-agreement, https://mettleup.fit/terms and https://mettleup.fit/privacy read live.

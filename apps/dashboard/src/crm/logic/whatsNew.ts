@@ -139,6 +139,9 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
       },
       {
+        text: 'The terms and the data agreement for gyms are new (24 Dec 2026). They now say who can reach your gym’s records for work on our servers. One owner accepts them once for the whole business. Staff are not asked.',
+      },
+      {
         text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
         go: { label: 'Open Help and feedback', path: '/feedback' },
       },
