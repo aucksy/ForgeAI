@@ -191,6 +191,8 @@ test('F105: trainers, not ready, profiles, the week, booking clashes, cancel, th
   await expect(link).toHaveAttribute('href', /5%20pm%20to%206%20pm/);
   await expect(tell.getByTestId('pt-tell')).toContainText('Nothing is sent to Asha by itself.');
   await expectFitsPhone(page, 'in Session booked');
+  // R-1267: the box shows every line of the message (it cut the last line in half).
+  expect(await tell.getByLabel('Message (you can change it)').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await shot(page, 'r1267-phone-session-booked', false);
   await tell.getByRole('button', { name: 'हिन्दी' }).tap();
   await expect(tell.getByLabel('Message (you can change it)')).toHaveValue(/शनिवार 17 अक्टूबर, शाम 5 बजे से शाम 6 बजे तक/);

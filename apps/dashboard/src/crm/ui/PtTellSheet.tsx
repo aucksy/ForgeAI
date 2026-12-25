@@ -62,7 +62,7 @@ export function PtTellSheet({ tell, onClose }: { tell: PtTell; onClose: () => vo
           />
         </div>
         <MessagedMark memberId={tell.memberId} style={{ marginTop: space.md }} />
-        <TextField label="Message (you can change it)" value={text} onChange={setText} multiline />
+        <TextField label="Message (you can change it)" value={text} onChange={setText} multiline autoGrow />
         <div style={{ marginTop: space.lg }}>{phone ? <SendLink href={whatsAppHref(text, phone)} /> : null}</div>
       </div>
     </Sheet>

@@ -798,6 +798,9 @@ test('R1334-1 the Hindi video row on the gym link: under the button, both page l
   await cp.goto(LINK);
   await see(cp.locator('#video'));
   await below(cp, '#play', '#video');
+  // The row is as wide as the store buttons above it, and starts at the same line.
+  const boxes = await cp.evaluate(() => ['#computer .stores', '#video'].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width)]; }));
+  expect(boxes[1]).toEqual(boxes[0]);
   await picture(cp, 'computer');
   await pc.close();
 
