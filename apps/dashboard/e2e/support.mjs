@@ -2031,6 +2031,19 @@ export async function runClock(page, ms) {
   await page.clock.runFor(ms);
 }
 
+/**
+ * R-1264: the page comes back to the front `minutes` from now. The panel asks our server which features are on only when its
+ * last answer is an hour old (gympage/pagesOpen.ts), so a plain focus asks nothing. Only the moment of the focus is moved: use
+ * 61 for the first switch in a test and 122 for the second.
+ */
+export const frontAfter = (page, minutes) =>
+  page.evaluate((ms) => {
+    const real = Date.now;
+    Date.now = () => real() + ms;
+    window.dispatchEvent(new Event('focus'));
+    Date.now = real;
+  }, minutes * 60_000);
+
 /** page.clock.setSystemTime (the date jumps; no timer fires), after the page settles. */
 export async function setClock(page, time) {
   await settle(page);

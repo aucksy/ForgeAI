@@ -3,10 +3,11 @@
  * Worker's GYM_PAGES switch, read from GET /api/switches (gympage/pagesOpen.ts). The screens themselves are proved in
  * e2e/webpage-uat.spec.mjs (WEBPAGE-0); the Worker's side in deploy/panel/switches.test.mjs.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { chargedView, type AiWallet } from '../../src/crm/assistant/api';
-import { ALL_OFF, checkPagesOpen, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
+import { ALL_OFF, CHECK_GAP_MS, checkPagesOpen, LOOK_MS, pagesOpenFrom, pagesOpenNow, setSwitchesForTests, startPagesLook, switchesFrom, switchesNow } from '../../src/crm/gympage/pagesOpen';
+import type { PollHost } from '../../src/crm/logic/visiblePoll';
 
 const answer = (body: unknown, type = 'application/json') =>
   (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status: 200, headers: { 'Content-Type': type } })) as unknown as typeof fetch;
@@ -90,5 +91,98 @@ describe('the other Worker switches (R-555)', () => {
     expect(chargedView(null, false)).toBeNull();
     const plain = { ...w, questions: null } as AiWallet;
     expect(chargedView(plain, false)).toBe(plain);
+  });
+});
+
+// R-1264 (D2b, D2c): the switches change only with a deploy, so an open panel asks at most once an hour, and only in view.
+describe('R-1264: how often an open panel asks', () => {
+  const MIN = 60_000;
+  const START = Date.parse('2026-12-25T10:00:00+05:30');
+  let asks = 0;
+  let answers: () => Response;
+  let shown = true;
+  const heard: (() => void)[] = [];
+  const host: PollHost = {
+    visible: () => shown,
+    onVisibility: (fn) => {
+      heard.push(fn);
+      return () => undefined;
+    },
+    onFocus: () => () => undefined,
+    now: () => Date.now(),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+  };
+  const comeBack = async () => {
+    for (const f of heard) f();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  let stop = () => undefined as void;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START);
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    asks = 0;
+    shown = true;
+    heard.length = 0;
+    answers = () => new Response(JSON.stringify({ gymPages: true }), { headers: { 'Content-Type': 'application/json' } });
+    vi.stubGlobal('fetch', async () => {
+      asks += 1;
+      return answers();
+    });
+  });
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('5 minutes after an answer it asks nothing, 61 minutes after it asks again', async () => {
+    stop = startPagesLook(host);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asks).toBe(1);
+    expect(pagesOpenNow()).toBe(true);
+    vi.setSystemTime(START + 5 * MIN);
+    await comeBack();
+    expect(asks).toBe(1);
+    vi.setSystemTime(START + 61 * MIN);
+    await comeBack();
+    expect(asks).toBe(2);
+  });
+
+  it('a page that stays in view: a feature that is switched on shows within 75 minutes, with one question an hour', async () => {
+    answers = () => new Response(JSON.stringify({ gymPages: false }), { headers: { 'Content-Type': 'application/json' } });
+    stop = startPagesLook(host);
+    await vi.advanceTimersByTimeAsync(MIN);
+    answers = () => new Response(JSON.stringify({ gymPages: true }), { headers: { 'Content-Type': 'application/json' } });
+    await vi.advanceTimersByTimeAsync(CHECK_GAP_MS + LOOK_MS);
+    expect(pagesOpenNow()).toBe(true);
+    expect(CHECK_GAP_MS + LOOK_MS).toBe(75 * MIN);
+    expect(asks).toBe(2);
+  });
+
+  it('a hidden page asks nothing', async () => {
+    shown = false;
+    stop = startPagesLook(host);
+    await vi.advanceTimersByTimeAsync(5 * 60 * MIN);
+    await comeBack();
+    expect(asks).toBe(0);
+  });
+
+  it('an error of our server is no answer: what was known stays, and the next look asks again', async () => {
+    stop = startPagesLook(host);
+    await vi.advanceTimersByTimeAsync(0);
+    for (const status of [429, 500, 503]) {
+      answers = () => new Response('error code: 1027', { status, headers: { 'Content-Type': 'text/html' } });
+      await checkPagesOpen();
+      expect(pagesOpenNow(), String(status)).toBe(true);
+    }
+    setSwitchesForTests(undefined);
+    asks = 0;
+    await vi.advanceTimersByTimeAsync(2 * LOOK_MS);
+    expect(asks).toBe(2);
+    expect(pagesOpenNow()).toBe(false);
   });
 });

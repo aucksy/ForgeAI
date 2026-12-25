@@ -26,7 +26,7 @@ import { approveQuestion, approveSale, canApprove, isRealMoney, joinPayFor, join
 import { findDuplicatePhone, formatPhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { selfJoinOf, trialState, waitingOnlineJoins, type OnlineJoin } from '../logic/selfJoin';
-import { startVisiblePoll } from '../logic/visiblePoll';
+import { startRenewLooks } from '../logic/renewLooks';
 import { cancelRequest, checkBeforeApprove, claimReceipt, joinPays, markRecorded, type JoinPay } from '../pay/payApi';
 import { useDeskPay } from '../pay/useDeskPay';
 import { useCrm } from '../store';
@@ -160,12 +160,13 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
     return stop;
   }, [open]);
 
+  // R-1264: again and again only while people can pay on the join page, or a payment of one is still open; else until one
+  // answer came. The owner's own switch does not count: makeMember trusts this list, and an older payment can still come in.
+  const askAgain = joinPay || pays.some((p) => p.status === 'open');
   useEffect(() => {
     if (!payOn || rows.length === 0) return;
-    return startVisiblePoll(async () => {
-      await load();
-    }, EVERY_MS);
-  }, [payOn, rows.length, load]);
+    return startRenewLooks(async () => (await load()) !== null, askAgain, EVERY_MS);
+  }, [payOn, rows.length, load, askAgain]);
   // R-561: the top bar's Refresh reads the join payments again too.
   usePanelRefresh(async () => {
     await load();
