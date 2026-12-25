@@ -43,7 +43,11 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(main).toContainText('3 rows: 2 will be added, 1 already members or repeated, 0 with a problem.');
   await expect(main).toContainText('Same member as row 2. This plan and payment are added to them');
   // What the file brings: the money actually paid is Rs 6,000 (Ravi 4,500 so far, Sita 1,500).
-  await expect(main).toContainText('2 members come with their plan and its dates (2 plan names), and ₹6,000 already paid as receipts.');
+  await expect(main).toContainText('2 members come with their plan and its dates (2 plan names).');
+  await expect(main).toContainText('Paid in your file: ₹6,000.');
+  // R-1065: what Ravi still owes is said before the import; the file says what was paid, so nothing is asked.
+  await expect(main).toContainText('This import adds ₹1,500 in dues for 1 member.');
+  await expect(page.getByTestId('r1065-question')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add 2 members' }).tap();
   await expect(main).toContainText('2 added, 0 skipped');
@@ -72,11 +76,14 @@ test('J18 import plans and payments: a payments list with a running total and tw
   await expect(tile(page, 'Over 60 days')).toContainText('₹1,500');
   await expect(main).toContainText('77 days');
 
-  // Collections over this financial year: Rs 6,000 on three receipts.
+  // Collections over this financial year: the three receipts are listed, marked "Imported", and none is money
+  // collected in MettleUp (R-1065).
   await page.getByRole('button', { name: 'Collections' }).tap();
   await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
-  await expect(tile(page, 'Collected')).toContainText('₹6,000');
-  await expect(tile(page, 'Collected')).toContainText('3 receipts');
+  await expect(tile(page, 'Collected')).toContainText('₹0');
+  await expect(tile(page, 'Collected')).toContainText('0 receipts');
+  await expect(main).toContainText('IMP/2026-27/0001');
+  await expect(main).toContainText(/Imported/);
 
   // Plans: the two plan names from the file, at the file's prices.
   await open(page, 'Plans');

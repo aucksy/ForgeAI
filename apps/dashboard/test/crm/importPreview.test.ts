@@ -24,13 +24,24 @@ function inputs(rows: string[][]) {
   return { plan, adds, terms };
 }
 
+/** R-1065: these sheets say what was paid, so nothing is asked. */
+const NOTHING_ELSE = { markedPaidP: 0, askMembers: 0, duesP: 0, duesMembers: 0, bookedP: 0, owing: [] };
+
 describe('U-A10: the import preview says the money the receipts will really hold', () => {
   it('a running "paid so far" is not added up twice: Rs 6,000 on 3 receipts, not Rs 8,000', async () => {
     const { plan, adds, terms } = inputs(SHEET);
     // The old figure added every row's paid column.
     expect(termsPreview(plan.rows).paidP).toBe(800000);
     const preview = await previewImportMoney(emptySnapshot(1, 'Gym'), adds, terms, TODAY);
-    expect(preview).toEqual({ receipts: 3, paidP: 600000 });
+    expect(preview).toEqual({
+      ...NOTHING_ELSE,
+      receipts: 3,
+      paidP: 600000,
+      // Ravi paid 4,500 of 6,000: the 1,500 he still owes is said before the import (R-1065).
+      duesP: 150000,
+      duesMembers: 1,
+      owing: [{ name: 'Ravi Kumar', plan: 'Quarterly', amountP: 150000, booked: false }],
+    });
   });
 
   it('matches what the import then saves, and saves nothing itself', async () => {
@@ -49,6 +60,6 @@ describe('U-A10: the import preview says the money the receipts will really hold
   it('single payments on separate rows still add up (C7-37)', async () => {
     const rows = [SHEET[0]!, ['Riya', '9876543210', 'Quarterly', '01/08/2026', '31/10/2026', '4500', '2000', '01/08/2026'], ['Riya', '9876543210', 'Quarterly', '01/08/2026', '31/10/2026', '4500', '2500', '01/09/2026']];
     const { adds, terms } = inputs(rows);
-    expect(await previewImportMoney(emptySnapshot(1, 'Gym'), adds, terms, TODAY)).toEqual({ receipts: 2, paidP: 450000 });
+    expect(await previewImportMoney(emptySnapshot(1, 'Gym'), adds, terms, TODAY)).toEqual({ receipts: 2, paidP: 450000, ...NOTHING_ELSE });
   });
 });

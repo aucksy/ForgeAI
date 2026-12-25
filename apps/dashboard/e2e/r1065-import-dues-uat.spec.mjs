@@ -1,0 +1,124 @@
+// R-1065 (22 Dec 2026): importing a member file never makes up dues. The owner's file has a price and nothing about
+// paying, so the page asks "Have they paid?" and shows what the import adds to "Fees due" before Add. Pictures go to
+// e2e/.results/uat (CI uploads them as "dashboard-uat-pictures"). Today is 17 Oct 2026.
+//
+//   Asha    Monthly    5 Oct - 4 Nov     1,500   running
+//   Bala    Quarterly  1 Sep - 30 Nov    6,000   running
+//   Chetan  Monthly    1 Jun - 30 Jun    1,500   ended more than 30 days ago: never a due
+//   Divya   Monthly    1 Nov - 30 Nov    1,500   booked, not started
+import { mkdirSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+
+import { expect, test } from '@playwright/test';
+
+import { chooseFile, expectFitsPhone, freshGym, open, openMember, themeByEvents, tile } from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+
+const QUESTION = '4 members have a price but nothing paid in your file. Have they paid?';
+
+async function priceOnlyFile(testInfo) {
+  const csv = testInfo.outputPath('price-only.csv');
+  await writeFile(
+    csv,
+    [
+      'Name,Mobile,Plan,Plan start,Valid till,Plan price',
+      'Asha Verma,9829060001,Monthly,05/10/2026,04/11/2026,1500',
+      'Bala Iyer,9829060002,Quarterly,01/09/2026,30/11/2026,6000',
+      'Chetan Rao,9829060003,Monthly,01/06/2026,30/06/2026,1500',
+      'Divya Nair,9829060004,Monthly,01/11/2026,30/11/2026,1500',
+      '',
+    ].join('\n'),
+  );
+  return csv;
+}
+
+/** The card in both colours, and the whole page once. */
+async function shots(page, name) {
+  const card = page.getByTestId('r1065-money').locator('xpath=..');
+  for (const mode of ['light', 'dark']) {
+    await themeByEvents(page, mode);
+    await page.waitForTimeout(300);
+    await card.screenshot({ path: `${DIR}/${name}-${mode}.png` });
+  }
+  await page.screenshot({ path: `${DIR}/${name}-page.png`, fullPage: true });
+}
+
+test('R-1065 on a phone: the question, "they still owe", who owes, and the same dues after Add', async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  await freshGym(page);
+  await chooseFile(page, await priceOnlyFile(testInfo));
+  const main = page.getByRole('main');
+  const money = page.getByTestId('r1065-money');
+
+  // No paid column in the file: "Yes" is picked, and nobody owes.
+  await expect(page.getByTestId('r1065-question')).toContainText(QUESTION);
+  await expect(money).toContainText('Marked paid by your answer: ₹10,500.');
+  await expect(money).toContainText('This import adds no dues.');
+  await expect(main.getByRole('button', { name: 'See who' })).toHaveCount(0);
+  await expectFitsPhone(page, 'on the import review, paid');
+  await shots(page, 'r1065-phone-1-paid');
+
+  // "No": the two running plans are dues, the booked one is said apart, the one that ended in June is not owed.
+  await page.getByTestId('tile-r1065-paid-owe').tap();
+  await expect(money).toContainText('This import adds ₹7,500 in dues for 2 members.');
+  await expect(money).toContainText('Booked, not started: ₹1,500.');
+  await expect(money).not.toContainText('Marked paid');
+  await expect(main).toContainText('Plans that ended more than 30 days ago are not counted as owed.');
+  await main.getByRole('button', { name: 'See who' }).tap();
+  const who = page.getByTestId('r1065-who');
+  await expect(who.getByRole('listitem')).toHaveCount(3);
+  await expect(who).toContainText('Bala Iyer');
+  await expect(who).not.toContainText('Chetan Rao');
+  await expectFitsPhone(page, 'on the import review, owing');
+  await shots(page, 'r1065-phone-2-owe');
+
+  await main.getByRole('button', { name: 'Add 4 members' }).tap();
+  await expect(main).toContainText('4 added, 0 skipped');
+
+  // What the page said is what the gym has: 7,500 from 2 members, and nothing collected.
+  await open(page, 'Money');
+  await page.getByRole('button', { name: 'Dues' }).tap();
+  await expect(tile(page, 'Total due')).toContainText('₹7,500');
+  await expect(tile(page, 'Total due')).toContainText('2 members');
+  await openMember(page, 'Chetan Rao');
+  await expect(tile(page, 'Dues')).not.toContainText('₹1,500');
+  await expect(main).toContainText('Not chased: ended before the import');
+  await page.screenshot({ path: `${DIR}/r1065-phone-3-not-chased.png`, fullPage: true });
+});
+
+test.describe('on a computer', () => {
+  // hasTouch stays on: the shared gym set-up in support.mjs taps. The set-up runs at phone size.
+  test.use({ isMobile: false, hasTouch: true });
+
+  test('R-1065 on a computer: "they have paid" leaves nobody owing, and an import is not money collected', async ({ page }, testInfo) => {
+    test.setTimeout(150_000);
+    await freshGym(page);
+    await chooseFile(page, await priceOnlyFile(testInfo));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const main = page.getByRole('main');
+    const money = page.getByTestId('r1065-money');
+    await expect(money).toContainText('This import adds no dues.');
+    // Changing the answer and changing it back gives the first numbers again.
+    await page.getByTestId('tile-r1065-paid-owe').click();
+    await expect(money).toContainText('This import adds ₹7,500 in dues for 2 members.');
+    await shots(page, 'r1065-computer-2-owe');
+    await page.getByTestId('tile-r1065-paid-paid').click();
+    await expect(money).toContainText('This import adds no dues.');
+    await expect(money).toContainText('Marked paid by your answer: ₹10,500.');
+    await shots(page, 'r1065-computer-1-paid');
+    await main.getByRole('button', { name: 'Add 4 members' }).click();
+    await expect(main).toContainText('4 added, 0 skipped');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'Money');
+    await page.getByRole('button', { name: 'Dues' }).tap();
+    await expect(main).not.toContainText('Asha Verma');
+    await page.getByRole('button', { name: 'Collections' }).tap();
+    await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
+    await expect(tile(page, 'Collected')).toContainText('₹0');
+    await expect(main).toContainText(/Imported/);
+    await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
+  });
+});

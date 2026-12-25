@@ -117,7 +117,7 @@ function visit(memberId: string, day: string, fromRegister = false): Visit {
  *   Dec    4000     A B = 2            A B     -                                          -
  *   Jan    2000     A C = 2            C       A renewed (Feb 1), B lost (14 Jan)          4 (2 from the register)
  *   Feb    6000     A C = 2            -       C renewed (5 Mar, inside 15 days)           -
- *   Mar    2000     (start month, in neither average)
+ *   Mar    0        (2000 imported; start month, in neither average)
  *   Apr    1500     A C D = 3          D       -                                          6
  *          (a 999 receipt cancelled; E's day pass and A's PT pack never count)
  *   May    4500     A D E = 3          E       C lost (4 May), D renewed (20 May)         9
@@ -151,7 +151,8 @@ function handGym(gymStart = '2026-03-10'): GrowthSnapshot {
       pay('D', '2026-04-11', 999, true),
       pay('E', '2026-05-02', 3000),
       pay('D', '2026-05-20', 1500),
-    ],
+      // R-1065: only money from before the start came in by import.
+    ].map((p) => (p.paidOn < gymStart ? p : { ...p, importId: null })),
     visits: [
       visit('A', '2026-01-05', true),
       visit('A', '2026-01-06', true),
@@ -223,8 +224,9 @@ describe('month by month', () => {
     expect(row('2026-06').to).toBe(TODAY);
   });
 
+  // R-1065: March is the start month and its 2,000 receipt was imported, so it is not money collected here.
   it('money collected: receipts by their date, the cancelled one left out', () => {
-    expect(r.rows.map((x) => x.moneyP / 100)).toEqual([4000, 2000, 6000, 2000, 1500, 4500, 0]);
+    expect(r.rows.map((x) => x.moneyP / 100)).toEqual([4000, 2000, 6000, 0, 1500, 4500, 0]);
   });
 
   it('active members on the last day of the month (today for this month); an archived member stays in the past', () => {

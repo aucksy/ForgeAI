@@ -30,6 +30,8 @@ export interface ImportMoneyPreview {
   askMembers: number;
   /** What this import adds to "Fees due" (plans that have started). */
   duesP: Paise;
+  /** How many members those dues are for. */
+  duesMembers: number;
   /** What it adds for plans that have not started yet. */
   bookedP: Paise;
   /** Who owes more after this import, plan by plan, in file order. */
@@ -47,7 +49,7 @@ export interface ImportOwing {
 const PREVIEW_ID = 'import-preview';
 
 /** Every plan of the gym that owes more after the import than before it, and by how much. PURE. */
-function owingAdded(before: CrmSnapshot, after: CrmSnapshot, today: DateISO): ImportOwing[] {
+function owingAdded(before: CrmSnapshot, after: CrmSnapshot, today: DateISO): (ImportOwing & { memberId: string })[] {
   const owedBy = (s: CrmSnapshot) => {
     const paid = new Map<string, Payment[]>();
     for (const p of s.payments) {
@@ -63,7 +65,7 @@ function owingAdded(before: CrmSnapshot, after: CrmSnapshot, today: DateISO): Im
   const names = new Map(after.members.map((m) => [m.id, m.fullName]));
   return after.memberships.flatMap((m) => {
     const amountP = (now.get(m.id) ?? 0) - (was.get(m.id) ?? 0);
-    return amountP > 0 ? [{ name: names.get(m.memberId) ?? '', plan: m.planName, amountP, booked: isBooked(m, today) }] : [];
+    return amountP > 0 ? [{ memberId: m.memberId, name: names.get(m.memberId) ?? '', plan: m.planName, amountP, booked: isBooked(m, today) }] : [];
   });
 }
 
@@ -87,13 +89,15 @@ export async function previewImportMoney(
     const after = await copy.load();
     const made = after.payments.filter((p) => p.importId === PREVIEW_ID);
     const markedPaidP = sumPaise(made.filter((p) => p.note === MARKED_PAID_NOTE).map((p) => p.amountP));
-    const owing = owingAdded(snapshot, after, today);
+    const added = owingAdded(snapshot, after, today);
+    const owing = added.map(({ memberId: _, ...o }) => o);
     return {
       receipts: made.length,
       paidP: sumPaise(made.map((p) => p.amountP)) - markedPaidP,
       markedPaidP,
       askMembers: saved.priceOnlyMemberIds?.length ?? 0,
       duesP: sumPaise(owing.filter((o) => !o.booked).map((o) => o.amountP)),
+      duesMembers: new Set(added.filter((o) => !o.booked).map((o) => o.memberId)).size,
       bookedP: sumPaise(owing.filter((o) => o.booked).map((o) => o.amountP)),
       owing,
     };
