@@ -88,3 +88,7 @@ The set item of W has no boxes of its own, so the test build shows 60 kg × 8 th
 6. Finish the workout. No question about steps comes.
 
 By hand of the team, not the owner: the live privacy page after the panel deploy (34), the store forms at the upload (35).
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. K-steps-deny is PASS on the large watch and INFO on the small one. Still open: the live privacy page, after the panel deploy (task 3.8).

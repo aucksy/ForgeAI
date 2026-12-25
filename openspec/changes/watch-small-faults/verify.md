@@ -50,3 +50,7 @@ The real Bluetooth way between watch and phone. 2 minutes on the owner's own wat
 1. In a rest with 10 seconds left, tap "-15". Good: one buzz.
 2. Log a set and pick 9.5. Good: the phone shows 9.5 for that set.
 3. Log a set, and swipe MettleUp away on the watch while it asks "How hard was it?". Open it again within a minute. Good: the phone has the set one time.
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. effortTitleKeepsClearOfTheButtons is green on all 7 sizes.
