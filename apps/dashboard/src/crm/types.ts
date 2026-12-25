@@ -192,10 +192,11 @@ export interface Membership extends GymScoped {
   cancelled: boolean;
   notes: string | null;
   /**
-   * R-1065: a later import gave a balance for a plan that was "Not chased", so it is owed again: which
-   * import, the note line it took away and the price it set. "Undo this import" puts them back.
+   * R-1065: later imports gave a balance for a plan that was "Not chased", so it is owed again. `line`
+   * is the note line that was taken away. Each balance keeps its import, the price it set and the
+   * imports whose receipts are inside that price. "Undo this import" takes away only its own.
    */
-  owedAgain?: { importId: string; line: string; priceP: Paise };
+  owedAgain?: { line: string; balances: { importId: string; priceP: Paise; counts: string[] }[] };
   /** Who sold it — a staff member id, or null in single-operator gyms. */
   soldBy: string | null;
   /** Admin audit C7-12: that person's name when it was sold (the server stamps both, 0019). */

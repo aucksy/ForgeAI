@@ -552,25 +552,15 @@ export class LocalCrmData implements CrmData {
       const ms = take(plan.memberships);
       const mem = take(plan.members);
       const pl = take(plan.plans);
-      const receipts = (id: string) => db.payments.filter((p) => p.membershipId === id && !p.voided).reduce((t, p) => t + p.amountP, 0);
-      // R-1065: a "Not chased" plan's price is what was paid on it, so it goes down with the receipts.
-      const touched = new Set(db.payments.filter((p) => pay.has(p.id)).map((p) => p.membershipId));
-      const lower = db.memberships.filter((m) => touched.has(m.id) && notChasedLine(m.notes) !== null && m.priceP === receipts(m.id));
+      const gone = new Map<string, number>();
+      for (const p of db.payments) {
+        if (pay.has(p.id) && p.membershipId) gone.set(p.membershipId, (gone.get(p.membershipId) ?? 0) + p.amountP);
+      }
       db.payments = db.payments.filter((p) => !pay.has(p.id));
       db.memberships = db.memberships.filter((m) => !ms.has(m.id));
       db.members = db.members.filter((m) => !mem.has(m.id));
       db.plans = db.plans.filter((p) => !pl.has(p.id));
-      // R-1065: this import made a "Not chased" plan owed again. Back to how it was, unless the gym
-      // changed the price since.
-      for (const m of db.memberships) {
-        if (m.owedAgain?.importId !== importId) continue;
-        if (m.priceP === m.owedAgain.priceP) {
-          m.notes = appendNote(m.notes, m.owedAgain.line);
-          lower.push(m);
-        }
-        delete m.owedAgain;
-      }
-      for (const m of lower) m.priceP = receipts(m.id);
+      for (const m of db.memberships) undoOldPlanPrice(m, importId, gone.get(m.id) ?? 0, db.payments);
       const all = plan.payments.length + plan.memberships.length + plan.members.length + plan.plans.length;
       return {
         payments: pay.size,
@@ -595,6 +585,8 @@ export class LocalCrmData implements CrmData {
       const plans = new Map(db.plans.map((p) => [planKey(p.name), p]));
       let order = db.plans.reduce((max, p) => Math.max(max, p.sortOrder), 0);
       const priceOnlyIds = new Set<string>();
+      /** R-1065: plans whose balance this file gave: a price in another row adds nothing to them. */
+      const balanceSaid = new Set<string>();
       items.forEach(({ phone, term }, i) => {
         const member = byPhone.get(phone);
         if (!member) {
@@ -648,6 +640,12 @@ export class LocalCrmData implements CrmData {
           // still takes this file's payments, when the sheet dates them and the date and amount are
           // new to that term. A term typed in by hand never does (its receipts were typed too).
           const earlierImport = !!same.importId && same.importId !== importId && !!term.paidOnGiven;
+          // R-1065: a payment row came first and made the plan at what was paid. The row with the price
+          // says the rest is still due, as it does the other way round.
+          const markedPaid = db.payments.some((p) => p.membershipId === same.id && !p.voided && p.note === MARKED_PAID_NOTE);
+          if (same.importId === importId && term.paidP <= 0 && term.priceKnown && !markedPaid && !balanceSaid.has(same.id) && notChasedLine(same.notes) === null) {
+            same.priceP = Math.max(same.priceP, term.priceP);
+          }
           if ((same.importId !== importId && !earlierImport) || term.paidP <= 0) {
             result.skipped += 1;
             return;
@@ -660,7 +658,7 @@ export class LocalCrmData implements CrmData {
             return;
           }
           // R-1065: the owner said this plan is paid in full, so its payments add nothing more.
-          if (db.payments.some((p) => p.membershipId === same.id && !p.voided && p.note === MARKED_PAID_NOTE)) {
+          if (markedPaid) {
             result.skipped += 1;
             return;
           }
@@ -672,18 +670,28 @@ export class LocalCrmData implements CrmData {
             return;
           }
           let amount = term.paidP;
-          if (term.dueP != null && (term.totalP != null || same.priceP > 0 || notChased !== null)) {
+          if (term.dueP != null) balanceSaid.add(same.id);
+          if (term.dueP != null && (notChased !== null || same.owedAgain)) {
+            // R-1065: a balance for a plan that was "Not chased" (its own price is in its note). The
+            // receipt is never more than the row says was paid; what is owed is the row's balance.
+            const price = Math.max(same.priceP, term.totalP ?? 0, notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0);
+            amount = Math.min(amount, Math.max(0, price - term.dueP - paidSoFar));
+            same.priceP = paidSoFar + amount + term.dueP;
+            if (term.dueP > 0 || same.owedAgain) {
+              const { line, balances } = same.owedAgain ?? { line: notChased!, balances: [] };
+              const counts = new Set([importId, ...db.payments.filter((p) => p.membershipId === same.id && p.importId).map((p) => p.importId!)]);
+              same.owedAgain = {
+                line,
+                balances: [...balances.filter((b) => b.importId !== importId), { importId, priceP: same.priceP, counts: [...counts] }],
+              };
+              same.notes = (same.notes ?? '').split('\n').filter((l) => l !== line).join('\n') || null;
+            }
+          } else if (term.dueP != null && (term.totalP != null || same.priceP > 0)) {
             // C7-9: the sheet says what is still due, so everything paid so far is price − balance.
             // That reads a running "paid so far" column and a column of single payments alike.
-            // R-1065: a "Not chased" plan's own price is in its note.
-            const price = Math.max(same.priceP, term.totalP ?? (notChased !== null ? Math.max(term.priceP, notChasedPrice(notChased)) : 0));
+            const price = Math.max(same.priceP, term.totalP ?? 0);
             amount = Math.max(0, price - term.dueP - paidSoFar);
             same.priceP = price;
-            // R-1065: the file now says what is owed, so this plan is chased like any other.
-            if (notChased !== null && price > paidSoFar + amount) {
-              same.notes = (same.notes ?? '').split('\n').filter((l) => l !== notChased).join('\n') || null;
-              same.owedAgain = { importId, line: notChased, priceP: price };
-            }
           } else if (term.priceKnown) {
             const price = Math.max(same.priceP, term.priceP);
             // A running total ("paid so far" 2000, then 4500; or a falling balance): the new money is
@@ -772,6 +780,7 @@ export class LocalCrmData implements CrmData {
         };
         db.memberships.push(membership);
         result.memberships += 1;
+        if (term.dueP != null) balanceSaid.add(membership.id);
         if (receiptP > 0) {
           db.payments.push({
             id: newId(),
@@ -1254,6 +1263,32 @@ function cleanPtFields(p: Partial<Pick<Plan, 'ptSessions' | 'trainer'>>): Partia
 }
 
 export { similarPlanName };
+
+/**
+ * R-1065: "Undo this import" took receipts of `goneP` off an old plan. A "Not chased" plan's price is
+ * what was paid on it, so it goes down with them. A plan a later file made owed again goes back to the
+ * last balance another import gave; with none left it is "Not chased" again and owes nothing.
+ */
+function undoOldPlanPrice(m: Membership, importId: string, goneP: Paise, payments: readonly Payment[]): void {
+  if (!m.owedAgain) {
+    if (goneP > 0 && notChasedLine(m.notes) !== null) m.priceP = Math.max(0, m.priceP - goneP);
+    return;
+  }
+  const { line, balances } = m.owedAgain;
+  if (goneP <= 0 && !balances.some((b) => b.importId === importId)) return;
+  const left = balances
+    .filter((b) => b.importId !== importId)
+    .map((b) => (b.counts.includes(importId) ? { ...b, priceP: Math.max(0, b.priceP - goneP) } : b));
+  const last = left[left.length - 1];
+  if (last) {
+    m.priceP = last.priceP;
+    m.owedAgain = { line, balances: left };
+    return;
+  }
+  m.priceP = payments.filter((p) => p.membershipId === m.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
+  m.notes = appendNote(m.notes, line);
+  delete m.owedAgain;
+}
 
 /**
  * R-1065: a plan is asked about as a whole. When another row of the same plan (the same match

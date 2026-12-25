@@ -203,6 +203,21 @@ describe('what the answer saves', () => {
     expect([s.payments.map((p) => p.amountP), unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([[200000], 400000]);
   });
 
+  it('a payment row without a price BEFORE the row with the price keeps the rest of the due', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const pay = [...plan, '', '2000', ''];
+    for (const paidCell of ['', '0']) {
+      for (const lines of [[pay, [...plan, '6000', paidCell, '']], [[...plan, '6000', paidCell, ''], pay]]) {
+        const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Balance'], ...lines], 'paid');
+        expect([s.payments.map((p) => p.amountP), unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([[200000], 400000]);
+      }
+    }
+    // A balance in the file speaks first: 5,000 paid and nothing left is a discount, not a due.
+    const settled = [...plan, '6000', '5000', '0'];
+    const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Balance'], settled, [...plan, '6000', '', '']], 'paid');
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(0);
+  });
+
   it('with no answer a price-only row keeps its due: it is never treated as paid', async () => {
     const db = newDb();
     const { adds, items } = itemsOf(one('01/10/2026', '31/10/2026'));
@@ -257,6 +272,47 @@ describe('an old plan that is not chased, a later file, and Undo', () => {
       const empty = await db.load();
       expect([empty.members.length, empty.memberships.length, empty.payments.length, empty.plans.length]).toEqual([0, 0, 0, 0]);
     }
+  });
+
+  it('a balance never turns into a payment nobody wrote: the receipt is what the row says was paid', async () => {
+    for (const [paid, balance] of [[2000, 0], [3500, 1500]] as const) {
+      const db = newDb();
+      await importInto(db, first, 'owe');
+      const s = await importInto(db, noPrice([String(paid), '05/01/2026', String(balance)]), 'owe', 'imp-2');
+      expect([s.payments.map((p) => p.amountP), owedOn(s)]).toEqual([[paid * 100], balance * 100]);
+    }
+  });
+
+  it('two later files with a balance: undoing either leaves what the other says, in any order', async () => {
+    const two = noPrice(['2000', '05/01/2026', '4000']);
+    for (const [three, left3] of [[noPrice(['2500', '05/02/2026', '1500']), 150000], [[[...HEAD, 'Amount paid', 'Payment date', 'Balance'], [...OLD, '7000', '1000', '05/02/2026', '4000']], 400000]] as const) {
+      for (const part of [1, 1000]) {
+        for (const order of [['imp-2', 'imp-3'], ['imp-3', 'imp-2']]) {
+          const db = newDb();
+          const before = (await importInto(db, first, 'owe')).memberships[0]!;
+          await importInto(db, two, 'owe', 'imp-2');
+          await importInto(db, three.map((r) => [...r]), 'owe', 'imp-3');
+          const undo = async (id: string) => {
+            while ((await db.undoImport(id, part)).more);
+          };
+          await undo(order[0]!);
+          expect([order[0], part, owedOn(await db.load())]).toEqual([order[0], part, order[0] === 'imp-2' ? left3 : 400000]);
+          await undo(order[1]!);
+          expect((await db.load()).memberships).toEqual([before]);
+        }
+      }
+    }
+  });
+
+  it('Undo after the desk cancelled one of its receipts adds no due', async () => {
+    const db = newDb();
+    await importInto(db, first, 'owe');
+    await importInto(db, noPrice(['2000', '05/01/2026', '']), 'owe', 'imp-2');
+    const s2 = await importInto(db, noPrice(['2500', '05/02/2026', '']), 'owe', 'imp-3');
+    await db.voidPayment(s2.payments[0]!.id, 'Wrong entry');
+    const was = owedOn(await db.load());
+    await db.undoImport('imp-3');
+    expect(owedOn(await db.load())).toBe(was);
   });
 
   it('Undo of one later file keeps the money of the other', async () => {
