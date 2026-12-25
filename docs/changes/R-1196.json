@@ -128,8 +128,8 @@
       ]
     },
     "G6_proven": {
-      "done": true,
-      "evidence": "cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green. A fresh reader matched each promise with a test: 34 PASS, 8 PARTLY, 3 that wait for the live mail program, 0 FAIL. Paper: openspec/changes/contact-mail-in-hq/verify.md. No real email was sent and the mail program is not live: the live steps of tasks.md section 5 wait for the owner's own yes"
+      "done": false,
+      "evidence": "OPEN: the rows on real emails (the copy in Gmail, a refused email, a very big email, the way back) need the mail program live, and it is not in this deploy. cloud run 51793409350 on c29d09e51 (25 Dec 2026), all jobs green. A fresh reader matched each promise with a test: 34 PASS, 8 PARTLY, 3 that wait for the live mail program, 0 FAIL. Paper: openspec/changes/contact-mail-in-hq/verify.md. No real email was sent and the mail program is not live: the live steps of tasks.md section 5 wait for the owner's own yes"
     },
     "G7_delivered": {
       "done": false,
