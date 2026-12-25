@@ -128,12 +128,12 @@ begin
   r := public.member_ask_desk('t190-a');
   checks := checks + 1; fails := fails || pg_temp.t190_is('3again',
     concat_ws('/', r->>'photo', (r->>'askedAt' = (ms - 3600000)::text)::text, pg_temp.t190_has(g, ea),
-              pg_temp.t190_req(g, m).data->'deskAsk'->>'photos'), 'true/true/1/1');
+              (pg_temp.t190_req(g, m)).data->'deskAsk'->>'photos'), 'true/true/1/1');
 
   -- 4. The same picture again counts nothing; 5 different ones a day; the 6th is refused and the 5th stays; a new day.
   r := public.member_desk_photo('t190-a', pg_temp.t190_pic(1));
   checks := checks + 1; fails := fails || pg_temp.t190_is('4same',
-    concat_ws('/', r->>'ok', pg_temp.t190_req(g, m).data->'deskAsk'->>'photos'), 'true/1');
+    concat_ws('/', r->>'ok', (pg_temp.t190_req(g, m)).data->'deskAsk'->>'photos'), 'true/1');
   for i in 2..5 loop r := public.member_desk_photo('t190-a', pg_temp.t190_pic(i)); end loop;
   checks := checks + 1; fails := fails || pg_temp.t190_is('4five',
     concat_ws('/', r->>'ok', pg_temp.t190_has(g, ea), (select count(*)::text from public.join_photos where gym_id = g)), 'true/5/1');
@@ -142,7 +142,7 @@ begin
   update public.crm_records set data = jsonb_set(data, '{deskAsk,photosOn}', to_jsonb(yday)) where gym_id = g and kind = 'enquiry' and id = ea;
   checks := checks + 1; fails := fails || pg_temp.t190_is('4newday',
     concat_ws('/', public.member_desk_photo('t190-a', pg_temp.t190_pic(6))->>'ok', pg_temp.t190_has(g, ea),
-              pg_temp.t190_req(g, m).data->'deskAsk'->>'photos'), 'true/6/1');
+              (pg_temp.t190_req(g, m)).data->'deskAsk'->>'photos'), 'true/6/1');
 
   -- 5. Not a small JPEG: BAD_PHOTO, and the photo of before stays. Exactly 80,000 characters is allowed.
   foreach f in array array['/9j/' || repeat('A', 79997), 'iVBORw0KGgo' || repeat('A', 401), '', '/9j/' || repeat('A', 397),
@@ -161,7 +161,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t190_is('6memberB',
     concat_ws('/', public.member_desk_photo_remove('t190-b')->>'removed', pg_temp.t190_has(g, ea),
               public.member_desk_photo('t190-b', pg_temp.t190_pic(20))->>'ok', pg_temp.t190_has(g, ea),
-              pg_temp.t190_has(g, pg_temp.t190_req(g, m2).id)), 'false/7/true/7/20');
+              pg_temp.t190_has(g, (pg_temp.t190_req(g, m2)).id)), 'false/7/true/7/20');
   begin
     r := public.member_desk_photo('t190-nobody', pg_temp.t190_pic(1)); f := r::text;
   exception when others then f := sqlerrm; end;
@@ -181,8 +181,8 @@ begin
     '{"ok": true, "removed": true}/none/null/open/true/false/false');
 
   -- 8. The gym's plan has ended: no new photo, but remove works, and so does leaving. The switch is put back after.
-  mb1 := pg_temp.t190_ask(gb, 't190-b1', 'Basic One', '9001190011', 30); eb1 := pg_temp.t190_req(gb, mb1).id;
-  mb2 := pg_temp.t190_ask(gb, 't190-b2', 'Basic Two', '9001190012', 31); eb2 := pg_temp.t190_req(gb, mb2).id;
+  mb1 := pg_temp.t190_ask(gb, 't190-b1', 'Basic One', '9001190011', 30); eb1 := (pg_temp.t190_req(gb, mb1)).id;
+  mb2 := pg_temp.t190_ask(gb, 't190-b2', 'Basic Two', '9001190012', 31); eb2 := (pg_temp.t190_req(gb, mb2)).id;
   perform set_config('forgeai.hq', 'on', true);  -- the plan columns move only as HQ (0030), as 0062's test does
   update public.gyms set trial_starts_at = now() - interval '200 days', trial_ends_at = now() - interval '110 days',
                          plan = 'pro', billing = 'monthly', paid_until = now() - interval '20 days'
@@ -231,7 +231,7 @@ begin
     (g, 'membership', 't190-chitra-m', jsonb_build_object('memberId', 't190-chitra', 'planName', 'Monthly',
        'startsOn', to_char(d + 1, 'YYYY-MM-DD'), 'endsOn', to_char(d + 31, 'YYYY-MM-DD'), 'cancelled', false), 1);
   checks := checks + 1; fails := fails || pg_temp.t190_is('11plan',
-    concat_ws('/', pg_temp.t190_req(g, m).data->>'status', pg_temp.t190_has(g, e.id), pg_temp.t190_rec(g, 't190-chitra')), 'joined/none/app 3');
+    concat_ws('/', (pg_temp.t190_req(g, m)).data->>'status', pg_temp.t190_has(g, e.id), pg_temp.t190_rec(g, 't190-chitra')), 'joined/none/app 3');
 
   -- 12. "No photo" in the same save as 'joined', and before it: never copied, also after a second save.
   m := pg_temp.t190_ask(g, 't190-c4', 'Divya Nair', '9001190024', 4); e := pg_temp.t190_req(g, m);
@@ -262,7 +262,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t190_is('13lost', pg_temp.t190_has(g, e.id), 'none');
   r := public.member_ask_desk('t190-c7');
   checks := checks + 1; fails := fails || pg_temp.t190_is('13newask',
-    concat_ws('/', r->>'photo', ((r->>'askedAt')::bigint > ms - 86400000)::text, (pg_temp.t190_req(g, m).id <> e.id)::text), 'false/true/true');
+    concat_ws('/', r->>'photo', ((r->>'askedAt')::bigint > ms - 86400000)::text, ((pg_temp.t190_req(g, m)).id <> e.id)::text), 'false/true/true');
   r := public.member_desk_photo('t190-c7', pg_temp.t190_pic(2));
   e := pg_temp.t190_req(g, m);
   update public.crm_records set deleted = true where gym_id = g and kind = 'enquiry' and id = e.id;
@@ -274,7 +274,7 @@ begin
   perform pg_temp.t190_save(g, e.id, '{"status": "joined", "memberId": "t190-r5"}');
   alter table public.gym_member_photos drop constraint t190_no_copy;
   checks := checks + 1; fails := fails || pg_temp.t190_is('14kept',
-    concat_ws('/', pg_temp.t190_req(g, m).data->>'status', pg_temp.t190_has(g, e.id), pg_temp.t190_rec(g, 't190-r5')), 'joined/8/none');
+    concat_ws('/', (pg_temp.t190_req(g, m)).data->>'status', pg_temp.t190_has(g, e.id), pg_temp.t190_rec(g, 't190-r5')), 'joined/8/none');
   if to_regclass('public.server_faults') is not null then
     checks := checks + 1; fails := fails || pg_temp.t190_is('14fault',
       (select string_agg(fn || ' ' || state, ',') from public.server_faults where fn like '\_desk\_photo%'), '_desk_photo_on_request 23514');
@@ -287,7 +287,7 @@ begin
   m := pg_temp.t190_ask(g, 't190-d1', 'Indu Pal', '9001190031', 1); e := pg_temp.t190_req(g, m);
   update public.gym_members set left_at = now() where member_id = m;
   checks := checks + 1; fails := fails || pg_temp.t190_is('15left',
-    concat_ws('/', pg_temp.t190_has(g, e.id), pg_temp.t190_req(g, m).data->>'status',
+    concat_ws('/', pg_temp.t190_has(g, e.id), (pg_temp.t190_req(g, m)).data->>'status',
               public.member_desk_photo('t190-d1', pg_temp.t190_pic(2))->>'error', public.member_desk_photo_remove('t190-d1')->>'error',
               pg_temp.t190_has(g, e.id)), 'none/lost/NO_GYM/NO_GYM/none');
 
@@ -295,7 +295,7 @@ begin
   m := pg_temp.t190_ask(g, 't190-d2', 'Jaya Sen', '9001190032', 2); e := pg_temp.t190_req(g, m);
   insert into public.gym_members(gym_id, name, key_hash) values (g, 'Jaya Sen', public._hash_key('t190-d2b')) returning member_id into m2;
   update public.gym_members set left_at = now(), left_reason = 'merged', merged_into = m2 where member_id = m;
-  checks := checks + 1; fails := fails || pg_temp.t190_is('16merged', pg_temp.t190_has(g, e.id) || '/' || (pg_temp.t190_req(g, m2).id = e.id)::text, '2/true');
+  checks := checks + 1; fails := fails || pg_temp.t190_is('16merged', pg_temp.t190_has(g, e.id) || '/' || ((pg_temp.t190_req(g, m2)).id = e.id)::text, '2/true');
   checks := checks + 1; fails := fails || pg_temp.t190_is('16remove',
     (public.member_desk_photo_remove('t190-d2b')->>'removed') || '/' || pg_temp.t190_has(g, e.id), 'true/none');
 
@@ -341,7 +341,7 @@ begin
   update public.join_photos set created_at = now() - interval '31 days' where gym_id = g and enquiry_id = e.id;
   perform public.hq_keep_rules_run(now());
   checks := checks + 1; fails := fails || pg_temp.t190_is('19rule',
-    concat_ws('/', pg_temp.t190_has(g, e.id), pg_temp.t190_req(g, m).data->>'status',
+    concat_ws('/', pg_temp.t190_has(g, e.id), (pg_temp.t190_req(g, m)).data->>'status',
               (select keep_days || '/' || (notice_line like '%from the app%')::text from public.keep_rules where table_name = 'join_photos')),
     'none/open/30/true');
 

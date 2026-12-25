@@ -21,8 +21,13 @@ function files(dir: string): string[] {
     return statSync(join(root, p)).isDirectory() ? files(p) : /\.(ts|tsx)$/.test(n) ? [p] : [];
   });
 }
+/**
+ * F584: the member may choose a photo of their FACE for the gym desk. These files never read a QR and never check
+ * anybody in (the last test below); every other file of the gym tab stays camera only.
+ */
+const DESK_PHOTO = ['src/shop/DeskPhotoScreen.tsx', 'src/shop/deskPhoto.ts', 'src/shop/deskPhotoSend.ts'];
 const SCAN_CODE = [
-  ...files('src/shop'),
+  ...files('src/shop').filter((f) => !DESK_PHOTO.includes(f)),
   ...files('src/app/c'),
   'src/app/scan.tsx',
   'src/components/settings/JoinGymCard.tsx',
@@ -68,6 +73,13 @@ describe('R-152: the check-in scan is camera only', () => {
     expect(SCAN_CODE.length).toBeGreaterThan(5);
     const hits = SCAN_CODE.flatMap((f) => GALLERY.filter((re) => re.test(read(f))).map((re) => `${f}: ${re}`));
     expect(hits).toEqual([]);
+  });
+
+  it('F584: the photo for the desk reads no QR and checks nobody in, and no scan code uses it', () => {
+    for (const f of DESK_PHOTO) expect(read(f)).not.toMatch(/PosterScanner|CameraView|posterRoute|barcode|checkIn|apiCheckIn|'\/c\//);
+    for (const f of ['src/shop/PosterScanner.tsx', 'src/shop/ScanPosterScreen.tsx', 'src/shop/CheckInScreen.tsx', 'src/shop/scanPoster.ts', 'src/app/scan.tsx', 'src/app/c/[code].tsx']) {
+      expect(read(f), f).not.toMatch(/deskPhoto|DeskPhoto/);
+    }
   });
 
   it('the check-in screen is reached only from the poster link, never from a picked picture', () => {

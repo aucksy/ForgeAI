@@ -119,7 +119,9 @@ function onCard(host: VerifyHost): void {
     left: null,
   });
 }
-const link = (memberId = 'm-1'): void => useGymShop.setState({ link: { memberKey: 'mk-1', memberId, joinCode: 'CRISPY', gymName: 'Crispy Curves' } as never });
+const link = (memberId = 'm-1'): void => {
+  useGymShop.setState({ link: { memberKey: 'mk-1', memberId, joinCode: 'CRISPY', gymName: 'Crispy Curves' } as never });
+};
 
 beforeEach(() => {
   resetFakes();

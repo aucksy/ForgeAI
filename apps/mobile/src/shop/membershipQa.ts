@@ -218,7 +218,7 @@ export function resetQaDeskForTests(): void {
 /**
  * R-1135 (C4, C7), QA builds only: one state of the page "Add your photo" to photograph (mettleup://desk-photo?from=card
  * &qa=<state>), for the states that a cloud phone cannot reach by itself. The states with a photo are not here: the flow
- * reaches them with a real picture from the gallery. Any other word, and every build that is not a QA build: null.
+ * reaches them with a real picture of the phone. Any other word, and every build that is not a QA build: null.
  */
 const QA_PHOTO_STEPS: readonly DeskPhotoStep[] = ['getting', 'cannotUse', 'cameraRefused', 'noCamera', 'galleryFailed', 'joined', 'cannotAdd', 'removing', 'removed', 'removeFailed'];
 
