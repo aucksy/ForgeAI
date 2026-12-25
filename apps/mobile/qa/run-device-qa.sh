@@ -73,8 +73,24 @@ qa_failfast() {
 # A part skipped for a missing server function (qa_server_missing, partial run) gets no end line: it proves nothing.
 UPART_REDS=""  # R-1069: the parts that ended red (upart and oldpart_end); the run ends red when any did (its last lines)
 OLDPART=""
+# R-1281 (TF-318, run 51687092379): part D typed a weigh-in at 23:59:50 and saved it at 00:00:03. "Today" was then
+# yesterday, the app rightly asked one question more, and the flow failed. So a part that would start less than 10 minutes
+# before midnight ON THE PHONE waits for the new day. A part that moves the phone's clock itself puts it back at its end.
+midnight_wait_secs() {  # $1 = "HH MM SS" of the phone; prints the seconds to wait (0 = start now)
+  local h m s left
+  read -r h m s <<< "$1"
+  case "$h$m$s" in ""|*[!0-9]*) echo 0; return 0 ;; esac
+  left=$(( 86400 - (10#$h * 3600 + 10#$m * 60 + 10#${s:-0}) ))
+  if [ "$left" -lt 600 ]; then echo $(( left + 20 )); else echo 0; fi
+}
+qa_midnight_wait() {
+  local w
+  w=$(midnight_wait_secs "$(adb shell date '+%H %M %S' 2>/dev/null | tr -d '\r')")
+  [ "$w" = 0 ] || { log "the phone's day ends in less than 10 minutes: the next part waits $w s for the new day (R-1281)"; sleep "$w"; }
+}
 oldpart_begin() {  # $1 = part name
   qa_failfast
+  qa_midnight_wait
   OLDPART=$1; OLDPART_SAVED=$status; OLDPART_SKIPPED=""; status=0
   OLDPART_MISSING=$(cat "$OUT/not-found.txt" 2>/dev/null | wc -l)
 }
@@ -6148,6 +6164,7 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   # more whole when the first try is red (T-03)
   local n="$1" fn="${2:-part_$1}" up prev first f w0 rc
   up=$(echo "$n" | tr '[:lower:]' '[:upper:]')
+  qa_midnight_wait
   log "gate part $up begins"
   # R-1069: a NO_RETRY part runs once, with its own status like any u-part, and ends with a line of its own
   case " $NO_RETRY " in *" $n "*)
