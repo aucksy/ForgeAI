@@ -17,6 +17,14 @@ While a gym's space on MettleUp is full, the panel SHALL let the desk take a wai
 - **WHEN** something of a member waits for space and the desk sells that member a plan with nothing paid now
 - **THEN** nothing is sold, and the desk hears why
 
+#### Scenario: the same sheet again after space is added
+- **WHEN** a plan of a member waited for space, there is space again, and the desk sells that member a plan
+- **THEN** the waiting plan is saved, the new one is not, and the desk is told to look first
+
+#### Scenario: Undo while the list stands still
+- **WHEN** a check-in waits for any reason and the desk taps Undo
+- **THEN** it is never sent
+
 #### Scenario: a long list
 - **WHEN** more than three members' things wait and the space stays full
 - **THEN** the next time the panel asks for the others first

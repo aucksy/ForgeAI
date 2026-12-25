@@ -16,6 +16,7 @@ import { NOT_SAVED, NOT_SAVED_ABOVE, saveImport, type ImportSaver, type ImportSa
 import type { ImportRow } from '../../src/crm/logic/importMembers';
 import { memoryOutbox } from '../../src/crm/data/outbox';
 import { thrownWords } from '../../src/crm/gympage/logic';
+import { LATE_SAVE_WORDS } from '../../src/crm/logic/deskAsk';
 import { setLang } from '../../src/crm/lang/lang';
 import { dietErrorWords } from '../../src/crm/logic/dietPlans';
 import { photoServerWords } from '../../src/crm/logic/memberPhoto';
@@ -369,8 +370,9 @@ describe('the waiting list when the gym’s space is full', () => {
     server.room = 0;
     await desk.refresh();
     server.room = null;
+    server.asked = [];
     await desk.recordPayment(pay(asha.id, asha.membershipId, 5_000));
-    expect(paid(server)).toEqual([5_000, 20_000, 30_000]);
+    expect(server.asked.map((x) => (x.find((y) => y.k === 'payment')?.d as Payment).amountP)).toEqual([20_000, 30_000, 5_000]);
     expect(desk.deskState().waits).toHaveLength(1);
   });
 
@@ -384,6 +386,101 @@ describe('the waiting list when the gym’s space is full', () => {
     await expect(free(asha.id)).rejects.toThrow(PAID_BEFORE);
     await free(bina.id);
     expect(server.list<{ memberId: string }>('membership').filter((m) => m.memberId === bina.id)).toHaveLength(2);
+  });
+
+  it('two members’ payments got no answer and wait for space: after space is added a new sheet does not take the same money again', async () => {
+    const { server, desk, asha, bina } = await threeWaiting();
+    await desk.refresh();
+    server.down = true;
+    for (const m of [asha, bina]) {
+      await expect(desk.recordPayment(pay(m.id, m.membershipId, 50_000))).rejects.toThrow(STUCK_WORDS);
+      server.down = false;
+      server.room = 0;
+      await desk.refresh(true);
+      server.down = true;
+    }
+    server.down = false;
+    await desk.refresh(true);
+    expect(desk.deskState().waits).toHaveLength(2);
+    server.room = null;
+    await expect(desk.recordPayment(pay(asha.id, asha.membershipId, 50_000))).rejects.toThrow(LATE_SAVE_WORDS);
+    expect(paid(server).filter((p) => p === 50_000)).toHaveLength(1);
+  });
+
+  it('a plan with nothing paid that waited for space is not sold a second time after space is added; negative: a new payment goes on', async () => {
+    for (const again of ['sale', 'payment'] as const) {
+      const { server, desk, asha } = await threeWaiting();
+      await desk.refresh();
+      const plan = (await desk.load()).plans[0];
+      const sell = () =>
+        desk.sellMembership({ memberId: asha.id, planId: plan.id, startsOn: '2027-01-25', priceP: 150_000, joiningFeeP: 0, notes: null, collectNowP: 0, method: 'cash', reference: null, paidOn: TODAY, soldBy: null, requestId: newRequestId() });
+      server.down = true;
+      await desk.refresh().catch(() => undefined);
+      await sell();
+      server.down = false;
+      server.room = 0;
+      await desk.refresh();
+      await expect(sell()).rejects.toThrow(NEW_GYM);
+      server.room = null;
+      if (again === 'sale') await expect(sell()).rejects.toThrow(LATE_SAVE_WORDS);
+      else await desk.recordPayment(pay(asha.id, asha.membershipId, 5_000));
+      expect(server.list<{ memberId: string }>('membership').filter((m) => m.memberId === asha.id)).toHaveLength(2);
+    }
+  });
+
+  it('"Try sending again" keeps the order of one member: what was refused never goes before what waits in front of it', async () => {
+    const { server, desk, asha, outbox } = await threeWaiting();
+    server.down = true;
+    await desk.refresh().catch(() => undefined);
+    for (let i = 0; i < 3; i += 1) await desk.createMember(draft(`Member ${i}`, `+9198290${70_000 + i}`));
+    server.down = false;
+    server.room = 0;
+    await desk.refresh();
+    await outbox.update('g1', (doc) => ({ ...doc, items: doc.items.map((x, n) => (n === 1 ? { ...x, held: 'Not sent: refused.', waitReason: null } : x)) }));
+    server.room = null;
+    server.asked = [];
+    await desk.sendAgain();
+    expect(server.asked.filter(of(asha.id)).map((x) => (x.find((y) => y.k === 'payment')?.d as Payment).amountP)).toEqual([20_000, 30_000]);
+    expect(desk.deskState()).toMatchObject({ waiting: 0, held: [] });
+  });
+
+  it('a long list with one thing that is never asked: the others still take turns', async () => {
+    const { server, desk, outbox, t } = await threeWaiting();
+    await desk.refresh();
+    server.down = true;
+    await desk.refresh().catch(() => undefined);
+    for (let i = 0; i < 4; i += 1) await desk.createMember(draft(`Member ${i}`, `+9198290${70_000 + i}`));
+    // A plan behind a new member who was refused: it waits, and nobody ever asks for it.
+    await outbox.update('g1', (doc) => ({ ...doc, items: [...doc.items,
+      { id: 'no', kind: 'member', at: t.now, memberId: 'gone', records: [{ k: 'member', id: 'gone', d: { id: 'gone', fullName: 'Gone' } }], held: 'Not sent', heldAt: t.now },
+      { id: 'behind', kind: 'sale', at: t.now, memberId: 'gone', records: [{ k: 'membership', id: 'b', d: { id: 'b', memberId: 'gone' } }] }] }));
+    server.down = false;
+    server.room = 0;
+    const seen = new Set<string>();
+    for (let round = 0; round < 4; round += 1) {
+      server.asked = [];
+      await desk.refresh();
+      if (round > 1) server.asked.forEach((x) => seen.add((x[0].d as Member).fullName));
+      t.now += GYM_FULL_WAIT_MS;
+    }
+    expect([...seen].sort()).toEqual(['Member 0', 'Member 1', 'Member 2', 'Member 3']);
+  });
+
+  it('Undo of a check-in while the list stands still for another reason: it is gone and never goes out', async () => {
+    const { server, desk, bina } = await threeWaiting();
+    await desk.refresh();
+    server.down = true;
+    await desk.refresh().catch(() => undefined);
+    await desk.checkIn(bina.id, TODAY, 'desk', TODAY);
+    server.down = false;
+    server.refuse = () => 'PLAN_BASIC';
+    await desk.refresh();
+    expect(desk.deskState()).toMatchObject({ waiting: 1, waits: [] });
+    await desk.undoCheckIn(bina.id, TODAY);
+    server.refuse = null;
+    await desk.refresh(true);
+    expect(server.list('visit')).toEqual([]);
+    expect(desk.deskState().waiting).toBe(0);
   });
 
   it('a long list: the next time the others are asked first, so one that is too big never blocks the small ones', async () => {

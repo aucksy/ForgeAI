@@ -48,7 +48,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/dashboard/test/crm/gymFull.test.ts: 5 of the 6 new tests were red on the old code (26 Dec 2026), 36 of 36 green after"
+      "evidence": "apps/dashboard/test/crm/gymFull.test.ts: 10 of the 11 new tests were red on the old code (26 Dec 2026), 41 of 41 green after"
     },
     "G4_build": {
       "done": false,
