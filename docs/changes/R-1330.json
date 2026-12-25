@@ -1,0 +1,105 @@
+{
+  "id": "R-1330",
+  "title": "Workout totals stay the same after a move to a new phone: the account copy holds how each library exercise counts",
+  "lane": "full",
+  "family": "The account copy left out settings of library exercises (counting and log type), so a new phone could total the same sets in another way",
+  "findings": [
+    "openspec/changes/library-counting-restored"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/qa-device.yml",
+    "PROGRESS.md",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-rel-r1330-counting.yaml",
+    "apps/mobile/src/app/qa-backup.tsx",
+    "apps/mobile/src/backup/backupCollect.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/backup/backupRestore.ts",
+    "apps/mobile/src/cloud/accountMeta.ts",
+    "apps/mobile/src/cloud/copyCounting.ts",
+    "apps/mobile/src/cloud/copyLocal.ts",
+    "apps/mobile/src/cloud/copyPlan.ts",
+    "apps/mobile/src/cloud/copySync.ts",
+    "apps/mobile/src/cloud/pack.ts",
+    "apps/mobile/src/cloud/restoreAsk.ts",
+    "apps/mobile/src/cloud/snapshot.ts",
+    "apps/mobile/src/onboarding/db/importSafety.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/src/store/backupStore.ts",
+    "apps/mobile/test/backup/backupRoundTrip.test.ts",
+    "apps/mobile/test/backup/copyCoverage.test.ts",
+    "apps/mobile/test/cloud/cloudCopy.test.ts",
+    "apps/mobile/test/cloud/copyCounting.test.ts",
+    "apps/mobile/test/cloud/copyPlan.test.ts",
+    "apps/mobile/test/cloud/deadAccount.test.ts",
+    "apps/mobile/test/cloud/pack.test.ts",
+    "apps/mobile/test/cloud/qaBackupCount.test.ts",
+    "docs/changes/R-1330.json",
+    "docs/system-map/LIVE-STATE.md",
+    "docs/system-map/features.json",
+    "openspec/changes/exercises-and-pictures/design.md",
+    "openspec/changes/library-counting-restored/design.md",
+    "openspec/changes/library-counting-restored/proposal.md",
+    "openspec/changes/library-counting-restored/review.md",
+    "openspec/changes/library-counting-restored/specs/saved-data/spec.md",
+    "openspec/changes/library-counting-restored/tasks.md",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/release_areas.json",
+    "scripts/ci/whole-run-allowlist.json"
+  ],
+  "screens": [
+    "History",
+    "Workout"
+  ],
+  "neighbour_screens": [
+    "Exercise page",
+    "Settings"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; no native part",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/library-counting-restored/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/library-counting-restored/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/library-counting-restored/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "0e75cffa1 (29 red before the repair), then f575d620b, 12ff67c6d and 2f1c01977, each red first"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
