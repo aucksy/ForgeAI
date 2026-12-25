@@ -659,6 +659,49 @@ describe('nothing newer is lost, and nothing else waits', () => {
     });
   }
 
+  it('GUARD a damaged list in the account, on a new phone: left alone, the workouts come back; the list of this phone replaces it later', async () => {
+    await oldPhone();
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    const damaged: ServerItem = { kind: 'p', id: 'count', v: 1, data: '[1,[7,', editedAt: T + DAY };
+    server.rows.set('p:count', damaged);
+
+    // A phone without a list: nothing changes for the exercise, and the damaged one is not touched.
+    const sync = await newPhone(server, T + 2 * DAY);
+    expect(workouts()).toHaveLength(1);
+    expect(loadMode(CUR)).toBeNull();
+    expect((await sync.scanCopy(() => T + 3 * DAY))!.ops.filter(isList)).toEqual([]);
+    await sync.drainCopy(() => T + 3 * DAY);
+    expect(server.rows.get('p:count')).toEqual(damaged);
+
+    // Once the member changes something here, this phone has a list.
+    await counts(RAISE, 'one');
+    await workout(T + 3 * DAY, [[RAISE, 10, 12]]);
+    await sync.scanCopy(() => T + 4 * DAY);
+    expect((await sync.drainCopy(() => T + 4 * DAY)).left).toBe(0);
+    expect(listOf(server)).toEqual([[T + 4 * DAY, RAISE_REF, 'one']]);
+  });
+
+  it("a library exercise that this phone lacks, without a row in the list: made with the library's own log type, and nobody reads that as a change", async () => {
+    await phone();
+    const { CATALOG } = await import('@/tracker/catalog/exerciseCatalog');
+    const entry = CATALOG.find((e) => e.type === 'reps')!;
+    await workout(T, [[entry.name, 0, 12]]);
+    const before = await shown(entry.name);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    expect(listOf(server)).toBeNull();
+
+    await phone({ member: { ...MEMBER, name: 'New Phone' } });
+    db.raw.run('DELETE FROM exercises WHERE catalog_key = ?', [entry.key]);
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect(db.all('SELECT log_type FROM exercises WHERE catalog_key = ?', [entry.key])).toEqual([{ log_type: 'reps' }]);
+    expect(await shown(entry.name)).toEqual(before);
+    expect((await sync.scanCopy(() => T + 3 * DAY))!.ops).toEqual([]);
+    expect(listOf(server)).toBeNull();
+  });
+
   it('sign-out during the read: nothing is written, and nothing is sent after it', async () => {
     await oldPhone();
     const server = new FakeServer();
