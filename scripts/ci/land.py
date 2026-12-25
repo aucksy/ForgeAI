@@ -371,7 +371,7 @@ def log_at(rev):
 PHONE_DIRS = ("apps/mobile/src/", "apps/dashboard/src/", "apps/mobile/qa/", ".maestro/ios/")
 WHOLE_OVER = 12  # more parts than this = a whole run on each phone (the pre-flight's limit in qa-autostart.yml)
 QA_WF, IOS_WF, JOURNEYS_WF = "qa-device.yml", "ios.yml", "qa-journeys.yml"
-IOS_ALONE = ("ios-r950", "ios-r1014")  # ios.yml refuses them with other names: their test build differs
+IOS_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-r1131c")  # ios.yml refuses them with other names: their test build differs
 IOS_SKIP = ("ios-store-shots",)  # App Store pictures: it tests nothing
 LAND_KEY_RE = re.compile(r" \[land ([0-9a-f]{12})\]$")
 PHONES_SKIP_RE = re.compile(r"(?im)^\s*Phones-skip:\s*(\S.{2,})$")
@@ -974,15 +974,24 @@ def do_land(st, main_sha, lines):
 def do_rebase(st, main_sha, lines, land_now):
     b, head = st["branch"], st["head"]
     git("checkout", "--quiet", "--detach", head)
-    r = subprocess.run(["git", "rebase", "--quiet", main_sha], capture_output=True, text=True)
+    # A branch that joins other branches holds repairs of clashes in its join commits. A rebase drops the joins and
+    # meets each clash again (25 Dec 2026, Mobile's find), so main is joined into such a branch. The join repeats the
+    # message of the newest commit: the robot reads "Phones-skip:" and "Fixes red:" there (as in follow_rebase).
+    joined = bool(git("rev-list", "--merges", "--max-count=1", f"{main_sha}..{head}", check=False))
+    how = "merge" if joined else "rebase"
+    todo = (["git", "merge", "--quiet", "--no-ff", "-m", f"Land robot: main {main_sha[:12]} joined into {b}",
+             "-m", git("log", "-1", "--format=%B", head), main_sha]
+            if joined else ["git", "rebase", "--quiet", main_sha])
+    r = subprocess.run(todo, capture_output=True, text=True)
     if r.returncode != 0:
-        git_ok("rebase", "--abort")
-        say(lines, f"- **{b}: CONFLICT** rebasing onto main {main_sha[:12]}; nothing landed, branch kept. Its owner: "
-                   f"git fetch; git rebase origin/main; fix; git push --force-with-lease origin HEAD:{b}")
+        git_ok(how, "--abort")
+        say(lines, f"- **{b}: CONFLICT** {'joining' if joined else 'rebasing onto'} main {main_sha[:12]}; nothing landed, "
+                   f"branch kept. Its owner: git fetch; git {how} origin/main; fix; "
+                   f"git push --force-with-lease origin HEAD:{b}")
         st["conflict"] = True  # landing-train D: a person moves it, no re-arm
         return main_sha
     new = git("rev-parse", "HEAD")
-    if new != main_sha:
+    if new != main_sha and not joined:
         new = follow_rebase(git("merge-base", main_sha, head, check=False) or main_sha, head, new, main_sha)
     if new == main_sha:
         say(lines, f"- {b}: everything in it is already on main; branch deleted")

@@ -13,6 +13,7 @@ import { todayISO } from '@/lib/date';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { apiBoard, apiBoardPush } from './gymApi';
+import { beginGymJob } from './gymJob';
 import { boardDays, boardFromDay, type Board } from './leaderboard';
 import { createBoardPusher, type PushOutcome, type PushTrigger, type SendResult } from './leaderboardPush';
 import { useGymShop } from './gymStore';
@@ -41,6 +42,7 @@ async function readyLink(): Promise<GymLink | null> {
 const pusher = createBoardPusher({
   now: () => Date.now(),
   memberKey: async () => (await readyLink())?.memberKey ?? null,
+  begin: beginGymJob,
   isDemo: async () => {
     const { isDemoData } = await import('@/onboarding/db/dataActions');
     return isDemoData().catch(() => true);

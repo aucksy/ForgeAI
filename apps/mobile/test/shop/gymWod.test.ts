@@ -13,6 +13,10 @@ vi.mock('@/shop/gymApi', () => ({
     return answer;
   },
 }));
+// R-1132: a read looks at the account and the gym link again before it keeps the answer (test/cloud/slowGymStop.test.ts):
+// here both stay the same.
+vi.mock('@/cloud/accountMeta', () => ({ getStoredAccount: async () => null }));
+vi.mock('@/shop/gymStore', () => ({ useGymShop: { getState: () => ({ link: { memberKey: 'k'.repeat(48), gymId: 'g1' } }) } }));
 // The start path (saving the folder, opening the workout) is not run here: kept out of the import.
 vi.mock('@/tracker/services/todayStart', () => ({ startShownWorkout: async () => undefined }));
 vi.mock('@/tracker/services/routineMerge', () => ({ saveImportedFolder: async () => ({ folderId: 'f', keptEdits: [] }) }));

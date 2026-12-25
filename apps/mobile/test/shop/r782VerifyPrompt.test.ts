@@ -104,7 +104,10 @@ describe('R-782 verify-membership pop-up: wiring', () => {
     expect(layout.indexOf('<VerifyPromptHost />')).toBeGreaterThan(layout.indexOf('<RootFrame key={epoch}'));
     const invite = readFileSync(join(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8');
     expect(invite).not.toContain('offerVerifyAfterJoin(');
-    expect(invite).toContain('/verify-gym');
+    // join-one-journey B3: the number is verified BEFORE the join, by the one engine; /verify-gym stays for the Gym tab.
+    expect(invite).toContain('await startJoinVerify(');
+    expect(invite).not.toContain('joinFromInvite(');
+    expect(readFileSync(join(__dirname, '../../src/shop/MembershipCard.tsx'), 'utf8')).toContain("'/verify-gym?from=gym'");
     const find = readFileSync(join(__dirname, '../../src/app/find-gym.tsx'), 'utf8');
     // R-891: the list card is chosen by findNoneCard (verify and connect), pinned to 'list' for verify here.
     expect(find).toContain("findNoneCard(from) === 'list'");

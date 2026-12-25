@@ -107,26 +107,33 @@ describe('item 5: several gyms in back mode open "Pick your gym" with no second 
   ];
   it('the list is kept once, for Find my gym, while the proof is fresh', async () => {
     const p = await import('@/onboarding/backPick');
-    p.holdBackPick(gyms, 'proof-1', 1000);
+    p.holdBackPick(gyms, 'proof-1', '9876543210', 1000);
     expect(p.backPickWaiting(2000)).toBe(true);
-    expect(p.backPickList(2000)).toEqual({ gyms, proof: 'proof-1' });
+    // join-one-journey (4.1): the number that WhatsApp verified goes with the proof, so "Join <gym>" names it.
+    expect(p.backPickList(2000)).toEqual({ gyms, proof: 'proof-1', mobile: '9876543210' });
     expect(p.backPickList(2000)).toBeNull();
   });
   it('must not: an expired proof or a single gym gives no list', async () => {
     const p = await import('@/onboarding/backPick');
-    p.holdBackPick(gyms, 'proof-1', 0);
+    p.holdBackPick(gyms, 'proof-1', '9876543210', 0);
     expect(p.backPickWaiting(p.BACK_PICK_MS + 1)).toBe(false);
     expect(p.backPickList(p.BACK_PICK_MS + 1)).toBeNull();
-    p.holdBackPick(gyms.slice(0, 1), 'proof-1', 0);
+    p.holdBackPick(gyms.slice(0, 1), 'proof-1', '9876543210', 0);
     expect(p.backPickList(1)).toBeNull();
   });
   it('wiring: back mode keeps the list, the app opens Find my gym on it, Find my gym starts on the pick', () => {
     const g = src('onboarding/gymFirstApi.ts');
-    expect(g).toContain("if (route.kind === 'pick') holdBackPick(route.gyms, proof);");
+    expect(g).toContain("if (route.kind === 'pick') holdBackPick(route.gyms, proof, useGymFirst.getState().triedNumber);");
     const l = src('app/_layout.tsx');
     expect(l).toMatch(/if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);/);
     const f = src('app/find-gym.tsx');
     expect(f).toMatch(/pick === 'back' \? backPickList<FoundGym>\(\) : null/);
+    // The join gets the number that the proof is for, never the one that the profile fills into the box.
+    expect(f).toContain("{ kind: 'found', gyms: l.gyms, proof: l.proof, mobile: l.mobile }");
+    expect(f).toContain("{ kind: 'found', gyms: a.gyms, proof, mobile }");
+    expect(f).toContain("if (proof !== 'qa') rememberFound(proof, gym, mobile);");
+    expect(f).toContain('join(onlyGym.proof, onlyGym.gyms[0], onlyGym.mobile)');
+    expect(f).toContain('join(step.proof, g, step.mobile)');
   });
 });
 
@@ -194,22 +201,22 @@ describe('J8 app bug: "Change" after a join that the gym list did not confirm ke
   });
 });
 
-describe('item 10: "Your gym is not on MettleUp yet": the Recommend button on one line, "Not now" a text link', () => {
+describe('item 10: no gym has the number: the Recommend button on one line, "Not now" a text link', () => {
   it('the Recommend button keeps its label on one line (smaller text only in that button), both phones', () => {
     const f = src('app/find-gym.tsx');
-    expect(f).toContain('<PrimaryButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />');
-    const b = src('components/ui/PrimaryButton.tsx');
+    // join-one-journey B1: "Scan the QR code at your gym" is the main button now; Recommend is the plainer one.
+    expect(f).toContain('<GhostButton label={RECOMMEND_BUTTON} icon="send" oneLine onPress={recommend} testID="find-gym-recommend" />');
+    const b = src('components/ui/GhostButton.tsx');
     expect(b).toContain('numberOfLines={oneLine ? 1 : undefined}');
     expect(b).toContain('adjustsFontSizeToFit={oneLine}');
     expect(b).not.toMatch(/Platform\.OS/);
   });
   it('"Not now" is a text link (prototype findNone), not a third big button', () => {
     const f = src('app/find-gym.tsx');
-    expect(f).toContain('<TextLink label={FIND_GYM.notNow} onPress={() => router.replace(\'/shop\')} testID="find-gym-not-now" />');
+    expect(f).toContain('<TextLink label={FIND_GYM.notNow} onPress={() => router.replace(iphoneCode ? \'/workout\' : \'/shop\')} testID="find-gym-not-now" />');
     expect(f).not.toContain('<GhostButton label={FIND_GYM.notNow}');
   });
-  it('must not: every other primary button keeps wrapping at large text (oneLine is off by default)', () => {
-    const b = src('components/ui/PrimaryButton.tsx');
-    expect(b).toMatch(/oneLine = false/);
+  it('must not: every other button keeps wrapping at large text (oneLine is off by default)', () => {
+    for (const p of ['PrimaryButton', 'GhostButton']) expect(src(`components/ui/${p}.tsx`), p).toMatch(/oneLine = false/);
   });
 });

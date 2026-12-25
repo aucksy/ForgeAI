@@ -56,7 +56,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^This phone has another person.s workouts\. To use a different Google account, first erase this phone in Settings . "Erase or start over"\.$'
+      FIND: '^This phone has another person.s workouts\. Sign in with that person.s account, or erase this phone below to use a different account\.$'
 - runFlow:
     file: sub-see.yaml
     env:

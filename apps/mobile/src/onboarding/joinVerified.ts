@@ -8,6 +8,8 @@ import type { HeldJoin } from './joinQuiet';
 
 export const JOIN_VERIFIED_WORDS = {
   later: 'Verify later',
+  /** The same link while her number is verified already (she needs no WhatsApp again). */
+  joinLater: 'Join later',
   laterToast: (gym: string) => `Verify your number anytime on the Gym tab to join ${gym}.`,
   phoneError: 'Type your 10-digit mobile number, or tap “Verify later”.',
   /** Welcome-back mode (SPEC d2): the footer button and the note after "Verify later". */
@@ -65,6 +67,16 @@ export function switchSteps(i: { openOrders: boolean }): SwitchStep[] {
  */
 export function inviteProgress(i: { heldHere: boolean; step: string; switching: boolean; joined: boolean }): boolean {
   return i.heldHere && (i.step !== 'form' || i.switching || i.joined);
+}
+
+/**
+ * InviteScreen closed (the iPhone's swipe) while "Your number is not on the list" stood there: she is in the gym, so the
+ * card and the held join go, as with Back on Android; else the next join page of this gym opens on an old card. Never while
+ * the join is still checked, and not when the app draws all its pages again (`redrawn`: the gym's colours, light or dark):
+ * then the same page comes back with its card. PURE.
+ */
+export function listCardLeft(i: { joined: boolean; step: string; redrawn: boolean }): boolean {
+  return i.joined && i.step === 'notOnList' && !i.redrawn;
 }
 
 /** The app's own join (InviteScreen): a first join is the Quiet screen (J2); a switch keeps its screen (D6). PURE. */

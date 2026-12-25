@@ -22,13 +22,26 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
 
-import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
-import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
+import {
+  getStoredAccount,
+  LAST_ACCOUNT_LOOK_KEY,
+  LAST_USER_KEY,
+  MERGE_PENDING_KEY,
+  NEEDS_SIGN_IN_KEY,
+  ownerDecision,
+  parseSetupWeight,
+  setStoredAccount,
+  SETUP_WEIGHT_KEY,
+  type SetupWeight,
+  type StoredAccount,
+} from './accountMeta';
+import { ACCOUNT_WORDS, AccountError, copyFailureWords, otherPersonNoWorkouts } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
 import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
+import { forgetSession } from './forgetSession';
 import { googleNameParts, type NameParts } from './accountName';
 import { signInStateOf, type SignInState } from './signInState';
 import { UPGRADE_SEEN_KEY } from '@/onboarding/upgradeAsk';
@@ -150,18 +163,23 @@ export const REFUSED_OTHER_PERSON = 'refused-other-person';
 export async function adoptSignIn(account: StoredAccount, otherPersonWords: string): Promise<StoredAccount> {
   // Whose copy records are on this phone (kept across a sign-out; gone with an erase)?
   const last = (await getMeta(LAST_USER_KEY)) || null;
-  const workouts = await getDb().getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM workout_sessions');
-  const decision = ownerDecision(last, account.userId, (workouts?.n ?? 0) > 0);
+  // R-1132: a phone with someone's own data, not only workouts, asks before another account is used.
+  const { countOwnWorkouts, holdsOwnData } = await import('@/onboarding/db/dataActions');
+  const decision = ownerDecision(last, account.userId, await holdsOwnData());
   if (decision === 'refuse') {
-    // Another person's workouts are on this phone: never merge them into, or send them to, this account.
+    // Someone else's own data is on this phone: it stays theirs, the member chooses (sign in as them, or erase).
     try {
-      await getSupabase().auth.signOut({ scope: 'local' });
+      await forgetSession();
     } catch (e) {
       console.warn('[account] could not forget the refused sign-in', e);
     }
+    if ((await countOwnWorkouts()) === 0) throw new AccountError(otherPersonNoWorkouts(otherPersonWords), REFUSED_OTHER_PERSON);
     throw new AccountError(otherPersonWords, REFUSED_OTHER_PERSON);
   }
-  if (decision === 'clear') await clearCopyTables();
+  if (decision === 'clear') {
+    await clearCopyTables();
+    if (last) await noteSetupWeight(last, account.userId);
+  }
   // Bring the server copy back before anything on the phone is sent (cleared only by a bring-back that works).
   await setMeta(MERGE_PENDING_KEY, '1');
   await setMeta(LAST_USER_KEY, account.userId);
@@ -180,7 +198,27 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   void import('@/plan/planSync')
     .then((m) => m.followPlanDayAfterSignIn())
     .catch((e: unknown) => console.warn('[account] could not send the free month start', e));
+  // R-1132 (F462): another person's Plus on this phone goes now, not at the next hourly check.
+  void import('@/plan/planSync')
+    .then((m) => m.followOwnedAfterAccountChange())
+    .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-in', e));
   return account;
+}
+
+/**
+ * R-1132: another account is let in on a phone that holds only the set-up answers of `last`. Its one body weight is
+ * noted here; the bring-back takes it away once it has read that the new account has a profile online (copySync.ts).
+ * The account whose set-up it was comes back first: nothing is taken away.
+ */
+async function noteSetupWeight(last: string, next: string): Promise<void> {
+  const { isDemoData } = await import('@/onboarding/db/dataActions');
+  const rows = await getDb().getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight LIMIT 2');
+  const one = rows.length === 1 && !(await isDemoData()) ? rows[0] : null;
+  // Still the weight of an earlier note (that account's bring-back never worked): still the set-up of the same account.
+  const before = parseSetupWeight(await getMeta(SETUP_WEIGHT_KEY));
+  const of = one && before && before.day === one.date_iso && before.kg === one.weight_kg ? before.of : last;
+  const note: SetupWeight | null = one && of !== next ? { user: next, of, day: one.date_iso, kg: one.weight_kg } : null;
+  await setMeta(SETUP_WEIGHT_KEY, note ? JSON.stringify(note) : '');
 }
 
 /**
@@ -212,19 +250,71 @@ export async function hasLiveSignIn(): Promise<boolean> {
  * empties it first (signInWithGoogle).
  */
 export async function signOutAccount(): Promise<void> {
-  try {
-    if (isCloudConfigured()) await getSupabase().auth.signOut({ scope: 'local' });
-  } catch (e) {
-    console.warn('[account] server sign-out failed; the phone forgets the sign-in anyway', e);
-  }
-  await setStoredAccount(null);
-  await setMeta(NEEDS_SIGN_IN_KEY, '');
+  // R-1132: with or without the internet. Fails only when the phone's own storage does: then nobody is told "signed out".
+  // The account goes before the wait for the server: an app closed in that wait never says "Sign in again" at the next start.
+  await forgetSession(async () => {
+    await setStoredAccount(null);
+    await setMeta(NEEDS_SIGN_IN_KEY, '');
+  });
   if ((await getMeta('drive_linked')) !== '1') {
     try {
       await GoogleSignin.signOut();
     } catch (e) {
       console.warn('[account] Google sign-out failed', e);
     }
+  }
+}
+
+/**
+ * The phone half of "Delete my account": the records of the copy, whose copy it was, and the sign-in go. Workouts, the
+ * profile and settings stay. ONLY after the server said that the account is deleted, reset or gone (deleteAccount,
+ * forgetDeadAccount); never after a failed call. The caller stops the copy first.
+ */
+export async function forgetAccountHere(): Promise<void> {
+  await clearCopyTables();
+  await setMeta(LAST_USER_KEY, '');
+  await setMeta(MERGE_PENDING_KEY, '');
+  await signOutAccount();
+}
+
+/** How long a running copy may take to stop before forgetDeadAccount leaves everything as it is. */
+const DEAD_HALT_MS = 5000;
+
+/**
+ * join-one-journey F475: a member "started again" by the gym has no account any more, but the phone still stores it, so
+ * a later WhatsApp verify would stop and she would get no backup. Asks the server about the stored account; forgets it
+ * only on a clear 'reset' or 'gone' for the account that is still stored. Offline, too slow, an error, a server without
+ * the function, an odd answer, or a sign-in at work: nothing changes. True = forgotten. Never throws.
+ */
+export async function forgetDeadAccount(): Promise<boolean> {
+  try {
+    const { useAccount } = await import('@/store/accountStore');
+    const asked = await getStoredAccount();
+    if (!asked || useAccount.getState().busy) return false;
+    const { apiAccountState } = await import('./copyApi');
+    const r = await apiAccountState(asked.userId);
+    if (!r.ok || (r.data.state !== 'gone' && r.data.state !== 'reset')) return false;
+    const { haltCopyAndWait, setCopyPaused, stopWatchingCloudCopy, watchCloudCopy } = await import('./copySync');
+    // The account that is stored now must be the one that the server spoke about.
+    const same = async (): Promise<boolean> => !useAccount.getState().busy && (await getStoredAccount())?.userId === asked.userId;
+    if (!(await same())) return false;
+    stopWatchingCloudCopy();
+    let forgotten = false;
+    try {
+      if ((await haltCopyAndWait(DEAD_HALT_MS)) && (await same())) {
+        await forgetAccountHere();
+        forgotten = true;
+        useAccount.getState().accountForgotten();
+        console.log(`[account] the stored account is ${r.data.state} on the server; the phone forgot it`);
+      }
+    } finally {
+      setCopyPaused(false);
+      if (!forgotten) watchCloudCopy();
+    }
+    return forgotten;
+  } catch (e) {
+    console.warn('[ForgeErr] account: the stored account could not be looked up or forgotten', e);
+    return false;
   }
 }
 
@@ -261,10 +351,7 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
   }
   try {
     // The copy is gone on the server: this phone's record of it means nothing now.
-    await clearCopyTables();
-    await setMeta(LAST_USER_KEY, '');
-    await setMeta(MERGE_PENDING_KEY, '');
-    await signOutAccount();
+    await forgetAccountHere();
   } finally {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);

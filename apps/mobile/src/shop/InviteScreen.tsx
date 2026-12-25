@@ -16,53 +16,75 @@
  * welcome's join screen (onboarding/components/GymFirstJoin: JoinHead, JoinChoices): "Join <gym>", "Gym code",
  * the name, "Optional features" (3 switches that start ON, owner 18:35 IST), the 18+ box, "Join gym". A member of
  * another gym sees "You're in <old gym> now...", "Switch to <new gym>" and "Stay at <old gym>" (Stay = back to the
- * old gym's Gym tab, nothing changes). After a join: "Verify your gym membership" (/verify-gym), not the old pop-up.
+ * old gym's Gym tab, nothing changes).
+ * join-one-journey B3: this screen never joins by itself. A first join, a gym that Find my gym found and a switch all go
+ * through onboarding/gymFirstApi.ts: the number is verified first, then the join, then the link to the gym's list.
  */
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
+import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
-import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
 import { GymNotFoundCard } from './GymNotFoundCard';
-import { joinFromInvite } from './gymActions';
 import { JoinAgreement } from './JoinAgreement';
 import { JOIN_NAME, showJoiningAs } from './joinName';
-import { applyJoinSharing, UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
+import { UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { agreementWords } from './joinTerms';
-import { choiceToSave } from './termsReask';
-import { saveTermsAgreed } from './useTermsAgreement';
 import { askSwitchFirst } from './leaveFlow';
-import { apiPreview } from './gymApi';
+import { lookForDeadAccount } from '@/cloud/deadAccountLook';
+import { gymLetGo } from './gymActions';
+import { apiDeskRead, apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
-import { clearJoined, dropHeldJoin, holdSwitch, resumeHeldApp, showBackupNoteOnce, useGymFirst } from '@/onboarding/gymFirstApi';
-import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
+import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
+import {
+  clearJoined,
+  dropHeldJoin,
+  holdSwitch,
+  joinedPageClosed,
+  letGoIfGone,
+  keptProof,
+  keptProofEnds,
+  noteInGym,
+  readSavedHeld,
+  resumeHeldApp,
+  setVerifyNumber,
+  showBackupNoteOnce,
+  startJoinVerify,
+  useGymFirst,
+} from '@/onboarding/gymFirstApi';
+import { heldRoute, JOIN_QUIET_WORDS, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
-import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
+import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan, listCardLeft } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
+import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
-import { showVerifiedNote, verifyPathAfterJoin } from './verifiedNote';
-import { notePageTook, takePendingInvite } from './pendingInvite';
-import { sendPendingTick } from './termsTickRun';
+import { openInvite, OPEN_READ_MS, verifiedMeanwhile } from './inviteLanding';
+import { readKeptMembership } from './membershipKept';
+import { showVerifiedNote, useVerifiedNote, verifiedShown } from './verifiedNote';
+import { shownNumber } from './verifyMembership';
+import { finishInvite, notePageTook, takePendingInvite } from './pendingInvite';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { joinClearsConnect } from '@/onboarding/connectGym';
-import { joinFeatures, joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
+import { joinFeaturesStart, JoinChoices, JoinHead } from '@/onboarding/components/GymFirstJoin';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
-import { dropHiddenMachines } from '@/onboarding/phoneSignInApi';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { requestGymSection } from './gymSectionRequest';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
+
+/** One word of the page's link (`then`, `from`). */
+const routeWord = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
 
 export function InviteScreen() {
   const router = useRouter();
@@ -89,11 +111,22 @@ export function InviteScreen() {
   const nameTouched = useRef(false);
   // R-782 item 4: the name box shows only after "Change" (or when the app does not know the name).
   const [editingName, setEditingName] = useState(false);
+  // Back just after "Join" or "Switch": a tap that still waits stops, so nothing is joined or held with this page closed.
+  const closed = useRef(false);
+  useLayoutEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
+  // F477 (cause b): after a restart the same code can be in the phone's storage only: it goes too, so the old link does
+  // not open this page again over the Workout tab.
   useEffect(() => {
     notePageTook('j', takePendingInvite());
-  }, []);
+    if (code) void finishInvite(code).then((dropped) => notePageTook('j', dropped));
+  }, [code]);
 
   // D10: from the door, the remembered gym's kept name fills the join screen when the account has none.
   const [pendingHere, setPendingHere] = useState<PendingGym | null>(null);
@@ -146,91 +179,42 @@ export function InviteScreen() {
   const toCodeBox = () => router.replace('/shop');
 
   /**
-   * R-1023: `quiet` = the verified Quiet list's "Join <gym>": its own name and choice, its 18+ box already checked
-   * (useTermsAgreement), and its words shown by it (returned, not set here).
+   * "Switch to <gym>". A first join is always the Quiet list (inviteJoinView), so nothing is joined from here
+   * (join-one-journey B3).
    */
-  const onJoin = async (quiet?: { name: string; sharing: SharingChoice }): Promise<string | null> => {
-    if (busy || !code) return null;
-    const show = (w: string): string | null => {
-      if (quiet) return w;
-      setError(w);
-      return null;
-    };
+  const onJoin = async (): Promise<void> => {
+    if (busy || !code) return;
     // Launch D5/D6: 18+ and the terms, ticked before anything is sent.
     // R-1059 (D2): a switch (scenario E) shows no 18+ box and asks for none; she ticked it at sign-in or her first join.
-    const notAgreed = quiet || standing === 'other' ? null : agreementWords(agreed);
-    if (notAgreed) return show(notAgreed);
+    const notAgreed = standing === 'other' ? null : agreementWords(agreed);
+    if (notAgreed) return setError(notAgreed);
     setBusy(true);
     setError(null);
     // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
-    const { profileUnder18 } = await import('@/cloud/copySync');
-    if (await profileUnder18()) {
-      setBusy(false);
-      return show(UNDER18_JOIN_WORDS);
-    }
+    const asks: TapQuestion[] = [under18Stop];
+    const newGym = look.state === 'found' ? look.gym.gymName : code;
+    let stayed = false;
     // R-1059 (J4, D1, D6, scenario E): a switch asks about open orders FIRST, then holds the switch and opens the
     // verify screen. Nothing is joined, cancelled or changed before her WhatsApp proof (gymFirstApi.joinHeldNow).
     if (standing === 'other') {
       // Review fix (15 Dec 2026): the name first, with the normal join's own words; an empty name never holds a switch.
-      const noName = switchNameWords(quiet?.name ?? name);
-      if (noName) {
-        setBusy(false);
-        return show(noName);
-      }
-      const newGym = look.state === 'found' ? look.gym.gymName : code;
-      const a = await askSwitchFirst(code, newGym);
+      asks.push(() => switchNameWords(name), async () => {
+        const a = await askSwitchFirst(code, newGym);
+        stayed = a === 'stayed';
+        return a === 'go' || stayed ? null : a;
+      });
+    }
+    let asked: Awaited<ReturnType<typeof tapQuestions>>;
+    try {
+      asked = await tapQuestions(() => closed.current, asks);
+    } finally {
       setBusy(false);
-      if (a === 'stayed') return null;
-      if (a !== 'go') return show(a);
-      const parts = (quiet?.name ?? name).trim().split(/\s+/);
-      holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: quiet?.sharing ?? sharing });
-      return null;
     }
-    // R-630 3e + G5 code review: the member's choice is set BEFORE the join, because the join itself starts the
-    // pop-up code and the other sends; afterwards was too late for a "no".
-    const saved = choiceToSave(quiet?.sharing ?? sharing, joinFeatures(Platform.OS));
-    applyJoinSharing(saved, usePhonePrefs.getState());
-    // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
-    if (!quiet) void saveTermsAgreed(true);
-    // R-782: read before the join, which hands a waiting Find my gym proof in (that member needs no pop-up).
-    // Review of 1b: only a proof for THIS gym counts (a proof for gym A never skips the verify of gym B).
-    const hadProof = proofWaiting() && (foundForJoin()?.joinCode ?? '').toUpperCase() === String(code ?? '').toUpperCase();
-    const joinName = quiet?.name ?? name;
-    const words = await joinFromInvite(code, joinName);
-    setBusy(false);
-    if (words === 'stayed') return null;
-    if (words) return show(words);
-    // R-630 3d: the tick goes to the new gym's member record now (resent at the next open if this fails).
-    void sendPendingTick();
-    // R-917: busy machines is the new gym's own switch: saved off when that gym has it off.
-    void dropHiddenMachines();
-    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
-    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
-    // R-891: started on Connect your gym (phone number -> Find my gym -> here): those pages go, so Back from the
-    // Workout tab never shows them again. Only now, after the join: Back from this screen before it still returns.
-    if (joinClearsConnect(params.after) && router.canDismiss()) {
-      router.dismissAll();
-      // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
-      router.replace('/workout');
-      // R-1099 F445 (design W1, W4, critic B1): the verified card comes from findGymApi.claimIfJoined, only once the
-      // Find my gym proof really linked her to THIS gym (review of 1b: a waiting proof may be for another gym).
-      return null;
-    }
-    // R-917: not linked yet (no Find my gym proof handed in): "Verify your gym membership" next, once, never the old
-    // pop-up. It goes on to where a join went before (the check-in poster's check-in, or the Workout tab).
-    // R-1099 F445 (design W3): opened from the Gym tab's remembered-gym card (`from=door`), a verify that completes
-    // goes back to the Gym tab (`from=gym`).
-    if (!hadProof) {
-      const then = Array.isArray(params.then) ? params.then[0] : params.then;
-      router.replace(verifyPathAfterJoin({ checkIn: then === 'checkin', fromDoor }) as never);
-      return null;
-    }
-    // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
-    const to = afterJoinPath(code, params.then);
-    router.replace(to);
-    // R-1099 F445 (design W4, critic B1): the verified card comes from findGymApi.claimIfJoined once the proof linked
-    // her to THIS gym (review of 1b), never from here.
-    return null;
+    if (asked.kind === 'closed') return;
+    if (asked.kind === 'words') return setError(asked.words);
+    if (stayed || standing !== 'other') return;
+    const parts = name.trim().split(/\s+/);
+    holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: sharing });
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
@@ -239,17 +223,35 @@ export function InviteScreen() {
   // door's remembered gym) is the Quiet list too: no tick, the join waits for the WhatsApp proof, host 'app'.
   const found = foundForJoin();
   const vFace = verifiedFace({ proofWaiting: proofWaiting(), foundCode: found?.joinCode ?? null, code: code ?? '', foundMobile: found?.mobile ?? null, inGym: link != null });
-  const quietVerified = fromFind && standing === 'fresh' && vFace.verified;
+  // join-one-journey B3: the join takes that proof; a refused or offline join keeps the verified look, so one more tap
+  // tries again (keptProof.found = the gym that Find my gym showed for it).
+  const kept = code ? keptProof(code) : null;
+  const provenMobile = vFace.verified ? vFace.phone : kept?.found ? kept.mobile : '';
+  const quietVerified = fromFind && standing === 'fresh' && provenMobile !== '';
+  // The proof ends 15 minutes after the phone got it: the page is drawn again then, and the join asks for WhatsApp.
+  const [, drawAgain] = useState(0);
+  const proofEnds = code ? keptProofEnds(code) : null;
+  useEffect(() => {
+    if (proofEnds == null) return;
+    const t = setTimeout(() => drawAgain((n) => n + 1), Math.max(0, proofEnds - Date.now()) + 100);
+    return () => clearTimeout(t);
+  }, [proofEnds]);
   const quietFresh = standing === 'fresh' && inviteJoinView('fresh').view === 'quiet';
   // The held join of this screen: the waiting / checking / not-on-list cards, then the Gym tab once found.
   const held = useGymFirst((s) => s.held);
   const step = useGymFirst((s) => s.step);
   const host = useGymFirst((s) => s.host);
+  // verify-tap-answers (D2): WhatsApp is opening and the app is still here: the page stays, its button waits.
+  const here = useVerifyHere();
   const heldHere = host === 'app' && held != null && code != null && held.code.toUpperCase() === code.toUpperCase();
   // R-1059 (J4, D6): a held switch shows the separate verify screen from its form step on.
   const switching = heldHere && standing === 'other';
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
+  // verify-tap-answers (D2): what is drawn: the join page until the app has left. Back and the effects read `progress`.
+  const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });
+  // One wait, one title (design check, 24 Dec 2026): "Join <gym>", as on the join page before it and on the welcome page.
+  const heldTitle = shownProgress && !switching && look.state === 'found' ? JOIN_QUIET_WORDS.title(look.gym.gymName) : undefined;
 
   // join-one-journey A4 (S16): the phone closed the app while WhatsApp was open: the join she started for THIS gym comes
   // back once, with its waiting card, and goes on by itself. Not over a fresh Find my gym proof.
@@ -264,14 +266,21 @@ export function InviteScreen() {
     };
   }, [standing, code, quietVerified]);
 
+  // F477: the page is on its way out: the verified card that it asks for itself never moves it a second time.
+  const leaving = useRef(false);
+
   /**
    * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
    * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
    */
   const toGym = (): void => {
+    // F475: on the "no longer joined" card the phone lets that gym go first, and the Workout tab opens.
+    const gone = letGoIfGone();
     clearJoined();
     showBackupNoteOnce();
+    leaving.current = true;
     void clearPendingGym();
+    if (gone) return router.replace('/workout');
     if (fromDoor) {
       requestGymSection('gym');
       return router.replace('/shop');
@@ -286,11 +295,15 @@ export function InviteScreen() {
    */
   const toVerified = (): void => {
     if (fromDoor) return toGym();
+    leaving.current = true;
     const gymName = useGymFirst.getState().held?.gymName ?? useGymShop.getState().link?.gymName ?? '';
     clearJoined();
     void clearPendingGym();
     showBackupNoteOnce();
     const to = code ? afterJoinPath(code, params.then) : '/shop';
+    // R-891: started on Connect your gym (phone number -> Find my gym -> here): those pages go, so Back from the
+    // Workout tab never shows them again. Only now, after the join: Back from this screen before it still returns.
+    if (joinClearsConnect(params.after) && router.canDismiss()) router.dismissAll();
     router.replace(to as never);
     if (to === '/workout') showVerifiedNote(gymName);
   };
@@ -322,6 +335,7 @@ export function InviteScreen() {
   };
   /** Android Back (D8): a switch keeps her old gym; a fresh join is "Verify later"; while checking, Back waits. */
   const onBackPress = (): void => {
+    if (useGymFirst.getState().joiningAgain) return;
     if (!progress) return leave(router, '/shop');
     if (step === 'saving' || step === 'checking' || step === 'found') return;
     if (switching) return stayOld();
@@ -329,8 +343,10 @@ export function InviteScreen() {
   };
   // Review fix B1 (15 Dec 2026), as Find my gym (R-1060, D8): while the number is being checked, Back waits. Both
   // phones: Android's back button is held, and iPhone's edge swipe-back is off for the same moment (on again after it).
+  // F475: Back also waits while "Join again" is at work.
+  const joiningAgain = useGymFirst((s) => s.joiningAgain);
   const navigation = useNavigation();
-  const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found');
+  const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found' || joiningAgain);
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !backWaits });
     if (!backWaits) return;
@@ -342,9 +358,24 @@ export function InviteScreen() {
     () => () => {
       const s = useGymFirst.getState();
       if (s.host === 'app' && s.held && !s.held.joined && s.step !== 'saving' && s.step !== 'checking' && s.step !== 'found') dropHeldJoin();
+      // The same for a member who is in the gym already: her membership is read, or the message is made.
+      joinedPageClosed();
     },
     [],
   );
+  // The same swipe on "Your number is not on the list": the card goes, as with Back. `epoch`: the app draws all its pages
+  // again (theme/gymTheme.ts), and this one comes back.
+  useEffect(() => {
+    const look = useGymTheme.getState().epoch;
+    return () => {
+      const s = useGymFirst.getState();
+      const redrawn = useGymTheme.getState().epoch !== look;
+      const mine = s.host === 'app' && code != null && s.held?.code.toUpperCase() === code.toUpperCase();
+      // F475: off the "no longer joined" card: the phone lets that gym go, as "Skip for now" does.
+      if (mine && !redrawn) letGoIfGone();
+      if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+    };
+  }, [code]);
 
   useEffect(() => {
     if (heldHere && step === 'found') toVerified();
@@ -352,10 +383,103 @@ export function InviteScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldHere, step]);
 
+  /**
+   * F477 (inviteLanding.openInvite): the page opened and she is in this gym. When her join still waited (the phone closed
+   * the app on its card, or her request is at the desk), the gym is asked first, with the spinner, for 5 seconds at most.
+   * Else the page shows at once and one read behind it finds out that the gym removed the join. No internet, no answer:
+   * the page as it was, and nothing that is saved goes.
+   */
+  const [opening, setOpening] = useState(false);
+  const lookOnce = async (): Promise<void> => {
+    const at = useGymShop.getState().link;
+    if (!code || !at || standing == null) return;
+    const key = at.memberKey;
+    const end = await openInvite(
+      { standing, progress, checkIn: routeWord(params.then) === 'checkin' },
+      {
+        saved: async () => {
+          const [h, m] = await Promise.all([readSavedHeld(code), readKeptMembership(at.memberId)]);
+          return { savedJoined: h?.joined === true, deskAsk: m != null && !m.answer.ok && m.answer.deskAsk != null };
+        },
+        shown: () => verifiedShown(at.gymName),
+        read: () => apiDeskRead(key),
+        waiting: setOpening,
+        limitMs: OPEN_READ_MS,
+      },
+    );
+    // Meanwhile she left the page, another reader let the gym go, or a join is on the screen: that one goes on.
+    const stillHere = (): boolean => {
+      if (closed.current || leaving.current || openedFor.current !== code) return false;
+      if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return false;
+      // A page that was opened on top of this one stays where it is, with its own check.
+      return navigation.isFocused();
+    };
+    if (!stillHere()) return;
+    if (end === 'joinAgain') {
+      // The spinner stays until the dead account is forgotten, so nothing that she types is lost.
+      setOpening(true);
+      try {
+        // F477: an account that the gym deleted with the join is forgotten first.
+        await lookForDeadAccount();
+        if (!stillHere()) return;
+        // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
+        gymLetGo(key, true);
+        clearJoined();
+      } finally {
+        setOpening(false);
+      }
+      return;
+    }
+    if (end === 'verified') {
+      void noteInGym(at);
+      toVerified();
+    }
+    if (end === 'gymTab') {
+      clearJoined();
+      requestGymSection('gym');
+      router.replace('/shop');
+    }
+  };
+  // Once for each code: also a page that opened as a fresh join never asks right after its own join.
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!code || standing == null || openedFor.current === code) return;
+    openedFor.current = code;
+    leaving.current = false;
+    void lookOnce();
+    // lookOnce reads the page as it opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, standing]);
+
+  // F477 (cause c): the add was found by another reader while this page says "You're already in": it leaves too. A card
+  // that was open before she scanned moves nothing.
+  const cardNow = useVerifiedNote((s) => s.gymName);
+  const cardBefore = useRef(cardNow);
+  useEffect(() => {
+    if (leaving.current || !navigation.isFocused()) return;
+    if (verifiedMeanwhile({ before: cardBefore.current, now: cardNow, gym: link?.gymName ?? null, standing, progress })) toVerified();
+    // toVerified only reads the route and the code.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardNow, standing, progress]);
+
   /** The app's join: an under-18 profile never joins (nothing is sent), as before the WhatsApp step. */
   const under18Stop = async (): Promise<string | null> => {
     const { profileUnder18 } = await import('@/cloud/copySync');
     return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;
+  };
+
+  /**
+   * join-one-journey B3: "Join <gym>" on the verified look (its 18+ box and name are already checked there): the one
+   * engine, with the number that Find my gym verified. It joins and links with that proof, and a refused link shows the
+   * newest cards. Words = nothing was sent; the engine's own words come through the store.
+   */
+  const joinVerified = async (n: { first: string; last: string }, choice: SharingChoice): Promise<string | null> => {
+    if (!code || look.state !== 'found') return null;
+    const asked = await tapQuestions(() => closed.current, [under18Stop]);
+    if (asked.kind !== 'go') return asked.kind === 'words' ? asked.words : null;
+    setVerifyNumber(provenMobile);
+    await startJoinVerify({ code, gymName: look.gym.gymName, first: n.first, last: n.last, choice, ...heldRoute(routeWord(params.then), routeWord(params.from)) }, 'app');
+    return null;
   };
 
   // R-721 item 19: "Verify my number" (Find my gym) found the gym this phone is already in, joined with a code: the
@@ -366,8 +490,8 @@ export function InviteScreen() {
   }, [standing, link]);
 
   return (
-    <Screen title={(quietVerified || quietFresh) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
-      {look.state === 'loading' || !hydrated ? (
+    <Screen title={(quietVerified || quietFresh || heldTitle) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
+      {look.state === 'loading' || !hydrated || opening ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
           <Text style={quiet()}>Finding your gym…</Text>
@@ -379,24 +503,26 @@ export function InviteScreen() {
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
-      ) : progress && look.state === 'found' ? (
-        <VerifyMembership gymName={look.gym.gymName} onLater={switching ? stayOld : later} />
+      ) : shownProgress && look.state === 'found' ? (
+        <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} title={heldTitle} />
       ) : quietVerified && code ? (
         <JoinQuiet
           code={code}
           start={quietStartName({ google: null, draft: name })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
-          verified={{ shown: vFace.shown, onJoin: (n, c) => onJoin({ name: n, sharing: c }) }}
+          verified={{ shown: shownNumber(provenMobile), mobile: provenMobile, onJoin: joinVerified }}
         />
       ) : quietFresh && code ? (
         <JoinQuiet
           code={code}
           start={doorStartName({ account: quietStartName({ google: null, draft: name }), pending: pendingHere, code, fromDoor })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
           host="app"
-          route={heldRoute(Array.isArray(params.then) ? params.then[0] : params.then, Array.isArray(params.from) ? params.from[0] : params.from)}
+          route={heldRoute(routeWord(params.then), routeWord(params.from))}
           beforeJoin={under18Stop}
           onLater={(_gym, names) => laterWith(names ?? null)}
           onNames={(n) => {

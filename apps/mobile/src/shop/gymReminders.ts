@@ -9,7 +9,8 @@
  *    (a set notification keeps the colour it was set with). Android is only touched when the plan
  *    changed (the stamp below), so this is cheap to call often.
  *  - Cancelled at once when the member leaves the gym, the gym lets the phone go (BAD_KEY), Erase
- *    all data, or the switch goes off.
+ *    all data, or the switch goes off. R-1144: what already came one time (the history) is kept for
+ *    each gym and stays after a leave, so a new join never brings it back; only Erase clears it.
  *  - A server without 0029: the built-in defaults (the common ones on) and one log line per run;
  *    never an error on screen.
  *  - Never asks for notification permission by itself (only when the member turns the switch on);
@@ -24,6 +25,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
+import { eraseMark } from '@/db/eraseMark';
 import { toISO } from '@/lib/date';
 import { oldestRead } from '@/lib/freshness';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
@@ -33,18 +35,22 @@ import {
   OLD_GYM_REMINDER_PREFIX,
   deliveredOnly,
   GYM_REMINDER_ROUTE,
+  WELCOME_ONCE_KEY,
   autoAnswerFromRow,
   autoAnswerToRow,
   fallbackAnswer,
   gymFactsNeedRefresh,
+  onceFor,
   planGymReminders,
   type AutoRemindersAnswer,
   type PlannedReminder,
 } from './autoReminders';
 import { apiAutoReminders, apiMembership } from './gymApi';
+import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
 import { OFFER_KEPT_KEY, offersFromRow, type OffersAnswer } from './offer';
+import type { GymLink } from './types';
 
 type NotificationsModule = typeof import('expo-notifications');
 
@@ -60,7 +66,7 @@ export const GYM_SHARE_SINCE_KEY = 'forgeai-gym-share-since';
 export const GYM_JOIN_DAY_KEY = 'forgeai-gym-join-day';
 /** R-763: when the background last tried to read the gym again for the reminders ({ memberId, at }). */
 export const GYM_REMINDERS_TRIED_KEY = 'forgeai-gym-reminders-tried';
-/** Every key above: Leave the gym and Erase all data remove them all. */
+/** Every key above: Erase all data removes them all; Leave the gym removes all but the history of one-offs (R-1144). */
 export const GYM_REMINDER_STORAGE_KEYS = [
   GYM_REMINDERS_KEY,
   GYM_REMINDERS_SENT_KEY,
@@ -131,14 +137,52 @@ async function readKeptOfferAnswer(memberId: string): Promise<Kept<OffersAnswer>
   return answer ? { answer, at: keptAt(o) } : null;
 }
 
-async function readSent(memberId: string): Promise<Record<string, string>> {
-  const v = await readJson(GYM_REMINDERS_SENT_KEY);
-  if (!v || typeof v !== 'object') return {};
-  const o = v as { memberId?: unknown; sent?: unknown };
-  if (o.memberId !== memberId || !o.sent || typeof o.sent !== 'object') return {};
-  const out: Record<string, string> = {};
-  for (const [k, d] of Object.entries(o.sent as Record<string, unknown>)) if (typeof d === 'string') out[k] = d;
+type Sent = Record<string, string>;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const sentFrom = (v: unknown): Sent => {
+  const out: Sent = {};
+  if (isRecord(v)) for (const [k, d] of Object.entries(v)) if (typeof d === 'string') out[k] = d;
   return out;
+};
+
+/**
+ * R-1144 (F599): the one-offs already set, for each gym on this phone. `old`: the form up to 0.86.0, one member entry
+ * with no gym id; it is read for that member entry until the first set after the update writes it under its gym.
+ */
+interface SentHistory {
+  gyms: Record<string, Sent>;
+  old: { memberId: string; sent: Sent } | null;
+}
+
+async function readHistory(): Promise<SentHistory> {
+  const v = await readJson(GYM_REMINDERS_SENT_KEY);
+  const out: SentHistory = { gyms: {}, old: null };
+  if (!isRecord(v)) return out;
+  if (isRecord(v.gyms)) for (const [gymId, sent] of Object.entries(v.gyms)) out.gyms[gymId] = sentFrom(sent);
+  if (typeof v.memberId === 'string' && isRecord(v.sent)) out.old = { memberId: v.memberId, sent: sentFrom(v.sent) };
+  return out;
+}
+
+async function writeHistory(h: SentHistory): Promise<void> {
+  await writeJson(GYM_REMINDERS_SENT_KEY, { gyms: h.gyms, ...(h.old ?? {}) });
+}
+
+/** Only what came: every alert still ahead was cancelled (the switch off, a leave, a change of gym). */
+function cameOnly(h: SentHistory): SentHistory {
+  const now = new Date();
+  return {
+    gyms: Object.fromEntries(Object.entries(h.gyms).map(([gymId, sent]) => [gymId, deliveredOnly(sent, now)])),
+    old: h.old && { memberId: h.old.memberId, sent: deliveredOnly(h.old.sent, now) },
+  };
+}
+
+/** The one-offs already set for this gym. */
+function sentOf(h: SentHistory, link: GymLink): Sent {
+  const out: Sent = {};
+  if (h.old?.memberId === link.memberId) {
+    for (const [k, d] of Object.entries(h.old.sent)) out[k.startsWith('welcome:') ? WELCOME_ONCE_KEY : onceFor(k, link.memberId)] = d;
+  }
+  return { ...out, ...h.gyms[link.gymId] };
 }
 
 let toldMissing = false;
@@ -161,33 +205,49 @@ function serial(fn: () => Promise<void>): Promise<void> {
 /**
  * Ask the gym for its switches and the member's dates, and for the plan (My membership), keep both,
  * then set the reminders. Quiet: a failure keeps what the phone had.
+ * R-1132: the answers are for the phone, the account and the gym they were asked for; else none is kept. When only the
+ * account changed (a sign-in that finishes right after a join), it asks one more time, so the reminders still come.
  */
 export function syncGymReminders(): Promise<void> {
   return serial(async () => {
     const link = useGymShop.getState().link;
     if (!link) return cancelNow();
-    const [auto, plan] = await Promise.all([apiAutoReminders(link.memberKey), apiMembership(link.memberKey)]);
-    // The member left (or joined another gym) meanwhile: drop both answers.
-    if (useGymShop.getState().link?.memberKey !== link.memberKey) return;
-    if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
-    else if ('missing' in auto) noteMissing();
-    else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
-    if (plan.ok) {
-      // TF-121: keep what the Gym tab card shows (QA builds: the made-up answer or a stand-in plan), never the
-      // server's raw answer over it. Loaded here only, so the modules that import this file stay light.
-      let shown = plan.data;
+    const mark = eraseMark();
+    for (const again of [true, false]) {
       try {
-        shown = (await import('./membershipShown')).membershipShown(plan.data, link);
+        return await askGym(link);
       } catch (e) {
-        console.warn('[ForgeErr] gym reminders: the shown answer', e);
+        if (!(e instanceof GymJobStopped)) throw e;
+        // The member left, joined another gym (that join asks by itself) or erased the phone: nothing to ask here.
+        if (!again || mark !== eraseMark() || useGymShop.getState().link?.memberKey !== link.memberKey) return;
       }
-      // The member left (or joined another gym) during that wait: keep nothing.
-      if (useGymShop.getState().link?.memberKey !== link.memberKey) return;
-      await keepMembership(link.memberId, shown);
     }
-    else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
-    await scheduleNow();
   });
+}
+
+/** One ask of syncGymReminders. Throws GymJobStopped. */
+async function askGym(link: GymLink): Promise<void> {
+  const stillMine = beginGymJob(link.memberKey);
+  const [auto, plan] = await Promise.all([apiAutoReminders(link.memberKey), apiMembership(link.memberKey)]);
+  // The member left (or joined another gym) meanwhile: drop both answers.
+  await stillMine();
+  if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
+  else if ('missing' in auto) noteMissing();
+  else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
+  if (plan.ok) {
+    // TF-121: keep what the Gym tab card shows (QA builds: the made-up answer or a stand-in plan), never the
+    // server's raw answer over it. Loaded here only, so the modules that import this file stay light.
+    let shown = plan.data;
+    try {
+      shown = (await import('./membershipShown')).membershipShown(plan.data, link);
+    } catch (e) {
+      console.warn('[ForgeErr] gym reminders: the shown answer', e);
+    }
+    await keepMembership(link.memberId, shown, { stillMine });
+    await stillMine(); // it keeps nothing, and says nothing, when that changed
+  }
+  else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
+  await scheduleNow();
 }
 
 /** Set the reminders again from what the phone keeps (no call to the gym). */
@@ -277,13 +337,8 @@ async function cancelNow(): Promise<void> {
     console.warn('[ForgeErr] gym reminders: forgetting the stamp', e);
   }
   // Review NIT 4: a one-off set for a morning still ahead never came; it may come later.
-  const v = await readJson(GYM_REMINDERS_SENT_KEY);
-  if (v && typeof v === 'object') {
-    const o = v as { memberId?: unknown; sent?: unknown };
-    if (typeof o.memberId === 'string' && o.sent && typeof o.sent === 'object') {
-      await writeJson(GYM_REMINDERS_SENT_KEY, { memberId: o.memberId, sent: deliveredOnly(await readSent(o.memberId), new Date()) });
-    }
-  }
+  const h = await readHistory();
+  if (h.old || Object.keys(h.gyms).length > 0) await writeHistory(cameOnly(h));
 }
 
 /**
@@ -291,7 +346,13 @@ async function cancelNow(): Promise<void> {
  * welcome (review SHOULD 1). A phone that joined before R-86 has no record: no app welcome.
  */
 export async function noteAppJoin(memberId: string): Promise<void> {
-  await writeJson(GYM_REMINDERS_JOINED_KEY, { memberId, at: Date.now() });
+  const joined = { memberId, at: Date.now() };
+  // At once: trainer sharing starts on this day (R-551), and the queue below can wait for a slow read of the gym.
+  await writeJson(GYM_REMINDERS_JOINED_KEY, joined);
+  // R-1144: and again behind the forgetting of a leave just before it, which takes the day away.
+  await serial(async () => {
+    if (useGymShop.getState().link?.memberId === memberId) await writeJson(GYM_REMINDERS_JOINED_KEY, joined);
+  });
 }
 
 async function readAppJoinedAt(memberId: string): Promise<number | null> {
@@ -346,11 +407,11 @@ async function scheduleNow(): Promise<void> {
   if (!link || !usePhonePrefs.getState().gymRemindersOn) return cancelNow();
   const n = N();
   if (!n) return;
-  const [kept, plan, offer, sentBefore, appJoinedAt] = await Promise.all([
+  const [kept, plan, offer, history, appJoinedAt] = await Promise.all([
     readKeptAnswer(link.memberId),
     readKeptMembership(link.memberId),
     readKeptOfferAnswer(link.memberId),
-    readSent(link.memberId),
+    readHistory(),
     readAppJoinedAt(link.memberId),
   ]);
   const answer = kept?.answer ?? fallbackAnswer();
@@ -362,7 +423,7 @@ async function scheduleNow(): Promise<void> {
     membership: plan?.answer ?? null,
     dates: answer.dates,
     offer: offer?.answer ?? null,
-    sent: sentBefore,
+    sent: sentOf(history, link),
     appJoinedAt,
     // R-763: each reminder only for mornings its kept copy can still vouch for (FRESH.gymFacts).
     readAt: { plan: plan?.at ?? null, dates: kept?.at ?? null, offer: offer?.at ?? null },
@@ -391,16 +452,25 @@ async function scheduleNow(): Promise<void> {
     // which day, to prove nothing is set past what the kept copy can vouch for.
     console.log(`[Forge] gym reminders set: ${out.reminders.length} (${out.reminders.map((r) => `${r.kase}@${r.day}`).join(', ')})`);
   }
-  await writeJson(GYM_REMINDERS_SENT_KEY, { memberId: link.memberId, sent: out.sent });
+  // What was set for another gym was cancelled above (a change of gym without a leave).
+  const others = cameOnly(history);
+  await writeHistory({
+    gyms: { ...others.gyms, [link.gymId]: out.sent },
+    old: others.old?.memberId === link.memberId ? null : others.old,
+  });
 }
 
-/** Leave the gym / BAD_KEY: everything off and forgotten. Never rejects. */
-export function forgetGymReminders(): Promise<void> {
+/**
+ * Leave the gym / BAD_KEY: everything off and forgotten, except which one-offs already came (R-1144: a new join at the
+ * same gym must not bring the welcome back). `erase` (Erase all data): that goes too. Never rejects.
+ */
+export function forgetGymReminders(how: { erase?: boolean } = {}): Promise<void> {
   // Review NIT 8: in the same queue, so a refresh waiting behind it cannot set them again from
   // what was kept before the keys went.
   return serial(async () => {
     await cancelNow();
     for (const k of GYM_REMINDER_STORAGE_KEYS) {
+      if (k === GYM_REMINDERS_SENT_KEY && !how.erase) continue;
       try {
         await AsyncStorage.removeItem(k);
       } catch (e) {

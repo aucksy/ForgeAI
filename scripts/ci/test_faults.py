@@ -455,6 +455,28 @@ def lock_dates(rows):
     return out
 
 
+def rows_on_main():
+    """F614: the rows of the log as main holds them now; [] when this repo does not know main. Impure (git)."""
+    p = subprocess.run(["git", "show", "origin/main:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True, text=True,
+                       encoding="utf-8")
+    return load(p.stdout) if p.returncode == 0 else []
+
+
+def unless_lost(rows, on_main):
+    """F614: rows without those that main holds with the same lock and whose lock commit is not in this repo: the
+    landing robot can rebase a commit, and then the number in the log is only on the laptop that made it. A new or
+    changed row is always judged. Impure (git)."""
+    accepted = {(r.get("id"), str(r.get("lock", ""))) for r in on_main}
+    out = []
+    for r in rows:
+        lock = str(r.get("lock", ""))
+        if (r.get("id"), lock) in accepted and SHA_RE.match(lock) and subprocess.run(
+                ["git", "cat-file", "-e", lock + "^{commit}"], cwd=ROOT, capture_output=True).returncode != 0:
+            continue
+        out.append(r)
+    return out
+
+
 def lock_commit_problems(rows):
     """R-993: a lock written as a commit must exist here and change a check (is_check_path). Impure (git)."""
     out = []

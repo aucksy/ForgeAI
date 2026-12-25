@@ -63,6 +63,7 @@ import { BagButton, BellButton, DemoNote, MyOrdersRow, QuietLine } from './ShopP
 import { unreadCount } from './inbox';
 import { inboxFor, useGymInbox } from './inboxStore';
 import { useGymHydrated } from './shopSource';
+import { peekCodeBoxAsk } from './scanPoster';
 import type { GymLink, Product, ShopCategory } from './types';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
@@ -111,6 +112,15 @@ function JoinGymDoor() {
   // onboarding-signup-fixes D10 (F437): with a remembered gym, only its card and "Join a different gym" show; the
   // link opens the rest. "Gym added you" stays above it whenever a gym added this number (the one exception).
   const [otherOpen, setOtherOpen] = useState(false);
+  const openOther = useCallback(() => setOtherOpen(true), []);
+  // join-one-journey B1: "Type a gym code" on Find my gym opens the code box, also with a remembered gym (its card hides
+  // the join card). The remembered gym is read a moment later, so the join card can be here first and take the ask: it
+  // then calls openOther itself (onCodeBox).
+  useFocusEffect(
+    useCallback(() => {
+      if (peekCodeBoxAsk()) openOther();
+    }, [openOther]),
+  );
   const addedYou = useGymAddedYou((s) => s.shown.length > 0);
   const parts = doorParts({ remembered: remembered != null, otherOpen, addedYou });
   return (
@@ -122,11 +132,11 @@ function JoinGymDoor() {
         {/* R-1060 (D1): "Join <gym>" + "Verify with WhatsApp" for the remembered gym; D10: then "Join a different gym". */}
         {parts.pending && remembered ? <PendingGymCard gym={remembered} /> : null}
         {parts.otherLink && remembered ? (
-          <TextLink label={pendingGymWords(remembered.gymName).otherGym} onPress={() => setOtherOpen(true)} testID="gym-door-other-gym" />
+          <TextLink label={pendingGymWords(remembered.gymName).otherGym} onPress={openOther} testID="gym-door-other-gym" />
         ) : null}
         {/* R-782 (owner, 2 Dec 2026: "One way in"): the join card is the only way in here. The R-721 "Connect your gym
             membership" card is gone; Find my gym still opens from the Plan page and the verify pop-up. */}
-        {parts.joinCard ? <JoinGymCard scan /> : null}
+        {parts.joinCard ? <JoinGymCard scan onCodeBox={openOther} /> : null}
         {parts.perks ? (
           <View style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
