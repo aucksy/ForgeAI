@@ -11,7 +11,7 @@ import { writeFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
-import { chooseFile, expectFitsPhone, freshGym, open, openMember, themeByEvents, tile } from './support.mjs';
+import { chooseFile, expectFitsPhone, freshGym, open, openMember, see, themeByEvents, tile } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -118,7 +118,7 @@ test.describe('on a computer', () => {
     await page.getByRole('button', { name: 'Collections' }).tap();
     await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: 'This financial year' }).tap();
     await expect(tile(page, 'Collected')).toContainText('₹0');
-    await expect(main.getByText('Imported', { exact: true }).first()).toBeVisible();
+    await see(main.getByText('Imported', { exact: true }).first());
     await page.screenshot({ path: `${DIR}/r1065-phone-4-collections.png`, fullPage: true });
   });
 });

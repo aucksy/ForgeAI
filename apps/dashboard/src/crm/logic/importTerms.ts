@@ -46,13 +46,18 @@ export const OWED_AFTER_END_DAYS = 30;
 
 /** R-1065: one plan's rows in a file, read together, so the order of the rows changes nothing. */
 export interface PlanInFile {
-  /** What is still due after every payment in the file. */
+  /** Every payment of this plan in the file. */
+  paidP: Paise;
+  /** What is still due after them. */
   dueP: Paise;
   /** The plan's price, when a row gives it. */
   totalP: Paise | null;
-  /** The paid column is "paid so far", not one payment a row. */
-  running: boolean;
+  /** This row's own payment (0 = a copied row, or no payment). */
+  payP: Paise;
 }
+
+/** `readPlanRows`' answer: `pays` has the rows that are a payment. */
+export type PlanRead = Omit<PlanInFile, 'payP'> & { pays: ReadonlyMap<ImportTerm, Paise> };
 
 export interface ImportTerm {
   planName: string;
@@ -62,6 +67,8 @@ export interface ImportTerm {
   priceP: Paise;
   /** Already paid (paise); becomes one receipt dated `paidOn`. 0 = no receipt. */
   paidP: Paise;
+  /** R-1065: the paid cell gives no amount; `paidP` is the price less the balance. */
+  paidWorkedOut?: boolean;
   /** The receipt's date: the sheet's payment date, else the start (16 Oct 2026). */
   paidOn: DateISO;
   /** The sheet gave a payment date (a payments list can then repeat an amount on other days). */
@@ -81,7 +88,7 @@ export interface ImportTerm {
   moneySaid?: boolean;
   /** The owner's answer for a `priceOnly` row. Without one the price stays due, never paid. */
   priceOnlyAnswer?: PriceOnlyAnswer;
-  /** R-1065: what all rows of this plan say together, when one of them gives a balance (`balanceOfPlan`). */
+  /** R-1065: what all rows of this plan say together, when one of them gives a balance (`readPlanRows`). */
   planInFile?: PlanInFile;
   /** The plan's length, for a NEW plan of this name. */
   length: { unit: DurationUnit; count: number };
@@ -166,6 +173,7 @@ export function termFromRow(t: TermInput): ImportTerm | null {
     endsOn,
     priceP,
     paidP,
+    ...(paid === null && paidP > 0 ? { paidWorkedOut: true } : {}),
     paidOn: t.paidOn ?? startsOn,
     paidOnGiven: !!t.paidOn,
     priceKnown: total != null || due != null,
@@ -177,12 +185,18 @@ export function termFromRow(t: TermInput): ImportTerm | null {
   };
 }
 
+/** A plan name that says personal training ("PT 1 Month", "Personal Training"). PURE. */
+export function looksLikePt(name: string): boolean {
+  return /\b(pt|personal\s*train(ing|er)|trainer)\b/i.test(name);
+}
+
 /**
  * Admin audit C7-4: two plan names that are one plan written twice — the same once case, spaces and
  * dots are ignored, or at most two letters apart ("Quartely" / "Quarterly"). "Gym 3 Months" and
  * "Personal Training 3 Months" are two plans.
  */
 export function similarPlanName(a: string, b: string): boolean {
+  if (looksLikePt(a) !== looksLikePt(b)) return false;
   const k = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
   const x = k(a);
   const y = k(b);
@@ -203,39 +217,107 @@ export function similarPlanName(a: string, b: string): boolean {
   return prev[y.length]! <= 2;
 }
 
+/** One way to read a plan's rows: in what order, and what the paid column holds. */
+interface Reading {
+  rows: readonly ImportTerm[];
+  /** The paid column is "paid so far", not one payment a row. */
+  running: boolean;
+  /** Rows with only a balance are what is left after ALL payments, wherever they stand. */
+  balanceLast: boolean;
+  /** A price and a balance with the paid cell blank stand for a payment no other row has. */
+  fill: boolean;
+}
+
+/** A row that gives a balance and nothing else. */
+const onlyBalance = (r: ImportTerm) => r.dueP != null && r.totalP == null && r.paidP <= 0;
+/** What the row itself says was paid (0 when `termFromRow` worked it out from the price and the balance). */
+const writtenPaid = (r: ImportTerm) => (r.paidWorkedOut ? 0 : r.paidP);
+
+/** Oldest first: by payment date, a row without one staying with the row before it. */
+function byDate(rows: readonly ImportTerm[]): ImportTerm[] {
+  let day = rows.find((r) => r.paidOnGiven)?.paidOn ?? '';
+  return rows
+    .map((r) => {
+      if (r.paidOnGiven) day = r.paidOn;
+      return { r, day };
+    })
+    .sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : 0))
+    .map((x) => x.r);
+}
+
+/** What the plan costs and each row's payment under one reading, or null when its numbers do not add up. */
+function tryReading({ rows, running, balanceLast, fill }: Reading): { pays: Map<ImportTerm, Paise>; paidP: Paise; priceP: Paise } | null {
+  const inOrder = balanceLast ? [...rows.filter((r) => !onlyBalance(r)), ...rows.filter(onlyBalance)] : rows;
+  const pays = new Map<ImportTerm, Paise>();
+  let paidP = 0;
+  let priceP: Paise | null = null;
+  for (const r of inOrder) {
+    const written = writtenPaid(r);
+    let pay = 0;
+    if (written > 0) pay = running ? written - paidP : written;
+    else if (fill && r.paidWorkedOut) pay = Math.max(0, r.paidP - paidP);
+    if (pay < 0) return null;
+    if (pay > 0) pays.set(r, pay);
+    paidP += pay;
+    if (r.dueP == null) continue;
+    if (priceP !== null && priceP !== paidP + r.dueP) return null;
+    priceP = paidP + r.dueP;
+  }
+  return priceP === null || paidP > priceP ? null : { pays, paidP, priceP };
+}
+
 /**
- * R-1065: what is still due on a plan, from all its rows in the file (in file order). Null when no row
- * gives a balance.
- *  - "Paid so far" column: paid + balance is the same on every row. Due = that sum less the most paid.
- *  - Else the smallest balance is the newest. Payments without a balance that come after it (by date,
- *    or by their place in the file) are taken off. A list written newest first is known by its price:
- *    price less all payments. A row with only a balance is what is left after all payments.
- * PURE.
+ * R-1065: what one plan's rows in a file say together, in file order. Null when no row gives a balance.
+ *
+ * Lists are written in different ways, so every way is tried (oldest or newest payment first, single
+ * payments or "paid so far") and one whose numbers all add up is used: paid + still due must be the
+ * same at every balance. Best is one that gives the plan's own price, then one that is not paid more
+ * than the price, then the first in the list below. When none adds up, the smallest balance is the
+ * newest and is what is left. PURE.
  */
-export function balanceOfPlan(rows: readonly ImportTerm[]): PlanInFile | null {
+export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
+  // A copied row is one payment: the same amount on the same date, or with the same balance after it.
+  const rows: ImportTerm[] = [];
+  for (const r of all) {
+    const at = rows.findIndex(
+      (o) =>
+        writtenPaid(r) > 0 &&
+        writtenPaid(o) === writtenPaid(r) &&
+        ((!!o.paidOnGiven && !!r.paidOnGiven && o.paidOn === r.paidOn) || (r.dueP != null && o.dueP === r.dueP)),
+    );
+    if (at < 0) rows.push(r);
+    else if (rows[at]!.dueP == null && r.dueP != null) rows[at] = r;
+  }
   const given = rows.filter((r) => r.dueP != null);
   if (given.length === 0) return null;
   const totals = rows.flatMap((r) => (r.totalP != null ? [r.totalP] : []));
   const totalP = totals.length > 0 ? Math.max(...totals) : null;
-  const both = given.filter((r) => r.paidP > 0);
-  const sumP = both.length > 0 ? both[0]!.paidP + both[0]!.dueP! : 0;
-  if (both.length > 1 && both.every((r) => r.paidP + r.dueP! === sumP)) {
-    return { dueP: Math.max(0, sumP - Math.max(...rows.map((r) => r.paidP))), totalP, running: true };
+
+  const oldestFirst = byDate(rows);
+  const newestFirst = byDate([...rows].reverse());
+  const ways: Reading[] = [];
+  for (const fill of [false, true]) {
+    for (const running of [false, true]) {
+      for (const list of [oldestFirst, newestFirst]) {
+        if (!fill) ways.push({ rows: list, running, balanceLast: true, fill });
+        ways.push({ rows: list, running, balanceLast: false, fill });
+      }
+    }
   }
-  const least = Math.min(...given.map((r) => r.dueP!));
-  const at = rows.map((r) => r.dueP).lastIndexOf(least);
-  const last = rows[at]!;
-  if (last.paidP <= 0 && last.totalP == null) return { dueP: least, totalP, running: false };
-  let leftP = least;
-  let below = 0;
-  let above = 0;
-  rows.forEach((r, i) => {
-    if (r.dueP != null || r.paidP <= 0) return;
-    if (r.paidOnGiven && last.paidOnGiven && r.paidOn !== last.paidOn) leftP -= r.paidOn > last.paidOn ? r.paidP : 0;
-    else if (i > at) below += r.paidP;
-    else above += r.paidP;
-  });
-  const byPrice = totalP == null ? null : totalP - rows.reduce((t, r) => t + r.paidP, 0);
-  const newestFirst = byPrice === leftP - above && byPrice !== leftP - below;
-  return { dueP: Math.max(0, leftP - (newestFirst ? above : below)), totalP, running: false };
+  const fits = ways.flatMap((w) => tryReading(w) ?? []);
+  const best = fits.find((f) => f.priceP === totalP) ?? fits.find((f) => totalP === null || f.paidP <= totalP) ?? fits[0];
+  if (best) return { pays: best.pays, paidP: best.paidP, dueP: best.priceP - best.paidP, totalP };
+
+  const dueP = Math.min(...given.map((r) => r.dueP!));
+  let roomP = totalP === null ? Infinity : Math.max(0, Math.max(totalP, ...given.map((r) => writtenPaid(r) + r.dueP!)) - dueP);
+  const pays = new Map<ImportTerm, Paise>();
+  let paidP = 0;
+  for (const r of oldestFirst) {
+    const pay = Math.min(writtenPaid(r), roomP);
+    if (pay <= 0) continue;
+    pays.set(r, pay);
+    paidP += pay;
+    roomP -= pay;
+  }
+  return { pays, paidP, dueP, totalP };
 }

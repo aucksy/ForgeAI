@@ -280,11 +280,87 @@ describe('what the answer saves', () => {
       [[['', '1000', ''], ['', '2000', ''], ['', '', '3000']], 3000, 3000],
       // The price was lowered for them: what the balance says is all that is left.
       [[['6000', '2000', '3000'], ['', '500', '']], 2500, 2500],
+      // A price and a balance with the paid cell blank is no payment when the payment has its own row.
+      [[['', '2000', ''], ['6000', '', '4000']], 2000, 4000],
+      [[['6000', '', '4000'], ['', '1000', '']], 3000, 3000],
+      // A copied row, "paid so far" with a blank balance, a joining fee, a payment after the balance.
+      [[['6000', '2000', '4000'], ['6000', '2000', '4000'], ['', '1000', '']], 3000, 3000],
+      [[['6000', '2000', '4000'], ['6000', '4500', '']], 4500, 1500],
+      [[['6000', '2000', '4500'], ['6000', '1000', '3500']], 3000, 3500],
+      [[['6000', '', ''], ['', '2000', ''], ['', '', '4000'], ['', '1000', '']], 3000, 3000],
     ];
     for (const [lines, paid, owes] of lists) {
       const s = await importInto(newDb(), [[...HEAD, 'Amount paid', 'Balance'], ...lines.map((l) => [...plan, ...l])], 'paid');
       expect([lines, s.payments.reduce((t, p) => t + p.amountP, 0) / 100, unpaidForMembership(s.memberships[0]!, s.payments) / 100]).toEqual([lines, paid, owes]);
     }
+  });
+
+  it('dated payments in any order, with or without a copied row, owe what is really left', async () => {
+    const plan = ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026'];
+    const head = [...HEAD, 'Amount paid', 'Payment date', 'Balance'];
+    const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    const wrong: string[] = [];
+    let lists = 0;
+    for (const pays of [[2000, 1000, 500], [1000, 1000, 1000], [500, 2000, 3500]]) {
+      for (const price of [6000, 5500, 6500]) {
+        const paid = pays.reduce((t, a) => t + a, 0);
+        // 500, 2,000 (4,000 left), 3,500 under a price of 6,000 is exactly a "paid so far" column: nobody can tell.
+        if (paid > price || (paid === 6000 && price === 6500)) continue;
+        for (let shown = 1; shown < 8; shown += 1) {
+          for (const order of orders) {
+            for (const copied of [false, true]) {
+              let soFar = 0;
+              const rows = pays.map((a, i) => {
+                soFar += a;
+                return [...plan, '6000', String(a), `0${i + 1}/09/2026`, shown & (1 << i) ? String(price - soFar) : ''];
+              });
+              const lines = order.map((i) => rows[i]!);
+              if (copied) lines.push(rows[0]!);
+              const s = await importInto(newDb(), [head, ...lines], 'paid');
+              const got = [s.payments.reduce((t, p) => t + p.amountP, 0) / 100, unpaidForMembership(s.memberships[0]!, s.payments) / 100];
+              lists += 1;
+              if (got[0] !== paid || got[1] !== price - paid) wrong.push(`${lines.map((l) => l.slice(6).map((c) => c || '-').join(' ')).join(' | ')} => paid ${got[0]}, owes ${got[1]}`);
+            }
+          }
+        }
+      }
+    }
+    expect(lists).toBeGreaterThan(500);
+    expect(wrong).toEqual([]);
+  });
+
+  it('a gym plan and a personal training plan on the same dates stay two plans', async () => {
+    const who = ['Ravi Kumar', '9829050001'];
+    const s = await importInto(newDb(), [
+      [...HEAD, 'Amount paid', 'Balance'],
+      [...who, 'Monthly', ...RUNNING, '1500', '1000', '500'],
+      [...who, 'PT Monthly', ...RUNNING, '5000', '3000', '2000'],
+    ], 'paid');
+    expect(s.memberships.map((m) => unpaidForMembership(m, s.payments))).toEqual([50000, 200000]);
+  });
+
+  it('"Try again" after only the blank details failed adds no payment and no due', async () => {
+    const db = newDb();
+    const lines = [[...HEAD, 'Email', 'Amount paid', 'Balance'], ...[['6000', 'ravi@example.com', '', ''], ['', '', '2000', '3000']].map((c) => ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026', ...c])];
+    const [old] = await db.createMembers([{ ...planOf(lines).rows[0]!.draft!, email: null }]);
+    const { rows } = planImport(lines, 0, guessColumns(lines[0]!), [old!], TODAY);
+    let online = false;
+    const saver: ImportSaver = {
+      createMembers: (d) => db.createMembers(d),
+      updateMember: (id, patch) => (online ? db.updateMember(id, patch) : Promise.reject(new Error('offline'))),
+      importTerms: (items, id) => db.importTerms(items, id),
+    };
+    const save = (r: typeof rows) => saveImport({ rows: r, dupMode: 'fill', role: 'owner', importId: 'imp', saverFor: async () => saver });
+    const first = await save(rows);
+    const money = async () => {
+      const s = await db.load();
+      return [s.payments.map((p) => p.amountP), unpaidForMembership(s.memberships[0]!, s.payments)];
+    };
+    expect(await money()).toEqual([[200000], 300000]);
+    online = true;
+    const again = await save(rowsToRetry(first));
+    expect(again.branches[0]!.updated).toBe(1);
+    expect(await money()).toEqual([[200000], 300000]);
   });
 
   it('payment dates decide which payments came after the balance, not the place in the file', async () => {

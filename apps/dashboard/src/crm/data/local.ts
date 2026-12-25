@@ -66,7 +66,7 @@ import { markInReason, newerPlanFor, requestMark } from '../logic/planRequests';
 import { nextImportReceiptNo, nextReceiptNo } from '../logic/receipts';
 import { cleanTrainer, isPtMembership, isPtPlan, PT_MAX_SESSIONS, ptDays, ptTotal } from '../logic/pt';
 import { planUndo } from '../logic/undoImport';
-import { balanceOfPlan, IMPORT_NOTE, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, similarPlanName } from '../logic/importTerms';
+import { IMPORT_NOTE, looksLikePt, MARKED_PAID_NOTE, NOT_CHASED_NOTE, notChasedLine, notChasedPrice, OWED_AFTER_END_DAYS, readPlanRows, similarPlanName } from '../logic/importTerms';
 import { formatINR } from '../logic/money';
 import { cleanDraft, workoutPlanProblem } from '../logic/workoutPlans';
 import {
@@ -662,7 +662,7 @@ export class LocalCrmData implements CrmData {
           const paidSoFar = db.payments.filter((p) => p.membershipId === same.id && !p.voided).reduce((t, p) => t + p.amountP, 0);
           const ownPlan = same.importId === importId && !markedPaid && notChased === null && !same.owedAgain;
           if (ownPlan && term.paidP <= 0) {
-            if (term.planInFile) same.priceP = paidSoFar + term.planInFile.dueP;
+            if (term.planInFile) same.priceP = term.planInFile.paidP + term.planInFile.dueP;
             else if (term.priceKnown) same.priceP = Math.max(same.priceP, term.priceP);
           }
           if ((same.importId !== importId && !earlierImport) || term.paidP <= 0) {
@@ -682,17 +682,17 @@ export class LocalCrmData implements CrmData {
             return;
           }
           // The same amount on the same day twice is a copied row, when the sheet dates payments.
-          if (term.paidOnGiven && db.payments.some((p) => p.membershipId === same.id && !!p.importId && p.amountP === term.paidP && p.paidOn === paidOn)) {
+          const whole = ownPlan ? term.planInFile : undefined;
+          if (!whole && term.paidOnGiven && db.payments.some((p) => p.membershipId === same.id && !!p.importId && p.amountP === term.paidP && p.paidOn === paidOn)) {
             result.skipped += 1;
             return;
           }
           let amount = term.paidP;
-          if (ownPlan && term.planInFile) {
-            // R-1065: the plan's rows were read together (`balanceOfPlan`): the due is known, and a row
-            // is one payment unless the column is "paid so far" or it would pass the plan's price.
-            const { dueP, totalP, running } = term.planInFile;
-            if (running || (totalP != null && paidSoFar + amount + dueP > totalP)) amount = Math.max(0, amount - paidSoFar);
-            same.priceP = paidSoFar + amount + dueP;
+          if (whole) {
+            // R-1065: the plan's rows were read together (`readPlanRows`). Never more than the file's own
+            // payments, so a row that is sent again adds nothing.
+            amount = Math.min(whole.payP, Math.max(0, whole.paidP - paidSoFar));
+            same.priceP = whole.paidP + whole.dueP;
           } else if (term.dueP != null && (notChased !== null || same.owedAgain)) {
             // R-1065: a balance for a plan that was "Not chased" (its own price is in its note). The
             // receipt is never more than the row says was paid; what is owed is the row's balance.
@@ -762,7 +762,8 @@ export class LocalCrmData implements CrmData {
         if (term.priceOnly) priceOnlyIds.add(member.id);
         const markedPaid = answer === 'paid';
         const notChased = answer === 'owe' && term.endsOn < addDays(today, -OWED_AFTER_END_DAYS);
-        const receiptP = markedPaid ? term.priceP : term.paidP;
+        const whole = markedPaid ? undefined : term.planInFile;
+        const receiptP = markedPaid ? term.priceP : (whole?.payP ?? term.paidP);
         let plan = plans.get(planKey(term.planName));
         if (!plan) {
           order += 1;
@@ -791,7 +792,7 @@ export class LocalCrmData implements CrmData {
           memberId: member.id,
           planId: plan.id,
           planName: plan.name,
-          priceP: notChased ? 0 : term.planInFile && !markedPaid ? receiptP + term.planInFile.dueP : term.priceP,
+          priceP: notChased ? 0 : whole ? whole.paidP + whole.dueP : term.priceP,
           joiningFeeP: 0,
           listPriceP: plan.priceP,
           startsOn: term.startsOn,
@@ -1286,7 +1287,7 @@ function cleanPtFields(p: Partial<Pick<Plan, 'ptSessions' | 'trainer'>>): Partia
   return out;
 }
 
-export { similarPlanName };
+export { looksLikePt, similarPlanName };
 
 /**
  * R-1065: "Undo this import" took receipts of `goneP` off an old plan. A "Not chased" plan's price is
@@ -1339,15 +1340,12 @@ export function settlePriceOnly(items: readonly ImportTermItem[]): ImportTermIte
     const rows = all.filter((o) => near(o.startsOn, term.startsOn) && near(o.endsOn, term.endsOn) && similarPlanName(o.planName, term.planName));
     const answered = !!term.priceOnly && rows.some((o) => o.moneySaid || o.paidP > 0 || o.dueP != null);
     // A part of the file never reads again what the whole file already said.
-    const planInFile = term.planInFile ?? (rows.length > 1 ? balanceOfPlan(rows) : null);
+    let planInFile = term.planInFile;
+    const read = planInFile || rows.length < 2 ? null : readPlanRows(rows);
+    if (read) planInFile = { paidP: read.paidP, dueP: read.dueP, totalP: read.totalP, payP: read.pays.get(term) ?? 0 };
     if (!answered && !planInFile) return item;
     return { ...item, term: { ...term, ...(answered ? { priceOnly: false } : {}), ...(planInFile ? { planInFile } : {}) } };
   });
-}
-
-/** A plan name that says personal training ("PT 10", "Personal Training 3 Months", "Trainer"). */
-export function looksLikePt(name: string): boolean {
-  return /\b(pt|personal\s*train(ing|er)|trainer)\b/i.test(name);
 }
 
 /** C7-1: the same press came again with different numbers: say what was already saved. */
