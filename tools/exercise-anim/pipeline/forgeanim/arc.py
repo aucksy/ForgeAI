@@ -120,7 +120,21 @@ def rope(p, q):
     return {**p, "grip_x": x, "dir": d, "parts": o, "eye": [v * (t + .035) for v in w], "knot": L[-1], "strand": size(t)}
 
 
-SHAPES = {"v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
+def row_bar(p):
+    """A bar for cable rows ("row_bar", 25 Dec 2026, our own shape): straight along X to +-half, the cable's eye in FRONT of the middle (eye, default 6 cm),
+    so that a level cable pulls it. ends = [out, back, down] of bent ends (a long bar turned over for a row), [0, 0, 0] = short straight bar with caps."""
+    h, r, t = p["half"], p.get("r", .016), p.get("ends", [0, 0, 0]); o = [([-h, 0., 0.], [h, 0., 0.], r, True)]
+    for s in (1, -1):
+        a = [s * h, 0., 0.]
+        if any(t):
+            z = [s * (h + t[0]), t[1], -t[2]]; o.append((a, z, r, True)); n = math.sqrt(sum(v * v for v in t)); d = [s * t[0] / n, t[1] / n, -t[2] / n]
+        else:
+            z, d = a, [s, 0., 0.]
+        o.append((z, [v + .012 * u for v, u in zip(z, d)], r + .004, False))
+    return o + [([0., 0., 0.], p.get("eye", [0, -.06, 0]), .010, False)]
+
+
+SHAPES = {"v_handle": v_handle, "side_grips": side_grips, "v_bar": v_bar, "row_bar": row_bar, "rope": lambda p: p["parts"]}   # handles that are not one straight bar
 
 
 def grip_line(p, s="L"):

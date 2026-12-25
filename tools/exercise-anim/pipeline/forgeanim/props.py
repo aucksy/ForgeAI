@@ -329,7 +329,8 @@ def lat_bar(name="FA_LatBar", half=0.44, out=0.12, drop=0.09, r=0.016):
 
 def v_handle(name, p):
     """Close neutral row handle (25 Dec 2026, our own design); its shape stands in arc.v_handle, which the checks use too.
-    "side_grips" (leg machines): the two fixed handles beside the hips, arc.side_grips; "v_bar" (pushdown): arc.v_bar."""
+    "side_grips" (leg machines): the two fixed handles beside the hips, arc.side_grips; "v_bar" (pushdown): arc.v_bar;
+    "row_bar" (cable rows): arc.row_bar."""
     M = _mats(); root = _empty(name); i = 0
     for a, b, r, grip in arc.SHAPES[p["type"]](p):
         i += 1
