@@ -76,7 +76,9 @@
     "scripts/ci/test_ios_switches.py",
     "scripts/ci/test_r874_test_guards.py",
     "scripts/ci/test_tryout_ios.py",
-    "scripts/ci/tryout_plan.py"
+    "scripts/ci/tryout_plan.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/test_phone_gate.py"
   ],
   "screens": [
     "Apple's Allow notifications pop-up",
