@@ -649,7 +649,7 @@ function alertState(): AlertState {
 
 /** The list at the top of Today. Hidden when nothing waits. */
 export function NeedsYouCard() {
-  const { items, devices, elsewhere, readSettings } = useNeedsYou();
+  const { items, planRows, devices, elsewhere, readSettings } = useNeedsYou();
   const gymName = useCrm().snapshot.gym.name;
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
@@ -660,7 +660,7 @@ export function NeedsYouCard() {
   const [lostNote, setLostNote] = useState<string | null>(null);
   // Turned on again from here: say so once ("Alerts are on for this device.") instead of the card just vanishing.
   const [lostOn, setLostOn] = useState(false);
-  const lines = needsLines(items);
+  const lines = needsLines(items, planRows ?? []);
   // R-1200: no phone or computer of the gym gets alerts.
   const nobody = devices === 0;
   // E23: the line shows even when nothing else waits.

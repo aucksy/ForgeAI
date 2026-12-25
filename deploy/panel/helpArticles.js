@@ -22,13 +22,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Use the Today page',
     text:
-      'Today shows what needs doing now. ' +
-      'At the top, tap "Change buttons" to pick your "Quick actions". ' +
+      'Today shows what to do. ' +
+      '"Change buttons" on top sets "Quick actions". ' +
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
-      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
+      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Each request says if it is a pause or a renewal, and who asks. Approve adds renewal fees to dues, paid at the desk. ' +
       'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
-      'Cards below show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
-      'Tap the X to remove a line of "Latest from your members". ' +
+      'Cards show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". "See all" opens full lists. ' +
+      'X removes a "Latest from your members" line. ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },

@@ -335,7 +335,7 @@ for (const size of Object.keys(SIZES)) {
       await shot(page, size, '9-join-form');
       await closeForm(form);
 
-      await tapLine(page, '1 plan request from the app to approve');
+      await tapLine(page, 'Pause request from Meena Gupta');
       await onlyRinged(page, 'pr1');
       await shot(page, size, '10-pause-row');
 
@@ -353,12 +353,12 @@ for (const size of Object.keys(SIZES)) {
       const gone = page.getByTestId('request-card');
       pause.status = 'declined';
       Object.assign(pause, { decidedAt: t, decidedBy: 'Sunita' });
-      await tapLine(page, '1 plan request from the app to approve');
+      await tapLine(page, 'Pause request from Meena Gupta');
       await expect(gone).toContainText(/request is already finished\./, { timeout: 15_000 });
       await expect(gone.getByTestId('request-card-go')).toHaveText('Open Members');
       await expect(row(page, 'pr1')).toContainText('Declined', { timeout: 15_000 });
       await expect(row(page, 'pr1').getByRole('button')).toHaveCount(0);
-      await expect(line(page, '1 plan request from the app to approve')).toHaveCount(0);
+      await expect(line(page, 'Pause request from Meena Gupta')).toHaveCount(0);
       await noForm(page);
       await shot(page, size, '12-pause-finished-elsewhere');
 

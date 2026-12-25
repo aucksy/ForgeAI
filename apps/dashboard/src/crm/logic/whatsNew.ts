@@ -1264,4 +1264,13 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // pause-request-told (F402): moves to ADMIN_NEWS in the commit of the panel deploy.
+    id: 'pending-pause-request-told',
+    lines: [
+      {
+        text: 'Requests from the app now say what they are and who asks, for example "Pause request from Ravi Kumar". Your member gets your answer on their Android phone within seconds.',
+      },
+    ],
+  },
 ];
