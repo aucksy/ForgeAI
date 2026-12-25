@@ -49,6 +49,29 @@ final class LinkTypesTests: XCTestCase {
     XCTAssertEqual(contract.watch.more, 2)
   }
 
+  // Red when: the mark of a typed number is not read, or a row of an older phone app does not work without it (R-1273).
+  func testTheTypedMarkIsOptional() throws {
+    let contract = try LinkWire.read(Contract.self, text: contractText())
+    let first = try XCTUnwrap(contract.phone.workout?.rows.first)
+    XCTAssertEqual(first.typed, "wr")
+    XCTAssertTrue(first.typedW)
+    XCTAssertTrue(first.typedR)
+
+    func row(_ more: String) throws -> LinkRow {
+      try LinkWire.read(LinkRow.self, text: "{\"exKey\":\"e\",\"setKey\":\"s\",\"w\":60,\"r\":8\(more)}")
+    }
+    let old = try row("")
+    XCTAssertNil(old.typed)
+    XCTAssertFalse(old.typedW || old.typedR)
+    XCTAssertFalse(try LinkWire.text(old).contains("typed"))
+    let odd = try row(",\"typed\":5")
+    XCTAssertNil(odd.typed)
+    XCTAssertEqual(odd.w, 60)
+    XCTAssertEqual(odd.r, 8)
+    let other = try row(",\"typed\":\"x\"")
+    XCTAssertFalse(other.typedW || other.typedR)
+  }
+
   // Scenario: unknown field. Red when: reading becomes strict about fields or answer kinds it does not know.
   func testUnknownFieldAndUnknownAnswerKind() throws {
     let text = """

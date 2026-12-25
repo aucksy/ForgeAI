@@ -17,7 +17,8 @@ final class LogRulesTests: XCTestCase {
 
   private func place(_ row: LinkRow, unit: String = "kg", taken: Bool = false) -> SetPlace {
     SetPlace(
-      workout: Make.workout, exKey: row.exKey, setKey: row.setKey, unit: unit, w: row.w, r: row.r, taken: taken)
+      workout: Make.workout, exKey: row.exKey, setKey: row.setKey, unit: unit, w: row.w, r: row.r, taken: taken,
+      typedW: row.typedW, typedR: row.typedR)
   }
 
   private func turn(_ edit: SetEdit?, _ row: LinkRow, _ steps: Int) -> SetEdit? {
@@ -134,7 +135,7 @@ final class LogRulesTests: XCTestCase {
     XCTAssertEqual(edit.r, 8)
     edit = LogRules.fromPhone(edit, place: place(Make.row("s2", w: 60, r: 8)))
     XCTAssertEqual(edit.w, 62.5)
-    XCTAssertEqual(LogRules.fromPhone(edit, place: place(Make.row("s2", w: 70, r: 8))).w, 70)
+    XCTAssertEqual(LogRules.fromPhone(edit, place: place(Make.row("s2", w: 70, r: 8).with { $0.typed = "w" })).w, 70)
   }
 
   // Scenario: his own number for the next set stays. Red when: the phone's rule replaces the reps that he turned, the
@@ -148,8 +149,61 @@ final class LogRulesTests: XCTestCase {
     edit = LogRules.fromPhone(edit, place: place(next.with { $0.w = 55; $0.r = 9 }))
     XCTAssertEqual(edit.w, 55)
     XCTAssertEqual(edit.r, 10)
-    edit = LogRules.fromPhone(edit, place: place(next.with { $0.w = 55; $0.r = 6 }))
+    edit = LogRules.fromPhone(edit, place: place(next.with { $0.w = 55; $0.r = 6; $0.typed = "r" }))
     XCTAssertEqual(edit.r, 6)
+  }
+
+  /// What the phone sends for the set `bench` (20 kg × 15); `typed` = the boxes with a number that was typed there.
+  private func phone(_ edit: SetEdit, w: Double = 20, r: Int = 15, typed: String? = nil) -> SetEdit {
+    LogRules.fromPhone(
+      edit,
+      place: place(
+        bench.with {
+          $0.w = w
+          $0.r = r
+          $0.typed = typed
+        }))
+  }
+
+  // Red when: MettleUp opens on the phone and its numbers take the place of the one that he turned (R-1273).
+  func testATurnedNumberStaysWhenThePhoneSendsAnother() throws {
+    let reps = try XCTUnwrap(turn(nil, bench, 2))
+    XCTAssertEqual(reps.r, 17)
+    XCTAssertEqual(phone(reps, r: 12).r, 17)
+    XCTAssertEqual(phone(phone(reps, r: 12), r: 14).r, 17)
+    // One of the phone's numbers is his own by chance.
+    XCTAssertEqual(phone(phone(reps, r: 17), r: 14).r, 17)
+    XCTAssertEqual(phone(reps, w: 25, r: 12).w, 25)
+
+    let weight = try XCTUnwrap(turn(tap(nil, bench, .weight), bench, 1))
+    XCTAssertEqual(weight.w, 22.5)
+    XCTAssertEqual(phone(weight, w: 25, r: 12).w, 22.5)
+    XCTAssertEqual(phone(weight, w: 25, r: 12).r, 12)
+  }
+
+  func testANumberTypedOnThePhoneWins() throws {
+    let reps = try XCTUnwrap(turn(nil, bench, 2))
+    let both = try XCTUnwrap(turn(tap(reps, bench, .weight), bench, 1))
+    let typed = phone(both, w: 25, r: 9, typed: "r")
+    XCTAssertEqual(typed.w, 22.5)
+    XCTAssertEqual(typed.r, 9)
+    // The typed number is the one of the grey hint.
+    let same = phone(reps, typed: "r")
+    XCTAssertEqual(same.r, 15)
+    let again = try XCTUnwrap(turn(same, bench, 1))
+    XCTAssertEqual(phone(again, typed: "r").r, 16)
+    XCTAssertEqual(phone(same, r: 14).r, 14)
+  }
+
+  // A guard: green before the code too.
+  func testNumbersThatWereNotTurnedFollowThePhone() throws {
+    let tapped = phone(try XCTUnwrap(tap(nil, bench, .weight)), w: 25, r: 12)
+    XCTAssertEqual(tapped.w, 25)
+    XCTAssertEqual(tapped.r, 12)
+    let single = Make.row("s2", w: 20, r: 1)
+    let limit = try XCTUnwrap(turn(nil, single, -1))
+    XCTAssertEqual(limit.r, 1)
+    XCTAssertEqual(LogRules.fromPhone(limit, place: place(single.with { $0.r = 3 })).r, 3)
   }
 
   // MARK: The numbers of the set above

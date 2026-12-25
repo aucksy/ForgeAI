@@ -123,17 +123,43 @@ final class WatchWordsTests: XCTestCase {
     XCTAssertEqual(WatchWords.lockBlocks(""), [])
   }
 
-  /// Words that MettleUp never says to a member.
-  func testNoForbiddenWord() {
-    let all = [
+  // Red when: a word of the plan apple-watch-phone-silent changes (its design.md, section 3).
+  func testTheWordsOfASilentPhone() {
+    XCTAssertEqual(WatchWords.savedNextSet, "Saved · Next set")
+    XCTAssertEqual(WatchWords.openOnPhoneShort, "Open MettleUp on phone")
+    XCTAssertEqual(WatchWords.openOnPhone, "Open MettleUp on your phone")
+    XCTAssertEqual(WatchWords.safeOnWatch(1), "Your set is safe on your watch.")
+    XCTAssertEqual(WatchWords.safeOnWatch(3), "Your 3 sets are safe on your watch.")
+    XCTAssertEqual(
+      WatchWords.updatePhoneApp, "Your sets are safe on your watch. Update MettleUp on your phone to send them.")
+  }
+
+  func testTheRestLineSpoken() {
+    XCTAssertEqual(
+      WatchWords.restLineSpoken("Next: 62.5 kg × 8"), "Next: 62.5 kg × 8. End the rest and open the next set")
+    XCTAssertEqual(WatchWords.restLineSpoken("End rest"), "End the rest and open the next set")
+  }
+
+  /// "phone" on every page, never the name of the maker's phone.
+  func testThePhoneHasOneName() {
+    for text in texts { XCTAssertFalse(text.contains("iPhone"), text) }
+  }
+
+  private var texts: [String] {
+    [
       WatchWords.previousTitle, WatchWords.nextSet, WatchWords.allSetsDone, WatchWords.addAnExercise,
       WatchWords.nothingOpen, WatchWords.updatePhoneApp, WatchWords.workoutSavedReason, WatchWords.deletedOnPhone,
       WatchWords.addTheWeight, WatchWords.workoutGoneMany, WatchWords.logTheseSets, WatchWords.finishedMany,
       WatchWords.deletedMany, WatchWords.addTheWeights, WatchWords.alreadyLoggedMany, WatchWords.vitalsText,
       WatchWords.vitalsSmall, WatchWords.tapThenTurn, WatchWords.setNotAdded, WatchWords.workoutGoneList,
-      WatchWords.timerShowsHere,
+      WatchWords.timerShowsHere, WatchWords.savedNextSet, WatchWords.openOnPhoneShort, WatchWords.openOnPhone,
+      WatchWords.safeOnWatch(1), WatchWords.safeOnWatch(3), WatchWords.restLineSpoken("Next: 62.5 kg × 8"),
     ]
-    for text in all {
+  }
+
+  /// Words that MettleUp never says to a member.
+  func testNoForbiddenWord() {
+    for text in texts {
       let found = text.range(of: "\\b(last|today|volume|pr|prs|session)\\b", options: [.regularExpression, .caseInsensitive])
       XCTAssertNil(found, text)
     }

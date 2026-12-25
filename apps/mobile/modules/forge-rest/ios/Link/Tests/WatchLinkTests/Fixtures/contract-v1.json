@@ -36,7 +36,8 @@
           "warm": true,
           "wNeed": true,
           "askEffort": true,
-          "rest": 90
+          "rest": 90,
+          "typed": "wr"
         },
         {
           "exKey": "ex-1",

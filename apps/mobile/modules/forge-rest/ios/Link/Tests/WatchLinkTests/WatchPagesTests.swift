@@ -135,6 +135,37 @@ private final class Desk {
     _ = page
     pages.endRest(now: now)
   }
+
+  // MARK: The silent phone (R-1273)
+
+  /// A watch that draws only when it said that it will.
+  func live(_ ms: Int64) {
+    let end = now + ms
+    _ = page
+    while let next = pages.nextChange(now: now), next <= end {
+      clock.pass(next - now)
+      _ = page
+    }
+    clock.pass(end - now)
+    _ = page
+  }
+
+  /// The page sends him to the phone, because the phone gives no answer.
+  var saysOpen: Bool {
+    switch page {
+    case .rest(let face): return face.status == "Open MettleUp on phone"
+    case .message(let face): return face.title == "Open MettleUp on your phone"
+    default: return false
+    }
+  }
+
+  /// So many seconds pass, and at none of them the page says it.
+  func neverSaysOpen(_ seconds: Int, line: UInt = #line) {
+    for second in 0...seconds {
+      XCTAssertFalse(saysOpen, "after \(second) s", line: line)
+      if second < seconds { live(1000) }
+    }
+  }
 }
 
 final class WatchPagesTests: XCTestCase {
@@ -1171,6 +1202,616 @@ final class WatchPagesTests: XCTestCase {
     XCTAssertEqual(desk.set?.saved, .watch)
     desk.clock.pass(2000)
     XCTAssertNil(desk.set?.saved)
+  }
+
+  // MARK: The phone does not answer (R-1273; all times count from Done)
+
+  private var resting: [LinkRow] {
+    four.map {
+      $0.with {
+        $0.last = "60 kg × 7"
+        $0.goal = "62.5 kg × 8"
+        $0.rest = 120
+      }
+    }
+  }
+  private var one: [LinkRow] { [noRest[0]] }
+  private var two: [LinkRow] { [noRest[0], noRest[1]] }
+
+  private func answerAll(_ desk: Desk) {
+    let answers = desk.engine.waitingSets.map { Make.answer($0.id, .saved) }
+    desk.rows = []
+    desk.tell(answers: answers)
+  }
+
+  func testTheWordsComeAfterAMinuteInTheRest() throws {
+    let desk = try Desk(resting)
+    try desk.log()
+    let before = try XCTUnwrap(desk.rest)
+    desk.live(59_999)
+    XCTAssertEqual(desk.rest?.status, "")
+    XCTAssertEqual(desk.rest?.previous, "Previous workout 60 kg × 7")
+    XCTAssertEqual(desk.rest?.pill, Pill.none)
+    desk.live(1)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    XCTAssertEqual(desk.rest?.previous, "")
+    XCTAssertEqual(desk.rest?.pill, .savedOnWatch)
+    XCTAssertEqual(desk.rest?.line, "Next: 62.5 kg × 8")
+    XCTAssertEqual(desk.rest?.name, before.name)
+    XCTAssertEqual(desk.rest?.endsAt, before.endsAt)
+    desk.live(2000)
+    XCTAssertEqual(desk.rest?.pill, Pill.none)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+  }
+
+  func testTheWordsStayWhenTheArmGoesDown() throws {
+    let desk = try Desk(resting)
+    try desk.log()
+    desk.live(62_000)
+    desk.pages.leaveScreen(now: desk.now)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    XCTAssertEqual(desk.rest?.previous, "")
+    desk.clock.pass(10_000)
+    desk.pages.woke(at: desk.now)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    XCTAssertEqual(desk.rest?.pill, Pill.none)
+  }
+
+  // Red when: the words start on the dim page, where an answer of the phone may not be read for minutes.
+  func testTheMinuteEndsWithTheArmDown() throws {
+    let desk = try Desk(resting)
+    let answered = try Desk(resting)
+    try desk.log()
+    let other = try answered.log()
+    answered.save(other, rest: rest(other.at, 120))
+    desk.live(30_000)
+    answered.live(30_000)
+    desk.pages.leaveScreen(now: desk.now)
+    answered.pages.leaveScreen(now: answered.now)
+    XCTAssertEqual(desk.pages.dimMoments(now: desk.now), answered.pages.dimMoments(now: answered.now))
+    let sent = desk.air.contextCount
+    for wait: Int64 in [15_000, 15_000, 19_000] {
+      desk.clock.pass(wait)
+      XCTAssertEqual(desk.rest?.status, "")
+      XCTAssertEqual(desk.rest?.previous, "Previous workout 60 kg × 7")
+      XCTAssertEqual(desk.rest?.pill, Pill.none)
+    }
+    XCTAssertEqual(desk.air.contextCount, sent)
+    desk.clock.pass(1000)
+    desk.pages.woke(at: desk.now)
+    for wait: Int64 in [0, 4999] {
+      desk.live(wait)
+      XCTAssertEqual(desk.rest?.status, "")
+      XCTAssertEqual(desk.rest?.pill, Pill.none)
+    }
+    desk.live(1)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    XCTAssertEqual(desk.rest?.pill, .savedOnWatch)
+
+    let end = try Desk(one)
+    try end.log()
+    end.live(30_000)
+    end.pages.leaveScreen(now: end.now)
+    end.clock.pass(30_000)
+    XCTAssertEqual(end.message?.blocks, ["All sets done. Tap Finish on your phone."])
+    end.clock.pass(20_000)
+    end.pages.woke(at: end.now)
+    end.live(4999)
+    XCTAssertEqual(end.message?.blocks, ["All sets done. Tap Finish on your phone."])
+    end.live(1)
+    XCTAssertEqual(end.message?.title, "Open MettleUp on your phone")
+  }
+
+  func testTheWordsGoWithTheAnswer() throws {
+    let desk = try Desk(resting)
+    let first = try desk.log()
+    desk.live(60_000)
+    XCTAssertEqual(desk.rest?.status, "Open MettleUp on phone")
+    desk.live(10_000)
+    desk.save(first, rest: rest(first.at, 120))
+    XCTAssertEqual(desk.rest?.pill, .saved)
+    XCTAssertEqual(desk.rest?.status, "")
+    XCTAssertEqual(desk.rest?.previous, "Previous workout 60 kg × 7")
+    desk.neverSaysOpen(60)
+    let second = try desk.log()
+    desk.save(second, rest: rest(second.at, 120))
+    desk.neverSaysOpen(120)
+  }
+
+  // A guard: green before the code too.
+  func testTheWordsNeverCoverASet() throws {
+    let plain = try Desk(noRest)
+    try plain.log()
+    plain.live(90_000)
+    XCTAssertEqual(plain.set?.row.setKey, "s2")
+    XCTAssertNil(plain.set?.saved)
+
+    let effort = try Desk(asking.map { $0.with { $0.rest = 0 } })
+    try effort.log()
+    effort.live(90_000)
+    try effort.log()
+    XCTAssertTrue(effort.asks)
+
+    let short = try Desk(four.map { $0.with { $0.rest = 60 } })
+    try short.log()
+    short.live(60_000)
+    XCTAssertNotNil(short.over)
+
+    let noticed = try Desk(noRest)
+    try noticed.log()
+    let second = try noticed.log()
+    noticed.tell(answers: [Make.answer(second.id, .unreadable)])
+    noticed.live(90_000)
+    XCTAssertEqual(noticed.message?.title, "Not saved")
+
+    let locked = try Desk(one)
+    try locked.log()
+    var state = locked.state()
+    state.lock = LinkLock(title: "MettleUp Plus", text: "One.")
+    locked.send(state)
+    locked.live(90_000)
+    XCTAssertEqual(locked.message?.title, "MettleUp Plus")
+  }
+
+  func testTheFinalSetWithNoRest() throws {
+    let desk = try Desk(one)
+    try desk.log()
+    desk.live(60_000)
+    XCTAssertEqual(desk.message?.title, "Open MettleUp on your phone")
+    XCTAssertEqual(desk.message?.blocks, ["Your set is safe on your watch."])
+    XCTAssertEqual(desk.message?.symbol, .phone)
+    XCTAssertEqual(desk.message?.ok, false)
+
+    let more = try Desk(Array(noRest.prefix(3)))
+    for _ in 0..<3 { try more.log() }
+    more.live(60_000)
+    XCTAssertEqual(more.message?.blocks, ["Your 3 sets are safe on your watch."])
+    answerAll(more)
+    XCTAssertEqual(more.message?.blocks, ["All sets done. Tap Finish on your phone."])
+    XCTAssertFalse("\(more.page)".contains("Saved"))
+  }
+
+  func testTheFinalRestKeepsTapFinish() throws {
+    let desk = try Desk([resting[0]])
+    try desk.log()
+    desk.live(60_000)
+    XCTAssertEqual(desk.rest?.status, "Tap Finish on your phone")
+    XCTAssertEqual(desk.rest?.pill, .savedOnWatch)
+  }
+
+  func testAMemberWithNoRestTimer() throws {
+    let desk = try Desk(noRest)
+    try desk.log()
+    desk.live(60_000)
+    try desk.log()
+    XCTAssertEqual(desk.set?.saved, .watch)
+    desk.live(2000)
+    XCTAssertNotNil(desk.set)
+    XCTAssertNil(desk.set?.saved)
+
+    let early = try Desk(noRest)
+    try early.log()
+    early.live(29_000)
+    try early.log()
+    XCTAssertNotNil(early.set)
+    XCTAssertNil(early.set?.saved)
+  }
+
+  func testTwoSetsOneAnswered() throws {
+    let desk = try Desk(two)
+    let first = try desk.log()
+    try desk.log()
+    desk.live(61_000)
+    XCTAssertEqual(desk.message?.blocks, ["Your 2 sets are safe on your watch."])
+    desk.save(first)
+    XCTAssertEqual(desk.message?.title, "Open MettleUp on your phone")
+    XCTAssertEqual(desk.message?.blocks, ["Your set is safe on your watch."])
+  }
+
+  func testTheNewerSetHasItsOwnMinute() throws {
+    let desk = try Desk(two)
+    let first = try desk.log()
+    desk.live(49_000)
+    let second = try desk.log()
+    XCTAssertEqual(second.at - first.at, 50_000)
+    desk.live(10_000)
+    XCTAssertTrue(desk.saysOpen)
+    desk.live(10_000)
+    desk.save(first)
+    XCTAssertEqual(desk.message?.blocks, ["All sets done. Tap Finish on your phone."])
+    desk.live(39_999)
+    XCTAssertFalse(desk.saysOpen)
+    desk.live(1)
+    XCTAssertTrue(desk.saysOpen)
+  }
+
+  // A guard: green before the code too.
+  func testASlowPhone() throws {
+    for seconds in [10, 30, 50] {
+      for rows in [resting, one] {
+        let desk = try Desk(rows)
+        let set = try desk.log()
+        desk.neverSaysOpen(seconds)
+        desk.save(set)
+        desk.neverSaysOpen(60)
+      }
+    }
+  }
+
+  // Scenario: the set was saved and only the answer got lost. Red when: nothing is sent again, or it is sent without end.
+  func testALostAnswerIsAskedForAgain() throws {
+    let desk = try Desk(resting)
+    try desk.log()
+    let sent = desk.air.contextCount
+    desk.live(44_999)
+    XCTAssertEqual(desk.air.contextCount, sent)
+    desk.live(1)
+    XCTAssertEqual(desk.air.contextCount, sent + 1)
+    for _ in 0..<155 { desk.live(1000) }
+    XCTAssertEqual(desk.air.contextCount, sent + 1)
+
+    let answered = try Desk(resting)
+    let set = try answered.log()
+    answered.live(46_000)
+    answered.save(set, rest: rest(set.at, 120))
+    answered.neverSaysOpen(150)
+  }
+
+  func testBackFromTheLocker() throws {
+    for isAnswered in [false, true] {
+      let desk = try Desk(two)
+      desk.live(10_000)
+      desk.pages.phoneNear = false
+      try desk.log()
+      try desk.log()
+      desk.live(1_200_000)
+      desk.pages.phoneNear = true
+      if isAnswered {
+        desk.neverSaysOpen(5)
+        answerAll(desk)
+        desk.neverSaysOpen(100)
+      } else {
+        desk.live(59_999)
+        XCTAssertFalse(desk.saysOpen)
+        desk.live(1)
+        XCTAssertTrue(desk.saysOpen)
+      }
+    }
+  }
+
+  func testBackWithAnOlderSet() throws {
+    for isAnswered in [false, true] {
+      let desk = try Desk(one)
+      try desk.log()
+      desk.live(10_000)
+      desk.pages.phoneNear = false
+      desk.live(1_200_000)
+      desk.pages.phoneNear = true
+      if isAnswered {
+        desk.neverSaysOpen(9)
+        answerAll(desk)
+        desk.neverSaysOpen(100)
+      } else {
+        desk.live(14_999)
+        XCTAssertFalse(desk.saysOpen)
+        desk.live(1)
+        XCTAssertTrue(desk.saysOpen)
+      }
+    }
+  }
+
+  func testOneSetBeforeAndOneWhileAway() throws {
+    // The age of set 1 when set 2 is done, and when the words come. The phone is away for 1 second after set 2.
+    for (age, words) in [(Int64(40_000), Int64(60_000)), (50_000, 66_000)] {
+      let desk = try Desk(two)
+      let first = try desk.log()
+      desk.live(age - 1000)
+      desk.pages.phoneNear = false
+      try desk.log()
+      desk.live(1000)
+      desk.pages.phoneNear = true
+      desk.live(first.at + words - 1 - desk.now)
+      XCTAssertFalse(desk.saysOpen)
+      desk.live(1)
+      XCTAssertEqual(desk.message?.blocks, ["Your 2 sets are safe on your watch."])
+    }
+  }
+
+  func testTheReachGoesOffAndOn() throws {
+    let desk = try Desk(one)
+    try desk.log()
+    desk.live(60_000)
+    XCTAssertTrue(desk.saysOpen)
+    desk.pages.phoneNear = false
+    XCTAssertFalse(desk.saysOpen)
+    desk.live(2000)
+    desk.pages.phoneNear = true
+    XCTAssertTrue(desk.saysOpen)
+  }
+
+  func testFinishedOnThePhone() throws {
+    let desk = try Desk(one)
+    let set = try desk.log()
+    desk.live(10_000)
+    var closed = PhoneState.nothingOpen
+    closed.ended = LinkEnded(id: Make.workout, how: "saved")
+    desk.send(closed)
+    XCTAssertEqual(desk.message?.title, "Workout saved")
+    desk.live(4000)
+    XCTAssertEqual(desk.message?.title, "Start a workout on your phone")
+    desk.live(46_000)
+    XCTAssertEqual(desk.message?.title, "Open MettleUp on your phone")
+    closed.answers = [Make.answer(set.id, .saved)]
+    desk.send(closed)
+    XCTAssertEqual(desk.message?.title, "Start a workout on your phone")
+  }
+
+  // A guard: green before the code too.
+  func testTheUpdatePageComesInstead() throws {
+    let desk = try Desk(one)
+    let set = try desk.log()
+    desk.tell(answers: [Make.answer(set.id, .update)])
+    XCTAssertEqual(desk.message?.title, "Update your phone app")
+    desk.clock.pass(1000)
+    desk.pages.ok()
+    desk.neverSaysOpen(200)
+  }
+
+  func testAfterANewStart() throws {
+    let desk = try Desk(one)
+    try desk.log()
+    desk.clock.pass(600_000)
+    try desk.restart()
+    desk.pages.phoneNear = true
+    desk.live(59_999)
+    XCTAssertFalse(desk.saysOpen)
+    desk.live(1)
+    XCTAssertTrue(desk.saysOpen)
+  }
+
+  func testTheWordsAreSpokenOneTime() throws {
+    let words = "Saved on your watch. Open MettleUp on phone"
+    let desk = try Desk(resting)
+    let set = try desk.log()
+    desk.live(59_999)
+    XCTAssertNil(desk.pages.takeSpoken())
+    desk.live(1)
+    XCTAssertEqual(desk.pages.takeSpoken(), words)
+    XCTAssertNil(desk.pages.takeSpoken())
+    for _ in 0..<40 {
+      desk.live(1000)
+      XCTAssertNil(desk.pages.takeSpoken())
+    }
+    desk.pages.leaveScreen(now: desk.now)
+    desk.live(2000)
+    desk.pages.woke(at: desk.now)
+    desk.live(6000)
+    XCTAssertNil(desk.pages.takeSpoken())
+    desk.save(set, rest: rest(set.at, 120))
+    desk.live(20_000)
+    XCTAssertNil(desk.pages.takeSpoken())
+    try desk.log()
+    desk.live(60_000)
+    XCTAssertEqual(desk.pages.takeSpoken(), words)
+    XCTAssertNil(desk.pages.takeSpoken())
+
+    let end = try Desk(one)
+    try end.log()
+    end.live(60_000)
+    XCTAssertEqual(end.pages.takeSpoken(),"Open MettleUp on your phone. Your set is safe on your watch.")
+
+    let dim = try Desk(resting)
+    try dim.log()
+    dim.live(30_000)
+    dim.pages.leaveScreen(now: dim.now)
+    dim.live(50_000)
+    dim.pages.woke(at: dim.now)
+    dim.live(4999)
+    XCTAssertNil(dim.pages.takeSpoken())
+    dim.live(1)
+    XCTAssertEqual(dim.pages.takeSpoken(), words)
+  }
+
+  // A guard: green before the code too.
+  func testNoExtraDrawingWithoutASet() throws {
+    let desk = try Desk(noRest)
+    XCTAssertNotNil(desk.set)
+    XCTAssertNil(desk.pages.nextChange(now: desk.now))
+    XCTAssertEqual(desk.pages.dimMoments(now: desk.now), [])
+    let set = try desk.log()
+    desk.save(set)
+    desk.live(2000)
+    XCTAssertNil(desk.pages.nextChange(now: desk.now))
+    XCTAssertEqual(desk.pages.dimMoments(now: desk.now), [])
+  }
+
+  // MARK: The gym's colour
+
+  func testTheGymColourFollowsTheMessages() throws {
+    let desk = try Desk(four)
+    func paint(_ accent: String) {
+      var state = desk.state()
+      state.settings.accent = accent
+      desk.send(state)
+    }
+    paint("#1DB954")
+    XCTAssertEqual(desk.pages.accent, "#1DB954")
+    _ = desk.page
+    XCTAssertTrue(desk.pages.crown(steps: 2, now: desk.now))
+    paint("#0A1F44")
+    XCTAssertEqual(desk.pages.accent, "#0A1F44")
+    XCTAssertEqual(desk.set?.r, 10)
+    XCTAssertEqual(desk.set?.picked, .reps)
+    try desk.log()
+    let end = try XCTUnwrap(desk.rest?.endsAt)
+    paint("")
+    XCTAssertEqual(desk.pages.accent, "")
+    XCTAssertEqual(desk.rest?.endsAt, end)
+    paint("#1DB954")
+    try desk.restart()
+    XCTAssertEqual(desk.pages.accent, "#1DB954")
+  }
+
+  // MARK: "Tap a box, turn the crown"
+
+  private func firstSet(_ number: Int) -> LinkRow { Make.row("Set 1 of 3", ex: "ex-\(number)") }
+
+  private func show(_ desk: Desk, _ row: LinkRow) {
+    desk.rows = [row]
+    desk.tell()
+    _ = desk.page
+  }
+
+  func testTheTipOnTheFirstSet() throws {
+    XCTAssertEqual(try Desk([firstSet(1)]).set?.tip, true)
+    XCTAssertEqual(try Desk([firstSet(1).with { $0.wOn = false }]).set?.tip, true)
+    XCTAssertEqual(try Desk([Make.row("Set 2 of 3")]).set?.tip, false)
+  }
+
+  // A guard: green before the code too.
+  func testNoTipOnAHold() throws {
+    let hold = firstSet(1).with {
+      $0.wOn = false
+      $0.rOn = false
+    }
+    XCTAssertEqual(try Desk([hold]).set?.tip, false)
+  }
+
+  func testTheTipCountsOneTimeForAnExercise() throws {
+    let desk = try Desk([])
+    for number in 1...11 {
+      show(desk, firstSet(number))
+      for _ in 0..<50 { XCTAssertEqual(desk.set?.tip, number <= 10, "exercise \(number)") }
+    }
+  }
+
+  func testTheTipCountsOnlyWhenHeCanSeeIt() throws {
+    let desk = try Desk([])
+    desk.pages.leaveScreen(now: desk.now)
+    for number in 1...12 { show(desk, firstSet(number)) }
+    desk.pages.woke(at: desk.now)
+    for number in 13...24 { show(desk, firstSet(number).with { $0.r = nil }) }
+    show(desk, firstSet(25))
+    XCTAssertEqual(desk.set?.tip, true)
+  }
+
+  func testARestartInTheTenthExercise() throws {
+    let desk = try Desk([])
+    for number in 1...10 { show(desk, firstSet(number)) }
+    try desk.restart()
+    desk.pages.phoneNear = true
+    XCTAssertEqual(desk.set?.tip, true)
+    show(desk, firstSet(11))
+    XCTAssertEqual(desk.set?.tip, false)
+  }
+
+  func testTheTipIsGoneAfterThreeUses() throws {
+    let desk = try Desk([])
+    for number in 1...3 {
+      show(desk, firstSet(number))
+      XCTAssertEqual(desk.set?.tip, true)
+      desk.pages.tapWeight()
+      XCTAssertEqual(desk.set?.tip, false, "a box is picked")
+    }
+    show(desk, firstSet(4))
+    XCTAssertEqual(desk.set?.tip, false)
+    try desk.restart()
+    XCTAssertEqual(desk.set?.tip, false)
+  }
+
+  func testAFullDiskKeepsTheTipAndThePage() throws {
+    let desk = try Desk([firstSet(1)])
+    desk.disk.isFull = true
+    XCTAssertEqual(desk.set?.tip, true)
+    XCTAssertTrue(desk.pages.crown(steps: 1, now: desk.now))
+    XCTAssertEqual(desk.set?.r, 9)
+    XCTAssertEqual(desk.set?.w, 60)
+  }
+
+  // MARK: A number that they turned stays
+
+  private func tell(_ desk: Desk, _ rows: [LinkRow], unit: String) {
+    desk.rows = rows
+    var state = desk.state()
+    state.settings.unit = unit
+    desk.send(state)
+    _ = desk.page
+  }
+
+  // Red when: MettleUp opens on the phone, sends the numbers of the workout before, and Done saves those.
+  func testATurnedNumberIsSentAfterTheAppOpened() throws {
+    for unit in ["kg", "lb"] {
+      let reps = try Desk([])
+      tell(reps, [Make.row("s1")], unit: unit)
+      XCTAssertTrue(reps.pages.crown(steps: 2, now: reps.now))
+      for phone in [9, 7] { tell(reps, [Make.row("s1", r: phone)], unit: unit) }
+      XCTAssertEqual(reps.set?.w, 60)
+      XCTAssertEqual(reps.set?.r, 10)
+      let set = try reps.log()
+      XCTAssertEqual(set.w, 60)
+      XCTAssertEqual(set.r, 10)
+      XCTAssertEqual(set.unit, unit)
+
+      let weight = try Desk([])
+      tell(weight, [Make.row("s1")], unit: unit)
+      weight.pages.tapWeight()
+      XCTAssertTrue(weight.pages.crown(steps: 1, now: weight.now))
+      for phone in [57.5, 55] { tell(weight, [Make.row("s1", w: phone)], unit: unit) }
+      XCTAssertEqual(try weight.log().w, 62.5)
+    }
+
+    let desk = try Desk([Make.row("s1"), Make.row("s2")])
+    _ = desk.page
+    XCTAssertTrue(desk.pages.crown(steps: 2, now: desk.now))
+    tell(desk, [Make.row("s1", r: 6), Make.row("s2", w: 70, r: 5).with { $0.typed = "wr" }], unit: "kg")
+    XCTAssertEqual(try desk.log().r, 10)
+  }
+
+  func testTheTypedNumberOfThePhoneShows() throws {
+    let desk = try Desk([Make.row("s1")])
+    _ = desk.page
+    desk.pages.tapWeight()
+    desk.pages.crown(steps: 1, now: desk.now)
+    desk.pages.tapReps()
+    desk.pages.crown(steps: 2, now: desk.now)
+    tell(desk, [Make.row("s1", w: 57.5, r: 6).with { $0.typed = "r" }], unit: "kg")
+    XCTAssertEqual(desk.set?.w, 62.5)
+    XCTAssertEqual(desk.set?.r, 6)
+    let set = try desk.log()
+    XCTAssertEqual(set.w, 62.5)
+    XCTAssertEqual(set.r, 6)
+  }
+
+  func testNotSavedAndTheEffortQuestionKeepTheTurn() throws {
+    let desk = try Desk(four)
+    _ = desk.page
+    desk.clock.pass(1000)
+    XCTAssertTrue(desk.pages.crown(steps: 2, now: desk.now))
+    let face = try XCTUnwrap(desk.set)
+    desk.disk.isFull = true
+    desk.press(face)
+    desk.disk.isFull = false
+    XCTAssertEqual(desk.message?.title, "Not saved")
+    desk.rows = four.map { $0.with { $0.r = 9 } }
+    desk.tell()
+    desk.clock.pass(1000)
+    desk.pages.ok()
+    XCTAssertEqual(desk.set?.r, 10)
+    XCTAssertEqual(try desk.log().r, 10)
+
+    let question = try Desk(asking)
+    _ = question.page
+    XCTAssertTrue(question.pages.crown(steps: 2, now: question.now))
+    try question.log()
+    XCTAssertTrue(question.asks)
+    question.rows = asking.map { $0.with { $0.r = 9 } }
+    question.tell()
+    XCTAssertTrue(question.asks)
+    question.clock.pass(1000)
+    question.pages.effort(8)
+    let sent = try XCTUnwrap(try question.said().sets.first)
+    XCTAssertEqual(sent.r, 10)
+    XCTAssertEqual(sent.rpe, 8)
   }
 
   // MARK: "Workout saved"
