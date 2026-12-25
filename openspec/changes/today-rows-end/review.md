@@ -16,3 +16,14 @@ Critic: goldfish-critic (a fresh reader with the plan and the code), 25 Dec 2026
 | 10 | SHOULD: money came in for a later day, and "Needs you" is silent | Limit, written in the "Other side" table: the row shows, and a confirmed online payment has its own alert (0075) |
 | 11 | SMALL: "Call later" on a request that another desk just answered | Repaired: `onlyIfOpen`, with the words that exist (D5) |
 | 12 | MUST: tests that cannot prove their scenario | Repaired: cases for no internet, the alert path, unread payments, "says paid", the day in "Needs you", late notes, "Losing the habit", 3 days. Not in the browser: the automatic birthday wish with the new words (rules: messageMarks.test.ts; the wish itself: r608-uat) |
+
+## Fresh code review, 25 Dec 2026, 22:47 IST (it read the code and ran nothing)
+
+| No | Find | Answer |
+| --- | --- | --- |
+| 1 | SERIOUS: money that comes in while the Decline box is open can be declined with no money question | Repaired: Decline reads the payments first, shows the money as it is now, and reads once more at "Yes, decline"; tested |
+| 2 | The made-up requests of the new browser test have no id, so no row shows | Repaired |
+| 3 | The ended trial of the test starts after its last day | Repaired: it starts on 14 October |
+| 4 | "Call later" on one person takes away the row that an alert opened for another | Repaired |
+| 5 | The bar can say that the person is away while money came in and the row stays | Repaired |
+| 6 | "Undo" in the test can come after 8 seconds on a slow machine | Repaired: tapped at once |

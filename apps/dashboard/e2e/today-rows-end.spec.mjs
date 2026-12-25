@@ -24,11 +24,11 @@ const kept = (server, id) => server.records.get(`enquiry:${id}`)?.d;
 function put(server, id, d) {
   server.version += 1;
   const at = NOW.getTime() - 48 * HOUR;
-  server.records.set(`enquiry:${id}`, { k: 'enquiry', id, x: false, ver: server.version, d: { gymId: server.gym.gymId, interest: '3 months', followUpOn: TODAY, status: 'open', memberId: null, source: null, createdAt: at, updatedAt: at, ...d } });
+  server.records.set(`enquiry:${id}`, { k: 'enquiry', id, x: false, ver: server.version, d: { id, gymId: server.gym.gymId, interest: '3 months', followUpOn: TODAY, status: 'open', memberId: null, source: null, createdAt: at, updatedAt: at, ...d } });
 }
 
 /** "Become a member", as the gym server keeps it (0077, 0081; a free trial: 0088). */
-function asksToJoin(server, id, name, phone, { followUpOn = TODAY, paid = false, trial = null } = {}) {
+function asksToJoin(server, id, name, phone, { followUpOn = TODAY, startsOn = TODAY, paid = false, trial = null } = {}) {
   const at = NOW.getTime() - 48 * HOUR;
   const plan = [...server.records.values()].find((x) => x.k === 'plan' && !x.x).id;
   const priceP = trial ? 0 : 150_000;
@@ -36,7 +36,7 @@ function asksToJoin(server, id, name, phone, { followUpOn = TODAY, paid = false,
     name, phone, interest: 'Joined online', followUpOn,
     selfJoin: {
       v: 1, name, gender: 'female', planId: trial ? '' : plan, planName: trial ? '' : 'Monthly', durationUnit: 'month', durationCount: 1,
-      priceP, joiningFeeP: 0, totalP: priceP, startsOn: TODAY, pay: 'desk', paid, phoneChecked: true, lang: 'en',
+      priceP, joiningFeeP: 0, totalP: priceP, startsOn, pay: 'desk', paid, phoneChecked: true, lang: 'en',
       consents: { adultAt: at, healthAt: at, wording: '2026-11-14' }, at, ...(trial ? { trial } : {}),
     },
   });
@@ -98,9 +98,7 @@ for (const [size, width, height] of SIZES) {
     await expect.poll(() => kept(server, 'join-neha').followUpOn).toBe('2026-10-20');
     await expect(row(page, 'join-ravi')).toHaveCount(1); // only hers
     await expect(page.getByTestId('needs-you-online-join')).toHaveText('1 online join request to review');
-    await shot(page, '3-moved');
-
-    await bar.getByRole('button', { name: 'Undo' }).click();
+    await bar.getByRole('button', { name: 'Undo' }).click(); // it stays 8 seconds
     await see(neha);
     await expect.poll(() => kept(server, 'join-neha').followUpOn).toBe(TODAY);
 
@@ -108,6 +106,7 @@ for (const [size, width, height] of SIZES) {
     await neha.getByRole('button', { name: 'Call Neha Singh later' }).click();
     await sheet(page, 'Call Neha Singh again').getByRole('button', { name: 'Tomorrow' }).click();
     await expect(neha).toHaveCount(0);
+    await shot(page, '3-moved');
     await settle(page);
     await clockTo(page, '2026-10-18T09:00:00+05:30');
     await see(neha, { timeout: 15_000 });
@@ -130,7 +129,7 @@ for (const [size, width, height] of SIZES) {
     const { server, box } = await gym(page, width, height);
     const later = '2026-10-25';
     asksToJoin(server, 'join-tina', 'Tina Shah', '+919000077001', { followUpOn: later, trial: { days: 3, endsOn: '2026-10-19', feeP: 0 } });
-    asksToJoin(server, 'join-over', 'Omkar Rao', '+919000077002', { trial: { days: 3, endsOn: '2026-10-16', feeP: 0 } });
+    asksToJoin(server, 'join-over', 'Omkar Rao', '+919000077002', { startsOn: '2026-10-14', trial: { days: 3, endsOn: '2026-10-16', feeP: 0 } });
     asksToJoin(server, 'join-paid', 'Pooja Nair', '+919000077003', { followUpOn: later, paid: true });
     asksToJoin(server, 'join-later', 'Leena Das', '+919000077004', { followUpOn: later });
     const alert = '0c9d1d2e-5790-4222-8333-000000000001';
@@ -167,7 +166,7 @@ for (const [size, width, height] of SIZES) {
     const later = '2026-10-25';
     asksToJoin(server, 'join-said', 'Pooja Nair', '+919000077003', { followUpOn: later });
     asksToJoin(server, 'join-later', 'Leena Das', '+919000077004', { followUpOn: later });
-    const pay = { down: true };
+    const pay = { down: true, joins: [] };
     const paid = {
       id: 'pr_aaaaaaaaaaaaaaaaaaaa', ref: 'join-said', kind: 'join', memberId: null, amountP: 150_000, label: 'Joining: Monthly', note: '', upiId: 'gym@okhdfc', payee: 'Gym', provider: null, providerName: null,
       testMode: false, url: null, status: 'open', failed: false, paidP: 0, method: null, paymentId: null, paidAt: null, late: false, receiptNo: null, recorded: false, createdAt: NOW.toISOString(), expiresAt: null, said: true,
@@ -176,7 +175,7 @@ for (const [size, width, height] of SIZES) {
       const path = new URL(route.request().url()).pathname.replace('/api/pay/', '');
       const json = (o, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
       if (path === 'desk') return json({ connectOn: false, testMode: false, canManage: true, providers: [], switches: { ready: true, app: true, web: true } });
-      if (path === 'joins') return pay.down ? json({ error: 'FAILED' }, 500) : json({ joins: [paid] });
+      if (path === 'joins') return pay.down ? json({ error: 'FAILED' }, 500) : json({ joins: pay.joins });
       return json(path === 'paid' ? { paid: [], shopPaid: [] } : { on: false, why: 'NOT_READY' });
     });
 
@@ -189,8 +188,27 @@ for (const [size, width, height] of SIZES) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await shot(page, '8-payments-not-read', card(page));
 
-    // They are read: the person who says that they paid stays, with "Approve"; the other one waits for her day.
+    // She taps "I have paid" while the box is open: "Yes, decline" says so and declines nobody.
     pay.down = false;
+    pay.joins = [];
+    await today(page);
+    await expect(row(page, 'join-said')).toHaveCount(0); // her day is later, and no money came in
+    await page.evaluate(() => (window.location.hash = '/enquiries'));
+    put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: TODAY });
+    await today(page);
+    await see(row(page, 'join-said').getByTestId('join-decline'), { timeout: 20_000 });
+    await row(page, 'join-said').getByTestId('join-decline').click();
+    const no = sheet(page, 'Decline Pooja’s request?');
+    await see(no);
+    pay.joins = [paid];
+    await no.getByRole('button', { name: 'Not a real request' }).click();
+    await no.getByTestId('r978-decline-confirm').click();
+    await see(no.getByText('Pooja has just paid online. Check the payment before you decline.'));
+    expect(kept(server, 'join-said').status).toBe('open');
+    await shot(page, '10-paid-while-open', no);
+    put(server, 'join-said', { ...kept(server, 'join-said'), followUpOn: later });
+
+    // They are read: the person who says that they paid stays, with "Approve"; the other one waits for her day.
     await today(page);
     await see(row(page, 'join-said').getByTestId('join-approve'), { timeout: 20_000 });
     await expect(row(page, 'join-said').getByTestId('join-later')).toHaveCount(0);

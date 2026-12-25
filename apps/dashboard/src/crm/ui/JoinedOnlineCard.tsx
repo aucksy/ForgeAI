@@ -42,7 +42,7 @@ import { useOffline } from './offlineContext';
 import { formIsOpen, type JoinToOpen } from './openRequest';
 import { closeJoinPays, DeclineFlow, PaidSummary, RequestSheet, sellAlsoAfterDesk } from './forms/MemberSheet';
 import { FollowUpSheet, MakeMemberFlow } from './screens/Enquiries';
-import { DECLINE_WORDS, isAlreadyDone, moneyToGiveBack } from '../logic/decline';
+import { DECLINE_WORDS, firstName, isAlreadyDone, moneyToGiveBack } from '../logic/decline';
 
 const EVERY_MS = 2 * 60_000;
 /** R-1124: after this long a form no longer opens by itself. */
@@ -109,7 +109,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
   // F592: were the join payments read? Until then nobody knows who paid.
   const [paysRead, setPaysRead] = useState<{ key: string; ok: boolean } | null>(null);
   const [later, setLater] = useState<Enquiry | null>(null);
-  const [declining, setDeclining] = useState<{ row: OnlineJoin; s: JoinPayState } | null>(null);
+  const [declining, setDeclining] = useState<OnlineJoin | null>(null);
   const [moved, setMoved] = useState<{ enquiry: Enquiry; to: string } | null>(null);
   // A request that an alert asks for shows whatever its day is, until the desk moves it to a later day here.
   const [sentAway, setSentAway] = useState<JoinToOpen | null>(null);
@@ -200,14 +200,18 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
     const timer = window.setTimeout(() => setMoved(null), UNDO_MS);
     return () => window.clearTimeout(timer);
   }, [moved]);
+  /** This gym may take online payments: the server says so, or it did not answer. */
+  const mayPay = key !== null && !(state !== null && !state.on && payStateKnown(state));
+  /** The money that came in for a request. On the page itself (`join.paid`), or a payment as it was read last. */
+  const moneyOf = ({ enquiry, join }: OnlineJoin, list: readonly JoinPay[]) => moneyToGiveBack(join, join.paid || join.trial ? { kind: 'desk' } : joinPayFor(enquiry.id, list));
   /**
    * "Call later" and "Decline" start only when it is known who paid: a person who paid must not leave the page as "not
-   * paid", and their open payment must be closed with a Decline. Read already: at once.
+   * paid". `fresh`: read again now (a Decline), because the last reading can be 2 minutes old.
    */
-  const whenPaysKnown = async (enquiry: Enquiry, go: (s: JoinPayState) => void) => {
+  const whenPaysKnown = async ({ enquiry, join }: OnlineJoin, fresh: boolean, go: () => void) => {
     setError(null);
     let known: readonly JoinPay[] = pays;
-    if (key && !payOk && !(state !== null && !state.on && payStateKnown(state))) {
+    if (mayPay && (fresh || !payOk)) {
       setBusy(enquiry.id);
       const got = await load();
       setBusy(null);
@@ -217,13 +221,20 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
       }
       known = got;
     }
-    const s = joinPayFor(enquiry.id, known);
-    if (canApprove(s) && selfJoinOf(enquiry)?.trial === undefined) return; // they paid: the row shows "Approve" now
-    go(s);
+    if (!join.paid && !join.trial && canApprove(joinPayFor(enquiry.id, known))) return; // they paid: the row shows "Approve" now
+    go();
+  };
+  /** At "Yes, decline": read once more, so money that came in while the box was open is never declined unseen. */
+  const beforeDecline = async (row: OnlineJoin, shown: boolean) => {
+    if (!mayPay) return;
+    const got = await load();
+    if (!got) throw new Error(t('Could not check their online payment. Check your internet and try again.'));
+    if (!shown && moneyOf(row, got)) throw new Error(t(DECLINE_WORDS.paidJustNow, { name: firstName(row.enquiry.name) }));
+    await closeJoinPays(key, row.enquiry, got);
   };
   const undoLater = async (m: { enquiry: Enquiry }) => {
     setMoved(null);
-    setSentAway(null);
+    if (show?.id === m.enquiry.id) setSentAway(null);
     setError(null);
     const was = m.enquiry.followUpOn;
     try {
@@ -362,7 +373,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                         variant="ghost"
                         needsInternet
                         disabled={busy !== null}
-                        onClick={() => void whenPaysKnown(enquiry, () => setLater(enquiry))}
+                        onClick={() => void whenPaysKnown(row, false, () => setLater(enquiry))}
                         data-testid="join-later"
                         ariaLabel={t('Call {name} later', { name: enquiry.name })}
                       >
@@ -374,7 +385,7 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
                       tone="danger"
                       needsInternet
                       disabled={busy !== null}
-                      onClick={() => void whenPaysKnown(enquiry, (known) => setDeclining({ row, s: join.paid || trial ? s : known }))}
+                      onClick={() => void whenPaysKnown(row, true, () => setDeclining(row))}
                       data-testid="join-decline"
                       ariaLabel={t('Decline {name}’s request', { name: enquiry.name })}
                     >
@@ -426,8 +437,10 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
           enquiry={later}
           note={t('Until that day, {name} is not on Today. The request stays in Enquiries.', { name: later.name })}
           onSaved={(to) => {
-            setMoved(to > crm.today ? { enquiry: later, to } : null);
-            if (to > crm.today) setSentAway(show);
+            // Money that came in while the box was open keeps the row on Today, so nothing says that it is away.
+            const away = to > crm.today && !canApprove(joinPayFor(later.id, pays));
+            setMoved(away ? { enquiry: later, to } : null);
+            if (away && show?.id === later.id) setSentAway(show);
           }}
           onlyIfOpen
           onClose={() => setLater(null)}
@@ -435,9 +448,9 @@ export function JoinedOnlineCard({ open = null, show = null }: { open?: JoinToOp
       ) : null}
       {declining ? (
         <DeclineFlow
-          enquiry={declining.row.enquiry}
-          money={moneyToGiveBack(declining.row.join, declining.s)}
-          beforeDecline={() => closeJoinPays(key, declining.row.enquiry, pays)}
+          enquiry={declining.enquiry}
+          money={moneyOf(declining, pays)}
+          beforeDecline={() => beforeDecline(declining, moneyOf(declining, pays) !== null)}
           onKeep={() => setDeclining(null)}
           onDone={() => {
             setDeclining(null);
