@@ -7,6 +7,11 @@
 appId: com.mettleup.app
 ---
 - launchApp
+# TF-402: the question "Open in MettleUp?" of the step before can still stand over the app, or come a moment later.
+- runFlow:
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week|^Profile$"
 # in-view: the first screen of a fresh install, or the tab bar (always on screen)
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week|^Profile$"
@@ -24,9 +29,11 @@ appId: com.mettleup.app
 # in-view: the card is the first thing on Home, above the fold even at the largest text
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: iOS can ask "Open in MettleUp?" many seconds after the link, so it is answered until the card shows.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Your workouts are not being backed up(, .*)?$"
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up(, .*)?$"
@@ -61,9 +68,11 @@ appId: com.mettleup.app
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - takeScreenshot: ios-r942-03-not-now-${TAG}
 - openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# TF-402: iOS can ask "Open in MettleUp?" many seconds after the link, so it is answered until the card shows.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Your workouts are not being backed up(, .*)?$"
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up(, .*)?$"
@@ -84,6 +93,8 @@ appId: com.mettleup.app
 - assertNotVisible: ".*Google account you used.*"
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
 - openLink: "mettleup://qa-backup?lost=0"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# No question may stay over the phone for the flow behind this one.
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "Backup and restore|^Profile$"

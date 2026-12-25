@@ -23,11 +23,9 @@ appId: com.mettleup.app
 # TF-402, TF-414: on a very slow Mac the first try gives up while the link opens. The iPhone question "Open in MettleUp?"
 # then stays over the app in the second try. This flow opens the link itself, so an old question is closed here.
 - runFlow:
-    when:
-      visible: "^Open in .MettleUp.\\?$"
-    commands:
-      # in-view: a box of the iPhone itself, over the app
-      - tapOn: "^Cancel$"
+    file: ios-sub-close-old-prompt.yaml
+    env:
+      WAIT: "^Skip$|Get stronger every week"
 # in-view: the first screen of a fresh install
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week"
