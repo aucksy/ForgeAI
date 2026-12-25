@@ -8,6 +8,9 @@ import os
 import json
 import time
 import sys
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1226,6 +1229,77 @@ class SweepRearm(unittest.TestCase):
             land.do_rebase(st, "m" * 40, lines, land_now=False)
         self.assertTrue(st["conflict"])
         self.assertIsNone(land.wait_reason("rebase", st))
+
+
+class JoinedBranch(unittest.TestCase):
+    """25 Dec 2026 (Mobile's find): a branch that joins two branches with a solved clash, then main moves by a paper."""
+
+    def setUp(self):
+        self.home = os.getcwd()
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.addCleanup(os.chdir, self.home)
+        self.run_git("init", "--quiet", "--bare", os.path.join(self.dir, "origin.git"))
+        self.run_git("init", "--quiet", "-b", "main", os.path.join(self.dir, "work"))
+        os.chdir(os.path.join(self.dir, "work"))
+        for k, v in (("user.name", "t"), ("user.email", "t@example.com"), ("core.autocrlf", "false")):
+            self.run_git("config", k, v)
+        self.run_git("remote", "add", "origin", os.path.join(self.dir, "origin.git"))
+        self.save("list.txt", "base\n", "start")
+        self.base = self.rev("HEAD")
+
+    def run_git(self, *a, ok=True):
+        p = subprocess.run(["git", *a], capture_output=True, text=True)
+        if ok and p.returncode:
+            raise AssertionError(f"git {a}: {p.stderr}")
+        return p.stdout.strip()
+
+    def rev(self, r):
+        return self.run_git("rev-parse", r)
+
+    def save(self, path, text, msg):
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        self.run_git("add", path)
+        self.run_git("commit", "--quiet", "-m", msg)
+
+    def branch(self, join):
+        self.run_git("checkout", "--quiet", "-b", "one", self.base)
+        self.save("list.txt", "one\n", "one")
+        if join:
+            self.run_git("checkout", "--quiet", "-b", "two", self.base)
+            self.save("list.txt", "two\n", "two")
+            self.run_git("checkout", "--quiet", "one")
+            self.run_git("merge", "two", ok=False)
+            self.save("list.txt", "one\ntwo\n", "both\n\nPhones-skip: a test")
+        head = self.rev("HEAD")
+        self.run_git("push", "--quiet", "origin", f"{head}:refs/heads/land/x")
+        self.run_git("checkout", "--quiet", "main")
+        self.save("paper.md", "a paper\n", "Fix-me list")
+        self.run_git("push", "--quiet", "origin", "main")
+        return head
+
+    def move(self, head):
+        st, lines = {"branch": "land/x", "head": head}, []
+        with mock.patch.object(land, "dispatch", lambda *a, **k: None):
+            land.do_rebase(st, self.rev("main"), lines, land_now=False)
+        return st, lines, self.run_git("ls-remote", "origin", "refs/heads/land/x").split()[0]
+
+    def test_a_branch_with_a_solved_clash_is_joined_with_main(self):
+        head = self.branch(join=True)
+        st, lines, there = self.move(head)
+        self.assertNotIn("conflict", st, lines)
+        self.assertEqual(self.run_git("show", f"{there}:list.txt"), "one\ntwo")
+        self.assertEqual(self.run_git("show", f"{there}:paper.md"), "a paper")
+        self.assertEqual(self.run_git("merge-base", there, "main"), self.rev("main"))
+        self.assertIn("Phones-skip: a test", self.run_git("log", "-1", "--format=%B", there))
+
+    def test_still_works_a_branch_with_no_join_is_rebased(self):
+        head = self.branch(join=False)
+        st, lines, there = self.move(head)
+        self.assertNotIn("conflict", st, lines)
+        self.assertEqual(self.run_git("rev-list", "--merges", f"main..{there}"), "")
+        self.assertEqual(self.run_git("rev-list", "--count", f"main..{there}"), "1")
 
 
 
