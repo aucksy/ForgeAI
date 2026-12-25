@@ -76,6 +76,21 @@ class MainActivity : ComponentActivity() {
   private var askAlerts by mutableStateOf(false)
   /** R-1171: the number on the question that shows ("2 of 3"), or null for one question ([WatchAsks.stepNow]). */
   private var askStep by mutableStateOf<String?>(null)
+
+  /** R-1274: what is off and was answered before; the page they opened again (null = none); what they put off in this opening. */
+  private var off by mutableStateOf<Set<WatchAsks.Offer>>(emptySet())
+  private var offered by mutableStateOf<WatchAsks.Offer?>(null)
+  private var later by mutableStateOf<Set<WatchAsks.Offer>>(emptySet())
+
+  /** That page says "Open settings": Android shows no box for it any more. */
+  private var offerSettings by mutableStateOf(false)
+
+  /** When the watch's own box was asked for (time since start-up). */
+  private var boxAt = 0L
+
+  /** Was a workout open before? true at the start, so an app that starts straight into a workout loses no touch. */
+  private var workoutWasOpen = true
+
   /**
    * R-1171: these questions may show now: no workout, the phone's stored items were read ([heldRead]), and 15 seconds
    * after the phone opened the app ([WatchAsks.wait]). Else one would flash up before the first set.
@@ -263,6 +278,7 @@ class MainActivity : ComponentActivity() {
     afterNotificationChange()
     // R-297: heart rate just allowed mid-workout: the health-type service may start now.
     if (hrAllowed) WorkoutLive.onScreenUp(this)
+    offerAnswered(hrAllowed)
   }
 
   private val askNotif = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -276,6 +292,7 @@ class MainActivity : ComponentActivity() {
     }
     answered(KEY_ASKED_NOTIF)
     afterNotificationChange()
+    offerAnswered(notificationsOn())
   }
 
   /** F378: any answer to the system question about steps is the answer: it never comes again. */
@@ -283,7 +300,9 @@ class MainActivity : ComponentActivity() {
     boxOpen = false
     if (!WatchAsks.isAnswer(result, hasStepsPermission())) return@registerForActivityResult
     stepsAllowed = hasStepsPermission()
+    prefs().edit().putBoolean("stepsBlocked", !stepsAllowed && !shouldShowRequestPermissionRationale(Manifest.permission.ACTIVITY_RECOGNITION)).apply()
     stepsAnswered()
+    offerAnswered(stepsAllowed)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -310,7 +329,10 @@ class MainActivity : ComponentActivity() {
     stepCount = StepCount(
       this,
       onSteps = { daySteps = it },
-      onCan = { stepsCan = it },
+      onCan = {
+        stepsCan = it
+        refreshOffers()
+      },
       onLost = ::onStepsLost,
     )
     // R-1171: a screen that Android builds again still has its first intent: nobody opened it by that link now.
@@ -389,7 +411,13 @@ class MainActivity : ComponentActivity() {
       // R-1171: nor after a locked workout, until one opens without the lock ([WatchState.Snapshot.lastLocked]).
       val calm = onScreen && !snap.workoutActive && !snap.locked && !snap.lastLocked
       // R-1171: a workout opened while he was in the watch's settings: that question is still to answer.
-      LaunchedEffect(snap.workoutActive) { if (snap.workoutActive) WatchAsks.dropSent(prefs()) }
+      LaunchedEffect(snap.workoutActive) {
+        if (snap.workoutActive) {
+          WatchAsks.dropSent(prefs())
+          offered = null
+          later = emptySet()
+        }
+      }
       // R-1171: the questions about heart rate and alerts ([askNow]). [frontAt]: onStart takes the question away itself,
       // and after a quick stop and start nothing else here has changed, so without it the question would not come back.
       LaunchedEffect(calm, heldRead, linkAt, frontAt) {
@@ -417,6 +445,27 @@ class MainActivity : ComponentActivity() {
         val wait = StepsRule.askAfter(calm, stepsAllowed, stepsCan, stepsAsked(), sinceLink) ?: return@LaunchedEffect
         delay(wait)
         askSteps = true
+      }
+      // R-1274: the calm page's one offer. Never beside a question that still comes by itself in this opening: then only its place is kept.
+      var stepsWaited by remember { mutableStateOf(false) }
+      LaunchedEffect(frontAt) {
+        stepsWaited = false
+        delay(WatchAsks.STEPS_WORD_MS)
+        stepsWaited = true
+      }
+      val offer = if (!calm || askHeartRate || askAlerts) null else WatchAsks.offer(off, later)
+      val offerReady = WatchAsks.offerReady(askNow, offer, asksHere || stepsAllowed || stepsAsked(), stepsCan, stepsWaited)
+      val openedOffer = offered.takeIf { calm }
+      // The page to draw: a first question, or the one that they opened again.
+      val hrPage = hrAsk || openedOffer == WatchAsks.Offer.HEART_RATE
+      val alertsPage = alertsAsk || openedOffer == WatchAsks.Offer.ALERTS || openedOffer == WatchAsks.Offer.ALARMS
+      val stepsPage = stepsAsk || openedOffer == WatchAsks.Offer.STEPS
+      val alarmOnly = if (openedOffer != null) openedOffer == WatchAsks.Offer.ALARMS else alertsAlarmOnly
+      LaunchedEffect(calm) {
+        if (!calm && !boxOpen) {
+          offered = null
+          later = emptySet()
+        }
       }
       // Round 4 (30 Nov 2026, code review): the screen learns the last number's age when it next redraws ([now]
       // ticks once a second bright, once a minute dim); this wakes it once the hold is over, so a number that
@@ -578,13 +627,22 @@ class MainActivity : ComponentActivity() {
       // tap meant for "Not now" must not press Done. The same when it comes: the second tap on the card or question
       // before it must not press "Not now", which is for ever. "Alarms & reminders" is a question of its own here.
       val question = ScreenSelector.select(
-        snap, hrAsk, alertsAsk, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = stepsAsk,
+        snap, hrPage, alertsPage, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = stepsPage,
       ).takeIf {
         it == WatchScreenKind.PERMISSION_HEART_RATE || it == WatchScreenKind.PERMISSION_ALERTS || it == WatchScreenKind.PERMISSION_STEPS
       }
       DisposableEffect(question, alertsAlarmOnly) {
         if (question != null) dropTouches()
         onDispose { if (question != null) dropTouches() }
+      }
+      // R-1274: the calm page's button stands where Done comes: for a moment after it goes, no new touch counts.
+      val offerShows = offerReady && openedOffer == null
+      DisposableEffect(offerShows) { onDispose { if (offerShows) dropTouches() } }
+      // The same when a workout opens, whatever page it takes the place of. Not when MettleUp starts with one open.
+      DisposableEffect(snap.workoutActive) {
+        if (snap.workoutActive && !workoutWasOpen) dropTouches()
+        workoutWasOpen = snap.workoutActive
+        onDispose { }
       }
       WatchScreen(
         snap,
@@ -600,15 +658,15 @@ class MainActivity : ComponentActivity() {
         now,
         // Round 5: the age on the start-up clock; reading [heartWake] here redraws this line when the hold ends.
         bpmAgeMs = heartNow.ageMs(maxOf(SystemClock.elapsedRealtime(), heartWake)),
-        askHeartRate = hrAsk,
-        askAlerts = alertsAsk,
-        alertsAlarmOnly = alertsAlarmOnly,
-        askStep = askStep,
+        askHeartRate = hrPage,
+        askAlerts = alertsPage,
+        alertsAlarmOnly = alarmOnly,
+        askStep = if (openedOffer != null) null else askStep,
         phoneConnected = phoneConnected,
-        onAllowHeartRate = ::allowHeartRate,
-        onSkipHeartRate = { answered(KEY_ASKED_HR) },
-        onAllowAlerts = ::allowNotifications,
-        onSkipAlerts = ::skipAlerts,
+        onAllowHeartRate = if (openedOffer != null) ::allowOffer else ::allowHeartRate,
+        onSkipHeartRate = if (openedOffer != null) ::skipOffer else { { answered(KEY_ASKED_HR) } },
+        onAllowAlerts = if (openedOffer != null) ::allowOffer else ::allowNotifications,
+        onSkipAlerts = if (openedOffer != null) ::skipOffer else ::skipAlerts,
         phoneAppMissing = phoneAppMissing,
         phoneAppRequest = phoneAppRequest,
         onGetPhoneApp = ::openPlayStoreOnPhone,
@@ -621,15 +679,19 @@ class MainActivity : ComponentActivity() {
           markNewsSeen()
           news = emptyList()
         },
-        askSteps = stepsAsk,
-        onAllowSteps = ::allowSteps,
-        onSkipSteps = ::stepsAnswered,
+        askSteps = stepsPage,
+        onAllowSteps = if (openedOffer != null) ::allowOffer else ::allowSteps,
+        onSkipSteps = if (openedOffer != null) ::skipOffer else ::stepsAnswered,
         steps = StepsRule.shown(qaSteps ?: daySteps, now, TimeZone.getDefault()),
         // Allowed, and the watch has not said that it cannot count: never "there is a number now", or the heart rate
         // would jump between the middle and the left.
         stepsCan = qaSteps != null || (stepsAllowed && stepsCan != false),
         // [now] can be a second old at a draw; the first second of the rest's bottom line needs the real time.
         wallClock = { System.currentTimeMillis() },
+        offer = offer,
+        offerReady = offerReady,
+        onOffer = { offer?.let(::openOffer) },
+        toSettings = openedOffer != null && offerSettings,
       )
     }
   }
@@ -830,6 +892,10 @@ class MainActivity : ComponentActivity() {
     // F378: at once, not with the next drawing: nothing counts for a screen that is gone.
     stepCount.stop()
     if (!boxOpen && WatchAsks.sentKey(prefs()) == null) asksHere = false
+    if (!boxOpen) {
+      offered = null
+      later = emptySet()
+    }
     val screenOn = try {
       (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
     } catch (e: Exception) {
@@ -961,8 +1027,9 @@ class MainActivity : ComponentActivity() {
     lastSnap = snap
     // R-873: "Not saved" goes once he logged that set on the phone; the set line knows when an exercise is new.
     logUi = LogFlow.named(LogFlow.movedOn(logUi, old, snap, System.currentTimeMillis()), snap)
-    // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row.
-    snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
+    // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row. R-1274: a number that
+    // they turned here stays, unless they typed another one on the phone.
+    snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row), LogMath.typedOnPhone(snap.row, it)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
     val offWristMs = if (offWristAt > 0L) SystemClock.elapsedRealtime() - offWristAt else 0L
     if (!SelfDim.countsChange(hrStatus, hrAllowed, offWristMs, heartLeft = askHeartRate)) return
@@ -1218,6 +1285,7 @@ class MainActivity : ComponentActivity() {
     alertsAlarmOnly = !notif && askAlerts
     askStep = WatchAsks.stepNow(prefs(), listOf(askHeartRate, notif, needExactAsk()).count { it })
     if (askHeartRate || askAlerts) asksHere = true
+    refreshOffers()
   }
 
   private fun needNotifAsk(): Boolean =
@@ -1234,6 +1302,80 @@ class MainActivity : ComponentActivity() {
     WatchAsks.answered(prefs(), KEY_ASKED_NOTIF, KEY_ASKED_EXACT)
     refreshAsks()
     Bridging.sync(this) // R-1171: refused, so the phone's countdown is copied from now on
+  }
+
+  /** R-1274: what the calm page may offer: off, its first question is answered (or Android never had one), and it does not rest. */
+  private fun refreshOffers() {
+    val now = mutableSetOf<WatchAsks.Offer>()
+    if (!notificationsOn() && !needNotifAsk()) now += WatchAsks.Offer.ALERTS
+    if (hasHeartPermission()) {
+      WatchAsks.forgetRest(prefs(), WatchAsks.Offer.HEART_RATE)
+    } else if (asked(KEY_ASKED_HR) && packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_HEART_RATE)) {
+      now += WatchAsks.Offer.HEART_RATE
+    }
+    if (!exactAllowed && !needExactAsk()) now += WatchAsks.Offer.ALARMS
+    if (hasStepsPermission()) {
+      WatchAsks.forgetRest(prefs(), WatchAsks.Offer.STEPS)
+    } else if (stepsAsked() && stepsCan != false) {
+      now += WatchAsks.Offer.STEPS // its question only ever came on a watch that can count, so its place is kept from the first drawing
+    }
+    if (offered?.let { it !in now } == true) offered = null // it is on now
+    off = now.filterNot { WatchAsks.offerRests(prefs(), it, System.currentTimeMillis()) }.toSet()
+  }
+
+  private fun openOffer(what: WatchAsks.Offer) {
+    offerSettings = WatchAsks.needsSettings(prefs(), what)
+    offered = what
+  }
+
+  /** "Not now" on that page, or "no" in the watch's own box: back to the calm page, with the next thing or none. Heart rate and steps rest from now on. */
+  private fun skipOffer() {
+    val what = offered ?: return
+    WatchAsks.startRest(prefs(), what, System.currentTimeMillis())
+    later = WatchAsks.putOff(later, what)
+    offered = null
+    refreshOffers()
+  }
+
+  private fun allowOffer() {
+    val what = offered ?: return
+    when {
+      offerSettings -> openOfferSettings(what)
+      what == WatchAsks.Offer.HEART_RATE -> requestAll(heartPermissions())
+      what == WatchAsks.Offer.STEPS -> allowSteps()
+      what == WatchAsks.Offer.ALERTS && askNotifications() -> Unit
+      else -> openOfferSettings(what)
+    }
+  }
+
+  /**
+   * The watch's own box answered ([WatchAsks.boxSaidNo]). With no "Not now" the page closes; when Android shows no box any more, the
+   * button stays, and its next tap shows the page with "Open settings" ([openOffer]).
+   */
+  private fun offerAnswered(on: Boolean) {
+    val what = offered ?: return
+    if (WatchAsks.boxSaidNo(prefs(), what, on, SystemClock.elapsedRealtime() - boxAt)) skipOffer() else offered = null
+  }
+
+  /** The switch of [what] in the watch's settings, else MettleUp's own page there. Nothing is saved: the watch itself says what is on. */
+  private fun openOfferSettings(what: WatchAsks.Offer) {
+    val app = Uri.parse("package:$packageName")
+    val page = when (what) {
+      WatchAsks.Offer.ALERTS -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+      WatchAsks.Offer.ALARMS -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app)
+      else -> null
+    }
+    for (i in listOfNotNull(page, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))) {
+      try {
+        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return
+      } catch (e: Exception) {
+        Log.w("ForgeWear", "settings for $what did not open", e)
+      }
+    }
+    // No such page on this watch: never a button that does nothing. It was no "Not now", so nothing rests.
+    later = WatchAsks.putOff(later, what)
+    offered = null
   }
 
   /**
@@ -1271,14 +1413,9 @@ class MainActivity : ComponentActivity() {
     try {
       Wearable.getNodeClient(this).connectedNodes
         .addOnSuccessListener { nodes ->
-          if (nodes.isEmpty()) {
-            emptyChecks += 1
-            if (emptyChecks >= 2) phoneConnected = false
-          } else {
-            emptyChecks = 0
-            phoneConnected = true
-            checkPhoneApp()
-          }
+          emptyChecks = PhoneApp.emptyInARow(emptyChecks, nodes.isNotEmpty())
+          phoneConnected = PhoneApp.connected(phoneConnected, emptyChecks)
+          if (nodes.isNotEmpty()) checkPhoneApp()
         }
         .addOnFailureListener { e -> Log.w("ForgeWear", "phone check failed", e) }
     } catch (e: Exception) {
@@ -1360,7 +1497,10 @@ class MainActivity : ComponentActivity() {
   private fun mayOpenBox(): Boolean {
     if (boxOpen) return false
     boxOpen = true
-    if (!WatchState.workoutOpen(this)) return true
+    if (!WatchState.workoutOpen(this)) {
+      boxAt = SystemClock.elapsedRealtime()
+      return true
+    }
     boxOpen = false
     return false
   }
@@ -1373,6 +1513,10 @@ class MainActivity : ComponentActivity() {
       boxOpen = false
       Log.w("ForgeWear", "permission request failed", e)
       answered(KEY_ASKED_HR)
+      if (offered != null) {
+        prefs().edit().putBoolean("hrBlocked", true).apply()
+        offered = null
+      }
     }
   }
 
@@ -1388,6 +1532,7 @@ class MainActivity : ComponentActivity() {
   private fun stepsAnswered() {
     if (!stepsAsked()) prefs().edit().putBoolean(KEY_ASKED_STEPS, true).apply()
     askSteps = false
+    refreshOffers()
   }
 
   /** A question comes or goes: no touch that begins in the next moment counts ([dispatchTouchEvent]). */
@@ -1404,6 +1549,10 @@ class MainActivity : ComponentActivity() {
       boxOpen = false
       Log.w("ForgeWear", "activity permission request failed", e)
       stepsAnswered()
+      if (offered != null) {
+        prefs().edit().putBoolean("stepsBlocked", true).apply()
+        offered = null
+      }
     }
   }
 
@@ -1411,6 +1560,7 @@ class MainActivity : ComponentActivity() {
   private fun onStepsLost() {
     stepsAllowed = false
     daySteps = null
+    refreshOffers()
   }
 
   /** The phone (its link, WearSync.openWatch) or [WorkoutStarted] opened this app: the workout can come a moment later. */
@@ -1467,21 +1617,25 @@ class MainActivity : ComponentActivity() {
     true
   }
 
+  /** Opens the watch's own box for notifications. false = it did not open; true also when no box may open now ([mayOpenBox]). */
+  private fun askNotifications(): Boolean {
+    if (!mayOpenBox()) return true
+    try {
+      askNotif.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+      return true
+    } catch (e: Exception) {
+      boxOpen = false
+      Log.w("ForgeWear", "notification request failed", e)
+      return false
+    }
+  }
+
   private fun allowNotifications() {
     if (!needNotifAsk()) {
       allowExactAlarms()
       return
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs().getBoolean("notifBlocked", false)) {
-      if (!mayOpenBox()) return
-      try {
-        askNotif.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
-        return
-      } catch (e: Exception) {
-        boxOpen = false
-        Log.w("ForgeWear", "notification request failed", e)
-      }
-    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs().getBoolean("notifBlocked", false) && askNotifications()) return
     try {
       startActivity(
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

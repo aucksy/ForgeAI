@@ -35,11 +35,11 @@ On the first set of an exercise the watch's one-time tip SHALL say first that th
 From Done until the phone answers, the set page SHALL show "Saving…" over the boxes when no rest runs. It SHALL stand in the line of "Previous workout …" or the tip, and no other part SHALL move.
 #### Scenario: Z7 Done with no rest after it
 - **WHEN** he taps Done on a set with no rest (a drop set, a superset, rest off), with the phone near, slow or away, bright or dim
-- **THEN** "Saving…" shows at once and Done is grey; then "Saved" takes its place, or "Not saved" shows after at most 10 seconds
+- **THEN** "Saving…" shows at once and Done is grey; then "Saved · Next set" takes its place, or "Not saved" shows after at most 10 seconds
 - **AND** when a rest follows, the rest shows at once as before, with no "Saving…"
 #### Scenario: still works: "Saved" after "Saving…"
 - **WHEN** the phone has taken the set and no rest comes
-- **THEN** "Saved" shows for 2 seconds, Done sleeps for the first second, and then the next set is there with its own line
+- **THEN** "Saved · Next set" shows for 2 seconds, Done sleeps for the first second, and then the next set is there with its own line
 
 ### Requirement: Done is always a button for a screen reader
 On the bright screen Done SHALL be read as a button with the name "Done", and as switched off while it is grey. A grey Done SHALL take no tap.
