@@ -1137,7 +1137,7 @@
       "who_sees": "the gym owner; Anthropic processes it",
       "why": "understand the request and get a change ready",
       "keep_for": "requests 400 days, then only the credit count; Anthropic: unknown, read the source link",
-      "how_deleted": "nightly clean-up after 400 days",
+      "how_deleted": "nightly clean-up after 400 days; the gym's limits and day counts on the web server go with the gym (R-1254)",
       "switch": "secret CLAUDE_ASSIST_KEY or CLAUDE_HELP_KEY",
       "live_or_test": "on when the key is set",
       "under18": "keep",
@@ -1392,8 +1392,8 @@
       "platform": "Android, iPhone, web, server",
       "who_sees": "the gym's staff; the payment company",
       "why": "the member pays the gym",
-      "keep_for": "unknown: no clean-up or delete in the code for these tables (D9)",
-      "how_deleted": "none found (D9)",
+      "keep_for": "while the gym uses MettleUp; no shorter time is set (D9)",
+      "how_deleted": "with the gym: HQ's gym delete (R-1254)",
       "switch": "Worker vars PAY_LIVE (off = test mode), JOIN_PAY, PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE; the gym connects a company",
       "live_or_test": "test",
       "under18": "keep",
@@ -1410,12 +1410,12 @@
       "id": "mettleup-billing",
       "what": "A gym paying MettleUp: the plan, amount, date, the UPI or bank reference the owner sends, online checkouts and receipts, plan changes and reminders; MettleUp's own payee details",
       "from": "admin app; HQ",
-      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details); the payment company for online checkouts",
+      "to": "gym server (mettleup_payments, gym_payment_ledger, gym_checkouts, gym_receipts, platform_payment_details, hq_deleted_gym_payments); the payment company for online checkouts",
       "platform": "web, server",
       "who_sees": "the gym owner; MettleUp",
       "why": "MettleUp's own billing and tax records",
-      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found",
-      "how_deleted": "none found",
+      "keep_for": "as long as tax law requires (the notice); unknown in code: no clean-up found; a copy without the payer's name field stays when the gym is deleted (R-1254)",
+      "how_deleted": "with the gym; the copy kept for tax: by hand, when the tax adviser says so",
       "switch": "online checkout: HQ var BILLING 'test' (off by default; no live mode in the code)",
       "live_or_test": "test",
       "under18": "not_collected",
@@ -1425,7 +1425,7 @@
       "code": {
         "hosts": ["api.razorpay.com", "sandbox.cashfree.com"],
         "in": ["deploy/hq/billing.js"],
-        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.platform_payment_details"]
+        "tables": ["supabase:public.mettleup_payments", "supabase:public.gym_payment_ledger", "supabase:public.gym_checkouts", "supabase:public.gym_receipts", "supabase:public.hq_deleted_gym_payments", "supabase:public.platform_payment_details"]
       }
     },
     {
