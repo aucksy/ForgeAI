@@ -1116,6 +1116,28 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // desk-choices-reach-each-device (R-1211), part 2: waits for 0205 and its own panel deploy. Words: the plan's.
+    id: 'pending-pop-ups-when-it-counts',
+    lines: [
+      {
+        text: 'When you correct a diet or workout plan several times within 30 minutes, members now get one pop-up about it, not one for each correction.',
+      },
+      { text: 'If you put a shop order back and mark it ready again later, the member now gets a new pop-up.' },
+      { text: 'Workout report: the member’s page now says if the member cannot see your question in the app, and what to do.' },
+    ],
+  },
+  {
+    // desk-small-3 (R-1210): moves to ADMIN_NEWS in the commit of the panel deploy that ships it. Words: the plan's.
+    id: 'pending-members-list-first',
+    lines: [
+      {
+        text: 'Import from Excel: if your file also has a sheet with enquiries, your list of members now opens first.',
+        go: { label: 'Open Import from Excel', path: '/members/import' },
+      },
+      { text: 'Add member: if a detail was not saved, the form now says which one.' },
+    ],
+  },
+  {
     // R-1181 (F484, openspec/changes/receipt-link-on-whatsapp): moves to ADMIN_NEWS in the commit of the panel deploy that
     // ships it, AFTER migration 0177 is live. Words: member-words, the plan's text in two lines (at most 220 letters each).
     id: 'pending-receipt-link',

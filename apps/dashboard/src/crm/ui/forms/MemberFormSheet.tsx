@@ -40,7 +40,7 @@ import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectFie
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
-import { formTitle, hasRealName, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { detailNames, formTitle, hasRealName, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
 import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
@@ -232,6 +232,8 @@ export function MemberFormSheet({
   /** Added, but the photo did not save, or the plan waits on this device: the sheet stays open to say so, with one
    * "Done" button (no second press, no Decline). */
   const [addedNoPhoto, setAddedNoPhoto] = useState<Member | null>(null);
+  /** R-1210: that button opens the member's page (a photo or a detail is missing there), so it says so. */
+  const [pageNext, setPageNext] = useState(false);
   useEffect(() => {
     if (!photo) return;
     const url = photo.url;
@@ -317,7 +319,8 @@ export function MemberFormSheet({
       passCompany: pass ? normalizePassCompany(passCompany) : null,
       allBranches: canSetBranches && allBranches,
     });
-    return ok && !left ? null : t(ONE_FORM_WORDS.detailsNotSaved, { name: member.fullName });
+    const missing = [...(ok ? [] : Object.keys(patch)), ...left];
+    return missing.length === 0 ? null : t(ONE_FORM_WORDS.detailsNotSaved, { name: member.fullName, details: detailNames(missing) });
   };
 
   const save = async () => {
@@ -447,6 +450,7 @@ export function MemberFormSheet({
         if (notSaved) {
           setAddedNoPhoto(done.member);
           setFormError(notSaved);
+          setPageNext(true);
           return;
         }
       }
@@ -455,6 +459,7 @@ export function MemberFormSheet({
         if (missing) {
           setAddedNoPhoto(done.member);
           setFormError(missing);
+          setPageNext(true);
           return;
         }
       }
@@ -914,7 +919,7 @@ export function MemberFormSheet({
       steps
       footer={
         addedNoPhoto ? (
-          <Button onClick={close} data-testid="member-form-photo-done">{FORM_PHOTO_WORDS.done}</Button>
+          <Button onClick={close} data-testid="member-form-photo-done">{pageNext ? t('Open their page') : FORM_PHOTO_WORDS.done}</Button>
         ) : asking ? (
           <Button variant="ghost" onClick={onClose} data-testid="member-form-close">
             {t('Cancel')}

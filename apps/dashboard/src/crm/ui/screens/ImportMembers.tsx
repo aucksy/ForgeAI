@@ -69,7 +69,7 @@ import type { CrmData, CrmSnapshot } from '../../data/adapter';
 import type { DurationUnit, Member } from '../../types';
 import { previewImportMoney } from '../../data/importPreview';
 import { pastImports, planUndo } from '../../logic/undoImport';
-import { bestSheet, readSheets, usableSheets, type SheetRows } from '../../logic/sheets';
+import { bestSheet, offerNext, readSheets, sheetKind, usableSheets, type SheetRows } from '../../logic/sheets';
 import { formatINR } from '../../logic/money';
 import { PartNotLoadedError, UPDATE_WORDS, checkForUpdate } from '../../logic/panelUpdate';
 import { t } from '../../lang/lang';
@@ -542,7 +542,10 @@ export function ImportMembersScreen() {
     setStage('done');
   };
 
-  const nextSheet = file ? file.sheets.findIndex((_, i) => i !== file.sheet && !importedSheets.includes(i)) : -1;
+  // Only the last screen offers it, so the numbers of big sheets are not counted at every tap before.
+  const nextSheet = file && stage === 'done' ? file.sheets.findIndex((sh, i) => i !== file.sheet && !importedSheets.includes(i) && offerNext(sh)) : -1;
+  /** R-1210: the open sheet is a list of people who are not members, by its name. */
+  const otherList = file !== null && sheetKind(file.sheets[file.sheet]?.name ?? '') === 'outside';
 
   const startOver = () => {
     setFile(null);
@@ -636,8 +639,13 @@ export function ImportMembersScreen() {
           <Card style={{ marginBottom: space.lg }}>
             <SectionTitle>Which column is which</SectionTitle>
             <p style={muted}>
-              {`${file.name}${file.sheets.length > 1 ? `, sheet "${file.sheets[file.sheet]?.name ?? ''}"${file.auto ? ' (it looks most like a member list)' : ''}` : ''}. We matched them from the column names and what is in them. Change any that are wrong.`}
+              {`${file.name}${file.sheets.length > 1 ? `, sheet "${file.sheets[file.sheet]?.name ?? ''}"${file.auto && !otherList ? ' (it looks most like a member list)' : ''}` : ''}. We matched them from the column names and what is in them. Change any that are wrong.`}
             </p>
+            {otherList && (
+              <p role="note" data-testid="import-other-list" style={{ ...muted, color: color.warning, marginTop: space.sm }}>
+                {t('This sheet looks like another list, not your members. Everybody you add from it becomes a member.')}
+              </p>
+            )}
             {file.sheets.length > 1 && (
               <SelectField
                 label="Sheet"

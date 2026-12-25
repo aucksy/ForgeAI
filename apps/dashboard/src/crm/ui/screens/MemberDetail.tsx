@@ -560,6 +560,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                   {/* R-1186: the next plan is booked, after any gap; the last day above stays true. */}
                   {view.renewsOn && ` · renewed, starts ${formatDay(view.renewsOn)}`}
                 </>
+              ) : view.state === 'cancelled' ? (
+                t('Their plan was cancelled. They have no plan now.')
               ) : (
                 'No membership yet.'
               )}
@@ -589,7 +591,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       <Grid min={150}>
         <StatTile
           label="Dues"
-          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : '—'}
+          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : passCompany ? '—' : formatINR(0)}
           tone={view.dueNowP > 0 ? 'warn' : undefined}
           sub={
             view.dueNowP > 0
