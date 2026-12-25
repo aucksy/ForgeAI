@@ -52,7 +52,12 @@
     "docs/system-map/LENS-GRID.json",
     "docs/designs/R-1065.md",
     "docs/designs/R-1065-board.html",
-    "docs/changes/R-1065.json"
+    "docs/changes/R-1065.json",
+    "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
+    "apps/dashboard/src/crm/logic/gymExport.ts",
+    "apps/dashboard/src/crm/logic/importSave.ts",
+    "apps/dashboard/e2e/import.spec.mjs",
+    "apps/dashboard/e2e/r1065-import-dues-uat.spec.mjs"
   ],
   "screens": [
     "Import members: review page, Plans and payments card (owner)"
@@ -87,16 +92,16 @@
       }
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": "OPEN AGAIN: revisions 3 and 4 changed the money rules; a fresh critic reads them on 25 Dec 2026. Revision 1 review: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), fresh helpers, 15 Dec 2026. Every A and B fixed in plan revision 2 (docs/designs/R-1065.md section 14); C to later cards (C11 imported receipts sendable, C12 two older import findings, C14 plans before records began, C15 reminders flood after No). Round 1 found money, so the build gets the fresh-eyes code review at G5."
+      "done": true,
+      "evidence": "Two reviews. Revision 1, 15 Dec 2026: goldfish-critic (9 A, 4 B, 2 C) and goldfish-promises (4 A, 6 B, 2 C), all repaired in revision 2 (plan section 14). Revision 4, 25 Dec 2026: a fresh goldfish-critic with the code (2 A, 11 B, 2 C), all repaired in revision 5 (plan section 16), which wins over older lines."
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/importDues.test.ts, commit 933dbca31, written before the build: 24 tests, 14 red on the old code (25 Dec 2026), all green after. Expected values changed on purpose: importPreview.test.ts two results (more fields; Ravi's 1,500 is now said), businessGrowth.test.ts March 2000 -> 0, e2e import.spec.mjs J18 (Collected 0, dues sentence). businessGrowth 'first months against latest months' keeps its value: only its fixture now marks receipts before the gym's start as imported.",
       "checks": {
-        "examples": "",
-        "item_kinds": "",
-        "platform_sides": ""
+        "examples": "importDues.test.ts and e2e r1065-import-dues-uat.spec.mjs (4 members, 17 Oct 2026): Yes = marked paid 10,500, dues 0; No = dues 7,500 for 2 members, booked 1,500, the plan ended in June owes 0.",
+        "item_kinds": "running, booked, ended 30 days ago (owes), ended earlier (not chased), paid 0 typed, balance typed, unreadable word, yes/no cell, two rows of one plan, an existing plan raised by a later file, no answer given.",
+        "platform_sides": "n/a: admin panel web page only"
       }
     },
     "G4_build": {
@@ -147,6 +152,13 @@
       "A": 13,
       "B": 10,
       "C": 4
+    },
+    {
+      "at": "2026-12-25",
+      "gate": "G2_goldfish",
+      "A": 2,
+      "B": 11,
+      "C": 2
     }
   ]
 }
