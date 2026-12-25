@@ -117,4 +117,36 @@ class ClearWatchTest {
     assertEquals("the \"forget\" still names the number of the erase", upTo, toWatch("/forge/clear").getLong("upTo"))
     assertTrue("the workout gets a higher one", WearLink.next(ctx).seq > upTo)
   }
+
+  /** The app was closed and starts again: its memory is empty, its storage is not. */
+  private fun aFreshStart(): WearOutbox {
+    val sync = WearSync::class.java
+    val box = sync.getDeclaredField("outbox").apply { isAccessible = true }.get(null) as WearOutbox
+    for (name in listOf("latest", "inFlight")) {
+      (WearOutbox::class.java.getDeclaredField(name).apply { isAccessible = true }.get(box) as MutableMap<*, *>).clear()
+    }
+    sync.getDeclaredField("restored").apply { isAccessible = true }.setBoolean(null, false)
+    return box
+  }
+
+  /** E7: nothing could be sent for 7 hours. The next start of the app sends the "forget", and no state that is too old. */
+  @Test
+  fun aForgetOfSevenHoursAgoGoesAtTheNextStartOfTheApp() {
+    aWorkoutWithARest(System.currentTimeMillis() - 600_000L)
+    WearSync.clearWatch(ctx)
+    val upTo = toWatch("/forge/clear").getLong("upTo")
+    val p = ctx.getSharedPreferences("forgeai_wear_sync", Context.MODE_PRIVATE)
+    val saved = JSONObject(p.getString("outbox", null)!!)
+    assertTrue("the rest and the workout waited too", saved.getJSONObject("items").run { has("/forge/rest") && has("/forge/workout") })
+    p.edit().putString("outbox", saved.put("at", System.currentTimeMillis() - 7L * 3_600_000L).toString()).commit()
+    val box = aFreshStart()
+
+    // What ForgeRestModule calls when the app starts.
+    WearSync.probeWatch(ctx)
+
+    val due = box.takeDue()
+    due.forEach { box.failed(it) }
+    assertEquals("only the \"forget\" goes", listOf("/forge/clear"), due.map { it.path })
+    assertEquals("with the number of the erase", upTo, due.single().values["upTo"])
+  }
 }

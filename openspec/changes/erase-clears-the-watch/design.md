@@ -261,7 +261,7 @@ Made by reading the files named here. The main chat ran the impact scan on 25 De
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| `erase` in the onboarding store | "Erase all data", "Start over on this phone", "Delete my account" on that page; "Try again" | still works: the other erase steps ("Erase all data"; "Start over on this phone"; "Delete my account" on that page; "Try again") | onboardingStore.test.ts (the only file that runs the store's `erase()`) |
+| `erase` in the onboarding store | "Erase all data", "Start over on this phone", "Delete my account" on that page; "Try again"; the erase link on the sign-in page of a phone with old workouts (SignFirst.tsx) | still works: the other erase steps ("Erase all data"; "Start over on this phone"; "Delete my account" on that page; "Try again") | onboardingStore.test.ts (the only file that runs the store's `erase()`) |
 | `retryEraseLeft` | The next start after an erase that left something | still works: the other erase steps | eraseQuietRetry, eraseLeftBehind |
 | `resetInMemoryState` | Loading the demo, finishing the welcome (they get no "forget") | still works: the other erase steps (Loading the demo and finishing the welcome run the same reset and send no "forget") | onboardingStore.test.ts, demoSandbox.test.ts |
 | `WearOutbox.restore` | Each state that waits for the watch over a restart of the app | still works: a normal workout after an erase (each state that waits for the watch over a restart of the app is taken back for 6 hours, as today) | WearWireTest, the outbox cases |
