@@ -1,0 +1,316 @@
+/**
+ * R-1065: importing a member file never makes up dues. A price with nothing in a paid or balance
+ * column is not "paid nothing": the owner answers for those members, the review page shows the dues
+ * before Add, and money an import records is never "collected". Every name and number is invented.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { answerAsk } from '../../src/crm/assistant/answer';
+import { branchSummary } from '../../src/crm/branches/logic';
+import type { ImportTermItem } from '../../src/crm/data/adapter';
+import { CloudCrmData, IMPORT_TERMS_BATCH, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
+import { previewImportMoney } from '../../src/crm/data/importPreview';
+import { emptySnapshot, LocalCrmData, memoryStore, settlePriceOnly } from '../../src/crm/data/local';
+import { countedTerms, monthRow } from '../../src/crm/logic/businessGrowth';
+import { buildLedger, collectionSummary, RECEIPT_EXPORT_HEADERS, receiptExportRow } from '../../src/crm/logic/collections';
+import { monthSummary } from '../../src/crm/logic/expenses';
+import { collectedOn } from '../../src/crm/logic/homeTiles';
+import { guessColumns, planImport } from '../../src/crm/logic/importMembers';
+import type { PriceOnlyAnswer } from '../../src/crm/logic/importTerms';
+import { dueNowForMember, unpaidForMembership } from '../../src/crm/logic/membership';
+import { weekNumbers } from '../../src/crm/logic/weekSummary';
+import type { Payment } from '../../src/crm/types';
+import { answerData, fixtureGym } from './assistant/gym';
+import { makeMember, makeMembership, makePayment } from './fixtures';
+
+const TODAY = '2026-10-15';
+const HEAD = ['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till', 'Plan price'];
+const RUNNING = ['01/10/2026', '31/10/2026'];
+
+const planOf = (rows: string[][]) => planImport(rows, 0, guessColumns(rows[0]!), [], TODAY);
+
+function itemsOf(rows: string[][], answer?: PriceOnlyAnswer) {
+  const plan = planOf(rows);
+  const adds = plan.rows.filter((r) => r.status === 'add' && r.draft).map((r) => r.draft!);
+  const items: ImportTermItem[] = plan.rows
+    .filter((r) => r.term && r.draft)
+    .map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: answer } }));
+  return { adds, items };
+}
+
+const newDb = () => new LocalCrmData({ store: memoryStore(), today: () => TODAY, seed: () => emptySnapshot(1, 'Gym') });
+
+async function importInto(db: LocalCrmData, rows: string[][], answer: PriceOnlyAnswer, importId = 'imp') {
+  const { adds, items } = itemsOf(rows, answer);
+  const here = new Set((await db.load()).members.map((m) => m.phone));
+  await db.createMembers(adds.filter((d) => !here.has(d.phone)).map((d) => ({ ...d, importId })));
+  await db.importTerms(items, importId);
+  return db.load();
+}
+
+describe('which rows are "a price, and nothing about paying"', () => {
+  const read = (head: string, cell: string) =>
+    planOf([[...HEAD, head], ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '1500', cell]]).rows[0]!.term!;
+
+  it('a file with no paid column, and a truly blank paid, balance or yes / no cell', () => {
+    const none = planOf([HEAD, ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '1500']]).rows[0]!.term!;
+    expect(none.priceOnly).toBe(true);
+    for (const head of ['Amount paid', 'Balance', 'Paid']) expect([head, read(head, '  ').priceOnly]).toEqual([head, true]);
+  });
+
+  it('"Pending", "Baki", "-", "No", a 0 and a balance of 0 are facts, never a blank', () => {
+    for (const [head, cell] of [
+      ['Amount paid', 'Pending'],
+      ['Amount paid', 'Baki'],
+      ['Amount paid', '-'],
+      ['Amount paid', '0'],
+      ['Amount paid', '500'],
+      ['Balance', 'Nil'],
+      ['Balance', '0'],
+      ['Balance', '700'],
+      ['Paid', 'No'],
+      ['Paid', 'Yes'],
+      ['Paid', 'maybe'],
+    ] as const) {
+      expect([head, cell, !!read(head, cell).priceOnly]).toEqual([head, cell, false]);
+    }
+  });
+
+  it('a row with no price is never asked about', () => {
+    const t = planOf([HEAD, ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '']]).rows[0]!.term!;
+    expect(!!t.priceOnly).toBe(false);
+  });
+});
+
+describe('what the answer saves', () => {
+  const one = (start: string, end: string) => [HEAD, ['Ravi Kumar', '9829050001', 'Monthly', start, end, '1500']];
+
+  it('Yes: one receipt for the price, marked as an import, and nothing owed', async () => {
+    const s = await importInto(newDb(), one('01/10/2026', '31/10/2026'), 'paid');
+    expect(s.payments.map((p) => [p.amountP, p.note, p.importId, p.paidOn, p.method])).toEqual([
+      [150000, 'Imported: marked paid at import', 'imp', '2026-10-01', 'other'],
+    ]);
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(0);
+  });
+
+  it('Yes: a plan that starts next month is paid today at the latest', async () => {
+    const s = await importInto(newDb(), one('01/11/2026', '30/11/2026'), 'paid');
+    expect(s.payments.map((p) => p.paidOn)).toEqual([TODAY]);
+  });
+
+  it('No: a running plan owes its price, with no receipt', async () => {
+    const s = await importInto(newDb(), one('01/10/2026', '31/10/2026'), 'owe');
+    expect(s.payments).toEqual([]);
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(150000);
+  });
+
+  it('No: ended 30 days ago still owes; ended 31 days ago is history, with no due and no receipt', async () => {
+    const recent = await importInto(newDb(), one('16/08/2026', '15/09/2026'), 'owe');
+    expect(unpaidForMembership(recent.memberships[0]!, recent.payments)).toBe(150000);
+    const old = await importInto(newDb(), one('15/08/2026', '14/09/2026'), 'owe');
+    expect(old.payments).toEqual([]);
+    expect(unpaidForMembership(old.memberships[0]!, old.payments)).toBe(0);
+    expect(old.memberships[0]!.notes).toMatch(/not chased/i);
+    expect(old.memberships[0]!.notes).toContain('₹1,500');
+    // A renewal still starts from the file's price.
+    expect(old.plans.map((p) => p.priceP)).toEqual([150000]);
+  });
+
+  it('a balance in the file is a real due, however old the plan', async () => {
+    const rows = [[...HEAD, 'Balance'], ['Ravi Kumar', '9829050001', 'Monthly', '01/01/2026', '31/01/2026', '1500', '700']];
+    const s = await importInto(newDb(), rows, 'owe');
+    expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(70000);
+  });
+
+  it('a plan with money on another row is decided as a whole: a part payment is never wiped', async () => {
+    const pay = ['Ravi Kumar', '9829050001', 'Quarterly', '01/08/2026', '31/10/2026', '6000', '2000'];
+    const blank = [...pay.slice(0, 6), ''];
+    for (const lines of [[blank, pay], [pay, blank]]) {
+      const s = await importInto(newDb(), [[...HEAD, 'Amount paid'], ...lines], 'paid');
+      expect(s.payments.map((p) => p.amountP)).toEqual([200000]);
+      expect(unpaidForMembership(s.memberships[0]!, s.payments)).toBe(400000);
+    }
+  });
+
+  it('never answers for a plan already in the gym, and the same file twice adds nothing', async () => {
+    const db = newDb();
+    const first = await importInto(db, one('01/10/2026', '31/10/2026'), 'owe');
+    const again = await importInto(db, one('01/10/2026', '31/10/2026'), 'paid', 'imp-2');
+    expect([again.memberships.length, again.payments.length]).toEqual([1, 0]);
+    expect(unpaidForMembership(again.memberships[0]!, again.payments)).toBe(unpaidForMembership(first.memberships[0]!, first.payments));
+  });
+
+  it('a payments file after "Yes" adds no second money', async () => {
+    const db = newDb();
+    await importInto(db, one('01/10/2026', '31/10/2026'), 'paid');
+    const later = [['Name', 'Mobile', 'Plan', 'Plan start', 'Valid till', 'Amount paid', 'Payment date'], ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '500', '05/10/2026']];
+    const s = await importInto(db, later, 'paid', 'imp-2');
+    expect([s.payments.map((p) => p.amountP), s.memberships.map((m) => m.priceP)]).toEqual([[150000], [150000]]);
+  });
+
+  it('a payments file after "No" never brings an old plan\'s due back, unless it gives a balance', async () => {
+    const head = [...HEAD, 'Amount paid', 'Payment date', 'Balance'];
+    const pay = ['Ravi Kumar', '9829050001', 'Monthly', '01/01/2026', '31/01/2026', '1500', '500', '05/01/2026'];
+    for (const [balance, owed] of [['', 0], ['1000', 100000]] as const) {
+      const db = newDb();
+      await importInto(db, one('01/01/2026', '31/01/2026'), 'owe');
+      const s = await importInto(db, [head, [...pay, balance]], 'owe', 'imp-2');
+      expect(s.payments.map((p) => p.amountP)).toEqual([50000]);
+      expect([balance, unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([balance, owed]);
+    }
+  });
+
+  it('another row of the plan that says "No", 0, "Pending" or a balance stops the "Yes"', async () => {
+    const row = ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '1500'];
+    for (const [head, cell] of [['Paid', 'No'], ['Amount paid', '0'], ['Amount paid', 'Pending'], ['Balance', '1500']] as const) {
+      const s = await importInto(newDb(), [[...HEAD, head], [...row, ''], [...row, cell]], 'paid');
+      expect([head, cell, unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([head, cell, 150000]);
+    }
+  });
+
+  it('with no answer a price-only row keeps its due: it is never treated as paid', async () => {
+    const db = newDb();
+    const { adds, items } = itemsOf(one('01/10/2026', '31/10/2026'));
+    await db.createMembers(adds);
+    await db.importTerms(items, 'imp');
+    const s = await db.load();
+    expect([s.payments.length, unpaidForMembership(s.memberships[0]!, s.payments)]).toEqual([0, 150000]);
+  });
+});
+
+/** crm_pull / crm_push with the server's rules (as in auditC7.test.ts). */
+class FakeServer implements CrmCloudApi {
+  version = 0;
+  rows = new Map<string, { r: CrmRecord; v: number }>();
+  async pull(_key: string, since: number): Promise<PullResult> {
+    const records = [...this.rows.values()].filter((x) => x.v > since).sort((a, b) => a.v - b.v).map((x) => x.r);
+    return { version: this.version, gym: { gymId: 'g1', name: 'Gym', joinCode: 'ABC123', createdAt: 1 }, records: JSON.parse(JSON.stringify(records)) };
+  }
+  async push(_key: string, base: number, records: CrmRecord[]): Promise<number> {
+    if (base !== this.version) throw new Error('STALE');
+    this.version += 1;
+    for (const r of records) this.rows.set(`${r.k}:${r.id}`, { r: JSON.parse(JSON.stringify(r)), v: this.version });
+    return this.version;
+  }
+}
+
+describe('a file saved in parts', () => {
+  it("a plan's price row and paid row in two parts save the same as in one go", async () => {
+    const rows = [[...HEAD, 'Amount paid']];
+    rows.push(['Ravi Kumar', '9829050001', 'Quarterly', '01/08/2026', '31/10/2026', '6000', '']);
+    for (let i = 0; i < IMPORT_TERMS_BATCH; i += 1) {
+      rows.push([`Member ${String.fromCharCode(65 + (i % 26))}`, `98291${String(i).padStart(5, '0')}`, 'Monthly', ...RUNNING, '1500', '1500']);
+    }
+    rows.push(['Ravi Kumar', '9829050001', 'Quarterly', '01/08/2026', '31/10/2026', '6000', '2000']);
+    const { adds, items } = itemsOf(rows, 'paid');
+    expect(items.length).toBe(IMPORT_TERMS_BATCH + 2);
+    const cloud = new CloudCrmData('k', new FakeServer());
+    await cloud.createMembers(adds.map((d) => ({ ...d, importId: 'imp' })));
+    await cloud.importTerms(items, 'imp');
+    const s = await cloud.load();
+    const ravi = s.members.find((m) => m.phone.endsWith('9829050001'))!;
+    expect(s.payments.filter((p) => p.memberId === ravi.id).map((p) => p.amountP)).toEqual([200000]);
+  });
+
+  it('the whole-plan check only ever clears, so running it twice changes nothing', () => {
+    const pay = ['Ravi Kumar', '9829050001', 'Quarterly', '01/08/2026', '31/10/2026', '6000', '2000'];
+    const other = ['Sita Devi', '9829050002', 'Monthly', ...RUNNING, '1500', ''];
+    const { items } = itemsOf([[...HEAD, 'Amount paid'], [...pay.slice(0, 6), ''], pay, other], 'paid');
+    const once = settlePriceOnly(items);
+    expect(once.map((x) => !!x.term.priceOnly)).toEqual([false, false, true]);
+    expect(settlePriceOnly(once)).toEqual(once);
+  });
+});
+
+describe('the review page says the dues before Add', () => {
+  const SHEET = [
+    [...HEAD, 'Amount paid'],
+    ['Ravi Kumar', '9829050001', 'Monthly', ...RUNNING, '1500', ''],
+    ['Sita Devi', '9829050002', 'Monthly', ...RUNNING, '1500', '1000'],
+    ['Mohan Lal', '9829050003', 'Monthly', '01/11/2026', '30/11/2026', '1500', ''],
+    ['Geeta Rani', '9829050004', 'Monthly', '01/01/2026', '31/01/2026', '1500', ''],
+  ];
+
+  it.each(['paid', 'owe'] as const)('answer "%s": every number is what the import then saves', async (answer) => {
+    const { adds, items } = itemsOf(SHEET, answer);
+    const shown = (await previewImportMoney(emptySnapshot(1, 'Gym'), adds, items, TODAY))!;
+    const s = await importInto(newDb(), SHEET, answer);
+    const dueNow = s.members.reduce(
+      (t, m) => t + dueNowForMember(s.memberships.filter((x) => x.memberId === m.id), s.payments.filter((p) => p.memberId === m.id), TODAY),
+      0,
+    );
+    expect(shown.duesP).toBe(dueNow);
+    expect(shown.paidP + shown.markedPaidP).toBe(s.payments.reduce((t, p) => t + p.amountP, 0));
+    expect(shown).toMatchObject(
+      answer === 'paid'
+        ? { askMembers: 3, paidP: 100000, markedPaidP: 450000, duesP: 50000, bookedP: 0 }
+        : { askMembers: 3, paidP: 100000, markedPaidP: 0, duesP: 200000, bookedP: 150000 },
+    );
+    expect(shown.owing.map((o) => [o.name, o.plan, o.amountP, o.booked])).toEqual(
+      answer === 'paid'
+        ? [['Sita Devi', 'Monthly', 50000, false]]
+        : [
+            ['Ravi Kumar', 'Monthly', 150000, false],
+            ['Sita Devi', 'Monthly', 50000, false],
+            ['Mohan Lal', 'Monthly', 150000, true],
+          ],
+    );
+  });
+
+  it('does not ask when every plan has a paid amount', async () => {
+    const rows = [[...HEAD, 'Amount paid'], ['Sita Devi', '9829050002', 'Monthly', ...RUNNING, '1500', '1500']];
+    const { adds, items } = itemsOf(rows, 'owe');
+    expect((await previewImportMoney(emptySnapshot(1, 'Gym'), adds, items, TODAY))!.askMembers).toBe(0);
+  });
+});
+
+describe('money an import records is history, never "collected"', () => {
+  const day = '2026-10-05';
+  const desk = makePayment({ amountP: 50000, paidOn: day, method: 'cash' });
+  const imported: Payment = makePayment({ amountP: 900000, paidOn: day, method: 'other', importId: 'imp' });
+  const both = [desk, imported];
+  const month = { from: '2026-10-01', to: '2026-10-31' };
+
+  it('today, the period, the month profit, the week and a branch', () => {
+    expect(collectedOn(both, day)).toBe(50000);
+    expect(collectionSummary(both, month)).toMatchObject({ netP: 50000, receiptsN: 1, largestP: 50000 });
+    expect(monthSummary(both, [], '2026-10')).toMatchObject({ feesP: 50000, profitP: 50000 });
+    const snap = { ...emptySnapshot(1, 'Gym'), payments: both };
+    expect(weekNumbers(snap, [], '2026-10-12').collectedP).toBe(50000);
+    expect(branchSummary('g', 'Gym', snap, day)).toMatchObject({ collectedTodayP: 50000, collectedMonthP: 50000 });
+  });
+
+  it('the AI assistant, in total and by plan', () => {
+    const snapshot = fixtureGym();
+    const ask = (s: typeof snapshot, breakdown: 'total' | 'by_plan') =>
+      answerAsk('money_summary', { period: 'this_month', from: '', to: '', breakdown }, answerData({ snapshot: s }));
+    const live = snapshot.payments.find((p) => !p.voided)!;
+    const more = { ...snapshot, payments: [...snapshot.payments, { ...live, id: 'imported', amountP: 900000, importId: 'imp' }] };
+    for (const b of ['total', 'by_plan'] as const) expect(ask(more, b)).toEqual(ask(snapshot, b));
+  });
+
+  it("the export's Amount column still adds up to Collected, and the imported money has its own column", () => {
+    const m = makeMember({ id: 'mem_1' });
+    const rows = buildLedger(both, [m], [makeMembership({ id: 'ms_1' })]).map(receiptExportRow);
+    const col = (name: string) => (RECEIPT_EXPORT_HEADERS as readonly string[]).indexOf(name);
+    const sum = (name: string) => rows.reduce((t, r) => t + Number(r[col(name)]), 0);
+    expect([sum('Amount (INR)'), sum('Imported amount (INR)')]).toEqual([500, 9000]);
+    expect(rows.map((r) => r[col('Status')]).sort()).toEqual(['Imported', 'Received']);
+    expect(rows.every((r) => r.length === RECEIPT_EXPORT_HEADERS.length)).toBe(true);
+  });
+
+  it('a cancelled imported receipt is in no total', () => {
+    const gone = { ...imported, voided: true, voidReason: 'Typo' };
+    expect(collectionSummary([desk, gone], month)).toMatchObject({ netP: 50000, voidedP: 0, voidedN: 0 });
+    const row = receiptExportRow(buildLedger([gone], [], [])[0]!);
+    expect(row.filter((c) => typeof c === 'number')).toEqual([0, 0, 0]);
+    expect(row).toContain('Imported, cancelled: Typo');
+  });
+
+  it('"Your growth" keeps it only for the months before the gym started here', () => {
+    const snap = { ...emptySnapshot(1, 'Gym'), payments: both };
+    const terms = countedTerms(snap.memberships);
+    const at = (start: string) => monthRow(snap, terms, '2026-10', start, '2026-12-20').moneyP;
+    expect([at('2026-11-10'), at('2026-10-10'), at('2026-09-10')]).toEqual([950000, 50000, 50000]);
+  });
+});
