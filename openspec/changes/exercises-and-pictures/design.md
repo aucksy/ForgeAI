@@ -373,10 +373,13 @@ counting of its exercise (`setVolumeKg`, `setCounting`). So a set logged as tota
 
 **The decision.** The same rule as the merge screen (`mergeExercise`, "Sets keep the counting they were logged with"):
 - The counting of an exercise is read in one place, `countingOf(stored, entry)` in `src/tracker/db/exerciseInfo.ts`: the stored `load_mode`, else the library's, else `one`. `resolveExercise` uses it too.
-- On `mapped`, the restore compares the copy's exercise with this phone's row. When they count differently, it remembers the copy's counting for that exercise, for this run.
+- On `mapped`, the restore compares the copy's exercise with this phone's row, after ALL own exercises are written: a later one can change that row's counting (three phones). When they count differently, it remembers the copy's counting for that exercise, for this run.
 - Case `w` writes that counting on a set that has none. A set with its own counting keeps it. Same counting: nothing is written.
 - The same in `resolve` for a library exercise of the copy that lands on the member's OWN exercise of that name (a phone where the own exercise took the name,
-  so the library one was never added): the library's counting goes on the set.
+  so the library one was never added): the other phone's counting goes on the set. A backup FILE says it where the member changed it (`libraryEdits`, given to
+  `applyInTransaction` as an optional argument); else it is the library's counting. The row found is remembered, so it is read once and not for each set.
+- The ACCOUNT copy does not say it (card R-1330): there the library's counting is taken, not this phone's as before. It is right for every member who never changed the counting
+  of that library exercise, the usual case; it is wrong only after such a change, or when the other phone's is a linked import that keeps "as typed".
 - The exercise row of this phone is not changed. No schema change.
 
 **Why one run is enough.** The server's own exercise is never on this phone under its id, so every bring-back applies it again (`planMerge`), before the workouts (`ORDER`).

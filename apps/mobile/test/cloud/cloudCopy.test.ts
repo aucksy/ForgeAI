@@ -1423,6 +1423,111 @@ describe('a restore keeps the counting of an own exercise', () => {
     }
   });
 
+  it('a backup file that says how the member counts a LIBRARY exercise, on a phone with an own one of that name: 100 kg x 10 as typed stays 1,000 kg', async () => {
+    await phone();
+    const { setExerciseLoadMode } = await import('@/tracker/db/exerciseInfo');
+    await setExerciseLoadMode(exerciseId(ROW), 'one');
+    await workout(T, [[ROW, 100, 10]]);
+    expect((await shown(ROW)).totals).toEqual([1000]);
+    const { collectBackup } = await import('@/backup/backupCollect');
+    const { file } = await collectBackup({ app: 'MettleUp', appVersion: '0.87.0', units: 'metric', settings: {}, exists: () => false });
+    expect(file.libraryEdits).toEqual([['c:single_arm_machine_row', null, 'one']]);
+
+    for (const [counting, mode, written] of [
+      ['one', 'add', null],
+      ['side', 'add', 'one'],
+      ['one', 'replace', null],
+    ] as const) {
+      // The other phone: its own exercise took the name before the update, so the library one was never added.
+      await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+      phoneAtV2(db);
+      const mine = await own(ROW, counting);
+      await (await import('@/tracker/catalog/catalogSync')).syncExerciseCatalog();
+      const { restoreInTransaction } = await import('@/backup/backupRestore');
+      const { getDb } = await import('@/db');
+      await getDb().withExclusiveTransactionAsync(async (tx) => {
+        await restoreInTransaction(tx, file, mode, []);
+      });
+      const label = `${counting}, ${mode}`;
+      // "Replace" takes the own exercise away, so there the library one is made.
+      expect(exerciseId(ROW) === mine, label).toBe(mode === 'add');
+      expect((await shown(ROW)).totals, label).toEqual([1000]);
+      expect(countings(ROW), label).toEqual([written]);
+    }
+  });
+
+  it('three phones, two own exercises of one name, and the counting of one changes in the same run: 100 kg x 10 stays 1,000 kg', async () => {
+    const GARAGE = 'Garage Row';
+    const b = await phone();
+    const q = await own(GARAGE);
+    await workout(T, [[GARAGE, 60, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    await newPhone(server, T + 2 * DAY);
+    const c = db;
+    expect(exerciseId(GARAGE)).toBe(q);
+
+    // The second phone now counts its exercise per side.
+    await phone({ db: b });
+    await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(q, 'side');
+    await send(server, T + 3 * DAY);
+    // The third phone has its own exercise of that name, as typed. Its item is the newest, so it is written first.
+    await phone({ member: { ...MEMBER, name: 'Third Phone' } });
+    await own(GARAGE);
+    await workout(T + 3 * DAY, [[GARAGE, 100, 10]]);
+    await send(server, T + 4 * DAY);
+
+    await phone({ db: c });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 5 * DAY)).ok).toBe(true);
+    expect(db.all('SELECT id, load_mode FROM exercises WHERE name = ?', [GARAGE])).toEqual([{ id: q, load_mode: 'side' }]);
+    expect((await shown(GARAGE)).totals).toEqual([1000, 600]);
+    expect(countings(GARAGE)).toEqual(['one', 'one']);
+  });
+
+  it('after a library exercise landed on an own one, a scan sends nothing back for that workout', async () => {
+    await phone();
+    const theirs = await workout(T, [[ROW, 50, 10], [ROW, 55, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    const sent = server.live('w').map((w) => w.data);
+
+    await phone({ member: { ...MEMBER, name: 'Other Phone' } });
+    phoneAtV2(db);
+    await own(ROW);
+    await (await import('@/tracker/catalog/catalogSync')).syncExerciseCatalog();
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect(countings(ROW)).toEqual(['side', 'side']);
+    // Only the own exercise of this phone is new for the account; the workout is not sent again.
+    const plan = await sync.scanCopy(() => T + 3 * DAY);
+    expect(plan!.ops.filter((o) => o.kind === 'w')).toEqual([]);
+    expect((await sync.drainCopy(() => T + 3 * DAY)).left).toBe(0);
+    expect(server.live('w').map((w) => [w.id, w.data])).toEqual([[theirs, sent[0]]]);
+    expect((await sync.scanCopy(() => T + 4 * DAY))!.ops).toEqual([]);
+  });
+
+  it('a counting the member changes on purpose after the restore stays after a second restore', async () => {
+    await phone();
+    phoneAtV2(db);
+    await own(ROW);
+    await workout(T, [[ROW, 100, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+
+    const sync = await newPhone(server, T + 2 * DAY);
+    await (await import('@/tracker/db/exerciseInfo')).setExerciseLoadMode(exerciseId(ROW), 'both');
+    await workout(T + 3 * DAY, [[ROW, 30, 10]]);
+    expect((await shown(ROW)).totals).toEqual([600, 1000]);
+    await sync.scanCopy(() => T + 4 * DAY);
+    expect((await sync.drainCopy(() => T + 4 * DAY)).left).toBe(0);
+
+    expect((await sync.bringBackCopy(() => T + 5 * DAY)).ok).toBe(true);
+    expect(db.all('SELECT load_mode AS m FROM exercises WHERE name = ?', [ROW])).toEqual([{ m: 'both' }]);
+    expect((await shown(ROW)).totals).toEqual([600, 1000]);
+    expect(countings(ROW)).toEqual(['one', null]);
+  });
+
   it('a routine keeps its target weight, and the last empty workout its exercise and sets', async () => {
     await phone();
     phoneAtV2(db);

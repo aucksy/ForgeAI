@@ -158,6 +158,19 @@ A cloud copy, a gym plan or a routine file SHALL open whether its exercises are 
 - **WHEN** one phone logs the library "Single-Arm Machine Row" per side, and another phone of the same account has the member's own exercise of that name
 - **THEN** the workout counts the same weight on both phones
 
+#### Scenario: a backup file brings a library exercise that the member counts as typed
+- **WHEN** a backup file holds the library "Single-Arm Machine Row" that the member set to "weight as typed", with one set of 100 kg x 10, and the member brings it with
+  "Add" or "Replace" to a phone that has their own exercise of that name
+- **THEN** that set still counts 1,000 kg, not 2,000 kg
+
+#### Scenario: the counting of an own exercise changes in the same restore
+- **WHEN** two phones each made an own "Garage Row", one of them now counts per side, and a third phone gets both in one run
+- **THEN** the sets of each phone count the same weight as before
+
+#### Scenario: a counting changed on purpose stays
+- **WHEN** the member changes the counting of the exercise after a restore, logs a workout, and restores again
+- **THEN** the exercise keeps the counting the member chose, and every set counts the same weight as before
+
 #### Scenario: still works: records after a restore
 - **WHEN** such an own "Single-Arm Machine Row" had a best weight of 100 kg, and the member logs 50 kg x 10 per side after the restore
 - **THEN** the record log still says 100 kg, and the best of the new counting is 50 kg, not a doubled old set

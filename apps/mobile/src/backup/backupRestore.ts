@@ -200,7 +200,8 @@ export async function restoreInTransaction(tx: Tx, file: BackupFile, mode: Resto
   }
 
   const merge: MergePlan = { apply: toApply(items), remove: [], remember: [], serverDeletes: [], keptLocal: 0 };
-  const applied = await applyInTransaction(tx, merge);
+  // The counting of the file's library exercises goes with it: a set can land on an own exercise of that name (R-1260 D12).
+  const applied = await applyInTransaction(tx, merge, new Map(file.libraryEdits.map(([ref, , loadMode]) => [ref, loadMode])));
 
   // Food log and coach chat: as they were (an id already here stays as it is).
   for (const [table, cols] of Object.entries(BACKUP_ROW_TABLES)) {

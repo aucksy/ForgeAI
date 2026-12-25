@@ -369,6 +369,9 @@ Added 25 Dec 2026 after the fresh code review (find F1, a counting fault in the 
   `an own "Pendulum Squat" with 12 sets stays own and no second one is added` in `catalogUpdateV3.test.ts` stays green.
   **P4.1 to P4.3 built 25 Dec 2026. Laptop, new group: 8 red of 10 before the repair (1,000 kg showed 2,000; 960 showed 480), 10 of 10 green after. `cloudCopy.test.ts`: 60 of 61 green in one run; the
   other one ("longer than the new limit", a very long workout) ran out of its 30 seconds on the laptop and is green alone. `catalogUpdateV3.test.ts` 22 of 22 green.**
+- [x] P4.3b Repairs after the fresh review of Part 4 (it said "can land"): the counting of a backup file's library exercises (`backupRestore.ts` gives it to `applyInTransaction`);
+  the comparison after all own exercises; a library exercise that lands on an own one is read once. 4 new tests in the same group.
+  **Built 25 Dec 2026. Laptop: 2 red before the repair (each showed 2,000 kg in place of 1,000 kg), the other 2 guard what was right already; after it 14 of 14, and the whole `cloudCopy.test.ts` 65 of 65.**
 - [ ] P4.4 (cloud; proof: run id) ci.yml green on this commit.
 
 ## 7. Preview for the owner (then his try)

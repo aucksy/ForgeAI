@@ -78,7 +78,8 @@ Front Squat takes place 12: it is missing, most gyms have the machine, and its p
 - 8 of the 19 exercises count the weight for both sides. If a member used one account on two phones, an old version can have
   saved such an exercise under a code name. The total weight of those sets then doubles after the update, to the right number.
 - A member may have made their own exercise with the name of a new one, for example "Single-Arm Machine Row". When they move to a new phone and bring their
-  workouts back, the old sets now keep the weight they were logged with. Without this repair their total weight would double.
+  workouts back, the total weight of the old sets stays the same. Without this repair it would be wrong, for example double. After the restore, the page of
+  that exercise shows no bests until the first new set.
 - A phone with an older app version that gets a workout made on a newer version shows a code name, such as "pendulum_squat", for a new exercise until the
   member updates the app. No set is lost.
 - Behind-the-neck pulldowns are hard on the shoulder. The steps start with a warning. Members find it by search, but the app never
