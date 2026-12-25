@@ -13,6 +13,7 @@ import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { toISO } from '@/lib/date';
 import { tap } from '@/lib/haptics';
 import { tell } from '@/lib/tell';
+import { useHeldValue } from '@/lib/useHeldValue';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
 import { countOwnRoutines } from '@/plan/routineLimit';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
@@ -34,16 +35,20 @@ type Pic = { id: string; name: string; catalogKey: string | null; mediaUri: stri
 export function NotSavedCard({
   active,
   wait = false,
+  open,
   refreshKey,
   onStartEmpty,
   onSaved,
   onOpenPlus,
   onShows,
+  onRead,
 }: {
   /** A workout (or an edit) is open: the card hides. */
   active: boolean;
   /** R-1287: the routines are not on the page yet: this card comes with them, not before them. */
   wait?: boolean;
+  /** R-1287: this visit's first picture is drawn: a late answer waits for the next visit. */
+  open: boolean;
   /** Read again when this changes (the tab's own refresh). */
   refreshKey: number;
   /** "Do it again": the tab's "Start empty workout" (it fills in the remembered exercises). */
@@ -54,17 +59,33 @@ export function NotSavedCard({
   onOpenPlus: () => void;
   /** Tells the tab whether the card is up (it takes the place of the empty line). */
   onShows?: (shows: boolean) => void;
+  /** R-1287: false when its reads begin, true when they ended (the first picture gives them a moment). */
+  onRead?: (done: boolean) => void;
 }) {
   const demo = useOnboarding((s) => s.demo);
-  const [remembered, setRemembered] = useState<{ w: RememberedWorkout; pics: Pic[] } | null>(null);
+  /** `asked`: the answer to a change made on this page, which shows at once. */
+  const [answer, setAnswer] = useState<{ found: { w: RememberedWorkout; pics: Pic[] } | null; asked: boolean }>({ found: null, asked: false });
+  // An offer that is not true any more (the workout is a routine now) goes at once.
+  const remembered = useHeldValue(answer.found, { open, now: answer.asked || answer.found == null });
   const saving = useRef(false);
+  const readFor = useRef(refreshKey);
+  const tellRead = useRef(onRead);
+  tellRead.current = onRead;
 
   const read = useCallback(() => {
     let alive = true;
+    const asked = readFor.current !== refreshKey;
+    readFor.current = refreshKey;
+    const done = (found: { w: RememberedWorkout; pics: Pic[] } | null): void => {
+      if (!alive) return;
+      setAnswer({ found, asked });
+      tellRead.current?.(true);
+    };
+    tellRead.current?.(false);
     void (async () => {
       const [own, w] = await Promise.all([countOwnRoutines(), readRemembered()]);
       if (own > 0 || !w || w.items.length === 0) {
-        if (alive) setRemembered(null);
+        done(null);
         return;
       }
       const byId = await getTrackerExercisesByIds(w.items.map((it) => it.id));
@@ -72,10 +93,10 @@ export function NotSavedCard({
         const e = byId.get(it.id);
         return e ? [{ id: it.id, name: e.name, catalogKey: e.catalogKey, mediaUri: e.mediaUri, mediaType: e.mediaType }] : [];
       });
-      if (alive) setRemembered(pics.length > 0 ? { w, pics } : null);
+      done(pics.length > 0 ? { w, pics } : null);
     })().catch((e: unknown) => {
       console.warn('[routines] could not read the previous workout', e);
-      if (alive) setRemembered(null);
+      done(null);
     });
     return () => {
       alive = false;
@@ -104,7 +125,7 @@ export function NotSavedCard({
       const items = w.items.map((it) => ({ exerciseId: it.id, workingSets: it.sets }));
       const id = await createRoutineFromWorkout({ name, dayType: 'full', items, folderId: null });
       await markSavedFrom(id, toISO(new Date(w.at))).catch((e: unknown) => console.warn('[routines] could not remember the routine day', e));
-      setRemembered(null);
+      setAnswer({ found: null, asked: true });
       onSaved();
     } catch (e) {
       // R-721: Basic keeps up to 4 routines of the member's own: the pop-up says why.

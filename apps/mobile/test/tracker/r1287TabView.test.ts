@@ -25,17 +25,17 @@ const PHASES: Phase[] = ['quiet', 'grey', 'shown'];
 describe('the phases', () => {
   it('quiet: the title and the heading only', () => {
     expect(workoutTabView(facts({ phase: 'quiet', msSinceOpen: 100, answers: WAIT, draft: 'reading', notice: 'whatsNew', wod: true }))).toEqual({
-      upNext: 'nothing', card: null, bodyPart: 'nothing', routines: 'nothing', savedCard: false, notice: null, wod: false,
+      upNext: 'nothing', card: null, bodyPart: 'nothing', routines: 'nothing', savedCard: false, notice: null, wod: false, above: false,
     });
   });
   it('grey: one grey place and the grey bars, no card yet', () => {
     expect(workoutTabView(facts({ phase: 'grey', msSinceOpen: 400, answers: WAIT, draft: 'reading', notice: 'whatsNew', wod: true }))).toEqual({
-      upNext: 'grey', card: null, bodyPart: 'nothing', routines: 'bars', savedCard: false, notice: null, wod: false,
+      upNext: 'grey', card: null, bodyPart: 'nothing', routines: 'bars', savedCard: false, notice: null, wod: false, above: false,
     });
   });
   it('shown and all answered: everything', () => {
     expect(workoutTabView(facts({ notice: 'whatsNew', wod: true }))).toEqual({
-      upNext: 'card', card: 'plan', bodyPart: 'drawn', routines: 'list', savedCard: false, notice: 'whatsNew', wod: true,
+      upNext: 'card', card: 'plan', bodyPart: 'drawn', routines: 'list', savedCard: false, notice: 'whatsNew', wod: true, above: true,
     });
   });
 });

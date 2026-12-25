@@ -2,6 +2,7 @@
  * R-1287: what the Workout tab reads for its first picture, as ONE round (`useFirstView` runs it), so the page is drawn
  * in one update. No new query: these are the reads the tab and its routines made one by one before.
  */
+import { MERGE_PENDING_KEY } from '@/cloud/accountMeta';
 import { getMeta } from '@/db';
 import type { Reads } from '@/lib/firstView';
 import { reportCaught } from '@/lib/reportCaught';
@@ -29,7 +30,8 @@ export interface WorkoutFirst {
   plan: PlanNow | null;
   /** R-1143: the days a week that the followed plan states. */
   goal: number | null;
-  counts: { total: number; daysThisWeek: number };
+  /** `pending`: old workouts of the account are still on their way to this phone, so `total` is not final. */
+  counts: { total: number; daysThisWeek: number; pending: boolean };
   folders: Folder[];
   /** F438 part B: routine id -> the day of the workout it was saved from, until it is started once. */
   savedFrom: Record<string, string>;
@@ -72,17 +74,44 @@ async function savedFromDays(): Promise<Record<string, string>> {
   return pruneSavedFrom(map, started);
 }
 
-export function workoutReads(day: string): Reads<WorkoutFirst> {
+/** The mark first: workouts that land between the two reads are then in the count. */
+async function countsNow(day: string): Promise<WorkoutFirst['counts']> {
+  const pending = await getMeta(MERGE_PENDING_KEY).then(
+    (v) => v === '1',
+    (e: unknown) => {
+      console.warn('[ForgeErr] workout tab: the "still coming" mark could not be read', e);
+      return true;
+    },
+  );
+  return { ...(await getWorkoutCounts(day)), pending };
+}
+
+/**
+ * `tipAsk` is called when the read of Up next begins, and what it gives when that read ends (null: it failed). So the
+ * muscle tip is worked out as soon as Up next is known, before the page is drawn (`useUpNextGuests`).
+ */
+export function workoutReads(day: string, tipAsk?: () => (up: TodayInfo | null) => void): Reads<WorkoutFirst> {
+  const upNext = tried('workout/up-next-read', () => getTodayPlan(day));
   return {
     draft: draftKnown,
-    up: tried('workout/up-next-read', () => getTodayPlan(day)),
+    up: async () => {
+      const tell = tipAsk?.();
+      try {
+        const up = await upNext();
+        tell?.(up);
+        return up;
+      } catch (e) {
+        tell?.(null);
+        throw e;
+      }
+    },
     kinds: tried('workout/start-kinds-read', async () => {
       const [routineIds, gymPlan] = await Promise.all([recentRoutineIds(3), hasGymPlanRoutines()]);
       return { routineIds, gymPlan };
     }),
     plan: tried('workout/plan-read', () => getPlanNow()),
     goal: tried('workout/plan-goal-read', readPlanGoal),
-    counts: tried('workout/week-count-read', () => getWorkoutCounts(day)),
+    counts: tried('workout/week-count-read', () => countsNow(day)),
     folders: tried('workout/folders-read', getWorkoutFolders),
     savedFrom: savedFromDays,
     restDay: readNoticeRestDay,

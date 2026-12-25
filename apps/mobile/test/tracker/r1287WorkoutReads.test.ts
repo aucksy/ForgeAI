@@ -115,11 +115,29 @@ beforeEach(() => {
 });
 
 describe('one round of reads', () => {
+  it('old workouts of the account still come: the count says so', async () => {
+    phone.meta.set('cloud_copy_merge_pending', '1');
+    expect((await open()).values.counts).toMatchObject({ total: 7, pending: true });
+  });
+
+  it('the muscle tip is asked with Up next as soon as it is read, and told when that read failed', async () => {
+    const told: unknown[] = [];
+    phone.folders = [folder('mine', [routine('a')])];
+    const ask = () => (up: unknown) => void told.push(up);
+    const { values } = await readTogether(workoutReads(DAY, ask), { capMs: 800 });
+    expect(told).toEqual([values.up]);
+    phone.fail = new Set(['up']);
+    phone.changes += 1;
+    const read = await readTogether(workoutReads(DAY, ask), { capMs: 20_000 });
+    expect(read.answers.up).toBe('failed');
+    expect(told.slice(1)).toEqual([null]);
+  });
+
   it('0 routines: no Up next, an empty list, every part answered', async () => {
     const { values, answers } = await open();
     expect(new Set(Object.values(answers))).toEqual(new Set(['ok']));
     expect(values.up).toMatchObject({ next: null, following: false });
-    expect(values).toMatchObject({ kinds: { routineIds: [], gymPlan: false }, plan: null, goal: null, counts: { total: 7, daysThisWeek: 2 }, folders: [], savedFrom: {}, restDay: null });
+    expect(values).toMatchObject({ kinds: { routineIds: [], gymPlan: false }, plan: null, goal: null, counts: { total: 7, daysThisWeek: 2, pending: false }, folders: [], savedFrom: {}, restDay: null });
   });
 
   it('1 and 3 routines: the first one is up next, the list keeps its order', async () => {

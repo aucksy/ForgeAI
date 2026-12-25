@@ -26,6 +26,7 @@ const CARD = read('shop/MembershipCard.tsx');
 const ROUTINES = read('tracker/components/WorkoutRoutines.tsx');
 const TAB = read('app/(tabs)/workout.tsx');
 const FIRST = read('tracker/components/FirstWorkoutVideo.tsx');
+const READS = read('tracker/services/workoutFirstView.ts');
 const FEEDBACK = read('app/settings/feedback.tsx');
 const SETTINGS = read('app/settings/index.tsx');
 
@@ -102,18 +103,17 @@ describe('the workout row', () => {
       '{!active && bodySize && tidy ? helpVideo : null}',
       '<NotSavedCard',
     );
-    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={active || opening != null} refreshKey={fresh} />}');
+    expect(TAB).toContain('const inHand = active || opening != null;');
+    expect(TAB).toContain('helpVideo={<FirstWorkoutVideo active={inHand} counts={counts === oldCounts.current ? null : counts} />}');
   });
   it('draws nothing until the count is known, and reads the "still coming" mark before the count', () => {
-    expect(FIRST).toContain('useState<boolean | null>(null)');
-    inOrder(FIRST, 'getMeta(MERGE_PENDING_KEY)', 'getWorkoutCounts(todayISO())');
-    expect(FIRST).toContain('if (isNew !== true || active) return null;');
+    // R-1287: both come with the tab's one round of reads, so the row is part of the first picture.
+    inOrder(READS, 'getMeta(MERGE_PENDING_KEY)', '...(await getWorkoutCounts(day)), pending }');
+    expect(FIRST).toContain("if (!counts || firstWorkoutStep({ active, total: counts.total, pending: counts.pending }) !== 'show') return null;");
     expect(FIRST).toContain('<HelpVideoRow kind="workout" spot="tab" />');
   });
-  it('stops its timer when the tab is left, and reads again at most 20 times', () => {
-    expect(FIRST).toMatch(/return \(\) => \{\n\s*live = false;\n\s*if \(timer\) clearTimeout\(timer\);\n\s*\};/);
-    expect(FIRST).toContain('const AGAIN_MS = 3000;');
-    expect(FIRST).toContain('const AGAIN_MOST = 20;');
+  it('has no timer: old workouts that still come are counted again at the next visit', () => {
+    expect(FIRST).not.toMatch(/setTimeout|useFocusEffect/);
   });
   it('no workout page names a video row', () => {
     const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));

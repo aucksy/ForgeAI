@@ -305,6 +305,8 @@ export function WorkoutRoutines({
   onPickNext,
   onChanged,
   helpVideo,
+  drawn,
+  onSavedRead,
 }: {
   /** R-1287: the folders as the tab read them, with its first picture (absent = not read yet). */
   folders: Folder[] | undefined;
@@ -337,6 +339,10 @@ export function WorkoutRoutines({
   onChanged: () => void;
   /** R-1334: the Hindi workout video's row: once, under the body-part card, or under the two buttons of the short layout. */
   helpVideo?: ReactNode;
+  /** R-1287: this visit's first picture is drawn: "Monday’s workout" that comes later waits for the next visit. */
+  drawn: boolean;
+  /** R-1287: the reads of "Monday’s workout" ended (false: they began). */
+  onSavedRead: (done: boolean) => void;
 }) {
   const router = useRouter();
   // R-946: one New routine per tap (see onNewRoutine).
@@ -694,7 +700,7 @@ export function WorkoutRoutines({
       {!active && bodySize && tidy ? helpVideo : null}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
-      <NotSavedCard active={active} wait={routines === 'nothing' || routines === 'bars'} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
+      <NotSavedCard active={active} wait={routines === 'nothing' || routines === 'bars'} open={drawn} onRead={onSavedRead} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
 
       {tidy && !showAll ? null : folders == null && loadFailed ? (
         <LoadError what="your routines" onRetry={onRetry} />

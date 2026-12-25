@@ -188,8 +188,8 @@ describe('A12: one notice at a time above Up next, one extra line inside it', ()
     const w = readFileSync(join(APP, '(tabs)', 'workout.tsx'), 'utf8');
     expect(w).not.toMatch(/UpdateCard/);
     // R-336: the orange update line comes first, above every notice.
-    expect(w.indexOf('<UpdateLine />')).toBeGreaterThan(-1);
-    expect(w.indexOf('<UpdateLine />')).toBeLessThan(w.indexOf('<WhatsNewCard'));
+    expect(w.indexOf('<UpdateLine ')).toBeGreaterThan(-1);
+    expect(w.indexOf('<UpdateLine ')).toBeLessThan(w.indexOf('<WhatsNewCard'));
     expect(w).toMatch(/<WhatsNewCard hidden=\{notice !== 'whatsNew'\}/);
     expect(w).toMatch(/<BackupMovedCard hidden=\{notice !== 'backup'\}/);
     expect(w).toMatch(/await startShownWorkout\(router, today\?\.nextId \?\? null\)/);

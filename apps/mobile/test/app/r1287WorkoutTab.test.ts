@@ -27,7 +27,7 @@ const inOrder = (s: string, ...words: string[]): void => {
 
 describe('the tab reads in one round and draws one decision', () => {
   it('all parts come from workoutReads, with a kept place for Up next, the way to start and the routines', () => {
-    expect(tab).toContain("useFirstView(workoutReads(day), { visit, placeKeys: ['up', 'kinds', 'folders']");
+    expect(tab).toContain("useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders']");
     for (const own of ['getTodayPlan(', 'recentRoutineIds(', 'getWorkoutCounts(', 'getPlanNow', 'readPlanGoal', 'readNoticeRestDay']) expect(tab).not.toContain(own);
   });
   it('each card is behind a field of TabView', () => {
@@ -48,7 +48,7 @@ describe('the tab reads in one round and draws one decision', () => {
   it('a change made on the page reads everything again, and the cards with their own read follow a new day', () => {
     expect(tab).toMatch(/if \(tick > 0\) reread\(\);\n {2}\}, \[tick, reread\]\);/);
     expect(tab).toContain("const fresh = Number(day.replace(/-/g, '')) + tick;");
-    expect(tab.match(/refreshKey=\{fresh\}/g)).toHaveLength(3);
+    expect(tab.match(/refreshKey=\{fresh\}/g)).toHaveLength(2);
   });
   it('a held "Save as routine" is made at each visit, and the list is read again only when one was made', () => {
     inOrder(tab, 'makePendingRoutine().then((made) => {', 'if (!made) return;', 'forgetWorkoutFolders();', 'setTick(');
@@ -57,8 +57,9 @@ describe('the tab reads in one round and draws one decision', () => {
 
 describe('the workout that still opens', () => {
   it('counts as open: no gym workout, no body-part card and no first-workout video', () => {
-    expect(tab).toContain('active={active || opening != null}\n');
-    expect(tab).toContain('<FirstWorkoutVideo active={active || opening != null}');
+    expect(tab).toContain('const inHand = active || opening != null;');
+    expect(tab).toContain('active={inHand}\n');
+    expect(tab).toContain('<FirstWorkoutVideo active={inHand}');
     expect(tab).toContain("countsLine: opening ? '' : countsLine");
   });
   it('Resume: an open workout at once; else it hurries before the guard, waits, and opens only a workout', () => {
@@ -68,7 +69,7 @@ describe('the workout that still opens', () => {
   });
   it('Discard: hurries, waits for the workout, then throws it away; a failure frees the buttons', () => {
     const f = part(tab, 'const discardNow = ', '\n  };\n');
-    inOrder(f, 'setSettling(true);', 'hurryRestore();', 'await hydrate();', 'await discard();', 'catch (e)', 'finally {', 'setSettling(false);');
+    inOrder(f, 'setSettling(true);', 'hurryRestore();', 'await hydrate();', 'await discard();', 'setTick(', 'catch (e)', 'finally {', 'setSettling(false);');
     expect(tab.match(/\bdiscard\(\)/g)).toHaveLength(1);
     expect(tab).toContain('if (ok) void discardNow();');
   });

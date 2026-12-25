@@ -42,10 +42,10 @@ import { takeLinkNotice } from '@/lib/linkNotice';
 import { installMetEarlierVersion } from '@/lib/whatsNew';
 import { pickNotice, restNoticesToday, upNextExtra, type NoticeKind } from '@/lib/workoutNotices';
 import { useGymShop } from '@/shop/gymStore';
-import { readWithRetry } from '@/lib/retryRead';
 import { reportCaught } from '@/lib/reportCaught';
 import { tell } from '@/lib/tell';
 import { useFirstView } from '@/lib/useFirstView';
+import { useNoticeForVisit, useVisitOpen } from '@/lib/useNoticeForVisit';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { useVisit } from '@/lib/useVisit';
 import { countWord } from '@/lib/words';
@@ -60,18 +60,18 @@ import { SavedWorkoutCard } from '@/tracker/components/SavedWorkoutCard';
 import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/components/SwitcherCard';
 import { UpNextCard } from '@/tracker/components/UpNextCard';
 import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
-import { followedFolder, getRoutineAnywhere } from '@/tracker/db/folderRepo';
+import { followedFolder } from '@/tracker/db/folderRepo';
 import { startsFromRoutines, topCard } from '@/tracker/lib/bodyPartCard';
 import { showsImportOffer, startedWords, upNextCard, type UpNextAction } from '@/tracker/lib/upNext';
 import { workoutTabView } from '@/tracker/lib/workoutTabView';
 import { offerEarlyEasy } from '@/tracker/plans/effort';
-import { stalledLiftsInPlan } from '@/tracker/services/coachTargets';
 import { liveCountsLine } from '@/tracker/services/finishCheck';
-import { applyMuscleTip, muscleTipFor, undoMuscleTip, type MuscleTip, type MuscleTipDone } from '@/tracker/services/muscleTips';
+import { applyMuscleTip, undoMuscleTip, type MuscleTipDone } from '@/tracker/services/muscleTips';
 import { tipUndoLine } from '@/tracker/services/muscleTipUndo';
 import { moveEasyWeek, planLine } from '@/tracker/services/planState';
 import { startShownWorkout } from '@/tracker/services/todayStart';
 import { upNextToday } from '@/tracker/services/upNextService';
+import { useShownGuests, useUpNextGuests } from '@/tracker/services/useUpNextGuests';
 import { makePendingRoutine, workoutReads } from '@/tracker/services/workoutFirstView';
 import { forgetWorkoutFolders } from '@/tracker/services/workoutFolders';
 import { openActiveWorkout } from '@/tracker/services/workoutStart';
@@ -140,7 +140,12 @@ export default function WorkoutScreen() {
   const [tick, setTick] = useState(0);
   const visit = useVisit();
   const day = todayISO();
-  const { phase, data, answers, open: drawn, openedAt, reread } = useFirstView(workoutReads(day), { visit, placeKeys: ['up', 'kinds', 'folders'], screen: 'workout' });
+  // The guests of the first picture: the notices, the muscle tip, the easy-week offer and "Monday's workout". The page
+  // gives them a short moment (NOTICE_GRACE_MS); what comes later waits for the next visit.
+  const guests = useUpNextGuests({ visit, tick });
+  const [guestsReady, setGuestsReady] = useState(false);
+  const [savedRead, setSavedRead] = useState(false);
+  const { phase, data, answers, open: drawn, openedAt, reread } = useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders'], guestsReady, screen: 'workout' });
   useEffect(() => {
     if (tick > 0) reread();
   }, [tick, reread]);
@@ -160,12 +165,11 @@ export default function WorkoutScreen() {
   // Phone test run 38144864717: a read that failed even after its retries — read again when the app is back in front or
   // after the next save.
   const readFailed = ([answers.up, answers.kinds, answers.plan, answers.goal, answers.counts, answers.folders] as const).includes('failed');
-  const [stalled, setStalled] = useState(0);
   const [starting, setStarting] = useState(false);
   /** R-1287: Resume or Discard was tapped while the saved workout opens: it is on its way. */
   const [settling, setSettling] = useState(false);
-  // R-58: the one muscle tip for the routine up next (most days none), and that routine's id.
-  const [tip, setTip] = useState<MuscleTip | null>(null);
+  // R-58: the one muscle tip for the routine up next (most days none; never once it is done today).
+  const { tip, stalled } = useShownGuests(guests, { open: drawn, nextId: today?.status === 'next' ? today.nextId : null, folders: data.folders });
   // R-482: after "Add" or "Swap", a short line with Undo (the routine back exactly as it was).
   const [tipUndo, setTipUndo] = useState<{ done: MuscleTipDone; message: string; key: number } | null>(null);
   // SH-29: a wrong forgeai:// link lands here with one calm line.
@@ -211,48 +215,6 @@ export default function WorkoutScreen() {
     });
   }, [visit]);
 
-  // R-58: a calm muscle tip only for the routine up next (never once it is done today).
-  const upRead = data.up;
-  useEffect(() => {
-    if (!upRead) return undefined;
-    let alive = true;
-    const up = upNextToday(upRead);
-    const nextId = up.status === 'next' ? up.nextId : null;
-    if (!nextId) {
-      setTip(null);
-      return undefined;
-    }
-    void getRoutineAnywhere(nextId)
-      .then((r) => (r ? muscleTipFor(r, todayISO()) : null))
-      .then((t) => {
-        if (alive) setTip(t && t.routineId === nextId ? t : null);
-      })
-      .catch((e: unknown) => {
-        console.warn('[ForgeErr] muscle tip: the routine could not be read', e);
-        if (alive) setTip(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [upRead]);
-
-  useEffect(() => {
-    if (visit === 0) return undefined;
-    let alive = true;
-    readWithRetry(stalledLiftsInPlan, { wanted: () => alive })
-      .then((n) => {
-        if (alive) setStalled(n);
-      })
-      .catch((e: unknown) => {
-        // The easy-week offer stays hidden, as before; now it leaves a trace.
-        reportCaught('workout/stalled-lifts-read', e);
-        if (alive) setStalled(0);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [visit, tick]);
-
   // Release A: the first launch of this version settles who sees the "it moved" hints, after the page is drawn.
   const total = data.counts?.total;
   useEffect(() => {
@@ -288,6 +250,17 @@ export default function WorkoutScreen() {
   );
 
   const editing = active && editingSessionId != null;
+  /** R-1287: a workout or an edit is open, or is being opened: its card is on the page before all else. */
+  const inHand = active || opening != null;
+  const visitOpen = useVisitOpen({ visit, drawn, inHand });
+  const allWants = { ...wants, link: linkNotice != null };
+  const picked = pickNotice(allWants, restDay, day);
+  // A notice takes the place of the wait for the others; under an open workout there is no tip and no "Monday's workout".
+  const allGuests = inHand || picked != null || (guests.ready && savedRead);
+  useEffect(() => setGuestsReady(allGuests), [allGuests]);
+  // R-1334: the count of before a workout is old when that workout ends: no video row after the first Finish.
+  const oldCounts = useRef<typeof counts>(null);
+  if (inHand) oldCounts.current = counts;
   // R-1145: the start of a past workout is the day it was done, not the day it was opened: no "Started".
   // R-1287: while it opens there is no count: sets ticked while the app was closed are not in it yet.
   const open = (active && !editing) || opening ? { name: opening ? opening.name : workoutName, countsLine: opening ? '' : countsLine, started: pastLog ? null : startedWords(startedAt, todayISO()) } : null;
@@ -302,7 +275,7 @@ export default function WorkoutScreen() {
     answers: { up: answers.up, kinds: answers.kinds, folders: data.folders ? 'ok' : answers.folders },
     draft: editing ? 'editing' : active ? 'active' : opening ? 'opening' : hydrated ? 'none' : 'reading',
     saved: savedWorkout,
-    notice: pickNotice({ ...wants, link: linkNotice != null }, restDay, day),
+    notice: useNoticeForVisit({ picked, wants: allWants, open: visitOpen }),
     wod: true,
   });
   const notice = view.notice;
@@ -428,6 +401,8 @@ export default function WorkoutScreen() {
       hurryRestore();
       await hydrate();
       await discard();
+      // The page of before that workout comes back, read again.
+      setTick((t) => t + 1);
     } catch (e) {
       reportCaught('workout/discard', e);
     } finally {
@@ -482,7 +457,7 @@ export default function WorkoutScreen() {
         <View style={{ gap: space.lg }}>
           {/* R-336: while a newer version exists, the slim orange line sits above everything (no close
               button; it goes when the app is up to date). It replaced the old update card. */}
-          <UpdateLine />
+          <UpdateLine open={visitOpen} ready={view.above} />
           {/* Gym branding: the member's gym, small, under the title (branded gyms only). */}
           <GymBrandMark />
           {/* Release A, A12: ONE notice at a time above Up next (lib/workoutNotices.ts): the answer to
@@ -549,7 +524,7 @@ export default function WorkoutScreen() {
                         try {
                           // R-492: tip 2 offers Add (nothing taken out) next to Swap; Undo works for both.
                           const done = await applyMuscleTip(tip, how);
-                          setTip(null);
+                          guests.tipDone();
                           if (done) {
                             setTipUndo({ done, message: tipUndoLine(tip, done), key: Date.now() });
                           } else {
@@ -563,11 +538,11 @@ export default function WorkoutScreen() {
                       }}
                       onNotNow={() => {
                         useMuscleTips.getState().snooze(tip.group, todayISO());
-                        setTip(null);
+                        guests.tipDone();
                       }}
                       onSkip={() => {
                         useMuscleTips.getState().mute(tip.group);
-                        setTip(null);
+                        guests.tipDone();
                       }}
                     />
                   ) : null}
@@ -607,7 +582,7 @@ export default function WorkoutScreen() {
               folderId: fullCard ? null : upFolderId,
               nextId: !fullCard && (today?.status === 'next' || today?.status === 'doneToday') ? today.nextId : null,
             }}
-            active={active || opening != null}
+            active={inHand}
             plan={following ? plan : null}
             refreshKey={fresh}
             startGuard={startGuard}
@@ -615,7 +590,9 @@ export default function WorkoutScreen() {
             cardSize={cardSize}
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
-            helpVideo={<FirstWorkoutVideo active={active || opening != null} refreshKey={fresh} />}
+            helpVideo={<FirstWorkoutVideo active={inHand} counts={counts === oldCounts.current ? null : counts} />}
+            drawn={drawn}
+            onSavedRead={setSavedRead}
           />
 
           {/* F438 (owner, 18 Dec 2026, Preview test): "Coming from Hevy or Strong?" sits at the bottom, after the

@@ -35,6 +35,11 @@ export interface TabView {
   savedCard: boolean;
   notice: NoticeKind | null;
   wod: boolean;
+  /**
+   * The notice and the update line may be drawn: with the page, or with the card of an open workout, which comes
+   * before it. They hold still from then on (`useVisitOpen`), so nothing moves "Resume workout".
+   */
+  above: boolean;
 }
 
 export function workoutTabView(f: TabFacts): TabView {
@@ -69,7 +74,8 @@ export function workoutTabView(f: TabFacts): TabView {
     bodyPart,
     routines,
     savedCard: f.saved === 'unread' || f.saved === 'kept',
-    notice: shown ? f.notice : null,
+    notice: shown || inHand ? f.notice : null,
+    above: shown || inHand,
     wod: shown && !inHand && f.wod,
   };
 }

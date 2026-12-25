@@ -51,6 +51,21 @@ export function pickNotice(wants: Partial<Record<NoticeKind, boolean>>, restDay:
   return null;
 }
 
+/**
+ * R-1287: the notices that show the moment they are known, also after the first picture of a visit: the answer to a
+ * tap, a stopped backup, a verified membership, and the gym that just added this member (she stands at the desk).
+ */
+export const AT_ONCE: ReadonlySet<NoticeKind> = new Set<NoticeKind>(['link', 'verified', 'backupStopped', 'gymAdded']);
+
+/**
+ * One notice for each visit to the tab. `open` = this visit's first picture is drawn: from then on a late or a more
+ * important notice waits for the next visit, and a closed one leaves its place empty. PURE.
+ */
+export function noticeForVisit(i: { picked: NoticeKind | null; held: NoticeKind | null; open: boolean; heldStillWants: boolean }): NoticeKind | null {
+  if (!i.open || (i.picked && AT_ONCE.has(i.picked))) return i.picked;
+  return i.heldStillWants ? i.held : null;
+}
+
 export type UpNextExtra = 'easyWeek' | 'easyOffer' | 'muscleTip' | null;
 
 /** The one extra line inside Up next. PURE. */
