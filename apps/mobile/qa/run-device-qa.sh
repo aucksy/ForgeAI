@@ -2983,6 +2983,8 @@ part_u1131() {
 part_u1132() {
   local rc=0
   mkdir -p "$OUT/uat-release"
+  # The reads fail on purpose here, so their '[ForgeErr]' lines are expected in this part only (run 51665857278).
+  printf '%s\t%s\n' UATR1132 'QA stand-in: this read of the running workout failed on purpose' >> "$OUT/expected-errors.txt"
   uat_flow uatr1132 uat-saved-workout.yaml || rc=1
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1132*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1132*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1132: $(find "$OUT/uat-release" -name 'rel-r1132*.png' | wc -l | tr -d ' ') pictures"

@@ -164,6 +164,17 @@ describe('R-1112 review: the muscle sheet age line', () => {
     expect(trainedText(last, 'calves', '2026-12-23')).toBe('not trained yet');
     expect(trainedText(null, 'chest', '2026-12-23')).toBeNull();
   });
+
+  it('the phone test phase3-d accepts every age the sheet can show (run 51665857278 still waited for "today")', () => {
+    const flow = readFileSync(join(__dirname, '..', '..', 'qa', 'phase3-d.yaml'), 'utf8');
+    const line = /visible: '(\.\* in the last 7 days [^']+)'/.exec(flow);
+    expect(line).not.toBeNull();
+    const wanted = new RegExp(`^(?:${line![1]})$`);
+    for (const day of ['2026-12-20', '2026-12-21', '2026-12-25', '2027-01-20']) {
+      expect(wanted.test(`12 sets in the last 7 days · ${trainedText(last, 'chest', day)}`), day).toBe(true);
+    }
+    expect(wanted.test('12 sets in the last 7 days · trained today')).toBe(false); // old words on purpose
+  });
 });
 
 /**

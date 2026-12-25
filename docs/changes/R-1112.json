@@ -70,7 +70,9 @@
     "openspec/changes/previous-family/review.md",
     "openspec/changes/previous-family/specs/member-words/spec.md",
     "openspec/changes/previous-family/tasks.md",
-    "scripts/ci/flow_syntax.py"
+    "scripts/ci/flow_syntax.py",
+    "apps/mobile/qa/real-workout-w4b.yaml",
+    "apps/mobile/qa/uat-rel-5-finish.yaml"
   ],
   "screens": [
     "Calendar",
