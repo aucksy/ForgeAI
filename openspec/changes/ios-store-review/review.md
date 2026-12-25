@@ -10,7 +10,7 @@ fixes. "Accepted" means a known edge we keep on purpose, with the reason.
 |---|---|---|
 | C1 | Serious: the gym join signs a signed-out reviewer in with the review number (signInWithProof), so a phone account can hold 8690560741 | Fixed. The code box shows only to a signed-in member (waitingMode 'reviewSignIn' shows R7 "Sign in with Apple or Google first. Then join the demo gym." and no box). So signInWithProof never runs on a review proof. Review notes say "sign in first" (B5). Spec scenario + test 5.4. |
 | C2 | The review route did not check the purpose of the start | Fixed. Review mode only for purpose 'member'; any other purpose answers NOT_REVIEW. Tests in B4 (negative) |
-| C3 | "Demo gym only" (L4) | The app shows the box only at the demo gym or the find-my-gym list (R6 elsewhere). The rest is accepted; the owner's own notes hold the detail |
+| C3 | "Demo gym only" (L4) | Fixed: design B3 (`waitingMode`), scenarios in the review-number spec |
 | C4 | Wrong codes need a limit; a second start ended the first reviewer's waiting row | Fixed. A daily limit pauses the review route (R5b). A review start no longer ends other waiting rows. R8 covers an ended attempt |
 | C5 | Serious: Apple is told before the delete, and the delete can still fail | Fixed. The Worker deletes first (member_account_delete with the member's own sign-in), then revokes. A failed delete never revokes. |
 | C6 | High: the Erase screen path loses the Apple words | Fixed. DataCard erase question gets W1, a closed sheet shows W2, the done line gets the Apple line (design A4). Test 5.2. |
@@ -18,7 +18,7 @@ fixes. "Accepted" means a known edge we keep on purpose, with the reason.
 | C8 | High: the Apple line reaches members who never used Apple | Fixed. appleLeft is true only for a known Apple account (identity, or offline: way 'apple' or the Apple key on the phone). Negative test 5.1 and 5.2 (Google account on iPhone: no sheet, no line). |
 | C9 | High: change 1a's waiting phases break the code box | Fixed. Review modes ignore the phases and never open WhatsApp (design B3, task 2.9). Built after 1a lands (task 0.2). |
 | C10 | Medium: wrong or banned words (too many messages; "Check it"; "Your Google sign-in stays") | Fixed. R4 has no "check"; R8 replaces the "too many messages" words for review; kept line becomes "Your sign-in stays because your gym uses it." |
-| C11 | Suspected: another Apple ID on the iPhone makes a new link | Fixed. The Worker revokes the new token anyway (removes the link the sheet just made) and reports revoked false, so the member sees W3. |
+| C11 | Suspected: another Apple ID on the iPhone makes a new link | Changed on 25 Dec (R1 below). Another Apple ID in the sheet: Apple is not called, the answer is revoked false, and the member sees W3. |
 | C12 | Gap: nothing proves the real Apple call before submission | Fixed. New self-test route (GET /api/account/apple-revoke/selftest: invalid_grant = key ok). Task 6.5 live read; the privacy words and the App Store submission wait for "ok" and his TestFlight check (L9). |
 | C13 | Share picture: the transform must sit on a wrapping View; placeholder layout not said | Fixed. Design C2: outer View with overflow hidden, inner wrapping View with the transform; the Skeleton is unchanged. |
 | C14 | Suspected: two app members claim the same list member; 0151 merges | Accepted. Crispy Curves is a test gym; an older reviewer's demo entry merging is harmless. Written in design B4. |
@@ -45,7 +45,6 @@ fixes. "Accepted" means a known edge we keep on purpose, with the reason.
 ## Accepted edges (kept on purpose)
 - The Worker deletes but its answer is lost: the app now asks the server whether the account is gone (design A2 step 6).
   Only when that read fails too does it say "not deleted" for an account that is gone.
-- C3, as above.
 - 0151 may merge an older reviewer's demo entry (C14).
 - Old "check" words in the privacy notice (P12).
 
@@ -55,7 +54,7 @@ fixes. "Accepted" means a known edge we keep on purpose, with the reason.
 |---|---|---|
 | N1 | The count of wrong codes must hold for many calls at the same moment | Fixed. One statement counts before the code is compared; a database error refuses the code (design B2 step 3; tests B4) |
 | N2 | The review code can be paused while Apple reviews | Accepted, with a repair step (6.3). We read the log on each day of the review, and the notes give our email |
-| N3 | New: one proof now serves the next join, so a review proof from Find my gym could join another gym (breaks L4) | Fixed. The app never keeps a review proof for the next join (design B3, test C12). |
+| N3 | New: one proof now serves the next join | Fixed. The app does not keep the review number's proof (design B3, test C12). |
 | N4 | New: review starts and review codes would confuse HQ's WhatsApp alarm (one waiting person too many, or a false "a message arrived" that hides a real outage) | Fixed. The row is marked 'robot-', and `verified_at` stays empty (design B2, tests B4). |
 | N5 | New: an iPhone with no gym opens "Find your gym" after the sign-in; the reviewer's own first name finds nothing there | Fixed in the review notes: tap "Type a gym code" (design B5). |
 | N6 | New: the page now stays until the app has left for WhatsApp, which never happens for a review start | Fixed. A review start leaves `openedAt` empty, so the card shows at once (design B3). |
@@ -84,7 +83,7 @@ fixes. "Accepted" means a known edge we keep on purpose, with the reason.
 | N17 | A wrongly pasted Apple key would throw before the delete, so Apple members could not delete | Fixed: the swap never throws; the delete goes on (A3, test in B2). |
 | N18 | The sign-in read and the delete had no time limit; a slow delete would be told as "nothing was deleted" | Fixed: limits, 36 s together; not clear -> 504 NOT_KNOWN and the app asks if the account is gone (A3). |
 | N19 | A server fault at the sign-in read was told as "sign in again" | Fixed: only 401 and 403 mean that; else 'server' (A3). |
-| N20 | The delete route did not say what happens for an account with no Apple identity | Fixed: the link of the sheet is ended and counts as removed (A3). |
+| N20 | The delete route did not say what happens for an account with no Apple identity | Changed on 25 Dec (R1 below): that link is not touched, and the member sees W3. |
 | N21 | The new public words would be true for the newest iPhone build only | Fixed: the Apple lines wait also for that build on TestFlight (D3.2). |
 | N22 | The new help article (about 640 characters) does not fit: 45,756 of 46,500 are used, about 46,200 on newer branches | Replaced by one line of 121 characters; the delete page holds the rest. |
 
@@ -101,6 +100,16 @@ Finds 1 and 5 stand above. Result: A could be built; B, C and D after these repa
 | N27 | Find 7: no step opened a paused review code again during Apple's review | Fixed: a second yes from the owner, with the exact database lines (6.3). |
 | N28 | Task 6.1 names a script that is not in this code | The main chat runs 6.1; builders do not push. |
 | N29 | Under 18: the Apple row said "not collected", but the delete uses Apple's one-time code | Fixed: "delete", with the words "used one time to delete the account and the link, and nothing is kept" (A5). |
+
+### Round 4, a fresh reviewer of the finished code (25 Dec 2026). Verdict: repair first. All repaired
+
+| # | Find | Answer |
+|---|---|---|
+| R1 | Deleting one account could end the Apple link of ANOTHER person whose Apple ID is on the iPhone; that person would be signed out | Fixed: the Apple IDs are compared before the call to Apple; not the same -> Apple is not called (A3, B2). |
+| R2 | A lost answer was asked about one time only, while the server can need 36 s: "not deleted" for an account that goes | Fixed: asked every 5 s until 40 s after the sending; the page says "Working…" (A2 step 6, C7). |
+| R3 | The same for a login that a gym also uses: the copy is gone, the account is "here" | Fixed: nothing online of what the phone had sent = done, "kept" (A2 step 6, C7). |
+| R4 | Texts in this public repository gave settings of the review code | Fixed: neutral words; the daily limit is a Worker setting, and without it the review code is off (B2, B9). |
+| R5 | Under 18: an app closed in the first seconds lost the delete job | Fixed: saved at once, before the sign-in is read (A2, C8). |
 
 Read and found closed by the second review: the order "count first, then compare"; a missing key or table; the WhatsApp alarm;
 an old app with the new server and a new app with the old server; the under-18 retry.

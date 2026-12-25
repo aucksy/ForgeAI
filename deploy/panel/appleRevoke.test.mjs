@@ -188,7 +188,7 @@ test('a key text that is no key: the member is still deleted', async () => {
   }
 });
 
-test('whose link was it: the link of the sheet always ends, and true is said only when the account has none left', async () => {
+test('whose link was it: only the link of the account\'s own Apple ID ends; for any other Apple ID Apple is not asked', async () => {
   const swapFor = (id_token) => ({ status: 200, body: { refresh_token: REFRESH, id_token } });
   const noApple = userWith({ provider: 'google', id: 'g1', identity_data: { sub: 'g1' } });
   const oldForm = userWith({ provider: 'apple', id: SUB });
@@ -196,12 +196,15 @@ test('whose link was it: the link of the sheet always ends, and true is said onl
     [{ swap: swapFor(idToken(OTHER_SUB)) }, false],
     [{ swap: swapFor('no-token') }, false],
     [{ swap: swapFor(undefined) }, false],
-    [{ signIn: noApple, swap: swapFor(idToken(OTHER_SUB)) }, true],
+    [{ signIn: noApple, swap: swapFor(idToken(OTHER_SUB)) }, false],
+    [{ signIn: noApple, swap: swapFor(undefined) }, false],
+    [{}, true],
     [{ signIn: oldForm }, true],
   ]) {
     const w = world(steps);
     assert.deepEqual(await del(w), deleted(revoked));
-    assert.equal(form(w.calls[3]).token, REFRESH);
+    assert.deepEqual(w.steps(), ['signIn', 'swap', 'remove', ...(revoked ? ['revoke'] : [])]);
+    if (revoked) assert.equal(form(w.calls[3]).token, REFRESH);
   }
 });
 
@@ -246,6 +249,10 @@ test('only the link (under 18): ended, or said that it is not; the delete is nev
     assert.deepEqual(await revoke(w), want);
     assert.ok(!w.steps().includes('remove'));
   }
+  // Another person's Apple ID in the sheet: that person's link stays.
+  const w = world({ swap: { status: 200, body: { refresh_token: REFRESH, id_token: idToken(OTHER_SUB) } } });
+  await revoke(w);
+  assert.deepEqual(w.steps(), ['signIn', 'swap']);
 });
 
 /** Cloudflare's cache for one place; a copy older than its max-age is gone. */

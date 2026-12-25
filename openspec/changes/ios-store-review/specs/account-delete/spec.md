@@ -45,9 +45,14 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 
 #### Scenario: iPhone Apple account, the answer of the delete is lost
 - WHEN no answer comes within 45 s, or the Worker answers that it does not know if the delete is done
-- THEN the app asks the server whether the account is still there
-- AND when it is gone, the delete ends as done, with the iPhone Settings line
-- AND when it is there or that is not known, the copy goes on and the existing failure words show
+- THEN the app asks the server every 5 seconds, until 40 seconds after the sending, whether the account is still there, and the button says "Working…" (on Erase or start over: "Erasing…")
+- AND as soon as it is gone, the delete ends as done, with the iPhone Settings line
+- AND when it is still there at the end or that is not known, the copy goes on and the existing failure words show
+
+#### Scenario: the answer of the delete is lost, and a gym also uses the login
+- WHEN the account is still there, but nothing is online any more of what this phone had sent
+- THEN the delete ends as done with the words of a kept sign-in and the iPhone Settings line
+- AND a phone that had sent nothing, or gets no answer to the count, never ends this way
 
 #### Scenario: a lost delete answer never locks her out of her own workouts
 - WHEN the account is gone, but the phone could not learn it (no internet), and she taps delete again or opens the app again
@@ -80,7 +85,7 @@ stops the delete. Nothing from Apple is stored; Apple's user id leaves the phone
 
 #### Scenario: iPhone, another Apple ID on the phone
 - WHEN the Apple ID in Apple's sheet is not the account's Apple identity
-- THEN the account is deleted, the new link that sheet made is revoked, and the done line ends with the iPhone Settings line (the account's own link was not removed)
+- THEN the account is deleted, Apple is not asked to end any link (that Apple ID can belong to another person who uses MettleUp), and the done line ends with the iPhone Settings line
 
 #### Scenario: iPhone Google account that also has an Apple identity (same email)
 - WHEN she deletes
@@ -132,6 +137,10 @@ and always deletes. When the link could not be removed, the done line says how t
 #### Scenario: under 18, iPhone Apple account, signed in
 - WHEN an under-18 member signed in with Apple taps "Delete and continue" (its question shows the same Apple line, naming "Delete and continue") and confirms with Apple
 - THEN the Apple link is revoked and the account is deleted as today
+
+#### Scenario: under 18, the app closes in the first seconds
+- WHEN the app closes straight after "Delete and continue", before Apple's sheet
+- THEN the delete is saved already, and it runs at the next start without a new question
 
 #### Scenario: under 18, Apple sheet closed or Apple not reached
 - WHEN she closes Apple's sheet, or the Worker does not answer revoked

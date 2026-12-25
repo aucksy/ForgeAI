@@ -40,7 +40,7 @@ import { maskedAccount } from './accountLook';
 import { forgetAppleUserKey } from './appleSignIn';
 import { getSupabase } from './client';
 import { isAccountBuild, isCloudConfigured } from './config';
-import { clearCopyTables, wakeWaitingCopies } from './copyLocal';
+import { clearCopyTables, readState, wakeWaitingCopies } from './copyLocal';
 import { forgetDriveConfigure } from './drive';
 import { forgetSession } from './forgetSession';
 import { googleNameParts, type NameParts } from './accountName';
@@ -380,6 +380,39 @@ async function signInToken(): Promise<string | null> {
   }
 }
 
+/** After a delete with no clear answer: how often the server is asked, and for how long after the sending. */
+const LOST_ASK_EVERY_MS = 5000;
+const LOST_ASK_UNTIL_MS = 40_000;
+
+/**
+ * No clear answer to a delete that was sent at `sentAt`. Our server finishes it also when the phone has left, which can take
+ * 36 s, so "still here" is asked again. A login that a gym also uses stays: then nothing is online of what this phone had
+ * sent. The state is asked once more after that, because the account can go between the two questions. Null = not deleted, or
+ * not known.
+ */
+async function endOfLostDelete(userId: string | null, sentAt: number): Promise<'deleted' | 'kept' | null> {
+  if (!userId) return null;
+  const { apiAccountState, apiCopyCount } = await import('./copyApi');
+  const state = async (): Promise<string | null> => {
+    const r = await apiAccountState(userId, 8000);
+    return r.ok ? r.data.state : null;
+  };
+  const hadSent = (await readState()).length > 0;
+  for (;;) {
+    let now = await state();
+    if (now === 'here') {
+      const online = hadSent ? await apiCopyCount() : null;
+      if (online?.ok && online.data.items === 0) {
+        now = await state();
+        if (now === 'here') return 'kept';
+      }
+    }
+    if (now === 'gone' || now === 'reset') return 'deleted';
+    if (Date.now() + LOST_ASK_EVERY_MS > sentAt + LOST_ASK_UNTIL_MS) return null;
+    await new Promise<void>((go) => setTimeout(go, LOST_ASK_EVERY_MS));
+  }
+}
+
 /** The server half of deleteAccount. `stillSame`: the copy is stopped and she is still the one who confirmed. */
 async function deleteOnServer(stillSame: () => Promise<boolean>): Promise<AccountDeleted> {
   const { apiAccountDelete, apiAccountState } = await import('./copyApi');
@@ -399,11 +432,17 @@ async function deleteOnServer(stillSame: () => Promise<boolean>): Promise<Accoun
     if (asked === 'closed') throw new AccountError(ACCOUNT_WORDS.appleClosed, 'delete: Apple sheet closed');
     if (!(await stillSame())) throw new AccountError(copyFailureWords('offline'), 'delete: a copy or another sign-in started behind Apple’s sheet');
     if (asked !== 'error') {
-      const r = await workerDelete(asked.code, (await signInToken()) ?? token);
+      const key = (await signInToken()) ?? token;
+      const sentAt = Date.now();
+      const r = await workerDelete(asked.code, key);
       if (r.kind === 'done') return { what: r.what, appleLeft: !r.revoked };
+      if (r.kind === 'unknown') {
+        const what = await endOfLostDelete(userId, sentAt);
+        if (what) return { what, appleLeft: true };
+      }
       if (r.kind !== 'off') {
         const failure = r.kind === 'failed' ? r.failure : 'offline';
-        if ((r.kind === 'unknown' || failure === 'signed-out') && (await isGone())) return { what: 'deleted', appleLeft: true };
+        if (failure === 'signed-out' && (await isGone())) return { what: 'deleted', appleLeft: true };
         throw new AccountError(copyFailureWords(failure), `delete-apple: ${r.kind} ${failure}`);
       }
     }

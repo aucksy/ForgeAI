@@ -31,7 +31,7 @@
 // (callerNet). There is no limit for a number alone (R-1188): a message to us costs nothing. Codes last 10 minutes; a
 // verified one never works again.
 // The app-review number (R-1283): our own business number, purpose 'member', takes the fixed code REVIEW_PHONE_CODE and no
-// WhatsApp message. No limit for the number; 20 wrong codes in 24 hours pause it. Each use is a row of review_number_uses.
+// WhatsApp message. It needs the Worker setting REVIEW_WRONG_PER_DAY too. Each use is a row of review_number_uses.
 
 import { CODE_MINUTES, GRAPH_VERSION, LIMITS, MAX_WRONG, callerNet, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
 import { took } from './oneStep.js';
@@ -43,8 +43,6 @@ const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const LIVE = "('waiting','wrong_number')";
-/** Wrong review codes of all people together in 24 hours; after them the review code pauses. */
-const REVIEW_WRONG_PER_DAY = 20;
 const NO_LIMIT = 1_000_000_000;
 
 // ------------------------------------------------------------------ pure helpers
@@ -100,8 +98,14 @@ export function reviewNumber(env) {
   return /^91([6-9]\d{9})$/.exec(inboundNumber(env) ?? '')?.[1] ?? null;
 }
 
-/** The review code is switched on: the secret is exactly 6 digits. PURE. */
-export const reviewOn = (env) => /^\d{6}$/.test(String(env?.REVIEW_PHONE_CODE ?? ''));
+/** The daily limit of the review code: the Worker setting REVIEW_WRONG_PER_DAY, a whole number from 1 to 100, or null. PURE. */
+export function reviewLimit(env) {
+  const set = String(env?.REVIEW_WRONG_PER_DAY ?? '');
+  return /^([1-9]\d?|100)$/.test(set) ? Number(set) : null;
+}
+
+/** The review code is switched on: its code is exactly 6 digits, and its daily limit is set. PURE. */
+export const reviewOn = (env) => /^\d{6}$/.test(String(env?.REVIEW_PHONE_CODE ?? '')) && reviewLimit(env) !== null;
 
 /** The 6-digit code after "MettleUp code" in a message, or null. Case, spaces, ":" or "-" do not matter. PURE. */
 export function parseCode(text) {
@@ -322,7 +326,7 @@ async function review(request, env, now) {
       "INSERT INTO review_number_uses (at, what, ok, ip_key) SELECT ?1, 'code', 0, ?2" +
         " WHERE (SELECT COUNT(*) FROM review_number_uses WHERE what = 'code' AND ok = 0 AND at > ?3) < ?4",
     )
-      .bind(now, ik, now - DAY, REVIEW_WRONG_PER_DAY)
+      .bind(now, ik, now - DAY, reviewLimit(env))
       .run();
     if (!took(slot)) {
       console.warn('[review-number] LOCKED');

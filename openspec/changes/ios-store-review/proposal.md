@@ -111,6 +111,31 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
   the delete path, the verify card and the share sheet. The changes that shared files with this one (1a, F396) are in the
   code now, so nothing waits (design.md "Shared files").
 
+## Root cause
+
+**T155, the iPhone share picture.**
+- What went wrong: on iPhone the shared file was 3240 x 4050 pixels, with the workout only in its top-left part and 88% of it
+  empty (trial run 47102381968, picture ios-58z-received-picture.png, read 3 Dec 2026; docs/changes/R-858.json, finding C).
+  The iPhone part of the drawing library takes the asked size as screen points, not pixels (design.md C1). Android is right.
+- Found by: our own reading of that file, not by a member. No member report is on record.
+- Stage that missed it: tests and screen review, for the iPhone. Card R-858 said the picture "renders the same on the iPhone
+  simulator", and the flow ios-share-r858 looked at the preview on the screen. The preview is right; only the file is wrong.
+- Why: the trial copies the shared file out, but no step compares its size with the picked size. So a wrong file stays green.
+- Why it then stayed open from 3 to 21 Dec 2026: the tracker row said "Fixed with T150" and no fix was on main
+  (misses log, 21 Dec 2026).
+- Gap type: CLAIM-WITHOUT-RUN (repeat): "the same on iPhone" was said from shared code, not from the file that a friend gets.
+- Fix to that stage, in this change: test/tracker/exportSize.test.ts holds the file size for each picture size on 2x and 3x
+  iPhones and on Android; the app writes a "[ForgeErr] share picture size" line when the file differs; task 6.7 opens the
+  shared file itself and passes only at the picked size. For the whole type (a file that the app makes and hands to another
+  app): the proof is the file, opened on each phone, never the preview.
+- Proof that the fixed stage flags it: with the old size put back, 7 of the 17 tests in exportSize.test.ts fail (25 Dec
+  2026). The old file, 3240 x 4050, fails the size check of 6.7. Still open: the iPhone trial with the new code (6.2).
+
+**The two other blockers (not built yet, not a fault in something built).**
+- Apple link at account delete: the rule was known and planned (R-1057 sections 7.7 and 8.1), but it stood only in the store
+  listing file from 15 Dec 2026, with no tracker row until F464 on 21 Dec; stage: the split of the R-1057 plan; now tasks B1 and C1 to C8.
+- Review number: the same cause and the same stage (R-1057 section 8.5, no tracker row until F464); now tasks B3, B4 and C9 to C13.
+
 ## Agreed-behaviour lock
 
 | # | Agreed behaviour | His words / source, date |
@@ -154,8 +179,8 @@ One change, about 30 tasks, one release. R-1062 follows as its own change if he 
 ## Gate
 
 Lane: Full
-Chat: iPhone store review blockers (side session of local_99a603a3-3575-4362-a76a-288f80dad02f)
-Source: my find (launch check R-1112, 21 Dec 2026) and member-facing bug T155
+Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
+Source: my find (launch check R-1112, 21 Dec 2026) and member-facing bug T155; planned in the chat "iPhone store review blockers" (side session of local_99a603a3-3575-4362-a76a-288f80dad02f)
 Critic review: goldfish-critic + goldfish-promises, 21 Dec 2026, 27 finds, all answered (review.md)
 Preview: no: the Android app changes only in a delete line for accounts with an Apple link and the review-number box,
 which no member can reach; the share picture fix is iPhone only (proven on the iPhone simulator and his TestFlight check)

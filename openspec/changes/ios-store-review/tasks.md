@@ -6,12 +6,12 @@ Packages A, B and C have no file in common, so three builders can work at the sa
 after them. Every task was compared with the code of e41d90831 on 25 Dec 2026.
 
 ## 0. Before any code
-- [ ] 0.1 Read the Gate in proposal.md: it holds 'Owner yes: "Yes, 1A, 2A"'. Question 1 = A (R-1062 is its own change),
+- [ ] 0.1 Read the Gate in proposal.md (proof: its "Owner yes" line): it holds 'Owner yes: "Yes, 1A, 2A"'. Question 1 = A (R-1062 is its own change),
   question 2 = A (nothing is built for F356).
-- [ ] 0.2 No waiting for other changes: onboarding-signup-fixes, desk-adds-missing-member, gym-links-open-the-app and
+- [ ] 0.2 Read design.md "Shared files" (proof: it says "None to wait for"). No waiting for other changes: onboarding-signup-fixes, desk-adds-missing-member, gym-links-open-the-app and
   the join journey are in the code; iphone-gym-alerts (F444) shares no file that this change waits for.
-- [ ] 0.3 Keys: `powershell -ExecutionPolicy Bypass -File D:\Brain\tools\keys\key-drop.ps1 -Has APPLE_SIGNIN_KEY`, the same for
-  APPLE_SIGNIN_KEY_ID and REVIEW_PHONE_CODE. Each NO goes into the report as "Needs him". The build goes on; the held words
+- [ ] 0.3 Keys in D:/Brain/tools/keys/keys.json (proof: the yes or no that each call prints, never the key): `powershell -ExecutionPolicy Bypass -File D:\Brain\tools\keys\key-drop.ps1 -Has APPLE_SIGNIN_KEY`, the same for
+  APPLE_SIGNIN_KEY_ID, REVIEW_PHONE_CODE and REVIEW_WRONG_PER_DAY. Each NO goes into the report as "Needs him". The build goes on; the held words
   (D3) and the App Store submission wait for task 6.5's self-test "ok".
 
 ## A. Share picture (branch <topic>-a; 3 files, about 130 lines; checked on e41d90831)
@@ -50,14 +50,14 @@ docs/legal/data-flows.json (B8).
   no Authorization header, 401 and 403 of /auth/v1/user -> 401; 500 of it -> 502 (in all of these no Apple call and no delete
   call); the delete answers 400 -> 502, 401 -> 401, 500 -> 504 NOT_KNOWN with no `ok` and no `failure` key, and revoke is
   never called (negative); swap refused -> deleted, revoked false; **a key text that is no key -> still deleted, revoked
-  false**; same sub -> deleted then revoked (call order asserted); revoke refused -> revoked false; other sub, and an
-  id_token that cannot be read -> the new token revoked, revoked false; no Apple identity -> the new token revoked, revoked
-  true; 'kept' passed through.
+  false**; same sub -> deleted then revoked (call order asserted); revoke refused -> revoked false; other sub, an
+  id_token that cannot be read, and no Apple identity -> Apple's revoke is never called, revoked false (negative); 'kept' passed
+  through.
   Time limits: the sum of WAITS is under 45,000; with `waits` of 20 ms and a fake that never answers at one step: sign-in ->
   502, no delete; swap -> deleted, revoked false; delete -> 504 NOT_KNOWN, no revoke (negative); revoke -> deleted, revoked
   false; the self-test -> 'unknown' with 'no answer'. A fake that waits for an abort holds a `setInterval` until it settles
   (hangFake.test.mjs reads every test file for this).
-  Revoke route: revoked; other sub -> revoked false; swap refused -> 502; the delete is never called (negative). Self-test:
+  Revoke route: revoked; other sub -> not called, revoked false; swap refused -> 502; the delete is never called (negative). Self-test:
   invalid_grant -> ok; invalid_client -> bad; a key text that is no key -> bad; no secrets -> off; two reads make one call to Apple, after 5 minutes
   a second one, and 'off' is not kept. The phone leaves: the job is handed to `ctx.waitUntil`, and the revoke is still called. JWT: header kid; claims
   iss/aud/sub/exp; the signature verifies with the public key; a PEM with backslash-n line ends gives the same DER. No log
@@ -67,7 +67,7 @@ docs/legal/data-flows.json (B8).
   new route function `review()` with its line in `handleInbound`, `deleteOldReviewUses`. In the head comment: the new route
   line under the status route, and one line under LIMITS ("The app-review number (R-1283): ...").
   **Done 25 Dec 2026:** done; `rowKey` also keeps markRobot for our test robots. Proven by B4.
-- [x] B4 Tests. `setup({ REVIEW_PHONE_CODE: '<6 made-up digits>' })`; the review number of the tests is the made-up BIZ
+- [x] B4 Tests. `setup({ REVIEW_PHONE_CODE: '<6 made-up digits>', REVIEW_WRONG_PER_DAY: '<made-up number>' })`; the review number of the tests is the made-up BIZ
   number without its 91.
   phoneInbound.test.mjs:
   1. review start: `review: true`, phone_key starts with 'robot-', one 'start' row in review_number_uses;
@@ -78,13 +78,13 @@ docs/legal/data-flows.json (B8).
      leaves the row as it was (negative); the same for a row of another number and for an unknown id;
   5. right code -> `{ ok: true }`, then status gives a 'member' proof for the review number once; `verified_at` is NULL; the
      slot row has ok = 1; a second send of the code on that row -> `{ ok: true }` and no new row;
-  6. wrong codes: triesLeft 4, 3, 2, 1, 0, then status says 'too_many', never 'wrong_number'; the next code -> NOT_REVIEW;
+  6. (phoneInbound.test.mjs) wrong codes: triesLeft counts down to 0, then status says 'too_many', never 'wrong_number'; the next code -> NOT_REVIEW;
   7. at the daily limit the review code pauses, also for the right code, and the row stays 'waiting'; after the time of the
      limit it is open again; right codes never count;
-  8. the database gives an error at the slot (table dropped; and `WEB.prepare` that throws for review_number_uses) with the
+  8. (phoneInbound.test.mjs) the database gives an error at the slot (table dropped; and `WEB.prepare` that throws for review_number_uses) with the
      RIGHT code -> 503 TRY_AGAIN, the row stays 'waiting', no proof (negative); a normal member start still works;
-  9. no log line holds the code or the number; review_number_uses holds only at, what, ok, ip_key;
-  10. deleteOldReviewUses: a row of 366 days goes, a row of 364 days stays.
+  9. (phoneInbound.test.mjs) no log line holds the code or the number; review_number_uses holds only at, what, ok, ip_key;
+  10. (phoneInbound.test.mjs) deleteOldReviewUses: a row of 366 days goes, a row of 364 days stays.
   limitsAtOnce.test.mjs: many wrong review codes at the same moment: never more are compared than the daily limit.
   whatsappStatus.test.mjs: with one waiting person fewer than SILENT_PEOPLE, a review start without an answer does not make
   the alarm ring (a normal start in its place does, negative); a review code that verifies does not change "the last message"
@@ -106,6 +106,10 @@ docs/legal/data-flows.json (B8).
 - [x] B8 (was D1.1; round 3, find 2) docs/legal/data-flows.json: the two changed cells and the two new rows of design.md A5,
   exact. The legal test reads the code beside it, so it lands with B. Proof: apps/dashboard/test/legal/dataFlows.test.ts in CI.
   **Done 25 Dec 2026:** 2 cells and 2 rows (90 -> 92 rows, ids unique); the scanner of the legal test finds the address and the table. The test itself: CI.
+- [x] B9 (round 4, finds R1 and R4) appleRevoke.js `linkGone`: compare the Apple IDs before the call. phoneInbound.js: `reviewLimit(env)`
+  reads the Worker setting REVIEW_WRONG_PER_DAY (1 to 100); missing or wrong -> the review code is off. keys.json lists the name.
+  **Done 25 Dec 2026:** red first (2 and 4 tests); then appleRevoke 18 of 18, phoneInbound 49 of 49, whatsappStatus 25 of 25,
+  limitsAtOnce 41 of 41 (Claude package stubbed on the laptop).
 Tests of B: the four test files above; CI runs all of deploy/panel.
 
 ## C. The app (branch <topic>-c; about 21 source files and 12 test files, about 900 lines)
@@ -145,12 +149,12 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
 - [x] C4 (old 2.4) store/accountStore.ts: deleteAccount uses the new return, sets `lastDeleteAppleLeft` (reset to false at
   the start), words = base + (appleLeft ? ' ' + (onIphone() ? W3 : W4) : ''). AccountCard.tsx remove(): `appleAccount =
   onIphone() && account?.way === 'apple'` (find 5). DataCard.tsx per design.md A4:
-  1. `onChoose`: for 'phone-and-account' under the same condition the body gets ' ' + `deleteAppleConfirmErase`;
-  2. `runErase`, account still there: `said === ACCOUNT_WORDS.appleClosed` -> `setProblem(said)` and no `setRetry`; else as today;
-  3. `said.startsWith(ACCOUNT_WORDS.deletedKeptSignIn)`;
-  4. a ref `appleLine` (string or null): null at the start of a run that is not `lastTry`; after a done account delete W3, W4
+  1. DataCard.tsx (proof: accountDeleteApple.test.ts) `onChoose`: for 'phone-and-account' under the same condition the body gets ' ' + `deleteAppleConfirmErase`;
+  2. DataCard.tsx (proof: accountDeleteApple.test.ts) `runErase`, account still there: `said === ACCOUNT_WORDS.appleClosed` -> `setProblem(said)` and no `setRetry`; else as today;
+  3. DataCard.tsx (proof: accountDeleteApple.test.ts) `said.startsWith(ACCOUNT_WORDS.deletedKeptSignIn)`;
+  4. DataCard.tsx (proof: accountDeleteApple.test.ts) a ref `appleLine` (string or null): null at the start of a run that is not `lastTry`; after a done account delete W3, W4
      or null. It stays over "Try again", because the account is not deleted a second time;
-  5. `beforeWelcome`: `success()` and `setDone(eraseDoneLine(doneScope))` as today when nothing was kept; then, when
+  5. DataCard.tsx (proof: accountDeleteApple.test.ts) `beforeWelcome`: `success()` and `setDone(eraseDoneLine(doneScope))` as today when nothing was kept; then, when
      `appleLine.current` is set (also when something was kept), `await tell(eraseDoneLine(doneScope), appleLine.current)`;
      else today's wait. `doneLine: eraseDoneLine(doneScope)` stays as it is.
   Proof (25 Dec): accountDeleteApple.test.ts (store words and the five DataCard points in the source), eraseQuietRetry 35 of 35.
@@ -192,6 +196,10 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
   eraseQuietRetry, r1057SignIn, accountWait.
   Proof (25 Dec): under18Job 18 of 18, ageRule 12 of 12, accountWords 12 of 12. The runtime cases are in a new file, test/cloud/under18Apple.test.ts (9 of 9), because under18Job.test.ts is pure. Two more tests had to change: r1057SignIn (it pinned "return adoptSignIn("), f462PlusStays (its fake server now answers the account state) and one fake line in deadAccount. Cloud must still run: signOutEndsHere, f462PlusStays, restoreChoice, accountWait (the small runner cannot).
 
+- [x] C8b (round 4, finds R2, R3, R5) account.ts `endOfLostDelete` (design.md A2 step 6); AccountCard.tsx: the delete button says
+  "Working…" and is off while the delete works; under18Run.ts: the job is saved before the sign-in is read.
+  Proof (25 Dec): accountDeleteApple.test.ts 31 of 31 (5 red first), under18Apple.test.ts 11 of 11 (1 red first).
+
 ### C part 2: the review code box (checked on e41d90831)
 - [x] C9 (old 2.6) shop/findGym.ts and shop/findGymApi.ts exactly as design.md B3 (`review?: true` only when true,
   `REVIEW_GYM`, `REVIEW_WORDS`, `waitingMode`; `reviewMobile`, the guard in `keepLooseProof`, `sendReviewCode`).
@@ -219,11 +227,11 @@ ReviewCodeBox.tsx (new), WelcomePhone.tsx, src/app/find-gym.tsx, src/components/
   of 30. phoneBox.test.ts had to change: it counts the "Done" bars, and the code box adds one (13 of 13). Reruns green:
   verifyTapPages 42, verifyTapAnswers 4, keptProof 87, desk 50, r917GymFirst 26, askDeskAfterFind 32. Cloud must run:
   numberPadDone (TSX) and one r974 case that the small runner cannot do (its other 10 are green).
-- [ ] C13 One iPhone trial flow for the box and the delete question. Needed: no other flow opens either, and the live server
+- [ ] C13 One iPhone trial flow, apps/mobile/qa/ios-r1283-review-delete.yaml, for the box and the delete question. Needed: no other flow opens them, and the live server
   says `review: true` only when the key is set. Apple's own sheet cannot run on a cloud iPhone (no Apple ID): his TestFlight
   check 6.8 (a) proves it. Two made-up answers, in test builds only; every iPhone test build has both switches
   ('backupStopped', 'joinProof'), so no workflow file changes:
-  1. src/app/qa-backup.tsx: with `lost=1` and `way=apple` the made-up account is `{ userId: QA_USER, email: null, name: null,
+  1. src/app/qa-backup.tsx (proof: picture ios-r1283-01 of the flow below): with `lost=1` and `way=apple` the made-up account is `{ userId: QA_USER, email: null, name: null,
      since: Date.now(), way: 'apple' }` in place of the one with phoneEnd '43'. Nothing else changes; `lost=0` clears it.
   2. src/shop/findGymApi.ts: `setQaFind` with `find=review` sets `qaReview = isQaJoinProofBuild()` and `qaFind = null`; any
      other `find` sets it to false. `startCheck` with qaReview, after the `qaSlowMs` line, returns `{ ok: true, start: { id:
@@ -296,7 +304,7 @@ for another change. helpArticles.js belongs to the Admin chat: tell it before D3
   notice in English and Hindi (sections 4A, 5, 7, 13), the made page, data-flows.json (`apple-sign-in-end` cells), the delete
   page, and the one help line.
   **Done 25 Dec 2026:** `legal_pages.py --check` on the held set says "same"; the help file loads.
-- [ ] D3.2 When 6.5 says `{ key: 'ok' }` AND an iPhone build that holds package C is on TestFlight (after his "release"): follow
+- [ ] D3.2 Held files, by held-words/NOTE.md (proof: CI run id and a dated live read of the notice and the delete page). When 6.5 says `{ key: 'ok' }` AND an iPhone build that holds package C is on TestFlight (after his "release"): follow
   NOTE.md (new branch from origin/main, the deploy day in the delete page only, CI, land, deploy the panel, dated live read).
 
 ## 6. Cloud, deploy, live proof, UAT (in this order)
@@ -308,11 +316,12 @@ for another change. helpArticles.js belongs to the Admin chat: tell it before D3
 - [ ] 6.2 Phone parts, by exact name (all exist on e41d90831). Android parts: u632 (uat-rel-r632-erase.yaml), u704
   (uat-rel-r704-b-erase.yaml), u203 (uat-r658-wa-check.yaml runs inside it). iPhone trials: ios-share-r858, ios-first-screens;
   and the C13 flow ios-r1283-review-delete.yaml in a try-out round. Then land A, B, C and D1.
-- [ ] 6.3 Ask him in one message, two questions, each naming the change:
-  1. "Yes to apply D1 migration 0021_review_number_uses (a log table, no member data) on forgeai-web?"
+- [ ] 6.3 Live database, deploy/panel/migrations/0021_review_number_uses.sql (proof: his yes with date and time, and the table read back, in verify.md). Ask him in one message, two questions, each naming the change:
+  1. "Yes to apply D1 migration 0021_review_number_uses (a log table, no member data) on forgeai-web?" (file: deploy/panel/migrations/0021_review_number_uses.sql; proof: as in 6.3)
   2. "While Apple reviews the app: if the review code is paused because of wrong codes, may I clear the wrong-code rows of
      the previous 24 hours from the table review_number_uses on forgeai-web, so that Apple's reviewer can go on? No member data."
-  After yes 1: apply it FIRST, then deploy the panel as the release playbook says. ADMIN_NEWS: none (gyms see no change).
+  BEFORE the deploy: the Worker setting REVIEW_WRONG_PER_DAY is set on forgeai-panel (key-drop.ps1; proof: `-Has` says yes).
+  Without it the review code is off. After yes 1: apply 0021 FIRST, then deploy the panel as the release playbook says. ADMIN_NEWS: none (gyms see no change).
   After yes 2, only when the review code is paused during the review, in the D1 console of forgeai-web, first the count, then
   the delete (the table holds only the review number; starts and right codes stay):
   `SELECT COUNT(*) FROM review_number_uses WHERE what = 'code' AND ok = 0 AND at > (CAST(strftime('%s','now') AS INTEGER) - 86400) * 1000;`
@@ -321,23 +330,24 @@ for another change. helpArticles.js belongs to the Admin chat: tell it before D3
 - [ ] 6.4 Crispy Curves (his personal Chrome, panel app.mettleup.fit as the gym's owner): add member first name "Review",
   last name "Apple", mobile 8690560741, and a membership of the longest plan the gym sells, starting today, with the end
   date edited to 10 years later. Picture of the member page.
-- [ ] 6.5 Live reads (dated, with what came back): GET /api/account/apple-revoke/selftest -> `{ key: 'ok' }` (if not 'ok', D3
+- [ ] 6.5 Live reads (proof: each answer with its date and time in verify.md): GET /api/account/apple-revoke/selftest -> `{ key: 'ok' }` (if not 'ok', D3
   stays held and the report says "Apple key: <answer>"); POST /api/phone-code/inbound/start with 8690560741 purpose
-  'member' -> `review: true` (only when REVIEW_PHONE_CODE is set); POST /api/account/delete-apple with body
+  'member' -> `review: true` (only when REVIEW_PHONE_CODE and REVIEW_WRONG_PER_DAY are set); POST /api/account/delete-apple with body
   `{"code":"selftest.invalid"}` and no sign-in -> 401 (503 OFF while the Apple key is missing); the
   D1 count of review_number_uses rises by one after the start.
-- [ ] 6.6 "ok" in 6.5 and the iPhone build on TestFlight -> D3.2.
-- [ ] 6.7 Proof list. ios-share-r858: the simulator log holds "[share] picture 1080x1350" (or the picked size) and no
-  "[ForgeErr] share picture size"; read the share sheet picture. The three Android parts pass; pictures read. A fresh agent
+- [ ] 6.6 "ok" in 6.5 (proof: that row in verify.md) and the iPhone build on TestFlight (proof: its build number in verify.md) -> D3.2.
+- [ ] 6.7 Proof list, in verify.md. ios-share-r858 (apps/mobile/qa/ios-share-r858-b.yaml): open the shared file
+  ios-58z-received-picture.png; it is 1080 x 1350 pixels and the workout fills it. The log has no "[ForgeErr] share picture
+  size" (a log line alone is no proof); read the share sheet picture too. The three Android parts pass; pictures read. A fresh agent
   (high) runs openspec-verify-change and writes verify.md: one row per scenario of the three spec files, exact titles,
   built, proof (run id, picture, dated live read or test name), PASS. Live-server scenarios only by a dated live read. Rows
   that only a real iPhone proves say "his TestFlight check".
-- [ ] 6.8 His 2-minute TestFlight check, one message: (a) sign in with a spare Apple ID, Settings > Your data > Backup and
+- [ ] 6.8 His 2-minute TestFlight check (proof: his answers to (a), (b) and (c), with the date, in verify.md), one message: (a) sign in with a spare Apple ID, Settings > Your data > Backup and
   restore > Delete my account, confirm with Apple, then iPhone Settings > your name > Sign-In & Security > Sign in with
   Apple: MettleUp is gone; (b) share one workout picture to Photos and open it: the full picture, not in a corner; (c) sign
   in again, Gym tab, join <demo gym code> as Review Apple with 8690560741 and the review code: verified, the gym shows. His answers go
   into verify.md. The App Store submission waits for 6.5 'ok' and 6.8 (a)-(c) PASS (L9).
-- [ ] 6.9 Tracker: F464 parts 1 and 3 -> Done after 6.8; T155 -> Done after 6.7 and 6.8(b); F356 per his answer to question
+- [ ] 6.9 Tracker, docs/OWNER-INBOX.md (proof: each row read back after the push): F464 parts 1 and 3 -> Done after 6.8; T155 -> Done after 6.7 and 6.8(b); F356 per his answer to question
   2; a new row "Google Play App access: instructions for the review number" (Idea).
 
 ## Open from build

@@ -340,13 +340,13 @@ test('worker.js serves it beside the webhook', async () => {
 test('R-1283: a try of the app-review number is no waiting person, and its code is no message that arrived', async () => {
   const review = '9000099999';
   for (const [last, down] of [[review, null], [person(40), 'silent']]) {
-    const s = setup({ REVIEW_PHONE_CODE: '135791' });
+    const s = setup({ REVIEW_PHONE_CODE: '135791', REVIEW_WRONG_PER_DAY: '10' });
     for (let i = 1; i < SILENT_PEOPLE; i++) await start(s, person(i), T0 - 30 * MIN);
     const r = await start(s, last, T0 - 20 * MIN);
     assert.equal(r.review, last === review ? true : undefined);
     assert.equal((await read(s, T0)).body.down, down);
   }
-  const s = setup({ REVIEW_PHONE_CODE: '135791' });
+  const s = setup({ REVIEW_PHONE_CODE: '135791', REVIEW_WRONG_PER_DAY: '10' });
   const real = await start(s, person(1), T0 - 40 * MIN);
   await hook(s, textFrom(`91${person(1)}`, `MettleUp code ${real.code}`), T0 - 39 * MIN);
   const r = await start(s, review, T0 - 5 * MIN);

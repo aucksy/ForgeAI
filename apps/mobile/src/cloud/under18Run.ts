@@ -22,13 +22,18 @@ export async function readUnder18Job(): Promise<Under18Job | null> {
 export async function startUnder18Delete(link: GymLink | null): Promise<ReturnType<typeof jobState>> {
   const had = await readUnder18Job();
   // A phone that remembers whose copy it holds (LAST_USER_KEY) also needs the account delete, even signed out.
-  const knowsAccount = (await getStoredAccount()) != null || !!(await getMeta(LAST_USER_KEY));
+  const stored = await getStoredAccount();
+  const knowsAccount = stored != null || !!(await getMeta(LAST_USER_KEY));
   const job = had && jobRunning(had) ? had : newJob(link != null, knowsAccount);
+  // Saved at once: the sign-in read below can take 8 s, and an app closed in that time must still delete.
+  const fresh = job !== had && job.account === 'todo';
+  await saveJob(fresh && stored?.way === 'apple' ? { ...job, appleLeft: true } : job);
   // ios-store-review: an account with Sign in with Apple. Saved before Apple's sheet opens, so an app closed on the
-  // sheet still deletes and still says how to remove the link. Asked only here: a retry never opens the sheet.
-  const apple = job !== had && job.account === 'todo' && (await (await import('./appleRevoke')).isAppleAccount());
-  await saveJob(apple ? { ...job, appleLeft: true } : job);
-  if (apple) await endAppleLink();
+  // sheet still says how to remove the link. Asked only here: a retry never opens the sheet.
+  if (fresh && (await (await import('./appleRevoke')).isAppleAccount())) {
+    await noteUnder18AppleLeft();
+    await endAppleLink();
+  }
   return runUnder18Job(link);
 }
 

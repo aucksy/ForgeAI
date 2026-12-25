@@ -20,6 +20,14 @@ const h = vi.hoisted(() => ({
   worker: { status: 200, body: { ok: true, account: 'deleted', revoked: true } as unknown },
   remove: { ok: true, data: 'deleted' } as unknown,
   state: { ok: true, data: { state: 'here' } } as unknown,
+  /** The answers before `state`, one for each question. */
+  states: [] as unknown[],
+  /** What this phone had sent to the copy, and what the server still holds. */
+  sent: 3,
+  count: { ok: true, data: { items: 3, workouts: 2 } } as unknown,
+  /** The clock: a wait of 5 s in the delete only moves it on. */
+  now: 1_000_000,
+  waits: 0,
   appleState: 0,
 }));
 // react-native and expo-secure-store are one stub file in this lane (vitest.config.ts): one fake carries both.
@@ -76,10 +84,14 @@ vi.mock('@/cloud/copyApi', () => ({
   },
   apiAccountState: async (id: string, ms: number) => {
     h.log.push(`state ${id} ${ms}`);
-    return h.state;
+    return h.states.shift() ?? h.state;
+  },
+  apiCopyCount: async () => {
+    h.log.push('count');
+    return h.count;
   },
 }));
-vi.mock('@/cloud/copyLocal', () => ({ clearCopyTables: async () => void h.log.push('copy cleared'), wakeWaitingCopies: async () => undefined }));
+vi.mock('@/cloud/copyLocal', () => ({ clearCopyTables: async () => void h.log.push('copy cleared'), wakeWaitingCopies: async () => undefined, readState: async () => Array.from({ length: h.sent }, () => ({})) }));
 vi.mock('@/cloud/copySync', () => ({
   copySitting: async () => h.meta.get('member_account') || null,
   haltCopyAndWait: async () => {
@@ -140,11 +152,24 @@ beforeEach(() => {
     worker: { status: 200, body: { ok: true, account: 'deleted', revoked: true } },
     remove: { ok: true, data: 'deleted' },
     state: { ok: true, data: { state: 'here' } },
+    states: [],
+    sent: 3,
+    count: { ok: true, data: { items: 3, workouts: 2 } },
+    now: 1_000_000,
+    waits: 0,
     appleState: 0,
   });
   store('apple');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.spyOn(Date, 'now').mockImplementation(() => h.now);
+  const real = globalThis.setTimeout;
+  vi.stubGlobal('setTimeout', (go: () => void, ms?: number) => {
+    if (ms !== 5000) return real(go, ms);
+    h.waits += 1;
+    h.now += 5000;
+    return real(go, 0);
+  });
   vi.stubGlobal('fetch', async () => {
     h.log.push('worker');
     return new Response(JSON.stringify(h.worker.body), { status: h.worker.status });
@@ -255,6 +280,59 @@ describe('iPhone, an Apple account', () => {
       expectStays();
     }
   });
+  // Our server finishes a delete also when the phone lost its internet: "here" at first can be "gone" a little later.
+  const lost = (): void => void (h.worker = { status: 504, body: { error: 'NOT_KNOWN' } });
+  const here = { ok: true, data: { state: 'here' } };
+  const asks = (): number => h.log.filter((l) => l.startsWith('state')).length;
+  it('no answer, "here" first and "gone" later: done; the page works all the time, and the copy stays stopped', async () => {
+    lost();
+    h.states = [here, { ok: false, failure: 'offline' }, here];
+    h.state = { ok: true, data: { state: 'gone' } };
+    const going = words();
+    expect(useAccount.getState().busy).toBe(true);
+    expect(await going).toBe(ACCOUNT_WORDS.deleted + W3);
+    expect([asks(), h.waits]).toEqual([4, 3]);
+    expect(h.log).not.toContain('copy watched');
+    expect(signedIn()).toBe(false);
+    expect(useAccount.getState().busy).toBe(false);
+  });
+  it('negative: no answer, and still "here" 40 seconds after the sending: not deleted, no question more', async () => {
+    lost();
+    expect(await words()).toBe(copyFailureWords('offline'));
+    expect([asks(), h.waits]).toEqual([9, 8]);
+    expectStays();
+  });
+  it('negative: the answer itself took 45 seconds: asked one time, no wait', async () => {
+    vi.stubGlobal('fetch', async () => {
+      h.now += 45_000;
+      throw new Error('no answer');
+    });
+    expect(await words()).toBe(copyFailureWords('offline'));
+    expect([asks(), h.waits]).toEqual([1, 0]);
+    expectStays();
+  });
+  it('no answer, "here", and the server holds nothing of what this phone had sent: the sign-in is kept, done', async () => {
+    lost();
+    h.count = { ok: true, data: { items: 0, workouts: 0 } };
+    expect(await words()).toBe(ACCOUNT_WORDS.deletedKeptSignIn + W3);
+    expect([h.waits, signedIn(), h.meta.get(LAST_USER_KEY)]).toEqual([0, false, '']);
+  });
+  it('the account goes between the two questions: deleted, not "kept"', async () => {
+    lost();
+    h.states = [here];
+    h.state = { ok: true, data: { state: 'gone' } };
+    h.count = { ok: true, data: { items: 0, workouts: 0 } };
+    expect(await words()).toBe(ACCOUNT_WORDS.deleted + W3);
+  });
+  it('negative: nothing online proves nothing on a phone that sent nothing, and no answer to the count neither', async () => {
+    for (const [sent, count] of [[0, { ok: true, data: { items: 0, workouts: 0 } }], [3, { ok: false, failure: 'offline' }]] as const) {
+      lost();
+      h.log = [];
+      Object.assign(h, { sent, count });
+      expect(await words()).toBe(copyFailureWords('offline'));
+      expectStays();
+    }
+  });
   it('negative: no sign-in, and the account is here: the server refuses, "Sign in again", no sheet', async () => {
     h.token = null;
     h.remove = { ok: false, failure: 'signed-out' };
@@ -325,6 +403,11 @@ describe('the two delete questions and the erase (source)', () => {
     const card = read('components/settings/DataCard.tsx');
     expect(card).toContain("const appleAccount = scope === 'phone-and-account' && onIphone() && useAccount.getState().account?.way === 'apple';");
     expect(card).toContain('ACCOUNT_WORDS.deleteAppleConfirmErase');
+  });
+  it('AccountCard: while the delete works, its button says so and cannot be tapped', () => {
+    const card = read('components/settings/AccountCard.tsx');
+    expect(card).toContain("label={removing ? 'Working…' : ACCOUNT_WORDS.deleteAccount} icon=\"trash\" disabled={removing}");
+    expect(card).toMatch(/setRemoving\(true\);\n\s+try \{\n\s+await useAccount\.getState\(\)\.deleteAccount\(\);\n\s+\} finally \{\n\s+setRemoving\(false\);/);
   });
   it('DataCard: a closed sheet shows its own line and no "Try again"', () => {
     expect(read('components/settings/DataCard.tsx')).toMatch(/if \(said === ACCOUNT_WORDS\.appleClosed\) \{\n\s+setProblem\(said\);\n\s+return;\n\s+\}\n\s+setProblem\(ERASE_WORDS\.accountNotDeleted\);/);

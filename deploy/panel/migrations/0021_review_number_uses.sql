@@ -4,8 +4,8 @@
 -- Undo with: DROP TABLE review_number_uses;
 --
 -- One row for each use of the app-review phone number (phoneInbound.js): when, the step ('start' or 'code'), if it worked,
--- and a coded form of the network address. It holds no number, no code and no member. The wrong codes of the last 24 hours
--- are counted here before a code is compared (20 a day). Kept 1 year (the nightly clean-up in worker.js, deleteOldReviewUses).
+-- and a coded form of the network address. It holds no number, no code and no member. A code is
+-- counted here before it is compared. Kept 1 year (the nightly clean-up in worker.js, deleteOldReviewUses).
 -- Without this file only the review number fails (503); every other number works as today.
 CREATE TABLE IF NOT EXISTS review_number_uses (
   at     INTEGER NOT NULL,

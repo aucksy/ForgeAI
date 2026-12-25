@@ -46,6 +46,8 @@ export function AccountCard() {
   const account = useAccount((s) => s.account);
   const status = useAccount((s) => s.status);
   const busy = useAccount((s) => s.busy);
+  /** The delete works: with a lost answer that can take 40 seconds. */
+  const [removing, setRemoving] = useState(false);
   const note = useAccount((s) => s.note);
   const inGym = useGymShop((s) => s.link != null);
   // D7: 18 or older + the terms, ticked before Google's sign-in (remembered once given).
@@ -101,7 +103,12 @@ export function AccountCard() {
     // Apple 5.1.1(v): an account made with Sign in with Apple: Apple's own screen comes after the tap.
     const appleAccount = onIphone() && account?.way === 'apple';
     if (!(await askConfirm({ title: ACCOUNT_WORDS.deleteTitle, body: deleteAccountBody(appleSubscription, appleAccount), confirmLabel: ACCOUNT_WORDS.deleteConfirm, destructive: true }))) return;
-    await useAccount.getState().deleteAccount();
+    setRemoving(true);
+    try {
+      await useAccount.getState().deleteAccount();
+    } finally {
+      setRemoving(false);
+    }
   };
 
   // D7: the box above "Continue with Google", until it has been ticked once on this phone.
@@ -168,7 +175,7 @@ export function AccountCard() {
           ) : null}
           <GhostButton label={ACCOUNT_WORDS.bringBack} icon="import" onPress={() => void useAccount.getState().bringBack()} />
           <GhostButton label={ACCOUNT_WORDS.signOut} onPress={() => void signOut()} />
-          <GhostButton label={ACCOUNT_WORDS.deleteAccount} icon="trash" onPress={() => void remove()} />
+          <GhostButton label={removing ? 'Working…' : ACCOUNT_WORDS.deleteAccount} icon="trash" disabled={removing} onPress={() => void remove()} />
         </View>
       ) : (
         <View style={{ gap: space.md, marginTop: space.xs }}>

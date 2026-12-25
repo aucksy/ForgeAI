@@ -18,7 +18,7 @@ A new start leaves the waiting one alive. A proof with no gym found serves the n
 
 ### Requirement: The review number verifies with a fixed review code, only for a signed-in member at the demo gym
 When the typed number is MettleUp's own WhatsApp business number (8690560741), the purpose is 'member' and the secret
-REVIEW_PHONE_CODE exists, the start answer says `review: true`. The app shows a code box only to a signed-in member
+REVIEW_PHONE_CODE and the setting REVIEW_WRONG_PER_DAY exist, the start answer says `review: true`. The app shows a code box only to a signed-in member
 joining or verifying at the demo gym (<demo gym code>) or using Find my gym. The right code verifies the number like a WhatsApp
 message. Every use is logged; too many wrong codes in a day pause the review code. A code is compared only after it
 is counted.
@@ -43,7 +43,7 @@ is counted.
 
 #### Scenario: wrong code
 - WHEN the code is wrong
-- THEN 'That review code is wrong. Enter the 6-digit code we gave you and tap "Verify" again.' shows; after 5 wrong codes on one row the card shows 'This review attempt has ended. Tap "Start again" and enter the code once more.'
+- THEN 'That review code is wrong. Enter the 6-digit code we gave you and tap "Verify" again.' shows; after too many wrong codes on one row the card shows 'This review attempt has ended. Tap "Start again" and enter the code once more.'
 
 #### Scenario: guessing is stopped
 - WHEN the wrong review codes of a day reach the limit
@@ -66,7 +66,7 @@ is counted.
 - THEN HQ's WhatsApp alarm does not count them as people who wait, or as a message that arrived
 
 #### Scenario: review code switched off
-- WHEN REVIEW_PHONE_CODE is not set
+- WHEN REVIEW_PHONE_CODE or REVIEW_WRONG_PER_DAY is not set, or cannot be read
 - THEN the review number behaves like any number (WhatsApp step), and a code sent to the review route answers OFF ("We turned off the review code. Write to us at contact@mettleup.fit.")
 
 #### Scenario: review number at another gym

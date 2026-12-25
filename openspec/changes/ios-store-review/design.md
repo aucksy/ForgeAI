@@ -56,10 +56,14 @@ Delete my account (both entry points), in this order inside `deleteAccount()`:
      `apiAccountState(userId, 8000)` first: 'gone' or 'reset' -> done as 'deleted', appleLeft = true. Else nothing was
      deleted: resume the copy, throw `copyFailureWords(f)`. For 'server' the state is not asked.
    - 504 `{ error: 'NOT_KNOWN' }` (the delete had no clear answer in time, A3), a timeout, no answer, or an answer that
-     cannot be read -> it is not known. Ask `apiAccountState(userId, 8000)`:
-     'gone' or 'reset' ('reset' also means that the user no longer exists) -> done as 'deleted', appleLeft = true. Anything
-     else -> resume, throw `copyFailureWords('offline')`.
-     A retry asks Apple again.
+     cannot be read -> it is not known (`endOfLostDelete`). The Worker can still be at work, so ask `apiAccountState(userId,
+     8000)` every 5 s until 40 s after the sending, and stop at the first clear end:
+     - 'gone' or 'reset' ('reset' also means that the user no longer exists) -> done as 'deleted', appleLeft = true;
+     - 'here', and this phone had sent something (`readState()` is not empty), and `apiCopyCount()` says 0 items -> the login
+       is also a gym's: ask the state once more (the account can go between the two questions). 'here' -> done as 'kept',
+       'gone' or 'reset' -> 'deleted'; appleLeft = true in both.
+     Still no end after 40 s -> resume, throw `copyFailureWords('offline')`. A retry asks Apple again. All this time `busy`
+     stays true: the button on Backup and restore says "Working…" and cannot be tapped; the erase says "Erasing…" as today.
 7. After a done delete: `forgetAccountHere()` as today (one call for all ways: deadAccount.test.ts counts them). Return
    `{ what: 'deleted'|'kept', appleLeft }`.
 Also: `signOutAccount()` removes APPLE_USER_KEY inside the `forgetSession` callback, after `setMeta(NEEDS_SIGN_IN_KEY, '')`:
@@ -67,7 +71,7 @@ before the wait for the server, so an app closed in that wait leaves nothing. Th
 account, the under-18 delete and the erase. `signInWithApple()` writes APPLE_USER_KEY only AFTER `adoptSignIn` let the
 account in: a refused Apple ID never makes a Google member look like an Apple member.
 
-The answer was lost AND the state read fails too -> the app says "not deleted" though the account can be gone. Two things put
+The answer was lost AND no question gets an answer -> the app says "not deleted" though the account can be gone. Two things put
 it right (second review, find 1: without them she could be locked out of her own workouts by "another person's workouts"):
 - She taps delete again: the sign-in is refused, the state is asked (steps 5 and 6), and the delete ends as done.
 - `checkAppleSignInAtStart()` after "revoked" asks `apiAccountState(userId, 8000)` first. 'gone' or 'reset' ->
@@ -76,8 +80,9 @@ it right (second review, find 1: without them she could be locked out of her own
 The direct delete of any account asks the same question when the server answers 'signed-out' (same lost answer, same harm).
 
 Under-18 delete (L3):
-- `startUnder18Delete`, a NEW job only (never for a job that still runs): `apple = await isAppleAccount()`; the job is saved
-  FIRST with `appleLeft: apple`, so an app closed on Apple's sheet still deletes and still says the Apple line.
+- `startUnder18Delete`, a NEW job only (never for a job that still runs): the job is saved AT ONCE (with `appleLeft: true`
+  when the stored `way` is 'apple'), so an app closed in the first seconds still deletes. Then `isAppleAccount()` (up to 8 s);
+  when true, `appleLeft: true` is saved before Apple's sheet, so an app closed on the sheet still says the Apple line.
 - Then, only when `apple`, on iPhone, with a live sign-in: Apple's sheet. Code -> POST
   `https://app.mettleup.fit/api/account/apple-revoke` `{ code }` (15 s). `revoked: true` -> read the job again and save it
   with `appleLeft: false` (never the older copy: another run may have moved it on; no job any more -> save nothing).
@@ -121,9 +126,10 @@ Shared steps, in this order:
   must never stop a member's delete.
 - Revoke: POST `https://appleid.apple.com/auth/revoke` form `client_id, client_secret, token, token_type_hint`
   (refresh_token | access_token). 200 = true; anything else, an error or the time limit = false. It never throws.
-- `linkGone(swapped, appleSub)`: swapped null -> false. Else revoke the token always (it is the link that the sheet just
-  used or made). The answer = the revoke worked AND (the account has no Apple sub, or it equals the code's sub). With another
-  Apple ID the account's own link stays, so the answer is false.
+- `linkGone(swapped, appleSub)`: swapped null, the code's sub not read, or not the same as the account's Apple sub (also when
+  the account has none) -> false, and Apple is NOT called: that Apple ID can belong to another person who uses MettleUp, and
+  ending the link would sign that person out. A link that the sheet just made then stays; the app's line says how to remove
+  it. The same sub -> revoke; the answer = the revoke worked.
 - Logs: one line per call `[apple-revoke] <route> <outcome>`; never the code, a token, a sub, an email or an error's own words.
 
 POST /api/account/delete-apple (the delete):
@@ -304,20 +310,22 @@ lines of 24 Dec were: a paragraph "Added after that, ...".
   phase needs `openedAt`. So a review start must leave `openedAt` null: then the card shows at once. (5) The button says
   "Opening WhatsApp…" from the tap until the server answers (`setOpens(true)`): the app cannot know earlier that it is
   the review number, so these words can show for about a second. (6) One proof now serves the next join: `keepLooseProof`
-  keeps a proof for 15 minutes when Find my gym finds no gym, and any gym code typed next would use it. For the review
-  number this would pass "only at the demo gym" (L4), so the app never keeps it (B3). (7) After every proof the app asks
+  keeps a proof for 15 minutes when Find my gym finds no gym. The app does not keep the review number's (B3). (7) After every proof the app asks
   the gym server if the number signs in to ANOTHER account (`numberCheckNow`). Only a phone sign-in makes such an
   account, and the review number can never be one (B3), so a second reviewer is not stopped.
 
 ### B2. Server (deploy/panel/phoneInbound.js)
 New in the file, all PURE helpers exported for the tests:
 - `reviewNumber(env)`: `inboundNumber(env)` without its '91' when it is '91' + 10 digits that start with 6 to 9, else null.
-- `reviewOn(env)`: true when `REVIEW_PHONE_CODE` is exactly 6 digits, else false.
-- `REVIEW_WRONG_PER_DAY` and `NO_LIMIT` (values in the code). Import `took` from './oneStep.js'.
+- `reviewLimit(env)`: the Worker setting `REVIEW_WRONG_PER_DAY`, a whole number from 1 to 100; missing or anything else -> null.
+  It is set like a key (`wrangler secret put`): a plain var would stand in the public wrangler.jsonc.
+- `reviewOn(env)`: true when `REVIEW_PHONE_CODE` is exactly 6 digits AND `reviewLimit(env)` is a number, else false. So a missing
+  setting switches the review code off.
+- `NO_LIMIT`. Import `took` from './oneStep.js'.
 
 `start()`, changes only when `const review = purpose === 'member' && reviewOn(env) && phone === reviewNumber(env);`:
 1. `rowKey` = `` `robot-${pk}` `` (today `markRobot(phone, pk)`): the alarm then never counts a reviewer's try.
-2. The limits of a member number do not fit a review number; the values are in the code.
+2. A review start uses the limits of the code.
 3. After the `INSERT INTO phone_inbound`, inside the same `try`: `INSERT INTO review_number_uses (at, what, ok, ip_key)
    VALUES (?, 'start', 1, ?)` with `ik`. When it fails, today's catch answers 503 NOT_AVAILABLE: no use without a log row.
 4. The answer gets `review: true`. Every other start has no `review` key at all.
@@ -332,7 +340,7 @@ now)`, in this order:
    'waiting' and not 'wrong_number' -> 400 NOT_REVIEW.
 3. **The guess slot, in ONE statement, BEFORE the code is compared:** `INSERT INTO review_number_uses (at, what, ok,
    ip_key) SELECT ?1, 'code', 0, ?2 WHERE (SELECT COUNT(*) FROM review_number_uses WHERE what = 'code' AND ok = 0 AND at >
-   ?3) < ?4` bound with now, ip key, now - DAY, REVIEW_WRONG_PER_DAY. `took(r)` false -> 429 `{ error: 'LOCKED' }`. A
+   ?3) < ?4` bound with now, ip key, now - DAY, `reviewLimit(env)`. `took(r)` false -> 429 `{ error: 'LOCKED' }`. A
    database error -> 503 `{ error: 'TRY_AGAIN' }`: the code is refused and never compared. The slot row is the log row.
    The ip key is start's: `ipKey(secret, 'members:' + callerNet(address))`.
 4. `sameText(code, env.REVIEW_PHONE_CODE)`.
@@ -341,8 +349,8 @@ now)`, in this order:
      value as "a WhatsApp message arrived", and none did. 1 row changed -> `UPDATE review_number_uses SET ok = 1 WHERE
      rowid = ?` (`meta.last_row_id` of step 3; a failure here only logs) -> 200 `{ ok: true }`. 0 rows -> 400 NOT_REVIEW.
    - Wrong: `UPDATE phone_inbound SET wrong_msgs = wrong_msgs + 1, state = CASE WHEN wrong_msgs + 1 >= ?1 THEN 'dead'
-     ELSE state END WHERE id_key = ?2 AND state IN ${LIVE} RETURNING wrong_msgs` with MAX_WRONG (5) -> 400 `{ error:
-     'WRONG_CODE', triesLeft: Math.max(0, 5 - wrong_msgs) }`; no row back -> triesLeft 0. Never the state
+     ELSE state END WHERE id_key = ?2 AND state IN ${LIVE} RETURNING wrong_msgs` with MAX_WRONG -> 400 `{ error:
+     'WRONG_CODE', triesLeft: Math.max(0, MAX_WRONG - wrong_msgs) }`; no row back -> triesLeft 0. Never the state
      'wrong_number': the app would say that the message came from a different number.
    - A database error after the slot -> 503 TRY_AGAIN; the slot stays taken.
 - Status, the proof and the clean-up of `phone_inbound` stay as they are (`status()` opens the sealed number as today).
@@ -410,10 +418,10 @@ now)`, in this order:
   R7 'Sign in with Apple or Google first. Then join the demo gym.'
   R8 'This review attempt has ended. Tap "Start again" and enter the code once more.'
 
-### B4. Demo gym data and what is left open
+### B4. Demo gym data
 - Crispy Curves gets list member "Review Apple", 8690560741, a running plan ending 10 years later (task 6.4).
   member_find_gyms and member_claim_phone then find and link only Crispy Curves.
-- Accepted edges of the review number: review.md C3 and N2. We read the log on each day of the review, and the notes give our
+- During the review (review.md N2): we read the log on each day of the review, and the notes give our
   email.
 - When 0151 (reinstall joins up) goes live, a new reviewer's link may merge an older reviewer's demo entry. Test gym
   only; accepted.
@@ -501,17 +509,17 @@ iPhone gets Apple and Google sign-in buttons, Android keeps its button. Part 3: 
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| cloud/account.ts deleteAccount, signOutAccount | AccountCard, DataCard erase, accountStore, every sign-out | still works: delete for a Google account; still works: delete offline | test/cloud/accountWords.test.ts, test/onboarding/eraseQuietRetry.test.ts (rerun) + new test/cloud/accountDeleteApple.test.ts |
+| cloud/account.ts deleteAccount, signOutAccount | AccountCard, DataCard erase, accountStore, every sign-out | still works: delete for a Google account; still works: delete offline | test/cloud/accountWords.test.ts, test/onboarding/eraseQuietRetry.test.ts (rerun) + new test/cloud/accountDeleteApple.test.ts; every sign-out: test/cloud/signOutEndsHere.test.ts (rerun) and the case "at the delete and at every sign-out" of accountDeleteApple.test.ts |
 | DataCard erase words and done line | Erase or start over | still works: erase with a kept gym login | eraseQuietRetry.test.ts + new case; flows uat-rel-r632-erase, uat-rel-r704-b-erase |
-| under18Run / under18Job / under18Ask / Under18Status / ageRule | app-open retries, ProfileCard, BackupReminderCard, WelcomeScreen | still works: under-18 retries on app open | test/cloud/under18Job.test.ts, ageRule.test.ts + new cases |
-| WaCheckWaiting.tsx + callers | find-gym, PhoneBackup, WelcomePhone, VerifyMembership (welcome, join page, switch, /verify-gym) | still works: a normal number (the page stays until WhatsApp opens, then the card) | test/onboarding/waCheckPhase, verifyTapPages, verifyTapAnswers, r974OneCheckPerTap + new reviewCode.test.ts; flow uat-r658-wa-check |
-| findGymApi.ts keepLooseProof | Find my gym, welcome back, the next join | still works: a kept number joins without a second WhatsApp | test/onboarding/keptProof.test.ts, test/shop/askDeskAfterFind.test.ts + new case |
-| findGym.ts checkStartFrom | every verify | still works: a normal number | test/shop/findGym.test.ts + new case |
+| under18Run / under18Job / under18Ask / Under18Status / ageRule | app-open retries, ProfileCard, BackupReminderCard, WelcomeScreen | still works: under-18 retries on app open | test/cloud/under18Job.test.ts, ageRule.test.ts + new cases, new under18Apple.test.ts. ProfileCard (asks at an age under 18): under18Job.test.ts, case "17, then 30, then 16". BackupReminderCard (never under 18): test/cloud/phoneAccount.test.ts, backupCardDue at 17 and 18. WelcomeScreen (reads only the phone backup words of ageRule): ageRule.test.ts, "names the phone backup per platform" |
+| WaCheckWaiting.tsx + callers | find-gym, PhoneBackup, WelcomePhone, VerifyMembership (welcome, join page, switch, /verify-gym) | still works: a normal number (the page stays until WhatsApp opens, then the card) | test/onboarding/waCheckPhase, verifyTapPages, verifyTapAnswers, r974OneCheckPerTap + new reviewCode.test.ts. find-gym, PhoneBackup, WelcomePhone and VerifyMembership: waCheckPhase, verifyTapPages and reviewCode read all four. Flow uat-r658-wa-check: WelcomePhone only |
+| findGymApi.ts keepLooseProof | Find my gym, welcome back, the next join | still works: a kept number joins without a second WhatsApp | test/onboarding/keptProof.test.ts, test/shop/askDeskAfterFind.test.ts + new case; the gym that welcome back found: keptProof.test.ts, case "a join that is on its way" |
+| findGym.ts checkStartFrom | every verify | still works: a normal number | every verify reads its start answer here: test/shop/findGym.test.ts + new case (a normal start gets no `review` key) |
 | phoneInbound.js | panel Forgot PIN, new-gym page, join web page, member app | still works: the panel's Forgot PIN, new-gym check and the join web page | deploy/panel/phoneInbound.test.mjs, limitsAtOnce.test.mjs + new cases |
 | table phone_inbound | HQ's WhatsApp alarm (whatsappStatus.js) | still works: the alarm rings when real people wait, and a review code never counts as a message | deploy/panel/whatsappStatus.test.mjs + new case |
-| worker.js routes | every /api route | still works: /api/crash answers | deploy/panel/crash.test.mjs (rerun) |
-| ShareSheet.tsx | finish, saved workout, report, Profile feed, before/after | still works: Android share picture; still works: preview on iPhone | test/tracker/phase3PhoneReview.test.ts, r690BoxesAfterTurn.test.ts, shareFrame.test.ts + new exportSize.test.ts; flow ios-share-r858 |
-| privacy, delete page, help, data-flows, listing | website, Play Data Safety, App Store privacy | legal pages build; data-flows scan | scripts/legal_pages.py, apps/dashboard/test/legal/dataFlows.test.ts in CI |
+| worker.js routes | every /api route | still works: /api/crash answers | deploy/panel/crash.test.mjs (rerun; the crash handler). Every other /api route through worker.js: hosts.test.mjs and switches.test.mjs (rerun); the three new lines: appleRevoke.test.mjs |
+| ShareSheet.tsx | finish, saved workout, report, Profile feed, before/after | still works: Android share picture; still works: preview on iPhone | test/tracker/phase3PhoneReview.test.ts, r690BoxesAfterTurn.test.ts, shareFrame.test.ts + new exportSize.test.ts. Finish: iPhone flow ios-share-r858, Android uat-rel-r858-b-more-reps. Report and Profile feed: Android flow uat-rel-r858-d-neighbours; on iPhone no flow opens these two, they use the same ShareSheet.tsx |
+| privacy, delete page, help, data-flows, listing | website, Play Data Safety, App Store privacy | legal pages build; data-flows scan | scripts/legal_pages.py --check (the website's notice page is the same as its source), apps/dashboard/test/legal/dataFlows.test.ts in CI. App Store privacy: no test can read App Store Connect; read by hand against section 3 of docs/ios/APP-STORE-LISTING.md before the submission |
 
 ## Shared files
 None to wait for: the join journey, onboarding-signup-fixes, desk-adds-missing-member and gym-links-open-the-app are in

@@ -138,13 +138,14 @@ async function swapCode(env, code, { fetcher, now, waits }) {
 }
 
 /**
- * Is the account's link at Apple gone? The link of the sheet always ends. With another person's Apple Account in the
- * sheet the account's own link stays, so the answer is false. Never throws.
+ * Is the account's link at Apple gone? Only the link of the account's own Apple ID is ended. For any other Apple ID in the
+ * sheet Apple is not asked, because that person can use MettleUp too; the app then says how to remove the link by hand.
+ * Never throws.
  */
 async function linkGone(swapped, appleSub, { fetcher, waits }) {
-  if (!swapped) return false;
+  if (!swapped?.sub || swapped.sub !== appleSub) return false;
   const r = await askApple(fetcher, '/auth/revoke', { client_secret: swapped.secret, token: swapped.token, token_type_hint: swapped.hint }, waits.revoke);
-  return r?.status === 200 && (!appleSub || appleSub === swapped.sub);
+  return r?.status === 200;
 }
 
 /** The Worker finishes the job also when the phone has left: a deleted account must not keep its link. The job never throws. */

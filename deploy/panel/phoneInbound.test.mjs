@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import * as phoneCode from './phoneCode.js';
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, deleteOldReviewUses, idKey, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, deleteOldReviewUses, idKey, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, reviewLimit, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -572,7 +572,8 @@ const WRONG = '246802';
 const NORMAL = '9876500101';
 const MINUTE = 60_000;
 const DAY_MS = 24 * 60 * MINUTE;
-const reviewSetup = (extra = {}) => setup({ REVIEW_PHONE_CODE: REVIEW_CODE, ...extra });
+const PER_DAY = 10; // made up
+const reviewSetup = (extra = {}) => setup({ REVIEW_PHONE_CODE: REVIEW_CODE, REVIEW_WRONG_PER_DAY: String(PER_DAY), ...extra });
 const sendCode = (s, id, code, opts) => call(s, '/api/phone-code/inbound/review', { id, code }, opts);
 const uses = (s, where = '1 = 1') => s.WEB.sqlite.prepare(`SELECT * FROM review_number_uses WHERE ${where} ORDER BY rowid`).all().map((r) => ({ ...r }));
 const rowOf = async (s, id) => ({ ...s.WEB.sqlite.prepare('SELECT * FROM phone_inbound WHERE id_key = ?').get(await idKey(SECRET, id)) });
@@ -625,12 +626,14 @@ test('R-1283 still works: a normal number has no review key and keeps 1 a minute
   assert.deepEqual(uses(s), []);
 }));
 
-test('R-1283: without the secret, or with one that is not 6 digits, it is a normal number and the review route is off', quiet(async () => {
-  for (const code of [undefined, '', '12345', '1234567', '12a456', ' 135791']) {
-    const s = setup({ REVIEW_PHONE_CODE: code });
+test('R-1283: a setting that is missing or cannot be read: it is a normal number and the review route is off', quiet(async () => {
+  const codes = [undefined, '', '12345', '1234567', '12a456', ' 135791'].map((REVIEW_PHONE_CODE) => ({ REVIEW_PHONE_CODE }));
+  const limits = [undefined, '', '0', '101', '1000', '-5', '1.5', '1e1', 'ten', '010', ' 10'].map((REVIEW_WRONG_PER_DAY) => ({ REVIEW_WRONG_PER_DAY }));
+  for (const setting of [...codes, ...limits]) {
+    const s = reviewSetup(setting);
     const r = await startFor(s, REVIEW, 'member');
     assert.equal(r.status, 200);
-    assert.ok(!('review' in r.body), String(code));
+    assert.ok(!('review' in r.body), JSON.stringify(setting));
     assert.equal((await startFor(s, REVIEW, 'member', { now: T0 + 1000 })).body.error, 'TOO_SOON');
     assert.deepEqual(await sendCode(s, r.body.id, REVIEW_CODE), { status: 503, body: { error: 'OFF' } });
     assert.equal((await rowOf(s, r.body.id)).state, 'waiting');
@@ -703,10 +706,10 @@ test('R-1283: five wrong codes end the try, never as "a different number"; an en
   assert.equal(uses(s, "what = 'code'").length, 5);
 }));
 
-test('R-1283: 20 wrong codes in 24 hours pause it, also for the right code; right codes never use up the 20', quiet(async () => {
+test('R-1283: at the limit of the setting it pauses, also for the right code; right codes never count', quiet(async () => {
   const s = reviewSetup();
   for (let i = 0; i < 3; i++) assert.equal((await sendCode(s, await reviewId(s), REVIEW_CODE)).status, 200);
-  for (let row = 0; row < 4; row++) {
+  for (let row = 0; row < PER_DAY / 5; row++) {
     const ip = `10.0.7.${row}`;
     const id = await reviewId(s, { ip });
     for (let i = 0; i < 5; i++) assert.equal((await sendCode(s, id, WRONG, { ip })).body.error, 'WRONG_CODE');
@@ -714,7 +717,7 @@ test('R-1283: 20 wrong codes in 24 hours pause it, also for the right code; righ
   const id = await reviewId(s, { ip: '10.0.8.1', now: T0 + MINUTE });
   assert.deepEqual(await sendCode(s, id, REVIEW_CODE, { ip: '10.0.8.1', now: T0 + MINUTE }), { status: 429, body: { error: 'LOCKED' } });
   assert.equal((await rowOf(s, id)).state, 'waiting');
-  assert.equal(uses(s, "what = 'code' AND ok = 0").length, 20);
+  assert.equal(uses(s, "what = 'code' AND ok = 0").length, PER_DAY);
   const later = T0 + DAY_MS + MINUTE;
   assert.deepEqual(await sendCode(s, await reviewId(s, { now: later }), REVIEW_CODE, { now: later }), { status: 200, body: { ok: true } });
 }));
@@ -759,7 +762,7 @@ test('R-1283: no log line and no row holds the code, the number or the address',
     await statusOf(s, id);
     s.WEB.sqlite.prepare("UPDATE review_number_uses SET ok = 0 WHERE what = 'code'").run();
     const add = s.WEB.sqlite.prepare("INSERT INTO review_number_uses (at, what, ok) VALUES (?, 'code', 0)");
-    for (let i = 0; i < 20; i++) add.run(T0);
+    for (let i = 0; i < PER_DAY; i++) add.run(T0);
     assert.equal((await sendCode(s, await reviewId(s), WRONG)).body.error, 'LOCKED');
   } finally {
     [console.log, console.warn, console.error] = saved;
@@ -772,6 +775,11 @@ test('R-1283: no log line and no row holds the code, the number or the address',
     assert.ok(!kept.includes(secret), 'a row holds it');
   }
   assert.deepEqual(Object.keys(uses(s)[0]), ['at', 'what', 'ok', 'ip_key']);
+});
+
+test('R-1283: the limit is a whole number from 1 to 100', () => {
+  for (const n of [1, 9, 10, 99, 100]) assert.equal(reviewLimit({ REVIEW_WRONG_PER_DAY: String(n) }), n);
+  for (const bad of [undefined, null, '', '0', '101', '05', '1 0']) assert.equal(reviewLimit({ REVIEW_WRONG_PER_DAY: bad }), null);
 });
 
 test('R-1283: the log is kept 1 year', quiet(async () => {

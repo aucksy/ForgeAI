@@ -137,8 +137,8 @@ export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = 
 }
 
 /**
- * No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. Never
- * the app-review number's: its code is good only at the demo gym, and a kept proof would join any gym.
+ * No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. The
+ * proof of the app-review number is not kept.
  */
 export function keepLooseProof(proof: string, mobile: string | null): void {
   loose = mobile && mobile !== reviewMobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;

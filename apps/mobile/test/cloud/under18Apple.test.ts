@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   provider: 'apple',
   token: 'token-1' as string | null,
   live: true,
+  /** Runs at the start of the sign-in read. */
+  onRead: (() => undefined) as () => void | Promise<never>,
   sheets: 0,
   sheet: (async () => ({ authorizationCode: 'apple-code-1' })) as () => Promise<unknown>,
   revoke: (async () => ({ ok: true, revoked: true })) as () => Promise<unknown>,
@@ -38,8 +40,10 @@ vi.mock('@/db', () => ({
 vi.mock('@/cloud/client', () => ({
   getSupabase: () => ({
     auth: {
-      getUser: async () =>
-        h.token ? { data: { user: { identities: [{ provider: h.provider }] } }, error: null } : { data: { user: null }, error: { message: 'no sign-in' } },
+      getUser: async () => {
+        await h.onRead();
+        return h.token ? { data: { user: { identities: [{ provider: h.provider }] } }, error: null } : { data: { user: null }, error: { message: 'no sign-in' } };
+      },
       getSession: async () => ({ data: { session: h.token ? { access_token: h.token } : null }, error: null }),
     },
   }),
@@ -87,6 +91,7 @@ beforeEach(() => {
     provider: 'apple',
     token: 'token-1',
     live: true,
+    onRead: () => undefined,
     sheets: 0,
     sheet: async () => ({ authorizationCode: 'apple-code-1' }),
     revoke: async () => ({ ok: true, revoked: true }),
@@ -124,6 +129,31 @@ describe('"Delete and continue" with an Apple account', () => {
     expect(await startUnder18Delete(null)).toBe('deleted');
     expect(onSheet).toEqual({ gym: 'none', account: 'todo', last: null, appleLeft: true });
     expect(await readUnder18Job()).toEqual({ gym: 'none', account: 'done', last: null });
+  });
+  it('the app closes in the first seconds, while the sign-in is read: the job is there at the next start and runs', async () => {
+    for (const way of ['apple', 'google']) {
+      h.meta.delete(UNDER18_JOB_KEY);
+      store(way);
+      const atRead = new Promise<void>((there) => {
+        // The read never ends: the app is closed here.
+        h.onRead = () => {
+          there();
+          return new Promise<never>(() => undefined);
+        };
+      });
+      void startUnder18Delete(null);
+      await atRead;
+      expect(saved()).toEqual({ gym: 'none', account: 'todo', last: null, ...(way === 'apple' ? { appleLeft: true } : {}) });
+      expect(await runUnder18Job(null)).toBe('deleted');
+      expect((await readUnder18Job())?.appleLeft).toBe(way === 'apple' ? true : undefined);
+      expect(h.sheets).toBe(0);
+    }
+  });
+  it('signed in with Google here, but the account also has Apple: the Apple line comes from the read', async () => {
+    store('google');
+    h.revoke = async () => ({ ok: true, revoked: false });
+    expect(await startUnder18Delete(null)).toBe('deleted');
+    expect([h.sheets, (await readUnder18Job())?.appleLeft]).toEqual([1, true]);
   });
   it('she closes the sheet, or Apple could not be told: the delete goes on, and the line stays over a restart', async () => {
     h.sheet = async () => {
