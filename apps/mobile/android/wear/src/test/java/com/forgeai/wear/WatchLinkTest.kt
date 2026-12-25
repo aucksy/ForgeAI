@@ -1,5 +1,6 @@
 package com.forgeai.wear
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
@@ -60,6 +61,7 @@ class WatchLinkTest {
   @After
   fun tearDown() {
     RestAlerts.onBuzz = {}
+    MainActivity.boxOpen = false
   }
 
   /** Nothing saved, nothing on screen, no card and no opening left from before. */
@@ -316,6 +318,46 @@ class WatchLinkTest {
     assertTrue("no buzz", buzzes.isEmpty())
     assertTrue("he sees the workout when he opens the app himself", snap().workoutActive)
     assertTrue("the quiet icon is on the watch face", shown(WorkoutLive.ID))
+  }
+
+  /**
+   * R-1171, T9: the watch's own Allow box is open, "Open MettleUp on my watch" is off, and a workout comes: MettleUp opens
+   * itself one time, which closes the box. The link's address makes the questions wait.
+   */
+  @Test
+  fun aWorkoutClosesTheAllowBoxWithoutTheLink() {
+    fun started() = generateSequence { shadowOf(app).nextStartedActivity }
+      .filter { it.component?.className == MainActivity::class.java.name }.toList()
+    phone.openOnWatch = false
+    MainActivity.boxOpen = true
+    phone.start(start, sets())
+    val one = started()
+    assertEquals("MettleUp comes to the front one time", 1, one.size)
+    assertEquals("mettleup-watch", one[0].data?.scheme)
+    assertTrue("the workout is saved", snap().workoutActive)
+    // Negative: no box open, nothing is started.
+    startOver()
+    MainActivity.boxOpen = false
+    phone.openOnWatch = false
+    phone.start(start, sets())
+    assertEquals(0, started().size)
+  }
+
+  /**
+   * R-1171, T14: the watch opens itself for a workout, and the "Workout started" card does it with a tap: both carry the
+   * address of the phone's link, which makes the questions wait 15 seconds.
+   */
+  @Test
+  fun theWatchsOwnOpeningCountsAsALinkStart() {
+    message(start)
+    val one = shadowOf(app).nextStartedActivity
+    assertEquals(MainActivity::class.java.name, one?.component?.className)
+    assertEquals("mettleup-watch", one?.data?.scheme)
+    pass(4_500L)
+    assertEquals("mettleup-watch", shadowOf(card(WorkoutStarted.ID)!!.contentIntent).savedIntent.data?.scheme)
+    // Negative: the rest's own card is no start of a workout, so it has no address.
+    phone.rest(startedAt = now() - 10_000L, endsAt = now() + 60_000L)
+    assertNull(shadowOf(card(RestAlerts.LIVE_ID)!!.contentIntent).savedIntent.data)
   }
 
   /** S3, with and without the item that closed the first workout, and with the message before the second item. */
@@ -717,13 +759,11 @@ class WatchLinkTest {
 
   // ------------------------------------------------------------------ the phone app is gone
 
-  /** What the watch says after two empty answers in a row (the count itself is MainActivity's). */
-  private fun goneAfterTwoEmptyAnswers(): Boolean = PhoneApp.missing(
-    connected = true,
-    hasCapability = false,
-    seenBefore = WatchState.phoneAppSeen(ctx),
-    declared = WatchState.phoneAppDeclared(ctx),
-  )
+  /** What the watch says after [empty] empty answers in a row, as MainActivity.checkPhoneApp asks it. */
+  private fun goneAfter(empty: Int): Boolean =
+    PhoneApp.missingAfter(empty, seenBefore = WatchState.phoneAppSeen(ctx), declared = WatchState.phoneAppDeclared(ctx))
+
+  private fun goneAfterTwoEmptyAnswers(): Boolean = goneAfter(2)
 
   private fun aCheckSawThePhoneApp() {
     WatchState.markPhoneAppSeen(ctx)
@@ -748,6 +788,24 @@ class WatchLinkTest {
       WatchScreenKind.PHONE_APP_MISSING,
       ScreenSelector.select(snap(), askHeartRate = false, askAlerts = false, phoneConnected = true, phoneAppMissing = true),
     )
+  }
+
+  /** P2: the answers come one by one, and each one goes through the count of MainActivity.checkPhoneApp. */
+  @Test
+  fun oneEmptyAnswerIsNotARemovedPhoneApp() {
+    aCheckSawThePhoneApp()
+    var empty = 0
+    fun answer(has: Boolean): Boolean {
+      empty = PhoneApp.emptyInARow(empty, has)
+      return goneAfter(empty)
+    }
+    assertFalse("the phone app is there", answer(true))
+    assertFalse("one empty answer", answer(false))
+    assertFalse("the next answer names the app again", answer(true))
+    assertFalse("one empty answer again: the count began anew", answer(false))
+    assertTrue("two empty answers in a row", answer(false))
+    assertTrue("and it stays", answer(false))
+    assertFalse("the app is back", answer(true))
   }
 
   /** P5 */
@@ -863,6 +921,70 @@ class WatchLinkTest {
     assertEquals("one buzz at the end", 1, buzzes.size)
   }
 
+  /**
+   * R-1171, T5: the first workout of a new watch, with nothing allowed yet (exact alarms, alerts, heart rate). The rest
+   * clock of the open app calls onAlarm 0.3 s after the end: one buzz, with no permission.
+   */
+  @Test
+  fun theFirstWorkoutWithoutPermissionsBuzzes() {
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.BODY_SENSORS)
+    shadowOf(nm).setNotificationsEnabled(false)
+    assertFalse("alerts are not allowed", Bridging.canPost(ctx))
+    assertEquals(RestOnTime.Plan.BRIDGE, RestAlerts.plan(ctx))
+    val ends = now() - 300L
+    saveRest(ends)
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("one buzz at the end", 1, buzzes.size)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("the late alarm does not buzz again", 1, buzzes.size)
+  }
+
+  /** R-1171, T10: MettleUp is closed and the phone is away: the alarm that comes late buzzes, up to 5 minutes. */
+  @Test
+  fun aLateAlarmStillBuzzes() {
+    val ends = now() - 90_000L
+    saveRest(ends)
+    assertNull("a rest that is over so long never shows as running", WatchState.rest(ctx))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("90 seconds late: one buzz", 1, buzzes.size)
+    assertTrue("\"Rest over\" shows", shown(RestAlerts.OVER_ID))
+    assertEquals(ends, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("a second alarm does not buzz", 1, buzzes.size)
+
+    // Negative: 5 minutes and 1 second late.
+    startOver()
+    val old = now() - 5L * 60_000L - 1_000L
+    saveRest(old)
+    WatchState.onAlarm(ctx, old)
+    assertTrue("later than 5 minutes: no buzz", buzzes.isEmpty())
+    assertFalse("no card", shown(RestAlerts.OVER_ID))
+    assertEquals(0L, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+
+    // Negative: an alarm for another rest than the saved one.
+    startOver()
+    saveRest(now() - 90_000L)
+    WatchState.onAlarm(ctx, now() - 200_000L)
+    assertTrue("another rest: no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1171: the workout is closed while a late alarm is on its way: the rest is gone, so nothing buzzes after Finish. */
+  @Test
+  fun aLateAlarmAfterFinishIsQuiet() {
+    phone.start(start, sets())
+    val ends = now() - 90_000L
+    saveRest(ends)
+    phone.close(saved = true)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertTrue("no buzz after Finish", buzzes.isEmpty())
+    assertFalse(shown(RestAlerts.OVER_ID))
+  }
+
   /** R8 */
   @Test
   fun minusFifteenPlusFifteenAndSkip() {
@@ -887,6 +1009,113 @@ class WatchLinkTest {
     assertFalse("the countdown is gone", shown(RestAlerts.LIVE_ID))
     WatchState.onAlarm(ctx, skipped)
     assertTrue("skip: no buzz", buzzes.isEmpty())
+  }
+
+  /**
+   * R-1170 (openspec watch-small-faults): he taps "-15" with 10 seconds left, and the second that is left runs out on
+   * the watch. Only the end is moved here (the real clock cannot be): the start stays the one that the phone sent.
+   * The start of that rest and its end on the watch.
+   */
+  private fun minusFifteenRanOut(): Pair<Long, Long> {
+    val began = now() - 50_000L
+    phone.rest(startedAt = began, endsAt = now() + 10_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ended = now()
+    prefs().edit().putLong("endsAt", ended).commit()
+    WatchState.onAlarm(ctx, ended)
+    assertEquals("the watch's own end buzzes", 1, buzzes.size)
+    return Pair(began, ended)
+  }
+
+  /** X3: the phone's answer to "-15" ends a little later, a little before now, or up to 7.5 seconds after the watch's end. */
+  @Test
+  fun minusFifteenNearTheEndBuzzesOnce() {
+    for (later in listOf(800L, -300L, 7_000L)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = began, endsAt = ended + later)
+      assertNull("$later: no countdown again", WatchState.rest(ctx))
+      phone.restGone(ended = true)
+      assertEquals("$later: one buzz", 1, buzzes.size)
+      assertNull("$later: no rest", WatchState.rest(ctx))
+      assertEquals("$later: the screen stays at \"Rest over\"", ended, snap().overAt)
+      assertTrue("$later: the card stays", shown(RestAlerts.OVER_ID))
+    }
+  }
+
+  /** X4: "+15 s" on the phone (its rest still ran), or the next set's rest, right after the watch's end: it runs and buzzes. */
+  @Test
+  fun plusFifteenOrTheNextRestRunsAfterTheEnd() {
+    for ((later, sameStart) in listOf(8_000L to true, 15_000L to true, 60_000L to false)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = if (sameStart) began else ended, endsAt = ended + later)
+      assertEquals("$later: the countdown runs", ended + later, WatchState.rest(ctx)?.endsAt)
+      assertEquals("$later: \"Rest over\" is gone", 0L, snap().overAt)
+      endRestNow()
+      assertEquals("$later: it buzzes at its end", 2, buzzes.size)
+    }
+  }
+
+  /** R-1172 M2: "-15" and then the end, on the watch. The phone's answer to "-15" comes after the end: the rest stays ended. */
+  @Test
+  fun anEndedRestStaysEnded() {
+    val began = now() - 20_000L
+    phone.rest(startedAt = began, endsAt = now() + 40_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ends = WatchState.rest(ctx)!!.endsAt
+    WatchState.skipRest(ctx)
+    assertNull(WatchState.rest(ctx))
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("no countdown again", WatchState.rest(ctx))
+    assertFalse("no countdown card", shown(RestAlerts.LIVE_ID))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M3: they ended a rest here, and then the phone made it longer, or the next set's rest starts: it counts down. */
+  @Test
+  fun anEndedRestThatThePhoneMadeLongerRuns() {
+    for (sameStart in listOf(true, false)) {
+      startOver()
+      val began = now() - 20_000L
+      val ends = now() + 40_000L
+      phone.rest(startedAt = began, endsAt = ends)
+      WatchState.skipRest(ctx)
+      val later = ends + 15_000L
+      phone.rest(startedAt = if (sameStart) began else began + 10_000L, endsAt = later)
+      assertEquals("same start $sameStart: the countdown runs", later, WatchState.rest(ctx)?.endsAt)
+      assertTrue("same start $sameStart: no buzz yet", buzzes.isEmpty())
+    }
+  }
+
+  /** R-1172 M3: the end was lost, "+15" on the phone brings the rest back, and "-15" on the phone counts for it too. */
+  @Test
+  fun anEndedRestThatRunsAgainTakesMinus15() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends + 15_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the countdown has the end of the phone", ends, WatchState.rest(ctx)?.endsAt)
+    // They end it here once more: it stays ended.
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertNull("ended again: no countdown", WatchState.rest(ctx))
+    assertTrue("no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1172 M2, the other way round: a late answer about the ended rest never touches the rest of the next set. */
+  @Test
+  fun aLateAnswerAboutAnEndedRestLeavesTheNextRestAlone() {
+    val began = now() - 20_000L
+    val ends = now() + 40_000L
+    phone.rest(startedAt = began, endsAt = ends)
+    WatchState.skipRest(ctx)
+    phone.rest(startedAt = began + 10_000L, endsAt = ends + 60_000L)
+    phone.rest(startedAt = began, endsAt = ends)
+    assertEquals("the next rest runs on", ends + 60_000L, WatchState.rest(ctx)?.endsAt)
+    assertTrue("no buzz", buzzes.isEmpty())
   }
 
   /** R8: with no rest running a tap changes nothing. */

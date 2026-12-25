@@ -1032,13 +1032,17 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Watch, widgets and health apps',
     text:
-      'Open Profile, tap Settings, and look under "Phone and watch". ' +
-      '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens when you start a workout. ' +
-      '"Widgets": tap "Add Next workout" or "Add This week". Next workout starts it and shows what to beat from the previous time. ' +
-      'Gym members can tap "Add Gym right now": how busy your gym is, and when that was checked. Tap it to check in. ' +
-      '"Health apps": connect Health Connect to send your workouts, and to read your weight or steps. ' +
-      '"Sleep and workouts" tells you, after a lighter workout, if you slept under 6 hours. ' +
-      'If a row is missing, this phone does not have it.',
+      // F378: true with the old and the new rest screen (the old one has "Skip"), so it can go live before the release.
+      'Open Profile, Settings, then "Phone and watch". ' +
+      '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens with your workout. ' +
+      'On the watch, tap a number, turn the crown, then tap "Done". ' +
+      'While you rest, it can show your heart rate, and in newer versions your steps. ' +
+      'If there is no "Skip" button, tap the bottom line to end the rest. ' +
+      '"Widgets": tap "Add Next workout" or "Add This week". ' +
+      'Gym members: "Add Gym right now" shows how busy your gym is. ' +
+      '"Health apps": connect Health Connect to send workouts and read weight or steps. ' +
+      '"Sleep and workouts" tells you if you slept under 6 hours. ' +
+      'Your phone may not have every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
       'apps/mobile/src/app/settings/widgets.tsx',
