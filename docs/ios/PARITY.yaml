@@ -66,7 +66,8 @@ features:
     covers:
       functions: [forge-rest.canScheduleExact, forge-rest.openExactAlarmSettings, forge-rest.notificationsEnabled,
                   forge-rest.openNotificationSettings, forge-rest.alertChannelState, forge-rest.backgroundRestricted,
-                  forge-rest.openAlertChannelSettings, forge-rest.openAppSettings]
+                  forge-rest.openAlertChannelSettings, forge-rest.openAppSettings,
+                  forge-rest.openChannelSettings]
       permissions: [android.permission.SCHEDULE_EXACT_ALARM]
       files: [src/tracker/components/RestAlertsStatusRow.tsx, src/tracker/components/RestTimerBar.tsx,
               src/tracker/components/WorkoutPrefsCard.tsx]
@@ -227,13 +228,13 @@ features:
     name: Workout reminders, gym reminders, gym notices, background notice check, the pop-up for a help reply from the MettleUp team [2a Group A, R-452]
     android: done
     ios: todo
-    reason: These switch off on everything but Android today, except the gym's push pop-ups, which reach iPhones since F444 iphone-gym-alerts (Apple's push service through the APNs key "MettleUp push"; pushToken passes 'ios'; row gym-push). The rest needs BGTaskScheduler and local notifications on iPhone. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
+    reason: These switch off on everything but Android today, except the gym's push pop-ups, which reach iPhones since F444 iphone-gym-alerts (Apple's push service through the APNs key "MettleUp push"; pushToken passes 'ios'; row gym-push). The rest needs BGTaskScheduler and local notifications on iPhone. The help reply pop-up (helpReplyAlert.ts) only needs a local notification and a foreground handler on iPhone; until then iPhone shows the red dot on the feedback button and the reply in the sheet (shared code). R-590, ringIfMuted (the app rings a gym message when an OPPO phone took the channel's sound) is Android only; an iPhone plays the notification's own sound. R-1136 (24 Dec 2026), a switch for each kind of alert (alertKind.ts, openChannelSettings) and the phones that take the sound (phoneTakesSound) are Android only. An iPhone has one switch for the whole app, so the app says nothing about one kind there. R-893 (4 Dec 2026), the member's fee reminder (kind fee_due, the pay-by day only, never an amount; -3, 0, +3, +7 days at 9:30) is one more gym reminder in src/shop/autoReminders.ts, so it is NOT on iPhone either until gym reminders are; an iPhone member does not get it and pays at the desk as today. The staff alert is the admin panel's, not the phone app's.
     blocking: false
     covers:
       files: [src/tracker/phone/reminders.ts, src/shop/gymReminders.ts, src/shop/noticeAlertsRun.ts,
               src/shop/noticeTaskSync.ts, src/lib/helpReplyAlert.ts, src/shop/gymAlertRing.ts,
-              src/lib/catchUpSync.ts, src/shop/trayClear.ts]
-      functions: [forge-rest.ringIfMuted]
+              src/lib/catchUpSync.ts, src/shop/trayClear.ts, src/tracker/services/alertKind.ts]
+      functions: [forge-rest.ringIfMuted, forge-rest.phoneTakesSound]
       plugins: [expo-notifications]
       app_json_android: [googleServicesFile]
 

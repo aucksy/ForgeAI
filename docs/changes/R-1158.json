@@ -18,5 +18,40 @@
     "apps/mobile/qa/tools/csv_to_xlsx.py",
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/uat-rel-r952-b-target.yaml"
-  ]
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "A-38: both apps now use the same library, one version"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/import-file-reader/design.md; no new screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/import-file-reader/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/importFileReader.test.ts"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on build/train-3"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
 }

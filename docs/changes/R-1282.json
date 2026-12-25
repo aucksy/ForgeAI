@@ -14,5 +14,40 @@
     "apps/mobile/src/onboarding/signFirst.ts",
     "apps/mobile/src/onboarding/components/EraseForAnother.tsx",
     "apps/mobile/test/onboarding/r1057SignIn.test.ts"
-  ]
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "found in the picture review of the Saturday release, at his phone size"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "one short title in a pop-up he already has"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "light lane: read against the pictures of the review"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/onboarding/r1057SignIn.test.ts"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on build/train-3"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
 }

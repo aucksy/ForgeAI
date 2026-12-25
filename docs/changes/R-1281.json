@@ -13,5 +13,40 @@
   "file_boundary": [
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/test/tracker/phoneMidnightWait.test.ts"
-  ]
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "every phone test part starts through this one place"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "test only, no screen"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "light lane: read against the log of the red run"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/mobile/test/tracker/phoneMidnightWait.test.ts"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "on build/train-3"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
 }
