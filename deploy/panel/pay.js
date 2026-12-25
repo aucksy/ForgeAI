@@ -332,7 +332,8 @@ export async function markPaid(db, { provider, requestId, paymentId, amountP, me
   // later report of it was skipped as "already seen". The paid write also finishes such a half-done payment (seen for
   // THIS request, the request not paid), so one the old code left behind is healed by the next report of it.
   const [first, r] = await db.batch([
-    db.prepare('INSERT OR IGNORE INTO pay_events (provider, payment_id, request_id, at) VALUES (?, ?, ?, ?)').bind(provider, pid, row.id, nowIso(at)),
+    // R-1254: only while the request is there (it can go with its gym between the read above and this write).
+    db.prepare('INSERT OR IGNORE INTO pay_events (provider, payment_id, request_id, at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM pay_requests WHERE id = ?)').bind(provider, pid, row.id, nowIso(at), row.id),
     db
       .prepare(
         `UPDATE pay_requests SET status = 'paid', payment_id = ?, paid_p = ?, method = ?, paid_at = ?,
