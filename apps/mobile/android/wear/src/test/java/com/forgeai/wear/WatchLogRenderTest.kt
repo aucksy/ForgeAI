@@ -554,8 +554,9 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val file = "L71-saved-$name"
       val dim = if (ambient) "-ambient" else ""
       shot("$file$dim", Shot(snap, ui.copy(savedAt = now - 600L), whole = listOf("exercise", "savedLine")), ambient)
-      assertEquals("${size.name}-$file$dim", "Saved · Next set", TextFit.shown["savedLine"])
-      // R-1274, V11: the words stand under the name of the next set. Over a long name "New exercise" would belong to neither.
+      // R-1274, V11: under a long name there is one line only, so the chip itself says that the exercise is another one.
+      val words = if (name == "long-name") "Saved · New exercise" else "Saved · Next set"
+      assertEquals("${size.name}-$file$dim", words, TextFit.shown["savedLine"])
       val first = name == "long-name" || name == "new-short-name"
       assertEquals("${size.name}-$file$dim: \"New exercise\" beside \"Saved\"", name == "new-short-name", TextFit.shown["newExercise"] != null)
       assertNull("${size.name}-$file$dim: \"Saved\" stands in the place of the previous line", TextFit.shown["previous"])

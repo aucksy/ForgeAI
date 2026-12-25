@@ -309,6 +309,7 @@ WEAR/LogScreens.kt, `RestScreen` (:877-881): `val one = fitsOneLine(top, px, 16f
 The older rest page (`RestTimerScreen`, for old phone apps) does not change.
 
 ### 2.5 "Saved · Next set" and "New exercise" (points G and H)
+- Changed after the picture review (25 Dec 2026, find 1): under a long name of another exercise the chip says `WatchCopy.SAVED_NEW` = "Saved · New exercise" (the same `waits`). "Next set" there read as one more set of the exercise that is new. `d_is` in watch_feel.sh knows both lines.
 - WEAR/WatchLayout.kt: `const val SAVED_NEXT = "Saved · Next set"` under `SAVED`.
 - WEAR/LogScreens.kt: `SavedChip(px, ink, text, k, height, tag)`; the set page gives `WatchCopy.SAVED_NEXT`, the rest page `WatchCopy.SAVED`. The chip is 209 px wide on the set page.
 - scripts/ci/watch_feel.sh:602, `d_is`: any text with "Next set" counts as the rest page there, so the new chip would make the cloud check read a set page as a rest. New line before it: `*"Saved · Next set"*) echo set ;;`. Tried on a small file: without it `rest`, with it `set`.

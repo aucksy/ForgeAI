@@ -72,7 +72,7 @@ When the phone has saved a set and no rest comes, the set page SHALL say "Saved 
 - **THEN** "Saved · Next set" stands over the numbers of the next set for 2 seconds, whole, bright and dim
 #### Scenario: V11 a long name and a new exercise
 - **WHEN** the next set is the first one of another exercise whose name needs two lines
-- **THEN** "New exercise" is not there while "Saved · Next set" shows, and it is there as soon as that is gone; with a short name both show
+- **THEN** the line says "Saved · New exercise" for 2 seconds in place of "Saved · Next set", and "New exercise" stands over the previous line as soon as that is gone; with a short name "New exercise" and "Saved · Next set" both show
 #### Scenario: V12 "New exercise" on the dim screen
 - **WHEN** the watch is dim and the next set is the first one of another exercise
 - **THEN** "New exercise" is as bright as "Drop set"

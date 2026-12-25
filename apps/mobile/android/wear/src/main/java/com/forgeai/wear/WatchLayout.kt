@@ -281,6 +281,8 @@ object WatchCopy {
   const val SAVED = "Saved"
   /** R-1274: over the boxes when no rest comes: they already belong to the next set. */
   const val SAVED_NEXT = "Saved · Next set"
+  /** R-1274: the same line under a long name of another exercise: "Next set" there reads as one more set of it. */
+  const val SAVED_NEW = "Saved · New exercise"
   /** R-1179: over the boxes from Done until the phone answers, when no rest runs. */
   const val SAVING = "Saving…"
   const val SKIP = "Skip"

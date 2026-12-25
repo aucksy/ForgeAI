@@ -530,7 +530,7 @@ private fun Ring(radius: Float, stroke: Float, track: Color, color: Color, left:
   }
 }
 
-/** The phone has the set: "Saved" on the rest page, "Saved · Next set" over the boxes ([text]). */
+/** The phone has the set: "Saved" on the rest page, "Saved · Next set" or "Saved · New exercise" over the boxes ([text]). */
 @Composable
 private fun SavedChip(px: Px, ink: LogInk, text: String, k: Float, height: Float, tag: String) {
   Row(
@@ -642,8 +642,8 @@ private fun NextSetScreen(
     val isNew = LogFlow.newExercise(ui, snap)
     // R-1177: with no rest after Done, two equal sets look the same: "Saved" says that the set was taken.
     val saved = LogFlow.showSaved(ui, now)
-    // R-1274: under a name of two lines "New exercise" waits until "Saved · Next set" is gone (2 seconds), in a line of
-    // the same height. Asked with the weight of the bright page, so bright and dim agree.
+    // R-1274: under a name of two lines the line "New exercise" waits 2 seconds, in a line of the same height, and the chip
+    // itself says "Saved · New exercise". Asked with the weight of the bright page, so bright and dim agree.
     val waits = saved && isNew && !fitsOneLine(card.exercise, px, 22f * k, FontWeight.ExtraBold, -0.01f, 300f)
     val lh = if (tight) 1.1f else 1.25f
     // R-455: the one-time tip takes Previous's line on the first set of an exercise (until used 3 times).
@@ -686,7 +686,7 @@ private fun NextSetScreen(
         Box(contentAlignment = Alignment.Center) {
           EmptyLine(px, small, lh)
           Box(Modifier.height(0.dp).wrapContentHeight(unbounded = true)) {
-            SavedChip(px, ink, WatchCopy.SAVED_NEXT, k, LogLayout.SAVED_H_SET, tag = "savedLine")
+            SavedChip(px, ink, if (waits) WatchCopy.SAVED_NEW else WatchCopy.SAVED_NEXT, k, LogLayout.SAVED_H_SET, tag = "savedLine")
           }
         }
       } else if (sub.isNotEmpty()) {
