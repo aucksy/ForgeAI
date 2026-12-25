@@ -258,9 +258,9 @@ export const replyFresh = (replyAt: string, now: number): boolean => now - Date.
 
 /**
  * R-1320: this browser's list and the server's list of the same person as one: each question one time (the same secret
- * or the same id), newest first, at most HELP_KEEP. A question of this browser that the server did not return always
- * stays (it is on its way, or it still lies under the old number); when the list is full, the oldest of the server's
- * questions without an unread reply go first. `marks`: the replies that were read in this browser. PURE.
+ * or the same id), newest first, at most HELP_KEEP. A question that has no id yet always stays (it is on its
+ * way). When the list is full, the oldest questions without an unread reply go first, no matter which device asked them:
+ * so what the same person asks on a phone is never hidden behind older questions of this computer. `marks`: the replies that were read in this browser. PURE.
  */
 export function joinServerList(local: readonly HelpQuestion[], items: readonly MineItem[], now: number, marks: readonly string[]): HelpQuestion[] {
   const read = new Set(marks);
@@ -274,9 +274,11 @@ export function joinServerList(local: readonly HelpQuestion[], items: readonly M
     const seen = next.replySeen || read.has(readMark(s.id, next.replyAt)) || (!known && !replyFresh(next.replyAt, now));
     return { ...next, rated: next.rated ?? s.helped, replySeen: Boolean(next.reply) && seen };
   });
-  const mine = local.filter((q) => !used.has(q));
+  const rest = local.filter((q) => !used.has(q));
+  const onTheWay = rest.filter((q) => q.id === null);
   const byNews = (a: HelpQuestion, b: HelpQuestion) => unseenReplies([b]) - unseenReplies([a]) || b.at - a.at;
-  return [...mine, ...joined.sort(byNews).slice(0, Math.max(0, HELP_KEEP - mine.length))].sort((a, b) => b.at - a.at).slice(0, HELP_KEEP);
+  const known = [...rest.filter((q) => q.id !== null), ...joined].sort(byNews);
+  return [...onTheWay, ...known.slice(0, Math.max(0, HELP_KEEP - onTheWay.length))].sort((a, b) => b.at - a.at).slice(0, HELP_KEEP);
 }
 
 /** R-1320: the replies the bell shows: not read yet, the newest reply first, at most BELL_REPLIES. PURE. */
@@ -297,9 +299,9 @@ export function unseenReplies(list: readonly HelpQuestion[]): number {
   return list.filter((q) => q.reply && !q.replySeen).length;
 }
 
-/** Every reply counts as opened. PURE. */
-export function markRepliesSeen(list: readonly HelpQuestion[]): HelpQuestion[] {
-  return list.map((q) => (q.reply && !q.replySeen ? { ...q, replySeen: true } : q));
+/** The newest reply of the question `key` was on the screen. PURE. */
+export function markReplySeen(list: readonly HelpQuestion[], key: string): HelpQuestion[] {
+  return list.map((q) => (q.key === key && q.reply && !q.replySeen ? { ...q, replySeen: true } : q));
 }
 
 export type QuestionShows = 'waiting' | 'answer' | 'team-will-reply' | 'thanks';

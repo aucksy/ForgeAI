@@ -180,7 +180,7 @@ function day(at: number): string {
 function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestion[]; setHistory: (h: HelpQuestion[]) => void; forgeKey: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
-  const seenOnce = useRef(new Set<string>());
+  const list = useRef<HTMLDivElement>(null);
   // "Read the reply" in the bell opens this page at that reply: it stands below the message box and the videos.
   const [wanted] = useState(takeWantedReply);
   useLandOnFound(wanted && newKeys.has(wanted) ? wanted : null);
@@ -197,14 +197,37 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
     return () => window.removeEventListener(HELP_CHANGED_EVENT, changed);
   }, [setHistory]);
 
-  // A reply not opened before is "New" while this page is open; it counts as seen at once.
+  // A reply not read before is "New" while this page is open.
   useEffect(() => {
-    const fresh = history.filter((q) => q.reply && !q.replySeen && !seenOnce.current.has(`${q.key}:${q.replyAt}`));
-    if (fresh.length === 0) return;
-    for (const q of fresh) seenOnce.current.add(`${q.key}:${q.replyAt}`);
-    setNewKeys((prev) => new Set([...prev, ...fresh.map((q) => q.key)]));
-    setHistory(markHistorySeen());
-  }, [history, setHistory]);
+    const fresh = history.filter((q) => q.reply && !q.replySeen).map((q) => q.key);
+    setNewKeys((prev) => (fresh.every((k) => prev.has(k)) ? prev : new Set([...prev, ...fresh])));
+  }, [history]);
+
+  // It counts as read when its first line was on the screen: the list stands below the message box and the videos, so a
+  // reply that comes while somebody writes there must not take the dot of the bell away.
+  const unread = history.filter((q) => q.reply && !q.replySeen).map((q) => `${q.key}:${q.replyAt}`).join(' ');
+  useEffect(() => {
+    if (!unread || !list.current) return undefined;
+    const titles = Array.from(list.current.querySelectorAll<HTMLElement>('[data-unread-reply]'));
+    const read = (el: Element) => setHistory(markHistorySeen(el.getAttribute('data-unread-reply') ?? ''));
+    if (typeof IntersectionObserver === 'undefined') {
+      titles.forEach(read);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          read(e.target);
+        }
+      },
+      // Without the bars at the top and the bottom, which cover the page.
+      { rootMargin: '-64px 0px -80px 0px', threshold: 1 },
+    );
+    titles.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [unread, setHistory]);
 
   // An answer on its way: ask again every few seconds.
   const waiting = anyWaiting(history, now);
@@ -242,7 +265,8 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
               {shows === 'team-will-reply' ? <p style={text(15, color.inkSecondary)}>{H.teamWillReply}</p> : null}
               {q.replies.map((r, i) => {
                 // "New" stands on the newest reply (the last one): the read mark is of that one.
-                const fresh = isNew && i === q.replies.length - 1;
+                const newest = i === q.replies.length - 1;
+                const fresh = isNew && newest;
                 return (
                   <div
                     key={`${r.at}:${i}`}
@@ -250,7 +274,7 @@ function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestio
                     data-found-row={fresh && q.key === wanted ? '' : undefined}
                     style={{ padding: space.md, borderRadius: 12, border: `1px solid ${fresh ? color.accent : color.border}`, background: color.surfaceSunken }}
                   >
-                    <p style={text(13, color.ink, 700)}>
+                    <p data-unread-reply={newest && q.reply && !q.replySeen ? q.key : undefined} style={text(13, color.ink, 700)}>
                       {H.replyTitle}
                       {fresh ? (
                         <span style={{ marginLeft: space.sm, padding: '1px 8px', borderRadius: 999, background: color.accentSoft, color: color.ink, fontSize: 12 }}>

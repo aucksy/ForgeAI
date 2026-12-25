@@ -19,7 +19,7 @@ import {
   anyWaiting,
   joinServerList,
   keysToAsk,
-  markRepliesSeen,
+  markReplySeen,
   mergeServer,
   mineItemsFrom,
   parseHistory,
@@ -363,9 +363,9 @@ export async function syncHelp(forgeKey: string, fetcher: typeof fetch = fetch, 
   }
 }
 
-/** Every reply counts as opened (the Help page showed them). */
-export function markHistorySeen(store: Store = browserStore()): HelpQuestion[] {
-  const next = markRepliesSeen(readHistory(store));
+/** The newest reply of the question `key` was on the screen of the Help page: from now on it is read. */
+export function markHistorySeen(key: string, store: Store = browserStore()): HelpQuestion[] {
+  const next = markReplySeen(readHistory(store), key);
   keepReadMarks(next, store);
   saveHistory(next, store);
   return next;

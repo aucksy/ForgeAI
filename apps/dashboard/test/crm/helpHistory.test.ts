@@ -51,13 +51,25 @@ describe('R-1320: joinServerList', () => {
     expect(parseHistory(JSON.stringify([q]))).toEqual([q]);
   });
 
-  it('newest first, at most 30, and a question that the server did not return always stays', () => {
-    const list = joinServerList([local(40)], items(...Array.from({ length: 30 }, (_, i) => raw(i + 1))), NOW, []);
-    expect(list).toHaveLength(30);
-    expect(list[0].id).toBe(1);
-    expect(list[29].id).toBe(40);
-    const fresh = joinServerList([local(40)], items(...Array.from({ length: 30 }, (_, i) => raw(i + 1, i === 29 ? reply(1) : {}))), NOW, []);
-    expect(fresh.map((x) => x.id).slice(-2)).toEqual([30, 40]);
+  it('newest first, at most 30: a question on its way stays, an unread reply stays, and then the newest', () => {
+    const server = (last: Record<string, unknown> = {}) => items(...Array.from({ length: 30 }, (_, i) => raw(i + 1, i === 29 ? last : {})));
+    const ids = (list: HelpQuestion[]) => list.map((x) => x.id);
+    // Asked long ago in this browser and with an id: it goes, it does not push out a newer one.
+    expect(ids(joinServerList([local(40)], server(), NOW, []))).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    // Not returned, but newer than the server's oldest: it stays.
+    expect(ids(joinServerList([local(2.5)], server(), NOW, []))).toContain(2.5);
+    // On its way (no id yet): it stays, and the oldest one without an unread reply goes.
+    const sending = joinServerList([local(null, { waiting: true, covered: '' })], server(reply(1)), NOW, []);
+    expect([ids(sending)[0], sending.length, ids(sending).includes(30), ids(sending).includes(29)]).toEqual([null, 30, true, false]);
+    // An unread reply that only this browser holds stays too.
+    expect(ids(joinServerList([local(40, { ...reply(1), replySeen: false })], server(), NOW, []))).toContain(40);
+  });
+
+  it('a full list at the desk never hides what the same person asked on a phone since', () => {
+    const desk = Array.from({ length: 30 }, (_, i) => local(i + 31));
+    const list = joinServerList(desk, items(...Array.from({ length: 30 }, (_, i) => raw(i + 1, i === 2 ? reply(1) : {}))), NOW, []);
+    expect(list.map((x) => x.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(replyRows(list).map((x) => x.id)).toEqual([3]);
   });
 
   it('New or seen: read here before, or older than 14 days on a new device, is seen; the mark of this browser stays', () => {

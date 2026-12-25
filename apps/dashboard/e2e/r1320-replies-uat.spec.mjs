@@ -278,6 +278,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     await openToday(page);
     await openHelp(page, box);
     await see(page.getByTestId('team-reply').filter({ hasText: REPLY }));
+    await bellIsQuiet(page); // it was on the screen, so it is read
 
     // The next person at this computer: nothing of the owner, and a quiet bell.
     await signOut(page);
@@ -307,6 +308,28 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     await shot(page, 'read-before', true);
   });
 }
+
+test('R-1320 the reply is not on the screen: the bell keeps its dot until the person sees it', async ({ page }) => {
+  const { box } = await gym(page);
+  await page.setViewportSize(SIZES.phone);
+  await openHelp(page, box);
+  await ask(page, OWNERS);
+  // The person stays on the page, at its top, where the message box stands.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  box.reply(OWNERS, REPLY);
+  await withList(page, box, () => wait(page, 15 * MIN + 1_000));
+  const reply = page.getByTestId('team-reply').filter({ hasText: REPLY });
+  await expect(reply).toHaveCount(1);
+  expect(await page.evaluate(() => window.scrollY), 'the page did not move by itself').toBe(0);
+  await expect(reply).not.toBeInViewport(); // in-view
+  await bellSays(page, `Notifications${SAID}`);
+  await expect(newsDot(page)).toHaveCount(1);
+  // Seen now: the dot goes, and "New" stays while the page is open.
+  await reply.scrollIntoViewIfNeeded();
+  await see(reply);
+  await bellIsQuiet(page);
+  await expect(newTags(page)).toHaveCount(1);
+});
 
 test('R-1320 person signs out while the list is read', async ({ page }) => {
   const { box } = await gym(page);

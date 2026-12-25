@@ -133,7 +133,7 @@ describe('Send feedback (admin app)', () => {
     expect(f.calls[0].url).toBe('/api/help/replies');
     expect(f.calls[0].body).toEqual({ sender: expect.stringMatching(/^[A-Za-z0-9-]{8,64}$/), keys: [key] });
     expect(list[0]).toMatchObject({ reply: 'Yes: More, then Export.', replySeen: false });
-    expect(markHistorySeen(store)[0].replySeen).toBe(true);
+    expect(markHistorySeen(key, store)[0].replySeen).toBe(true);
     // An older box without replies, or a failure: the list stays as it was.
     expect(await refreshHistory(fakeFetch(404, {}).fn, store)).toHaveLength(1);
     expect(await refreshHistory(fakeFetch(500, {}).fn, store)).toHaveLength(1);
@@ -404,6 +404,21 @@ describe('R-1320: my questions on every device', () => {
     }
   });
 
+  it('the answer comes after a switch to another branch, with no sign-out: neither list is touched', async () => {
+    await signedIn(async (st) => {
+      saveHistory(q('k1', 'Mine'), st);
+      const gym = st.getItem('forgeai.cloudGym.v1') as string;
+      const late = (async () => {
+        st.setItem('forgeai.cloudGym.v1', gym.replace('"g1"', '"g2"'));
+        return Response.json({ sender: ME, items: [item(1)] });
+      }) as unknown as typeof fetch;
+      await syncHelp(KEY, late, st);
+      expect(readHistory(st), 'the list of the other branch').toEqual([]);
+      st.setItem('forgeai.cloudGym.v1', gym);
+      expect(readHistory(st).map((x) => x.text)).toEqual(['Mine']);
+    });
+  });
+
   it('another branch is open than the key is for: nothing is asked', async () => {
     await signedIn(async (st) => {
       const f = fakeFetch(200, { sender: ME, items: [item(1)] });
@@ -438,7 +453,8 @@ describe('R-1320: my questions on every device', () => {
       const gym = st.getItem('forgeai.cloudGym.v1') as string;
       const mine = { sender: ME, items: [item(1, replied(DAY_MS, 'Read this.'))] };
       expect(unseenReplies(await syncHelp(KEY, fakeFetch(200, mine).fn, st))).toBe(1);
-      markHistorySeen(st);
+      expect(markHistorySeen('another-question', st).map((x) => x.replySeen), 'only the reply that was on the screen').toEqual([false]);
+      markHistorySeen(readHistory(st)[0].key, st);
       signOut(st);
       expect(st.getItem('mettleup_help_read')).toBe(JSON.stringify([`1:${mine.items[0].replyAt}`]));
       st.setItem('forgeai.cloudGym.v1', gym);

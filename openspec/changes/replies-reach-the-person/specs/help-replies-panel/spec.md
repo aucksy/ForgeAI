@@ -82,6 +82,14 @@ The bell in the gym panel SHALL tell the person who asked that the MettleUp team
 - WHEN the person taps "Read the reply"
 - THEN "Help and feedback" opens at that reply, without a scroll by hand; the reply has the tag "New", and the dot and the bell line are gone after it
 
+#### Scenario: the reply is not on the screen
+- WHEN a reply comes while "Help and feedback" is open and its place on the page is not on the screen
+- THEN the bell keeps its dot and its line until the first line of that reply was on the screen
+
+#### Scenario: more questions than the list holds
+- WHEN one person asked more than 30 questions on two devices
+- THEN each device shows the newest 30, and a question with an unread reply always stays
+
 #### Scenario: only the bell was opened
 - WHEN the person opens the bell and does not open the reply
 - THEN the line stays until the reply is read

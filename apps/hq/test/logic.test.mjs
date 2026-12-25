@@ -814,6 +814,8 @@ test('R-1320: HQ says where the person reads the reply: the bell of the gym pane
   const panel = { source: 'admin', gym: 'IRON42' };
   assert.equal(replySeenWords(panel), bell);
   assert.equal(replySeenWords({ source: 'admin', gym: '' }), browser);
+  // "Delete our gym" of a signed-in owner: no code, but the reply follows the person.
+  assert.equal(replySeenWords({ source: 'admin', gym: '', signed_in: 1 }), bell);
   assert.match(replySeenWords({ source: 'member', gym: 'IRON42' }), /^They see it the next time they open the app: newer apps show a red dot/);
   assert.deepEqual(replyWords('no-phone', panel), { words: `Reply sent. ${bell}`, tone: 'good' });
   assert.deepEqual(replyWords('no-phone', { source: 'admin' }), { words: `Reply sent. ${browser}`, tone: 'good' });

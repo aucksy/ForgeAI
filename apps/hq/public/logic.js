@@ -212,11 +212,12 @@ export function errorWords(code) {
   return ERRORS[code] || 'Something went wrong. Try again, or tell Claude.';
 }
 
-/** R-1320: where and when the person reads a reply that gets no pop-up. `r`: the question (source, gym). PURE. */
+/** R-1320: where and when the person reads a reply that gets no pop-up. `r`: the question (source, gym, signed_in). PURE. */
 export function replySeenWords(r) {
   if (r.source !== 'admin') return 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.';
   // The gym panel sends the gym's code only when the person is signed in: only then the reply follows the person.
-  return r.gym
+  // "Delete our gym" sends no code, but its question carries the number of the signed-in person (deploy/hq/web.js).
+  return r.gym || r.signed_in
     ? 'They see it on the bell when they open the gym panel, or at most 15 minutes later if it is open.'
     : 'They see it when they open Help and feedback in the browser where they asked.';
 }
