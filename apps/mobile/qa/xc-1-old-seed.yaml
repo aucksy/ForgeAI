@@ -20,16 +20,28 @@ appId: com.mettleup.app
 # 0.69.0 (the released side from 0.70.0 on): the intro screens come first (R-248), then the one-screen
 # start view (R-277), where "Use without an account" goes on to step 1. An older release goes straight on.
 - extendedWaitUntil:
-    visible: "^Skip$|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    visible: "^Skip$|Get stronger every week|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
     timeout: 180000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Skip$|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+      FIND: '^Skip$|Get stronger every week|Use without an account|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
 - tapOn:
     text: "^Skip$"
     optional: true
+# After the intro (when there is one) the first screen draws a moment later.
+- extendedWaitUntil:
+    visible: "Get stronger every week|Use without an account|Step 1 of 3"
+    timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Get stronger every week|Use without an account|Step 1 of 3'
+# R-1057 (0.86.0 is the released side now): the first screen is the sign-in screen; "Use without an account" sits
+# behind "Other ways to start" (test builds only). A no-op on a release without that link.
+- runFlow: sub-other-ways.yaml
 # The 0.69.0 start view is taller than the owner-size phone: "Use without an account" sits below
 # the Google button, off the screen. Scroll down to it (an older release shows step 1 at once).
 - scrollUntilVisible:
@@ -56,11 +68,13 @@ appId: com.mettleup.app
 - tapOn: "Your name"
 - inputText: "QA Upgrade"
 - hideKeyboard
-- runFlow:
-    file: xc-sub-find.yaml
-    env:
-      FIND: "^Next$"
-- tapOn: "^Next$"
+# As sub-f438b-welcome.yaml (run 47740051953): Next is found and tapped by its id, never its words (the keyboard's Next).
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
 - extendedWaitUntil:
     visible: 'Kilograms or pounds\?'
     timeout: 20000
