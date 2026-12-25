@@ -57,7 +57,7 @@ import { useUnits } from '@/lib/useUnits';
 import { goBack } from '@/lib/goBack';
 import { draftToRichSets, hasWorkingSet, withoutUntickedSaved } from '@/tracker/services/draftSets';
 import { resumeExerciseKey } from '@/tracker/lib/resumeExercise';
-import { isCorrecting, useActiveWorkout, waitsForNumbers } from '@/tracker/store/activeWorkoutStore';
+import { isCorrecting, numbersIn, useActiveWorkout, waitsForNumbers } from '@/tracker/store/activeWorkoutStore';
 import { showsFirstSetHint } from '@/tracker/lib/firstSetHint';
 import { getWorkoutCounts } from '@/tracker/services/upNextService';
 import { todayISO } from '@/lib/date';
@@ -208,6 +208,8 @@ export default function ActiveWorkoutScreen() {
   // opens and fixed while it is open.
   const [saveOffer, setSaveOffer] = useState<FinishSaveChoice>({ saveChoice: false, defaultName: null });
   const opening = useRef(false);
+  /** R-1287: "Finish" was tapped while the numbers are still read: its button turns until they are in. */
+  const [finishWaits, setFinishWaits] = useState(false);
   // LW-10: the routine's own name is the workout's default name — also on a Repeat of a
   // routine's workout (13 Oct 2026 audit, A5: it asked a name there).
   const [routineName, setRoutineName] = useState<string | null>(null);
@@ -752,7 +754,12 @@ export default function ActiveWorkoutScreen() {
     if (opening.current) return;
     opening.current = true;
     try {
+      if (waitsForNumbers(useActiveWorkout.getState())) {
+        setFinishWaits(true);
+        await numbersIn().finally(() => setFinishWaits(false));
+      }
       const d = useActiveWorkout.getState();
+      if (!d.active) return; // discarded in the wait
       // A slow (over 300 ms) or failed read opens the sheet as today (finishSaveChoice logs "[finish] save choice").
       const offer = await finishSaveChoice({
         routineId: d.routineId,
@@ -1084,8 +1091,8 @@ export default function ActiveWorkoutScreen() {
               testID="finish-workout"
               accessibilityLabel={primaryLong}
               icon="check"
-              loading={committing}
-              disabled={committing}
+              loading={committing || finishWaits}
+              disabled={committing || finishWaits}
               onPress={onPrimary}
               minHeight={56}
             />

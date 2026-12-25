@@ -20,6 +20,7 @@ import { setBeforeActivity, useActiveWorkout, waitsForNumbers } from '../store/a
 import { useRestTimer } from '../store/restTimerStore';
 import { IDLE_MS, idleClock, idlePauseAt, lastActivity } from './finishCheck';
 import { holdTimerOpen, holdTimerSince, onHoldTimer } from './holdTimerState';
+import { peekPendingDone, peekQueuedTicks } from './restCard';
 
 type Live = ReturnType<typeof useActiveWorkout.getState>;
 
@@ -45,8 +46,9 @@ function idleArgs(s: Live, now: number): Parameters<typeof idlePauseAt>[0] | nul
 export function checkIdlePause(now: number = Date.now(), action = false): void {
   try {
     const s = useActiveWorkout.getState();
-    // R-1287: the sets ticked while the app was closed are not in yet.
-    if (waitsForNumbers(s)) return;
+    // R-1287: sets ticked while the app was closed may not be in yet. The member's own act is checked now when the phone
+    // holds none: that act is the newest moment of the workout, so after the wait the idle hour could not be found.
+    if (waitsForNumbers(s) && (!action || peekQueuedTicks().length > 0 || peekPendingDone() != null)) return;
     // A set being timed on the hold timer is training, never an idle hour.
     if (!action && holdTimerOpen(now)) return;
     const args = idleArgs(s, now);

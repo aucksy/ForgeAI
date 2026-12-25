@@ -27,7 +27,7 @@ const inOrder = (s: string, ...words: string[]): void => {
 
 describe('the tab reads in one round and draws one decision', () => {
   it('all parts come from workoutReads, with a kept place for Up next, the way to start and the routines', () => {
-    expect(tab).toContain("useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders']");
+    expect(tab).toContain("useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders', 'restDay']");
     for (const own of ['getTodayPlan(', 'recentRoutineIds(', 'getWorkoutCounts(', 'getPlanNow', 'readPlanGoal', 'readNoticeRestDay']) expect(tab).not.toContain(own);
   });
   it('each card is behind a field of TabView', () => {

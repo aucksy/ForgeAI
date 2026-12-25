@@ -1532,6 +1532,21 @@ export const waitsForNumbers = (s: Pick<ActiveWorkoutState, 'active' | 'numbersF
   s.active && s.numbersFor != null && s.numbersFor === s.startedAt;
 
 /**
+ * R-1287: when the numbers are in (at once, or after NUMBERS_FAIL_MS at the latest), and with them the sets that were
+ * ticked while the app was closed (restDoneRun follows the same change). Finish waits for it, so none of them is lost.
+ */
+export function numbersIn(): Promise<void> {
+  if (!waitsForNumbers(useActiveWorkout.getState())) return Promise.resolve();
+  return new Promise((done) => {
+    const off = useActiveWorkout.subscribe((s) => {
+      if (waitsForNumbers(s)) return;
+      off();
+      done();
+    });
+  });
+}
+
+/**
  * R-1287. PURE. The cards of now, with what `read` says about last time on each card that `read` changed and that has no
  * ticked set now. Matched by key; a card that shows another exercise or another PREVIOUS by now keeps its own.
  */
@@ -3689,6 +3704,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     },
 
     finish: async (note, opts = {}) => {
+      if (waitsForNumbers(get())) await numbersIn(); // R-1287: the sets of the closed app first
       const s = get();
       // Guard re-entry (double-tap): committing is set synchronously below, before
       // the first await, so a second concurrent call bails here.

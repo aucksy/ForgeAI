@@ -131,3 +131,7 @@ Read design.md first: it holds every name, limit, word and place. Paths that sta
 - 1.14, a card that goes and comes back in the same visit: Answer: it waits for the next visit, so "Check in" moves once and not twice.
 - 1.14, for `polish-one`: `newVisit()` is in the context of `gymSectionReady.tsx` (`GymReadyContext`).
 - 1.14b (26 Dec 2026), a fee or "Renew my plan" that comes late: wait or show? Answer: show at once, right under "Check in", so the button stays where it is (design 6.3). Only the gym's request for a report still waits for the next visit. Test: `test/shop/r1287MoneyPlace.test.ts`, 13 cases; the case "a fee on a slow line that arrives after 3 seconds is seen on this visit" uses the real fee part.
+- Fresh review of 26 Dec 2026, Finish in the wait: Answer: Finish waits for the numbers (10 seconds at most, its button turns), so the sets of the closed app are saved with the workout. Tests: `r1287NumbersWait`, "Finish in the wait".
+- Fresh review, an idle hour before the first typed number of the wait: Answer: the check runs at the member's own act when the phone holds no sets of the closed app.
+- Fresh review, the notices "at once" on a slow phone: Answer: `restDay` is a part with a kept place, so its late answer still counts in this visit.
+- Fresh review, "Complete set" on the card of a rest that was started in the wait opens the app, it does not tick: Answer: left as it is (one rest, no wrong number, and the code of the rest card is not touched in this change).

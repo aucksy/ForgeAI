@@ -164,10 +164,20 @@ describe('while the numbers are read', () => {
     expect(setOf('a', 'a1')).toMatchObject({ done: false, weightKg: 62.5, reps: 7 });
   });
 
-  it('the idle hour is not counted yet', async () => {
+  it('the idle hour is not counted yet, when the phone holds sets of the closed app', async () => {
     await resume([card('a', [row('a1')])]);
     checkIdlePause(START + 3 * 3600_000);
     expect(st().pausedAt).toBe(null);
+    h.queued = [{ workout: START, exKey: 'a', setKey: 'a1', values: '', at: START + 2 * 3600_000, label: null }];
+    checkIdlePause(START + 3 * 3600_000, true);
+    expect(st().pausedAt).toBe(null);
+  });
+
+  it('typed at once after two idle hours: the hours are paused first, not counted as training', async () => {
+    await resume([card('a', [row('a1')])]);
+    checkIdlePause(START + 2 * 3600_000, true);
+    expect(st().pausedAt).not.toBe(null);
+    expect(st().pausedAuto).toBe(true);
   });
 });
 
@@ -227,7 +237,7 @@ describe('the end of the wait', () => {
     expect(fillOf('a', 'a1')).toMatchObject({ weightKg: 60, reps: 8 });
   });
 
-  it('a Finish or Discard in the wait leaves nothing for the next workout', async () => {
+  it('a Discard in the wait leaves nothing for the next workout', async () => {
     await resume([card('a', [row('a1')])]);
     await st().discard();
     st().startEmpty();
@@ -252,6 +262,49 @@ it('ticks of the closed app and a Done of the watch in the wait are ticked once,
   expect(sets.map((s) => [s.done, s.weightKg, s.reps])).toEqual([[true, 60, 8], [true, 60, 8], [true, 60, 8]]);
   expect(sets[0].doneAt).toBe(START + 60_000);
   expect(h.opened).toEqual([]);
+});
+
+describe('Finish in the wait', () => {
+  /** What Finish saves: the cards at the moment the save starts. */
+  const finished = (): { sets: () => boolean[] | null } => {
+    let sets: boolean[] | null = null;
+    useActiveWorkout.subscribe((s, prev) => {
+      if (s.committing && !prev.committing) sets = s.exercises[0].sets.map((x) => x.done);
+    });
+    return { sets: () => sets };
+  };
+  const tap = (setKey: string, at: number) => ({ workout: START, exKey: 'a', setKey, values: hintSignature({ weightKg: 60, reps: 8 } as Parameters<typeof hintSignature>[0]), at, label: null });
+
+  it('saves the sets that were ticked while the app was closed', async () => {
+    h.queued = [tap('a2', START + 60_000), tap('a3', START + 200_000)];
+    await resume([card('a', [row('a1', { done: true, weightKg: 60, reps: 8 }), row('a2'), row('a3')])]);
+    const save = finished();
+    void st().finish(null).catch(() => null);
+    await clock.settle();
+    expect(save.sets()).toBe(null);
+    h.asks.at(-1)?.answer(new Map([goal('a', 65, 9)]));
+    await clock.settle();
+    expect(save.sets()).toEqual([true, true, true]);
+  });
+
+  it('never waits longer than the numbers do', async () => {
+    h.queued = [tap('a2', START + 60_000)];
+    await resume([card('a', [row('a1', { done: true, weightKg: 60, reps: 8 }), row('a2')])]);
+    const save = finished();
+    void st().finish(null).catch(() => null);
+    await clock.advance(NUMBERS_FAIL_MS);
+    expect(save.sets()).toEqual([true, true]);
+  });
+
+  it('discarded in the wait: nothing is saved', async () => {
+    await resume([card('a', [row('a1', { done: true, weightKg: 60, reps: 8 })])]);
+    const save = finished();
+    const end = st().finish(null);
+    await st().discard();
+    await clock.settle();
+    expect(await end).toBe(null);
+    expect(save.sets()).toBe(null);
+  });
 });
 
 describe('the pure parts', () => {

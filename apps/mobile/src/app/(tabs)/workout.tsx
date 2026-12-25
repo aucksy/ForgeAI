@@ -147,7 +147,7 @@ export default function WorkoutScreen() {
   const guests = useUpNextGuests({ visit, tick });
   const [guestsReady, setGuestsReady] = useState(false);
   const [savedRead, setSavedRead] = useState(false);
-  const { phase, data, answers, open: drawn, openedAt, reread } = useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders'], guestsReady, screen: 'workout' });
+  const { phase, data, answers, open: drawn, openedAt, reread } = useFirstView(workoutReads(day, guests.tipAsk), { visit, placeKeys: ['up', 'kinds', 'folders', 'restDay'], guestsReady, screen: 'workout' });
   useEffect(() => {
     if (tick > 0) reread();
   }, [tick, reread]);
