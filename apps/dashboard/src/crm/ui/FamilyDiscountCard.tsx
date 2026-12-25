@@ -130,7 +130,7 @@ export function FamilyDiscountCard() {
           </div>
         )}
         <div style={{ marginTop: space.md }}>
-          <Button needsInternet disabled={busy || draft === null} onClick={save}>
+          <Button data-testid="family-save" needsInternet disabled={busy || draft === null} onClick={save}>
             {t('Save family discount')}
           </Button>
         </div>
