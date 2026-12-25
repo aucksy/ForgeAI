@@ -280,5 +280,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-318 | 2026-12-25 | A try-out on the default phone (run 51687092379) | Midnight on the test phone | The part typed a weigh-in at 23:59 and saved it at 00:00. The app rightly asked a second question that the flow did not expect. | 1 | 139 |
 | TF-319 | 2026-12-25 | The landing round of the Saturday batch, default phone (run 51690471644) | The notification list was still open | One notification went away by itself in the moment of the tap, and the flow did not see that the list was still open. The app was right. | 1 | 173 |
 | TF-324 | 2026-12-25 | The Android update check (run 51727544317) | The first step was from 17 Nov | The start page changed since; the button stands behind another link now. The update itself was tested green later (run 51736116247). | 1 | 47 |
+| TF-321 | 2026-12-25 | The Android update check (run 51723632727) | The old release lacks a new file | The check builds the previous release from its own tag. The build step calls a helper file that the older tag does not have. Nothing of the app was tested. | 1 | 2 |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.

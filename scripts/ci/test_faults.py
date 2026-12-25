@@ -68,6 +68,10 @@ CAUSES = {
     "runs-share-live-data": "two runs at the same time used the same made-up number or person on the live server; lock: each "
                             "phone setting takes its own part of the list (deploy/panel/robotPhones.test.mjs)",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
+    "wrong-run-input": "a run was started by hand with a wrong input (a trial or part name that does not exist); lock: the "
+                       "name check at the start of the workflow stops it before the build",
+    "old-release-lacks-new-file": "a test that builds an older release calls a script or file that the older tag does not "
+                                  "have; lock: the step takes it from the commit of the run",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
 }
