@@ -606,6 +606,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       val (heartRate, alerts, alarmOnly) = ask
       val file = File(out, "${size.name}-22-apart-$page.png")
       val pills = mutableMapOf<String, Rect>()
+      val areas = mutableMapOf<String, Rect>()
       captureRoboImage(file.absolutePath) {
         val root = LocalView.current as RootForTest
         Box(
@@ -613,6 +614,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
             for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
               val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: continue
               if (tag == "allow" || tag == "notNow") pills[tag] = node.boundsInRoot
+              if (tag == "allowArea" || tag == "notNowArea") areas[tag] = node.boundsInRoot
             }
           },
         ) {
@@ -640,6 +642,14 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
       assertTrue("$name: only $apart dp from the middle of one to the middle of the other", apart >= 31.5f)
       assertEquals("$name: the left edges", allow.left, notNow.left, 1.5f)
       assertEquals("$name: the right edges", allow.right, notNow.right, 1.5f)
+      // R-1274: each button has a finger area of 48 dp or more round it, and the two areas never lie over each other.
+      val allowArea = areas["allowArea"] ?: throw AssertionError("$name: no finger area on the upper button")
+      val notNowArea = areas["notNowArea"] ?: throw AssertionError("$name: no finger area on \"Not now\"")
+      for ((area, pill) in listOf(allowArea to allow, notNowArea to notNow)) {
+        assertTrue("$name: a finger area of only ${area.height / dp} dp", area.height / dp >= 47.5f)
+        assertTrue("$name: the area $area does not hold its button $pill", area.top <= pill.top + 1.5f && area.bottom >= pill.bottom - 1.5f)
+      }
+      assertTrue("$name: the finger areas lie over each other: $allowArea, $notNowArea", notNowArea.top >= allowArea.bottom - 1.5f)
       // Whole on the round glass: the far side of each round end is inside it.
       val c = size.px / 2f
       for ((tag, b) in pills) for (x in listOf(b.left + b.height / 2f, b.right - b.height / 2f)) {
