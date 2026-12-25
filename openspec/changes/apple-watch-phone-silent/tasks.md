@@ -117,3 +117,4 @@ Frozen: `src/engine/*`, `src/db/schema.ts`. Not touched: everything under `apps/
 - [ ] 6.4 After R-1166 and R-1167 are on main: `land/apple-watch-phone-silent`, then openspec-archive-change. Proof: the green run of ci.yml with the tests of 2.8 and 3.3 in it, and the commit on main
 
 ## Open from build
+- The red run of 2.2 to 2.9 would be a wanted red run on check/, which the time-lost guard counts as a faulty test. Answer: `wanted-red.txt` in this folder names the 53 tests; the job `kit` is green only when exactly these are red (25 Dec 2026, the main chat). The stubs get no run of their own: the same run shows that every other old test is green. The first commit of section 3 takes the file away.

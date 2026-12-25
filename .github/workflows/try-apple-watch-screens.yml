@@ -56,6 +56,18 @@ jobs:
             echo "Link tests: $said"
             grep -E "error: |failed \(" "$RUNNER_TEMP/test.log" | head -20 || true
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # "Tests first": the commit with the red tests brings a list of exactly the tests that must be red. The run is then
+          # green only when those tests and no other are red, so no wanted red run is ever counted as a faulty one.
+          WANT="$GITHUB_WORKSPACE/openspec/changes/apple-watch-phone-silent/wanted-red.txt"
+          if [ "$GITHUB_REF_NAME" = check/try/apple-watch-kit ] && [ -f "$WANT" ]; then
+            grep -oE "Test Case '[^']+' failed" "$RUNNER_TEMP/test.log" | cut -d"'" -f2 | sort -u > "$RUNNER_TEMP/got.txt" || true
+            grep -vE '^(#|[[:space:]]*$)' "$WANT" | tr -d '\r' | sort -u > "$RUNNER_TEMP/want.txt"
+            grep -E "Executed [0-9]+ tests" "$RUNNER_TEMP/test.log" | tail -1
+            if diff "$RUNNER_TEMP/want.txt" "$RUNNER_TEMP/got.txt"; then
+              echo "RED AS WANTED: $(wc -l < "$RUNNER_TEMP/got.txt") tests, no other" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            echo "NOT as wanted: < was wanted red and is not, > is red and was not wanted" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
           if [ "$GITHUB_REF_NAME" = check/try/apple-watch-kit ] && [ "$said" != green ]; then exit 1; fi
 
   pictures:
