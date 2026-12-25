@@ -29,7 +29,7 @@ export function EraseForAnother({
     } catch (e) {
       console.warn('[signFirst] could not count the workouts never backed up', e);
     }
-    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseLinkNoWorkouts : SIGN_FIRST_WORDS.eraseLink, eraseSheetBody(n, noWorkouts), [
+    Alert.alert(noWorkouts ? SIGN_FIRST_WORDS.eraseTitleNoWorkouts : SIGN_FIRST_WORDS.eraseTitle, eraseSheetBody(n, noWorkouts), [
       { text: SIGN_FIRST_WORDS.cancel, style: 'cancel' },
       {
         text: SIGN_FIRST_WORDS.eraseGo,

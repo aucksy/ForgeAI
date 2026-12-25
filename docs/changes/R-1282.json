@@ -1,0 +1,18 @@
+{
+  "id": "R-1282",
+  "title": "The question before erasing this phone has a short title that is not cut",
+  "lane": "light",
+  "family": "TEXT-CUT-AT-HIS-PHONE-SIZE (a long link text used again as the one-line title of a pop-up)",
+  "findings": [
+    "Picture review of the Saturday release, 25 Dec 2026"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/onboarding/signFirst.ts",
+    "apps/mobile/src/onboarding/components/EraseForAnother.tsx",
+    "apps/mobile/test/onboarding/r1057SignIn.test.ts"
+  ]
+}

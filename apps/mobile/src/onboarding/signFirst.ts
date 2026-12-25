@@ -29,6 +29,9 @@ export const SIGN_FIRST_WORDS = {
   eraseLink: 'Erase the workouts on this phone and start fresh',
   // R-1132: the phone holds another person's data, but no workout.
   eraseLinkNoWorkouts: 'Erase this phone’s data and start fresh',
+  // R-1146: the pop-up's own title, short enough for a phone's one title line (the link's words were cut there).
+  eraseTitle: 'Erase this phone’s workouts?',
+  eraseTitleNoWorkouts: 'Erase this phone’s data?',
   eraseGo: 'Erase and start fresh',
   cancel: 'Cancel',
   retry: 'Try again',
@@ -73,14 +76,14 @@ export const signInAsLine = (other: string): string => `Sign in as ${other}`;
 
 /** S4 / D19: the erase sheet, with the workouts never backed up counted (the sentence drops at 0). R-1132: its own words without workouts. PURE. */
 export function eraseSheetBody(neverBackedUp: number, noWorkouts = false): string {
-  if (noWorkouts) return 'Erase the data on this phone? Anything that is not backed up will be lost. Backed-up data stays in the other account.';
+  if (noWorkouts) return 'Anything that is not backed up will be lost. Backed-up data stays in the other account.';
   const lost =
     neverBackedUp <= 0
       ? ''
       : neverBackedUp === 1
-        ? ' 1 workout is not backed up, so you will lose it.'
-        : ` ${neverBackedUp} workouts are not backed up, so you will lose them.`;
-  return `Erase the workouts on this phone?${lost} Backed-up workouts stay in the other account.`;
+        ? '1 workout is not backed up, so you will lose it. '
+        : `${neverBackedUp} workouts are not backed up, so you will lose them. `;
+  return `${lost}Backed-up workouts stay in the other account.`;
 }
 
 /**
