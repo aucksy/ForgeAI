@@ -23,6 +23,8 @@ def way(a, b, u):
         o["turn"] = a["turn"] + (b["turn"] - a["turn"]) * u; t = math.radians(o["turn"]); o["handle"] = [math.cos(t), math.sin(t), 0.]
     elif "handle" in a:
         h = mix(a["handle"], b["handle"]); n = norm(h); o["handle"] = [x / n for x in h]
+    elif "palm" in a:   # only the elbow moves (26 Dec 2026, triceps extensions): "pivot" = the elbow, the handle turns with the forearm, see handle()
+        o["palm"] = a["palm"] + (b["palm"] - a["palm"]) * u
     return o
 
 

@@ -259,6 +259,8 @@ if "--closeups" in opt:
             views.update(chest=(yaw0, 55, 1.5, "chest"), above=(0, 80, 1.7, "chest"), shoulderL=(60, 20, 1.2, "shL"), shoulderR=(-60, 20, 1.2, "shR"), head=(90, 5, 1.3, "head"), hips=(75, 10, 1.6, "hips"))
             if BG.BENCHES[MOVE].get("over"):   # overhead on an upright pad: both shoulders and the face from the clip's side
                 aim0 = Vector((0, .05, .95)); views.update(chest=(yaw0, 12, 1.3, "head"), shoulderL=(20, 10, 1.1, "shL"), shoulderR=(-20, 10, 1.1, "shR"))
+            if BG.BENCHES[MOVE].get("ext"):   # only the elbow moves: the triceps of both arms, the bar over the head from the side and from above
+                aim0 = Vector((0, .3, .8)); views.update(chest=(yaw0, 15, 1.4, "elL"), shoulderL=(75, 10, 1.2, "elL"), shoulderR=(-20, 10, 1.2, "elR"), head=(90, 5, 1.6, "head"))
         if HINGE:   # the back, seat and thighs from the clip's side and from behind, the bar at the shins and thighs
             [views.pop(v) for v in ("shoulderL", "shoulderR")]; views.update(arms=(yaw0, 25, 2.0, "back"), hips=(yaw0, 10, 1.7, "hips"), hipsback=(175, 12, 1.7, "hips"), bar_legs=(60, 12, 1.5, "bar"))
     for f in sorted({at["start"] if not CURL else 0, (at["start"] + at["end"]) // 2 or 1 if not CURL else curl_at["end"] // 2, at["end"]}):

@@ -737,7 +737,11 @@ BENCHES = {"press_flat": dict(bench=0, feet=(.03, .17), side=(55, 78), fore=(10,
            # presses overhead on a bench (26 Dec 2026), judged by over_checks: the pose "start" is the bottom, "end" = arms up
            "over_db": dict(bench=80, over=True), "over_bar": dict(bench=80, over=True), "over_turn": dict(bench=80, over=True, turn=True),
            # presses on a bench that falls toward the head (26 Dec 2026): the legs are held by two rolls, the feet are off the floor
-           "press_decline": dict(bench=-15, feet=(.06, .20), side=(45, 78), fore=(12, 24), rolls=True)}
+           "press_decline": dict(bench=-15, feet=(.06, .20), side=(45, 78), fore=(12, 24), rolls=True),
+           # only the elbow moves (26 Dec 2026, triceps), judged by ext_checks: "start" = arms up, "end" = elbows bent. lean = upper arm off upright toward the head (deg),
+           # crown = hand past the top of the head along the trunk, face = hand over the highest skin of the head, square to the trunk (m, both at "end"), head = nearest to the head, at the bottom at most (m)
+           "ext_bar": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.14, .04), face=(.02, .12), head=.09), "ext_db": dict(bench=0, ext=True, lean=(-5, 20), crown=(-.16, .06), face=(-.14, .08), head=.12),
+           "ext_bar_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12), "ext_db_incline": dict(bench=30, ext=True, lean=(-5, 25), crown=(-.03, .16), face=(-.25, .08), head=.12)}
 
 
 def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, things, bar=None, c=None, weights=None):
@@ -755,8 +759,9 @@ def bench_frame(P, F, part, fingers, foot, ankle, toe, sets, joints, spine, thin
         elif role == "seat": r["seat"] = float(d[part["trunk"] | part["leg"]].min()); r["seat_arm"] = float(min(d[part["arm"]].min(), d[part["hand"]].min()))
         elif role in ("knee roll", "ankle roll"): k = role[:-5]; r["roll_" + k] = float(d[part["leg"]].min()); r["roll_foot"] = min(r.get("roll_foot", 9.), float(d[foot].min())); r["foot_low"] = float(P[foot][:, 2].min())
         else: r["frame_body"] = min(r["frame_body"], float(min(d[part[k]].min() for k in ("trunk", "head", "hand", "arm", "leg"))))
+    r["head_top"], r["head_face"] = float((P[part["head"]] @ z).max()), float((P[part["head"]] @ n).max())
     for s, v in joints.items():
-        S, E, W, H = (np.asarray(x, float) for x in v); a = (P - S) @ z; m = part["trunk"] & (a > -.16) & (a < 0) & (np.abs(P[:, 0]) < .20)
+        S, E, W, H = (np.asarray(x, float) for x in v); r["crown_" + s], r["face_" + s] = float(H @ z) - r["head_top"], float(H @ n) - r["head_face"]; a = (P - S) @ z; m = part["trunk"] & (a > -.16) & (a < 0) & (np.abs(P[:, 0]) < .20)
         r["feet_" + s] = float((S - H) @ z); r["over_" + s] = float((H - S) @ n - ((P[m] - S) @ n).max()); r["side_" + s] = float(np.degrees(np.arccos(np.clip((S - E) @ z / np.linalg.norm(E - S), -1, 1)))); r["reach_" + s] = float(np.linalg.norm(H - S)); r["el_low_" + s] = float((E - S) @ n)
         if weights: x = np.asarray(weights[s], float)[:3, 0]; r["along_" + s], r["across_" + s] = (float(np.degrees(np.arccos(min(1, abs(x @ k))))) for k in (z, np.array([1., 0, 0]))); r["level_" + s] = float(np.degrees(np.arccos(min(1, abs(x[1]))))); r["turn_" + s] = float(np.degrees(np.arctan2(x[1], x[0] if s == "L" else -x[0]))) % 360; r["tip_" + s] = float(np.degrees(np.arcsin(min(1, abs(x[2])))))
     return r
@@ -778,10 +783,35 @@ def over_checks(rows, start, end, jump, up, down, move, bar=False, sides="LR"):
     return C
 
 
+def ext_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cloth=.022):
+    """A triceps extension on a bench (26 Dec 2026): the upper arms stand still, only the elbows bend. Limits set before measuring, from coaching knowledge."""
+    B = BENCHES[move]; mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]; w = "bar" if bar else "dumbbell"
+    at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); span = lambda k: max(mx(k + x) - mn(k + x) for x in s); on = lambda k, a, b: a < mn(k) and mx(k) < b
+    lean = [float(np.degrees(np.arctan2(-r["el_fwd_" + x], r["el_up_" + x]))) for r in rows for x in s]; still = max(span(k) for k in ("el_fwd_", "el_out_", "el_up_")); wide = [r["hand_out_" + x] - r["el_out_" + x] for r in rows for x in s]
+    C = [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - abs(B["bench"])) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)),
+         ("ONLY THE ELBOW MOVES: elbow against the shoulder joint, moves at most (m)", still, still < .010), ("upper arm off upright, toward the head, least / most (deg)", (round(min(lean), 1), round(max(lean), 1)), B["lean"][0] < min(lean) and max(lean) < B["lean"][1]),
+         ("elbows stay in, out from the shoulder joint, least / most (m)", (round(min(at("el_out_", end)), 4), round(max(mx("el_out_" + x) for x in s), 4)), all(-.02 < mn("el_out_" + x) and mx("el_out_" + x) < .06 for x in s)), ("hand straight over the elbow seen from the feet, off to the side (m)", (round(min(wide), 4), round(max(wide), 4)), max(map(abs, wide)) < .04),
+         ("hand stays on its arc round the elbow, distance changes (m)", span("radius_"), span("radius_") < .008), ("arms nearly straight at the top, elbow bend (deg)", at("bend_", start), within(at("bend_", start), 5, 20)), ("elbows well bent at the bottom (deg)", at("bend_", end), within(at("bend_", end), 90, 130)),
+         (w + " to the head, nearest on any frame (m)", mn("bar_head"), mn("bar_head") > .035), (w + " close to the head at the bottom (m)", rows[end]["bar_head"], rows[end]["bar_head"] < B["head"]),
+         ("hand past the top of the head at the bottom, along the trunk (m)", at("crown_", end), within(at("crown_", end), *B["crown"])), ("hand over the face at the bottom, square to the trunk (m)", at("face_", end), within(at("face_", end), *B["face"])),
+         (w + " to the trunk, nearest (m)", mn("bar_trunk"), mn("bar_trunk") > .05), (w + " to the thighs, skin, nearest (m)", mn("bar_leg"), mn("bar_leg") > cloth), (w + (" to the arms, nearest (m)" if bar else " plates to the arms, nearest (m)"), mn("bar_arm"), mn("bar_arm") > .002),
+         ("plates to the body, nearest (m)" if bar else "plates to the fists, nearest (m)", mn("plate_body"), mn("plate_body") > (.05 if bar else 0)), (w + " to the bench, nearest (m)", mn("weight_bench"), mn("weight_bench") > .02), ("frame of the bench to the body, nearest (m)", mn("frame_body"), mn("frame_body") > .010)]
+    if bar: C.append(("bar stays in the middle of the body, off to one side at most (m)", mx("bar_mid"), mx("bar_mid") < .001))
+    else:
+        off = max(90 - mn("across_" + x) for x in s); C.append(("palms face each other, handle off the plane of the forearm's way (deg)", off, off < 12))
+        if mn("two_weights") < 9: C.append(("dumbbell to dumbbell, nearest (m)", mn("two_weights"), mn("two_weights") > .01))
+    if "seat" in rows[0]: C += [("hips and thighs to the seat, skin, least / most (m); the shorts stand off at least 0.0065", two("seat"), on("seat", -.008, .006)), ("arms to the seat, nearest (m)", mn("seat_arm"), mn("seat_arm") > .005)]
+    return C + [("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+                ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030),
+                ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (down, up), down > up * 1.2)]
+
+
 def bench_checks(rows, start, end, jump, down, up, move, bar=False, sides="LR", cloth=.022):
     """start = arms up, end = the bottom; down, up = seconds of the way there and back. A press overhead: the other way round, see over_checks"""
     if BENCHES[move].get("over"):
         return over_checks(rows, start, end, jump, down, up, move, bar=bar, sides=sides)
+    if BENCHES[move].get("ext"):
+        return ext_checks(rows, start, end, jump, down, up, move, bar=bar, sides=sides, cloth=cloth)
     B = BENCHES[move]; mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); s = [x for x in sides if "bend_" + x in rows[0]]; w = "bar" if bar else "dumbbell"
     at = lambda k, f: [round(rows[f][k + x], 4) for x in s]; within = lambda v, a, b: all(a < x < b for x in v); span = lambda k: max(mx(k + x) - mn(k + x) for x in s); most = lambda k: max(mx(k + x) for x in s); on = lambda k, a, b: a < mn(k) and mx(k) < b
     C = [("back pad against level (deg)", mx("pad_deg"), abs(mx("pad_deg") - abs(B["bench"])) < 2), ("trunk lies along the pad (deg)", two("lean"), on("lean", B["bench"] - 6, B["bench"] + 6)),
