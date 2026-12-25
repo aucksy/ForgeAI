@@ -68,10 +68,10 @@ None is without code, and none has code that does something else. V15 and "still
 |---|---|---|
 | 1 | Under the long name of a NEW exercise the chip says "Next set", so it reads as one more set of it | Right. Repaired: the chip says "Saved · New exercise" there (V11, `savedWithNoRest`) |
 | 2 | "New on your watch" says "tap Done" and the page has a tick | A made-up text of the test. The real lines come from the phone with each release; the lines of this release do not say "tap Done" (read 25 Dec) |
-| 3 | A very long name in capitals is still cut | As planned: whole up to about 60 letters (V8), no name in the library is longer |
+| 3 | A very long name in capitals is still cut | As planned: whole up to about 60 letters (V8), the longest name in the library has 38 (catalogData.ts, 401 names) |
 | 4 | The second line of a long name stands close to the round buttons | As planned, it touches nothing on 396, 466 and 480 px; the 6 lines of this page stay (owner) |
 | 5 | "Warm-up" and the chip stand close | Seen before in R-1177, for 2 seconds; more space would move the name and the boxes |
-| 6 | "Open settings" on the rest alerts page does not say what to turn on | The watch opens the page of MettleUp itself, with one switch for alerts |
-| 7 | "Get alerts on time" does not say which alerts | "Get rest alerts on time" does not fit in the button on 384 px; the page after the tap says it |
+| 6 | "Open settings" on the rest alerts page does not say what to turn on | The watch opens the alert settings of MettleUp itself (`ACTION_APP_NOTIFICATION_SETTINGS`), not the whole settings list. Which switches stand there on each watch is not looked at |
+| 7 | "Get alerts on time" does not say which alerts | Kept: the page after the tap says it ("Alerts on time ... so the buzz is not late"). If the longer words fit in the button is not measured |
 | 8 | "2 of 3" in one picture and "3 of 3" in another | Both right: the count goes over the questions that are still open |
 | 9, 10 | Taste: small space at the top, a gap over the chip | The gap is the line where "New exercise" comes back, so nothing jumps |
