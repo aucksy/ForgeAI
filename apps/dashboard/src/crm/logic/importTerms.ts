@@ -196,11 +196,13 @@ export function looksLikePt(name: string): boolean {
  * "Personal Training 3 Months" are two plans.
  */
 export function similarPlanName(a: string, b: string): boolean {
-  if (looksLikePt(a) !== looksLikePt(b)) return false;
   const k = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, '');
   const x = k(a);
   const y = k(b);
   if (x === y) return true;
+  // R-1065: "Monthly" and "PT Monthly" are two letters apart. Looser than `looksLikePt`, for misspellings.
+  const pt = (s: string) => /(^|[^a-z])(pt|person[ae]l|trainer)/.test(s.toLowerCase().replace(/\./g, ''));
+  if (pt(a) !== pt(b)) return false;
   if (Math.abs(x.length - y.length) > 2 || Math.min(x.length, y.length) < 5) return false;
   // Edit distance, stopping early past 2.
   let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
@@ -277,12 +279,14 @@ function tryReading({ rows, running, balanceLast, fill }: Reading): { pays: Map<
  */
 export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
   // A copied row is one payment: the same amount on the same date, or with the same balance after it.
+  // Two different balances are two payments.
   const rows: ImportTerm[] = [];
   for (const r of all) {
     const at = rows.findIndex(
       (o) =>
         writtenPaid(r) > 0 &&
         writtenPaid(o) === writtenPaid(r) &&
+        (r.dueP == null || o.dueP == null || o.dueP === r.dueP) &&
         ((!!o.paidOnGiven && !!r.paidOnGiven && o.paidOn === r.paidOn) || (r.dueP != null && o.dueP === r.dueP)),
     );
     if (at < 0) rows.push(r);
@@ -305,7 +309,15 @@ export function readPlanRows(all: readonly ImportTerm[]): PlanRead | null {
     }
   }
   const fits = ways.flatMap((w) => tryReading(w) ?? []);
-  const best = fits.find((f) => f.priceP === totalP) ?? fits.find((f) => totalP === null || f.paidP <= totalP) ?? fits[0];
+  const exact = fits.find((f) => f.priceP === totalP);
+  if (!exact && totalP !== null && all.every((r) => r.dueP === given[0]!.dueP || (r.dueP == null && writtenPaid(r) <= 0))) {
+    // Every payment shows the balance as it is now: all of them, look-alikes too, plus it are the price.
+    const pays = new Map(all.filter((r) => writtenPaid(r) > 0).map((r) => [r, writtenPaid(r)] as const));
+    const paidP = [...pays.values()].reduce((t, a) => t + a, 0);
+    const dueP = given[0]!.dueP!;
+    if (paidP + dueP === totalP) return { pays, paidP, dueP, totalP };
+  }
+  const best = exact ?? fits.find((f) => totalP === null || f.paidP <= totalP) ?? fits[0];
   if (best) return { pays: best.pays, paidP: best.paidP, dueP: best.priceP - best.paidP, totalP };
 
   const dueP = Math.min(...given.map((r) => r.dueP!));

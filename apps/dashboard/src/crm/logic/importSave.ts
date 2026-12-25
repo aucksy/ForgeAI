@@ -42,8 +42,11 @@ export interface SkippedRow {
   reason: string;
   /** Not saved because something failed: "Try again" sends it. False = left out on purpose. */
   waiting: boolean;
-  /** R-1065: only its blank details wait; its plan and payment are saved, so they are not sent again. */
-  termSaved?: boolean;
+  /**
+   * R-1065: only its blank details wait. Its plan and payment were sent once with the whole file and are
+   * not sent again: saved, or failed, and then the page asks for "Undo this import" and a new import.
+   */
+  termSent?: boolean;
 }
 
 export interface ImportSaveResult {
@@ -195,13 +198,13 @@ export async function saveImport(input: SaveImportInput): Promise<ImportSaveResu
     // A repeat row whose member was not saved waits with that member.
     for (const r of termRows) if (!inBranch(r) && rowBringsTerm(r, role)) skipped.push({ row: r, reason: NOT_SAVED, waiting: true });
     if (ready.length > 0 && role === 'owner') {
+      const sent = new Set(ready);
+      for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSent = true;
       try {
         result.terms = await saver.importTerms(
           ready.map((r) => ({ phone: r.draft!.phone, term: { ...r.term!, priceOnlyAnswer: input.priceOnlyAnswer } })),
           importId,
         );
-        const sent = new Set(ready);
-        for (const s of skipped) if (s.waiting && sent.has(s.row)) s.termSaved = true;
       } catch (e) {
         console.warn('[ForgeErr] import members: plans and payments not saved', gymId, e);
         result.termsError = e instanceof Error && e.message ? e.message : 'Saving stopped.';
@@ -252,5 +255,5 @@ export function mergeSaveResults(first: ImportSaveResult, retry: ImportSaveResul
 
 /** The rows "Try again" sends: every row that waits. PURE. */
 export function rowsToRetry(result: ImportSaveResult): ImportRow[] {
-  return result.skipped.filter((s) => s.waiting).map((s) => (s.termSaved ? { ...s.row, term: null } : s.row));
+  return result.skipped.filter((s) => s.waiting).map((s) => (s.termSent ? { ...s.row, term: null } : s.row));
 }

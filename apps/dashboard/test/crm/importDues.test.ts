@@ -17,7 +17,7 @@ import { monthSummary } from '../../src/crm/logic/expenses';
 import { collectedOn } from '../../src/crm/logic/homeTiles';
 import { defaultPriceOnlyAnswer, guessColumns, planImport } from '../../src/crm/logic/importMembers';
 import { mergeSaveResults, rowsToRetry, saveImport, type ImportSaver } from '../../src/crm/logic/importSave';
-import type { PriceOnlyAnswer } from '../../src/crm/logic/importTerms';
+import { similarPlanName, type PriceOnlyAnswer } from '../../src/crm/logic/importTerms';
 import { dueNowForMember, unpaidForMembership } from '../../src/crm/logic/membership';
 import { weekNumbers } from '../../src/crm/logic/weekSummary';
 import type { Payment } from '../../src/crm/types';
@@ -327,6 +327,59 @@ describe('what the answer saves', () => {
     }
     expect(lists).toBeGreaterThan(500);
     expect(wrong).toEqual([]);
+  });
+
+  it.each([
+    ['two halves, both rows showing the balance now', [['6000', '3000', '01/09/2026', '0'], ['6000', '3000', '05/10/2026', '0']], [3000, 3000], 0],
+    ['two equal payments on one day', [['6000', '3000', '01/09/2026', '3000'], ['6000', '3000', '01/09/2026', '0']], [3000, 3000], 0],
+    ['both rows showing the balance now, still owing', [['6000', '2000', '01/09/2026', '3000'], ['6000', '1000', '05/10/2026', '3000']], [2000, 1000], 3000],
+    ['a copied row is still one payment', [['6000', '3000', '01/09/2026', '3000'], ['6000', '3000', '01/09/2026', '3000']], [3000], 3000],
+  ])('%s', async (_what, cells, receipts, owes) => {
+    const lines = [[...HEAD, 'Amount paid', 'Payment date', 'Balance'], ...cells.map((c) => ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026', ...c])];
+    const db = newDb();
+    for (const importId of ['one', 'two']) {
+      const s = await importInto(db, lines, 'paid', importId);
+      expect(s.payments.map((p) => p.amountP / 100)).toEqual(receipts);
+      expect(unpaidForMembership(s.memberships[0]!, s.payments) / 100).toBe(owes);
+    }
+  });
+
+  it.each(['P.T. Monthly', 'PTMonthly', 'pt monthly'])('"PT Monthly" and "%s" are one plan', async (other) => {
+    const who = ['Ravi Kumar', '9829050001'];
+    const s = await importInto(newDb(), [
+      [...HEAD, 'Amount paid', 'Balance'],
+      [...who, 'PT Monthly', ...RUNNING, '6000', '2000', '4000'],
+      [...who, other, ...RUNNING, '6000', '1000', '3000'],
+    ], 'paid');
+    expect(s.memberships.map((m) => unpaidForMembership(m, s.payments))).toEqual([300000]);
+  });
+
+  it('one letter wrong in "Personal Training" is still that plan', () => {
+    expect(similarPlanName('Personal Training', 'Personal Trainng')).toBe(true);
+    expect(similarPlanName('Personal Training', 'Personal Trainings')).toBe(true);
+    expect(similarPlanName('Trainer Monthly', 'Trainers Monthly')).toBe(true);
+    expect(similarPlanName('Monthly', 'PT Monthly')).toBe(false);
+  });
+
+  it('when the details and the plans both failed, "Try again" never makes up a receipt', async () => {
+    const db = newDb();
+    const lines = [[...HEAD, 'Email', 'Amount paid', 'Balance'], ...[['6000', 'ravi@example.com', '', ''], ['', '', '2000', '3000']].map((c) => ['Ravi Kumar', '9829050001', 'Quarterly', '01/09/2026', '30/11/2026', ...c])];
+    const [old] = await db.createMembers([{ ...planOf(lines).rows[0]!.draft!, email: null }]);
+    const { rows } = planImport(lines, 0, guessColumns(lines[0]!), [old!], TODAY);
+    let online = false;
+    const gone = () => Promise.reject(new Error('offline'));
+    const saver: ImportSaver = {
+      createMembers: (d) => db.createMembers(d),
+      updateMember: (id, patch) => (online ? db.updateMember(id, patch) : gone()),
+      importTerms: (items, id) => (online ? db.importTerms(items, id) : gone()),
+    };
+    const save = (r: typeof rows) => saveImport({ rows: r, dupMode: 'fill', role: 'owner', importId: 'imp', priceOnlyAnswer: 'paid', saverFor: async () => saver });
+    const first = await save(rows);
+    online = true;
+    const all = mergeSaveResults(first, await save(rowsToRetry(first)));
+    expect(all.branches[0]!.updated).toBe(1);
+    expect(all.branches[0]!.termsError).toBe('offline');
+    expect((await db.load()).payments).toEqual([]);
   });
 
   it('a gym plan and a personal training plan on the same dates stay two plans', async () => {
