@@ -333,10 +333,15 @@ export interface HeldMoney {
   receiptNo: string | null;
 }
 
-/** The payment and the plan an item carries, if any. PURE. */
+/** R-1261: this item only cancels a receipt: it takes no money and sells no plan. PURE. */
+export function isReceiptCancel(i: OutboxItem): boolean {
+  return i.kind === 'push' && i.records.length > 0 && i.records.every((r) => r.k === 'payment' && !r.x && (r.d as Payment | null)?.voided === true);
+}
+
+/** The payment and the plan an item carries, if any (the cancel of a receipt carries none). PURE. */
 function moneyIn(i: OutboxItem): { pay: Payment | undefined; plan: boolean } {
   return {
-    pay: i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined,
+    pay: isReceiptCancel(i) ? undefined : (i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined),
     plan: i.records.some((r) => r.k === 'membership' && !r.x),
   };
 }

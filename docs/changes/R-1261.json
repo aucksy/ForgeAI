@@ -13,6 +13,8 @@
     "apps/dashboard/src/crm/data/outbox.ts",
     "apps/dashboard/src/crm/ui/offline.tsx",
     "apps/dashboard/test/crm/importNotSentLater.test.ts",
+    "apps/dashboard/test/crm/offlineMoneySaid.test.ts",
+    "apps/dashboard/test/crm/offlineReview.test.ts",
     "docs/changes/R-1261.json",
     "openspec/changes/import-never-sends-itself-later"
   ],

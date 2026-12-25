@@ -51,3 +51,13 @@ When the cancel of a receipt gets no answer, the panel SHALL keep it and send it
 #### Scenario: still works: one payment without an answer
 - **WHEN** one payment gets no answer and another device saves in between
 - **THEN** it waits on the device and is saved once
+
+#### Scenario: The right payment comes just after a cancel that waits
+- **GIVEN** the cancel of a receipt got no answer and waits on this device
+- **WHEN** the desk takes the right payment of the same member with no internet
+- **THEN** the payment is kept, not refused, and waits behind the cancel
+- **AND** when the internet is back, both arrive once, in this order
+
+#### Scenario: The server refuses a cancel
+- **WHEN** the server refuses the cancel of a receipt
+- **THEN** it is never counted as money that was taken

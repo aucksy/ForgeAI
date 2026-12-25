@@ -62,6 +62,7 @@ import {
   isDeskClaim,
   isImportSave,
   isMoneyPush,
+  isReceiptCancel,
   isRemovedRefusal,
   memberMissingWords,
   moneyMemberId,
@@ -1259,9 +1260,12 @@ export class CloudCrmData implements CrmData {
     });
   }
 
-  /** A payment for this member whose online save got no answer, not yet confirmed (review MUST 1). */
+  /**
+   * A payment for this member whose online save got no answer, not yet confirmed (review MUST 1). The cancel of a receipt
+   * is none (R-1261): the right payment often comes just after it, and it waits behind the cancel, in order.
+   */
   private unconfirmedFor(memberId: string): boolean {
-    return this.items.some((i) => i.kind === 'push' && !i.held && i.memberId === memberId);
+    return this.items.some((i) => i.kind === 'push' && !i.held && i.memberId === memberId && !isReceiptCancel(i));
   }
 
   /**
