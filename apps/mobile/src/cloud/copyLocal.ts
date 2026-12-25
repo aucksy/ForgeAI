@@ -15,7 +15,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
 import { COPY_COUNTING_KEY, COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
-import { joinRows, keysWithSets, readBook, takeCounting } from './copyCounting';
+import { joinRows, keysWithSets, noteBroughtBack, readBook, takeCounting } from './copyCounting';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
@@ -488,6 +488,7 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan, libraryCountin
   for (const r of plan.remove) {
     if (await removeOne(tx, r.kind, r.id, touched)) result.removed++;
   }
+  if (book) await noteBroughtBack(tx, book, held);
   if (plan.apply.some((a) => a.kind === 'w')) {
     // R-1132 D3 (C-46): the server's workout may hold a detail this version cannot store. The state row then holds what
     // THIS phone has, so the next scan sees no change and the server keeps the detail. Workouts only: the merged rest

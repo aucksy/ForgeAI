@@ -836,3 +836,35 @@ describe('nothing newer is lost, and nothing else waits', () => {
     expect(server.puts).toBe(0);
   });
 });
+
+describe('D9.10: a setting that was never told', () => {
+  it('a bring-back of its first workouts never makes it a change of now: a third phone keeps 480 kg; a real change is told', async () => {
+    await phone();
+    await workout(T, [[CUR, 24, 10]]);
+    const server = new FakeServer();
+    await send(server, T + DAY);
+    expect(listOf(server)).toBeNull();
+
+    const b = await phone({ member: { ...MEMBER, name: 'New Phone' } });
+    await counts(CUR, 'one');
+    await counts(RAISE, 'one');
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 2 * DAY)).ok).toBe(true);
+    expect(await totals(CUR)).toEqual([240]);
+    await send(server, T + 3 * DAY);
+    const list = listOf(server);
+    await newPhone(server, T + 4 * DAY);
+    expect(await totals(CUR)).toEqual([480]);
+    expect(list).toBeNull();
+
+    // Still told: the first set of an exercise that got none from the account, and a change made after the bring-back.
+    await phone({ db: b });
+    await workout(T + 5 * DAY, [[RAISE, 10, 10]]);
+    await counts(CUR, 'side');
+    await send(server, T + 5 * DAY);
+    expect(listOf(server)).toEqual([
+      [T + 5 * DAY, CUR_REF, 'side'],
+      [T + 5 * DAY, RAISE_REF, 'one'],
+    ]);
+  });
+});
