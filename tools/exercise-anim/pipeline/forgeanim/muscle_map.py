@@ -23,6 +23,8 @@ LEG = os.environ.get("FA_LEG", "0") == "1"       # recipe env FA_LEG "1": a thir
 if LEG: TR = TR[:2] + (0.80,) + TR[3:]
 RL = 0.08                         # thigh: nominal radius
 LG = (-0.08, 0.50, -0.254, 0.254) # leg chart: along the thigh (m), round it (m of arc; angle 0 = front, + = outward), seam at the back
+HAM = LEG and os.environ.get("FA_HAM", "0") == "1"   # recipe env FA_HAM "1": the back of the thigh too; the chart's seam moves from the back to the outside (97 deg), so the muscle lies in one piece (25 Dec 2026, deadlifts)
+if HAM: LG = LG[:2] + (np.radians(-276) * RL, np.radians(104) * RL)
 FORE = os.environ.get("FA_FORE", "0") == "1"     # recipe env FA_FORE "1": a chart for the forearm (25 Dec 2026, curls)
 RF = 0.045                        # forearm: nominal radius
 FR = (-0.04, 0.30, np.radians(-212) * RF, np.radians(152) * RF)   # forearm chart: along it from the elbow (m), round it (m of arc; angle 0 = palm side, - = thumb side), seam along the ulna
@@ -57,6 +59,10 @@ SHAPES = {
               [[("p", .22, 34), ("p", .50, 38), ("p", .72, 34), ("p", .87, 22)], [("p", .40, -18), ("p", .62, -26), ("p", .78, -26), ("p", .88, -14)], [("p", .36, 64), ("p", .56, 66), ("p", .78, 55)], [("p", .68, -50), ("p", .79, -54), ("p", .89, -48)]]),
     "adductors": ("leg", [("p", .06, -62), ("p", .20, -56), ("p", .36, -64), ("p", .50, -76), ("p", .62, -92), ("p", .68, -106), ("p", .58, -116), ("p", .40, -124), ("p", .20, -130), ("p", .06, -128)],
                   [[("p", .20, -82), ("p", .38, -88), ("p", .58, -101)], [("p", .20, -106), ("p", .36, -106), ("p", .52, -108)]]),
+    # FA_HAM: the back of the thigh, from under the buttock to the two tendons beside the hollow of the knee; -180 = the middle of the back
+    "hamstrings": ("leg", [("p", .10, -180), ("p", .10, -212), ("p", .17, -236), ("p", .32, -246), ("p", .50, -248), ("p", .68, -246), ("p", .82, -243), ("p", .93, -240), ("p", .935, -228), ("p", .85, -214), ("p", .76, -194), ("p", .735, -180),
+                           ("p", .76, -168), ("p", .85, -152), ("p", .935, -140), ("p", .93, -128), ("p", .82, -126), ("p", .68, -128), ("p", .50, -134), ("p", .32, -138), ("p", .17, -146), ("p", .10, -156)],
+                   [[("p", .13, -183), ("p", .40, -186), ("p", .71, -181)], [("p", .24, -220), ("p", .48, -222), ("p", .76, -224)], [("p", .26, -156), ("p", .50, -156), ("p", .78, -146)]]),
     # FA_FORE: ("p", share of the way from the elbow joint to the wrist joint, degrees round the forearm). One muscle mass that wraps the
     # thumb side, the palm side and the back; bare: the hollow of the elbow, the ridge of the ulna, the tendons before the wrist
     "forearms": ("fore", [("p", .15, 0), ("p", .08, 38), ("p", .06, 78), ("p", .12, 108), ("p", .28, 116), ("p", .44, 106), ("p", .57, 84), ("p", .64, 54), ("p", .60, 26), ("p", .60, 2),
@@ -76,9 +82,9 @@ if SIDE:   # ("p", share of the upper arm, degrees round it, 90 = outward and up
     SHAPES["traps"] = ("top", [("t", .058, -.012), ("t", .085, -.034), ("t", .120, -.038), ("t", .146, -.028), ("t", .162, -.004), ("t", .158, .030), ("t", .125, .052), ("t", .085, .062), ("t", .055, .050)],
                        [[("t", .075, .010), ("t", .115, .004), ("t", .158, .006)]])
 SHAPES.update(json.loads(os.environ.get("FA_SHAPES", "{}")))   # try-out shapes of one run
-ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
+ORDER = ("mid_back", "lats", "lower_traps", "biceps", "rear_delts", "chest", "triceps", "front_delts", "lower_back", "glutes", "adductors", "hamstrings", "quads", "forearms", "traps", "side_delts")   # later ones lie on top
 MUSCLE_OF = {"upper_back": "mid_back", "lats": "lats", "lower_traps": "lower_traps", "rear_delts": "rear_delts", "biceps": "biceps",
-             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"forearms": "forearms"} if FORE else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {})}
+             "chest": "chest", "front_delts": "front_delts", "triceps": "triceps", **({k: k for k in ("quads", "adductors", "glutes", "lower_back")} if LEG else {}), **({"hamstrings": "hamstrings"} if HAM else {}), **({"forearms": "forearms"} if FORE else {}), **({"side_delts": "side_delts", "traps": "traps"} if SIDE else {})}
 
 
 def size(chart):
@@ -120,7 +126,9 @@ def leg_xy(P, H, K):
     H = H + np.array([-.03, 0, 0]); ax = K - H; L = np.linalg.norm(ax); ax = ax / L
     f = np.array([0., -1., 0.]); f = f - ax * f.dot(ax); f /= np.linalg.norm(f); o = np.array([1., 0., 0.]); o = o - ax * o.dot(ax) - f * o.dot(f); o /= np.linalg.norm(o)
     d = np.column_stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]]) - H
-    return np.column_stack([d @ ax, np.arctan2(d @ o, d @ f) * RL]), L
+    a = np.arctan2(d @ o, d @ f)
+    if HAM: a = np.where(a > np.radians(97), a - 2 * np.pi, a)
+    return np.column_stack([d @ ax, a * RL]), L
 
 
 def fore_xy(P, E, W):

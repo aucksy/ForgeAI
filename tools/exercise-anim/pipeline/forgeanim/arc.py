@@ -48,5 +48,19 @@ def handle(q):
     return [math.cos(a), math.sin(a) * z / n, -math.sin(a) * y / n]
 
 
+def track(rows, u):
+    """a smooth line through the knots `rows` (lists of numbers, evenly spread over u = 0..1); it passes through every knot"""
+    n = len(rows) - 1; x = max(0., min(1., u)) * n; i = min(int(x), n - 1); f = x - i
+    p = lambda j: rows[j] if 0 <= j <= n else [2 * a - b for a, b in zip(rows[0 if j < 0 else n], rows[1 if j < 0 else n - 1])]
+    return [.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3) for a, b, c, d in zip(p(i - 1), p(i), p(i + 1), p(i + 2))]
+
+
+def hinge(h, u):
+    """Deadlifts (25 Dec 2026): recipe "hinge": {"knots": [[root y, root z, lean, bar y, bar z], ...], "knee": deg}, pose "hinge": {"u": 0..1}.
+    Hips, trunk and bar go through the same knots, so the bar keeps its line close to the legs while the arms stay straight."""
+    y, z, lean, by, bz = track(h["knots"], u)
+    return {"loc": [0, y, z], "rot": [lean, 0, 0], "at": [0, by, bz], "knee": h["knee"]}
+
+
 def side(lever, s):
     return lever["R"] if s == "R" and "R" in lever else lever

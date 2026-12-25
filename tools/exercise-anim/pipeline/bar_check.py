@@ -6,6 +6,7 @@ pad, feet, elbow, wrist, forearm, twist, loop seam. Ends with one CHECK line per
 Recipe field "check": {"touch": "end"} = the pose in which the bar must touch the chest.
 A bar the body carries (bar field "carry", squat) has its own rules: on the back, over the foot, soles, depth, body against itself.
 Raises and presses (recipe "check": {"move": "lateral" | "front" | "press"}) are measured like a curl and judged by shoulder_checks.
+The hip hinge ("move": "deadlift" | "row") is measured like a curl plus trunk, knees and bar line, and judged by hinge_checks.
 A curl (pose "lever" has a "pivot"; a bar or one dumbbell per hand) has its own rules too: curl_frame, curl_checks in bar_gaps.py."""
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +37,7 @@ for i, t in enumerate(top):
         fingers.setdefault(t[6] + t[-1], []).append(i)
 
 LAT = bar["type"] == "lat_bar"; things = []; lifted = None; cable = None   # a pulldown: seat, thigh pad, cable and rising plates have their own rules
-CARRY = "carry" in bar; CURL = any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; MOVE = spec.get("check", {}).get("move"); objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
+CARRY = "carry" in bar; MOVE = spec.get("check", {}).get("move"); HINGE = MOVE in ("deadlift", "row"); CURL = HINGE or any("pivot" in p.get("lever", {}) for p in spec["poses"].values()); DB = bar["type"] == "dumbbell"; objs = iter(getattr(clip, "machine_objs", [])); pads = []; solids = []   # same order as build_machine
 for i, pt in enumerate(spec.get("machine", {}).get("parts", [])):
     for s in (("L", "R") if pt.get("mirror") else ("L",)):
         ob = next(objs)
@@ -58,7 +59,7 @@ hair = ch.get("hair"); deg = math.degrees
 if CARRY or CURL:
     rest = np.array([tuple(p) for p in character.rest_positions(body)])
     FACES = np.array([tuple(p.vertices) for p in body.data.polygons if len(p.vertices) == 4]); FOOT = np.where(sw("foot", "toe") & (rest[:, 0] > 0))[0]
-if CARRY:
+if CARRY or HINGE:
     FOLDS = BG.folds(rest, FACES, top)
 if CURL:
     SETS = {s: BG.arm_sets(rest, FACES, top, s) for s in R.SIDES}; HF = {s: {k: v for k, v in fingers.items() if k.endswith(s)} for s in R.SIDES}
@@ -89,6 +90,9 @@ for f in range(n):
         J = {s: tuple(np.array(v) for v in (W(f"upperarm01.{s}"), W(f"lowerarm01.{s}"), W(f"wrist.{s}"), grip(s))) for s in R.SIDES}
         WM = {s: np.array(o.matrix_world) for s, o in clip.hand_obs.items()} if DB else None
         g_ = BG.curl_frame(P, FACES, part, HF if DB else fingers, FOOT, W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2], SETS, J, bar=None if DB else bar, c=c, weights=WM)
+        if HINGE:
+            g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
+            g_.update(BG.hinge_frame(c, J, W("spine05"), W("neck01"), W("upperleg01.L"), bar, W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2])); g_["knee_bend"] = deg((W("lowerleg01.L") - W("upperleg01.L")).angle(W("foot.L") - W("lowerleg01.L")))
         if before is not None:   # how much the step of a skin point changes: a pop shows here
             jump = max(jump, float(np.linalg.norm(P - 2 * last + before, axis=1)[code >= 0].max()))
         before = last if last is not None else None
@@ -137,7 +141,7 @@ elif CURL:
     for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]):
         if p0 != p1:
             tm[p1] = round(tm.get(p1, 0) + t1 - t0, 3)
-    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + (BG.curl_checks if not MOVE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
+    CHECKS = CHECKS[:4] + ([] if DB else CHECKS[4:5]) + (BG.curl_checks if not MOVE else (lambda *q, **k: BG.hinge_checks(*q, MOVE)) if HINGE else lambda *q, **k: BG.shoulder_checks(*q, MOVE, **k))(rows, curl_at["start"], curl_at["end"], jump, tm.get("end", 0), tm.get("start", 0), bar=not DB, sides="".join(clip.hand_obs) if DB else "LR")
     CHECKS.append(("bar or dumbbell to the shorts, nearest (m)", mn("cloth"), mn("cloth") > .002))
 else:
     CHECKS += [(f"bar to the chest in pose {t} (m)", touch, -.006 < touch < .002), ("bar to the trunk, nearest on any frame (m)", mn("bar_trunk"), mn("bar_trunk") > -.006),
@@ -177,9 +181,11 @@ if "--closeups" in opt:
                  "hips": (75, 8, 1.7, "hips"), "feet": (yaw0, 20, 1.3, "feet"), "side": (90, 4, 5.0, "all")}
         if MOVE:   # the shoulder skin from the front, the side, behind and above
             [views.pop(v) for v in ("elbowL", "elbowR", "hips")]; views.update(shoulderL=(20, 10, 1.1, "shL"), shoulderR=(-20, 10, 1.1, "shR"), sideL=(80, 15, 1.1, "shL"), behindL=(150, 15, 1.2, "shL"))
+        if HINGE:   # the back, seat and thighs from the clip's side and from behind, the bar at the shins and thighs
+            [views.pop(v) for v in ("shoulderL", "shoulderR")]; views.update(arms=(yaw0, 25, 2.0, "back"), hips=(yaw0, 10, 1.7, "hips"), hipsback=(175, 12, 1.7, "hips"), bar_legs=(60, 12, 1.5, "bar"))
     for f in sorted({at["start"] if not CURL else 0, (at["start"] + at["end"]) // 2 or 1 if not CURL else curl_at["end"] // 2, at["end"]}):
         sc.frame_set(f); R.update()
-        aim = {"handL": grip("L"), "handR": grip("R"), "elL": W("lowerarm01.L"), "elR": W("lowerarm01.R"), "shL": W("upperarm01.L"), "shR": W("upperarm01.R"), "head": W("head"), "all": aim0, "hips": W("root"), "knee": W("lowerleg01.L"), "feet": (W("foot.L") + W("foot.R")) / 2, "seat": Vector((0, -.2, .6)), "back": (W("upperarm01.L") + W("upperarm01.R")) / 2 + Vector((0, 0, -.05)),
+        aim = {"bar": clip.lever_ob.matrix_world.translation.copy(), "handL": grip("L"), "handR": grip("R"), "elL": W("lowerarm01.L"), "elR": W("lowerarm01.R"), "shL": W("upperarm01.L"), "shR": W("upperarm01.R"), "head": W("head"), "all": aim0, "hips": W("root"), "knee": W("lowerleg01.L"), "feet": (W("foot.L") + W("foot.R")) / 2, "seat": Vector((0, -.2, .6)), "back": (W("upperarm01.L") + W("upperarm01.R")) / 2 + Vector((0, 0, -.05)),
                "chest": (W("upperarm01.L") + W("upperarm01.R")) / 2 + Vector((0, -.08, .08))}
         for v, (yaw, pitch, dist, what) in views.items():
             y, p = math.radians(yaw), math.radians(pitch); q = aim[what]

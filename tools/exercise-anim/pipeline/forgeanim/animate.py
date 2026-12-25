@@ -288,6 +288,8 @@ class Clip:
                           "rot": lerp(va.get("rot", [0, 0, 0]), vb.get("rot", [0, 0, 0]), ur)}
             elif k == "carry":
                 out[k] = {"depth": va["depth"] + (vb["depth"] - va["depth"]) * u, "knee": va["knee"] + (vb["knee"] - va["knee"]) * ur}
+            elif k == "hinge":
+                out[k] = {"u": va["u"] + (vb["u"] - va["u"]) * u}
             elif k == "lever":
                 out[k] = {"pole": lerp(va["pole"], vb["pole"], u)}
                 if "pivot" in va:   # a curl: round the elbow (arc.py)
@@ -349,8 +351,19 @@ class Clip:
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
         return {**pose, "root": {**root, "loc": list(loc)}, "lever": {**pose["lever"], "at": list(loc + at)}, "knees": knees}
 
+    def hinge(self, pose):
+        """Deadlifts (25 Dec 2026): root, bar and knee points from the recipe's knots, see arc.hinge; the knees point `knee` degrees outward."""
+        q = arc.hinge(self.spec["hinge"], pose["hinge"]["u"]); loc = Vector(q["loc"]); a = math.radians(q["knee"]); knees = {}
+        rot = Euler([math.radians(v) for v in q["rot"]], "XYZ").to_matrix()
+        for s in R.SIDES:
+            hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
+            knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
+        return {**pose, "root": {"loc": q["loc"], "rot": q["rot"]}, "lever": {**pose["lever"], "at": q["at"]}, "knees": knees}
+
     def apply(self, pose):
         rig = self.rig; pb = rig.pose.bones
+        if pose.get("hinge"):
+            pose = self.hinge(pose)
         if pose.get("carry"):
             pose = self.carry(pose)
         root = pose.get("root")
