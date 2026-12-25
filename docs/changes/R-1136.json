@@ -105,24 +105,25 @@
       "evidence": "openspec/changes/alerts-and-changes-in-time/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/alerts-and-changes-in-time/review.md"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "the unit tests of the alerts and of the gym changes, in the same commits"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commits R-1136 on main b1ac9876a"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh picture reader, 25 Dec 2026: the gym plan changed on both Android settings and on the iPhone, no fault",
+      "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landing round of the app code of b1ac9876a, all green: Android 51690471644 (default) and 51690474456 (owner's phone settings), iPhone 51690477165; pictures rel-r1136-01 to -06; the two iPhone pictures are of 51547602494 (an app version of one day before)"
     },
     "G7_delivered": {
       "done": false,

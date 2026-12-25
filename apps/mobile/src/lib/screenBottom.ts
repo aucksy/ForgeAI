@@ -59,6 +59,16 @@ export function revealTargetY(p: { boxTop: number; boxBottom: number; viewHeight
 }
 
 /**
+ * R-1156: how much (dp) of a page the open iPhone keyboard covers: the page's lower edge minus the keyboard's top, both in
+ * the window. A tab page ends above the tab bar, so the tab bar is not counted. 0 when the page ends above the keyboard, and
+ * when iOS gives no place for it (it can say 0 with "Prefer Cross-Fade Transitions" on). PURE.
+ */
+export function keyboardCover(p: { pageBottom: number; keyboardTop: number }): number {
+  if (!(p.keyboardTop > 0)) return 0;
+  return Math.max(0, Math.round(p.pageBottom - p.keyboardTop));
+}
+
+/**
  * F438 (1b proof find, 20 Dec 2026): when a closed row opens near the bottom of a scrolling page, how far down the
  * page must scroll so the whole opened box shows. 0 when it already shows. Never so far that the box's top leaves
  * the top edge (a box taller than the window keeps its top on screen). Never a scroll up.
