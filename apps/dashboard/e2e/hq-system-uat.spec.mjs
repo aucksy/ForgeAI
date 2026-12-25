@@ -131,7 +131,7 @@ test('R-1231 HQ: Sign out of all devices: Google first, a question, cancel, a fa
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${HQ}/#system`);
   const card = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Your sign-in to HQ' }) });
-  await card.scrollIntoViewIfNeeded();
+  await see(card);
   await expect(card).toContainText('First remove it from your Google account, or it can sign in to HQ again.');
   await expect(card.getByRole('link', { name: 'your Google account' })).toHaveAttribute('href', 'https://myaccount.google.com/device-activity');
   expect(await page.evaluate(() => document.documentElement.scrollWidth), 'nothing wider than the phone').toBeLessThanOrEqual(360);
@@ -175,8 +175,7 @@ test('R-1233 HQ Needs you: the Alerts card says that an email comes when HQ is c
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${HQ}/#needs`);
   const words = page.getByText('When HQ is closed, you get an email, and an alert goes to your phone app and to the 3 browsers that you used last, if alerts are on there. On a computer, the browser must be running. For something new, that is at most one an hour, sooner when an owner cannot sign in, and none from 10 pm to 8 am. For an outage, it is at any hour.');
-  await words.scrollIntoViewIfNeeded();
-  await see(words);
+  await see(words); // HQ draws this page again when its first answers come: see() tries again (TF-409)
   await shot(page, '6-needs-alerts');
 });
 
