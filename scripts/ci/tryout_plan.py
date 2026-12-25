@@ -41,12 +41,9 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-uload")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1132", "ios-r1131-gym", "ios-boardkg", "ios-r1131c", "ios-f444")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
-# R-1287: films for the before and after numbers, about an hour on a Mac. No round runs it, also not by itself.
-NAMED_ONLY = ("ios-uload",)
-NAMED_ONLY_WHY = "not tried in this round: {t} films pages that load and runs only by its name (ios.yml, only={t})"
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
            ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
@@ -228,13 +225,7 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
     a RUN_ALONE trial runs only by itself, so with any other trial it is left to its own round and named in refused
     (two run-alone trials and nothing else: the first by name stays); ios-r783-cards brings ios-gate-qr (it reads
     that member); ios-r862-help with ios-gate-qr brings ios-share-r858 (its clean install). Returns the iPhone flows
-    and shared-step callers without the dropped trials' flows. A NAMED_ONLY trial never stays: it is named in refused
-    when its own flow changed, and left out without a word when only a shared step did."""
-    named = [t for t in NAMED_ONLY if t in trials]
-    for t in named:
-        trials.discard(t)
-        if any(trial_of(p.rsplit("/", 1)[1]) == t for p in kept_ios):
-            refused.append({"test": t, "why": NAMED_ONLY_WHY.format(t=t)})
+    and shared-step callers without the dropped trials' flows."""
     alone = sorted(t for t in trials if t in RUN_ALONE)
     others = trials - set(alone)
     drop = alone if others else alone[1:]
@@ -248,7 +239,7 @@ def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: lis
             trials.add("ios-share-r858")
 
     def keep(path):
-        return trial_of(path.rsplit("/", 1)[1]) not in [*drop, *named]
+        return trial_of(path.rsplit("/", 1)[1]) not in drop
 
     return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
 
@@ -274,7 +265,7 @@ CODE_APPS = ("apps/mobile", "apps/dashboard")
 UNIT_DIRS = ("apps/mobile/test/", "apps/dashboard/test/", "apps/dashboard/src/")  # flows_to_check UNIT_DIRS of the apps
 UNIT_FILE = re.compile(r"\.test\.(?:[cm]?[jt]sx?)$")  # flows_to_check.UNIT_FILE
 # The globs of ci.yml's two `node --test` lines (a * never crosses a /).
-WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|apps/hq/test)/[^/]+\.test\.mjs$")
+WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|deploy/mail|apps/hq/test)/[^/]+\.test\.mjs$")
 PANEL_SPEC = re.compile(r"^apps/dashboard/e2e/[^/]+\.spec\.mjs$")
 SOURCE_FILE = re.compile(r"\.(?:[cm]?[jt]sx?)$")
 
@@ -395,7 +386,7 @@ def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
     import tryout_imports
     changed = [ln.split("\t")[-1] for ln in name_status.splitlines()
                if "\t" in ln and ln.split("\t")[0][:1] in ("A", "M", "R")]
-    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "apps/hq/test",
+    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "deploy/mail", "apps/hq/test",
                             "scripts/watch", "scripts/backup").splitlines()
              if is_unit_test(t) or WORKER_TEST.match(t)]
     root = os.path.dirname(os.path.dirname(HERE))

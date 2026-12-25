@@ -161,7 +161,31 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 24 Dec 2026, R-1243: the "AI credits" sheet says that work without the AI is free, that one message is 1 credit for any
   number of members, and the day of each use. A broken answer of the help AI is logged with no letter of it. No new data goes
   to any AI.
-
-- 25 Dec 2026, R-1154: when a member turns off "Suggest my next weight and reps", get_todays_workout gives each exercise as
-  "suggestions are off in Settings: 3 sets · 8–12 reps" with the action "none" and no reason, and the coach's card shows
-  only the sets and the range. With the switch on (the default) nothing changes. No new data goes to any AI.
+- 24 Dec 2026, R-1249: speaking to the AI Assistant is refused before the recording goes to Groq when the gym is paused,
+  the owner's questions or the gym's requests of the day are used, or the monthly limit is reached. The server log keeps
+  the status and a short code of a refused call. No new data goes to any AI.
+- 24 Dec 2026, R-1253: after a planned message, the assistant's card says where its WhatsApp button is on the day, and the WhatsApp
+  text has the bold title and the gym's name, as on the Messages page. No new data goes to any AI.
+- 24 Dec 2026, R-1255: the shared filter also hides ID numbers, card numbers and mobiles written with long dashes, wide gaps,
+  slashes, commas or Hindi digits. Less goes to an AI than before; nothing new does.
+- 24 Dec 2026, R-1199: when a "Gym closed" message is the third or later of the day, its card says "This is your 3rd message
+  today. A “Gym closed” message still shows a phone pop-up." Before the assistant saves money for a plan, the open request
+  to pay in the member's app is closed; when the member paid online a moment ago, nothing is saved, the card says so and the
+  credits come back. No new data goes to any AI.
+- 24 Dec 2026, R-1201: when another plan is picked on a card of the assistant, price and joining fee both come from that plan
+  (before: the joining fee of the first plan stayed). The money boxes of the cards keep the text as typed and read it with the
+  panel's one reader of rupees; an amount that cannot be read blocks the save and the card says so. All of this is on the
+  device. No new data goes to any AI.
+- 24 Dec 2026, R-1201, part B: "no visit in 10 days" and "stopped coming" follow the panel's one rule: a member on a freeze is
+  not named while it runs, and a member with a new plan after a gap is counted from its first day. The line still says the
+  true days since the last visit. No new data goes to any AI.
+- 24 Dec 2026, R-1202: when the assistant gives an answer that the page cannot show, the panel asks our own site if a new
+  version is live, and the line at the top then says so. The words of the assistant, the credits and what goes to the AI are the same.
+- 24 Dec 2026, R-1203: the renew card has one more row when the member owes money now on another plan: "Still due on their other
+  plans", the amount, and "(not part of this payment)". The panel makes the row on the device from its own records, with the same
+  function as the renew form. The price in credits is the same. No new data goes to any AI.
+- 25 Dec 2026, R-1207: the profit answer counts shop orders that were handed over, as the Expenses page does. It is worked out in
+  the panel; nothing new goes to the AI.
+- 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
+  panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
+  are otherwise the same.

@@ -3,9 +3,13 @@
 Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
 "still works: the iPhone trial names (33 since R-1145, 34 with F444, 35 with R-1157)" (each trial's key keeps today's image part).
 """
+import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -17,15 +21,15 @@ IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-uload:steady"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1132:readFail ios-r1131-gym:memberPlan ios-boardkg:memberPlan ios-r1131c:memberPlan ios-f444:iphoneGymAlerts"
 
 
 def today_case(only: str) -> str:
     """What ios.yml's old line gave: case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac"""
     if ",ios-r1132," in only:  # R-1132, after the table: its own switch
         return " +readFail"
-    if ",ios-uload," in only:  # R-1287: still grey shapes for its films
-        return " +steady"
+    if ",ios-f444," in only:  # F444: gym pop-ups on iPhone, off in every other build
+        return " +iphoneGymAlerts"
     # ios-r1131-gym and ios-r1131c (R-1131) and ios-boardkg (R-1157) came after that line; they need the same switch.
     return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-boardkg", "ios-r1131c")) else ""
 
@@ -98,10 +102,38 @@ class Workflow(unittest.TestCase):
         self.assertIn('export TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"', self.text)
         self.assertIn("[s for s in os.environ.get('TRIAL_SW', '').split(',') if s]", self.text)
 
+    def stand_ins_of_the_build(self, only):
+        """Runs the step that writes app.json's stand-ins, as ios.yml has it, on a small app.json."""
+        i = self.text.index("- name: Test-only links (QA stand-ins)")
+        body = re.search(r"python3 - <<'PY'\n(.*?)\n +PY\n", self.text[i:], re.S).group(1)
+        with tempfile.TemporaryDirectory() as d:
+            app = Path(d) / "apps" / "mobile" / "app.json"
+            app.parent.mkdir(parents=True)
+            app.write_text('{"expo": {"name": "x"}}', encoding="utf-8")
+            env = dict(os.environ, TRIAL_SW=S.switches(only, self.wf["env"]["TRIAL_SWITCHES"]))
+            subprocess.run([sys.executable, "-c", textwrap.dedent(body)], cwd=d, env=env, check=True,
+                           stdout=subprocess.DEVNULL)
+            return json.loads(app.read_text(encoding="utf-8"))["expo"]["extra"]["qaStandIns"]
+
+    def test_f444_the_stand_in_reaches_its_build_and_no_other(self):
+        # F444: gym pop-ups on iPhone are off in every other build; the app looks for this same word.
+        app = (ROOT / "apps" / "mobile" / "src" / "shop" / "iphoneGymAlerts.ts").read_text(encoding="utf-8")
+        self.assertIn("list.includes('iphoneGymAlerts')", app)
+        trials = re.search(r'TRIAL_NAMES="([^"]+)"', self.text).group(1).split()
+        for t in trials + [""]:
+            got = self.stand_ins_of_the_build(f",{t},")
+            self.assertEqual("iphoneGymAlerts" in got, t == "ios-f444", t)
+            self.assertNotIn("", got, t)
+
+    def test_every_trial_with_a_switch_runs_alone(self):
+        # Its test build differs, so another trial on that build would test another app.
+        alone = set(re.findall(r'\[ "\$only" = "(ios-[\w-]+)" \]', self.text))
+        self.assertEqual({pair.split(":", 1)[0] for pair in TABLE.split()}, alone)
+
     def test_still_works_the_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 37)  # R-1287 added ios-uload, R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 and R-1157 ios-boardkg (no switch: today's image part)
+        self.assertEqual(len(trials), 36)  # R-1152 added ios-r1152-photos, R-1145 added ios-r1145-words, F444 added ios-f444 (its own switch) and R-1157 ios-boardkg
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))
