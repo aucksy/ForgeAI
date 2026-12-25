@@ -125,3 +125,9 @@ Runs 51590994971 (82 of 82) and 51607566257 (104 of 104), 40 and 46 mm. One crit
 | Not saved | no: 42 points over, 24 under on 40 mm | in the middle from the clock digits down; no find of `balance` |
 
 Left: the longest rest page has 6 lines (at most 5) and 11.0 letters on 40 mm; "Rest over" with 137.5 lb has 10.5 letters on 40 mm. The message pages keep finds of `calm` (their texts have many lines).
+
+## Round 4 (25 Dec 2026): nine numbers, the notices, the question, the tip
+
+Run 51688612333 on 01defe51c, 40 and 46 mm: 112 of 114 pictures. The missing one, W34 "3 sets not saved" (both sizes), is a page that scrolls: its OK button stands under the glass, and the check called that text empty. The check knows it now (`no_ink`, with a test); the page itself is drawn right (`rejected-W34-…png` of the run). The next run gives the picture.
+
+Decision, 25 Dec 05:45: "How hard was it?" keeps its lines of 4 and 5, as on the Android watch. Three lines of 3 give buttons 42 wide but only about 25 high on 40 mm, so the finger gets no more room (29 × 44 now, 48 × 28 then).

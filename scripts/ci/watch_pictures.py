@@ -76,10 +76,14 @@ def texts(facts: dict) -> list[dict]:
 
 
 def no_ink(img, facts: dict) -> list[str]:
-    """The tags of the texts whose place in the picture has one flat colour."""
+    """The tags of the texts whose place in the picture has one flat colour. A page with a list scrolls: what stands
+    under the glass there is not empty, it is not seen yet (W34, run 51688612333)."""
     grey, scale = luminance(img), img.width / facts["width"]
+    scrolls = any(f["tag"] == "set1" for f in texts(facts))
     empty = []
     for f in texts(facts):
+        if scrolls and f["frame"][1] * scale >= img.height:
+            continue
         box = pixels(f["frame"], scale, img.size)
         if box[2] <= box[0] or box[3] <= box[1]:
             empty.append(f["tag"])

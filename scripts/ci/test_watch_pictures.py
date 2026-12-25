@@ -143,6 +143,14 @@ class Pixels(unittest.TestCase):
         self.assertEqual(wp.no_ink(self.draw(), facts), ["name"])
         self.assertEqual(wp.no_ink(self.draw((60, 55, 40, 10)), facts), [])
 
+    def test_a_list_may_go_on_under_the_glass(self):
+        """W34, run 51688612333: "3 sets not saved" is longer than the glass, so its OK button stood under it: no picture."""
+        under = fact("ok", [80, 260, 40, 20], "OK")
+        row = fact("set1", [50, 50, 100, 20], "Bench Press, set 2: 62.5 kg × 8")
+        self.assertEqual(wp.no_ink(self.draw((60, 55, 40, 10)), page(row, under)), [], "a page with a list scrolls")
+        self.assertEqual(wp.no_ink(self.draw((60, 55, 40, 10)), page(NAME, under)), ["ok"], "another page never does")
+        self.assertEqual(wp.no_ink(self.draw(), page(row, under)), ["set1"], "a line on the glass must be drawn")
+
     def test_apples_clock_is_measured_and_a_text_on_it_is_found(self):
         time_ = (150, 16, 40, 12)
         finds, seen = wp.clock(self.draw(time_, (60, 55, 40, 10)), page(NAME))
