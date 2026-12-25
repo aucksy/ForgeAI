@@ -57,3 +57,7 @@ Files: `WatchLog.kt`, `SetSender.kt`, `LogScreens.kt`, `MainActivity.kt`, `Watch
 3. Tick set 1 on the phone. After the rest the watch shows set 2 with its weight and reps, and no "New exercise".
 4. Let the watch dim on a set. Tap where Done is. The screen gets bright, and no set is logged.
 5. Set the rest time of an exercise to 0 and tap Done two times quickly on its final set. Done gets grey, and only one set is logged.
+
+## The landing, 25 Dec 2026
+
+On main with commit c095b8d58. ci 51752900248: green (10,244 phone tests passed, 19 skipped, 0 red). wear-build 51750222977: green (1,312 watch tests and 151 tests of the phone's native part, 0 failures; the checks on 3 cloud watches green). watch-feel 51757874884: large watch 36 PASS and 6 INFO, small watch 35 PASS and 7 INFO, no FAIL; an INFO is no proof. Android phone rounds 51752991829 (default) and 51752994415 (the owner's phone profile): green, with the part uf510 passed on its first try in both. K-new-exercise is PASS on both watches: the next exercise is at its boxes with no tap.
