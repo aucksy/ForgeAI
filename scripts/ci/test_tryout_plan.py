@@ -365,10 +365,6 @@ class CodePlan(unittest.TestCase):
         self.assertEqual(set(self.cp([])), {"typecheck", "unit", "unit_changed_src", "worker", "panel", "journeys"})
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 IOS_YML = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".github", "workflows", "ios.yml")
 
 
@@ -422,3 +418,72 @@ class IosTrialRules(unittest.TestCase):
         out = _plan(ios_affected=["ios-r783-cards", "ios-r862-help"])
         self.assertEqual(ios_check_errors(out["ios_trials"]), [])
         self.assertEqual(out["ios_trials"], ["ios-gate-qr", "ios-r783-cards", "ios-r862-help", "ios-share-r858"])
+
+
+class IosMacs(unittest.TestCase):
+    """TF-334 (run 51723592944): 14 try-out flows on 2 iPhones each went to one Mac and hit its 90-minute limit."""
+
+    def groups(self, flows, only=",ios-tryout,"):
+        """The "Check groups (R-963)" step of ios.yml, run as it stands."""
+        import subprocess
+        import tempfile
+        import yaml
+        with open(IOS_YML, encoding="utf-8") as f:
+            steps = yaml.safe_load(f)["jobs"]["build"]["steps"]
+        run = next(s["run"] for s in steps if s.get("id") == "groups")
+        body = run.split("<<'PY'\n", 1)[1].rsplit("PY", 1)[0]
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "out")
+            env = dict(os.environ, TRIAL="1" if only else "0", ONLY=only, TRYOUT_FLOWS=",".join(flows), GITHUB_OUTPUT=out)
+            r = subprocess.run([sys.executable, "-"], input=body, cwd=os.path.dirname(os.path.dirname(os.path.dirname(IOS_YML))),
+                               env=env, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            with open(out, encoding="utf-8") as f:
+                return json.loads(f.read().split("=", 1)[1]), r.stdout
+
+    def flows(self, n):
+        return [f"apps/mobile/qa/ios-sub-new-{i:02d}.yaml" for i in range(n)]
+
+    def test_the_14_flows_of_the_red_round_go_to_two_macs(self):
+        flows = self.flows(14)
+        got, log = self.groups(["apps/mobile/qa/ios-first-screens.yaml"] + flows, ",ios-first-screens,ios-tryout,")
+        self.assertEqual([g["group"] for g in got], ["launch", "tryout", "tryout-2"])
+        parts = [g["tryout"].split() for g in got[1:]]
+        self.assertEqual([len(p) for p in parts], [7, 7])
+        self.assertEqual(parts[0] + parts[1], flows)  # each flow once; the flow with a trial name is not one of them
+        self.assertTrue(all(g["flows"] == ",ios-tryout," for g in got[1:]))
+        import phone_gate
+        self.assertEqual(phone_gate.ios_groups_from_log(log), {
+            "launch": ["ios-first-screens"], "tryout": ["ios-tryout"], "tryout-2": ["ios-tryout"]})
+
+    def test_a_round_that_fits_stays_on_one_mac(self):
+        import tryout_plan as P
+        flows = self.flows(P.IOS_FLOWS_A_MAC)
+        got, _ = self.groups(flows)
+        self.assertEqual([(g["group"], g["tryout"].split()) for g in got], [("tryout", flows)])
+
+    def test_a_whole_run_has_no_try_out_mac(self):
+        got, _ = self.groups([], "")
+        self.assertEqual([g["group"] for g in got], ["launch", "workout", "gym", "plus", "join"])
+        self.assertFalse(any("tryout" in g for g in got))
+
+    def test_the_parts_lose_no_flow_and_hold_no_more_than_the_limit(self):
+        import tryout_plan as P
+        for n in range(0, 60):
+            flows = self.flows(n)
+            parts = P.ios_mac_parts(flows + flows[:2], lambda name: None)
+            self.assertEqual([f for p in parts for f in p], flows)
+            self.assertTrue(all(0 < len(p) <= P.IOS_FLOWS_A_MAC for p in parts), n)
+
+    def test_each_mac_runs_only_its_own_part(self):
+        import yaml
+        with open(IOS_YML, encoding="utf-8") as f:
+            job = yaml.safe_load(f)["jobs"]["flows"]
+        self.assertEqual(job["env"]["TRYOUT_MINE"], "${{ matrix.tryout }}")
+        run = next(s["run"] for s in job["steps"] if s.get("id") == "tryout_run")
+        self.assertIn('mine="${TRYOUT_MINE:-}"', run)
+        self.assertNotIn('environ.get("TRYOUT_FLOWS"', run)
+
+
+if __name__ == "__main__":
+    unittest.main()

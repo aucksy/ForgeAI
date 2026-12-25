@@ -53,6 +53,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ios_crash_owner  # noqa: E402
+
 APP_BUG = "APP BUG"
 WRONG_TEST = "WRONG TEST"
 CLOUD = "CLOUD MACHINE"
@@ -607,6 +610,11 @@ def label_dir(root, steps=(), platform="android"):
             rows.append(row(APP_BUG, "simulator.log", short(m.group(0), 220)))
             break
     for cr in sorted(glob.glob(os.path.join(root, "crashes", "MettleUp*"))):
+        lib = ios_crash_owner.tool_library(read_text(cr))
+        if lib:  # TF-334: Apple's test tool crashed inside our app's process: told, never an app bug
+            info.append(row(CLOUD, "crash report", "INFO: the test tool crashed, not our app: library %s, %s" % (
+                lib, os.path.basename(cr))))
+            continue
         rows.append(row(APP_BUG, "crash report", "the app crashed on the iPhone: " + os.path.basename(cr)))
     # every other failed check in the timeline (never silently dropped)
     timeline = read_text(os.path.join(root, "timeline.txt")).splitlines()

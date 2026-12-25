@@ -28,6 +28,20 @@ appId: com.mettleup.app
     env:
       FIND: "^Bring workouts$"
 - tapOn: "^Bring workouts$"
+# TF-334 (ios-store-b.yaml): the test tool can drop its touch in a tap. One more tap, only when the button is still
+# there after 3 seconds and the page behind it is not open.
+# in-view: the button just tapped; nothing scrolled since.
+- extendedWaitUntil:
+    notVisible: "^Bring workouts$"
+    timeout: 3000
+    optional: true
+# in-view: the same button.
+- runFlow:
+    when:
+      visible: "^Bring workouts$"
+      notVisible: ".*From Hevy, .*"
+    commands:
+      - tapOn: "^Bring workouts$"
 # Trial 47362151770: on iPhone each row is ONE element that reads "H, From Hevy, Export a file in Hevy. ..." (the
 # tile letter, the name and the hint joined), so "^From Hevy$" never matched. Every row with a second line or a
 # caption (the Hevy row, Kilograms, the goal and level rows) is matched with .* on both sides here.

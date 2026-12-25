@@ -1,0 +1,75 @@
+{
+  "id": "R-1286",
+  "title": "Three faults of the iPhone phone tests are repaired",
+  "lane": "light",
+  "family": "an iPhone test part goes red with no fault in the app",
+  "findings": [
+    "TF-334",
+    "run 51723592944, jobs 159909851393 and 159909851423"
+  ],
+  "approved_by": "No owner yes is needed: light lane, test tools only, nothing a member sees. Asked for by the main chat, 25 Dec 2026, 14:12 IST.",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1286.json",
+    "docs/qa/test-faults.jsonl",
+    ".github/workflows/ios.yml",
+    ".github/workflows/ci.yml",
+    "scripts/ci/tryout_plan.py",
+    "scripts/ci/test_tryout_plan.py",
+    "scripts/ci/ios_crash_owner.py",
+    "scripts/ci/test_ios_crash_owner.py",
+    "scripts/ci/qa_label.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_ios_store_pictures.py",
+    "apps/mobile/qa/ios-store-a1.yaml",
+    "apps/mobile/qa/ios-store-b.yaml"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "test tools only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all eight ios-store flows were read; the lost tap is the same kind as TF-248 (and TF-104, 199, 215, 229)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no screen and no design; the causes are read from the logs, the phone log and the crash report of run 51723592944"
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": "no plan review was made (light lane, test tools only)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "new tests in test_tryout_plan.py and test_ios_crash_owner.py: 6 of 9 red on the old code, all green after; test_ios_store_pictures.py has 1 new test for the second tap"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "this commit"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
