@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { BOARD_WORDS, challengeLine, dayText, kgTabLabel, progressText, rankText, valueText, youLine } from '@/shop/boardWords';
+import { BOARD_WORDS, challengeLine, dayText, kgNoteInChallenge, kgTabLabel, progressText, rankText, valueText, youLine } from '@/shop/boardWords';
 import type { BoardChallenge } from '@/shop/leaderboard';
 
 const challenge = (over: Partial<BoardChallenge> = {}): BoardChallenge => ({
@@ -94,6 +94,31 @@ describe('the lines', () => {
   it('values in a row', () => {
     expect(valueText('workouts', 14, 'metric')).toBe('14 workouts');
     expect(valueText('kg', 12480, 'metric')).toBe('12,480 kg');
+  });
+});
+
+// R-1157: the leaderboard shows the kg you lift, and says what counts.
+describe('what the kg count', () => {
+  it('the three lines, word for word', () => {
+    expect(BOARD_WORDS.kgNote).toBe(
+      'Your kg here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0 kg.',
+    );
+    expect(BOARD_WORDS.kgEmpty).toBe('Nobody has logged a weight yet. Log a set with a weight to start this list.');
+    expect(BOARD_WORDS.kgNotListed).toBe('You are not on this list yet. Log a set with a weight to join.');
+  });
+
+  it.each([
+    ['a kg challenge that still runs', 'kg', '2026-01-20', true],
+    ['a kg challenge on its last day', 'kg', '2026-01-10', true],
+    ['a kg challenge that ended the day before', 'kg', '2026-01-09', false],
+    ['a kg challenge that ended 7 days ago', 'kg', '2026-01-03', false],
+    ['a workouts challenge', 'workouts', '2026-01-20', false],
+  ] as const)('%s', (_what, measure, endsOn, says) => {
+    expect(kgNoteInChallenge({ measure, endsOn }, '2026-01-10')).toBe(says);
+  });
+
+  it('no challenge', () => {
+    expect(kgNoteInChallenge(null, '2026-01-10')).toBe(false);
   });
 });
 

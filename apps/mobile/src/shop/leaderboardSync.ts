@@ -48,10 +48,9 @@ const pusher = createBoardPusher({
     return isDemoData().catch(() => true);
   },
   days: async () => {
-    const { getSessionTotalsBetween } = await import('@/tracker/services/volumeService');
+    const { getLiftedTotalsBetween } = await import('@/tracker/services/volumeService');
     const today = todayISO();
-    const totals = await getSessionTotalsBetween(boardFromDay(today), today);
-    return boardDays(totals, today);
+    return boardDays(await getLiftedTotalsBetween(boardFromDay(today), today), today);
   },
   showName: () => usePhonePrefs.getState().showNameOnBoard,
   namePending: () => usePhonePrefs.getState().boardNamePending,

@@ -121,6 +121,12 @@ function wrapSteps(): void {
         await step('totals');
         return r;
       },
+      // R-1157: the leaderboard shows the kg you lift, by its own read.
+      getLiftedTotalsBetween: async (...a: Parameters<typeof real.getLiftedTotalsBetween>) => {
+        const r = await real.getLiftedTotalsBetween(...a);
+        await step('totals');
+        return r;
+      },
     };
   });
   vi.doMock('@/tracker/services/plansService', async (orig) => {
