@@ -482,3 +482,5 @@ near-row-scan  # R-1208 (25 Dec 2026, check-in by location): the picture part u1
 near-row-settings  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
 near-saved-line  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
 near-scan  # R-1208 (25 Dec 2026, check-in by location): the picture part u1208d does not tap it; the flows of task 3.12 will
+sheet-close  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"
+sheet-scrim  # R-1208 (26 Dec 2026): each sheet of the app has it; the flows close a sheet by its spoken name "Close"

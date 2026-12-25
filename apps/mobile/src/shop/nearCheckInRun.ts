@@ -19,6 +19,7 @@ import { getStoredAccount } from '@/cloud/accountMeta';
 import { profileUnder18 } from '@/cloud/copySync';
 import { getDb, getMeta, setMeta } from '@/db';
 import { eraseMark } from '@/db/eraseMark';
+import { inOneStep } from '@/db/oneStep';
 import { enqueueWrite } from '@/db/writeQueue';
 import { isDemoData } from '@/onboarding/db/dataActions';
 import { isQaPlanBuild } from '@/plan/memberPlanStore';
@@ -247,7 +248,9 @@ async function clearKept(owner: AskState['owner']): Promise<void> {
     await getMeta(NEAR_OWNER_KEY);
     await enqueueWrite(async () => {
       if (mark !== eraseMark()) return;
-      for (const k of NEAR_KEYS) await setMeta(k, k === NEAR_OWNER_KEY && owner ? JSON.stringify(owner) : '');
+      await inOneStep(async () => {
+        for (const k of NEAR_KEYS) await setMeta(k, k === NEAR_OWNER_KEY && owner ? JSON.stringify(owner) : '');
+      });
     });
   } catch (e) {
     console.warn('[ForgeErr] near check-in: could not forget the kept values', e);
