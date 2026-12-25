@@ -1315,6 +1315,41 @@ class Verdict(Fakes):
         pg.lane_runs = lambda lane: [r] if r else []
         return self.judge()
 
+    # R-1293 task 1.11 (26 Dec 2026): the round of a landing is a base too. That night a robot paper moved main while
+    # bafd26af6 was in its round, so the commit that landed was a join on top of the tested one.
+    def landed(self, branch="land/watch-small-faults-3"):
+        self.asked = []
+        round_ = {**self.round, "head_branch": branch, "path": ".github/workflows/qa-device.yml",
+                  "display_title": DEFAULT + " [land f0d7071bfd4b]"}
+        self.swap_runs(lambda path: [] if "branch=main" in path else [round_])
+        return self.judge()
+
+    def swap_runs(self, answer):
+        for name, fake in (("lane_runs", LANE_RUNS), ("run_list", lambda path: self.asked.append(path) or answer(path))):
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+
+    def test_the_whole_round_of_a_landing_is_the_base(self):
+        self.all_green()
+        v = self.landed()
+        self.assertEqual((v["fix"], v["need"], v["runs"]), ([], [], []), v)
+        self.assertEqual(sum("branch=main" not in a for a in self.asked), 1, "a short first page is the last one")
+        self.scope["parts"] = ["u942"]
+        self.assertEqual(self.judge()["runs"], ["u942"], "what changed after the round runs again")
+
+    def test_a_red_landing_round_keeps_its_red(self):
+        v = self.landed()
+        self.assertEqual(v["runs"], ["u1014"], v)
+        self.assertIn("u1014 was red in run 51010032162", v["fix"][0])
+
+    def test_a_round_that_did_not_land_or_of_another_branch_is_no_base(self):
+        self.all_green()
+        self.fixes["R"] = []  # R is no ancestor of the release
+        self.assertIn("no finished whole round", self.landed()["need"][0])
+        del self.fixes["R"]
+        for branch in ("check/watch-small-faults-3", "build/x", "lab/land/x", None):
+            self.assertIn("no finished whole round", self.landed(branch)["need"][0], branch)
+
     # Review 23 Dec 2026, finding 5: a cancelled run shows its reds and proves nothing
     def test_a_cancelled_newer_round_keeps_its_reds_and_proves_no_green(self):
         self.all_green()
@@ -1544,6 +1579,9 @@ class Verdict(Fakes):
         self.assertEqual((self.gate()[0], len(naps)), (0, 1))
 
 
+LANE_RUNS = pg.lane_runs  # the real one; Fakes puts a list in its place
+
+
 class IosVerdict(Fakes):
     """ios_gate() with fake runs: the whole run on R, the three night trials on R, the release is S."""
 
@@ -1563,6 +1601,7 @@ class IosVerdict(Fakes):
             self.run_ios(i, only)
         self.scope = {"ios_whole": [], "ios": []}
         fakes = {"must_pass": MUST_PASS, "main_runs": lambda kind: [r["run"] for r in self.ios.values() if r["main"]],
+                 "landing_runs": lambda kind: [r["run"] for r in self.ios.values() if r["run"]["head_branch"] != "main"],
                  "runs_on": lambda heads, kind: [r["run"] for r in self.ios.values() if r["run"]["head_sha"] in heads],
                  "run_jobs": lambda rid: self.ios[rid]["jobs"], "job_log": self.ios_job_log, "_IOS": {}}
         for name, fake in fakes.items():
@@ -1747,6 +1786,17 @@ class IosVerdict(Fakes):
         for i, only in enumerate(self.NIGHT, 91):
             self.run_ios(i, only, sha="S", at="2026-12-23T01:00:00Z")
         self.assertEqual(self.check(), (0, ""))
+
+    def test_the_runs_of_a_landing_count_when_their_commit_is_in_the_release(self):
+        for r in self.ios.values():  # R-1293 task 1.11: the same runs, made on the land/ branch, with the robot's key
+            r["main"], r["run"]["head_branch"] = False, "land/x"
+            if r["run"]["display_title"].startswith("iPhone trial"):
+                r["run"]["display_title"] += " [land f0d7071bfd4b]"
+        self.assertEqual(self.check(), (0, ""))
+        self.red_in_whole("join", "ios-r866")
+        self.assertIn("ios-r866 is red", self.check()[1])
+        self.fixes["R"] = []  # its commit never landed
+        self.assertIn("no finished whole run on main covers this commit", self.check()[1])
 
     def test_no_whole_run_a_failed_build_and_an_unreadable_run(self):
         # 17 Dec 2026, run 50024339001: a build that did not pass has no log (HTTP 404); the run is passed over.

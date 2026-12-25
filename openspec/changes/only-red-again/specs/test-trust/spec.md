@@ -39,3 +39,13 @@ green on the same app with unchanged flow files, and SHALL start only the other 
 #### Scenario: An older run of the same app still goes
 - **WHEN** the repair is pushed while that run goes
 - **THEN** it is not cancelled, its untouched parts count, and only the changed parts start
+
+#### Scenario: A release after a landing
+- **WHEN** the release check runs, and a whole round on a land/ branch tested a commit that is an ancestor of the release
+  commit
+- **THEN** that round is the base of the check, as a round on main is: its reds stay red, only what changed after it runs
+  again, and no second whole round starts on the same app
+
+#### Scenario: still works: a release from a round on main
+- **WHEN** the newest whole round that is an ancestor of the release commit ran on main (the night round)
+- **THEN** that round is the base, and a round of a land/ branch whose commit is no ancestor of the release counts nowhere

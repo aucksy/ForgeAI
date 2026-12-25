@@ -20,9 +20,12 @@ read a result, that test runs again. If the app changed, everything runs again, 
 | preview.yml (green owner-phone parts on the SAME commit, preview_parts_check.py) | yes | open, see tasks |
 | qa-autostart.yml (after landing, the changed flows' parts on both phones) | probably: they already ran on the branch | card for MAIN |
 | ci.yml (panel browser tests, database parts), quick check, nightly | not examined | open, see tasks |
-| Release check | no, it already works per part | not touched |
+| Release check | per part, but it did not count a landing round: one more whole round of the same app | task 1.11 |
 
 ## Gate
 - Owner yes: "So yes to all three for number 5." (25 Dec 2026, 21:26 IST)
 - Lane: Full (the landing robot decides what reaches main)
+- Source: new work (his words of 25 Dec 2026: run only the failed test again, not the whole round)
+- Chat: MAIN manager, a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217 (Aakash's words were typed in the "Needs you" chat e83fab2f-e19c-4b32-99a5-978d2ae24388)
+- Critic review: review.md (25 Dec 2026, 13 finds, repaired); a fresh review of task 1.11 runs before that part lands
 - Preview: no (no app change)

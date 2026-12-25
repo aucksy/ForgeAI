@@ -8,8 +8,8 @@ R-1099 (openspec/changes/faster-release-check; owner, 23 Dec 2026). The verdict 
     touched part that has not finished, the build check (ci.yml) and its database job;
   - every other red never blocks by itself: it goes on the owner's list (not_working.py), and a tag needs his line
     "Go with known problems <version> [<code of the list>]: ..." when that list is not empty.
-Each phone starts from its NEWEST finished whole round on an ancestor, green or red. Its unproven parts, and the parts
-the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
+Each phone starts from its NEWEST finished whole round on an ancestor, green or red: a round on main, or the round of a
+landing (R-1293: the same parts, on the commit that landed). Its unproven parts, and the parts the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
 it). The iPhone check does the same for each name of ios.yml, from its newest result (judge_ios).
 A red must-pass or item part needs a cause row in docs/qa/test-faults.jsonl (read from origin/main), also when it
 then passed. Manual runs may skip the gate (skip_phone_gate=true); a tag never can.
@@ -539,11 +539,29 @@ def main_runs(kind):
     return out
 
 
+LAND_PAGES = int(os.environ.get("LAND_PAGES", "2"))  # 200 runs of a workflow on all branches: about 5 days
+
+
+def landing_runs(kind):
+    """The newest runs of this workflow on land/ branches (R-1293, 26 Dec 2026). A landing round tests the whole commit
+    that then goes onto main, but on its own branch; before this, each release asked for one more whole round on main
+    (about 2.5 hours) on the same code. The caller asks is_ancestor, so a round of a commit that never landed, or that
+    was rebased, counts nowhere; release_scope names what changed after it, also what a join with main brought in."""
+    out = []
+    for page in range(1, LAND_PAGES + 1):
+        rs = run_list(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?per_page=100&page={page}")
+        out += [r for r in rs if (r.get("head_branch") or "").startswith("land/")]
+        if len(rs) < 100:
+            break
+    return out
+
+
 def lane_runs(lane):
-    """Whole runs of this lane on main, newest first."""
+    """Whole runs of this lane on main or of a landing, newest first."""
     _here()
     import nightly
-    return sorted((r for r in main_runs(lane) if nightly.lane_of(r) == lane), key=lambda r: r.get("created_at") or "", reverse=True)
+    return sorted((r for r in main_runs(lane) + landing_runs(lane) if nightly.lane_of(r) == lane),
+                  key=lambda r: r.get("created_at") or "", reverse=True)
 
 
 _ANC = {}
@@ -1243,6 +1261,7 @@ def ios_groups_from_log(text):
 
 
 # R-1067: a trial the landing robot started ends with " [land <key>]"; the names never include it.
+LAND_KEY = re.compile(r" \[land [0-9a-f]{12}\]$")
 IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+?)(?: \[land [0-9a-f]{12}\])?$")
 # The lines of a group job (ios.yml). Its verdict step prints one line for each name after its own title. An "ok" line
 # before that title is one flow FILE (run 50984956156: "ok      ios-rest-alert", and the name was red): it proves nothing.
@@ -1327,15 +1346,16 @@ def ios_asks(names):
 
 def judge_ios(sha, strict, rows):
     """The verdict of the iPhone, in the shape of judge(). Each name starts from its newest result: the newest whole
-    run on main, the newest run of each night trial (nightly.IOS_NIGHT) and every run on the release commit."""
+    run and the newest run of each night trial (nightly.IOS_NIGHT), on main or of a landing, and every run on the
+    release commit."""
     _here()
     import flows_to_check as ftc
     import nightly
     v = {"fix": [], "need": [], "runs": [], "soft": []}
     heads, recs, bases, cut, scopes, main_whole = paperwork_heads(sha), [], {}, {}, {}, None
     here = runs_on(heads, "iphone")
-    runs = sorted({r["id"]: r for r in main_runs("iphone") + here if finished(r)}.values(), key=round_order,
-                  reverse=True)
+    runs = sorted({r["id"]: r for r in main_runs("iphone") + landing_runs("iphone") + here if finished(r)}.values(),
+                  key=round_order, reverse=True)
 
     def read(r, whole):
         why, got = ios_records(r, whole)
@@ -1357,8 +1377,8 @@ def judge_ios(sha, strict, rows):
     try:
         for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
             whole = title == nightly.IOS_WHOLE_TITLE
-            base = next((r for r in runs if r.get("display_title") == title and is_ancestor(r.get("head_sha"), sha)
-                         and read(r, whole)), None)
+            base = next((r for r in runs if LAND_KEY.sub("", r.get("display_title") or "") == title
+                         and is_ancestor(r.get("head_sha"), sha) and read(r, whole)), None)
             if base:
                 say(f"iPhone: newest finished run of '{title}': {base['id']} on {base['head_sha'][:12]} "
                     f"({base.get('html_url')})")

@@ -14,7 +14,15 @@
       like a test is a tool, a run with its own phone setting is no owner proof. Proof: test_only_red.py,
       test_preview_parts_check.py; read-only replay on land/help-videos 5aea79024: 4 of 125 Android parts and 1 iPhone
       name run again
-- [ ] 1.6 Finish the family table: qa-autostart.yml, ci.yml, quick check, nightly
+- [ ] 1.6 Finish the family table in design.md: qa-autostart.yml, ci.yml, quick check, nightly.yml; proof: the table names a run id for each
+- [x] 1.11 `scripts/ci/phone_gate.py` landing_runs, lane_runs, judge_ios: the whole round of a landing is a base round of the
+      release check, when its commit is an ancestor of the release commit; what changed after it runs again. MAIN decided
+      it in the night of 26 Dec 2026: a robot paper moved main while bafd26af6 was in its round, so the commit that lands
+      is a join on top of the tested one, and the check would ask for one more whole round (about 2.5 hours) of the same
+      app. Proof: test_phone_gate.py, 3 tests of Verdict and 1 of IosVerdict, red on the old code
+- [x] 1.12 `deploy/mail/worker.test.mjs` "saving fails": a wrong test made the landing of 1.11 red (run 51852110364, job
+      panel). It counted 20 turns, and on a slow machine the program had not asked the database yet. It waits for that
+      question now. No change of the mail program. Proof: the test itself, and row TF-438
 - [ ] 1.7 Fresh-eyes review done (review.md, 13 finds). Repairs and tests are written, NOT RUN: run test_only_red.py,
       test_land.py, test_flows_gate.py one at a time, mend, commit part A. Then land; read the first real repair in the robot's summary
 ## 2. Part B (R-1294), own commit, not started
@@ -27,3 +35,5 @@
       prepush_fast.id_clash calls it; one test each. Asked by MAIN on 25 Dec (red runs 51807391546, 51810159382).
       WARNING: `test_faults.py check` calls id_problems too, and run 51649544867 stands in TF-376 to TF-380 with five
       different faults. MAIN decides: are several rows for one run with different faults wrong? Else only a warning
+## Open from build
+Nothing is open.
