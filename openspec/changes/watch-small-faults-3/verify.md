@@ -4,7 +4,7 @@
 
 - The newest code, 5e33b6532: ci 51791694798 green, wear-build 51791691181 green (watch tests and the checks on 3 cloud watches).
 - A fresh helper checked the 30 rows on 834e06244 (app code d06b7cbaf): 26 PASS, 1 PASS when ci is green, 3 without enough proof (rows 3, 4 and 22; row 22 was a real gap: a number that nobody saw could be saved). The three were repaired with tests first in 729a57e55 and are green in the two runs above. These three rows were closed by the chat that built them, not by that helper.
-- The feel test of task 6.2 ran on d06b7cbaf. The repair after it changes no page; the pictures of 51791691181 are not yet compared with those of 51759464592.
+- The feel test of task 6.2 ran on d06b7cbaf. The repair after it changes no page; the 4,377 pictures of 51791691181 were compared with those of 51759464592 (25 Dec 2026, 20:40): the same names, and nothing differs but the time of day on the pages with no workout.
 
 ## The review was read first (task 1.1)
 review.md, "Second round": 16 rows, 1 to 15 and J, each with an answer.
