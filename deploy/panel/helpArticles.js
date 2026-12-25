@@ -208,6 +208,20 @@ export const ALL_HELP_ARTICLES = [
     unreleased: 'db 0177: F484, the link works only after 0177 is live; delete this line in the panel deploy after that step.',
   },
   {
+    // F221 (openspec/changes/checkin-by-location). The names are the words of the card (apps/dashboard/src/crm/logic/checkinSpot.ts).
+    id: 'check-in-by-location',
+    who: 'owner',
+    title: 'How check-in by location works',
+    text:
+      'A member who works out at your gym and saves the workout is checked in by itself. Members allow this in the newest MettleUp app. ' +
+      'Set your spot once: 1. Stand inside your gym with your phone. 2. Open Settings. Under "Check-in by location", tap "Use this spot", then "Yes, save". ' +
+      'The visit shows in Visits after the save, with a "Location" tag. A workout that is not saved gives no visit. ' +
+      'It counts for a workout offer, unless the offer counts the desk only. You see how many days are by location only. ' +
+      'A home next door can count as a visit: tap "Undo" there. ' +
+      'It is for gyms with one branch for now. "Turn off" stops it.',
+    unreleased: 'app 0.88.0: F221, members need the app version that brings check-in by location, and database part 0208; delete this line in the panel deploy after both are out.',
+  },
+  {
     id: 'check-in-at-the-desk',
     who: 'owner',
     title: 'Check a member in',

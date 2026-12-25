@@ -13,7 +13,9 @@ const MAX_WORDS = 120;
 // The whole library goes into one cached prompt (help.js): keep it under this many characters.
 // Raised 45,000 -> 46,500 (R-1186, 24 Dec 2026): money that is not due yet and the receipt link need words. 1,500 letters are
 // about 400 more words of input, at most 0.04 rupee for a question (less when the prompt comes from the cache).
-const MAX_TOTAL_CHARS = 46500;
+// Raised 46,500 -> 47,000 (R-1208, 25 Dec 2026): check-in by location needs its own article, about 130 words. It is held back,
+// so a question costs the same as before until its release.
+const MAX_TOTAL_CHARS = 47000;
 // Member words: never these, as whole words, in any case.
 const BANNED = ['volume', 'PR', 'session'];
 
@@ -233,6 +235,16 @@ test('R-1207: help says how people really join and pay, with part payment, branc
   assert.ok(text('gym-settings-admin').includes('you can add a branch'));
   assert.ok(text('branding-logo-colours').includes('Each branch has its own look.'));
   assert.ok(text('send-messages-to-members').includes('App limits: 10 messages a day'));
+});
+
+// F221 (R-1208): the owner can set the spot before members have the app that looks for it. Until then no live help says it.
+test('F221: check-in by location says what counts, and no live help names it before the app has it', () => {
+  const a = ALL_HELP_ARTICLES.find((x) => x.id === 'check-in-by-location');
+  for (const w of ['"Check-in by location"', '"Use this spot"', '"Yes, save"', '"Location" tag', '"Undo"', '"Turn off"', 'A workout that is not saved gives no visit.', 'after the save', 'by location only', 'A home next door', 'one branch for now']) {
+    assert.ok(a.text.includes(w), `the article misses ${w}`);
+  }
+  assert.ok(!/challenge/i.test(a.text), 'challenges that count visits are not live');
+  if (a.unreleased) for (const x of HELP_ARTICLES) assert.ok(!/by location/i.test(x.text), x.id);
 });
 
 // F484: the code is live before the link works (0177). Until then no help, news or AI answer names it.
