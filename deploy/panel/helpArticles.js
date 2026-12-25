@@ -1197,7 +1197,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'They are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own. Signing out clears them there.',
+      'Admin app: a dot on the bell tells you when we reply. See More → "Help and feedback", on every device. Only you see your own.',
   },
 ];
 

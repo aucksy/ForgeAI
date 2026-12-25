@@ -103,7 +103,7 @@ export interface AdminNewsEntry {
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
     // The panel deploy of 26 Dec 2026 (R-1212 + R-1334: both links are set in deploy/panel/helpVideos.js in this commit; R-1267;
-    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177). If it goes out on a later day, this id becomes that day. Words: member-words.
+    // R-1261; R-1244, after 0194; R-1321; R-1211 part 2 after 0205; R-1210; R-1181 with 0177; R-1320). If it goes out on a later day, this id becomes that day. Words: member-words.
     id: '2026-12-26',
     lines: [
       {
@@ -137,6 +137,10 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
       },
       {
         text: 'If money is still due and you have added your UPI ID, the member can also pay by UPI from the receipt link and show the payment to your front desk.',
+      },
+      {
+        text: 'When the MettleUp team replies to your question, a dot on the bell now tells you. You see your questions and our replies on every device where you sign in.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
       },
     ],
   },

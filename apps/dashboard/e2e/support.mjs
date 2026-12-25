@@ -2091,6 +2091,65 @@ export async function browserOnlyGym(page) {
   return server;
 }
 
+/**
+ * R-1320: the help box of the panel Worker by the rules of deploy/panel/help.js, for one pretend gym: /api/help keeps a
+ * question under its sender, /api/help/mine gives the person of the sign-in key their own questions (and moves the
+ * questions this browser proves with their secrets), /api/help/replies answers an older list. `box.attach(context)` for
+ * each phone, before it signs in. `box.answer`: the quick answer ('' = the plain thanks). `box.reply(text, words)`: HQ
+ * replies. `box.hold`: a promise the next lists wait for. `box.lists`: how many lists were given; `box.asked`: how many
+ * were asked for. `box.sent`: the bodies of /api/help.
+ */
+export function installHelpBox(server) {
+  const started = Date.now();
+  const box = { questions: [], sent: [], answer: '', hold: null, asked: 0, lists: 0, now: null };
+  const clock = () => new Date(box.now ?? NOW.getTime() + (Date.now() - started)).toISOString();
+  const item = (q, keys) => {
+    const last = q.replies.at(-1);
+    return {
+      ...(keys.includes(q.replyKey) ? { key: q.replyKey } : {}),
+      id: q.id, at: q.at, text: q.text, answer: q.answer, covered: q.answer ? 'yes' : '', helped: '',
+      reply: last?.text ?? '', replyAt: last?.at ?? '', replies: q.replies,
+    };
+  };
+  box.reply = (text, words) => {
+    const q = box.questions.find((x) => x.text === text);
+    if (!q) throw new Error(`HQ has no question "${text}"`);
+    q.replies.push({ text: words, at: clock() });
+  };
+  box.attach = async (context) => {
+    const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    await context.route('**/api/help', (route) => {
+      const b = route.request().postDataJSON();
+      box.sent.push(b);
+      const q = { id: 100 + box.questions.length, at: clock(), text: b.text, sender: b.sender, replyKey: b.replyKey, answer: box.answer, replies: [] };
+      box.questions.push(q);
+      return json(route, 201, { ok: true, id: q.id, ...(q.answer ? { answer: q.answer, ai: true, covered: true } : {}) });
+    });
+    await context.route('**/api/help/replies', (route) => {
+      const { sender, keys } = route.request().postDataJSON();
+      return json(route, 200, { items: box.questions.filter((q) => q.sender === sender && keys.includes(q.replyKey)).map((q) => item(q, keys)) });
+    });
+    await context.route('**/api/help/mine', async (route) => {
+      box.asked += 1;
+      let who;
+      try {
+        who = server.anyone(route.request().headers()['x-forge-key']);
+      } catch {
+        return json(route, 401, { error: 'Sign in again.' });
+      }
+      const person = `p-person-${String(who.staffId ?? 'owner').replace(/[^A-Za-z0-9]/g, '-')}`;
+      const { sender, keys } = route.request().postDataJSON();
+      for (const q of box.questions) if (sender && !sender.startsWith('p-') && q.sender === sender && keys.includes(q.replyKey)) q.sender = person;
+      const items = box.questions.filter((q) => q.sender === person).map((q) => item(q, keys)).reverse();
+      if (box.hold) await box.hold;
+      await json(route, 200, { sender: person, items });
+      box.lists += 1;
+      return undefined;
+    });
+  };
+  return box;
+}
+
 // ---------------------------------------------------------------- fresh eyes (14 Nov 2026): shared stand-ins
 
 /** The 0069 "Member messages" calls. */

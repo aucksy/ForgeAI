@@ -32,6 +32,7 @@
 //  - /api/feedback  "Send feedback" from both apps (feedback.js, launch H7).
 //  - /api/call-me   "Ask MettleUp to call me" on the gym panel's sign-in page (callMe.js, R-1194).
 //  - /api/help, /api/help/rate  "Help and feedback": the message saved as above, then a Claude answer (help.js, T22).
+//  - /api/help/mine  R-1320: a signed-in person of a gym: their own questions and our replies, on every device (help.js).
 //  - /api/feedback/voice  a spoken feedback clip -> text, via Groq Whisper (voice.js, R-206). Clip not kept.
 //  - /api/crash     both apps' uncaught errors, no personal data (crash.js, #34 alerts).
 //  - /api/hq-news   messages from MettleUp HQ for the admin app's bell (hqNews.js, R-243).
@@ -61,7 +62,7 @@ import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
 import { handleCallMe } from './callMe.js';
 import { handleFeedback } from './feedback.js';
-import { handleHelp, handleHelpRate, handleHelpReplies } from './help.js';
+import { handleHelp, handleHelpMine, handleHelpRate, handleHelpReplies } from './help.js';
 import { handleHqNews } from './hqNews.js';
 import { handleLead } from './leads.js';
 import { countPaperVisit } from './paperVisits.js';
@@ -171,6 +172,8 @@ export default {
     if (url.pathname === '/api/help/rate') return handleHelpRate(request, env);
     // R-319 item 10: the answer and the team's reply, for the app that asked (its install id + secret).
     if (url.pathname === '/api/help/replies') return handleHelpReplies(request, env);
+    // R-1320: a signed-in person's own questions to MettleUp and our replies, on every device.
+    if (url.pathname === '/api/help/mine') return handleHelpMine(request, env);
     if (url.pathname === '/api/feedback/voice') return handleVoice(request, env);
     if (url.pathname === '/api/crash') return handleCrash(request, env);
     if (url.pathname === '/api/hq-news') return handleHqNews(request, env);

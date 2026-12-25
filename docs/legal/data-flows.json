@@ -1234,7 +1234,7 @@
     },
     {
       "id": "help-feedback",
-      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
+      "what": "Help and feedback: the message, app and version, phone model, screen, gym code, pop-up setting, a random install number, a coded internet address, the code that lets pop-ups reach this phone (until the reply), the answer and replies. From the admin app: the message, the kind of browser, the page, the gym code, a coded internet address, and a coded number made from the sign-in, so that the person finds the questions and replies on each device where they sign in. Also a request for a call from the gym panel's sign-in page: the gym's name, one or two mobile numbers and the best time",
       "from": "member app and admin app, through the web server",
       "to": "web server D1 (feedback)",
       "platform": "Android, iPhone, web, server",
@@ -1245,8 +1245,8 @@
       "switch": "the person sends it",
       "live_or_test": "live",
       "under18": "keep",
-      "notice_section_en": "collect/D, keep",
-      "notice_section_hi": "hi-collect/D, hi-keep",
+      "notice_section_en": "collect/D, collect/E, keep",
+      "notice_section_hi": "hi-collect/D, hi-collect/E, hi-keep",
       "source_link": "deploy/panel/migrations/0001_feedback.sql",
       "code": { "tables": ["panel:feedback"] }
     },

@@ -4,9 +4,9 @@
     {
       "notice": "2026-12-26",
       "tick": "2026-12-21",
-      "why": "R-1181 (F484): the receipt that a gym already sends to its own member on WhatsApp now has a private link. It opens the same receipt, for that member, for 90 days. No new data is asked for, no new company gets data, and the desk still decides to send each message; the message itself says what the link is. The notice names it (sections 4B, 4E, 5 and 6). A new tick would stop each member at the next opening of the app for a paper they get from their own gym. R-1244: four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent. R-1252: more exact words, most of them for gym owners and staff: who can reach the records and why, what is deleted for a person under 18. Nothing changed in what the app collects or shares.",
-      "en": "66329b3e62e2274737aff059a223238d0eab0af2cab60af27c0596469a7b641c",
-      "hi": "f00472ffb498213fc94273ba5f534f41bdc668f77b3800e6220044e57b54e346"
+      "why": "R-1181 (F484): the receipt that a gym already sends to its own member on WhatsApp now has a private link. It opens the same receipt, for that member, for 90 days. No new data is asked for, no new company gets data, and the desk still decides to send each message; the message itself says what the link is. The notice names it (sections 4B, 4E, 5 and 6). A new tick would stop each member at the next opening of the app for a paper they get from their own gym. R-1244: four lines are said more exactly (how a gym keeps a member under 18, the end of the join record, the ticks of the online join page, what an old app version still sends to the gym). They give a member more, or say what was already so; nothing new is collected or sent. R-1252: more exact words, most of them for gym owners and staff: who can reach the records and why, what is deleted for a person under 18. Nothing changed in what the app collects or shares. R-1320: the line about Help and feedback in the admin app is only for gym owners and staff who write to us there; it changes nothing for a member.",
+      "en": "1ef24d18eca20f9a0e6f3374ccaf9ddd8bc7e9b70e0335c66316f496a614db14",
+      "hi": "e68c75d1a23d1114fa28a79c9f6d967888af37241bc1b3c586400e66ae3f3815"
     },
     {
       "notice": "2026-12-25",

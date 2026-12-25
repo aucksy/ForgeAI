@@ -6,6 +6,8 @@
  * F209: a question sent here is paid from the gym's AI credits (the sign-in key goes with it). With no credit left the
  * answer comes from the help pages; the owner then gets "Ask for credits" (R-1202: starts the message, sends nothing) and a
  * button to the AI Assistant, where the credits are.
+ * R-1320: "Your questions" follows the signed-in person to every device (syncHelp, on opening), with every reply of the
+ * MettleUp team under its question. A gym without sign-in keeps its list in this browser.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -13,12 +15,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   FEEDBACK_MAX,
   FEEDBACK_WORDS,
+  HELP_CHANGED_EVENT,
   asksForCredits,
   markHistorySeen,
   rateHelp,
   readHistory,
   refreshHistory,
   sendFeedback,
+  syncHelp,
   type HelpReply,
 } from '../../logic/feedback';
 import { anyWaiting, HELP_HISTORY_WORDS as H, questionShows, type HelpQuestion } from '../../logic/helpHistory';
@@ -26,8 +30,10 @@ import { useAuth, useCan } from '../../auth/AuthProvider';
 import { t } from '../../lang/lang';
 import { ForgeAccessCard } from '../ForgeAccessCard';
 import { HelpVideosCard } from '../HelpVideosCard';
+import { useLandOnFound } from '../landOn';
 import { Button, Card, PageHeader, TextField, color, font, space } from '../kit';
 import { navigate } from '../router';
+import { takeWantedReply } from '../useHelpReplies';
 
 const POLL_MS = 5_000;
 
@@ -155,7 +161,7 @@ export function FeedbackScreen() {
         </div>
       </Card>
       <HelpVideosCard />
-      <YourQuestions history={history} setHistory={setHistory} />
+      <YourQuestions history={history} setHistory={setHistory} forgeKey={forgeKey} />
       {online && owner && <ForgeAccessCard />}
     </>
   );
@@ -170,24 +176,58 @@ function day(at: number): string {
   }
 }
 
-/** Every question sent from this browser, newest first, with its answer and any reply from the team. */
-function YourQuestions({ history, setHistory }: { history: HelpQuestion[]; setHistory: (h: HelpQuestion[]) => void }) {
+/** This person's questions, newest first, with the answer and every reply from the team (`forgeKey` '': of this browser). */
+function YourQuestions({ history, setHistory, forgeKey }: { history: HelpQuestion[]; setHistory: (h: HelpQuestion[]) => void; forgeKey: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
-  const seenOnce = useRef(new Set<string>());
+  const list = useRef<HTMLDivElement>(null);
+  // "Read the reply" in the bell opens this page at that reply: it stands below the message box and the videos.
+  const [wanted] = useState(takeWantedReply);
+  useLandOnFound(wanted && newKeys.has(wanted) ? wanted : null);
 
+  // On opening: the person's own list from the server; without a sign-in, late answers for this browser's list.
   useEffect(() => {
-    void refreshHistory().then(setHistory);
+    void (forgeKey ? syncHelp(forgeKey) : refreshHistory()).then(() => setHistory(readHistory()));
+  }, [forgeKey, setHistory]);
+
+  // The bell found something while this page is open: only the saved list is read again, so there is no loop.
+  useEffect(() => {
+    const changed = () => setHistory(readHistory());
+    window.addEventListener(HELP_CHANGED_EVENT, changed);
+    return () => window.removeEventListener(HELP_CHANGED_EVENT, changed);
   }, [setHistory]);
 
-  // A reply not opened before is "New" while this page is open; it counts as seen at once.
+  // A reply not read before is "New" while this page is open.
   useEffect(() => {
-    const fresh = history.filter((q) => q.reply && !q.replySeen && !seenOnce.current.has(`${q.key}:${q.replyAt}`));
-    if (fresh.length === 0) return;
-    for (const q of fresh) seenOnce.current.add(`${q.key}:${q.replyAt}`);
-    setNewKeys((prev) => new Set([...prev, ...fresh.map((q) => q.key)]));
-    setHistory(markHistorySeen());
-  }, [history, setHistory]);
+    const fresh = history.filter((q) => q.reply && !q.replySeen).map((q) => q.key);
+    setNewKeys((prev) => (fresh.every((k) => prev.has(k)) ? prev : new Set([...prev, ...fresh])));
+  }, [history]);
+
+  // It counts as read when its first line was on the screen: the list stands below the message box and the videos, so a
+  // reply that comes while somebody writes there must not take the dot of the bell away.
+  const unread = history.filter((q) => q.reply && !q.replySeen).map((q) => `${q.key}:${q.replyAt}`).join(' ');
+  useEffect(() => {
+    if (!unread || !list.current) return undefined;
+    const titles = Array.from(list.current.querySelectorAll<HTMLElement>('[data-unread-reply]'));
+    const read = (el: Element) => setHistory(markHistorySeen(el.getAttribute('data-unread-reply') ?? ''));
+    if (typeof IntersectionObserver === 'undefined') {
+      titles.forEach(read);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          read(e.target);
+        }
+      },
+      // Without the bars at the top and the bottom, which cover the page.
+      { rootMargin: '-64px 0px -80px 0px', threshold: 1 },
+    );
+    titles.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [unread, setHistory]);
 
   // An answer on its way: ask again every few seconds.
   const waiting = anyWaiting(history, now);
@@ -205,7 +245,7 @@ function YourQuestions({ history, setHistory }: { history: HelpQuestion[]; setHi
     <Card style={{ marginTop: space.lg }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{H.title}</h2>
       {history.length === 0 ? (
-        <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{H.empty}</p>
+        <p style={{ ...text(15, color.inkSecondary), marginTop: space.sm }}>{forgeKey ? H.emptySignedIn : H.empty}</p>
       ) : (
         history.map((q) => {
           const shows = questionShows(q, now);
@@ -223,21 +263,30 @@ function YourQuestions({ history, setHistory }: { history: HelpQuestion[]; setHi
                 </div>
               ) : null}
               {shows === 'team-will-reply' ? <p style={text(15, color.inkSecondary)}>{H.teamWillReply}</p> : null}
-              {q.reply ? (
-                <div
-                  style={{ padding: space.md, borderRadius: 12, border: `1px solid ${isNew ? color.accent : color.border}`, background: color.surfaceSunken }}
-                >
-                  <p style={text(13, color.ink, 700)}>
-                    {H.replyTitle}
-                    {isNew ? (
-                      <span style={{ marginLeft: space.sm, padding: '1px 8px', borderRadius: 999, background: color.accentSoft, color: color.ink, fontSize: 12 }}>
-                        {H.newBadge}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap', marginTop: space.xs }}>{q.reply}</p>
-                </div>
-              ) : null}
+              {q.replies.map((r, i) => {
+                // "New" stands on the newest reply (the last one): the read mark is of that one.
+                const newest = i === q.replies.length - 1;
+                const fresh = isNew && newest;
+                return (
+                  <div
+                    key={`${r.at}:${i}`}
+                    data-testid="team-reply"
+                    data-found-row={fresh && q.key === wanted ? '' : undefined}
+                    style={{ padding: space.md, borderRadius: 12, border: `1px solid ${fresh ? color.accent : color.border}`, background: color.surfaceSunken }}
+                  >
+                    <p data-unread-reply={newest && q.reply && !q.replySeen ? q.key : undefined} style={text(13, color.ink, 700)}>
+                      {H.replyTitle}
+                      {fresh ? (
+                        <span style={{ marginLeft: space.sm, padding: '1px 8px', borderRadius: 999, background: color.accentSoft, color: color.ink, fontSize: 12 }}>
+                          {H.newBadge}
+                        </span>
+                      ) : null}
+                    </p>
+                    {q.replies.length > 1 && r.at ? <p style={text(12, color.inkMuted)}>{day(Date.parse(r.at))}</p> : null}
+                    <p style={{ ...text(15, color.ink), whiteSpace: 'pre-wrap', marginTop: space.xs }}>{r.text}</p>
+                  </div>
+                );
+              })}
             </div>
           );
         })

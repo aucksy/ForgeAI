@@ -71,6 +71,7 @@ import {
   removedOwnerLine,
   rupees,
   rupeesExact,
+  replySeenWords,
   replyWords,
   ringWords,
   testWords,
@@ -1011,14 +1012,14 @@ function feedbackCard(r, after = null) {
       field(after?.text ? 'Your reply is saved. The same words again send only the pop-up; other words go as a new reply.' : r.reply ? (addsUnder ? 'Send another reply (it shows under the one above, in order)' : 'Send a new reply (it replaces the one above)') : 'Reply', box,
         r.can_push
           ? 'We also send a pop-up to their phone: “The MettleUp team replied”.'
-          : 'They see it the next time they open the app: newer apps show a red dot on the round chat button, and the answer is in Help and feedback.'),
+          : replySeenWords(r)),
       englishTools(r, box, replyOut),
       action('Send reply', async () => {
         const text = box.value;
         const res = await api('/api/feedback/reply', { id: r.id, reply: text });
         // The words stay only when the pop-up can be tried again; the note he was typing stays too.
         const next = afterReply({ ...r, note: nt.value }, text.trim(), res, new Date().toISOString());
-        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed), text: res.pushed === 'retry' ? text : '' }));
+        card.replaceWith(feedbackCard(next, { ...replyWords(res.pushed, r), text: res.pushed === 'retry' ? text : '' }));
         void refreshNeeds();
       }, { out: replyOut, tone: 'primary' }),
       replyOut) : null,
