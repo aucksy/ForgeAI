@@ -73,7 +73,8 @@ So the limit is 150 m, up to 250 m when the phone is unsure. The saved spot itse
 - This workout has no "near" look yet, this start has fewer than 2 finished looks, and no visit by location was sent and no `alreadyIn` came for the India day of this look.
 
 How it goes:
-- The spots are read again at each workout start (at most 4 seconds, else the kept copy) and in `checkGymNow`. So a member who has just joined or verified, and a spot that the owner has just saved, work at the next workout start.
+- **The spot is read at most once in 12 hours.** A good answer stays valid for 12 hours, also the answer "this gym has no spot". In that time nothing asks the gym, not a workout start and not `checkGymNow`. After it, the next of the two asks (at a workout start for at most 4 seconds, else the kept copy). A read that failed is not an answer, so the next one asks again. A clock that was set back makes the answer old.
+- **Read at once:** after a join, a leave or a switch of gym; when the person of the gym link signs in; and when the gym knows the member for the first time (verified, or added by the desk) and had said "no spot" before. So a member who has just joined or verified gets the sheet at the next workout start. A spot that the owner saves, moves or turns off reaches a phone with a valid answer within 12 hours; a visit after "off" is refused by the server at once.
 - First look: at once. Second look: only after "far" or "cannot tell", 10 minutes or more after the first one, at the first moment when the app is in front.
 - A look: `getLastKnownPositionAsync({maxAge: 30000, requiredAccuracy: 50})`; when that is not "near", `getCurrentPositionAsync({accuracy: High, mayShowUserSettingsDialog: false})` with our own limit of 12 seconds (the package has none). The `false` stops Android's own "turn on location" box.
 - **A "near" look is only kept** (`near_try`: the start time of the workout, the number of looks, the time of the "near" look). Nothing is sent and nothing is shown, except the row in the Gym tab.
@@ -228,8 +229,8 @@ The same as in proposal.md, with the place of each thing.
 ## Other side
 | Action | Who must know | What their screen shows | How told | How fast |
 |---|---|---|---|---|
-| The owner saves the spot, or turns it on | Linked members of that gym | The sheet, for a member who was not asked yet | In the app, no message | At the next workout start |
-| The owner turns the spot off | Linked members | No more visits; the row goes away | In the app, no message | The server refuses at once; the row goes at the next workout start or when the app asks the gym |
+| The owner saves the spot, or turns it on | Linked members of that gym | The sheet, for a member who was not asked yet | In the app, no message | At the first workout start after the phone has read the spot: at most 12 hours later (D6) |
+| The owner turns the spot off | Linked members | No more visits; the row goes away | In the app, no message | The server refuses at once; the row goes when the phone reads the spot again, at most 12 hours later while the app is used (D6) |
 | A member saves a workout done at the gym | Owner and desk | The visit with the tag "Location" and the time of the look | The Visits page; no alert, like a QR visit | 60 seconds after the save (target, the same as a QR visit); with no internet when the app is next in front with internet, 48 hours at most |
 | A member discards the workout, or was not near | Nobody | The gym sees nothing | Not told | Never |
 | A member whose plan has ended saves a workout done at the gym | The member, and the desk | Member: "Your visit is saved. Your gym membership is not active today. Please see the desk." Desk: the visit | A line in the app, once; the Visits page | 15 seconds for the member |
@@ -278,7 +279,7 @@ Spot: the server table; the phone keeps a copy. Visit: the server record. Permis
 **The seven kept values** (settings table, this phone only, never in the backup):
 | Key | Holds | Ends |
 |---|---|---|
-| `near_spots` | code, gym name, lat, lng, when read | read anew at each workout start |
+| `near_spots` | code, gym name, lat, lng, when read | read anew after 12 hours (D6); with the gym link |
 | `near_owner` | member id of the gym link, the signed-in account | with the gym link |
 | `near_ask` | for this gym: not asked, yes, no; the day of the answer; the newest day on which the phone said yes; if the sheet came a second time | with the gym link |
 | `near_on` | the switch | with the gym link |

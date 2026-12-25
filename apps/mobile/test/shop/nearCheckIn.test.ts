@@ -17,6 +17,7 @@ import {
   nearRowWords,
   nearSheet,
   shouldLook,
+  spotsStillGood,
   type AskState,
   type LookState,
   type NearAsk,
@@ -37,6 +38,19 @@ describe('how far', () => {
     expect(Math.round(distanceM(SPOT, { lat: north(150), lng: SPOT.lng }))).toBe(150);
     // One degree east at 19.076 north is 111,195 m times cos(19.076).
     expect(Math.round(distanceM(SPOT, { lat: SPOT.lat, lng: SPOT.lng + 0.01 }))).toBe(1051);
+  });
+});
+
+describe('how often the gym is asked for its spot (D6)', () => {
+  it.each([
+    ['never read', null, false],
+    ['now', 0, true],
+    ['1 ms before 12 hours', 12 * HOUR - 1, true],
+    ['12 hours', 12 * HOUR, false],
+    ['the clock was set back', -1, false],
+  ] as const)('%s', (_name, age, good) => {
+    const now = at('2026-12-28T18:00:00');
+    expect(spotsStillGood(age === null ? null : now - age, now)).toBe(good);
   });
 });
 

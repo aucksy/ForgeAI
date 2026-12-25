@@ -23,6 +23,12 @@ export async function readKeptMembership(memberId: string): Promise<{ answer: Me
   }
 }
 
+let knownNow: (() => void) | null = null;
+/** R-1208: `f` runs when the gym knows this member for the first time (she verified, or the desk added her). One listener. */
+export function onGymKnowsMember(f: () => void): void {
+  knownNow = f;
+}
+
 /**
  * True when the answer kept before had her desk request waiting (1b, `deskAsk`) and the new one says she is a member:
  * the desk added her. PURE.
@@ -40,7 +46,8 @@ export function deskAddedHer(before: MembershipAnswer | null | undefined, now: M
  */
 export async function keepMembership(memberId: string, answer: MembershipAnswer, opts?: { quiet?: boolean; stillMine?: () => Promise<void> }): Promise<void> {
   try {
-    const before = opts?.quiet ? null : await readKeptMembership(memberId);
+    const kept = await readKeptMembership(memberId);
+    const before = opts?.quiet ? null : kept;
     // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
     // (waiting, declined, the desk), so the offline card says what the online one said.
     const raw = membershipToRow(answer);
@@ -52,6 +59,7 @@ export async function keepMembership(memberId: string, answer: MembershipAnswer,
     const card = deskAddedHer(before?.answer, answer) ? await import('./verifiedNote') : null;
     await opts?.stillMine?.();
     noteMembership(memberId, answer);
+    if (answer.ok && !kept?.answer.ok) knownNow?.();
     card?.showVerifiedNote(answer.gymName);
   } catch (e) {
     if (e instanceof GymJobStopped) return; // not a fault: the next look asks for the one that is there now

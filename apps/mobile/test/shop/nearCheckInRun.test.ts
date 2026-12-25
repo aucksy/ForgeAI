@@ -56,6 +56,8 @@ const h = vi.hoisted(() => {
     letGo: [] as string[],
     datesAgain: 0,
     reminders: 0,
+    /** The app's "the gym knows this member now". */
+    known: null as null | (() => void),
   };
   const workout = store({ active: false, startedAt: null as number | null, editingSessionId: null as string | null, pastLog: false, hydrated: true });
   const gym = store({ link: null as null | { memberKey: string; memberId: string; gymName: string; joinCode: string } });
@@ -137,6 +139,7 @@ vi.mock('@/shop/gymActions', () => ({
   },
   syncGymRemindersQuietly: () => void (h.p.reminders += 1),
 }));
+vi.mock('@/shop/membershipKept', () => ({ onGymKnowsMember: (f: () => void) => void (h.p.known = f) }));
 vi.mock('@/shop/offerActions', () => ({ sendOfferDatesAgain: async () => void (h.p.datesAgain += 1) }));
 
 type Run = typeof import('@/shop/nearCheckInRun');
@@ -172,6 +175,12 @@ async function pass(ms: number): Promise<void> {
   }
   h.p.now = end;
   await settle();
+}
+const reads = (): string[] => h.p.server.filter((c) => c.startsWith('spots'));
+/** The kept spot is 12 hours old: the next look at it asks the gym. */
+function spotGrowsOld(): void {
+  const k = JSON.parse(h.p.meta.get('near_spots') || 'null');
+  if (k) h.p.meta.set('near_spots', JSON.stringify({ ...k, at: h.p.now - 12 * HOUR }));
 }
 async function appStarts(): Promise<void> {
   vi.resetModules();
@@ -456,24 +465,137 @@ describe('the looks', () => {
 });
 
 describe('who and which gym', () => {
-  it('a spot that the owner saved after the app start is used at the next workout', async () => {
+  it('5 app starts and 2 workouts in 12 hours = one read, also when the gym has no spot', async () => {
+    for (const spots of [[SPOT], []]) {
+      h.p.meta.delete('near_spots');
+      h.p.spots = { ok: true, data: spots };
+      h.p.server = [];
+      for (let i = 0; i < 5; i++) {
+        await appStarts();
+        await pass(HOUR);
+      }
+      for (let i = 0; i < 2; i++) {
+        await start();
+        await pass(HOUR);
+        discard();
+      }
+      expect(reads()).toEqual(['spots key-1']);
+    }
+  });
+  it('12 hours later = one more read, at the start of a workout or with the gym check', async () => {
+    h.p.server = [];
+    await pass(12 * HOUR - 2_000);
+    await near.nearGymAsked();
+    expect(reads()).toEqual([]);
+    await pass(2_000);
+    await start();
+    expect(reads()).toEqual(['spots key-1']);
+    discard();
+    await start();
+    expect(reads()).toHaveLength(1);
+    await pass(12 * HOUR);
+    await near.nearGymAsked();
+    await near.nearGymAsked();
+    expect(reads()).toHaveLength(2);
+  });
+  it('a spot that the owner saved meanwhile is used after the 12 hours', async () => {
+    h.p.meta.delete('near_spots');
     h.p.spots = { ok: true, data: [] };
     await appStarts();
+    h.p.spots = { ok: true, data: [SPOT] };
     await start();
     expect(h.p.asked).toEqual([]);
     discard();
+    await pass(12 * HOUR);
+    await start();
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('a failed read is tried again with the next gym check and the next start', async () => {
+    h.p.meta.delete('near_spots');
+    h.p.spots = failed('offline');
+    await appStarts();
+    h.p.server = [];
+    await near.nearGymAsked();
+    await start();
+    expect(reads()).toHaveLength(2);
+    // An old answer stays in use when the new read fails, and does not count as new.
+    discard();
     h.p.spots = { ok: true, data: [SPOT] };
+    await near.nearGymAsked();
+    await pass(13 * HOUR);
+    h.p.spots = failed('offline');
+    h.p.server = [];
+    await near.nearGymAsked();
+    await start();
+    expect(reads()).toHaveLength(2);
+    expect(h.p.asked).toHaveLength(1);
+  });
+  it('the clock was set back = the gym is asked', async () => {
+    h.p.server = [];
+    h.p.now -= HOUR;
+    await near.nearGymAsked();
+    expect(reads()).toHaveLength(1);
+    await near.nearGymAsked();
+    expect(reads()).toHaveLength(1);
+  });
+  it('a new gym is asked at once, with no start of a workout', async () => {
+    h.p.server = [];
+    h.gym.set({ link: { ...LINK, memberKey: 'key-2', memberId: 'mem-2' } });
+    await pass(0);
+    expect(reads()).toEqual(['spots key-2']);
+    await start();
+    expect(reads()).toHaveLength(1);
+  });
+  it('after a leave and a new join of the same gym it is asked at once', async () => {
+    h.p.server = [];
+    h.gym.set({ link: null });
+    await near.forgetNearCheckIn();
+    await pass(0);
+    expect(reads()).toEqual([]);
+    h.gym.set({ link: { ...LINK, memberKey: 'key-3' } });
+    await pass(0);
+    expect(reads()).toEqual(['spots key-3']);
+  });
+  it('the person of the gym link signs in: asked at once; another person: never', async () => {
+    h.p.meta.clear();
+    signIn(null);
+    await appStarts();
+    h.p.server = [];
+    signIn('acc-1');
+    await pass(0);
+    expect(reads()).toHaveLength(1);
+    signIn('acc-2');
+    await pass(0);
+    await near.nearGymAsked();
+    await start();
+    expect(reads()).toHaveLength(1);
+  });
+  it('"no spot" was said before the gym knew the member: asked again when it does, once', async () => {
+    h.p.meta.delete('near_spots');
+    h.p.spots = { ok: true, data: [] };
+    await appStarts();
+    h.p.server = [];
+    h.p.spots = { ok: true, data: [SPOT] };
+    h.p.known?.();
+    await pass(0);
+    expect(reads()).toHaveLength(1);
+    h.p.known?.();
+    await pass(0);
+    expect(reads()).toHaveLength(1);
     await start();
     expect(h.p.asked).toHaveLength(1);
   });
   it('a silent server at the start: the kept spot is used after 4 seconds', async () => {
+    spotGrowsOld();
     h.p.spotsHang = true;
+    await appStarts();
     await start();
     expect(h.p.asked).toEqual([]);
     await pass(4_000);
     expect(h.p.asked).toHaveLength(1);
   });
-  it('a gym with no spot: one call for each start of a workout, and nothing else', async () => {
+  it('a gym with no spot: no call in a whole workout', async () => {
+    h.p.meta.delete('near_spots');
     h.p.spots = { ok: true, data: [] };
     await appStarts();
     h.p.server = [];
@@ -483,9 +605,10 @@ describe('who and which gym', () => {
     front('active');
     await pass(HOUR);
     await save(s);
-    expect(h.p.server).toEqual(['spots key-1']);
+    expect(h.p.server).toEqual([]);
   });
   it('a server without the function: no call at a start until the app asks the gym again', async () => {
+    h.p.meta.delete('near_spots');
     h.p.spots = { ok: false, missing: true };
     await appStarts();
     h.p.server = [];

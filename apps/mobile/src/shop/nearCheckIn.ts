@@ -14,6 +14,15 @@ import { checkInTime } from './checkIn';
 import type { GymError } from './gym';
 import { mayShareDates, type OfferConsent, type OffersAnswer } from './offer';
 
+// ------------------------------------------------------------------ how often the gym is asked for its spot (D6)
+
+const SPOTS_KEPT_MS = 12 * 3_600_000;
+
+/** Is the answer that came at `at` still good, so that nobody asks the gym? A clock that was set back = no. PURE. */
+export function spotsStillGood(at: number | null, now: number): boolean {
+  return at != null && now >= at && now - at < SPOTS_KEPT_MS;
+}
+
 // ------------------------------------------------------------------ near or not (D5)
 
 export interface NearSpot {

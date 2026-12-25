@@ -29,6 +29,7 @@ import { gymLetGo, syncGymRemindersQuietly } from './gymActions';
 import { apiCheckInNear, apiCheckinSpots } from './gymApi';
 import { beginGymJob, GymJobStopped } from './gymJob';
 import { useGymShop } from './gymStore';
+import { onGymKnowsMember } from './membershipKept';
 import {
   afterAnswer,
   askSeen,
@@ -37,6 +38,7 @@ import {
   nearIsFor,
   nearIsMine,
   shouldLook,
+  spotsStillGood,
   type AskState,
   type LookState,
   type NearAsk,
@@ -86,6 +88,8 @@ export interface NearLineNow {
 
 export interface NearState extends Omit<AskState, 'workout'> {
   spots: readonly NearSpot[];
+  /** When the gym last answered about its spot, also "none"; null = ask it. */
+  spotsAt: number | null;
   tried: KeptTry | null;
   /** The India day on which the member read "could not find your location". */
   saidDay: string | null;
@@ -96,6 +100,7 @@ export interface NearState extends Omit<AskState, 'workout'> {
 
 const EMPTY = {
   spots: [],
+  spotsAt: null,
   owner: null,
   ask: null,
   on: true,
@@ -137,9 +142,9 @@ function keepWaiting(waiting: readonly WaitingVisit[]): void {
   put({ waiting });
   void keep(NEAR_WAIT_KEY, waiting);
 }
-function keepSpots(spots: readonly NearSpot[]): void {
-  put({ spots });
-  void keep(NEAR_SPOTS_KEY, { at: Date.now(), spots });
+function keepSpots(spots: readonly NearSpot[], spotsAt: number | null): void {
+  put({ spots, spotsAt });
+  void keep(NEAR_SPOTS_KEY, { at: spotsAt, spots });
 }
 function keepDay(p: Partial<Pick<NearState, 'doneDay' | 'saidDay' | 'newest' | 'planEnded'>>): void {
   put(p);
@@ -178,8 +183,10 @@ async function load(mine: number): Promise<void> {
   ];
   if (mine !== epoch) return;
   const [spots, owner, ask, on, tried, day, waiting] = raw.map(readKept);
+  const gym = spots as { at?: number; spots?: NearSpot[] } | null;
   put({
-    spots: (spots as { spots?: NearSpot[] } | null)?.spots ?? [],
+    spots: gym?.spots ?? [],
+    spotsAt: gym?.at ?? null,
     owner: owner as AskState['owner'],
     ask: ask as NearAsk | null,
     on: on !== false,
@@ -261,34 +268,35 @@ async function readPhone(): Promise<void> {
 
 /** The server has no such function: nothing is asked or sent until the app asks the gym again (nearGymAsked). */
 let missing = false;
-let reading: { key: string; done: Promise<void> } | null = null;
+let reading: { key: string; epoch: number; done: Promise<void> } | null = null;
 
+/** Asks the gym only when its newest answer is not good any more (12 hours, D6). */
 function readSpots(): Promise<void> {
   const key = linkNow()?.memberKey;
-  if (!key || missing || !nearIsMine(now())) return Promise.resolve();
-  if (reading?.key === key) return reading.done;
+  if (!key || missing || !nearIsMine(now()) || spotsStillGood(now().spotsAt, Date.now())) return Promise.resolve();
   const mine = epoch;
+  if (reading?.key === key && reading.epoch === mine) return reading.done;
   const stillMine = beginGymJob(key);
   const job = async (): Promise<void> => {
     const r = await apiCheckinSpots(key);
     await stillMine();
     if (mine !== epoch) return;
-    if (r.ok) keepSpots(r.data);
+    if (r.ok) keepSpots(r.data, Date.now());
     else if ('missing' in r) serverHasNone();
-    // No answer: the kept spot stays. A key that the gym no longer knows is seen by the app's own gym check.
+    // No answer: the kept spot stays, and the next one who needs it asks again. A key that the gym no longer knows is seen by the app's own gym check.
   };
   const done = job()
     .catch(quietStop)
     .finally(() => {
       if (reading?.done === done) reading = null;
     });
-  reading = { key, done };
+  reading = { key, epoch: mine, done };
   return done;
 }
 
 function serverHasNone(): void {
   missing = true;
-  keepSpots([]);
+  keepSpots([], null);
 }
 
 function quietStop(e: unknown): void {
@@ -572,19 +580,28 @@ async function sendOne(v: WaitingVisit): Promise<boolean> {
 
 // ------------------------------------------------------------------ what the rest of the app tells this file
 
-/** The app has just asked the gym (gymActions.checkGymNow): its spot too, and the waiting visits go. Never throws. */
+/** Another gym, another person, or the gym was asked: its spot when that is due, the waiting visits, and a look. */
+async function allAgain(): Promise<void> {
+  await ready();
+  if (!linkNow()) return;
+  await readWho();
+  await readSpots();
+  await sendWaiting();
+  await step();
+}
+
+/** The app has just asked the gym (gymActions.checkGymNow). Never throws. */
 export async function nearGymAsked(): Promise<void> {
-  try {
-    await ready();
-    if (!linkNow()) return;
-    missing = false;
-    await readWho();
-    await readSpots();
-    await sendWaiting();
-    await step();
-  } catch (e) {
-    quietStop(e);
-  }
+  missing = false;
+  await allAgain().catch(quietStop);
+}
+
+/** The gym knows this member since now: a "no spot" from before may have been about a person that it did not know. */
+async function gymKnowsMember(): Promise<void> {
+  await ready();
+  await reading?.done;
+  if (now().spots.length === 0) put({ spotsAt: null });
+  await allAgain();
 }
 
 /** A QR scan on this phone worked, new or already in: this day has its visit. */
@@ -636,11 +653,12 @@ export function startNearCheckIn(): void {
     if (s === 'active') soon(backInFront);
   });
   useGymShop.subscribe((s, before) => {
-    if (s.link?.memberKey !== before.link?.memberKey) soon(step);
+    if (s.link?.memberKey !== before.link?.memberKey) soon(allAgain);
   });
   useAccount.subscribe((s, before) => {
-    if (s.account?.userId !== before.account?.userId) soon(backInFront);
+    if (s.account?.userId !== before.account?.userId) soon(allAgain);
   });
+  onGymKnowsMember(() => soon(gymKnowsMember));
   void import('@react-native-community/netinfo')
     .then((m) => {
       let reachable = false;

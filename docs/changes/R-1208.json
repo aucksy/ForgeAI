@@ -92,7 +92,9 @@
   "apps/mobile/src/app/session/active.tsx",
   "apps/mobile/src/backup/backupCoverage.ts",
   "apps/mobile/test/shop/gymReminders.test.ts",
-  "apps/mobile/test/shop/offerActions.test.ts"
+  "apps/mobile/test/shop/offerActions.test.ts",
+  "apps/mobile/src/shop/membershipKept.ts",
+  "apps/mobile/test/shop/deskAskFront.test.ts"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",

@@ -71,7 +71,7 @@ import { backPressAction, backStepOf, verifyPageGym, verifyPageMoves } from '@/s
 import type { MembershipAnswer } from '@/shop/membership';
 import { DESK_ASK_FRONT_EVERY_MS, deskAskFrontOnce, resetDeskAskFrontForTests } from '@/shop/deskAskFront';
 import { forgetJoinedHeld, GYM_HELD_KEY, noteInGym, readSavedHeld, useGymFirst } from '@/onboarding/gymFirstApi';
-import { deskAddedHer, keepMembership, readKeptMembership } from '@/shop/membershipKept';
+import { deskAddedHer, keepMembership, onGymKnowsMember, readKeptMembership } from '@/shop/membershipKept';
 import { resetVerifiedNoteForTests, showVerifiedNote, useVerifiedNote } from '@/shop/verifiedNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -144,6 +144,18 @@ describe('the card follows the kept answer (keepMembership)', () => {
     expect(card).toContain('void keepMembership(link.memberId, answer, { quiet: true, stillMine })');
     expect(card).toContain('void keepMembership(link.memberId, qaAnswer, { quiet: true, stillMine })');
     expect(card).not.toMatch(/keepMembership\(link\.memberId, (answer|qaAnswer)\)/);
+  });
+  it('R-1208: the gym knows her for the first time = told once, also with quiet; a "not on the list" tells nothing', async () => {
+    let told = 0;
+    onGymKnowsMember(() => void (told += 1));
+    await keepMembership('m-1', NOT_ON_LIST);
+    expect(told).toBe(0);
+    await keepMembership('m-1', MEMBER, { quiet: true });
+    await keepMembership('m-1', MEMBER);
+    expect(told).toBe(1);
+    // A new join: another member id, nothing kept for it.
+    await keepMembership('m-2', MEMBER);
+    expect(told).toBe(2);
   });
   it('no card when nothing was asked of the desk, or the new answer is not a membership', async () => {
     expect(deskAddedHer(null, MEMBER)).toBe(false);
