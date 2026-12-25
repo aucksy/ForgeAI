@@ -189,3 +189,6 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - 25 Dec 2026, R-1207: when a member owes on more than one plan, the answer card has one payment button for each plan, and the
   panel puts the money on that plan by itself. The request names the plan. The AI's tools, the credits and what goes to the AI
   are otherwise the same.
+- 25 Dec 2026, R-1154: when a member turns off "Suggest my next weight and reps", get_todays_workout gives each exercise as
+  "suggestions are off in Settings: 3 sets · 8–12 reps" with the action "none" and no reason, and the coach's card shows
+  only the sets and the range. With the switch on (the default) nothing changes. No new data goes to any AI.
