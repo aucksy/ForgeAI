@@ -152,8 +152,14 @@ test('saving fails', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const m = email();
-    const silent = { prepare: () => ({ bind: () => ({ run: () => new Promise(() => {}), first: () => new Promise(() => {}) }) }) };
+    let asked;
+    const waits = new Promise((r) => { asked = r; });
+    const never = () => { asked(); return new Promise(() => {}); };
+    const silent = { prepare: () => ({ bind: () => ({ run: never, first: never }) }) };
     const going = run(silent, m);
+    // The 5 seconds start when the database is asked. Before that the Worker makes the key of the email on another
+    // thread, and on a busy machine that takes longer than any number of turns here (TF-406).
+    await waits;
     for (let i = 0; i < 20; i += 1) await new Promise((r) => setImmediate(r));
     mock.timers.tick(4999);
     for (let i = 0; i < 20; i += 1) await new Promise((r) => setImmediate(r));
