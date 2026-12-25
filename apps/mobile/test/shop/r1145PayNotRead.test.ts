@@ -3,6 +3,8 @@
  * ('missed': what shows stays) apart from payments that are off (null: hidden), and `apiPayShop` says why "Pay for this
  * order" did not start. The other calls keep the null of today. The web server is a stand-in: `answer` is its next one.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ why: 'noAnswer' as 'offline' | 'noAnswer', asked: 0 }));
@@ -69,6 +71,12 @@ describe('the fees and order payments of a member', () => {
 });
 
 describe('Pay for this order', () => {
+  it('the button starts the payment, and an answer with a problem keeps the button there', () => {
+    const src = readFileSync(join(__dirname, '../../src/shop/PayPanel.tsx'), 'utf8');
+    expect(src).toMatch(/problem === 'offline' \? W\.orderOffline : W\.orderNoAnswer/);
+    expect(src).toMatch(/onPress=\{\(\) => void start\(\)\} testID="pay-panel-order-pay"/);
+  });
+
   it('an answer gives the payment', async () => {
     answer = json(200, { on: true, request: row });
     expect(await apiPayShop(KEY, 'o-1')).toMatchObject({ id: 'pr_1', status: 'open' });
