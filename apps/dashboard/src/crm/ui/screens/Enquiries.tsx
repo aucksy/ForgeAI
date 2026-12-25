@@ -69,7 +69,7 @@ import { whatsAppHref } from '../../shop/invite';
 import type { Enquiry, Member } from '../../types';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { closeJoinPays, DeclineFlow, RequestSheet } from '../forms/MemberSheet';
-import { DECLINE_WORDS, declinedOf, firstName, moneyToGiveBack, reopenPatch } from '../../logic/decline';
+import { DECLINE_WORDS, declinedOf, firstName, isAlreadyDone, moneyToGiveBack, reopenPatch } from '../../logic/decline';
 import { hasRealName, numberOnList, ONE_FORM_WORDS } from '../../logic/oneForm';
 import {
   Button,
@@ -1095,7 +1095,23 @@ function QuickPicks({ today, value, onPick }: { today: string; value: string; on
 
 // ---------------------------------------------------------------- follow-up date
 
-function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: Enquiry; afterContact?: boolean; onClose: () => void }) {
+/** `note`: one more sentence; `onSaved`: the day that was saved (F592, "Call later" on Today). */
+export function FollowUpSheet({
+  enquiry,
+  afterContact = false,
+  note,
+  onSaved,
+  onlyIfOpen = false,
+  onClose,
+}: {
+  enquiry: Enquiry;
+  afterContact?: boolean;
+  note?: string;
+  onSaved?: (date: string) => void;
+  /** Refused when another desk answered the request meanwhile. */
+  onlyIfOpen?: boolean;
+  onClose: () => void;
+}) {
   const { today, updateEnquiry } = useCrm();
   // After a call the box starts empty: today's date would change nothing.
   const [custom, setCustom] = useState(!afterContact && enquiry.followUpOn && enquiry.followUpOn >= today ? enquiry.followUpOn : '');
@@ -1116,11 +1132,12 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
     setError(null);
     setEarlier(false);
     try {
-      await updateEnquiry(enquiry.id, { followUpOn: date });
+      await updateEnquiry(enquiry.id, { followUpOn: date, ...(onlyIfOpen ? { onlyIfOpen } : {}) });
+      onSaved?.(date);
       onClose();
     } catch (e) {
       if (e instanceof Error && e.message === LATE_SAVE_WORDS) setEarlier(true);
-      else setError(e instanceof Error ? e.message : 'Could not save that.');
+      else setError(isAlreadyDone(e) ? t(DECLINE_WORDS.already) : e instanceof Error ? e.message : 'Could not save that.');
     } finally {
       setSaving(false);
     }
@@ -1148,6 +1165,7 @@ function FollowUpSheet({ enquiry, afterContact = false, onClose }: { enquiry: En
               { name: enquiry.name },
             )
           : t('Tap a day to save it, or pick a date and tap “Save date”.')}
+        {note ? ` ${note}` : null}
       </p>
       {/* An earlier change went through and this one was stopped: not a fault of the date box. */}
       {earlier && (

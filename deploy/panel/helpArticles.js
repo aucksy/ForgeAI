@@ -338,7 +338,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'New people can ask to become members with no app. Open Settings, then "Invite members", and under "Your gym’s join link" tap "Send join link on WhatsApp", copy the link, or download the join poster. ' +
       'They type their name, verify their number with one WhatsApp message, pick one of your plans and a start day. They pay at the desk. ' +
-      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
+      'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline". To call them another day, tap "Call later".',
   },
   {
     // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).

@@ -28,6 +28,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
+import { canOpen } from '../auth/permissions';
 import { alertAge, alertNotice, alertShown, alertsFor, freshAlerts, latestAlerts, latestTitle, type GymAlert, type GymAlertKind } from '../logic/gymAlerts';
 import { alertState as handledState, handledHow, type AlertFacts, type AlertState as HandledState, type CountRead, type Read, type RequestFact } from '../logic/alertHandled';
 import { alertFactsVersion, markInfoShown, questionsFor, seenInfoFor, setTodayVisit, subscribeAlertFacts, talkFor } from '../shop/alertFacts';
@@ -41,6 +42,8 @@ import {
   arrivalLine,
   countIds,
   itemKeys,
+  callLine,
+  callsToday,
   joinsToReviewIds,
   needsItems,
   needsLines,
@@ -634,7 +637,9 @@ function alertState(): AlertState {
 /** The list at the top of Today. Hidden when nothing waits. */
 export function NeedsYouCard() {
   const { items, planRows, devices, elsewhere, readSettings } = useNeedsYou();
-  const gymName = useCrm().snapshot.gym.name;
+  const { snapshot, today } = useCrm();
+  const gymName = snapshot.gym.name;
+  const role = useRole();
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -646,7 +651,9 @@ export function NeedsYouCard() {
   const [lostOn, setLostOn] = useState(false);
   // R-1207: a new request came, but the browser played no sound: nobody has tapped on this page yet.
   const soundBlocked = useSyncExternalStore(alertSound.subscribe, alertSound.blocked, () => false);
-  const lines = needsLines(items, planRows ?? []);
+  // F592: the people to call today, as the last line. Only a line: it is not in the bell's count and never rings.
+  const calls = canOpen(role, '/enquiries') ? callLine(callsToday(snapshot.enquiries, today)) : null;
+  const lines = [...needsLines(items, planRows ?? []), ...(calls ? [calls] : [])];
   // R-1200: no phone or computer of the gym gets alerts.
   const nobody = devices === 0;
   // E23: the line shows even when nothing else waits.

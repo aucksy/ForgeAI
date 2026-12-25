@@ -17,6 +17,7 @@ import {
   addDeskPerson,
   addMember,
   addPlan,
+  clockTo,
   fixClock,
   openApp,
   secondPhone,
@@ -761,6 +762,73 @@ test.describe('who opened WhatsApp', () => {
     await list.getByRole('button', { name: 'Back', exact: true }).click();
     await see(list.getByText('1 of 3: Dev Mehta · done', { exact: true }));
     await expect(mark(list)).toHaveText(/^Ramesh Sharma opened WhatsApp with “Plan ending” \(today, 10:\d\d am\)$/);
+  });
+
+  // F592 (openspec today-rows-end): the reminder counts down, and people already written to stand last.
+  const PLAN_ENDS = ['919876543203', '919876543204', '919876543205']; // Dev, Kabir, Meera: "Talk to these members"
+  const order = (page, phones) =>
+    main(page).getByTestId('today-message').evaluateAll((all, mine) => all.map((a) => a.href.split('/').pop()).filter((p) => mine.includes(p)), phones);
+  const ID = { 919876543203: 'dev', 919876543204: 'kabir', 919876543205: 'meera' };
+  const wrote = (marks, memberId, kind, ago) => marks.list.push({ memberId, kind, at: NOW.getTime() - ago, byName: DESK.name, once: `${memberId}-${kind}-${ago}` });
+
+  test('F592: "Messages to send" counts who is left, and the people written to stand last', async ({ page }) => {
+    const { server, marks, asha } = await talkGym(page);
+    await today(page, marks);
+    await see(main(page).getByText('3 plans end in the next 7 days', { exact: true }));
+    const first = await order(page, PLAN_ENDS);
+    expect([...first].sort()).toEqual(PLAN_ENDS);
+    const habit = [PHONES[ASHA], PHONES[RAVI]];
+    const [quiet] = await order(page, habit);
+
+    // Yesterday: a reminder for the first one, a notice to the whole gym for the second, a chat with one who stopped coming.
+    wrote(marks, ID[first[0]], 'ending', 24 * 60 * MINUTE);
+    wrote(marks, ID[first[1]], 'other', 24 * 60 * MINUTE);
+    wrote(marks, quiet === PHONES[ASHA] ? asha : 'ravi', 'other', 24 * 60 * MINUTE);
+    await today(page, marks);
+    await see(main(page).getByText('2 more members to remind before their plan ends', { exact: true }), { timeout: 15_000 });
+    await expect.poll(() => order(page, PLAN_ENDS)).toEqual([first[2], first[0], first[1]]);
+    expect(await order(page, habit)).toEqual(habit[0] === quiet ? [habit[1], habit[0]] : habit);
+    await shot(page, 'phone-f592-left');
+
+    // A tap moves no row under the finger; the new order comes with a later reading, when nobody touches the page.
+    await opensWhatsApp(page, main(page).locator(`a[data-testid="today-message"][href="https://wa.me/${first[2]}"]`).first());
+    await expect.poll(() => marks.list.length).toBe(4);
+    await settle(page);
+    expect(await order(page, PLAN_ENDS)).toEqual([first[2], first[0], first[1]]);
+    await wait(page, 5 * MINUTE + 1_000);
+    await expect.poll(() => order(page, PLAN_ENDS), { timeout: 15_000 }).toEqual(first); // all three are written to
+
+    // One is left and has no full mobile number: WhatsApp cannot reach them, so the line goes away.
+    wrote(marks, 'dev', 'ending', 0);
+    wrote(marks, 'kabir', 'ending', 0);
+    marks.list = marks.list.filter((m) => m.kind === 'ending' && m.memberId !== 'meera');
+    const meera = server.records.get('member:meera').d;
+    put(server, 'member', 'meera', { ...meera, phone: '' });
+    await today(page, marks);
+    await expect(main(page).getByText(/before their plan ends|in the next 7 days/)).toHaveCount(0, { timeout: 15_000 });
+    // After 3 days they all count again, for a plan that still ends.
+    await clockTo(page, '2026-10-20T10:30:00+05:30');
+    await see(main(page).getByText('3 plans end in the next 7 days', { exact: true }), { timeout: 15_000 });
+  });
+
+  test('F592: notes that come late move no row after the desk touched the page', async ({ page }) => {
+    const { marks } = await talkGym(page);
+    await today(page, marks);
+    const first = await order(page, PLAN_ENDS);
+    wrote(marks, ID[first[0]], 'other', 60 * MINUTE);
+    let go = () => undefined;
+    const gate = new Promise((r) => (go = r));
+    await page.route(/\/rest\/v1\/rpc\/desk_message_marks/, async (route) => {
+      await gate;
+      return route.fallback();
+    });
+    await page.reload();
+    await see(rowOf(page, ASHA), { timeout: 15_000 });
+    await page.mouse.move(180, 400);
+    await page.mouse.wheel(0, 200);
+    go();
+    await see(main(page).getByTestId('messaged-mark').first(), { timeout: 15_000 });
+    expect(await order(page, PLAN_ENDS)).toEqual(first);
   });
 
   test('a server without the functions: no line, no error, and WhatsApp opens', async ({ page }) => {

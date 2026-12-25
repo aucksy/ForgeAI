@@ -1158,6 +1158,22 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // F592 (today-rows-end, 25 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy with it. Words: member-words.
+    id: 'pending-today-rows-end',
+    lines: [
+      {
+        text: 'On Today, a person under “Joined online” now has “Call later” and “Decline”. With “Call later” you pick a day, and the person is back on Today on that day.',
+      },
+      {
+        text: '“Needs you” on Today now tells you how many people to call today. Tap the line to see them.',
+        go: { label: 'Open Enquiries', path: '/enquiries' },
+      },
+      {
+        text: '“Messages to send” now counts only the members you have not sent that message to yet. In “Talk to these members”, people you wrote to in the last 3 days stand at the end.',
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

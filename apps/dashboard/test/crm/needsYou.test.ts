@@ -1,7 +1,8 @@
 /** R-319 item 8a: "Needs you" on the gym admin panel (logic/needsYou.ts). */
 import { describe, expect, it } from 'vitest';
 
-import { arrivalLine, countIds, itemKeys, needsItems, needsLines, newArrivals, NEEDS_WORDS, titleWithCount } from '../../src/crm/logic/needsYou';
+import { arrivalLine, callLine, callsToday, countIds, itemKeys, needsItems, needsLines, newArrivals, NEEDS_WORDS, titleWithCount } from '../../src/crm/logic/needsYou';
+import type { Enquiry } from '../../src/crm/types';
 
 describe('Needs you', () => {
   const items = needsItems({ planRequests: ['p1', 'p2'], phoneLinks: ['l1'], shopOrders: ['o1'] });
@@ -85,6 +86,23 @@ describe('Needs you', () => {
     expect(newArrivals(before, now)).toEqual([{ kind: 'shop-order', id: 'o2' }]);
     expect(arrivalLine([{ kind: 'shop-order', id: 'o2' }])).toBe('A new shop order came in.');
     expect(arrivalLine(now)).toMatch(/^4 new things need you/);
+  });
+
+  // F592: the people to call today: only a line, never an item, so it is in no count and never rings.
+  it('people to call today: due today or late, open, with a number, and without the requests that have their own line', () => {
+    const today = '2026-12-25';
+    const e = (id: string, over: Record<string, unknown> = {}) => ({ id, name: id, phone: '+919000077001', status: 'open', followUpOn: today, ...over }) as unknown as Enquiry;
+    const join = { v: 1, name: 'Neha', gender: 'female', planId: 'p', planName: 'Monthly', durationUnit: 'month', durationCount: 1, priceP: 1, joiningFeeP: 0, totalP: 1, startsOn: today, pay: 'desk', paid: false, phoneChecked: true, lang: 'en', consents: { adultAt: 1, healthAt: 1, wording: 'x' }, at: 1 };
+    const list = [
+      e('due'), e('late', { followUpOn: '2026-12-01' }),
+      e('later', { followUpOn: '2026-12-26' }), e('no-day', { followUpOn: null }), e('joined', { status: 'joined' }), e('lost', { status: 'lost' }),
+      e('no-number', { phone: '' }), e('join', { selfJoin: join }), e('ask', { deskAsk: { at: 1 } }),
+    ];
+    expect(callsToday(list, today)).toBe(2);
+    expect(callsToday(null, today)).toBe(0);
+    expect(callLine(0)).toBeNull();
+    expect(callLine(1)).toEqual({ kind: 'call-today', count: 1, text: '1 person to call today', to: '/enquiries', one: null });
+    expect(callLine(2)!.text).toBe('2 people to call today');
   });
 
   it('plain words', () => {
