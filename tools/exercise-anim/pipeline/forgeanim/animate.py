@@ -137,6 +137,10 @@ class Clip:
                     # one dumbbell per hand that LEADS it (25 Dec 2026, curls): "db_L", "db_R" (one alone = the other hand is
                     # empty); its way and the turn of the palm stand in the pose, see arc.py
                     self.lever = p; self.lever_ob = self.props[name]; self.hand_obs = {**getattr(self, "hand_obs", {}), name[-1]: self.props[name]}
+            elif p["type"] == "goblet":
+                # one dumbbell that stands upright at the chest, both hands under its top plate (26 Dec 2026, goblet squat); "carry" as a bar on the back,
+                # "tilt" = degrees it leans against the trunk, "hold" = the left palm's place seen from its middle (x out, y back, z up along the handle)
+                self.props[name] = P.dumbbell("FA_" + name); self.lever = p; self.lever_ob = self.props[name]
             elif p["type"] == "ez_bar":
                 # "bar": {"type": "ez_bar", "plates": [0.2]}: hands on the angled grips (props.EZ_GRIPS) (13 Nov 2026)
                 kw = {k: (tuple(v) if isinstance(v, list) else v) for k, v in p.items() if k in ("plates", "plate_t", "sleeve")}
@@ -356,6 +360,8 @@ class Clip:
         for s in R.SIDES:
             hip = loc + rot @ (self.rig.data.bones[f"upperleg01.{s}"].head_local - self.rest_root.translation)
             knees[s] = list(hip + Vector((math.sin(a) * (1 if s == "L" else -1), -math.cos(a), 0)))
+        if self.lever["type"] == "goblet":
+            self.goblet_rot = rot @ Matrix.Rotation(math.radians(self.lever.get("tilt", 0)), 3, "X")
         return {**pose, "root": {**root, "loc": list(loc)}, "lever": {**pose["lever"], "at": list(loc + at)}, "knees": knees}
 
     def hinge(self, pose):
@@ -410,6 +416,8 @@ class Clip:
                 self.place_rope(pose, T)
             elif self.lever["type"] == "ez_curl":
                 self.place_ez(pose, T)
+            elif self.lever["type"] == "goblet":   # the handle (the prop's X) stands up
+                self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])) @ (self.goblet_rot @ Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0)))).to_4x4(); R.update()
             elif "at" in pose["lever"]:
                 self.lever_ob.matrix_world = Matrix.Translation(Vector(pose["lever"]["at"])); R.update()
             else:
@@ -504,6 +512,8 @@ class Clip:
             return self.hand_goal[s]
         if self.lever["type"] == "rope":
             return self.lever_ob.matrix_world @ Vector((self.lever_now["grip_x"] * (1 if s == "L" else -1), 0, 0))
+        if self.lever["type"] == "goblet":
+            x, y, z = self.lever["hold"]; return self.lever_ob.matrix_world.translation + self.goblet_rot @ Vector((x if s == "L" else -x, y, z))
         if self.lever.get("lead"):
             return self.lever_ob.matrix_world @ Vector((self.lever["grip_x"] * (1 if s == "L" else -1), 0, 0))
         gx = self.lever["grip_x"]; y, z = self.lever["grip"]
@@ -1072,7 +1082,9 @@ class Clip:
             flex = self._level_flex(s, wr, el, flex)
         elif flex:
             place(-self.Gphi[s], tilt)   # the flex axis is read from the hand's bones: put them on this frame first
-        place(-self.Gphi[s], tilt, math.radians(flex))
+        # hand field "cock" (26 Dec 2026): degrees the hand is turned about its grip line off the straight wrist, + = bent back (goblet, front rack)
+        cock = math.radians(h.get("cock", 0)) * (1 if s == "L" else -1)
+        place(-self.Gphi[s] + cock, tilt, math.radians(flex))
         self._flex_used[s] = round(flex, 1)
         # forearm pronation lives in the forearm (radius over ulna), not the wrist joint: hand most of the wrist's
         # spin to the forearm twist bone so the skin twists along the forearm instead of snapping at the wrist

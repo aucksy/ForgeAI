@@ -177,6 +177,37 @@ def carry_checks(rows, start, end):
             ("way of the bar (m)", way, way > .4)]
 
 
+# ---- squats that hold the weight in FRONT (26 Dec 2026): it is a fixed point of the trunk, like the bar on the back. Limits from coaching knowledge, set before measuring:
+# trunk = weight against the chest or shoulders (m); foot = weight against the middle of the foot (m, - = in front): a front bar stands over it, a dumbbell at the chest hangs in
+# front of it because half the dumbbell and the chest lie between; hip = hip joint under the knee joint at the bottom (m); lean = trunk at the bottom (deg), more upright than with the bar on the back
+SQUATS = {"goblet": dict(trunk=(-.006, .004), foot=(-.20, -.04), wrist=65, hip=(.01, .07), lean=(12, 34)), "front": dict(trunk=(-.006, .002), foot=(-.005, .005), wrist=42, hip=(.01, .07), lean=(12, 36))}
+
+
+def goblet_frame(P, part, fingers, M):
+    """One dumbbell that stands upright at the chest, both hands under its top plate. M = its matrix"""
+    d = weight(P, np.asarray(M, float)); r = {"bar_" + k: float(d[part[k]].min()) for k in ("trunk", "head", "arm", "leg")}; f = {k: float(d[i].min()) for k, i in fingers.items()}
+    r["finger_gap"] = max(f.values()); r["loose"] = max(f, key=f.get); r["finger_in"] = -min(float(d[part["hand"]].min()), min(f.values())); return r
+
+
+def squat_checks(rows, start, end, jump, up, down, move):
+    """(name, value, good); numbers from goblet_frame or frame, carry_frame, trunk_lean and the arm sets. start = standing, end = bottom"""
+    mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); two = lambda k: (round(mn(k), 4), round(mx(k), 4)); Q = SQUATS[move]; Z = rows[end]
+    way = rows[start]["bar"][2] - Z["bar"][2]; bent = [r for r in rows if r["hip_under_knee"] > -.35]; low = max(r["hip_under_knee"] for r in rows) - Z["hip_under_knee"]; y = [r["bar"][1] for r in rows]
+    return [("weight on the chest or shoulders, least / most on any frame (m)", two("bar_trunk"), Q["trunk"][0] < mn("bar_trunk") and mx("bar_trunk") < Q["trunk"][1]), ("weight to the neck and head, nearest (m)", mn("bar_head"), mn("bar_head") > .015),
+            ("weight to the arms, nearest (m)", mn("bar_arm"), mn("bar_arm") > .002), ("weight to the legs, nearest (m)", mn("bar_leg"), mn("bar_leg") > .01),
+            ("weight against the middle of the foot, - = in front, least / most (m)", two("bar_foot"), Q["foot"][0] < mn("bar_foot") and mx("bar_foot") < Q["foot"][1]), ("weight goes straight up and down, forward and back in all (m)", max(y) - min(y), max(y) - min(y) < .005), ("way of the weight (m)", way, way > .4),
+            ("hip joint under the knee joint at the bottom (m)", Z["hip_under_knee"], Q["hip"][0] < Z["hip_under_knee"] < Q["hip"][1]), ("deepest point is in the stop at the bottom (m deeper)", low, low < .001),
+            ("trunk at the bottom, lean (deg)", Z["lean"], Q["lean"][0] < Z["lean"] < Q["lean"][1]), ("trunk standing, off upright (deg)", rows[start]["lean"], -4 < rows[start]["lean"] < 10), ("knees off the toe line while bent, worst (deg)", max(abs(r["knee_out"]) for r in bent), max(abs(r["knee_out"]) for r in bent) < 8),
+            ("calf and thigh pressed together, deepest (m)", mn("calf_thigh"), mn("calf_thigh") > -.050), ("belly and thigh pressed together, deepest (m)", mn("belly_thigh"), mn("belly_thigh") > -.065),
+            ("arm pressed into the trunk, deepest (m)", mn("arm_trunk"), mn("arm_trunk") > -.012), ("forearm pressed into the upper arm, deepest (m)", mn("fore_upper"), mn("fore_upper") > -.030), ("arms and hands to the legs, nearest (m)", mn("arm_leg"), mn("arm_leg") > .004),
+            ("skin of the heel to the floor, least / most (m)", two("heel"), -.004 < mn("heel") and mx("heel") < .002), ("skin of the ball of the foot to the floor, least / most (m)", two("ball"), -.004 < mn("ball") and mx("ball") < .002),
+            ("no jump: a skin point's step changes from frame to frame at most (m)", jump, jump < .012), ("lowering is slower than the lift (s)", (up, down), down > up * 1.2)]
+
+
+def trunk_lean(low, neck):
+    d = np.asarray(neck, float) - np.asarray(low, float); return float(np.degrees(np.arctan2(-d[1], d[2])))
+
+
 # ---- standing curls: a bar or two dumbbells swing round the elbows (25 Dec 2026) ----
 
 DUMBBELL = ((0., .080, .0165), (.070, .082, .026), (.082, .112, .088), (.114, .138, .074), (.138, .162, .030))   # props.dumbbell: from, to (off the middle), radius

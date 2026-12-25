@@ -70,9 +70,10 @@ hair = ch.get("hair"); deg = math.degrees
 if CARRY or CURL:
     rest = np.array([tuple(p) for p in character.rest_positions(body)])
     FACES = np.array([tuple(p.vertices) for p in body.data.polygons if len(p.vertices) == 4]); FOOT = np.where(sw("foot", "toe") & (rest[:, 0] > 0))[0]
+SQUAT = MOVE in BG.SQUATS; GOB = bar["type"] == "goblet"   # the weight in front: goblet and front squat
 if CARRY or HINGE or LEGS:
     FOLDS = BG.folds(rest, FACES, top)
-if CURL:
+if CURL or SQUAT:
     SETS = {s: BG.arm_sets(rest, FACES, top, s) for s in R.SIDES}; HF = {s: {k: v for k, v in fingers.items() if k.endswith(s)} for s in R.SIDES}
 
 
@@ -137,7 +138,12 @@ for f in range(n):
             ev = ch["shorts"].evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); H = np.array([tuple(ev.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear()
             g_["cloth"] = float(min(BG.weight(H, m).min() for m in WM.values())) if DB else float(BG.handle_gap(H, c, bar).min() if CABLE or LEGS or EZ else BG.shaft(H, c, bar.get("shaft_r", .014)).min())
     else:
-        g_ = BG.frame(P, part, fingers, c, bar, pads, solids)
+        g_ = BG.goblet_frame(P, part, fingers, np.array(M)) if GOB else BG.frame(P, part, fingers, c, bar, pads, solids)
+        if SQUAT:
+            N_ = BG.normals(P, FACES); g_.update({k: min(BG.small_gap(P, N_, *v[k]) for v in SETS.values()) for k in ("arm_trunk", "fore_upper")}); g_["arm_leg"] = BG.arm_leg(P, FACES, part["arm"] | part["hand"], part["leg"]); g_["lean"] = BG.trunk_lean(W("spine05"), W("neck01"))
+            if before is not None:
+                jump = max(jump, float(np.linalg.norm(P - 2 * last + before, axis=1)[code >= 0].max()))
+            before = last if last is not None else None
         if CARRY:
             g_.update(BG.carry_frame(P, FACES, FOOT, FOLDS, c, W("upperleg01.L"), W("lowerleg01.L"), W("foot.L"), spec["defaults"]["feet"]["L"]["rot"][2]))
     r = {"f": f, **g_, "bar": [round(v, 4) for v in c], "level": round(deg(M.to_3x3().col[0].angle(Vector((1, 0, 0)))), 2)}
@@ -149,6 +155,8 @@ for f in range(n):
             gl = Vector(BG.arc.grip_line(bar, s)); r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         if DB:   # a dumbbell's handle turns with the hand
             hx = clip.hand_obs[s].matrix_world.to_3x3().col[0] if s in clip.hand_obs else ax; r["axis_" + s] = deg(min(ax.angle(hx), ax.angle(-hx)))
+        if GOB:   # the line across the open hand, as the recipe gives it in the trunk's frame
+            gl = A.torso_frame(rig).to_3x3() @ Vector(spec["defaults"]["hands"]["L"]["axis"]); gl.x *= 1 if s == "L" else -1; r["axis_" + s] = deg(min(ax.angle(gl), ax.angle(-gl)))
         r["elbow_" + s] = deg((E - S).angle(Wr - E)); r["wrist_" + s] = deg(clip._wrist_off_rest(s)); r["fore_" + s] = deg(math.acos(min(1, abs(fo.z))))
         r["side_" + s] = deg((E - S).angle(-A.torso_frame(rig).to_3x3().col[2])); r["twist_" + s] = twist(s); r["ankle_" + s] = [round(v, 4) for v in (W(f"foot.{s}") if not LEGS else W(f"foot.{s}") - ctl[f"foot.{s}"].matrix_world.translation)]   # a leg machine: how far the foot misses its moving place
     if hair is not None and pads and f in at.values():
@@ -173,6 +181,9 @@ CHECKS = [("hands on the bar, worst (m)", both("hand"), both("hand") < .004), ("
           ("bar off level, worst (deg)", mx("level"), mx("level") < .1), ("bar path off its straight line (m)", off, off < .002)]
 if LAT:
     CHECKS += BG.lat_checks(rows, at["start"], at["end"])
+elif SQUAT:
+    tm = {p1: round(t1 - t0, 3) for (t0, p0, *_), (t1, p1, *_) in zip(keys, keys[1:]) if p0 != p1}
+    CHECKS = [CHECKS[i] for i in ((0, 1, 2, 3, 5) if GOB else range(6))] + BG.squat_checks(rows, 0, curl_at["end"], jump, tm["start"], tm["end"], MOVE)
 elif CARRY:
     CHECKS += BG.carry_checks(rows, at["start"], at["end"])
 elif CURL:
@@ -200,7 +211,7 @@ if pads:
 if ch.get("shoes") is not None and MOVE not in BG.EXTENSIONS and not HANGING:
     CHECKS.append(("soles to the floor or foot plate (m)", (round(mn("sole"), 4), round(mx("sole"), 4)), abs(mn("sole")) < .004 and abs(mx("sole")) < .004))
 CHECKS += [("feet move (m)", drift, drift < .002), ("elbow bend, least / most (deg)", (round(mn("elbow_L"), 1), round(mx("elbow_L"), 1)), mn("elbow_L") > 4),
-           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (42 if CARRY else 25)), *([] if CURL else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
+           ("wrist off straight, worst (deg)", both("wrist"), both("wrist") < (BG.SQUATS[MOVE]["wrist"] if SQUAT else 42 if CARRY else 25)), *([] if CURL or SQUAT else [(f"forearm off upright in pose {t} (deg)", max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]), max(rows[at[t]]["fore_L"], rows[at[t]]["fore_R"]) < (46 if LAT or CARRY else 8))]),
            ("upper-arm twist, biggest step (deg)", max(step("twist_L"), step("twist_R")), max(step("twist_L"), step("twist_R")) < 8), ("last frame vs first, furthest skin point (m)", seam, seam < .001)]
 for nm, val, good in CHECKS:
     print("CHECK", "PASS" if good else "FAIL", nm, "=", round(val, 5) if isinstance(val, float) else val)
