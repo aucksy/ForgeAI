@@ -75,7 +75,7 @@ A kg challenge SHALL use the same days as the list. A kept result SHALL NOT chan
 - **THEN** the member still reads that they hit the goal, the gym still sees 12,000 kg in the winners and in "Copy this list", and the line that says what counts is not in the challenge
 
 ### Requirement: The list says what counts
-The "Kg lifted" list SHALL show: "Your kg here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0 kg." A kg challenge that still runs SHALL show the same line, and then the list SHALL NOT repeat it.
+The "Kg lifted" list SHALL show: "Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0." A kg challenge that still runs SHALL show the same line, and then the list SHALL NOT repeat it.
 
 #### Scenario: A member opens "Kg lifted"
 - **WHEN** a member taps "Kg lifted"

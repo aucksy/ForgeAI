@@ -129,4 +129,23 @@ describe('the leaderboard shows the kg you lift', () => {
     const { getLiftedTotalsBetween } = await import('@/tracker/services/volumeService');
     expect(await getLiftedTotalsBetween(ago(30), ago(0))).toEqual([]);
   });
+
+  it('(e) one side at a time counts both sides, and a corrected set counts with its new numbers', async () => {
+    const id = await log([{ key: 'cable_woodchop', w: 15, r: 10 }], 2);
+    expect(await board()).toEqual([{ d: ago(2), w: 1, kg: 900 }]);
+    const first = db.all<{ id: string }>('SELECT id FROM set_entries WHERE session_id = ? ORDER BY set_number LIMIT 1', [id])[0]!.id;
+    db.raw.run('UPDATE set_entries SET weight_kg = 20 WHERE id = ?', [first]);
+    expect(await board()).toEqual([{ d: ago(2), w: 1, kg: 1000 }]);
+  });
+
+  it('(f) the member changed how the dumbbells count: the old day keeps its kg, the next day counts one time', async () => {
+    await log([{ key: 'dumbbell_curl', w: 10, r: 10 }], 3);
+    const { setExerciseLoadMode } = await import('@/tracker/db/exerciseInfo');
+    await setExerciseLoadMode(db.all<{ id: string }>("SELECT id FROM exercises WHERE catalog_key = 'dumbbell_curl'")[0]!.id, 'one');
+    await log([{ key: 'dumbbell_curl', w: 10, r: 10 }], 2);
+    expect(await board()).toEqual([
+      { d: ago(3), w: 1, kg: 600 },
+      { d: ago(2), w: 1, kg: 300 },
+    ]);
+  });
 });

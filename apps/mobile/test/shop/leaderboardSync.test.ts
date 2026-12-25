@@ -8,6 +8,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem
 
 let answer: unknown = null;
 let calls = 0;
+let totalsFail = false;
 const pushed: unknown[] = [];
 vi.mock('@/shop/gymApi', () => ({
   apiBoard: async () => {
@@ -22,7 +23,10 @@ vi.mock('@/shop/gymApi', () => ({
 }));
 // R-1157: the leaderboard shows the kg you lift, so the day totals come from getLiftedTotalsBetween only.
 vi.mock('@/tracker/services/volumeService', () => ({
-  getLiftedTotalsBetween: async (_from: string, to: string) => [{ sessionId: 's1', dateISO: to, liftedKg: 2400, sets: 9 }],
+  getLiftedTotalsBetween: async (_from: string, to: string) => {
+    if (totalsFail) throw new Error('the phone could not read the workouts');
+    return [{ sessionId: 's1', dateISO: to, liftedKg: 2400, sets: 9 }];
+  },
   getSessionTotalsBetween: async () => {
     throw new Error("the member's own totals are not for the leaderboard");
   },
@@ -105,6 +109,7 @@ describe('reading the board', () => {
 describe('sending the day totals (R-1157)', () => {
   beforeEach(() => {
     pushed.length = 0;
+    totalsFail = false;
     // The app starts on hold until it has read that the member is not under 18.
     setUnder18Hold(false);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -120,6 +125,14 @@ describe('sending the day totals (R-1157)', () => {
     useGymShop.setState({ link: LINK });
     expect(await pushBoard('workout')).toBe('sent');
     expect(pushed).toEqual([[{ d: todayISO(), w: 1, kg: 2400 }]]);
+    useGymShop.setState({ link: null });
+  });
+
+  it('the phone cannot read the workouts: nothing is sent, not 0 kg', async () => {
+    useGymShop.setState({ link: LINK });
+    totalsFail = true;
+    expect(await pushBoard('workout')).toBe('failed');
+    expect(pushed).toEqual([]);
     useGymShop.setState({ link: null });
   });
 });

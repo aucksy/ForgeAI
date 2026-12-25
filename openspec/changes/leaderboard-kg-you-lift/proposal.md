@@ -28,7 +28,7 @@ The sets behind each number are in the design.
 
 | Where | Before | After |
 |---|---|---|
-| "Kg lifted" list, under the tabs | (no line) | "Your kg here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0 kg." |
+| "Kg lifted" list, under the tabs | (no line) | "Your number here counts the weight on the bar, the dumbbells or the machine. Pull-ups and dips count only the weight you add. Assisted exercises count 0." |
 | "Kg lifted" list, member not on it | "You are not on the list yet. Log a workout to join." | "You are not on this list yet. Log a set with a weight to join." |
 | "Kg lifted" list, empty | "No workouts logged yet. Yours will show here after your next one." | "Nobody has logged a weight yet. Log a set with a weight to start this list." |
 | Panel, new challenge, goal in kg | "Total kg a member lifts in these days, counted from the app." | "Total kg that each member lifts on the days of the challenge, counted from the app. From app version 0.88.0, pull-ups and dips count only the added weight. Older versions also count body weight." |

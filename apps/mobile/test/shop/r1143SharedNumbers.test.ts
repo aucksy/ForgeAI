@@ -177,6 +177,14 @@ describe('a failed read on the phone sends nothing', () => {
     await expect(mateKg()).rejects.toThrow(/exercises could not be read/);
   });
 
+  it('the same for the trainer: the first read of the exercises (the one for the kg) fails', async () => {
+    workout(PAIR, 10);
+    expect(await weekKg()).toBe(600);
+    h.reads = 0;
+    h.failAt = 1;
+    await expect(weekKg()).rejects.toThrow(/exercises could not be read/);
+  });
+
   it('the counting cannot be read', async () => {
     workout(PAIR, 10);
     h.fail = 'counting';

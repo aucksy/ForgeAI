@@ -462,10 +462,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Run a challenge and see the leaderboard',
     text:
-      'Everyone who reaches a challenge\'s goal in time wins. In Challenges (on a phone, under More), only the owner can "Turn on" a ready-made one, "Change" its goal, days or free days, or "Turn off". ' +
-      'To make your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". Members see it within 10 minutes. ' +
-      '"Copy this list" copies the "Leaderboard · last 30 days" for WhatsApp. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app 0.88.0, pull-ups and dips count only added weight. ' +
-      'Older versions add body weight.',
+      'Everyone who reaches a challenge\'s goal wins. Only the owner can start one. Open Challenges (on a phone, under More) and tap "Turn on" on a ready-made challenge. "Change" and "Turn off" are there too. ' +
+      'For your own, tap "New challenge", set "What counts", "First day", "How many days" and the goal, and tap "Start challenge". "Copy this list" copies the winners for WhatsApp. ' +
+      'The page also shows the leaderboard. "Kg lifted" counts the weight on the bar, dumbbells or machine. From app version 0.88.0, pull-ups and dips count only added weight. Older versions also count body weight.',
     screens: ['apps/dashboard/src/crm/ui/screens/Challenges.tsx'],
   },
   {
@@ -695,10 +694,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'What your gym can see, the leaderboard, and leaving a gym',
     text:
-      'Open Profile, Settings, "Your gym". "What my gym can see" lists it all. Turn on "Show my name on my gym\'s leaderboard", or others see "A member". ' +
-      '"Let my gym mates see my workouts" and "Share my workouts with my trainers" are there. "Gym logo on my home screen" adds the icon. "Leave" leaves the gym. This phone keeps your workouts. ' +
-      'The leaderboard is in the Gym tab, "Ranking". Tap a name for shared workouts. "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
-      'From app 0.88.0, pull-ups and dips count only added weight, and assisted exercises 0. Profile adds body weight.',
+      'In Profile, tap Settings, then "Your gym". "What my gym can see" shows what it gets. You can switch there: "Show my name on my gym\'s leaderboard" (off: others see "A member"), ' +
+      '"Let my gym mates see my workouts" and "Share my workouts with my trainers". "Leave" leaves the gym. Your workouts stay on this phone. "Gym logo on my home screen" adds the gym\'s icon. ' +
+      'The leaderboard is in the Gym tab, under "Ranking". "Kg lifted" counts the weight on the bar, dumbbells or machine. ' +
+      'From app version 0.88.0, pull-ups and dips count only added weight. Profile also counts body weight.',
     screens: [
       'apps/mobile/src/app/settings/gym-sees.tsx',
       'apps/mobile/src/app/settings/gym.tsx',
