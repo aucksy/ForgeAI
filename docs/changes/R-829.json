@@ -25,7 +25,7 @@
     "FN-A5-panel-logic-2-2-01"
   ],
   "approved_by": "\"I'm good with all your recommendations for rest of the questions. Yeah, I'm good with number 3.\" (25 Dec 2026, about 09:47 IST, typed in the MAIN chat; question 4 of the report of 09:38 = A, the FITPASS to cultpass tick box). The live database step and the panel deploy wait for his evening yes.",
-  "status": "active",
+  "status": "skipped",
   "session_id": "70b71f32-174b-404f-975e-ef9fcc603b66",
   "also_sessions": [],
   "project_path": "",
@@ -182,5 +182,6 @@
       "C": 1
     }
   ],
-  "escapes": []
+  "escapes": [],
+  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }

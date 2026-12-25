@@ -7,7 +7,7 @@
     "desk-small-2"
   ],
   "approved_by": "24 Dec 2026, his yes to build the audit repairs. The panel deploy needs his own yes.",
-  "status": "active",
+  "status": "skipped",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
   "file_boundary": [
@@ -185,5 +185,6 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "skipped_by": "Owner, main chat, 25 Dec 2026, 21:06 IST: \"Yes, tonight\", to: \"May the gym panel, HQ and database file 0201 go live tonight with the 17 open points that I sent you?\" (the list named this card). Only for the gym panel and HQ of 25 Dec (c29d09e51); the open point stays work to do, and the card is open again after that deploy. Not a yes for an app release."
 }
