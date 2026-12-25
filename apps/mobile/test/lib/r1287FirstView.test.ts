@@ -153,6 +153,31 @@ describe('the rounds of a page', () => {
     expect(seen.map((s) => s.phase).filter((p) => p !== 'shown')).toEqual(['grey']);
   });
 
+  it('a kept place without an answer counts as failed at 3 seconds, and its later answer waits for the next visit', async () => {
+    const { seen, rounds } = page({ placeKeys: ['up'] });
+    rounds.visit(reads(3500, 10, 10));
+    await clock.advance(2999);
+    expect(rounds.state().answers.up).toBe('wait');
+    await clock.advance(1);
+    expect(rounds.state().answers.up).toBe('failed');
+    const before = seen.length;
+    await clock.advance(1000);
+    expect(seen.length).toBe(before);
+    expect(rounds.state().data.up).toBeUndefined();
+    rounds.visit(reads(4000, 10, 10));
+    await clock.advance(800);
+    expect(rounds.state()).toMatchObject({ data: { up: 'Push' }, answers: { up: 'ok' }, open: true });
+  });
+
+  it('"Try again" on a part that failed at 3 seconds: the answer shows at once, also a late one', async () => {
+    const { rounds } = page({ placeKeys: ['up'] });
+    rounds.visit(reads(60_000, 10, 10));
+    await clock.advance(3000);
+    rounds.reread(reads(1500, 10, 10));
+    await clock.advance(1500);
+    expect(rounds.state()).toMatchObject({ data: { up: 'Push' }, answers: { up: 'ok' } });
+  });
+
   it('waits for the guests 120 ms, or shows with them at once', async () => {
     const { rounds } = page({ guestsReady: false });
     rounds.visit(reads(10, 10, 10));

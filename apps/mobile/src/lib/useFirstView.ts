@@ -19,6 +19,8 @@ export interface FirstView<T> {
   open: boolean;
   /** Grey shapes were shown: the page fades in with FADE_MS. */
   faded: boolean;
+  /** When this visit began (Date.now), or 0 before the first one. */
+  openedAt: number;
   /** After a change made on this page: the new values show at once. */
   reread: () => void;
 }
@@ -56,5 +58,5 @@ export function useFirstView<T>(
   useEffect(() => () => rounds.current?.stop(), []);
 
   const reread = useCallback(() => rounds.current?.reread(latest.current), []);
-  return { ...state, reread };
+  return { ...state, openedAt: rounds.current?.openedAt() ?? 0, reread };
 }

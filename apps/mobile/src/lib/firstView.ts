@@ -121,6 +121,8 @@ export interface FirstViewRounds<T> {
   reread: (reads: Reads<T>) => void;
   /** The guests (notice cards, tip) are ready, or not yet. */
   guests: (ready: boolean) => void;
+  /** When this visit began (Date.now), or 0 before the first one. */
+  openedAt: () => number;
   /** The screen closed: no answer is stored after this. */
   stop: () => void;
 }
@@ -151,6 +153,9 @@ export function firstViewRounds<T>(
   let openedAt = 0;
   let quiet: ReturnType<typeof setTimeout> | undefined;
   let grace: ReturnType<typeof setTimeout> | undefined;
+  let fail: ReturnType<typeof setTimeout> | undefined;
+  /** Kept places that counted as failed at PLACE_FAIL_MS of this visit: their later answer waits for the next one. */
+  let gaveUp = new Set<keyof T>();
   /** The answered round that waits for its guests. */
   let ready: { read: FirstRead<T>; at: number } | null = null;
   /** Late answers of parts without a kept place: they belong to the next picture. */
@@ -201,7 +206,7 @@ export function firstViewRounds<T>(
         one.answers[key] = a.ok ? 'ok' : 'failed';
         if (a.ok) one.values[key] = a.value;
         // The answer to a tap and a part with a kept place show at once; the rest waits for the next visit.
-        if (again || place.has(key)) publish(merged([one]));
+        if (again || (place.has(key) && !gaveUp.has(key))) publish(merged([one]));
         else {
           held.answers[key] = one.answers[key];
           if (a.ok) held.values[key] = a.value;
@@ -225,6 +230,17 @@ export function firstViewRounds<T>(
       openedAt = Date.now();
       if (st.open) publish({ open: false });
       clearTimeout(quiet);
+      clearTimeout(fail);
+      gaveUp = new Set();
+      if (place.size > 0) {
+        fail = setTimeout(() => {
+          gaveUp = new Set([...place].filter((k) => st.answers[k] === 'wait'));
+          if (gaveUp.size === 0) return;
+          const answers = { ...st.answers };
+          for (const k of gaveUp) answers[k] = 'failed';
+          publish({ answers });
+        }, PLACE_FAIL_MS);
+      }
       if (st.phase !== 'shown') {
         quiet = setTimeout(() => {
           if (phaseAt({ shown: st.phase === 'shown', openedAt, now: openedAt + QUIET_MS }) === 'grey') publish({ phase: 'grey', faded: true });
@@ -237,8 +253,10 @@ export function firstViewRounds<T>(
       guestsReady = r;
       drawIfMay();
     },
+    openedAt: () => openedAt,
     stop: () => {
       round++;
+      clearTimeout(fail);
       ready = null;
       clearTimeout(quiet);
       clearTimeout(grace);
