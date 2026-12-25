@@ -628,6 +628,10 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
             "parts": parts, "ios": ios_list(hits), "unmapped": sorted(f for f in hits if f not in pmap and not f.startswith(("xc-", "xj-", "ios-", "plus-", "apple-")))}
 
 
+# R-1208: parts that only take pictures for the owner. They start by name (only=<part>), never by a changed word or flow.
+BY_NAME = {"u1208d"}
+
+
 def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
     """The smallest set of parts that runs every hit flow: per flow its most specific part (the one
     running the fewest flows), chain parts with what they lean on."""
@@ -637,7 +641,7 @@ def pick_parts(hits: dict, pmap: dict[str, set[str]]) -> list[str]:
             size[p] = size.get(p, 0) + 1
     want: set[str] = set()
     for f in hits:
-        ps = pmap.get(f)
+        ps = pmap.get(f, set()) - BY_NAME
         if not ps:
             continue
         want.add(min(ps, key=lambda p: (size.get(p, 0), p)))

@@ -1,0 +1,30 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: saves the open workout and stays on the summary page. No
+# look at the page here: "Saving your gym visit..." is there for 13 seconds only. Android only.
+appId: com.mettleup.app
+---
+- runFlow: sub-uat-r439-clear.yaml
+# below: the button is the last row of the workout list
+- runFlow: sub-finish.yaml
+# in-view: the step above brought it on screen
+- tapOn:
+    text: "Finish workout"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: the app's own sheet opens over the workout
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+# in-view: only when an empty set is left in the workout
+- runFlow:
+    when:
+      visible: "Leave them out"
+    commands:
+      - tapOn:
+          text: "Leave them out"
+          waitToSettleTimeoutMs: 300
+# in-view: the foot of the sheet that is open over the workout
+- tapOn:
+    text: "Finish workout|Just finish"
+    above:
+      text: "Keep going"
+    waitToSettleTimeoutMs: 300

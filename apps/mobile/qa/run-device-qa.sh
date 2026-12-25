@@ -399,7 +399,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab u1208d"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -4243,6 +4243,47 @@ part_uf438b() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1208 (checkin-by-location, task 0.2): 17 pictures of check-in by location for the owner's yes, dark, 360 x 800 dp, text
+# size 1.0: u1208d-01 .. 17 (copied into uat-release), one flow for each group of states (u1208d-near.yaml), so a red one
+# does not stop the others; the last lines name every picture that is missing. The gym is a real test gym; the member's
+# sign-in, the spot, the answers and the phone's settings are stand-ins of the QA build. The links never ask for the
+# location, so it is allowed here. Runs alone with only=u1208d (one try).
+U1208D_PICS="01-sheet 02-could-not-find 03-saving 04-saved 05-plan-ended 06-no-internet 07-row-set-up 08-row-on 09-row-at-the-gym 10-row-not-near 11-row-not-found 12-row-off 13-row-one-time 14-row-blocked 15-row-rough 16-row-location-off 17-row-plan-ended"
+part_u1208d() {
+  local rc=0 was dpi font s missing="" QA_ONE_TRY_PART=u1208d  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  dpi=$(adb shell wm density | tr -d '\r' | sed -n 's/^Override density: //p')
+  font=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r'); case "$font" in ''|null) font=1.0 ;; esac
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  adb shell wm density 480 >/dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+  sleep 3
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop && uat_flow u1208d_join uat-rel-r917-a-welcome-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=u1208dj; then
+    adb shell cmd location set-location-enabled true >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1 || true
+    adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1 || log "U1208D: the location could not be allowed"
+    # Longitude first. The emulator repeats it to every app that asks.
+    adb emu geo fix 72.8777 19.0760 >/dev/null 2>&1 || log "U1208D: the emulator took no place"
+    # A stand-in member is signed in: a made-up Google answer leaves no account on the phone.
+    inv_open "mettleup://qa-backup?room=show"
+    for s in sheet lost far here saved ended offline off phone; do
+      uat_flow "u1208d_$s" u1208d-near.yaml -e STAGE="$s" || rc=1
+    done
+  else
+    rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "u1208d-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "u1208d-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  for s in $U1208D_PICS; do
+    [ -s "$OUT/uat-release/u1208d-$s.png" ] || missing="$missing $s"
+  done
+  if [ -n "$missing" ]; then log "U1208D MISSING PICTURES:$missing"; rc=1; else log "U1208D: all $(echo "$U1208D_PICS" | wc -w | tr -d ' ') pictures"; fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  if [ -n "$dpi" ]; then adb shell wm density "$dpi" >/dev/null 2>&1; else adb shell wm density reset >/dev/null 2>&1; fi
+  adb shell settings put system font_scale "$font" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
 # 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
 # part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
@@ -6357,7 +6398,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
+NO_RETRY="u775 u731 u1136b u_boardkg ulab1b ulab1bt ulabtab u1208d"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle); R-1136: u1136b takes a permission away; R-1157: u_boardkg logs a workout that its gym keeps
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -6497,6 +6538,7 @@ qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
 qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
+qa_runs u1208d && ! qa_runs uat && { upart u1208d part_u1208d; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

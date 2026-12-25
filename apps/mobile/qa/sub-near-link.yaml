@@ -1,0 +1,56 @@
+# Sub-flow (called with runFlow; not a part of its own), R-1208: opens LINK (mettleup://qa-plan?near..., test builds only)
+# from the tabs, waits (HERE = yes: 14 s, because near=here may need 12 s for the phone's place; no: 2 s), and answers our sheet with "Continue" when
+# this member has not answered it yet. It ends on the Gym tab. Android only (Back). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "${LINK}"
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 2000
+    optional: true
+- runFlow:
+    when:
+      true: ${HERE == 'yes'}
+    commands:
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 12000
+          optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- tapOn:
+    text: "^Gym$"
+    index: 0
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "near-row"
+- scrollUntilVisible:
+    element:
+      id: "near-row"
+    visibilityPercentage: 100
+    timeout: 15000
+    optional: true
+# in-view: the row stands whole on the screen after the scroll above
+- runFlow:
+    when:
+      visible: "^Let your gym visits be saved by themselves[.]$"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "near-row-set-up"
+      - tapOn:
+          id: "near-row-set-up"
+      # in-view: the button stands at the foot of the sheet just opened
+      - extendedWaitUntil:
+          visible:
+            id: "near-continue"
+          timeout: 10000
+      # in-view: the button of the sheet, just seen
+      - tapOn:
+          id: "near-continue"
+      - extendedWaitUntil:
+          notVisible:
+            id: "near-sheet"
+          timeout: 15000
