@@ -12,6 +12,7 @@
  "dark": false,
  "file_boundary": [
   "apps/dashboard/public/_headers",
+  "apps/dashboard/e2e/checkin-spot.spec.mjs",
   "apps/dashboard/e2e/support.mjs",
   "apps/dashboard/src/crm/data/local.ts",
   "apps/dashboard/src/crm/data/outbox.ts",
@@ -30,10 +31,13 @@
   "apps/dashboard/src/crm/ui/screens/Attendance.tsx",
   "apps/dashboard/src/crm/ui/screens/MemberDetail.tsx",
   "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+  "apps/dashboard/test/crm/attendance.test.ts",
   "apps/dashboard/test/crm/checkin.test.ts",
   "apps/dashboard/test/crm/checkinSpot.test.ts",
   "apps/dashboard/test/crm/claimMatch.test.ts",
+  "apps/dashboard/test/crm/demoShowcase.test.ts",
   "apps/dashboard/test/crm/gymExport.test.ts",
+  "apps/dashboard/test/crm/hinglish.test.ts",
   "apps/dashboard/test/crm/local.test.ts",
   "apps/dashboard/test/crm/machines/supabaseStore.test.ts",
   "apps/dashboard/test/crm/offlineDesk.test.ts",
@@ -41,13 +45,17 @@
   "apps/dashboard/test/crm/panelHeaders.test.ts",
   "apps/dashboard/test/crm/workoutOffer.test.ts",
   "docs/legal/data-flows.json",
+  "docs/system-map/features.json",
   "supabase/migrations/0208_checkin_by_location.sql",
   "supabase/tests/0208_checkin_by_location.sql",
   "supabase/tests/security.sql"
  ],
  "screens": [
   "Gym panel: Settings, card Check-in by location",
-  "Gym panel: Visits"
+  "Gym panel: Visits",
+  "Gym panel: a member's page (Check in)",
+  "Gym panel: Messages & offers, Workout offer",
+  "Gym panel: Check workout code"
  ],
  "neighbour_screens": [],
  "gates": {
@@ -65,7 +73,7 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": "Written so far, not run yet: supabase/tests/0208_checkin_by_location.sql, checkinSpot.test.ts, panelHeaders.test.ts, checkin.test.ts"
+   "evidence": "Written so far, not run yet: supabase/tests/0208_checkin_by_location.sql, checkinSpot.test.ts, panelHeaders.test.ts, checkin.test.ts, local.test.ts, offlineDesk.test.ts, claimMatch.test.ts, gymExport.test.ts, workoutOffer.test.ts, attendance.test.ts, demoShowcase.test.ts, hinglish.test.ts, e2e/checkin-spot.spec.mjs"
   },
   "G4_build": {
    "done": false,
