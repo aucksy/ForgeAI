@@ -2,6 +2,7 @@
  * More → Send feedback (launch H7): write to MettleUp; the words are in logic/feedback.ts.
  * R-449: the owner's "MettleUp access" card (let MettleUp support look, and what they looked at) lives here, under
  * the questions, where an owner goes when support needs to see his records (it was under Settings → Sign-in & data).
+ * R-1212: the Hindi help videos for new members stand between the message box and the questions.
  * F209: a question sent here is paid from the gym's AI credits (the sign-in key goes with it). With no credit left the
  * answer comes from the help pages; the owner then gets "Ask for credits" (R-1202: starts the message, sends nothing) and a
  * button to the AI Assistant, where the credits are.
@@ -24,6 +25,7 @@ import { anyWaiting, HELP_HISTORY_WORDS as H, questionShows, type HelpQuestion }
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { t } from '../../lang/lang';
 import { ForgeAccessCard } from '../ForgeAccessCard';
+import { HelpVideosCard } from '../HelpVideosCard';
 import { Button, Card, PageHeader, TextField, color, font, space } from '../kit';
 import { navigate } from '../router';
 
@@ -152,6 +154,7 @@ export function FeedbackScreen() {
           </Button>
         </div>
       </Card>
+      <HelpVideosCard />
       <YourQuestions history={history} setHistory={setHistory} />
       {online && owner && <ForgeAccessCard />}
     </>

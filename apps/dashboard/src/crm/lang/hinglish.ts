@@ -2460,4 +2460,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nothing due now': 'Abhi kuch baaki nahi',
   'No dues': 'Kuch baaki nahi',
   'Nobody owes money': 'Kisi ka paisa baaki nahi',
+  // R-1212: the Hindi help videos on Help and feedback
+  'Hindi videos for new members': 'Naye members ke liye Hindi videos',
+  'Watch a video yourself, or send it to a member who needs help.': 'Video khud dekho, ya jis member ko madad chahiye use bhejo.',
+  'How to join the gym in the app': 'App mein gym kaise join karein',
+  'How to start the first workout': 'Pehla workout kaise shuru karein',
+  'Watch on YouTube': 'YouTube par dekho',
+  'Send to a member on WhatsApp': 'Member ko WhatsApp par bhejo',
 };

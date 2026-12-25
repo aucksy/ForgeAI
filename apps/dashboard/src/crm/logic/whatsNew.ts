@@ -1123,6 +1123,18 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1212 (panel part of R-1334): moves to ADMIN_NEWS in the commit that sets the first link of /api/videos, never
+    // before: until then the page shows no video. With the joining video alone, use the second text of the plan
+    // (openspec/changes/help-videos-in-panel, design D2). Words: member-words.
+    id: 'pending-hindi-videos',
+    lines: [
+      {
+        text: 'Help and feedback now has short Hindi videos for new members. Watch one yourself, or send it to a member on WhatsApp.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // R-1193 (F480, invite-iphone-words): moves to ADMIN_NEWS at the first admin panel deploy with the new words.
     id: 'pending-iphone-link',
     lines: [
