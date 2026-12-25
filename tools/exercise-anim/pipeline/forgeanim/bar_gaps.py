@@ -459,7 +459,7 @@ def free_checks(rows, start, end, move):
     mx = lambda k: max(r[k] for r in rows); mn = lambda k: min(r[k] for r in rows); A, Z = rows[start], rows[end]
     if FREE[move] == "waist":
         return [("hands on the waist: no part deeper in trunk or thighs than (m)", mn("hand_near"), mn("hand_near") > -.004), ("hands on the waist: palm and every finger touch, farthest part (m)", mx("hand_far"), mx("hand_far") < .006)]
-    hi = [min(r["bend_L"], r["bend_R"]) for r in rows], [max(r["bend_L"], r["bend_R"]) for r in rows]
+    arms = [k for k in ("bend_L", "bend_R") if k in A]; hi = [min(r[k] for k in arms) for r in rows], [max(r[k] for k in arms) for r in rows]   # the laptop kit measures one side of a move that is the same on both
     return [("hands free of the trunk, nearest (m)", mn("hand_near"), mn("hand_near") > .01), ("hands apart from each other, nearest (m)", mn("hands_apart"), mn("hands_apart") > .05), ("arms long, elbow bend least / most (deg)", (min(hi[0]), max(hi[1])), 4 < min(hi[0]) and max(hi[1]) < 25),
             ("standing: hands beside the legs, under the shoulders, in front by (m)", A["hand_fwd_L"], -.05 < A["hand_fwd_L"] < .16 and A["hand_up_L"] < -.5), ("bottom: hands level with the shoulders, over (+) or under them (m)", Z["hand_up_L"], abs(Z["hand_up_L"]) < .10 and Z["hand_fwd_L"] > .45)]
 
