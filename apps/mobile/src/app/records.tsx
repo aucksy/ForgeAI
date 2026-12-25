@@ -96,6 +96,7 @@ export default function RecordsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={recordRowSpoken(item.row, tinyDateWithYear(item.row.dateISO))}
                 style={{
+                  minHeight: 48,
                   paddingVertical: space.sm,
                   paddingHorizontal: space.md,
                   marginBottom: space.sm,
