@@ -115,9 +115,10 @@ def rope(p, q):
     """The pushdown rope ("rope", 25 Dec 2026, our own shape) as it hangs on this frame: the recipe's prop plus grip_x, dir, eye (off the hands' middle) and
     parts. q = the pose's lever: {"at": middle between the hands, "rope": {"x": hand off the middle, "dir": the grip toward the thumb, left hand}}.
     Each side is straight inside the fist, has a knob under the little finger and runs in one soft bend to the eye, which lies on the line to
-    the wheel; from fist to eye it is always `length` long: a rope does not stretch."""
+    the wheel; from fist to eye it is always `length` long: a rope does not stretch. "below": true (26 Dec 2026, low wheel) = the rope leaves the
+    fist under the little finger and the knob sits over the thumb; up / low then count from the hand's middle toward the rope / the knob."""
     n = lambda v: math.sqrt(sum(x * x for x in v)); un = lambda v: [x / n(v) for x in v]; x = q["rope"]["x"]; d = un(q["rope"]["dir"]); w = un([a - b for a, b in zip(p["wheel"], q["at"])])
-    h, lo, r = p.get("up", .045), p.get("low", .070), p.get("r", .016); on = lambda k: [x * (i == 0) + v * k for i, v in enumerate(d)]; top = on(h); mid = on(h + p.get("bend", .05))
+    h, lo, r = p.get("up", .045), p.get("low", .070), p.get("r", .016); k_ = -1 if p.get("below") else 1; on = lambda k: [x * (i == 0) + v * k * k_ for i, v in enumerate(d)]; top = on(h); mid = on(h + p.get("bend", .05))
 
     def line(t):
         e = [v * t for v in w]; return [[(1 - k) ** 2 * a + 2 * k * (1 - k) * b + k * k * c for a, b, c in zip(top, mid, e)] for k in (i / ROPE_N for i in range(ROPE_N + 1))]
