@@ -525,9 +525,18 @@ export function unconfirmedReceiptIds(items: readonly OutboxItem[]): Set<string>
 export const IMPORT_NOT_FINISHED_WORDS =
   'An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done.';
 
-/** The save of an import: it has new receipts of the import (a cancel of one imported receipt is not that). PURE. */
+/**
+ * The save of an import: it has a new receipt or a new membership of the import. PURE.
+ * The cancel of an imported receipt is not that. A later change of an imported membership (more days, a pause, a cancel) is
+ * not that either: the import writes createdAt = updatedAt, and each later change moves updatedAt (planUndo reads the same mark).
+ */
 export function isImportSave(changes: readonly CrmRecord[]): boolean {
-  return changes.some((c) => c.k === 'payment' && !c.x && Boolean((c.d as Payment | null)?.importId) && !(c.d as Payment).voided);
+  return changes.some((c) => {
+    if (c.x || !c.d) return false;
+    if (c.k === 'payment') return Boolean((c.d as Payment).importId) && !(c.d as Payment).voided;
+    if (c.k === 'membership') return Boolean((c.d as Membership).importId) && (c.d as Membership).updatedAt === (c.d as Membership).createdAt;
+    return false;
+  });
 }
 
 /**

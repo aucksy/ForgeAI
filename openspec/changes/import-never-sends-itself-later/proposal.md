@@ -6,7 +6,7 @@ An import saves many plans and receipts. When the internet stops during it, the 
 
 The cancel of a receipt is different: nobody has to do it again. When the internet stops during a cancel, it waits on the device and arrives later, with its reason.
 
-The desk sees no new screen and no new button. It costs nothing. No question for you.
+The desk sees no new screen and no new button. If an import from before this change still waits on a device, one line on the bar says how to finish it, one time. It costs nothing. No question for you.
 
 ### Who sees what
 
@@ -15,7 +15,8 @@ The desk sees no new screen and no new button. It costs nothing. No question for
 | Owner, import stopped by the internet | the import page's own words, without the sentence about "this payment" | Undo, then import again |
 | Owner, one time, with an import that waits from before this change | "An import from this device did not finish. Open “Import members” and tap “Undo this import”. Then import the same file again. If you did this already, you are done." | the same; OK hides it |
 | Owner, a cancel stopped by the internet | "not sent yet" on the bar, as today; then the receipt is cancelled on every device | as today |
-| Front desk, trainer, member | no change | no change |
+| Front desk (also with the Trainer tick), one time, with an import that waits from before this change | the same line on the bar | OK hides it; the owner does the undo and the import |
+| Member | no change | no change |
 
 ### Other side
 

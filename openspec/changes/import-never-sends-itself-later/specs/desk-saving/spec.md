@@ -13,6 +13,14 @@ When the save of an import gets no answer, the panel SHALL NOT keep it to send i
 - **WHEN** an import gets no answer and the owner then records a payment for a member
 - **THEN** the payment is saved at once, and nothing of the import arrives
 
+#### Scenario: an import of plans without a paid amount
+- **WHEN** such an import gets no answer, and the panel looks again or the owner records a payment
+- **THEN** no plan of the import arrives, and the payment is saved at once
+
+#### Scenario: still works: a change of an imported plan
+- **WHEN** more days, a cancel or a renewal of an imported plan gets no answer
+- **THEN** the panel sends it at its next look, as before
+
 #### Scenario: the same file comes in from another device
 - **WHEN** another device imports the same file, and the first device is online again
 - **THEN** each plan and each receipt is there once

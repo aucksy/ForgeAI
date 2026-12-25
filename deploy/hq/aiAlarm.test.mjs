@@ -181,6 +181,26 @@ test('told of one part, then the other stops: a second key is news; the same fau
   assert.equal(down.mails[1].text, 'The AI Assistant and the AI in Help work again. It was broken for about 2 hours.');
 });
 
+test('told of one part, then the other stops with another cause: a second email at once, and no third on the same day when it stops again', async () => {
+  const w = hq();
+  w.failed({ 'help:down': 5 });
+  await twice(w, 0);
+  assert.deepEqual(w.subjects(), ['The AI in Help stopped']);
+  const both = { 'assist:busy': 5, 'help:down': 5 };
+  w.failed(both);
+  await w.look(T0 + 20 * MIN);
+  assert.deepEqual(w.subjects(), ['The AI in Help stopped', 'The AI stopped']);
+  assert.match(w.mails[1].text, /The AI Assistant: The AI service says that it gets too many.* Help: The AI service has a fault/);
+  // The Assistant answers again, then it stops again with the same cause: HQ shows it, and there is no email.
+  w.failed({ 'assist:busy': 0, 'help:down': 5 });
+  await twice(w, 3);
+  assert.equal((await aiState(w.env)).why, 'help:down');
+  w.failed(both);
+  await twice(w, 5);
+  assert.equal((await aiState(w.env)).why, 'assist:busy+help:down');
+  assert.equal(w.mails.length, 2);
+});
+
 test('"works again" needs 2 good looks that follow each other: a failed question or a new stop between them starts again', async () => {
   for (const between of [{ credit: 1 }, { credit: 5 }]) {
     const w = await told();
@@ -393,23 +413,33 @@ test('the every-minute run looks at :01, :11 ... only', async () => {
   assert.equal(w.entry().badRuns, 1);
 });
 
-test('the pop-ups of this minute leave room for the alarm on all his devices', async () => {
+test('the pop-ups of this minute go before the alarm, and leave room for it on all his devices', async () => {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const account = { type: 'service_account', project_id: 'forgeai-d7eea', client_email: 'push@forgeai-d7eea.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' };
   const maxAt = [];
+  const order = [];
   // First a minute without this job (it also pays for the access token), then this one, then one without it again.
   for (const now of [T0 - MIN, T0, T0 + MIN]) {
     const w = hq();
     w.data.set('room/last', JSON.stringify({ firstTryAt: '2026-12-25T00:05:00.000Z', at: '2026-12-25T05:05:00.000Z', storeLevel: 0, fileLevel: 0 }));
     Object.assign(w.env, { FCM_SERVICE_ACCOUNT: JSON.stringify(account), SUPABASE_URL: 'https://db.test', SUPABASE_HQ_KEY: 'hq-key' });
+    const prepare = w.env.WEB.prepare.bind(w.env.WEB);
+    w.env.WEB.prepare = (sql) => {
+      if (sql.includes('FROM assist_usage')) order.push('alarm');
+      return prepare(sql);
+    };
     const fetchImpl = async (url, init) => {
       const u = String(url);
       if (u.startsWith('https://oauth2.googleapis.com/')) return new Response(JSON.stringify({ access_token: 'at-1', expires_in: 3599 }), { status: 200 });
-      if (u.endsWith('/rpc/hq_push_next')) maxAt.push(JSON.parse(init.body).p_max);
+      if (u.endsWith('/rpc/hq_push_next')) {
+        order.push('pop-ups');
+        maxAt.push(JSON.parse(init.body).p_max);
+      }
       return new Response(u.endsWith('/rpc/hq_push_next') ? 'null' : JSON.stringify({ notes: [] }), { status: 200 });
     };
     await quietly(() => everyMinute(w.env, { fetchImpl, now: () => now }));
   }
+  assert.deepEqual(order, ['pop-ups', 'pop-ups', 'alarm', 'pop-ups']); // the pop-ups first, then the alarm
   assert.equal(maxAt.length, 3);
   assert.equal(maxAt[2] - maxAt[1], RING_CALLS - 3); // 3 calls are free in each run anyway
 });

@@ -54,8 +54,7 @@ begin
     '/');
   return new;
 exception when others then
-  perform public._fault('_alert_phone_link', sqlstate);
-  raise warning 'alert for check-in number % not made: %', new.link_id, sqlerrm;
+  perform public._fault('_alert_phone_link', sqlstate); raise warning 'alert for check-in number % not made: %', new.link_id, sqlerrm;
   return new;
 end $$;
 revoke all on function public._alert_phone_link() from public, anon, authenticated;

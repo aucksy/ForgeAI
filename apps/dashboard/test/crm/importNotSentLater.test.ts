@@ -164,6 +164,62 @@ describe('R-1261: an import that got no answer', () => {
   });
 });
 
+describe('R-1261: an import of plans without a paid amount that got no answer', () => {
+  const UNPAID = FOUR.map((x) => ({ ...x, term: { ...x.term, paidP: 0 } }));
+
+  /** Asha has a plan of an earlier import. */
+  async function withPlan() {
+    const g = await gym();
+    await g.desk.importTerms([term(ASHA, '2026-12-01', '2026-12-31', 50_000)], 'imp-0');
+    return { ...g, plan: g.server.list<Membership>('membership')[0] };
+  }
+
+  async function stoppedUnpaid() {
+    const g = await withPlan();
+    g.server.down = true;
+    await expect(g.desk.importTerms(UNPAID, 'imp-1')).rejects.toThrow();
+    g.server.down = false;
+    return g;
+  }
+
+  it('no plan arrives by itself at the next look, and the next payment is saved at once', async () => {
+    const { server, desk, asha, plan } = await stoppedUnpaid();
+    await desk.refresh();
+    expect(server.list<Membership>('membership').map((m) => m.importId)).toEqual(['imp-0']);
+    await desk.recordPayment(pay(asha.id, plan.id, 20_000));
+    expect(amounts(server)).toEqual([20_000, 50_000]);
+    expect(server.list<Membership>('membership')).toHaveLength(1);
+  });
+
+  it('the next payment is saved at once, also before this device looks again', async () => {
+    const { server, desk, asha, plan } = await stoppedUnpaid();
+    await desk.recordPayment(pay(asha.id, plan.id, 20_000));
+    expect(amounts(server)).toEqual([20_000, 50_000]);
+    expect(server.list<Membership>('membership')).toHaveLength(1);
+  });
+
+  it('still works: more days, a cancel or a renewal of an imported plan that got no answer is sent at the next look', async () => {
+    type G = Awaited<ReturnType<typeof withPlan>>;
+    const edits: [string, (g: G) => Promise<unknown>, (all: Membership[]) => unknown, unknown][] = [
+      ['more days', (g) => g.desk.extendMembership(g.plan.id, 5, 'Gym closed'), (all) => all.map((m) => m.endsOn), ['2027-01-05']],
+      ['a cancel', (g) => g.desk.cancelMembership(g.plan.id, 'Moved away'), (all) => all.map((m) => m.cancelled), [true]],
+      ['a renewal', (g) => g.desk.sellMembership({
+        memberId: g.asha.id, planId: g.plan.planId, startsOn: '2027-01-01', priceP: 150_000, joiningFeeP: 0, collectNowP: 0, method: 'cash',
+        paidOn: TODAY, reference: null, notes: null, soldBy: null, requestId: newRequestId(),
+      } as unknown as Parameters<CloudCrmData['sellMembership']>[0]), (all) => all.map((m) => m.startsOn).sort(), ['2026-12-01', '2027-01-01']],
+    ];
+    for (const [name, edit, read, want] of edits) {
+      const g = await withPlan();
+      g.server.down = true;
+      await expect(edit(g), name).rejects.toThrow();
+      expect(read(g.server.list<Membership>('membership')), name).not.toEqual(want);
+      g.server.down = false;
+      await g.desk.refresh();
+      expect(read(g.server.list<Membership>('membership')), name).toEqual(want);
+    }
+  });
+});
+
 describe('R-1261: an import that an older panel kept on this device', () => {
   /** The records of an import, from a second gym with the same members. */
   async function made() {

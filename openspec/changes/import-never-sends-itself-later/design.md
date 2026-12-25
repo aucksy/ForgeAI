@@ -1,7 +1,7 @@
 # Design
 
 `apps/dashboard/src/crm/data/outbox.ts`:
-- `isImportSave`: the records hold a new receipt of an import (`importId`, not cancelled). `isMoneyPush` is false for it, and `pushOnce` in `cloud.ts` keeps nothing of it, not on the device and not in memory. The next action reads the gym again (STALE) and is saved at once.
+- `isImportSave`: the records hold a new receipt of an import (`importId`, not cancelled), or a new membership of an import (`importId`, and `updatedAt` is still `createdAt`), so plans without a paid amount count too. A later change of an imported plan moves `updatedAt`, so it is no import. `isMoneyPush` is false for it, and `pushOnce` in `cloud.ts` keeps nothing of it, not on the device and not in memory. The next action reads the gym again (STALE) and is saved at once.
 - `replayRecords`, kind `push`: an import that an older panel kept is not sent; the desk gets one line. When all its receipts are on the server already, it leaves the list without a line. When nobody saved in between, it is sent whole, as it was written, without a line.
 - `replayRecords`, kind `push`, a cancelled receipt: the server's own receipt is sent with the cancel and the reason. Cancelled by another device already, or gone: nothing is sent.
 - `waitingSummary` and `waitingList`: a cancel that waits is not counted as money taken; its row (`ui/offline.tsx`) says "Cancel of receipt …".

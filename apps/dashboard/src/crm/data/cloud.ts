@@ -1231,7 +1231,7 @@ export class CloudCrmData implements CrmData {
         throw new Error(changes.some((c) => c.k === 'payment' && (c.d as Payment | null)?.voided) ? STUCK_CANCEL_WORDS : STUCK_WORDS);
       }
     }
-    // R-1261: a stopped import is undone and done again by hand (its page says so), so it never sends itself later, and it
+    // R-1261: a stopped import (plans, with or without receipts) is undone and done again by hand (its page says so), so it never sends itself later, and it
     // never stands in front of the desk's next payment.
     if (!isImportSave(changes)) this.pending = { base, changes, pushId };
     throw plainError(last);

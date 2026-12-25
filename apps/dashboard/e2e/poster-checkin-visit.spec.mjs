@@ -121,6 +121,21 @@ test('R-687 r5 (3): a Yes for a member the desk already checked in today keeps o
   expect(visitsOf(PEOPLE.Meena)[0].source).toBe('desk');
 });
 
+test('R-1259: Yes on a request with the line about another name is saved, and counts one visit', async ({ page }) => {
+  const { server, links, visitsOf } = await gymWithPosterNumbers(page);
+  links[1].appName = 'Bharat';
+  await page.reload();
+  await see(card(page).getByTestId('link-other-name'), { timeout: 15_000 });
+  await yesFor(page, PEOPLE.Asha).tap();
+  await expect(yesFor(page, PEOPLE.Asha)).toHaveCount(0, { timeout: 15_000 });
+  await expect(card(page).getByTestId('link-other-name')).toHaveCount(0);
+  await expect.poll(() => visitsOf(PEOPLE.Asha).length, { message: "Asha's visit for today reached the server", timeout: 15_000 }).toBe(1);
+  expect(server.log.filter((c) => c.fn === 'owner_decide_phone_link').map((c) => [c.args.p_link, c.args.p_decision])).toEqual([['l2', 'approved']]);
+  await page.waitForTimeout(1500); // the time that saving a second visit would need
+  expect(visitsOf(PEOPLE.Asha)).toHaveLength(1);
+  expect(visitsOf(PEOPLE.Meena)).toHaveLength(0);
+});
+
 test('R-1259: another first name in the app gets one line on the card; the same name gets none', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const { server, links, visitsOf } = await gymWithPosterNumbers(page);

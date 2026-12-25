@@ -97,6 +97,28 @@ begin
     (has_function_privilege('anon', 'public.owner_talk_reply(text, uuid, text)', 'execute')
      and has_function_privilege('authenticated', 'public.owner_talk_reply(text, uuid, text, text)', 'execute'))::text, 'true');
 
+  -- 7. The notes of before 0203: its two UPDATE commands, word for word (apps/dashboard/test/crm/privateReplyNotes.test.ts
+  -- compares them with the file). In CI the file itself ran on an empty table.
+  delete from public.member_push_notes where gym_id = ga;
+  insert into public.member_push_notes(gym_id, member_id, kind, ref_id, tag, line, route, done_at)
+    select ga, ma, 'gym_reply', x.ref, 't203:' || x.tag, 'Reply to your message: old words', '/shop/message', x.done
+      from (values
+        ('1-complaint', (select msg_id from public.gym_talk_messages where thread_id = tc order by msg_id limit 1), null::timestamptz),
+        ('2-nameless',  (select msg_id from public.gym_talk_messages where thread_id = tn order by msg_id limit 1), now()),
+        ('3-question',  (select msg_id from public.gym_talk_messages where thread_id = tq order by msg_id limit 1), now()),
+        ('4-left',      gen_random_uuid(), now())) as x(tag, ref, done);
+update public.member_push_notes n set line = 'Your gym replied to your message. Tap to read it.'
+  from public.gym_talk_messages m join public.gym_talk_threads t on t.thread_id = m.thread_id
+ where n.kind = 'gym_reply' and m.msg_id = n.ref_id and (t.kind = 'complaint' or t.anonymous)
+   and n.line like 'Reply to your message: %';
+update public.member_push_notes n set line = 'Your gym replied to your message. Tap to read it.'
+ where n.kind = 'gym_reply' and n.done_at is not null and n.line like 'Reply to your message: %'
+   and not exists (select 1 from public.gym_talk_messages m where m.msg_id = n.ref_id);
+  checks := checks + 1; fails := fails || pg_temp.t203_is('oldnotes',
+    (select string_agg(substr(tag, 6) || '|' || line, ';' order by tag) from public.member_push_notes where gym_id = ga),
+    '1-complaint|Your gym replied to your message. Tap to read it.;2-nameless|Your gym replied to your message. Tap to read it.;'
+    || '3-question|Reply to your message: old words;4-left|Your gym replied to your message. Tap to read it.');
+
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
 end $$;

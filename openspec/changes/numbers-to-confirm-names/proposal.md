@@ -18,7 +18,7 @@ Nothing is blocked: the desk still decides. A family on one number and a name in
 |---|---|---|
 | Owner, front desk | one line more on that request, only when the first names differ | Yes or No, as today |
 | Everyone who gets the poster alert today | both names in the alert, only when the first names differ | Tap it, as today |
-| Trainer | nothing: the card is not for trainers | nothing |
+| A desk person with the Trainer tick | the same as the front desk: the card and the line | Yes or No, as today |
 | Member | no change | no change |
 
 ### Other side
