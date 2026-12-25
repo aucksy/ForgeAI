@@ -750,6 +750,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       Triple("L21-long-name-rest-wide", wide, 0f),
       Triple("L21-long-name-rest-library", library, 8f),
     )
+    // Still works: a name that fits in one line has the place and the size of before. How high one line is comes from a
+    // short name on the same glass (28 to 30 px, it grows with the watch), never from a number written here.
+    val oneLine = mutableMapOf<Boolean, Float>()
+    for (ambient in listOf(false, true)) {
+      val dim = if (ambient) "-ambient" else ""
+      shot("L21-one-line-short$dim", Shot(resting(), ring = true, whole = listOf("restExercise")), ambient)
+      val shortBox = TextFit.box.getValue("restExercise")
+      oneLine[ambient] = shortBox.height * design
+      shot("L21-one-line$dim", Shot(resting("Dumbbell Romanian Deadlift"), ring = true, whole = listOf("restExercise")), ambient)
+      val box = TextFit.box.getValue("restExercise")
+      assertEquals("${size.name}$dim: the place of a name in one line", shortBox.top, box.top, 1f)
+      assertEquals("${size.name}$dim: a name in one line is as high as a short one", shortBox.height, box.height, 1f)
+      assertEquals("${size.name}$dim: the size of a name in one line", if (ambient) 21f else 20f, TextFit.size["restExercise"] ?: -1f, 0.01f)
+    }
     for ((name, title, space) in names) for (ambient in listOf(false, true)) {
       val file = if (ambient) "$name-ambient" else name
       val whole = if (title == wide) emptyList() else listOf("restExercise")
@@ -758,24 +772,13 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       if (ambient) both(name, s) else shot(file, s, ambient = false)
       assertEquals("${size.name}-$file", title, TextFit.shown["restExercise"])
       val high = TextFit.box.getValue("restExercise").height * design
-      assertTrue("${size.name}-$file: the name is $high px high, not two lines", high in 30f..45f)
+      assertTrue("${size.name}-$file: the name is $high px high, not two lines", high in (oneLine.getValue(ambient) + 3f)..45f)
       val free = lettersOf(file, "countdown").top - lettersOf(file, "restExercise").bottom
       assertTrue("${size.name}-$file: $free px between the name and the countdown", free >= space)
     }
     val short = restPlaces("L21-place-short", "Bench Press")
     val long = restPlaces("L21-place-library", library)
     for ((tag, top) in short) assertEquals("${size.name}: \"$tag\" moves with a long name", top, long.getValue(tag), 0.5f)
-    // Still works: a name that fits in one line has the place and the size of before.
-    for (ambient in listOf(false, true)) {
-      val dim = if (ambient) "-ambient" else ""
-      shot("L21-one-line-short$dim", Shot(resting(), ring = true, whole = listOf("restExercise")), ambient)
-      val top = TextFit.box.getValue("restExercise").top
-      shot("L21-one-line$dim", Shot(resting("Dumbbell Romanian Deadlift"), ring = true, whole = listOf("restExercise")), ambient)
-      val box = TextFit.box.getValue("restExercise")
-      assertEquals("${size.name}$dim: the place of a name in one line", top, box.top, 1f)
-      assertTrue("${size.name}$dim: one line, not ${box.height * design} px", box.height * design < 28f)
-      assertEquals("${size.name}$dim: the size of a name in one line", if (ambient) 21f else 20f, TextFit.size["restExercise"] ?: -1f, 0.01f)
-    }
   }
 
   // F378 (owner, 23 Dec 2026, R-1173): the rest screen of his pick, the top of option B and the bottom of option A:
