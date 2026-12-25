@@ -146,6 +146,14 @@ A visit by location SHALL count wherever a QR visit counts, and the panel SHALL 
 - **WHEN** all days of a member come from the desk, the QR or a machine
 - **THEN** counting, giving by hand, giving by itself, taking back, and an offer that counts only the desk are as before
 
+#### Scenario: still works: giving free days by itself
+- **WHEN** the owner chose "Give the days by themselves" and none of the earned days is by location only
+- **THEN** the days are given by themselves, once, as before
+
+#### Scenario: still works: taking back free days
+- **WHEN** the owner takes given free days back
+- **THEN** the plan gets its old end date, the desk cannot give them again and the owner can, as before
+
 #### Scenario: still works: challenges
 - **WHEN** a gym has a challenge (workouts or weight; a challenge that counts visits is not live today)
 - **THEN** everything is as before

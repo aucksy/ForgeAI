@@ -100,6 +100,18 @@ The app SHALL look at most two times for each started workout, only while it is 
 - **WHEN** a member saves any workout, with or without internet, with location on, off or refused
 - **THEN** the save, the records and the summary page are as before, and the save never waits for the visit
 
+#### Scenario: still works: records of a saved workout
+- **WHEN** a member saves a workout with a new best, at the gym or not
+- **THEN** the same records are saved and shown as before; a visit by location adds and removes none
+
+#### Scenario: still works: streaks
+- **WHEN** a member saves a workout, and the visit is saved, refused or still waiting
+- **THEN** the weeks in a row count the saved workout as before; a visit alone never counts for them
+
+#### Scenario: still works: the watch
+- **WHEN** a member with a watch saves or discards a workout on the phone
+- **THEN** the watch hears "saved" or "not saved" as before, and does not wait for the visit
+
 #### Scenario: the server says no
 - **WHEN** the server refuses the visit
 - **THEN** the app does what the table D9 in design.md says for that answer, and shows no error
