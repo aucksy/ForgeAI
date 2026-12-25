@@ -6,6 +6,9 @@
  *  - an empty workout ('') is never in; another folder's routine is out even with a matching name;
  *  - the setting is kept, and a stored value this version does not know falls back to "Any workout".
  */
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { historyScopeSql, inHistoryScope, PREVIOUS_FROM_CHOICES, scopeKey, type HistoryScope } from '@/tracker/db/historyScope';
@@ -93,10 +96,17 @@ describe('the workout’s routine and the setting', () => {
     expect(PREVIOUS_FROM_CHOICES.map((c) => c.label)).toEqual(['Any workout', 'Same routine']);
     for (const c of PREVIOUS_FROM_CHOICES) expect(c.line).toMatch(/^Previous, Target and notes come from the (previous|last) time you did/);
     // R-727 (G5 member-words): "Same routine" names the routine first, then the first-time fallback.
-    // R-961 (owner, 10 Dec 2026): the 8-week rule (F350) is held back, so the line is the released 0.82.0 one again.
-    expect(PREVIOUS_FROM_CHOICES[1].line).toContain('in this routine. The first time in a routine, Previous and Target come from your latest other workout.');
+    // F350 (24 Dec 2026): the 8-week rule is on. The note comes from another workout only then, not the first time.
+    expect(PREVIOUS_FROM_CHOICES[1].line).toContain(
+      'in this routine. The first time in a routine, Previous and Target come from your newest other workout with this exercise. If you have not done it in this routine for 8 weeks but did it in another workout since then, Previous, Target and notes come from that workout.',
+    );
     expect(PREVIOUS_FROM_CHOICES[0].line).toContain('in any folder');
     // R-138: the Target reads the same last time as PREVIOUS; no heavy / light day exception.
     expect(PREVIOUS_FROM_CHOICES[0].line).not.toContain('Heavy and light');
+  });
+
+  it('the help page says the 8-week rule too (F350)', () => {
+    const help = fs.readFileSync(path.join(__dirname, '../../../..', 'deploy/panel/helpArticles.js'), 'utf8');
+    expect(help).toContain('The same happens when you have not done it in this routine for 8 weeks but did it in another workout since then.');
   });
 });

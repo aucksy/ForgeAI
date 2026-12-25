@@ -4759,8 +4759,8 @@ dated_hevy() {
     || { log "FIXTURE DATES FAILED: $1"; cp "$QA_DIR/fixtures/$1" "$OUT/$1"; R951DAY="1.Nov"; }
   log "fixture $1 dated from the phone's day $today (gaps as on $2; 1 Nov 2026 -> ${R951DAY})"
 }
-# Part UAT, R-951 (9 Dec 2026): F350 (HELD BACK by R-961 on 10 Dec: flow a checks Same routine keeps its own record; was: Previous from the newer workout when over 8 weeks
-# old), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
+# Part UAT, R-951 (9 Dec 2026): F350 (the routine's own number for 8 weeks, then the newest; flow c: a machine
+# added during the workout), F349 (the live box on one line, its own name target-box-<exercise>), F230 (the exercise you are doing now is
 # marked, and the mark moves on after its last set). Flow a imports qa-r951.csv (Hevy) and the R727 routine file;
 # here the phone turns sideways and back, the screen goes off 20 s and on, and the app is killed in the background
 # and opened by its icon (G6 life events); flow b checks the workout came back the same, then the Any workout
@@ -4791,6 +4791,7 @@ part_u951() {
     feel_shot r951-l-reopened
     for f in sideways upright wake reopened; do cp "$OUT/feel/r951-l-$f.png" "$OUT/uat-release/rel-r951-l-$f.png" 2>/dev/null || true; done
     uat_flow uatr951b uat-rel-r951-b.yaml -e R951DAY="$R951DAY" || rc=1
+    uat_flow uatr951c uat-rel-r951-c-machine.yaml -e R951DAY="$R951DAY" || rc=1
   else
     rc=1
   fi

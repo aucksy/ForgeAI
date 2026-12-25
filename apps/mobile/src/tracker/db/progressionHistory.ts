@@ -12,7 +12,7 @@ import { isLoadMode, type LoadMode } from '@/tracker/engine/logTypes';
 import type { ProgSession, ProgSet, ProgSetType } from '@/tracker/engine/progression';
 import { isLongRest } from '@/tracker/engine/restTaken';
 
-import { historyScopeSql, type HistoryScope } from './historyScope';
+import { CARD_LOOKBACK, historyScopeSql, type HistoryScope } from './historyScope';
 
 interface Row {
   session_id: string;
@@ -40,15 +40,13 @@ export async function getProgressionHistory(
    *
    * Review fix (#11): a later card (1, 2…) with no history of its own — every set saved before
    * cards were numbered reads as card 0 — falls back to the lift's first-card history, so the
-   * first back-off card after the update gets a real Target, not "first time".
+   * first back-off card after the update gets a real Target, not "first time". F350 review (A1):
+   * also when its own last sets are further back than PREVIOUS looks (`CARD_LOOKBACK`).
    */
   opts: { card?: number } = {},
 ): Promise<ProgSession[]> {
   if (limit <= 0) return [];
-  if (opts.card != null && opts.card > 0) {
-    const own = await readHistory(exerciseId, limit, opts.card);
-    return own.length > 0 ? own : readHistory(exerciseId, limit, 0);
-  }
+  if (opts.card != null && opts.card > 0) return (await getProgressionHistoryMany([{ exerciseId, card: opts.card }], limit))[0];
   return readHistory(exerciseId, limit, opts.card);
 }
 
@@ -149,6 +147,8 @@ function chunks<T>(list: readonly T[]): T[][] {
 interface BatchRow extends Row {
   ex: string;
   card: number | null;
+  /** The workout's place among ALL the exercise's workouts (1 = the newest), whichever card was done in it. */
+  place: number;
 }
 
 /**
@@ -161,8 +161,8 @@ async function readHistoryBatch(
   limit: number,
   byCard: boolean,
   scope: HistoryScope | null,
-): Promise<Map<string, Row[]>> {
-  const out = new Map<string, Row[]>();
+): Promise<Map<string, BatchRow[]>> {
+  const out = new Map<string, BatchRow[]>();
   // "Previous values": only this routine's / folder's workouts are ranked (null = every one).
   const inScope = historyScopeSql('w2', scope);
   const cardOf = (alias: string): string => (byCard ? `COALESCE(${alias}.card_index, 0)` : 'NULL');
@@ -178,11 +178,12 @@ async function readHistoryBatch(
        ),
        ranked AS (
          SELECT g.ex, g.card, g.sid,
-                ROW_NUMBER() OVER (PARTITION BY g.ex, g.card ORDER BY w2.started_at DESC, w2.date_iso DESC) AS rn
+                ROW_NUMBER() OVER (PARTITION BY g.ex, g.card ORDER BY w2.started_at DESC, w2.date_iso DESC) AS rn,
+                DENSE_RANK() OVER (PARTITION BY g.ex ORDER BY w2.started_at DESC, w2.date_iso DESC, g.sid) AS place
            FROM g JOIN workout_sessions w2 ON w2.id = g.sid
           WHERE COALESCE(w2.easy_week, 0) = 0 ${inScope.sql}
        )
-       SELECT r.ex AS ex, r.card AS card, se.session_id, ws.date_iso AS date_iso, se.weight_kg, se.reps, se.rpe,
+       SELECT r.ex AS ex, r.card AS card, r.place AS place, se.session_id, ws.date_iso AS date_iso, se.weight_kg, se.reps, se.rpe,
               se.set_type, se.duration_sec, se.load_mode, se.rest_sec, se.rest_plan_sec
          FROM ranked r
          JOIN set_entries se ON se.session_id = r.sid AND se.exercise_id = r.ex AND se.is_warmup = 0
@@ -208,7 +209,7 @@ async function readHistoryBatch(
 /**
  * Audit Phase 8: `getProgressionHistory` for many Targets at once (the Workout tab's stalled
  * lifts, Home's and a routine's Targets) — two statements at most instead of one or two per
- * lift. The same sessions, sets and order, the same card fall-back (#11). Result i belongs to
+ * lift. The same sessions, sets and order, the same card fall-back (#11, `CARD_LOOKBACK`). Result i belongs to
  * request i. `scope` ("Previous values"): only that routine's / folder's workouts; absent = every one.
  */
 export async function getProgressionHistoryMany(
@@ -220,13 +221,14 @@ export async function getProgressionHistoryMany(
   const whole = requests.filter((r) => r.card == null).map((r) => r.exerciseId);
   const carded = requests.filter((r) => r.card != null).map((r) => r.exerciseId);
   const [byExercise, byCard] = await Promise.all([
-    whole.length > 0 ? readHistoryBatch(whole, limit, false, opts.scope ?? null) : Promise.resolve(new Map<string, Row[]>()),
-    carded.length > 0 ? readHistoryBatch(carded, limit, true, opts.scope ?? null) : Promise.resolve(new Map<string, Row[]>()),
+    whole.length > 0 ? readHistoryBatch(whole, limit, false, opts.scope ?? null) : Promise.resolve(new Map<string, BatchRow[]>()),
+    carded.length > 0 ? readHistoryBatch(carded, limit, true, opts.scope ?? null) : Promise.resolve(new Map<string, BatchRow[]>()),
   ]);
   return requests.map((r) => {
     if (r.card == null) return groupRows(byExercise.get(r.exerciseId) ?? []);
     const own = byCard.get(`${r.exerciseId}|${r.card}`) ?? [];
-    if (own.length > 0 || r.card <= 0) return groupRows(own);
+    // F350 review (A1): the card's own last sets count only where PREVIOUS finds them too (`lastSetsOfCard`).
+    if (r.card <= 0 || (own.length > 0 && Number(own[0].place) <= CARD_LOOKBACK)) return groupRows(own);
     return groupRows(byCard.get(`${r.exerciseId}|0`) ?? []);
   });
 }

@@ -37,6 +37,9 @@ export interface CardForTarget {
   splitFrom?: string;
   /** R-698 (H2): the card's rows; its working ones (no warm-ups, no drops) are the sets a loose Target plans. */
   sets?: readonly { isWarmup: boolean; setType?: string }[];
+  /** F350: PREVIOUS on the card, and whether it is another workout's (`prevElsewhere`): the Target follows it. */
+  previousSets?: readonly unknown[];
+  prevElsewhere?: true;
 }
 
 /** R-698 (H2): a card's working rows (warm-ups and drops not counted), at least 1. */
@@ -117,6 +120,7 @@ export function targetQuery(
       ...(e.card != null ? { card: e.card } : {}),
       ...(e.splitFrom ? { splitFrom: e.splitFrom } : {}),
       ...(opts.loose ? { sets: workingRows(e) } : {}),
+      ...(e.prevElsewhere !== true && (e.previousSets?.length ?? 0) > 0 ? { own: true as const } : {}),
     })),
     historyRoutineId: opts.historyRoutineId !== undefined ? opts.historyRoutineId : planDayId,
     loose: opts.loose === true,
@@ -135,7 +139,7 @@ export function targetQuery(
 /** Everything a Target depends on, as one string: equal strings = the same Targets. */
 export function querySignature(q: TargetQuery): string {
   const cards = q.cards
-    .map((c) => `${c.key}:${c.exerciseId}:${c.planExerciseId ?? ''}:${c.loadMode ?? ''}:${c.card ?? ''}:${c.planCard ?? ''}:${c.splitFrom ?? ''}:${c.sets ?? ''}`)
+    .map((c) => `${c.key}:${c.exerciseId}:${c.planExerciseId ?? ''}:${c.loadMode ?? ''}:${c.card ?? ''}:${c.planCard ?? ''}:${c.splitFrom ?? ''}:${c.sets ?? ''}${c.own ? ':own' : ''}`)
     .join(',');
   return `${q.planDayId ?? ''}|${q.historyRoutineId ?? ''}|${q.loose ? 'L' : ''}|${q.easy ? 1 : 0}|${q.effort ? 1 : 0}|${q.units}|${q.previousFrom ?? 'any'}|${q.jump}|${q.repRange}|${gymKey(q.gym)}|${q.stuck ?? 'ask'}|${q.machineStep ?? DEFAULT_MACHINE_STEP}|${cards}`;
 }

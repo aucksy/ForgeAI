@@ -33,6 +33,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   (uat-rel-r862-mate.yaml) is not done yet. What's new: "The kg lifted that your gym mates see now counts both dumbbells, as
   your own app does." No line in the admin app's What's new: no screen there shows this number.
 - R-1139: the new privacy notice must be live before the app version with crash reports of the phone part.
+- F350: With Same routine, Previous shows your newest numbers when you have not done the exercise in that routine for
+  8 weeks. (R-1151, openspec/changes/previous-is-the-newest; Android and iPhone; cloud and phone runs not done yet.)
+  What's new draft: "With Same routine, Previous shows your newest numbers when you have not done the exercise in that routine for 8 weeks."
 - R-1131, two repairs (24 Dec 2026): on the Gym tab "Bring a friend" can no longer lie on "Verify with WhatsApp"; on
   iPhone the phone-number pad has its "Done" button also when "Find my gym" opens a second time. iPhone trial not done yet.
   What's new draft: "On the Gym tab, every card and button now stays in its place."

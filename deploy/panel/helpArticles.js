@@ -933,7 +933,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open Profile, tap Settings, then "More workout choices". ' +
       '"How the app picks your next weight": pick the "Weight step" (Small, Standard or Large) and the "Reps to aim for" (Match my goal, Strength, Muscle or Higher reps). ' +
-      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise new to a routine gets its target from your other workouts. ' +
+      '"Previous numbers": "Any workout" or "Same routine". With "Same routine", an exercise that is new to a routine gets its numbers from your newest other workout with it. The same happens when you have not done it in this routine for 8 weeks but did it in another workout since then. ' +
       '"Muscle tips": now and then, when Up next shows a routine, it suggests a few sets for a muscle group you left out.',
     screens: [
       'apps/mobile/src/app/settings/workout-choices.tsx',
